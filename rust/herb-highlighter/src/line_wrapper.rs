@@ -144,14 +144,46 @@ impl LineWrapper {
   }
 
   pub fn get_terminal_width() -> usize {
-    if is_terminal() {
-      if let Some(columns) = env::var("COLUMNS").ok().and_then(|value| value.parse::<usize>().ok()) {
-        if columns > 0 {
-          return columns;
-        }
+    if !is_terminal() {
+      return DEFAULT_TERMINAL_WIDTH;
+    }
+
+    if let Some(columns) = terminal_columns() {
+      return columns;
+    }
+
+    if let Some(columns) = env::var("COLUMNS").ok().and_then(|value| value.parse::<usize>().ok()) {
+      if columns > 0 {
+        return columns;
       }
     }
 
-    80
+    DEFAULT_TERMINAL_WIDTH
   }
+}
+
+const DEFAULT_TERMINAL_WIDTH: usize = 80;
+
+/// The width the terminal reports for stdout, the way Node fills in
+/// `process.stdout.columns`.
+///
+/// `COLUMNS` is a shell variable that is usually not exported, so asking the
+/// terminal itself is what keeps a wide window from being formatted as if it
+/// were 80 columns.
+#[cfg(unix)]
+fn terminal_columns() -> Option<usize> {
+  let mut size: libc::winsize = unsafe { std::mem::zeroed() };
+
+  let result = unsafe { libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size) };
+
+  if result != 0 || size.ws_col == 0 {
+    return None;
+  }
+
+  Some(size.ws_col as usize)
+}
+
+#[cfg(not(unix))]
+fn terminal_columns() -> Option<usize> {
+  None
 }
