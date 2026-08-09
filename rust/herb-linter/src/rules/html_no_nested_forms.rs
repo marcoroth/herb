@@ -3,8 +3,11 @@ use std::collections::HashSet;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::prism_rule_utils::walk_prism;
-use crate::utils::tag_utils::{element_tag_name_location, get_tag_local_name, is_erb_output_node};
+use crate::utils::element_stack::ElementStack;
+use crate::utils::rendered_context::RenderedScope;
+use crate::utils::tag_utils::{get_open_tag, get_tag_local_name, is_erb_output_node};
 
+use herb::action_view_partial_callers::AncestorVerdict;
 use herb::nodes::{ERBBlockNode, ERBContentNode, HTMLElementNode};
 use herb::prism::PrismNode;
 use herb::Location;
@@ -51,11 +54,20 @@ fn form_helper_names() -> HashSet<&'static str> {
   names
 }
 
+fn element_location(node: &HTMLElementNode) -> Location {
+  get_open_tag(node)
+    .and_then(|open_tag| open_tag.tag_name.as_ref())
+    .map(|token| token.location.clone())
+    .unwrap_or_else(|| node.location.clone())
+}
+
 struct NestedFormVisitor {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
   form_depth: usize,
   form_helpers: HashSet<&'static str>,
+  element_stack: ElementStack,
+  scope: RenderedScope,
 }
 
 impl NestedFormVisitor {
@@ -88,35 +100,95 @@ impl NestedFormVisitor {
   }
 
   fn check_nested_helper(&mut self, helper_name: &str, location: Location) {
-    if self.form_depth == 0 {
+    if self.form_depth > 0 {
+      self.add_offense(
+        format!("`{helper_name}` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`."),
+        location,
+      );
+
       return;
     }
 
-    self.add_offense(
-      format!("`{helper_name}` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`."),
-      location,
-    );
+    match self.scope.is_rendered_inside_element(&self.element_stack, &["form"]) {
+      AncestorVerdict::Always => {
+        let chain = self.scope.first_chain(&self.element_stack);
+
+        self.offenses.push(
+          UnboundOffense::new(
+            self.rule_name,
+            format!("`{helper_name}` renders its own `<form>` element and cannot be nested inside another `<form>`. Every call site renders this file inside a `<form>`."),
+            location,
+          )
+          .with_chain(chain),
+        );
+      }
+      AncestorVerdict::Mixed => {
+        let chain = self.scope.rendered_chain_inside(&self.element_stack, &["form"]);
+
+        self.offenses.push(
+          UnboundOffense::new(
+            self.rule_name,
+            format!("`{helper_name}` renders its own `<form>` element and cannot be nested inside another `<form>`. At least one call site renders this file inside a `<form>`."),
+            location,
+          )
+          .with_chain(chain),
+        );
+      }
+      AncestorVerdict::Never | AncestorVerdict::Unknown => {}
+    }
   }
 }
 
 impl Visitor for NestedFormVisitor {
   fn visit_html_element_node(&mut self, node: &HTMLElementNode) {
-    if get_tag_local_name(node).as_deref() != Some("form") {
+    let tag_name = get_tag_local_name(node);
+
+    if tag_name.as_deref() != Some("form") {
+      self.element_stack.push_optional(tag_name);
       self.walk_html_element_node(node);
+      self.element_stack.pop();
       return;
     }
 
     if self.form_depth > 0 {
-      let location = element_tag_name_location(node);
-
       self.add_offense(
         "Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.",
-        location,
+        element_location(node),
       );
+    } else {
+      match self.scope.is_rendered_inside_element(&self.element_stack, &["form"]) {
+        AncestorVerdict::Always => {
+          let chain = self.scope.first_chain(&self.element_stack);
+
+          self.offenses.push(
+            UnboundOffense::new(
+              self.rule_name,
+              "Nested `<form>` elements are not allowed. Every call site renders this file inside a `<form>`, so associate its controls using the `form` attribute instead.",
+              element_location(node),
+            )
+            .with_chain(chain),
+          );
+        }
+        AncestorVerdict::Mixed => {
+          let chain = self.scope.rendered_chain_inside(&self.element_stack, &["form"]);
+
+          self.offenses.push(
+            UnboundOffense::new(
+              self.rule_name,
+              "Nested `<form>` elements are not allowed. At least one call site renders this file inside a `<form>`.",
+              element_location(node),
+            )
+            .with_chain(chain),
+          );
+        }
+        AncestorVerdict::Never | AncestorVerdict::Unknown => {}
+      }
     }
 
     self.form_depth += 1;
+    self.element_stack.push_optional(tag_name);
     self.walk_html_element_node(node);
+    self.element_stack.pop();
     self.form_depth -= 1;
   }
 
@@ -130,7 +202,9 @@ impl Visitor for NestedFormVisitor {
     let helper_name = match helper_name {
       Some(name) => name,
       None => {
+        let detached = self.scope.enter_block(node);
         self.walk_erb_block_node(node);
+        self.scope.leave_block(detached);
         return;
       }
     };
@@ -138,7 +212,9 @@ impl Visitor for NestedFormVisitor {
     self.check_nested_helper(helper_name, node.location.clone());
 
     self.form_depth += 1;
+    let detached = self.scope.enter_block(node);
     self.walk_erb_block_node(node);
+    self.scope.leave_block(detached);
     self.form_depth -= 1;
   }
 
@@ -162,12 +238,14 @@ fn is_erb_output_node_block(node: &ERBBlockNode) -> bool {
 }
 
 impl ParserRule for HTMLNoNestedFormsRule {
-  fn check(&self, result: &ParseResult, _context: &LintContext) -> Vec<UnboundOffense> {
+  fn check(&self, result: &ParseResult, context: &LintContext) -> Vec<UnboundOffense> {
     let mut visitor = NestedFormVisitor {
       rule_name: self.name(),
       offenses: Vec::new(),
       form_depth: 0,
       form_helpers: form_helper_names(),
+      element_stack: ElementStack::new(),
+      scope: RenderedScope::new(context),
     };
 
     visitor.visit_document_node(&result.value);

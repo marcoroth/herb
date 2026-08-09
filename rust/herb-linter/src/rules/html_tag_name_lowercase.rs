@@ -2,8 +2,12 @@ use crate::autofix::{close_tag_name, for_each_element_mut, location_matches};
 use crate::offense::Offense;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
+use crate::utils::element_stack::ElementStack;
+use crate::utils::rendered_context::RenderedScope;
 use crate::utils::tag_utils::get_open_tag;
-use crate::utils::tag_utils::{get_tag_name_from_open_tag, tag_name_location};
+use crate::utils::tag_utils::{get_tag_local_name, get_tag_name_from_open_tag, tag_name_location};
+
+use herb::action_view_partial_callers::AncestorVerdict;
 use herb::union_types::*;
 
 use herb::nodes::*;
@@ -21,9 +25,25 @@ impl Visitor for XMLDeclarationChecker {
   }
 }
 
-rule_visitor!(TagNameLowercaseVisitor);
+struct TagNameLowercaseVisitor {
+  rule_name: &'static str,
+  offenses: Vec<UnboundOffense>,
+  stack: ElementStack,
+  scope: RenderedScope,
+}
 
 impl TagNameLowercaseVisitor {
+  fn add_offense(&mut self, message: impl Into<String>, location: herb::Location) {
+    self.offenses.push(UnboundOffense::new(self.rule_name, message, location));
+  }
+
+  fn may_be_inside_svg(&self) -> bool {
+    matches!(
+      self.scope.is_inside_element_across_callers(&self.stack, &["svg"]),
+      AncestorVerdict::Always | AncestorVerdict::Mixed
+    )
+  }
+
   fn check_open_tag(&mut self, node: &HTMLOpenTagNode) {
     if let Some(tag_name) = get_tag_name_from_open_tag(node) {
       let lowercase = tag_name.to_lowercase();
@@ -55,29 +75,31 @@ impl TagNameLowercaseVisitor {
 
 impl Visitor for TagNameLowercaseVisitor {
   fn visit_html_element_node(&mut self, node: &HTMLElementNode) {
-    // For SVG elements, only check the SVG tag itself (not children)
-    if let Some(tag_name) = node.tag_name.as_ref().map(|token| token.value.as_str()) {
-      if tag_name.eq_ignore_ascii_case("svg") {
-        if let Some(open_tag) = crate::utils::tag_utils::get_open_tag(node) {
-          self.check_open_tag(open_tag);
-        }
-        if let Some(herb::union_types::ERBEndNodeOrHTMLCloseTagNodeOrHTMLOmittedCloseTagNodeOrHTMLVirtualCloseTagNode::HTMLCloseTagNode(close)) =
-          &node.close_tag
-        {
-          self.check_close_tag(close);
-        }
-        return;
-      }
-    }
+    self.stack.push_optional(get_tag_local_name(node));
     self.walk_html_element_node(node);
+    self.stack.pop();
   }
 
   fn visit_html_open_tag_node(&mut self, node: &HTMLOpenTagNode) {
-    self.check_open_tag(node);
+    if !self.may_be_inside_svg() || self.stack.current_tag_name() == Some("svg") {
+      self.check_open_tag(node);
+    }
+
+    self.walk_html_open_tag_node(node);
   }
 
   fn visit_html_close_tag_node(&mut self, node: &HTMLCloseTagNode) {
-    self.check_close_tag(node);
+    if !self.may_be_inside_svg() || self.stack.current_tag_name() == Some("svg") {
+      self.check_close_tag(node);
+    }
+
+    self.walk_html_close_tag_node(node);
+  }
+
+  fn visit_erb_block_node(&mut self, node: &herb::nodes::ERBBlockNode) {
+    let detached = self.scope.enter_block(node);
+    self.walk_erb_block_node(node);
+    self.scope.leave_block(detached);
   }
 }
 
@@ -110,7 +132,7 @@ impl Rule for HTMLTagNameLowercaseRule {
 }
 
 impl ParserRule for HTMLTagNameLowercaseRule {
-  fn check(&self, result: &ParseResult, _context: &LintContext) -> Vec<UnboundOffense> {
+  fn check(&self, result: &ParseResult, context: &LintContext) -> Vec<UnboundOffense> {
     // Skip if the file contains an XML declaration
     let mut xml_checker = XMLDeclarationChecker { has_xml_declaration: false };
     xml_checker.visit_document_node(&result.value);
@@ -118,7 +140,12 @@ impl ParserRule for HTMLTagNameLowercaseRule {
       return Vec::new();
     }
 
-    let mut visitor = TagNameLowercaseVisitor::new(self.name());
+    let mut visitor = TagNameLowercaseVisitor {
+      rule_name: self.name(),
+      offenses: Vec::new(),
+      stack: ElementStack::new(),
+      scope: RenderedScope::new(context),
+    };
     visitor.visit_document_node(&result.value);
     visitor.offenses
   }

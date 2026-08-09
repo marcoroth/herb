@@ -4,10 +4,12 @@ use crate::rules::html_data::NON_ESCAPING_ELEMENTS;
 use crate::rules::prism_rule_utils::walk_prism;
 use crate::utils::element_stack::ElementStack;
 use crate::utils::erb_utils::is_output_tag_opening;
+use crate::utils::rendered_context::RenderedScope;
 use crate::utils::source_slice::location_from_offset;
 use crate::utils::tag_utils::get_tag_local_name;
 
-use herb::nodes::{ERBContentNode, HTMLElementNode};
+use herb::action_view_partial_callers::AncestorVerdict;
+use herb::nodes::{ERBBlockNode, ERBContentNode, HTMLElementNode};
 use herb::ParseResult;
 use herb::Visitor;
 use herb_config::{Severity, SeverityConfig};
@@ -18,6 +20,7 @@ struct ERBNoUnsafeRawVisitor<'rule> {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
   element_stack: ElementStack,
+  scope: RenderedScope,
   source: &'rule str,
 }
 
@@ -28,8 +31,14 @@ impl<'rule> Visitor for ERBNoUnsafeRawVisitor<'rule> {
     self.element_stack.pop();
   }
 
+  fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
+    let detached = self.scope.enter_block(node);
+    self.walk_erb_block_node(node);
+    self.scope.leave_block(detached);
+  }
+
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
-    if self.element_stack.inside_any(NON_ESCAPING_ELEMENTS) {
+    if self.scope.is_inside_element_across_callers(&self.element_stack, NON_ESCAPING_ELEMENTS) == AncestorVerdict::Always {
       return;
     }
 
@@ -118,6 +127,7 @@ impl ParserRule for ERBNoUnsafeRawRule {
       rule_name: self.name(),
       offenses: Vec::new(),
       element_stack: ElementStack::new(),
+      scope: RenderedScope::new(context),
       source,
     };
 

@@ -4,9 +4,12 @@ use herb::nodes::DocumentNode;
 
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
+use crate::utils::element_stack::ElementStack;
+use crate::utils::rendered_context::RenderedScope;
+use crate::utils::tag_utils::get_tag_local_name;
 
+use herb::action_view_partial_callers::AncestorVerdict;
 use herb::nodes::*;
-use herb::union_types::*;
 use herb::ParseResult;
 use herb::Token;
 use herb::Visitor;
@@ -17,11 +20,21 @@ pub struct SVGTagNameCapitalizationRule;
 struct SVGTagNameCapitalizationVisitor {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
-  inside_svg: bool,
+  stack: ElementStack,
+  scope: RenderedScope,
 }
 
 impl SVGTagNameCapitalizationVisitor {
-  fn check_tag_name(&mut self, tag_name_token: &Token, tag_type: &str) {
+  fn check_tag_name(&mut self, tag_name_token: Option<&Token>, tag_type: &str) {
+    if self.scope.is_inside_element_across_callers(&self.stack, &["svg"]) != AncestorVerdict::Always {
+      return;
+    }
+
+    let tag_name_token = match tag_name_token {
+      Some(token) => token,
+      None => return,
+    };
+
     let tag_name = &tag_name_token.value;
 
     if SVG_CAMEL_CASE_ELEMENTS.contains(&tag_name.as_str()) {
@@ -47,48 +60,33 @@ impl SVGTagNameCapitalizationVisitor {
 
 impl Visitor for SVGTagNameCapitalizationVisitor {
   fn visit_html_element_node(&mut self, node: &HTMLElementNode) {
-    let tag_name = node.tag_name.as_ref().map(|token| token.value.to_lowercase());
-
-    if tag_name.as_deref() == Some("svg") {
-      let was_inside_svg = self.inside_svg;
-      self.inside_svg = true;
-      self.walk_html_element_node(node);
-      self.inside_svg = was_inside_svg;
-      return;
-    }
-
-    if self.inside_svg {
-      if let Some(ref open_tag) = node.open_tag {
-        match open_tag {
-          ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(open) => {
-            if let Some(ref tag_name_token) = open.tag_name {
-              self.check_tag_name(tag_name_token, "Opening");
-            }
-          }
-
-          ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(open) => {
-            if let Some(ref tag_name_token) = open.tag_name {
-              self.check_tag_name(tag_name_token, "ERB opening");
-            }
-          }
-
-          _ => {}
-        }
-      }
-
-      if let Some(ref close_tag) = node.close_tag {
-        match close_tag {
-          ERBEndNodeOrHTMLCloseTagNodeOrHTMLOmittedCloseTagNodeOrHTMLVirtualCloseTagNode::HTMLCloseTagNode(close) => {
-            if let Some(ref tag_name_token) = close.tag_name {
-              self.check_tag_name(tag_name_token, "Closing");
-            }
-          }
-          _ => {}
-        }
-      }
-    }
-
+    self.stack.push_optional(get_tag_local_name(node));
     self.walk_html_element_node(node);
+    self.stack.pop();
+  }
+
+  fn visit_html_open_tag_node(&mut self, node: &HTMLOpenTagNode) {
+    self.check_tag_name(node.tag_name.as_ref(), "Opening");
+
+    self.walk_html_open_tag_node(node);
+  }
+
+  fn visit_html_close_tag_node(&mut self, node: &HTMLCloseTagNode) {
+    self.check_tag_name(node.tag_name.as_ref(), "Closing");
+
+    self.walk_html_close_tag_node(node);
+  }
+
+  fn visit_erb_open_tag_node(&mut self, node: &ERBOpenTagNode) {
+    self.check_tag_name(node.tag_name.as_ref(), "ERB opening");
+
+    self.walk_erb_open_tag_node(node);
+  }
+
+  fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
+    let detached = self.scope.enter_block(node);
+    self.walk_erb_block_node(node);
+    self.scope.leave_block(detached);
   }
 }
 
@@ -148,11 +146,12 @@ impl ParserRule for SVGTagNameCapitalizationRule {
     fixed
   }
 
-  fn check(&self, result: &ParseResult, _context: &LintContext) -> Vec<UnboundOffense> {
+  fn check(&self, result: &ParseResult, context: &LintContext) -> Vec<UnboundOffense> {
     let mut visitor = SVGTagNameCapitalizationVisitor {
       rule_name: self.name(),
       offenses: Vec::new(),
-      inside_svg: false,
+      stack: ElementStack::new(),
+      scope: RenderedScope::new(context),
     };
 
     visitor.visit_document_node(&result.value);
