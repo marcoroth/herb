@@ -14,6 +14,7 @@ import {
   CodeActionKind,
   FoldingRangeParams,
   DocumentHighlightParams,
+  DocumentSymbolParams,
   HoverParams,
   CompletionParams,
   DefinitionParams,
@@ -81,6 +82,7 @@ export class Server {
           },
           definitionProvider: true,
           referencesProvider: true,
+          documentSymbolProvider: true,
         },
       }
 
@@ -264,6 +266,14 @@ export class Server {
       return this.service.referencesService.getReferences(document, params.position, params.context.includeDeclaration)
     })
 
+    this.connection.onDocumentSymbol((params: DocumentSymbolParams) => {
+      const document = this.service.documentService.get(params.textDocument.uri)
+
+      if (!document) return []
+
+      return this.service.documentSymbolService.getDocumentSymbols(document)
+    })
+
     this.connection.onFoldingRanges((params: FoldingRangeParams) => {
       const document = this.service.documentService.get(params.textDocument.uri)
 
@@ -294,10 +304,11 @@ export class Server {
     const callers = this.service.partialCallerIndexService
 
     if (event.type === FileChangeType.Deleted) {
-      callers.remove(event.uri)
+      const stoppedCalling = callers.remove(event.uri)
+
       this.service.diagnostics.clear(event.uri)
 
-      return partials.remove(event.uri)
+      return partials.remove(event.uri) || stoppedCalling
     }
 
     const isOpen = this.service.documentService.get(event.uri) !== undefined
@@ -305,8 +316,12 @@ export class Server {
 
     if (event.type === FileChangeType.Created && isPartialPath(event.uri)) {
       await callers.initialize()
-    } else if (!isOpen) {
-      callers.updateFromDisk(event.uri)
+
+      return true
+    }
+
+    if (!isOpen) {
+      return callers.updateFromDisk(event.uri) || changed
     }
 
     return changed

@@ -20,6 +20,7 @@ import { ExtractCodeActionService } from "./extract_code_action_service"
 import { DefinitionService } from "./definition_service"
 import { CommentService } from "./comment_service"
 import { CompletionService } from "./completion_service"
+import { DocumentSymbolService } from "./document_symbol_service"
 import { PartialIndexService } from "./partial_index_service"
 import { PartialCallerIndexService } from "./partial_caller_index_service"
 import { ReferencesService } from "./references_service"
@@ -52,6 +53,7 @@ export class Service {
   referencesService: ReferencesService
   commentService: CommentService
   completionService: CompletionService
+  documentSymbolService: DocumentSymbolService
 
   constructor(connection: Connection, params: InitializeParams) {
     this.connection = connection
@@ -61,11 +63,11 @@ export class Service {
     this.parserService = new ParserService()
     this.partialIndexService = new PartialIndexService(this.connection, this.project)
     this.partialCallerIndexService = new PartialCallerIndexService(this.connection, this.project, this.partialIndexService)
-    this.linterService = new LinterService(this.connection, this.settings, this.project, this.partialIndexService)
+    this.linterService = new LinterService(this.connection, this.settings, this.project, this.partialIndexService, this.partialCallerIndexService)
     this.formattingService = new FormattingService(this.connection, this.documentService.documents, this.project, this.settings)
-    this.autofixService = new AutofixService(this.connection, this.config, this.partialIndexService)
+    this.autofixService = new AutofixService(this.connection, this.config, this.partialIndexService, this.partialCallerIndexService)
     this.configService = new ConfigService(this.project.projectPath)
-    this.codeActionService = new CodeActionService(this.project, this.config, this.partialIndexService)
+    this.codeActionService = new CodeActionService(this.project, this.config, this.partialIndexService, this.partialCallerIndexService)
     this.diagnostics = new Diagnostics(this.connection, this.documentService, this.parserService, this.linterService, this.configService, this.settings)
     this.documentSaveService = new DocumentSaveService(this.connection, this.settings, this.autofixService, this.formattingService)
     this.foldingRangeService = new FoldingRangeService(this.parserService)
@@ -75,6 +77,7 @@ export class Service {
     this.definitionService = new DefinitionService(this.parserService)
     this.referencesService = new ReferencesService(this.project, this.definitionService, this.partialIndexService, this.partialCallerIndexService, this.documentService)
     this.commentService = new CommentService(this.parserService)
+    this.documentSymbolService = new DocumentSymbolService(this.parserService)
     this.completionService = new CompletionService(this.parserService, this.partialIndexService)
 
     this.extractCodeActionService = new ExtractCodeActionService(this.parserService, {
@@ -127,9 +130,10 @@ export class Service {
     })
 
     this.documentService.onDidChangeContent(async (change) => {
-      this.partialCallerIndexService.updateFromSource(change.document.uri, change.document.getText())
+      const callersChanged = this.partialCallerIndexService.updateFromSource(change.document.uri, change.document.getText())
+      const partialsChanged = this.partialIndexService.updateFromSource(change.document.uri, change.document.getText())
 
-      if (this.partialIndexService.updateFromSource(change.document.uri, change.document.getText())) {
+      if (callersChanged || partialsChanged) {
         await this.diagnostics.refreshAllDocuments()
 
         return
