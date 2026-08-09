@@ -377,6 +377,17 @@ fn empty_close_tag() -> HTMLCloseTagNode {
   }
 }
 
+/// Whether the node's location fully contains the offense's span, for
+/// offenses anchored inside a larger node.
+pub fn location_contains(location: &herb::Location, offense: &crate::offense::Offense) -> bool {
+  let starts_before = location.start.line < offense.location.start.line
+    || (location.start.line == offense.location.start.line && location.start.column <= offense.location.start.column);
+  let ends_after =
+    location.end.line > offense.location.end.line || (location.end.line == offense.location.end.line && location.end.column >= offense.location.end.column);
+
+  starts_before && ends_after
+}
+
 pub fn location_matches(location: &herb::Location, offense: &Offense) -> bool {
   location.start.line == offense.location.start.line
     && location.start.column == offense.location.start.column

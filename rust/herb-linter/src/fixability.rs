@@ -16,6 +16,10 @@ pub fn fixability_for(offense: &Offense, rule: Option<&AnyRule>) -> Fixability {
     None => return Fixability::default(),
   };
 
+  if !offense.autofixable {
+    return Fixability::default();
+  }
+
   let correctable = rule.autocorrectable();
   let unsafe_correctable = rule.unsafe_autocorrectable() || offense.unsafe_fix;
 

@@ -1,5 +1,6 @@
 use crate::cli::argument_parser::{CliArguments, FailLevel};
 use crate::*;
+use herb_linter::partial_caller_builder::{build_partial_caller_index, PartialCallerIndexOptions};
 
 /// Rayon worker threads default to a smaller stack than the main thread, and a
 /// debug build's stack frames are large enough that walking a real template
@@ -163,6 +164,15 @@ pub(crate) fn lint_files(
 ) -> ProcessingResult {
   let linter = Linter::new(config.clone()).with_only(only_rules.to_vec()).with_all_rules(all_rules);
   let partials = std::sync::Mutex::new(std::sync::Arc::new(build_partial_index(project_path)));
+  let partial_callers = {
+    let snapshot = partials.lock().expect("partial index poisoned").clone();
+
+    Some(std::sync::Arc::new(build_partial_caller_index(
+      project_path,
+      &snapshot,
+      &PartialCallerIndexOptions::default(),
+    )))
+  };
   let rule_count = linter.rule_count();
   let rules_disabled_by_config = linter.rules_disabled_by_config();
   let rules_not_enabled_by_default = linter.rules_not_enabled_by_default();
@@ -187,6 +197,7 @@ pub(crate) fn lint_files(
           file_name: Some(file_path.clone()),
           ignore_disable_comments,
           partials: partials.lock().ok().map(|partials| partials.clone()),
+          partial_callers: partial_callers.clone(),
           ..Default::default()
         };
 

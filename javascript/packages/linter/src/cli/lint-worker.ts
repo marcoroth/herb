@@ -210,7 +210,8 @@ async function run() {
       const rustResult = rustLinter.lint(originalContent, {
         fileName: filename,
         ignoreDisableComments: data.ignoreDisableComments,
-        partials
+        partials,
+        partialCallers
       })
 
       const mismatch = compareBackendOffenses(filename, lintResult.offenses, rustResult.offenses)

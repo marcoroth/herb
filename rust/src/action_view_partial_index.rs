@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use crate::action_view_partial_callers::CallSiteLocation;
 use crate::action_view_partial_resolution::{partial_name_for_file, resolve_partial, PartialPaths, PARTIAL_EXTENSIONS};
 use crate::nodes::{AnyNode, DocumentNode};
 
@@ -24,6 +25,7 @@ pub struct PartialDeclaration {
   pub has_declaration: bool,
   pub has_keyword_rest: bool,
   pub locals: Vec<StrictLocal>,
+  pub location: Option<CallSiteLocation>,
 }
 
 #[derive(Clone, Debug)]
@@ -68,6 +70,7 @@ pub fn declaration_without_strict_locals(file: &str) -> PartialDeclaration {
     has_declaration: false,
     has_keyword_rest: false,
     locals: Vec::new(),
+    location: None,
   }
 }
 
@@ -81,6 +84,13 @@ pub fn declaration_from_document(document: &DocumentNode, file: &str) -> Partial
     };
 
     declaration.has_declaration = true;
+
+    if declaration.location.is_none() {
+      declaration.location = Some(CallSiteLocation {
+        line: child.location.start.line,
+        column: child.location.start.column,
+      });
+    }
 
     for local in &child.locals {
       let local = match local {
