@@ -1,4 +1,4 @@
-use crate::cli::argument_parser::CliArguments;
+use crate::cli::argument_parser::{CliArguments, OutputFormat};
 use crate::cli::file_processor::{lint_files, ProcessingResult};
 use crate::cli::summary_reporter::{pluralize, Paint};
 use crate::*;
@@ -114,7 +114,18 @@ pub(crate) fn write_config_version(config_path: &Path, version: &str) {
 pub(crate) fn lint_for_command(config: &Config, project_path: &Path, arguments: &CliArguments) -> ProcessingResult {
   let files = config.find_files_for_linter(Some(project_path));
 
-  lint_files(&files, project_path, config, false, false, arguments.ignore_disable_comments, &[], false, false)
+  lint_files(
+    &files,
+    project_path,
+    config,
+    false,
+    false,
+    arguments.ignore_disable_comments,
+    &[],
+    false,
+    false,
+    OutputFormat::Json,
+  )
 }
 
 pub(crate) fn upgrade_command(project_path: &Path, arguments: &CliArguments) {
@@ -154,6 +165,7 @@ pub(crate) fn upgrade_command(project_path: &Path, arguments: &CliArguments) {
       &skipped,
       false,
       false,
+      OutputFormat::Json,
     );
 
     let counts = offense_counts_by_rule(&result, false);

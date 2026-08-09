@@ -135,6 +135,7 @@ fn main() {
     &arguments.only_rules,
     arguments.all_rules,
     arguments.show_fix_diff,
+    arguments.format,
   );
   let duration = start_time.elapsed();
 
@@ -165,7 +166,7 @@ fn main() {
     has_config_file,
   };
 
-  output_results(&result, &arguments, &summary_context, duration);
+  output_results(&result, &arguments, &summary_context, duration, &project_path);
   display_tips(&result, &arguments, &summary_context);
 
   let should_fail = match fail_level {

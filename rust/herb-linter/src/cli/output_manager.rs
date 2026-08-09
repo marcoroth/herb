@@ -1,15 +1,22 @@
 use crate::cli::argument_parser::{CliArguments, OutputFormat};
 use crate::cli::file_processor::ProcessingResult;
-use crate::cli::formatters::{format_github_actions, format_json, format_simple};
+use crate::cli::formatters::{format_detailed, format_github_actions, format_json, format_simple};
 use crate::cli::summary_reporter::{display_most_violated_rules, display_no_enabled_rules, display_summary, SummaryContext};
 
-pub(crate) fn output_results(result: &ProcessingResult, arguments: &CliArguments, context: &SummaryContext, duration: std::time::Duration) {
+pub(crate) fn output_results(
+  result: &ProcessingResult,
+  arguments: &CliArguments,
+  context: &SummaryContext,
+  duration: std::time::Duration,
+  project_path: &std::path::Path,
+) {
   if arguments.github_actions {
     format_github_actions(result);
 
     if arguments.format != OutputFormat::Json {
       match arguments.format {
-        OutputFormat::Simple | OutputFormat::Detailed => format_simple(result),
+        OutputFormat::Simple => format_simple(result),
+        OutputFormat::Detailed => format_detailed(result, arguments, Some(project_path.to_path_buf())),
         OutputFormat::Json => unreachable!(),
       }
       display_most_violated_rules(result);
@@ -19,7 +26,11 @@ pub(crate) fn output_results(result: &ProcessingResult, arguments: &CliArguments
   } else if arguments.format == OutputFormat::Json {
     format_json(result, arguments, duration);
   } else {
-    format_simple(result);
+    match arguments.format {
+      OutputFormat::Detailed => format_detailed(result, arguments, Some(project_path.to_path_buf())),
+      _ => format_simple(result),
+    }
+
     display_most_violated_rules(result);
     display_summary(result, arguments, context, duration);
     display_no_enabled_rules(result, context);

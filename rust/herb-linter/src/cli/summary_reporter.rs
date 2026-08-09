@@ -576,7 +576,11 @@ pub(crate) fn display_most_violated_rules(result: &ProcessingResult) {
     if no_color {
       println!("  {} {}", rule, count_text);
     } else {
-      println!("  \x1b[37m{}\x1b[0m \x1b[90m{}\x1b[0m", rule, count_text);
+      println!(
+        "  {} \x1b[90m{}\x1b[0m",
+        hyperlink(&format!("\x1b[37m{}\x1b[0m", rule), &rule_documentation_url(rule)),
+        count_text
+      );
     }
   }
 

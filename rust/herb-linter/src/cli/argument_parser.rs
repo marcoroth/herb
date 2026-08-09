@@ -1,6 +1,6 @@
 use crate::*;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum OutputFormat {
   Simple,
   Detailed,
@@ -49,6 +49,9 @@ pub(crate) struct CliArguments {
   pub(crate) only_rules: Vec<String>,
   pub(crate) all_rules: bool,
   pub(crate) log_level: Option<FailLevel>,
+  pub(crate) theme: String,
+  pub(crate) wrap_lines: bool,
+  pub(crate) truncate_lines: bool,
 }
 
 pub(crate) fn split_inline_values(arguments: impl Iterator<Item = String>) -> Vec<String> {
@@ -90,6 +93,9 @@ pub(crate) fn parse_arguments() -> CliArguments {
   let mut show_rules = false;
   let mut upgrade = false;
   let mut disable_failing = false;
+  let mut theme = herb_highlighter::DEFAULT_THEME.as_str().to_string();
+  let mut no_wrap_lines = false;
+  let mut truncate_lines_flag = false;
 
   let mut index = 1;
   while index < argument_values.len() {
@@ -193,11 +199,18 @@ pub(crate) fn parse_arguments() -> CliArguments {
           }
         }
       }
-      "--no-wrap-lines" | "--truncate-lines" | "--theme" => {
-        if argument == "--theme" {
+      "--no-wrap-lines" => no_wrap_lines = true,
+      "--truncate-lines" => truncate_lines_flag = true,
+      "--theme" => match argument_values.get(index + 1) {
+        Some(value) if !value.starts_with('-') => {
+          theme = value.clone();
           index += 1;
         }
-      }
+        _ => {
+          eprintln!("Error: --theme requires a theme argument ({})", herb_highlighter::THEME_NAMES.join("|"));
+          std::process::exit(1);
+        }
+      },
       "--no-custom-rules" => {
         // Accept but ignore
       }
@@ -210,6 +223,19 @@ pub(crate) fn parse_arguments() -> CliArguments {
       _ => patterns.push(argument.clone()),
     }
     index += 1;
+  }
+
+  let mut wrap_lines = !no_wrap_lines;
+  let mut truncate_lines = false;
+
+  if truncate_lines_flag {
+    truncate_lines = true;
+    wrap_lines = false;
+  }
+
+  if !no_wrap_lines && truncate_lines_flag {
+    eprintln!("Error: Line wrapping and --truncate-lines cannot be used together. Use --no-wrap-lines with --truncate-lines.");
+    std::process::exit(1);
   }
 
   let is_github_environment = std::env::var("GITHUB_ACTIONS").map_or(false, |value| value == "true");
@@ -249,6 +275,9 @@ pub(crate) fn parse_arguments() -> CliArguments {
     only_rules,
     all_rules,
     log_level,
+    theme,
+    wrap_lines,
+    truncate_lines,
   }
 }
 

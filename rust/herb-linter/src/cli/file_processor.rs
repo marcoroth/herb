@@ -1,4 +1,4 @@
-use crate::cli::argument_parser::{CliArguments, FailLevel};
+use crate::cli::argument_parser::{CliArguments, FailLevel, OutputFormat};
 use crate::*;
 use herb_linter::partial_caller_builder::{build_partial_caller_index, PartialCallerIndexOptions};
 
@@ -10,6 +10,10 @@ const WORKER_STACK_SIZE: usize = 8 * 1024 * 1024;
 pub(crate) struct ProcessedFile {
   pub(crate) filename: String,
   pub(crate) offense: Offense,
+  pub(crate) content: Option<String>,
+  pub(crate) autocorrectable: bool,
+  pub(crate) unsafe_autocorrectable: bool,
+  pub(crate) fixed_content: Option<String>,
 }
 
 pub(crate) struct RuleOffenseStats {
@@ -131,6 +135,8 @@ pub(crate) struct FileLintResult {
   pub(crate) hints: usize,
   pub(crate) ignored: usize,
   pub(crate) would_be_ignored: usize,
+  pub(crate) source: String,
+  pub(crate) fixed_source: Option<String>,
 }
 
 pub(crate) fn refresh_partials(
@@ -161,6 +167,7 @@ pub(crate) fn lint_files(
   only_rules: &[String],
   all_rules: bool,
   show_fix_diff: bool,
+  format: OutputFormat,
 ) -> ProcessingResult {
   let linter = Linter::new(config.clone()).with_only(only_rules.to_vec()).with_all_rules(all_rules);
   let partials = std::sync::Mutex::new(std::sync::Arc::new(build_partial_index(project_path)));
@@ -198,10 +205,11 @@ pub(crate) fn lint_files(
           ignore_disable_comments,
           partials: partials.lock().ok().map(|partials| partials.clone()),
           partial_callers: partial_callers.clone(),
+          project_path: Some(project_path.to_string_lossy().to_string()),
           ..Default::default()
         };
 
-        let result = if fix || fix_unsafe {
+        let (result, linted_source) = if fix || fix_unsafe {
           let autofixed = linter.autofix(&source, &context, fix_unsafe);
 
           if autofixed.source != source {
@@ -212,17 +220,11 @@ pub(crate) fn lint_files(
             refresh_partials(&partials, file_path, &source, &autofixed.source);
           }
 
-          linter.lint(&autofixed.source, &context)
+          let result = linter.lint(&autofixed.source, &context);
+
+          (result, autofixed.source)
         } else {
-          if show_fix_diff {
-            let preview = linter.autofix(&source, &context, fix_unsafe);
-
-            if preview.source != source {
-              print_fix_diff(&file_path, &source, &preview.source);
-            }
-          }
-
-          linter.lint(&source, &context)
+          (linter.lint(&source, &context), source.clone())
         };
 
         Some(FileLintResult {
@@ -234,6 +236,8 @@ pub(crate) fn lint_files(
           hints: result.hints,
           ignored: result.ignored,
           would_be_ignored: result.would_be_ignored,
+          source: linted_source,
+          fixed_source: None,
         })
       })
       .collect()
@@ -285,22 +289,24 @@ pub(crate) fn lint_files(
       stats.count += 1;
       stats.files.insert(file_result.file_path.clone());
 
+      let fixability = linter.fixability_for(&offense);
+
       all_offenses.push(ProcessedFile {
         filename: file_result.file_path.clone(),
         offense,
+        content: Some(file_result.source.clone()),
+        autocorrectable: fixability.autocorrectable,
+        unsafe_autocorrectable: fixability.unsafe_autocorrectable,
+        fixed_content: None,
       });
     }
   }
 
-  let autofixable_count = all_offenses
-    .iter()
-    .filter(|processed| linter.fixability_for(&processed.offense).autocorrectable)
-    .count();
+  let autofixable_count = all_offenses.iter().filter(|processed| processed.autocorrectable).count();
 
-  let unsafe_autofixable_count = all_offenses
-    .iter()
-    .filter(|processed| linter.fixability_for(&processed.offense).unsafe_autocorrectable)
-    .count();
+  let unsafe_autofixable_count = all_offenses.iter().filter(|processed| processed.unsafe_autocorrectable).count();
+
+  attach_fix_previews(&mut all_offenses, &linter, format, show_fix_diff, ignore_disable_comments);
 
   let rules_skipped_by_version: Vec<(String, String)> = linter
     .rules_skipped_by_version()
@@ -360,6 +366,54 @@ pub(crate) fn meets_severity_threshold(severity: &Severity, level: &FailLevel) -
   };
 
   rank(severity) >= threshold
+}
+
+/// Beyond this many correctable offenses the previews are only rendered when
+/// they were asked for, since computing one costs a fix pass per offense.
+const AUTOMATIC_FIX_DIFF_LIMIT: usize = 20;
+
+/// Fills in what each correctable offense would be corrected to, so the
+/// detailed formatter can show the diff next to the offense.
+fn attach_fix_previews(all_offenses: &mut [ProcessedFile], linter: &Linter, format: OutputFormat, show_fix_diff: bool, ignore_disable_comments: bool) {
+  if format == OutputFormat::Json {
+    return;
+  }
+
+  let correctable = all_offenses
+    .iter()
+    .filter(|processed| processed.autocorrectable || processed.unsafe_autocorrectable)
+    .count();
+
+  if correctable == 0 {
+    return;
+  }
+
+  if !show_fix_diff && correctable > AUTOMATIC_FIX_DIFF_LIMIT {
+    return;
+  }
+
+  for processed in all_offenses.iter_mut() {
+    if !processed.autocorrectable && !processed.unsafe_autocorrectable {
+      continue;
+    }
+
+    let content = match processed.content.as_deref() {
+      Some(content) => content,
+      None => continue,
+    };
+
+    let context = LintContext {
+      file_name: Some(processed.filename.clone()),
+      ignore_disable_comments,
+      ..Default::default()
+    };
+
+    let result = linter.autofix_offenses(content, &context, vec![processed.offense.clone()], true);
+
+    if !result.fixed.is_empty() && result.source != content {
+      processed.fixed_content = Some(result.source);
+    }
+  }
 }
 
 pub(crate) fn print_fix_diff(file_path: &str, before: &str, after: &str) {
