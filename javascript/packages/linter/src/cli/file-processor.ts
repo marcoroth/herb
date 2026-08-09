@@ -408,7 +408,8 @@ export class FileProcessor {
           fileName: filename,
           ignoreDisableComments: context?.ignoreDisableComments,
           partials: this.partials,
-          partialCallers: this.partialCallers
+          partialCallers: this.partialCallers,
+          projectPath: this.projectPath
         })
 
         const mismatch = compareBackendOffenses(filename, lintResult.offenses, rustResult.offenses)

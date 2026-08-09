@@ -211,7 +211,8 @@ async function run() {
         fileName: filename,
         ignoreDisableComments: data.ignoreDisableComments,
         partials,
-        partialCallers
+        partialCallers,
+        projectPath: data.projectPath
       })
 
       const mismatch = compareBackendOffenses(filename, lintResult.offenses, rustResult.offenses)
