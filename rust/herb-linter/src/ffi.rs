@@ -16,12 +16,20 @@ struct SerializedStrictLocal {
 }
 
 #[derive(serde::Deserialize)]
+struct SerializedCallSiteLocation {
+  line: u32,
+  column: u32,
+}
+
+#[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SerializedPartialDeclaration {
   file: String,
   has_declaration: bool,
   has_keyword_rest: bool,
   locals: Vec<SerializedStrictLocal>,
+  #[serde(default)]
+  location: Option<SerializedCallSiteLocation>,
 }
 
 #[derive(serde::Deserialize)]
@@ -52,6 +60,10 @@ fn partial_index_from(value: serde_json::Value) -> Option<PartialIndex> {
               required: local.required,
             })
             .collect(),
+          location: declaration.location.map(|location| herb::action_view_partial_callers::CallSiteLocation {
+            line: location.line,
+            column: location.column,
+          }),
         },
       )
     })
@@ -60,15 +72,85 @@ fn partial_index_from(value: serde_json::Value) -> Option<PartialIndex> {
   Some(PartialIndex::new(serialized.view_root, partials))
 }
 
+#[derive(serde::Deserialize)]
+struct SerializedPartialCallSite {
+  caller: String,
+  #[serde(default)]
+  locals: Vec<String>,
+  #[serde(default)]
+  ancestors: Vec<String>,
+  #[serde(default)]
+  via: Option<String>,
+  #[serde(default)]
+  location: Option<SerializedCallSiteLocation>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SerializedPartialCallerIndex {
+  call_sites: std::collections::HashMap<String, Vec<SerializedPartialCallSite>>,
+  #[serde(default)]
+  document_roots: Vec<String>,
+  #[serde(default)]
+  unresolved_renders: std::collections::HashMap<String, usize>,
+  #[serde(default)]
+  skipped_files: Vec<String>,
+}
+
+fn partial_caller_index_from(value: serde_json::Value) -> Option<herb::action_view_partial_callers::PartialCallerIndex> {
+  use herb::action_view_partial_callers::{CallSiteKind, CallSiteLocation, PartialCallSite, PartialCallerIndex};
+
+  let serialized: SerializedPartialCallerIndex = serde_json::from_value(value).ok()?;
+
+  let call_sites = serialized
+    .call_sites
+    .into_iter()
+    .map(|(partial_file, sites)| {
+      (
+        partial_file,
+        sites
+          .into_iter()
+          .map(|site| PartialCallSite {
+            caller: site.caller,
+            locals: site.locals,
+            ancestors: site.ancestors,
+            via: site.via.as_deref().and_then(|via| match via {
+              "render" => Some(CallSiteKind::Render),
+              "layout" => Some(CallSiteKind::Layout),
+              "declaration" => Some(CallSiteKind::Declaration),
+              _ => None,
+            }),
+            location: site.location.map(|location| CallSiteLocation {
+              line: location.line,
+              column: location.column,
+            }),
+          })
+          .collect(),
+      )
+    })
+    .collect();
+
+  Some(PartialCallerIndex::new(
+    call_sites,
+    serialized.document_roots.into_iter().collect(),
+    serialized.unresolved_renders,
+    serialized.skipped_files.into_iter().collect(),
+  ))
+}
+
 struct BackendContext {
   config: Config,
   partials: Option<std::sync::Arc<PartialIndex>>,
+  partial_callers: Option<std::sync::Arc<herb::action_view_partial_callers::PartialCallerIndex>>,
+  project_path: Option<String>,
 }
 
 unsafe fn parse_backend_context(config_json: *const c_char) -> BackendContext {
   let empty = || BackendContext {
     config: Config::default(),
     partials: None,
+    partial_callers: None,
+    project_path: None,
   };
 
   if config_json.is_null() {
@@ -96,6 +178,17 @@ unsafe fn parse_backend_context(config_json: *const c_char) -> BackendContext {
     .and_then(partial_index_from)
     .map(std::sync::Arc::new);
 
+  let partial_callers = value
+    .as_object_mut()
+    .and_then(|object| object.remove("partialCallers"))
+    .and_then(partial_caller_index_from)
+    .map(std::sync::Arc::new);
+
+  let context_project_path = value
+    .as_object_mut()
+    .and_then(|object| object.remove("projectPath"))
+    .and_then(|path| path.as_str().map(String::from));
+
   let options: HerbConfigOptions = match serde_json::from_value(value) {
     Ok(options) => options,
     Err(_) => return empty(),
@@ -106,6 +199,8 @@ unsafe fn parse_backend_context(config_json: *const c_char) -> BackendContext {
   BackendContext {
     config: Config::from_object(&options, &project_path, None, config_version).unwrap_or_default(),
     partials,
+    partial_callers,
+    project_path: context_project_path,
   }
 }
 
@@ -154,6 +249,8 @@ pub unsafe extern "C" fn herb_lint(source: *const c_char, config_json: *const c_
     indent_width,
     framework,
     partials: backend.partials,
+    partial_callers: backend.partial_callers,
+    project_path: backend.project_path,
     ..Default::default()
   };
 
@@ -221,6 +318,8 @@ pub unsafe extern "C" fn herb_autofix(
     indent_width,
     framework,
     partials: backend.partials,
+    partial_callers: backend.partial_callers,
+    project_path: backend.project_path,
     ..Default::default()
   };
 

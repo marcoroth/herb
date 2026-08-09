@@ -15,6 +15,8 @@ pub mod parse_result;
 pub mod position;
 pub mod prism;
 pub mod range;
+pub mod ruby_keywords;
+pub mod ruby_reference_collector;
 pub mod token;
 pub mod union_types;
 pub mod visitor;

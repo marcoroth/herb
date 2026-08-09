@@ -148,6 +148,10 @@ pub fn find_by_name(name: &str) -> Option<&'static HelperEntry> {
   REGISTRY.iter().find(|entry| entry.name == name)
 }
 
+pub fn helper_exists(name: &str) -> bool {
+  find_by_name(name).is_some()
+}
+
 pub fn find_by_source(source: &str) -> Option<&'static HelperEntry> {
   REGISTRY.iter().find(|entry| entry.source == source)
 }
