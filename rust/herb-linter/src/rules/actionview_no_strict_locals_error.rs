@@ -4,7 +4,9 @@ use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::prism_rule_utils::walk_prism;
 
+use herb::action_view_partial_callers::{AncestorChain, CallFrame, CallSiteKind};
 use herb::action_view_partial_index::{PartialDeclaration, PartialIndex};
+use herb::action_view_partial_resolution::project_relative_path;
 use herb::nodes::{AnyNode, ERBRenderNode, RubyRenderLocalNode};
 use herb::prism::PrismNode;
 use herb::ParseResult;
@@ -40,8 +42,23 @@ impl Rule for ActionViewNoStrictLocalsErrorRule {
 struct NoStrictLocalsErrorVisitor<'rule> {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
-  file_name: Option<&'rule str>,
+  source_file: Option<String>,
   partials: &'rule Arc<PartialIndex>,
+}
+
+fn declaration_chain(declaration: &PartialDeclaration) -> Option<AncestorChain> {
+  let location = declaration.location.clone()?;
+
+  Some(AncestorChain {
+    tags: Vec::new(),
+    occurrences: 1,
+    frames: vec![CallFrame {
+      file: declaration.file.clone(),
+      ancestors: Vec::new(),
+      via: CallSiteKind::Declaration,
+      location: Some(location),
+    }],
+  })
 }
 
 fn provided_locals(node: &ERBRenderNode) -> Vec<&RubyRenderLocalNode> {
@@ -126,7 +143,7 @@ impl<'rule> NoStrictLocalsErrorVisitor<'rule> {
       return;
     }
 
-    let declaration = match self.partials.lookup(&partial.value, self.file_name) {
+    let declaration = match self.partials.lookup(&partial.value, self.source_file.as_deref()) {
       Some(declaration) if declaration.has_declaration => declaration.clone(),
       _ => return,
     };
@@ -155,14 +172,17 @@ impl<'rule> NoStrictLocalsErrorVisitor<'rule> {
     let plural = if missing.len() == 1 { "" } else { "s" };
     let pronoun = if missing.len() == 1 { "it" } else { "them" };
 
-    self.offenses.push(UnboundOffense::new(
-      self.rule_name,
-      format!(
-        "The partial `{partial_name}` requires the {} local{plural} to be passed. Rails raises an `ActionView::StrictLocalsError` when a required local is missing, so add {pronoun} to this `render` call.",
-        list(&missing)
-      ),
-      location,
-    ));
+    self.offenses.push(
+      UnboundOffense::new(
+        self.rule_name,
+        format!(
+          "The partial `{partial_name}` requires the {} local{plural} to be passed. Rails raises an `ActionView::StrictLocalsError` when a required local is missing, so add {pronoun} to this `render` call.",
+          list(&missing)
+        ),
+        location,
+      )
+      .with_chain(declaration_chain(declaration)),
+    );
   }
 
   fn check_undeclared_locals(&mut self, node: &ERBRenderNode, declaration: &PartialDeclaration, partial_name: &str) {
@@ -178,13 +198,16 @@ impl<'rule> NoStrictLocalsErrorVisitor<'rule> {
       .collect();
 
     for (name, location) in undeclared {
-      self.offenses.push(UnboundOffense::new(
-        self.rule_name,
-        format!(
-          "The partial `{partial_name}` does not declare the `{name}:` local. Rails raises an `ActionView::StrictLocalsError` when a caller passes an undeclared local, so remove it from this `render` call, or add it to the partial's `<%# locals: () %>` declaration."
-        ),
-        location,
-      ));
+      self.offenses.push(
+        UnboundOffense::new(
+          self.rule_name,
+          format!(
+            "The partial `{partial_name}` does not declare the `{name}:` local. Rails raises an `ActionView::StrictLocalsError` when a caller passes an undeclared local, so remove it from this `render` call, or add it to the partial's `<%# locals: () %>` declaration."
+          ),
+          location,
+        )
+        .with_chain(declaration_chain(declaration)),
+      );
     }
   }
 }
@@ -207,7 +230,10 @@ impl ParserRule for ActionViewNoStrictLocalsErrorRule {
     let mut visitor = NoStrictLocalsErrorVisitor {
       rule_name: self.name(),
       offenses: Vec::new(),
-      file_name: context.file_name.as_deref(),
+      source_file: context
+        .file_name
+        .as_deref()
+        .map(|file_name| project_relative_path(file_name, context.project_path.as_deref())),
       partials,
     };
 

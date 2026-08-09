@@ -83,7 +83,7 @@ fn a_render_it_cannot_resolve_leaves_the_index_incomplete() {
 
   let callers = index(&root, &PartialCallerIndexOptions::default());
 
-  assert_eq!(callers.unresolved_renders, 1);
+  assert_eq!(callers.unresolved_render_count(), 1);
   assert!(!callers.is_complete());
   let signature = callers.infer_signature("app/views/posts/_card.html.erb");
 
@@ -103,8 +103,8 @@ fn an_index_with_nothing_unresolved_is_complete() {
 
   let callers = index(&root, &PartialCallerIndexOptions::default());
 
-  assert_eq!(callers.unresolved_renders, 0);
-  assert_eq!(callers.skipped_files, 0);
+  assert_eq!(callers.unresolved_render_count(), 0);
+  assert_eq!(callers.skipped_file_count(), 0);
   assert!(callers.is_complete());
   assert!(!callers.infer_signature("app/views/posts/_card.html.erb").keyword_rest);
 }
@@ -126,7 +126,7 @@ fn an_excluded_template_is_skipped_rather_than_read() {
 
   let callers = index(&root, &options);
 
-  assert_eq!(callers.skipped_files, 1);
+  assert_eq!(callers.skipped_file_count(), 1);
   assert!(callers.callers_of("app/views/posts/_card.html.erb").is_empty());
   assert!(!callers.is_complete());
 }
@@ -144,5 +144,5 @@ fn a_template_without_the_word_render_is_never_parsed() {
   let callers = index(&root, &PartialCallerIndexOptions::default());
 
   assert!(callers.is_empty());
-  assert_eq!(callers.unresolved_renders, 0);
+  assert_eq!(callers.unresolved_render_count(), 0);
 }

@@ -90,7 +90,7 @@ describe("autofix backend parity", () => {
   })
 
   test("erb-strict-locals-required", () => {
-    expectUnsafeAutofix(ERBStrictLocalsRequiredRule, `<div>a</div>\n`, `<%# locals: () %>\n\n<div>a</div>\n`, { fileName: "_partial.html.erb" })
+    expectUnsafeAutofix(ERBStrictLocalsRequiredRule, `<div>a</div>\n`, `<%# locals: (**) %>\n\n<div>a</div>\n`, { fileName: "_partial.html.erb" })
   })
 
   test("actionview-strict-locals-partial-only", () => {

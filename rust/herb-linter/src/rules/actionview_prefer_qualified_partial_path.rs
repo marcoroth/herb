@@ -7,7 +7,7 @@ use crate::utils::erb_utils::is_output_render;
 use crate::utils::source_slice::location_from_offset;
 
 use herb::action_view_partial_index::PartialIndex;
-use herb::action_view_partial_resolution::partial_name_for_file;
+use herb::action_view_partial_resolution::{partial_name_for_file, project_relative_path};
 use herb::nodes::ERBRenderNode;
 use herb::ParseResult;
 use herb::Visitor;
@@ -41,14 +41,14 @@ struct PreferQualifiedPartialPathVisitor<'rule> {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
   source: &'rule str,
-  file_name: Option<&'rule str>,
+  source_file: Option<String>,
   partials: Option<&'rule Arc<PartialIndex>>,
 }
 
 impl<'rule> PreferQualifiedPartialPathVisitor<'rule> {
   fn qualified_name_for(&self, name: &str) -> Option<String> {
     let partials = self.partials?;
-    let declaration = partials.lookup(name, self.file_name)?;
+    let declaration = partials.lookup(name, self.source_file.as_deref())?;
 
     partial_name_for_file(&declaration.file, &partials.view_root)
   }
@@ -111,7 +111,10 @@ impl ParserRule for ActionViewPreferQualifiedPartialPathRule {
       rule_name: self.name(),
       offenses: Vec::new(),
       source,
-      file_name: context.file_name.as_deref(),
+      source_file: context
+        .file_name
+        .as_deref()
+        .map(|file_name| project_relative_path(file_name, context.project_path.as_deref())),
       partials: context.partials.as_ref(),
     };
 

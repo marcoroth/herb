@@ -1,190 +1,465 @@
-use crate::offense::UnboundOffense;
+use crate::autofix::{for_each_erb_mut, location_contains, location_matches, ErbTokensMut};
+use crate::offense::{Offense, UnboundOffense};
 use crate::rule::{LintContext, ParserRule, Rule};
-use crate::rules::string_utils::{has_balanced_parentheses, split_by_top_level_comma};
 
-use herb::nodes::{ERBContentNode, ERBStrictLocalsNode};
+use herb::errors::AnyError;
+use herb::nodes::{AnyNode, DocumentNode, ERBContentNode, ERBStrictLocalsNode};
 use herb::ParseResult;
 use herb::Visitor;
 use herb_config::{Severity, SeverityConfig};
 
+const LOCALS_PREFIX: &str = "locals:";
+
 pub struct ERBStrictLocalsCommentSyntaxRule;
 
-fn is_word_char(character: char) -> bool {
-  character.is_alphanumeric() || character == '_'
+enum StrictLocalsFix {
+  ErbCommentTag,
+  PluralLocals,
+  ColonAfterLocals,
+  SpaceAfterColon,
+  WrapParameters,
+  CloseParameters,
+  RemoveExtraCommas,
+  KeywordArgument(String),
+}
+
+struct Parameters {
+  open: usize,
+  close: Option<usize>,
+  commas: Vec<usize>,
+}
+
+struct Segment {
+  start: usize,
+  end: usize,
+}
+
+fn extract_erb_comment_content(content: &str) -> &str {
+  content.trim()
+}
+
+fn extract_ruby_comment_content(content: &str) -> Option<&str> {
+  let after_hash = content.trim_start().strip_prefix('#')?;
+  let comment = after_hash.trim_start();
+
+  if comment.contains('\n') {
+    return None;
+  }
+
+  Some(comment.trim_end())
 }
 
 fn strip_locals_prefix(content: &str) -> Option<&str> {
-  let rest = if content.starts_with("locals") {
-    &content["locals".len()..]
-  } else if content.starts_with("local") {
-    &content["local".len()..]
+  let rest = if let Some(rest) = content.strip_prefix("locals") {
+    rest
+  } else if let Some(rest) = content.strip_prefix("local") {
+    rest
   } else {
     return None;
   };
 
-  if rest.chars().next().map_or(false, |ch| is_word_char(ch)) {
+  if rest.chars().next().is_some_and(|character| character.is_alphanumeric() || character == '_') {
     return None;
   }
 
   Some(rest)
 }
 
-fn is_valid_strict_locals_format(content: &str) -> bool {
-  let rest = match content.strip_prefix("locals:") {
-    Some(after_prefix) => after_prefix,
-    None => return false,
-  };
-
-  match rest.chars().next() {
-    Some(ch) if ch.is_whitespace() => {}
-    _ => return false,
-  }
-
-  let trimmed = rest.trim();
-
-  trimmed.starts_with('(') && trimmed.ends_with(')')
-}
-
-fn extract_locals_remainder(content: &str) -> Option<&str> {
-  strip_locals_prefix(content)
-}
-
-fn has_locals_like_syntax(remainder: &str) -> bool {
-  remainder.contains('(') || remainder.contains(':') || remainder.contains(')')
+fn has_locals_like_syntax(content: &str) -> bool {
+  content.contains('(') || content.contains(':') || content.contains(')')
 }
 
 fn looks_like_locals_declaration(content: &str) -> bool {
   strip_locals_prefix(content).is_some() && has_locals_like_syntax(content)
 }
 
-fn is_valid_double_splat(string: &str) -> bool {
-  match string.strip_prefix("**") {
-    Some(rest) => !rest.is_empty() && rest.chars().all(is_word_char),
-    None => false,
-  }
+fn detect_locals_without_colon(content: &str) -> bool {
+  content.starts_with("locals(") || content.starts_with("local(")
 }
 
-fn is_keyword_arg(string: &str) -> bool {
-  let mut characters = string.chars();
+fn detect_singular_local(content: &str) -> bool {
+  content.starts_with("local:")
+}
+
+fn detect_missing_colon_before_parens(content: &str) -> bool {
+  content.strip_prefix("locals").is_some_and(|rest| {
+    let after_space = rest.trim_start();
+
+    after_space.len() < rest.len() && after_space.starts_with('(')
+  })
+}
+
+fn has_error(errors: &[AnyError], error_type: &str) -> bool {
+  errors.iter().any(|error| error.error_type() == error_type)
+}
+
+fn skip_string_literal(bytes: &[u8], index: usize) -> usize {
+  let quote = bytes[index];
+  let mut cursor = index + 1;
+
+  while cursor < bytes.len() {
+    if bytes[cursor] == b'\\' {
+      cursor += 2;
+
+      continue;
+    }
+
+    if bytes[cursor] == quote {
+      return cursor + 1;
+    }
+
+    cursor += 1;
+  }
+
+  cursor
+}
+
+fn scan_parameters(content: &str, open: usize) -> Parameters {
+  let bytes = content.as_bytes();
+  let mut commas: Vec<usize> = Vec::new();
+
+  let mut depth: i32 = 0;
+  let mut cursor = open;
+
+  while cursor < bytes.len() {
+    let character = bytes[cursor];
+
+    if character == b'"' || character == b'\'' {
+      cursor = skip_string_literal(bytes, cursor);
+
+      continue;
+    }
+
+    if character == b'(' || character == b'[' || character == b'{' {
+      depth += 1;
+    } else if character == b')' || character == b']' || character == b'}' {
+      depth -= 1;
+
+      if depth == 0 {
+        return Parameters {
+          open,
+          close: Some(cursor),
+          commas,
+        };
+      }
+    } else if character == b',' && depth == 1 {
+      commas.push(cursor);
+    }
+
+    cursor += 1;
+  }
+
+  Parameters { open, close: None, commas }
+}
+
+fn find_parameters(content: &str) -> Option<Parameters> {
+  let open = content.find('(')?;
+
+  Some(scan_parameters(content, open))
+}
+
+fn segments_of(parameters: &Parameters) -> Vec<Segment> {
+  let close = match parameters.close {
+    Some(close) => close,
+    None => return Vec::new(),
+  };
+
+  let mut boundaries = vec![parameters.open];
+  boundaries.extend(parameters.commas.iter().copied());
+  boundaries.push(close);
+
+  boundaries
+    .windows(2)
+    .map(|pair| Segment {
+      start: pair[0] + 1,
+      end: pair[1],
+    })
+    .collect()
+}
+
+fn is_bare_identifier(text: &str) -> bool {
+  let mut characters = text.chars();
 
   match characters.next() {
-    Some(character) if is_word_char(character) => {}
+    Some(first) if first.is_ascii_lowercase() || first == '_' => {}
     _ => return false,
   }
 
-  for character in characters {
-    if character == ':' {
-      return true;
-    }
-
-    if !is_word_char(character) {
-      return false;
-    }
-  }
-
-  false
+  characters.all(|character| character.is_ascii_alphanumeric() || character == '_')
 }
 
-fn is_positional_arg(string: &str) -> bool {
-  !string.is_empty() && string.chars().all(is_word_char)
-}
+fn keywordize_parameters(content: &str, parameters: &Parameters, name: Option<&str>) -> Option<String> {
+  let mut result = content.to_string();
+  let mut changed = false;
 
-fn validate_parameter(param: &str) -> Option<String> {
-  let trimmed = param.trim();
-  if trimmed.is_empty() {
-    return None;
-  }
+  for segment in segments_of(parameters).into_iter().rev() {
+    let text = &content[segment.start..segment.end];
 
-  if trimmed.starts_with('&') {
-    return Some(format!(
-      "Block argument `{}` is not allowed. Strict locals only support keyword arguments.",
-      trimmed
-    ));
-  }
-
-  if trimmed.starts_with("**") {
-    if is_valid_double_splat(trimmed) {
-      return None;
+    if !is_bare_identifier(text.trim()) {
+      continue;
     }
 
-    return Some(format!(
-      "Invalid double-splat syntax `{}`. Use `**name` format (e.g., `**attributes`).",
-      trimmed
-    ));
-  }
-
-  if trimmed.starts_with('*') {
-    return Some(format!(
-      "Splat argument `{}` is not allowed. Strict locals only support keyword arguments.",
-      trimmed
-    ));
-  }
-
-  if !is_keyword_arg(trimmed) {
-    if is_positional_arg(trimmed) {
-      return Some(format!(
-        "Positional argument `{}` is not allowed. Use keyword argument format: `{}:`.",
-        trimmed, trimmed
-      ));
+    if let Some(name) = name {
+      if text.trim() != name {
+        continue;
+      }
     }
 
-    return Some(format!(
-      "Invalid parameter `{}`. Use keyword argument format: `name:` or `name: default`.",
-      trimmed
-    ));
+    let insert_at = segment.start + text.trim_end().len();
+
+    result.insert(insert_at, ':');
+    changed = true;
+
+    if name.is_some() {
+      break;
+    }
   }
 
-  None
-}
-
-fn extract_params_inner(params_content: &str) -> Option<&str> {
-  let trimmed = params_content.trim();
-
-  if trimmed.starts_with('(') && trimmed.ends_with(')') {
-    Some(&trimmed[1..trimmed.len() - 1])
+  if changed {
+    Some(result)
   } else {
     None
   }
 }
 
-fn validate_locals_signature(params_content: &str) -> Option<String> {
-  let inner = extract_params_inner(params_content)?.trim();
+fn suggested_parameters(inner: &str) -> String {
+  let parameters = format!("({inner})");
+  let scanned = scan_parameters(&parameters, 0);
 
-  if inner.is_empty() {
+  keywordize_parameters(&parameters, &scanned, None).unwrap_or(parameters)
+}
+
+fn remove_extra_commas(content: &str, parameters: &Parameters) -> Option<String> {
+  let close = parameters.close?;
+  let bytes = content.as_bytes();
+  let mut ranges: Vec<Segment> = Vec::new();
+
+  for &comma in &parameters.commas {
+    let mut before = comma - 1;
+    let mut after = comma + 1;
+
+    while before > parameters.open && (bytes[before] as char).is_whitespace() {
+      before -= 1;
+    }
+
+    while after < close && (bytes[after] as char).is_whitespace() {
+      after += 1;
+    }
+
+    if before == parameters.open {
+      ranges.push(Segment { start: comma, end: after });
+    } else if after == close || bytes[before] == b',' {
+      ranges.push(Segment {
+        start: before + 1,
+        end: comma + 1,
+      });
+    }
+  }
+
+  if ranges.is_empty() {
     return None;
   }
 
-  if inner.starts_with(',') || inner.ends_with(',') || inner.contains(",,") {
-    return Some("Unexpected comma in `locals:` parameters.".to_string());
+  let mut result = content.to_string();
+
+  for range in ranges.into_iter().rev() {
+    result.replace_range(range.start..range.end, "");
   }
 
-  let params = split_by_top_level_comma(inner);
-  for param in params {
-    if let Some(error) = validate_parameter(param) {
-      return Some(error);
+  Some(result)
+}
+
+fn fix_for_message(message: &str) -> Option<StrictLocalsFix> {
+  if message.starts_with("Use `<%#` instead of") {
+    return Some(StrictLocalsFix::ErbCommentTag);
+  }
+
+  if message == "Use `locals:` (plural), not `local:`." {
+    return Some(StrictLocalsFix::PluralLocals);
+  }
+
+  if message.starts_with("Use `locals:` with a colon") {
+    return Some(StrictLocalsFix::ColonAfterLocals);
+  }
+
+  if message.starts_with("Missing space after `locals:`") {
+    return Some(StrictLocalsFix::SpaceAfterColon);
+  }
+
+  if message.starts_with("Strict locals declarations always need parentheses") || message.starts_with("Strict locals parameters must be wrapped in parentheses")
+  {
+    return Some(StrictLocalsFix::WrapParameters);
+  }
+
+  if message.starts_with("Unbalanced parentheses in the strict locals declaration") {
+    return Some(StrictLocalsFix::CloseParameters);
+  }
+
+  if message == "Remove the extra comma from the strict locals parameters." {
+    return Some(StrictLocalsFix::RemoveExtraCommas);
+  }
+
+  if let Some(rest) = message.strip_prefix("Strict locals only support keyword arguments. Use `") {
+    let name = rest.split(":`").next()?;
+
+    return Some(StrictLocalsFix::KeywordArgument(name.to_string()));
+  }
+
+  None
+}
+
+fn replace_colon_after_locals(content: &str) -> Option<String> {
+  for (start, _) in content.char_indices() {
+    if let Some(rest) = content[start..].strip_prefix("local") {
+      let rest = rest.strip_prefix('s').unwrap_or(rest);
+      let after_whitespace = rest.trim_start();
+
+      if after_whitespace.starts_with('(') {
+        let open = content.len() - after_whitespace.len();
+
+        return Some(format!("{}locals: ({}", &content[..start], &content[open + 1..]));
+      }
     }
   }
 
   None
 }
 
-fn extract_locals_params(content: &str) -> Option<&str> {
-  let rest = content.strip_prefix("locals:")?;
-  let trimmed = rest.trim();
+fn insert_space_after_colon(content: &str) -> Option<String> {
+  let mut index = 0;
 
-  if trimmed.starts_with('(') && trimmed.ends_with(')') {
-    Some(trimmed)
-  } else {
-    None
+  while let Some(position) = content[index..].find(LOCALS_PREFIX) {
+    let start = index + position;
+    let after = start + LOCALS_PREFIX.len();
+
+    match content[after..].chars().next() {
+      Some(character) if !character.is_whitespace() => {
+        return Some(format!("{}locals: {}", &content[..start], &content[after..]));
+      }
+      _ => index = start + 1,
+    }
   }
+
+  None
 }
 
-fn extract_ruby_comment(content: &str) -> Option<&str> {
-  let after_ws = content.trim_start();
-  let after_hash = after_ws.strip_prefix('#')?;
-  let comment = after_hash.trim_start();
-  let line_end = comment.find('\n').unwrap_or(comment.len());
-  Some(&comment[..line_end])
+fn apply_fix(tokens: &mut ErbTokensMut<'_>, fix: &StrictLocalsFix) -> bool {
+  let tag_opening = match tokens.tag_opening.as_mut() {
+    Some(token) => token,
+    None => return false,
+  };
+
+  let content_token = match tokens.content.as_mut() {
+    Some(token) => token,
+    None => return false,
+  };
+
+  let content = content_token.value.clone();
+
+  match fix {
+    StrictLocalsFix::ErbCommentTag => {
+      let after_whitespace = content.trim_start();
+
+      if !after_whitespace.starts_with('#') {
+        return false;
+      }
+
+      let matched = content.len() - after_whitespace.len() + 1;
+
+      tag_opening.value = "<%#".to_string();
+      content_token.value = content[matched..].to_string();
+
+      true
+    }
+
+    StrictLocalsFix::PluralLocals => {
+      if !content.contains("local:") {
+        return false;
+      }
+
+      content_token.value = content.replacen("local:", "locals:", 1);
+
+      true
+    }
+
+    StrictLocalsFix::ColonAfterLocals => match replace_colon_after_locals(&content) {
+      Some(fixed) => {
+        content_token.value = fixed;
+
+        true
+      }
+      None => false,
+    },
+
+    StrictLocalsFix::SpaceAfterColon => match insert_space_after_colon(&content) {
+      Some(fixed) => {
+        content_token.value = fixed;
+
+        true
+      }
+      None => false,
+    },
+
+    StrictLocalsFix::WrapParameters => {
+      let index = match content.find(LOCALS_PREFIX) {
+        Some(index) => index,
+        None => return false,
+      };
+
+      let head = &content[..index + LOCALS_PREFIX.len()];
+      let rest = &content[index + LOCALS_PREFIX.len()..];
+      let trailing = &rest[rest.trim_end().len()..];
+
+      content_token.value = format!("{} {}{}", head, suggested_parameters(rest.trim()), trailing);
+
+      true
+    }
+
+    StrictLocalsFix::CloseParameters => {
+      match find_parameters(&content) {
+        Some(parameters) if parameters.close.is_none() => {}
+        _ => return false,
+      }
+
+      let head = content.trim_end();
+
+      content_token.value = format!("{}){}", head, &content[head.len()..]);
+
+      true
+    }
+
+    StrictLocalsFix::RemoveExtraCommas => {
+      let parameters = match find_parameters(&content) {
+        Some(parameters) => parameters,
+        None => return false,
+      };
+
+      match remove_extra_commas(&content, &parameters) {
+        Some(fixed) => {
+          content_token.value = fixed;
+
+          true
+        }
+        None => false,
+      }
+    }
+
+    StrictLocalsFix::KeywordArgument(name) => {
+      let parameters = match find_parameters(&content) {
+        Some(parameters) => parameters,
+        None => return false,
+      };
+
+      match keywordize_parameters(&content, &parameters, Some(name)) {
+        Some(fixed) => {
+          content_token.value = fixed;
+
+          true
+        }
+        None => false,
+      }
+    }
+  }
 }
 
 fn is_partial_file_opt(file_name: Option<&str>) -> Option<bool> {
@@ -195,50 +470,167 @@ struct StrictLocalsCommentSyntaxVisitor<'rule> {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
   context: &'rule LintContext,
-  seen_strict_locals_comment: bool,
-  first_strict_locals_line: Option<u32>,
+}
+
+impl<'rule> StrictLocalsCommentSyntaxVisitor<'rule> {
+  fn report_syntax_errors(&mut self, node: &ERBStrictLocalsNode, content: &str) -> bool {
+    let syntax_errors: Vec<&AnyError> = node.errors.iter().filter(|error| error.error_type() == "RUBY_PARSE_ERROR").collect();
+
+    if syntax_errors.is_empty() {
+      return false;
+    }
+
+    let parameters = find_parameters(content);
+
+    if let Some(ref parameters) = parameters {
+      if parameters.close.is_none() {
+        self.offenses.push(UnboundOffense::new(
+          self.rule_name,
+          "Unbalanced parentheses in the strict locals declaration. Add the missing closing `)`.",
+          node.location.clone(),
+        ));
+
+        return true;
+      }
+
+      if remove_extra_commas(content, parameters).is_some() {
+        self.offenses.push(UnboundOffense::new(
+          self.rule_name,
+          "Remove the extra comma from the strict locals parameters.",
+          node.location.clone(),
+        ));
+
+        return true;
+      }
+    }
+
+    let error_message = match syntax_errors[0] {
+      AnyError::RubyParseError(error) => error.error_message.as_str(),
+      error => error.message(),
+    };
+
+    self.offenses.push(
+      UnboundOffense::new(
+        self.rule_name,
+        format!("Invalid Ruby syntax in the strict locals declaration: {}.", error_message),
+        node.location.clone(),
+      )
+      .not_autofixable(),
+    );
+
+    true
+  }
+
+  fn report_argument_errors(&mut self, node: &ERBStrictLocalsNode) {
+    for local in &node.locals {
+      let local = match local {
+        AnyNode::RubyParameterNode(local) => local,
+        _ => continue,
+      };
+
+      let name = local.name.as_ref().map(|token| token.value.as_str()).unwrap_or("");
+
+      for error in &local.errors {
+        match error.error_type() {
+          "STRICT_LOCALS_POSITIONAL_ARGUMENT_ERROR" => self.offenses.push(UnboundOffense::new(
+            self.rule_name,
+            format!("Strict locals only support keyword arguments. Use `{name}:` instead of the positional argument `{name}`."),
+            local.location.clone(),
+          )),
+          "STRICT_LOCALS_SPLAT_ARGUMENT_ERROR" => self.offenses.push(
+            UnboundOffense::new(
+              self.rule_name,
+              format!(
+                "Strict locals only support keyword arguments. The splat argument `*{name}` is not supported. Use `**{name}` to accept arbitrary keyword arguments."
+              ),
+              local.location.clone(),
+            )
+            .not_autofixable(),
+          ),
+          "STRICT_LOCALS_BLOCK_ARGUMENT_ERROR" => self.offenses.push(
+            UnboundOffense::new(
+              self.rule_name,
+              format!("Strict locals only support keyword arguments. The block argument `&{name}` is not supported."),
+              local.location.clone(),
+            )
+            .not_autofixable(),
+          ),
+          _ => {}
+        }
+      }
+    }
+  }
 }
 
 impl<'rule> Visitor for StrictLocalsCommentSyntaxVisitor<'rule> {
   fn visit_erb_strict_locals_node(&mut self, node: &ERBStrictLocalsNode) {
     if is_partial_file_opt(self.context.file_name.as_deref()) == Some(false) {
-      self.offenses.push(UnboundOffense::new(
-        self.rule_name,
-        "Strict locals (`locals:`) only work in partials (files starting with `_`). This declaration will be ignored.",
-        node.location.clone(),
-      ));
+      self.offenses.push(
+        UnboundOffense::new(
+          self.rule_name,
+          "Strict locals (`locals:`) only work in partials (files starting with `_`). This declaration will be ignored.",
+          node.location.clone(),
+        )
+        .not_autofixable(),
+      );
     }
 
-    if !node.errors.is_empty() {
-      return;
+    if has_error(&node.errors, "STRICT_LOCALS_DUPLICATE_DECLARATION_ERROR") {
+      self.offenses.push(
+        UnboundOffense::new(
+          self.rule_name,
+          "Duplicate strict locals declaration. Rails only uses the first `<%# locals: (...) %>` declaration in a partial.",
+          node.location.clone(),
+        )
+        .not_autofixable(),
+      );
     }
 
     let content = node.content.as_ref().map(|token| token.value.as_str()).unwrap_or("");
-    let after_locals = content.trim().get("locals:".len()..).unwrap_or("");
+    let after_locals = content.trim().get(LOCALS_PREFIX.len()..).unwrap_or("");
 
-    if !after_locals.is_empty() && !after_locals.starts_with(' ') {
+    if !after_locals.is_empty() && !after_locals.starts_with(|character: char| character.is_whitespace()) {
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
         "Missing space after `locals:`. Rails Strict Locals require a space after the colon: `<%# locals: (...) %>`.",
         node.location.clone(),
       ));
     }
+
+    if has_error(&node.errors, "STRICT_LOCALS_MISSING_PARENTHESIS_ERROR") {
+      let parameters = after_locals.trim();
+
+      let message = if parameters.is_empty() {
+        "Strict locals declarations always need parentheses. Use `<%# locals: () %>` for a partial without locals.".to_string()
+      } else {
+        format!(
+          "Strict locals parameters must be wrapped in parentheses. Use `<%# locals: {} %>`.",
+          suggested_parameters(parameters)
+        )
+      };
+
+      self.offenses.push(UnboundOffense::new(self.rule_name, message, node.location.clone()));
+
+      return;
+    }
+
+    if self.report_syntax_errors(node, content) {
+      return;
+    }
+
+    self.report_argument_errors(node);
   }
 
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
     let opening_tag = node.tag_opening.as_ref().map(|token| token.value.as_str()).unwrap_or("");
 
-    let content = match &node.content {
-      Some(token) => token.value.as_str(),
-      None => return,
+    let content = match node.content.as_ref() {
+      Some(token) if !token.value.is_empty() => token.value.as_str(),
+      _ => return,
     };
 
-    let comment_content = if opening_tag == "<%#" {
-      Some(content.trim().to_string())
-    } else if opening_tag == "<%" || opening_tag == "<%-" {
-      if let Some(ruby_comment) = extract_ruby_comment(content) {
-        let ruby_comment = ruby_comment.trim();
-
+    if opening_tag == "<%" || opening_tag == "<%-" {
+      if let Some(ruby_comment) = extract_ruby_comment_content(content) {
         if !ruby_comment.is_empty() && looks_like_locals_declaration(ruby_comment) {
           self.offenses.push(UnboundOffense::new(
             self.rule_name,
@@ -250,17 +642,17 @@ impl<'rule> Visitor for StrictLocalsCommentSyntaxVisitor<'rule> {
           ));
         }
       }
-      None
-    } else {
-      None
-    };
 
-    let comment_content = match comment_content {
-      Some(content) => content,
-      None => return,
-    };
+      return;
+    }
 
-    let remainder = match extract_locals_remainder(&comment_content) {
+    if opening_tag != "<%#" {
+      return;
+    }
+
+    let comment_content = extract_erb_comment_content(content);
+
+    let remainder = match strip_locals_prefix(comment_content) {
       Some(remainder) => remainder,
       None => return,
     };
@@ -269,107 +661,33 @@ impl<'rule> Visitor for StrictLocalsCommentSyntaxVisitor<'rule> {
       return;
     }
 
-    if let Some(false) = is_partial_file_opt(self.context.file_name.as_deref()) {
+    if detect_singular_local(comment_content) {
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
-        "Strict locals (`locals:`) only work in partials (files starting with `_`). This declaration will be ignored.",
-        node.location.clone(),
-      ));
-    }
-
-    if !has_balanced_parentheses(&comment_content) {
-      self.offenses.push(UnboundOffense::new(
-        self.rule_name,
-        "Unbalanced parentheses in `locals:` comment. Ensure all opening parentheses have matching closing parentheses.",
+        "Use `locals:` (plural), not `local:`.",
         node.location.clone(),
       ));
 
       return;
     }
 
-    if is_valid_strict_locals_format(&comment_content) {
-      if self.seen_strict_locals_comment {
-        let first_line = self.first_strict_locals_line.unwrap_or(0);
+    if detect_locals_without_colon(comment_content) {
+      self.offenses.push(UnboundOffense::new(
+        self.rule_name,
+        "Use `locals:` with a colon, not `locals()`. Correct format: `<%# locals: (...) %>`.",
+        node.location.clone(),
+      ));
 
-        self.offenses.push(UnboundOffense::new(
-          self.rule_name,
-          format!(
-            "Duplicate `locals:` declaration. Only one `locals:` comment is allowed per partial (first declaration at line {}).",
-            first_line
-          ),
-          node.location.clone(),
-        ));
-
-        return;
-      }
-
-      self.seen_strict_locals_comment = true;
-      self.first_strict_locals_line = Some(node.location.start.line);
-
-      if let Some(params) = extract_locals_params(&comment_content) {
-        if let Some(error) = validate_locals_signature(params) {
-          self.offenses.push(UnboundOffense::new(self.rule_name, error, node.location.clone()));
-        }
-      }
-    } else {
-      if comment_content.starts_with("locals(") {
-        self.offenses.push(UnboundOffense::new(
-          self.rule_name,
-          "Use `locals:` with a colon, not `locals()`. Correct format: `<%# locals: (...) %>`.",
-          node.location.clone(),
-        ));
-      } else if comment_content.starts_with("local:") {
-        self.offenses.push(UnboundOffense::new(
-          self.rule_name,
-          "Use `locals:` (plural), not `local:`.",
-          node.location.clone(),
-        ));
-      } else {
-        let is_missing_colon = comment_content.strip_prefix("locals").map_or(false, |rest| {
-          matches!(rest.chars().next(), Some(character) if character.is_whitespace()) && rest.trim_start().starts_with('(')
-        });
-
-        let is_missing_parens = comment_content
-          .strip_prefix("locals:")
-          .map_or(false, |rest| matches!(rest.trim_start().chars().next(), Some(character) if character != '('));
-
-        let is_empty_locals = comment_content.strip_prefix("locals:").map_or(false, |rest| rest.trim().is_empty());
-
-        if is_missing_colon {
-          self.offenses.push(UnboundOffense::new(
-            self.rule_name,
-            "Use `locals:` with a colon before the parentheses, not `locals (".to_string() + "`.",
-            node.location.clone(),
-          ));
-        } else if comment_content.starts_with("locals:(") {
-          self.offenses.push(UnboundOffense::new(
-            self.rule_name,
-            "Missing space after `locals:`. Rails Strict Locals require a space after the colon: `<%# locals: (...) %>`.",
-            node.location.clone(),
-          ));
-        } else if is_missing_parens {
-          self.offenses.push(UnboundOffense::new(
-            self.rule_name,
-            "Wrap parameters in parentheses: `locals: (name:)` or `locals: (name: default)`.",
-            node.location.clone(),
-          ));
-        } else if is_empty_locals {
-          self.offenses.push(UnboundOffense::new(
-            self.rule_name,
-            "Add parameters after `locals:`. Use `locals: (name:)` or `locals: ()` for no locals.",
-            node.location.clone(),
-          ));
-        } else {
-          self.offenses.push(UnboundOffense::new(
-            self.rule_name,
-            "Invalid `locals:` syntax. Use format: `locals: (name:, option: default)`.",
-            node.location.clone(),
-          ));
-        }
-      }
+      return;
     }
 
-    self.walk_erb_content_node(node);
+    if detect_missing_colon_before_parens(comment_content) {
+      self.offenses.push(UnboundOffense::new(
+        self.rule_name,
+        "Use `locals:` with a colon before the parentheses, not `locals (`.",
+        node.location.clone(),
+      ));
+    }
   }
 }
 
@@ -386,6 +704,18 @@ impl Rule for ERBStrictLocalsCommentSyntaxRule {
     SeverityConfig::Severity(Severity::Error)
   }
 
+  fn has_autofix(&self) -> bool {
+    true
+  }
+
+  fn autocorrectable(&self) -> bool {
+    true
+  }
+
+  fn consumes_parser_errors(&self) -> bool {
+    true
+  }
+
   fn parser_options(&self) -> herb::ParserOptions {
     herb::ParserOptions {
       strict_locals: true,
@@ -400,12 +730,40 @@ impl ParserRule for ERBStrictLocalsCommentSyntaxRule {
       rule_name: self.name(),
       offenses: Vec::new(),
       context,
-      seen_strict_locals_comment: false,
-      first_strict_locals_line: None,
     };
 
     visitor.visit_document_node(&result.value);
 
     visitor.offenses
+  }
+
+  fn autofix(&self, offense: &Offense, document: &mut DocumentNode, _context: &LintContext) -> bool {
+    let fix = match fix_for_message(&offense.message) {
+      Some(fix) => fix,
+      None => return false,
+    };
+
+    let contained = matches!(fix, StrictLocalsFix::KeywordArgument(_));
+    let mut fixed = false;
+
+    for_each_erb_mut(document, &mut |mut tokens| {
+      if fixed {
+        return;
+      }
+
+      let matches = if contained {
+        location_contains(tokens.location, offense)
+      } else {
+        location_matches(tokens.location, offense)
+      };
+
+      if !matches {
+        return;
+      }
+
+      fixed = apply_fix(&mut tokens, &fix);
+    });
+
+    fixed
   }
 }
