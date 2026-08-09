@@ -8,8 +8,8 @@ pub mod herb_disable_comment_utils;
 pub mod linter;
 pub mod linter_ignore;
 pub mod offense;
-#[cfg(feature = "cli")]
 pub mod parse_cache;
+#[cfg(feature = "cli")]
 pub mod partial_caller_builder;
 #[cfg(feature = "cli")]
 pub mod partial_index_builder;

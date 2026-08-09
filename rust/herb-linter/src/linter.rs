@@ -531,6 +531,7 @@ impl Linter {
         location: OffenseLocation::from(&unbound_offense.location),
         tags: unbound_offense.tags,
         unsafe_fix: unbound_offense.unsafe_fix,
+        rendered_from: unbound_offense.rendered_from.clone(),
         autofixable: unbound_offense.autofixable,
       })
       .collect()

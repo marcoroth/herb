@@ -6,5 +6,6 @@ pub mod element_stack;
 pub mod erb_utils;
 pub mod html_character_references;
 pub mod levenshtein;
+pub mod rendered_context;
 pub mod source_slice;
 pub mod tag_utils;

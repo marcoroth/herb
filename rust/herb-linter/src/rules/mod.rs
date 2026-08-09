@@ -126,6 +126,7 @@ pub mod parser_no_errors;
 pub mod prism_rule_utils;
 pub mod source_indentation;
 pub mod string_utils;
+pub mod svg_no_deprecated_tags;
 pub mod svg_tag_name_capitalization;
 pub mod turbo_permanent_no_misleading_value;
 pub mod turbo_permanent_require_id;
@@ -203,6 +204,7 @@ pub fn all_rules() -> Vec<AnyRule> {
     parser_rule!(html_no_underscores_in_attribute_names::HTMLNoUnderscoresInAttributeNamesRule),
     parser_rule!(html_tag_name_lowercase::HTMLTagNameLowercaseRule),
     parser_rule!(svg_tag_name_capitalization::SVGTagNameCapitalizationRule),
+    parser_rule!(svg_no_deprecated_tags::SVGNoDeprecatedTagsRule),
     source_rule!(erb_no_extra_newline::ERBNoExtraNewlineRule),
     source_rule!(erb_require_trailing_newline::ERBRequireTrailingNewlineRule),
     parser_rule!(erb_strict_locals_required::ERBStrictLocalsRequiredRule),

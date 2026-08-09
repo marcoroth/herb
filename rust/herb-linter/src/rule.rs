@@ -23,6 +23,8 @@ pub struct LintContext {
   pub indent_width: Option<usize>,
   pub framework: Option<herb_config::Framework>,
   pub partials: Option<std::sync::Arc<herb::action_view_partial_index::PartialIndex>>,
+  pub partial_callers: Option<std::sync::Arc<herb::action_view_partial_callers::PartialCallerIndex>>,
+  pub project_path: Option<String>,
 }
 
 pub trait Rule: Send + Sync {

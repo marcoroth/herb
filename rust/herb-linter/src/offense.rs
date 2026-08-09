@@ -13,6 +13,7 @@ pub struct UnboundOffense {
   pub tags: Vec<String>,
   pub unsafe_fix: bool,
   pub autofixable: bool,
+  pub rendered_from: Option<herb::action_view_partial_callers::AncestorChain>,
 }
 
 impl UnboundOffense {
@@ -26,6 +27,7 @@ impl UnboundOffense {
       tags: Vec::new(),
       unsafe_fix: false,
       autofixable: true,
+      rendered_from: None,
     }
   }
 
@@ -52,6 +54,14 @@ impl UnboundOffense {
     self.autofixable = false;
     self
   }
+
+  /// Records the frames that explain the offense, so a formatter can show why
+  /// it applies. A chain with no frames is dropped, since there would be
+  /// nothing to render.
+  pub fn with_chain(mut self, chain: Option<herb::action_view_partial_callers::AncestorChain>) -> Self {
+    self.rendered_from = chain.filter(|chain| !chain.frames.is_empty());
+    self
+  }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -68,6 +78,9 @@ pub struct Offense {
   pub unsafe_fix: bool,
   #[serde(skip)]
   pub autofixable: bool,
+  /// The call chain that justified the offense
+  #[serde(skip)]
+  pub rendered_from: Option<herb::action_view_partial_callers::AncestorChain>,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -49,6 +49,16 @@ fn relative_to_view_root(path: &str, view_root: &str) -> Option<String> {
   normalized_path.strip_prefix(&prefix).map(String::from)
 }
 
+/// The file as the project-relative path the partial indexes are keyed by.
+pub fn project_relative_path(file_path: &str, project_path: Option<&str>) -> String {
+  let project_path = match project_path {
+    Some(project_path) => project_path,
+    None => return normalize(file_path),
+  };
+
+  relative_to_view_root(&normalize(file_path), project_path).unwrap_or_else(|| normalize(file_path))
+}
+
 pub fn is_partial_path(file_path: &str) -> bool {
   let normalized = normalize(file_path);
   let name = basename(&normalized);
@@ -110,4 +120,73 @@ pub fn resolve_partial(partial_name: &str, source_file: &str, index: &PartialPat
   }
 
   None
+}
+
+const LAYOUTS_DIRECTORY: &str = "layouts";
+const APPLICATION_LAYOUT: &str = "application";
+const MAILER_LAYOUT: &str = "mailer";
+const MAILER_SUFFIX: &str = "_mailer";
+
+pub fn template_name_for_file(file_path: &str, view_root: &str) -> Option<String> {
+  let relative = relative_to_view_root(&normalize(file_path), view_root)?;
+
+  if relative == "." {
+    return None;
+  }
+
+  let directory = dirname(&relative).to_string();
+  let name = basename(&relative);
+
+  if name.starts_with(PARTIAL_PREFIX) {
+    return None;
+  }
+
+  let without_extension = match name.find('.') {
+    Some(index) => &name[..index],
+    None => name,
+  };
+
+  if without_extension.is_empty() {
+    return None;
+  }
+
+  if directory == "." {
+    Some(without_extension.to_string())
+  } else {
+    Some(format!("{directory}/{without_extension}"))
+  }
+}
+
+pub fn layout_candidates_for(template_file: &str, view_root: &str) -> Vec<String> {
+  let relative = match relative_to_view_root(&normalize(template_file), view_root) {
+    Some(relative) if relative != "." => relative,
+    _ => return Vec::new(),
+  };
+
+  if basename(&relative).starts_with(PARTIAL_PREFIX) {
+    return Vec::new();
+  }
+
+  let directory = dirname(&relative).to_string();
+
+  if directory == LAYOUTS_DIRECTORY || directory.starts_with(&format!("{LAYOUTS_DIRECTORY}/")) {
+    return Vec::new();
+  }
+
+  if directory == "." || directory == "/" {
+    return vec![format!("{LAYOUTS_DIRECTORY}/{APPLICATION_LAYOUT}")];
+  }
+
+  let mut segments: Vec<&str> = directory.split('/').collect();
+  let is_mailer = segments.last().is_some_and(|segment| segment.ends_with(MAILER_SUFFIX));
+  let mut candidates = Vec::new();
+
+  while !segments.is_empty() {
+    candidates.push(format!("{LAYOUTS_DIRECTORY}/{}", segments.join("/")));
+    segments.pop();
+  }
+
+  candidates.push(format!("{LAYOUTS_DIRECTORY}/{}", if is_mailer { MAILER_LAYOUT } else { APPLICATION_LAYOUT }));
+
+  candidates
 }
