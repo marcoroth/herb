@@ -526,3 +526,73 @@ pub fn is_javascript_tag_element(element: &HTMLElementNode) -> bool {
     Some(value) => !NON_JS_SCRIPT_TYPES.contains(&value.to_lowercase().as_str()),
   }
 }
+
+const NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS: &[&str] = &["button", "input", "select", "summary", "textarea"];
+
+const KEYBOARD_DISABLEABLE_ELEMENTS: &[&str] = &["button", "input", "select", "textarea"];
+
+/// `Number.parseInt(value, 10)`, which stops at the first character that is not
+/// part of the number rather than rejecting the whole string.
+fn parse_leading_integer(value: &str) -> Option<i32> {
+  let trimmed = value.trim_start();
+  let digits = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
+  let length = digits.chars().take_while(|character| character.is_ascii_digit()).count();
+
+  if length == 0 {
+    return None;
+  }
+
+  let end = trimmed.len() - digits.len() + length;
+
+  trimmed[..end].parse::<i32>().ok()
+}
+
+/// Whether an HTML element can be reached through sequential keyboard navigation.
+///
+/// This deliberately excludes elements with a negative `tabindex`, even though
+/// scripts can still focus them, because callers use it to detect keyboard-focus
+/// accessibility problems.
+fn is_keyboard_focusable(tag_name: &str, attributes: &[&HTMLAttributeNode]) -> bool {
+  if KEYBOARD_DISABLEABLE_ELEMENTS.contains(&tag_name) && find_attribute_by_name(attributes, "disabled").is_some() {
+    return false;
+  }
+
+  if tag_name == "input" {
+    let input_type = find_attribute_by_name(attributes, "type").and_then(get_static_attribute_value);
+
+    if input_type.map(|value| value.to_lowercase()).as_deref() == Some("hidden") {
+      return false;
+    }
+  }
+
+  let tabindex_attribute = find_attribute_by_name(attributes, "tabindex");
+
+  let tabindex = tabindex_attribute
+    .and_then(get_static_attribute_value)
+    .filter(|value| !value.trim().is_empty())
+    .and_then(|value| parse_leading_integer(&value));
+
+  if let Some(tabindex) = tabindex {
+    return tabindex >= 0;
+  }
+
+  if tag_name == "a" {
+    return find_attribute_by_name(attributes, "href").is_some();
+  }
+
+  NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS.contains(&tag_name)
+}
+
+pub fn is_keyboard_focusable_element(element: &HTMLElementNode) -> bool {
+  match get_tag_local_name(element) {
+    Some(tag_name) => is_keyboard_focusable(&tag_name, &get_element_attributes(element)),
+    None => false,
+  }
+}
+
+pub fn is_keyboard_focusable_open_tag(open_tag: &HTMLOpenTagNode) -> bool {
+  match get_tag_name_from_open_tag(open_tag).map(|name| name.to_lowercase()) {
+    Some(tag_name) => is_keyboard_focusable(&tag_name, &get_attributes(open_tag)),
+    None => false,
+  }
+}

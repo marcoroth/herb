@@ -6,6 +6,7 @@ pub mod a11y_no_aria_label_misuse;
 pub mod a11y_no_aria_unsupported_elements;
 pub mod a11y_no_autofocus_attribute;
 pub mod a11y_no_redundant_image_alt;
+pub mod a11y_no_visually_hidden_interactive_elements;
 pub mod a11y_svg_has_accessible_text;
 pub mod action_view_utils;
 pub mod actionview_no_dynamic_partial_path;
@@ -219,6 +220,7 @@ pub fn all_rules() -> Vec<AnyRule> {
     parser_rule!(a11y_avoid_generic_link_text::A11yAvoidGenericLinkTextRule),
     parser_rule!(a11y_nested_interactive_elements::A11yNestedInteractiveElementsRule),
     parser_rule!(a11y_no_aria_label_misuse::A11yNoAriaLabelMisuseRule),
+    parser_rule!(a11y_no_visually_hidden_interactive_elements::A11yNoVisuallyHiddenInteractiveElementsRule),
     parser_rule!(html_require_closing_tags::HTMLRequireClosingTagsRule),
     parser_rule!(turbo_permanent_require_id::TurboPermanentRequireIdRule),
     parser_rule!(erb_no_inline_case_conditions::ERBNoInlineCaseConditionsRule),

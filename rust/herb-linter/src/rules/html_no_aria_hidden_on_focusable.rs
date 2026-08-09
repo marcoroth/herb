@@ -1,6 +1,4 @@
-use crate::rules::html_data::INTERACTIVE_ELEMENTS;
-
-use crate::utils::tag_utils::{get_attribute, get_static_attribute_value, get_tag_name_from_open_tag, has_aria_hidden_true, has_attribute, tag_name_location};
+use crate::utils::tag_utils::{has_aria_hidden_true, is_keyboard_focusable_open_tag, tag_name_location};
 
 use herb::nodes::HTMLOpenTagNode;
 use herb::Visitor;
@@ -14,41 +12,9 @@ define_parser_rule!(
   introduced_in: "0.6.0"
 );
 
-fn get_tab_index_value(node: &HTMLOpenTagNode) -> Option<i32> {
-  get_attribute(node, "tabindex")
-    .and_then(|attribute| get_static_attribute_value(attribute))
-    .and_then(|value| value.parse::<i32>().ok())
-}
-
-fn is_focusable(node: &HTMLOpenTagNode) -> bool {
-  let tag_name = match get_tag_name_from_open_tag(node) {
-    Some(name) => name,
-    None => return false,
-  };
-
-  let tag_lower = tag_name.to_lowercase();
-  let tab_index = get_tab_index_value(node);
-
-  if tag_lower == "a" {
-    let has_href = has_attribute(node, "href");
-
-    if !has_href {
-      return tab_index.map(|v| v >= 0).unwrap_or(false);
-    }
-
-    return tab_index.map(|v| v >= 0).unwrap_or(true);
-  }
-
-  if INTERACTIVE_ELEMENTS.contains(tag_lower.as_str()) {
-    tab_index.map(|v| v >= 0).unwrap_or(true)
-  } else {
-    tab_index.map(|v| v >= 0).unwrap_or(false)
-  }
-}
-
 impl Visitor for NoAriaHiddenOnFocusableVisitor {
   fn visit_html_open_tag_node(&mut self, node: &HTMLOpenTagNode) {
-    if has_aria_hidden_true(node) && is_focusable(node) {
+    if has_aria_hidden_true(node) && is_keyboard_focusable_open_tag(node) {
       self.add_offense(
         "Elements that are focusable should not have `aria-hidden=\"true\"` because it will cause confusion for assistive technology users.".to_string(),
         tag_name_location(node),
