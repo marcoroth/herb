@@ -1,3 +1,6 @@
+# macOS
+.DS_Store
+
 # Docs
 .vitepress/dist
 .vitepress/cache
@@ -178,6 +181,7 @@ vitest.config.*.timestamp*
 
 # Vitest
 **/test/__screenshots__/**/*
+**/.vitest-attachments/**/*
 
 # Doxygen
 docs/docs/public/c-reference

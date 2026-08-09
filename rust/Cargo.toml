@@ -2,6 +2,7 @@
 members = [
   ".",
   "herb-config",
+  "herb-highlighter",
   "herb-linter",
   "herb-printer"
 ]

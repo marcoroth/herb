@@ -16,8 +16,9 @@ import { deserializeDiagnostic, didyoumean } from "@herb-tools/core"
 import { fixabilityFor } from "../fixability.js"
 import { compareBackendOffenses } from "../backend-comparison.js"
 import { buildPartialIndex, refreshPartialAfterFix } from "../partial-index-builder.js"
+import { buildPartialCallerIndex } from "../partial-caller-builder.js"
 
-import type { Diagnostic } from "@herb-tools/core"
+import type { AncestorChain, Diagnostic } from "@herb-tools/core"
 import type { FormatOption } from "./argument-parser.js"
 import type { HerbConfigOptions } from "@herb-tools/config"
 import type { BackendMismatch } from "../backend-comparison.js"
@@ -25,13 +26,15 @@ import type { WorkerInput, WorkerResult } from "./lint-worker.js"
 import type { Fixability } from "../fixability.js"
 import type { VersionSkippedRule } from "../linter.js"
 import type { LintOffense, RuleClass } from "../types.js"
-import type { PartialIndex } from "@herb-tools/core"
+import type { PartialCallerIndex, PartialIndex } from "@herb-tools/core"
 
 const AUTOMATIC_FIX_DIFF_LIMIT = 20
 
 export interface ProcessedFile {
   filename: string
   offense: Diagnostic
+  /** The call chain that justified the offense, when it came from where the file is rendered. */
+  renderedFrom?: AncestorChain
   content?: string
   autocorrectable?: boolean
   unsafeAutocorrectable?: boolean
@@ -109,6 +112,8 @@ export class FileProcessor {
   private customRulesLoaded: boolean = false
   private customRules: RuleClass[] | undefined = undefined
   private partials: PartialIndex | undefined = undefined
+  private partialCallers: PartialCallerIndex | undefined = undefined
+  private projectPath: string | undefined = undefined
 
   /**
    * Loads the project's custom rules once and caches them for subsequent calls.
@@ -254,10 +259,22 @@ export class FileProcessor {
   private async buildPartialIndexOnce(context?: ProcessingContext): Promise<void> {
     if (this.partials) return
 
+    const projectPath = context?.projectPath || process.cwd()
+
+    this.projectPath = projectPath
+
     try {
-      this.partials = await buildPartialIndex(Herb, context?.projectPath || process.cwd())
+      this.partials = await buildPartialIndex(Herb, projectPath)
     } catch {
       this.partials = undefined
+    }
+
+    if (!this.partials) return
+
+    try {
+      this.partialCallers = await buildPartialCallerIndex(Herb, projectPath, this.partials)
+    } catch {
+      this.partialCallers = undefined
     }
   }
 
@@ -303,7 +320,9 @@ export class FileProcessor {
       const lintResult = this.linter.lint(content, {
         fileName: filename,
         ignoreDisableComments: context?.ignoreDisableComments,
-        partials: this.partials
+        partials: this.partials,
+        partialCallers: this.partialCallers,
+        projectPath: this.projectPath
       })
 
       if (ruleCount === 0) {
@@ -314,7 +333,9 @@ export class FileProcessor {
         const autofixResult = this.linter.autofix(content, {
           fileName: filename,
           ignoreDisableComments: context?.ignoreDisableComments,
-          partials: this.partials
+          partials: this.partials,
+          partialCallers: this.partialCallers,
+          projectPath: this.projectPath
         }, undefined, { includeUnsafe: context?.fixUnsafe })
 
         if (autofixResult.fixed.length > 0) {
@@ -333,6 +354,7 @@ export class FileProcessor {
           allOffenses.push({
             filename,
             offense: offense,
+            renderedFrom: offense.renderedFrom,
             ...this.fixabilityFor(offense)
           })
 
@@ -358,6 +380,7 @@ export class FileProcessor {
           allOffenses.push({
             filename,
             offense: offense,
+            renderedFrom: offense.renderedFrom,
             ...this.fixabilityFor(offense)
           })
 
@@ -490,6 +513,7 @@ export class FileProcessor {
         allRules: context?.allRules || false,
         compareBackends: context?.compareBackends || false,
         partials: this.partials?.toJSON(),
+        partialCallers: this.partialCallers?.toJSON(),
       }
 
       const workerMemoryMb = Number(process.env.HERB_WORKER_MEMORY_MB) || 4096
@@ -559,6 +583,7 @@ export class FileProcessor {
         allOffenses.push({
           filename: offense.filename,
           offense: deserializeDiagnostic(offense.offense),
+          renderedFrom: offense.renderedFrom,
           autocorrectable: offense.autocorrectable,
           unsafeAutocorrectable: offense.unsafeAutocorrectable
         })

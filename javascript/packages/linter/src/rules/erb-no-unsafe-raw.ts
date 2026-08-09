@@ -35,7 +35,7 @@ class UnsafeRawCallCollector extends PrismVisitor {
 
 class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
   visitERBContentNode(node: ERBContentNode): void {
-    if (this.isInsideElement(...NON_ESCAPING_ELEMENTS)) return
+    if (this.isInsideElementAcrossCallers(...NON_ESCAPING_ELEMENTS) === "always") return
     if (!isERBOutputNode(node)) return
 
     const prismNode = node.prismNode
