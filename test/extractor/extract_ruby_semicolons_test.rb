@@ -333,5 +333,11 @@ module Extractor
 
       assert_equal " code ", result
     end
+
+    test "extract_ruby_keeps_a_trailing_comment_before_a_same_line_tag" do
+      result = Herb.extract_ruby("<% if a # comment %><% end %>")
+
+      assert_equal "   if a # comment  ;   end  ;", result
+    end
   end
 end

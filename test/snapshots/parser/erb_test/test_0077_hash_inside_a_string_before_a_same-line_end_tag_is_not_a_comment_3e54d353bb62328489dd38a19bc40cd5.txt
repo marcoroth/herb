@@ -1,0 +1,25 @@
+---
+source: "Parser::ERBTest#test_0077_hash inside a string before a same-line end tag is not a comment"
+input: "<% if a %><%= \"b # c\" %><% end %>"
+---
+@ DocumentNode (location: (1:0)-(1:33))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(1:33))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " if a " (location: (1:2)-(1:8))
+        ├── tag_closing: "%>" (location: (1:8)-(1:10))
+        ├── then_keyword: ∅
+        ├── statements: (1 item)
+        │   └── @ ERBContentNode (location: (1:10)-(1:24))
+        │       ├── tag_opening: "<%=" (location: (1:10)-(1:13))
+        │       ├── content: " "b # c" " (location: (1:13)-(1:22))
+        │       ├── tag_closing: "%>" (location: (1:22)-(1:24))
+        │       ├── parsed: true
+        │       └── valid: true
+        │
+        ├── subsequent: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:24)-(1:33))
+                ├── tag_opening: "<%" (location: (1:24)-(1:26))
+                ├── content: " end " (location: (1:26)-(1:31))
+                └── tag_closing: "%>" (location: (1:31)-(1:33))

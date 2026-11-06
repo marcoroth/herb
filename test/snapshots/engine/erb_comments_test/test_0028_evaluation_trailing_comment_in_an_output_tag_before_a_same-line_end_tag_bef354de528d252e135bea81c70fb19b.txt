@@ -1,0 +1,5 @@
+---
+source: "Engine::ERBCommentsTest#test_0028_evaluation: trailing comment in an output tag before a same-line end tag"
+input: "{source: \"<% if true %><%= \\\"a\\\" # comment %><% end %>\", locals: {}, options: {}}"
+---
+a

@@ -73,8 +73,15 @@ describe("erb-no-trailing-comment autofix", () => {
     expect(result.fixed).toHaveLength(1)
   })
 
+  test("fixes a trailing comment before a same-line end tag", () => {
+    const result = autofix(`<% if some_method # comment %><% end %>`)
+
+    expect(result.source).toBe(`<% if some_method %><%# comment %><% end %>`)
+    expect(result.fixed).toHaveLength(1)
+  })
+
   test("does not fix a template with parse errors", () => {
-    const input = `<% if some_method # comment %><% end %>`
+    const input = `<%= foo # comment %><% if some_method %>`
     const result = autofix(input)
 
     expect(result.source).toBe(input)

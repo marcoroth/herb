@@ -266,6 +266,7 @@ pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> 
       semicolons: options.semicolons,
       comments: options.comments,
       preserve_positions: options.preserve_positions,
+      close_trailing_comments: false,
       custom_tags: options.custom_tags,
       erb_openers: if options.erb_openers.is_some() {
         opener_items.as_ptr()
