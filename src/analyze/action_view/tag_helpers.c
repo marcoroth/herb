@@ -1569,25 +1569,38 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
       size_t content_length = end_offset - start_offset;
       char* raw_copy = hb_allocator_strndup(allocator, context->source + start_offset, content_length);
 
-      parser_options_T body_options = HERB_DEFAULT_PARSER_OPTIONS;
+      parser_options_T body_options = context->options ? *context->options : HERB_DEFAULT_PARSER_OPTIONS;
       body_options.html = false;
       body_options.analyze = false;
       body_options.strict = false;
+      body_options.transform_conditionals = body_options.transform_conditionals || body_options.action_view_helpers;
+      body_options.action_view_helpers = false;
+      body_options.prism_nodes = false;
+      body_options.prism_nodes_deep = false;
+      body_options.prism_program = false;
+      body_options.error_count = NULL;
       body_options.start_line = body_start.line;
       body_options.start_column = body_start.column;
 
       AST_DOCUMENT_NODE_T* body_document = herb_parse(raw_copy, &body_options, allocator);
 
+      for (size_t index = 0; index < hb_array_size(body_document->children); index++) {
+        ast_node_rebase_tokens(
+          hb_array_get(body_document->children, index),
+          raw_copy,
+          context->source + start_offset,
+          content_length
+        );
+      }
+
+      hb_allocator_dealloc(allocator, raw_copy);
+
+      herb_analyze_structure(body_document, context->source, &body_options, allocator);
+
       body = body_document->children;
       body_document->children = NULL;
 
       ast_node_free((AST_NODE_T*) body_document, allocator);
-
-      for (size_t index = 0; index < hb_array_size(body); index++) {
-        ast_node_rebase_tokens(hb_array_get(body, index), raw_copy, context->source + start_offset, content_length);
-      }
-
-      hb_allocator_dealloc(allocator, raw_copy);
     }
   }
 

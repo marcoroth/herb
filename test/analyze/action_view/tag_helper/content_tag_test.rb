@@ -306,5 +306,15 @@ module Analyze::ActionView::TagHelper
         <%= content_tag(:br) { "content" } %>
       HTML
     end
+
+    test "content_tag :style with a conditional in the block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :style do %>
+          <% if dark? %>
+            body { color: white; }
+          <% end %>
+        <% end %>
+      HTML
+    end
   end
 end

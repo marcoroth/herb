@@ -1232,15 +1232,39 @@ static void tag_helper_scope_free(tag_helper_scope_T* scope, hb_allocator_T* all
   hb_allocator_dealloc(allocator, scope);
 }
 
-void herb_analyze_parse_tree(
+static void analyze_structure(AST_DOCUMENT_NODE_T* document, analyze_ruby_context_T* context) {
+  const parser_options_T* options = context->options;
+
+  analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = context->allocator };
+  herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
+
+  if (options && (options->transform_conditionals || options->action_view_helpers)) {
+    herb_visit_node((AST_NODE_T*) document, transform_conditional_nodes, context);
+    herb_visit_node((AST_NODE_T*) document, transform_ternary_conditional_nodes, context);
+  }
+
+  herb_visit_node((AST_NODE_T*) document, transform_erb_nodes, context);
+
+  if (options && options->render_nodes) { herb_visit_node((AST_NODE_T*) document, transform_render_nodes, context); }
+  if (options && options->iteration_nodes) {
+    herb_visit_node((AST_NODE_T*) document, transform_iteration_nodes, context);
+  }
+
+  if (options && options->strict_locals) {
+    herb_visit_node((AST_NODE_T*) document, transform_strict_locals_nodes, context);
+  }
+
+  if (options && options->herb_directives) {
+    herb_visit_node((AST_NODE_T*) document, transform_herb_directive_nodes, context);
+  }
+}
+
+void herb_analyze_structure(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
-  analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = allocator };
-  herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
-
   analyze_ruby_context_T context = {
     .document = document,
     .parent = NULL,
@@ -1251,25 +1275,28 @@ void herb_analyze_parse_tree(
     .options = options,
   };
 
-  if (options && (options->transform_conditionals || options->action_view_helpers)) {
-    herb_visit_node((AST_NODE_T*) document, transform_conditional_nodes, &context);
-    herb_visit_node((AST_NODE_T*) document, transform_ternary_conditional_nodes, &context);
-  }
+  analyze_structure(document, &context);
 
-  herb_visit_node((AST_NODE_T*) document, transform_erb_nodes, &context);
+  hb_array_free(&context.ruby_context_stack);
+}
 
-  if (options && options->render_nodes) { herb_visit_node((AST_NODE_T*) document, transform_render_nodes, &context); }
-  if (options && options->iteration_nodes) {
-    herb_visit_node((AST_NODE_T*) document, transform_iteration_nodes, &context);
-  }
+void herb_analyze_parse_tree(
+  AST_DOCUMENT_NODE_T* document,
+  const char* source,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  analyze_ruby_context_T context = {
+    .document = document,
+    .parent = NULL,
+    .ruby_context_stack = hb_array_init(8, allocator),
+    .tag_helper_scope = NULL,
+    .allocator = allocator,
+    .source = source,
+    .options = options,
+  };
 
-  if (options && options->strict_locals) {
-    herb_visit_node((AST_NODE_T*) document, transform_strict_locals_nodes, &context);
-  }
-
-  if (options && options->herb_directives) {
-    herb_visit_node((AST_NODE_T*) document, transform_herb_directive_nodes, &context);
-  }
+  analyze_structure(document, &context);
 
   if (options && options->action_view_helpers) {
     context.tag_helper_scope = tag_helper_scope_init(source, options, allocator);

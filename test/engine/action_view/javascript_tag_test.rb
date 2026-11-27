@@ -39,6 +39,19 @@ module Engine
           <% end %>
         ERB
       end
+
+      test "javascript_tag with a conditional in the block" do
+        assert_optimized_snapshot(<<~ERB)
+          <%= javascript_tag do %>
+            var a = 1
+            <% if true %>
+            var b = 2
+            <% else %>
+            var c = 3
+            <% end %>
+          <% end %>
+        ERB
+      end
     end
   end
 end

@@ -1,0 +1,12 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0006_javascript_tag with a conditional in the block"
+input: "{source: \"<%= javascript_tag do %>\\n  var a = 1\\n  <% if true %>\\n  var b = 2\\n  <% else %>\\n  var c = 3\\n  <% end %>\\n<% end %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script>
+//<![CDATA[
+
+  var a = 1
+  var b = 2
+
+//]]>
+</script>
