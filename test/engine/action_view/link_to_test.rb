@@ -78,6 +78,20 @@ module Engine
         assert_optimized_snapshot('<%= link_to "More", "#", aria: { label: "Learn more about GitHub" } %>')
         assert_parsed_snapshot('<%= link_to "More", "#", aria: { label: "Learn more about GitHub" } %>', action_view_helpers: true)
       end
+
+      test "link_to as the fallback of || when the left side is present" do
+        assert_optimized_snapshot(
+          '<%= @primary || link_to("Fallback", "/fallback") %>',
+          { "@primary": "Primary" }
+        )
+      end
+
+      test "link_to as the fallback of || when the left side is nil" do
+        assert_optimized_snapshot(
+          '<%= @primary || link_to("Fallback", "/fallback") %>',
+          { "@primary": nil }
+        )
+      end
     end
   end
 end
