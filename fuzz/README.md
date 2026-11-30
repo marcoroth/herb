@@ -41,11 +41,7 @@ A run with AFL++ inside Docker uses the cmplog build and the dictionary.
 make fuzz-run-parse
 ```
 
-The other targets are `fuzz-run-lex`, `fuzz-run-parse_options`, `fuzz-run-extract` and `fuzz-run-diff`. To end a fuzzing job, interrupt it with CTRL+C. Findings are written to `fuzz/output/<target>/main`. AFL++ turns LeakSanitizer off unless `ASAN_OPTIONS` asks for it, and the Makefile passes that variable into the container.
-
-```bash
-ASAN_OPTIONS=detect_leaks=1 make fuzz-run-parse
-```
+The other targets are `fuzz-run-lex`, `fuzz-run-parse_options`, `fuzz-run-extract` and `fuzz-run-diff`. To end a fuzzing job, interrupt it with CTRL+C. Findings are written to `fuzz/output/<target>/main`. The AFL++ run does not check for leaks. AFL++ turns LeakSanitizer off by default, and its persistent mode would only check at exit and not after each input.
 
 To enter a container with the fuzzing toolchain, run the following.
 
@@ -59,7 +55,7 @@ A run with libFuzzer needs no container and works on macOS with the Homebrew LLV
 make fuzz-local-parse_options FUZZ_ARGS="-max_total_time=300"
 ```
 
-It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. LeakSanitizer does not run on macOS on Apple silicon, so leaks are only reported on Linux.
+It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. libFuzzer checks for leaks after each input, but LeakSanitizer does not run on macOS on Apple silicon, so leaks are only reported on Linux.
 
 ## Out-of-bounds reads
 
@@ -68,6 +64,8 @@ Prism's encoding functions can read outside of their input. Like Prism, `asan.ig
 ```bash
 FUZZ_FLAGS="-mllvm -asan-instrument-reads=false" make fuzz-run-parse
 ```
+
+The build does not track `FUZZ_FLAGS`, so run `make fuzz-clean` after changing it.
 
 ## Triaging crashes and hangs
 
