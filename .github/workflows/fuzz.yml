@@ -26,6 +26,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
+    permissions:
+      contents: read
+      issues: write
+
     strategy:
       fail-fast: false
       matrix:
@@ -56,20 +60,39 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Check every corpus file
+        id: check
+        shell: bash
+        run: make fuzz-check-${{ matrix.target }} HERB_CORPUS=corpus FUZZ_ARGS="-timeout=10 -rss_limit_mb=4096" 2>&1 | tee "$RUNNER_TEMP/check.log"
+
       - name: Seed from the corpus
+        if: ${{ !cancelled() }}
         run: make fuzz-seed-${{ matrix.target }} HERB_CORPUS=corpus
 
       - name: Fuzz
-        run: make fuzz-local-${{ matrix.target }} FUZZ_ARGS="-max_total_time=$DURATION -timeout=10 -rss_limit_mb=4096 -print_final_stats=1"
+        id: fuzz
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: make fuzz-local-${{ matrix.target }} FUZZ_ARGS="-max_total_time=$DURATION -timeout=10 -rss_limit_mb=4096 -print_final_stats=1" 2>&1 | tee "$RUNNER_TEMP/fuzz.log"
 
       - name: Upload findings
+        id: upload
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: fuzz-${{ matrix.target }}
           path: |
+            fuzz/output/check/${{ matrix.target }}/*
             fuzz/output/local/${{ matrix.target }}/crash-*
             fuzz/output/local/${{ matrix.target }}/leak-*
             fuzz/output/local/${{ matrix.target }}/timeout-*
             fuzz/output/local/${{ matrix.target }}/oom-*
           if-no-files-found: ignore
+
+      - name: Report findings in an issue
+        if: failure() && github.ref == 'refs/heads/main' && (steps.check.outcome == 'failure' || steps.fuzz.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: fuzz/tools/report.sh ${{ matrix.target }} "$RUNNER_TEMP/check.log" "$RUNNER_TEMP/fuzz.log"

@@ -41,6 +41,12 @@ fuzz-local-%: templates
 	@mkdir -p $(fuzz_output_dir)/local/$*/corpus
 	./build/libfuzzer/fuzz.$* -dict=fuzz/dict -artifact_prefix=$(fuzz_output_dir)/local/$*/ $(FUZZ_ARGS) $(fuzz_output_dir)/local/$*/corpus examples $(wildcard $(fuzz_output_dir)/seed/$*)
 
+fuzz-check-%: templates
+	@test -d "$(HERB_CORPUS)/erb" || { echo "HERB_CORPUS must point to a herb-corpus checkout" >&2; exit 1; }
+	$(MAKE) build/libfuzzer/fuzz.$*
+	@mkdir -p $(fuzz_output_dir)/check/$*
+	./build/libfuzzer/fuzz.$* -runs=0 -artifact_prefix=$(fuzz_output_dir)/check/$*/ $(FUZZ_ARGS) examples $(HERB_CORPUS)/erb
+
 fuzz-seed-%: templates
 	@test -d "$(HERB_CORPUS)/erb" || { echo "HERB_CORPUS must point to a herb-corpus checkout" >&2; exit 1; }
 	$(MAKE) build/libfuzzer/fuzz.$*
