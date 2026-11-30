@@ -35,7 +35,7 @@ fuzz-run-%: templates prism fuzz-docker-build
 fuzz-local-%: templates
 	$(MAKE) build/libfuzzer/fuzz.$*
 	@mkdir -p $(fuzz_output_dir)/local/$*/corpus
-	./build/libfuzzer/fuzz.$* -dict=fuzz/dict -artifact_prefix=$(fuzz_output_dir)/local/$*/ $(FUZZ_ARGS) $(fuzz_output_dir)/local/$*/corpus fuzz/corpus/erb
+	./build/libfuzzer/fuzz.$* -dict=fuzz/dict -artifact_prefix=$(fuzz_output_dir)/local/$*/ $(FUZZ_ARGS) $(fuzz_output_dir)/local/$*/corpus examples
 
 .PHONY: fuzz-build
 fuzz-build: templates
