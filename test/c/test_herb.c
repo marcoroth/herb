@@ -102,6 +102,30 @@ TEST(test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case)
+  const char* sources[] = {
+    "<% case x when 1 %>A<% in 2 %>B<% end %>",
+    "<% case x in 1 %>A<% when 2 %>B<% end %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.strict = false;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -112,6 +136,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag);
   tcase_add_test(herb, test_herb_reports_a_missing_value_for_an_erb_attribute_name);
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
+  tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
 
   return herb;
 }
