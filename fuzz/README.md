@@ -1,0 +1,89 @@
+# Fuzzing
+
+Herb fuzzes the entry points of its C library with [AFL++](https://aflplus.plus) and libFuzzer. The setup follows the one in [Prism](https://github.com/ruby/prism/blob/main/docs/fuzzing.md), and everything related to it lives in this directory.
+
+```
+fuzz
+├── asan.ignore           functions AddressSanitizer skips
+├── corpus
+│   └── erb               seed corpus (a symlink to examples/)
+├── dict                  AFL++ and libFuzzer dictionary of ERB and HTML tokens
+├── docker
+│   └── Dockerfile        container with the AFL++ toolchain and debug utilities
+├── fuzz.c                shared libFuzzer entry point
+├── lex.c                 herb_lex
+├── parse.c               herb_parse with the default options
+├── parse_options.c       herb_parse with options taken from the first two input bytes
+├── extract.c             Ruby and HTML extraction
+├── diff.c                herb_diff between the two halves of the input
+├── run.sh                starts an AFL++ run inside the container
+└── tools
+    ├── backtrace.sh      generates backtrace files for a crash directory
+    └── minimize.sh       generates minimized crash or hang files
+```
+
+## Targets
+
+`fuzz.c` copies the input into a NUL-terminated buffer and passes it to the `harness()` function of the target it is linked with. Every harness parses with the malloc allocator. The arena turns every free into a no-op, so AddressSanitizer could not see use-after-free or invalid free bugs in tokens and AST nodes behind it. The parser timeout is disabled so that the same input always takes the same path.
+
+`parse_options` reads the first two bytes of the input as a bit set of parser options and parses the rest. Each bit toggles one of `action_view_helpers`, `analyze`, `dot_notation_tags`, `herb_directives`, `html`, `iteration_nodes`, `prism_nodes`, `prism_nodes_deep`, `prism_program`, `render_nodes`, `strict`, `strict_locals`, `track_locations`, `track_whitespace` and `transform_conditionals`. The last bit enables the custom ERB openers `graphql` and `sql`. Several code paths only run when options are combined, which is why this target exists next to `parse`.
+
+`diff` parses the first and second half of the input and diffs the two documents. An odd input length also turns on `track_whitespace_changes`.
+
+The fuzzers compile Prism's sources together with Herb's, so Prism is instrumented too and bugs at the boundary where Herb hands Ruby code to Prism are caught.
+
+## Usage
+
+A run with AFL++ inside Docker uses the cmplog build and the dictionary.
+
+```bash
+make fuzz-run-parse
+```
+
+The other targets are `fuzz-run-lex`, `fuzz-run-parse_options`, `fuzz-run-extract` and `fuzz-run-diff`. To end a fuzzing job, interrupt it with CTRL+C. Findings are written to `fuzz/output/<target>/main`.
+
+To enter a container with the fuzzing toolchain, run the following.
+
+```bash
+make fuzz-debug
+```
+
+A run with libFuzzer needs no container and works on macOS with the Homebrew LLVM that the rest of the build uses. Extra libFuzzer flags go in `FUZZ_ARGS`.
+
+```bash
+make fuzz-local-parse_options FUZZ_ARGS="-max_total_time=300"
+```
+
+It writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. LeakSanitizer does not run on macOS on Apple silicon, so only the Docker run reports leaks.
+
+## Out-of-bounds reads
+
+Prism's encoding functions can read outside of their input. Like Prism, `asan.ignore` disables AddressSanitizer for them. Extra compiler flags go in the `FUZZ_FLAGS` environment variable, for example to turn off read instrumentation everywhere.
+
+```bash
+FUZZ_FLAGS="-mllvm -asan-instrument-reads=false" make fuzz-run-parse
+```
+
+## Triaging crashes and hangs
+
+Short inputs make crashes and hangs easier to triage. Inside the container, an entire crash or hang directory can be minimized with `minimize.sh`. It can take a long time, and writes a minimized copy of each input next to it with a `.min` extension.
+
+```bash
+./fuzz/tools/minimize.sh /fuzz_output/parse/main/crashes
+```
+
+Backtraces for crashes (not hangs) can be generated for a whole directory with `backtrace.sh`. It writes one `.bt` file per input.
+
+```bash
+./fuzz/tools/backtrace.sh /fuzz_output/parse/main/crashes
+```
+
+With libFuzzer, a single crash is minimized with `-minimize_crash=1`. Point `ASAN_SYMBOLIZER_PATH` at `llvm-symbolizer` to get file and line numbers in the report.
+
+```bash
+./build/fuzz.parse_options -minimize_crash=1 -max_total_time=60 fuzz/output/local/parse_options/crash-<hash>
+```
+
+libFuzzer keeps any crash while minimizing, so the minimized input can end up on a different bug than the one it started from. Check the report of the minimized input before filing it.
+
+Once a crash is fixed, add its input as a regression test so it stays fixed.
