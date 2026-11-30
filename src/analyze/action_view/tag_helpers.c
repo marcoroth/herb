@@ -1936,11 +1936,12 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
               }
 
               hb_array_replace_contents(array, &new_array);
-              hb_array_free(&multi);
               ast_node_free(child, context->allocator);
 
               i += multi_size - 1;
             }
+
+            hb_array_free(&multi);
           } else if (strcmp(parse_context->matched_handler->name, "link_to") == 0) {
             replacement = transform_link_to_helper(erb_node, context, parse_context);
           } else if (string_equals(parse_context->matched_handler->name, "tag") && parse_context->info->tag_name
@@ -1973,11 +1974,12 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
               }
 
               hb_array_replace_contents(array, &new_array);
-              hb_array_free(&attributes);
               ast_node_free(child, context->allocator);
 
               i += attributes_size - 1;
             }
+
+            hb_array_free(&attributes);
           } else {
             replacement = transform_tag_helper_with_attributes(erb_node, context, parse_context);
           }
@@ -2039,11 +2041,12 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
                 }
 
                 hb_array_replace_contents(array, &new_array);
-                hb_array_free(&attributes);
                 ast_node_free(child, context->allocator);
 
                 i += attributes_size - 1;
               }
+
+              hb_array_free(&attributes);
 
               free_tag_helper_parse_context(parse_context);
             } else if (parse_context) {
