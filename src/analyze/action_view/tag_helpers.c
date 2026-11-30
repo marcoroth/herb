@@ -1384,6 +1384,7 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   tag_helper_parse_context_T* parse_context
 ) {
   if (!block_node || !context || !parse_context) { return NULL; }
+  if (!block_node->tag_opening || !block_node->tag_closing) { return NULL; }
   hb_allocator_T* allocator = context->allocator;
 
   char* tag_name = parse_context->info->tag_name ? hb_allocator_strdup(allocator, parse_context->info->tag_name) : NULL;
