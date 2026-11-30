@@ -55,7 +55,7 @@ A run with libFuzzer needs no container and works on macOS with the Homebrew LLV
 make fuzz-local-parse_options FUZZ_ARGS="-max_total_time=300"
 ```
 
-It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. libFuzzer checks for leaks after each input, but LeakSanitizer does not run on macOS on Apple silicon, so leaks are only reported on Linux.
+It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. libFuzzer checks for leaks after each input on Linux. LeakSanitizer does not run on macOS on Apple silicon, so leaks are not reported there.
 
 ## Out-of-bounds reads
 
@@ -65,7 +65,7 @@ Prism's encoding functions can read outside of their input. Like Prism, `asan.ig
 FUZZ_FLAGS="-mllvm -asan-instrument-reads=false" make fuzz-run-parse
 ```
 
-The build does not track `FUZZ_FLAGS`, so run `make fuzz-clean` after changing it.
+The build does not track `FUZZ_FLAGS`, so delete the binaries with `rm -rf build/fuzz.* build/libfuzzer` after changing it. `make fuzz-clean` also deletes `fuzz/output`, including earlier findings.
 
 ## Triaging crashes and hangs
 

@@ -19,7 +19,7 @@ build/libfuzzer/fuzz.%: fuzz/%.c $(fuzz_prerequisites)
 
 .PHONY: fuzz-docker-build
 fuzz-docker-build: fuzz/docker/Dockerfile
-	docker build -t herb/fuzz fuzz/docker/
+	docker build -t herb/fuzz --build-arg USER_UID=$(shell id -u) fuzz/docker/
 
 .PHONY: fuzz-debug
 fuzz-debug: fuzz-docker-build
