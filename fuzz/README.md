@@ -39,7 +39,7 @@ A run with AFL++ inside Docker uses the cmplog build and the dictionary.
 make fuzz-run-parse
 ```
 
-The other targets are `fuzz-run-lex`, `fuzz-run-parse_options`, `fuzz-run-extract` and `fuzz-run-diff`. To end a fuzzing job, interrupt it with CTRL+C. Findings are written to `fuzz/output/<target>/main`. The AFL++ run does not check for leaks. AFL++ turns LeakSanitizer off by default, and its persistent mode would only check at exit and not after each input.
+The other targets are `fuzz-run-lex`, `fuzz-run-parse_options`, `fuzz-run-extract` and `fuzz-run-diff`. To end a fuzzing job, interrupt it with CTRL+C. Findings are written to `fuzz/output/<target>/main`, and running the same target again resumes that session. The AFL++ run does not check for leaks. AFL++ turns LeakSanitizer off by default, and its persistent mode would only check at exit and not after each input.
 
 To enter a container with the fuzzing toolchain, run the following.
 
