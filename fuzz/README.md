@@ -11,6 +11,7 @@ fuzz
 ├── docker
 │   └── Dockerfile        container with the AFL++ toolchain and debug utilities
 ├── fuzz.c                shared libFuzzer entry point
+├── fuzz.mk               make targets, included from the top-level Makefile
 ├── lex.c                 herb_lex
 ├── parse.c               herb_parse with the default options
 ├── parse_options.c       herb_parse with options taken from the first two input bytes
@@ -40,7 +41,11 @@ A run with AFL++ inside Docker uses the cmplog build and the dictionary.
 make fuzz-run-parse
 ```
 
-The other targets are `fuzz-run-lex`, `fuzz-run-parse_options`, `fuzz-run-extract` and `fuzz-run-diff`. To end a fuzzing job, interrupt it with CTRL+C. Findings are written to `fuzz/output/<target>/main`.
+The other targets are `fuzz-run-lex`, `fuzz-run-parse_options`, `fuzz-run-extract` and `fuzz-run-diff`. To end a fuzzing job, interrupt it with CTRL+C. Findings are written to `fuzz/output/<target>/main`. AFL++ turns LeakSanitizer off unless `ASAN_OPTIONS` asks for it, and the Makefile passes that variable into the container.
+
+```bash
+ASAN_OPTIONS=detect_leaks=1 make fuzz-run-parse
+```
 
 To enter a container with the fuzzing toolchain, run the following.
 
@@ -54,7 +59,7 @@ A run with libFuzzer needs no container and works on macOS with the Homebrew LLV
 make fuzz-local-parse_options FUZZ_ARGS="-max_total_time=300"
 ```
 
-It writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. LeakSanitizer does not run on macOS on Apple silicon, so only the Docker run reports leaks.
+It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. LeakSanitizer does not run on macOS on Apple silicon, so leaks are only reported on Linux.
 
 ## Out-of-bounds reads
 
@@ -81,7 +86,7 @@ Backtraces for crashes (not hangs) can be generated for a whole directory with `
 With libFuzzer, a single crash is minimized with `-minimize_crash=1`. Point `ASAN_SYMBOLIZER_PATH` at `llvm-symbolizer` to get file and line numbers in the report.
 
 ```bash
-./build/fuzz.parse_options -minimize_crash=1 -max_total_time=60 fuzz/output/local/parse_options/crash-<hash>
+./build/libfuzzer/fuzz.parse_options -minimize_crash=1 -max_total_time=60 fuzz/output/local/parse_options/crash-<hash>
 ```
 
 libFuzzer keeps any crash while minimizing, so the minimized input can end up on a different bug than the one it started from. Check the report of the minimized input before filing it.

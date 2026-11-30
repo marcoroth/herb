@@ -233,4 +233,5 @@ javascript/packages/formatter/test-explicit-config/
 javascript/packages/formatter/test-no-config/
 
 /build/fuzz.*
+/build/libfuzzer/
 /fuzz/output/
