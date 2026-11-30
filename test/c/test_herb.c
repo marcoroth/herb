@@ -126,6 +126,30 @@ TEST(test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case)
   }
 END
 
+TEST(test_herb_frees_the_attributes_of_an_empty_tag_attributes_call)
+  const char* sources[] = {
+    "<div <%= tag.attributes(**options) %>></div>",
+    "<div <%= tag.attributes(data: { \"#{controller}-target\": \"card\" }) %>></div>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.action_view_helpers = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -137,6 +161,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_reports_a_missing_value_for_an_erb_attribute_name);
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
   tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
+  tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
 
   return herb;
 }
