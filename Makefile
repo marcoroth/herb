@@ -160,4 +160,4 @@ clangd_config:
 wasm:
 	cd wasm && make
 
-include fuzz/fuzz.mk
+-include fuzz/fuzz.mk
