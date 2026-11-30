@@ -23,7 +23,7 @@ fuzz
 
 ## Targets
 
-`fuzz.c` copies the input into a NUL-terminated buffer and passes it to the `harness()` function of the target it is linked with. Every harness parses with the malloc allocator. The arena turns every free into a no-op, so AddressSanitizer could not see use-after-free or invalid free bugs in tokens and AST nodes behind it. The parser timeout is disabled so that the same input always takes the same path. Every target uses the templates in `examples/` as its seed corpus.
+`fuzz.c` copies the input into a NUL-terminated buffer and passes it to the `harness()` function of the target it is linked with. Every harness parses with the malloc allocator. The arena turns every free into a no-op, so AddressSanitizer could not see use-after-free or invalid free bugs in tokens and AST nodes behind it. The parser timeout is disabled so that the same input always takes the same path. Every target uses the templates in `examples/` as its seed corpus. The fuzzers are built with AddressSanitizer and UndefinedBehaviorSanitizer, and undefined behavior stops the run like a crash does.
 
 `parse_options` reads the first two bytes of the input as a bit set of parser options and parses the rest. Each bit toggles one of `action_view_helpers`, `analyze`, `dot_notation_tags`, `herb_directives`, `html`, `iteration_nodes`, `prism_nodes`, `prism_nodes_deep`, `prism_program`, `render_nodes`, `strict`, `strict_locals`, `track_locations`, `track_whitespace` and `transform_conditionals`. The last bit enables the custom ERB openers `graphql` and `sql`. Several code paths only run when options are combined, which is why this target exists next to `parse`.
 

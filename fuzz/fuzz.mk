@@ -3,7 +3,7 @@ fuzz_cc ?= afl-clang-lto
 fuzz_herb_sources = $(filter-out src/main.c, $(sources))
 fuzz_prism_sources = $(shell find $(prism_path)/src -name '*.c')
 fuzz_prism_headers = $(shell find $(prism_path)/include -name '*.h')
-fuzz_cflags = -O1 -ggdb3 -std=gnu99 -fno-omit-frame-pointer -fsanitize=fuzzer,address,undefined -fsanitize-ignorelist=fuzz/asan.ignore $(prism_flags) $(FUZZ_FLAGS)
+fuzz_cflags = -O1 -ggdb3 -std=gnu99 -fno-omit-frame-pointer -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -fsanitize-ignorelist=fuzz/asan.ignore $(prism_flags) $(FUZZ_FLAGS)
 fuzz_prerequisites = $(fuzz_herb_sources) $(fuzz_prism_sources) $(fuzz_prism_headers) $(headers) fuzz/fuzz.c fuzz/asan.ignore
 fuzz_targets = lex parse parse_options extract diff
 fuzz_uid = $(if $(filter 0,$(shell id -u)),1000,$(shell id -u))
