@@ -98,7 +98,7 @@ herb_hash_T herb_hash_node_move_identity(const AST_NODE_T* node, const herb_hash
       const AST_HTML_ELEMENT_NODE_T* element = (const AST_HTML_ELEMENT_NODE_T*) node;
       hash = hash_token(hash, element->tag_name);
 
-      if (element->open_tag != NULL) {
+      if (element->open_tag != NULL && element->open_tag->type == AST_HTML_OPEN_TAG_NODE) {
         const AST_HTML_OPEN_TAG_NODE_T* open_tag = (const AST_HTML_OPEN_TAG_NODE_T*) element->open_tag;
         hash = herb_hash_combine(hash, identity_hash_attributes(open_tag->children, hash_map));
       }
