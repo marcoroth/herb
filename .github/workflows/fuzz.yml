@@ -1,0 +1,75 @@
+name: Fuzz
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: Seconds to fuzz each target
+        default: "600"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: ${{ matrix.target }}
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [lex, parse, parse_options, extract, diff]
+
+    env:
+      ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-21/bin/llvm-symbolizer
+      DURATION: ${{ inputs.duration || '600' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Clone corpus
+        run: git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
+
+      - name: Add LLVM apt Repo
+        run: |-
+          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo apt update
+
+      - name: Install APT dependencies
+        run: sudo apt-get install -y --no-install-recommends clang-21 libclang-rt-21-dev llvm-21
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Seed from the corpus
+        run: make fuzz-seed-${{ matrix.target }} HERB_CORPUS=corpus
+
+      - name: Fuzz
+        run: make fuzz-local-${{ matrix.target }} FUZZ_ARGS="-max_total_time=$DURATION -timeout=10 -rss_limit_mb=4096 -print_final_stats=1"
+
+      - name: Upload findings
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: |
+            fuzz/output/local/${{ matrix.target }}/crash-*
+            fuzz/output/local/${{ matrix.target }}/leak-*
+            fuzz/output/local/${{ matrix.target }}/timeout-*
+            fuzz/output/local/${{ matrix.target }}/oom-*
+          if-no-files-found: ignore

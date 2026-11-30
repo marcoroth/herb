@@ -55,6 +55,20 @@ make fuzz-local-parse_options FUZZ_ARGS="-max_total_time=300"
 
 It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. On Linux, libFuzzer runs LeakSanitizer after an input when its allocations and frees do not balance, so a leak in an input that also frees an earlier allocation can go unnoticed. LeakSanitizer does not run on macOS on Apple silicon, so leaks are not reported there.
 
+## Seeding from herb-corpus
+
+The seed corpus in `examples/` is small. [herb-corpus](https://github.com/marcoroth/herb-corpus) has close to 100,000 templates from real applications, which is too many to use as seeds directly. `fuzz-seed-<target>` merges it into the inputs that add coverage for one target, cut to 8 KB, and writes them to `fuzz/output/seed/<target>`. `fuzz-local-<target>` uses that directory as an extra seed when it exists.
+
+```bash
+make fuzz-seed-parse HERB_CORPUS=../herb-corpus
+```
+
+The merge takes about two minutes and keeps around 4,000 files.
+
+## Continuous fuzzing
+
+The `Fuzz` workflow seeds each target from herb-corpus and fuzzes it with libFuzzer for ten minutes. It runs every night, on pushes to `main` and on demand, where the duration can be changed. Because it runs on Linux, it also reports leaks. When a target finds a crash, leak or timeout, its job fails and uploads the input as an artifact.
+
 ## Out-of-bounds reads
 
 Prism's encoding functions can read outside of their input. Like Prism, `asan.ignore` disables AddressSanitizer for them. Extra compiler flags go in the `FUZZ_FLAGS` environment variable, for example to turn off read instrumentation everywhere.

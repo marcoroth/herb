@@ -39,7 +39,13 @@ fuzz-run-%: templates prism fuzz-docker-build
 fuzz-local-%: templates
 	$(MAKE) build/libfuzzer/fuzz.$*
 	@mkdir -p $(fuzz_output_dir)/local/$*/corpus
-	./build/libfuzzer/fuzz.$* -dict=fuzz/dict -artifact_prefix=$(fuzz_output_dir)/local/$*/ $(FUZZ_ARGS) $(fuzz_output_dir)/local/$*/corpus examples
+	./build/libfuzzer/fuzz.$* -dict=fuzz/dict -artifact_prefix=$(fuzz_output_dir)/local/$*/ $(FUZZ_ARGS) $(fuzz_output_dir)/local/$*/corpus examples $(wildcard $(fuzz_output_dir)/seed/$*)
+
+fuzz-seed-%: templates
+	@test -d "$(HERB_CORPUS)/erb" || { echo "HERB_CORPUS must point to a herb-corpus checkout" >&2; exit 1; }
+	$(MAKE) build/libfuzzer/fuzz.$*
+	@mkdir -p $(fuzz_output_dir)/seed/$*
+	./build/libfuzzer/fuzz.$* -merge=1 -max_len=8192 $(fuzz_output_dir)/seed/$* examples $(HERB_CORPUS)/erb
 
 .PHONY: fuzz-build
 fuzz-build: templates
