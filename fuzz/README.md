@@ -55,7 +55,7 @@ A run with libFuzzer needs no container and works on macOS with the Homebrew LLV
 make fuzz-local-parse_options FUZZ_ARGS="-max_total_time=300"
 ```
 
-It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. libFuzzer checks for leaks after each input on Linux. LeakSanitizer does not run on macOS on Apple silicon, so leaks are not reported there.
+It builds the binary into `build/libfuzzer/`, writes crashing inputs to `fuzz/output/local/<target>/` and keeps the corpus it grows in `fuzz/output/local/<target>/corpus`. `make fuzz-build` builds all five libFuzzer binaries without running them. On Linux, libFuzzer runs LeakSanitizer after an input when its allocations and frees do not balance, so a leak in an input that also frees an earlier allocation can go unnoticed. LeakSanitizer does not run on macOS on Apple silicon, so leaks are not reported there.
 
 ## Out-of-bounds reads
 

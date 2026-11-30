@@ -6,6 +6,7 @@ fuzz_prism_headers = $(shell find $(prism_path)/include -name '*.h')
 fuzz_cflags = -O1 -ggdb3 -std=gnu99 -fno-omit-frame-pointer -fsanitize=fuzzer,address,undefined -fsanitize-ignorelist=fuzz/asan.ignore $(prism_flags) $(FUZZ_FLAGS)
 fuzz_prerequisites = $(fuzz_herb_sources) $(fuzz_prism_sources) $(fuzz_prism_headers) $(headers) fuzz/fuzz.c fuzz/asan.ignore
 fuzz_targets = lex parse parse_options extract diff
+fuzz_uid = $(if $(filter 0,$(shell id -u)),1000,$(shell id -u))
 
 build/fuzz.%.cmplog: fuzz/%.c $(fuzz_prerequisites)
 	AFL_LLVM_CMPLOG=1 $(fuzz_cc) $(fuzz_cflags) -o $@ fuzz/$*.c fuzz/fuzz.c $(fuzz_herb_sources) $(fuzz_prism_sources) -lm
@@ -19,7 +20,7 @@ build/libfuzzer/fuzz.%: fuzz/%.c $(fuzz_prerequisites)
 
 .PHONY: fuzz-docker-build
 fuzz-docker-build: fuzz/docker/Dockerfile
-	docker build -t herb/fuzz --build-arg USER_UID=$(shell id -u) fuzz/docker/
+	docker build -t herb/fuzz --build-arg USER_UID=$(fuzz_uid) fuzz/docker/
 
 .PHONY: fuzz-debug
 fuzz-debug: fuzz-docker-build
