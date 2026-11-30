@@ -1534,6 +1534,8 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
       &element_errors,
       context->options
     );
+
+    hb_buffer_free(&helper_name_buffer);
   }
 
   if (tag_name && parser_is_foreign_content_tag(hb_string_from_c_string(tag_name)) && context->source
