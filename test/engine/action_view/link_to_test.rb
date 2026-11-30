@@ -92,6 +92,34 @@ module Engine
           { "@primary": nil }
         )
       end
+
+      test "link_to in the true branch of a ternary when the condition is true" do
+        assert_optimized_snapshot(
+          '<%= @condition ? link_to("Open", "/open") : "Closed" %>',
+          { "@condition": true }
+        )
+      end
+
+      test "link_to in the true branch of a ternary when the condition is false" do
+        assert_optimized_snapshot(
+          '<%= @condition ? link_to("Open", "/open") : "Closed" %>',
+          { "@condition": false }
+        )
+      end
+
+      test "link_to with a modifier if when the condition is true" do
+        assert_optimized_snapshot(
+          '<%= link_to("Open", "/open") if @condition %>',
+          { "@condition": true }
+        )
+      end
+
+      test "link_to with a modifier if when the condition is false" do
+        assert_optimized_snapshot(
+          '<%= link_to("Open", "/open") if @condition %>',
+          { "@condition": false }
+        )
+      end
     end
   end
 end
