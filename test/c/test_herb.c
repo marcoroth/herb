@@ -2,6 +2,8 @@
 #include "../../src/include/herb.h"
 #include "../../src/include/lib/hb_allocator.h"
 
+#include <string.h>
+
 TEST(test_herb_version)
   ck_assert_str_eq(herb_version(), "0.11.2");
 END
@@ -48,6 +50,23 @@ TEST(test_herb_parses_a_tag_helper_block_without_a_closing_tag)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.dot_notation_tags = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<Dialog.<%= name %>></Dialog>", &options, &allocator);
+  AST_HTML_ELEMENT_NODE_T* element = hb_array_get(document->children, 0);
+  AST_HTML_OPEN_TAG_NODE_T* open_tag = (AST_HTML_OPEN_TAG_NODE_T*) element->open_tag;
+
+  ck_assert_int_eq(open_tag->tag_name->value.length, 6);
+  ck_assert_int_eq(strncmp(open_tag->tag_name->value.data, "Dialog", 6), 0);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -55,6 +74,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_frees_an_error_with_an_empty_string_field);
   tcase_add_test(herb, test_herb_frees_a_tag_helper_with_an_empty_tag_name);
   tcase_add_test(herb, test_herb_parses_a_tag_helper_block_without_a_closing_tag);
+  tcase_add_test(herb, test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag);
 
   return herb;
 }
