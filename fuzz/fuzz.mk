@@ -7,14 +7,18 @@ fuzz_cflags = -O1 -ggdb3 -std=gnu99 -fno-omit-frame-pointer -fsanitize=fuzzer,ad
 fuzz_prerequisites = $(fuzz_herb_sources) $(fuzz_prism_sources) $(fuzz_prism_headers) $(headers) fuzz/fuzz.c fuzz/asan.ignore
 fuzz_targets = lex parse parse_options extract diff
 fuzz_uid = $(if $(filter 0,$(shell id -u)),1000,$(shell id -u))
+fuzz_templates = src/include/ast/ast_nodes.h
 
-build/fuzz.%.cmplog: fuzz/%.c $(fuzz_prerequisites)
+$(fuzz_templates):
+	bundle exec rake templates
+
+build/fuzz.%.cmplog: fuzz/%.c $(fuzz_prerequisites) | $(fuzz_templates)
 	AFL_LLVM_CMPLOG=1 $(fuzz_cc) $(fuzz_cflags) -o $@ fuzz/$*.c fuzz/fuzz.c $(fuzz_herb_sources) $(fuzz_prism_sources) -lm
 
-build/fuzz.%: fuzz/%.c $(fuzz_prerequisites)
+build/fuzz.%: fuzz/%.c $(fuzz_prerequisites) | $(fuzz_templates)
 	$(fuzz_cc) $(fuzz_cflags) -o $@ fuzz/$*.c fuzz/fuzz.c $(fuzz_herb_sources) $(fuzz_prism_sources) -lm
 
-build/libfuzzer/fuzz.%: fuzz/%.c $(fuzz_prerequisites)
+build/libfuzzer/fuzz.%: fuzz/%.c $(fuzz_prerequisites) | $(fuzz_templates)
 	@mkdir -p $(@D)
 	$(cc) $(fuzz_cflags) -o $@ fuzz/$*.c fuzz/fuzz.c $(fuzz_herb_sources) $(fuzz_prism_sources) -lm
 
