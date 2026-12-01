@@ -41,6 +41,8 @@ export class HerbOverlay {
   private showingSlotUpdates = false;
   private runningLinter = true;
   private hotReloading = true;
+  private copyToast: HTMLElement | null = null;
+  private copyToastTimer: number | null = null;
 
   private static readonly SETTINGS_KEY = 'herb-dev-tools-settings';
   private static readonly EDITOR_OPTIONS = [
@@ -107,6 +109,14 @@ export class HerbOverlay {
 
 
     document.querySelector('.herb-floating-menu')?.remove();
+
+    if (this.copyToastTimer !== null) {
+      clearTimeout(this.copyToastTimer);
+      this.copyToastTimer = null;
+    }
+
+    this.copyToast?.remove();
+    this.copyToast = null;
 
     this.styleElement?.remove();
     this.styleElement = null;
@@ -1480,6 +1490,37 @@ export class HerbOverlay {
     });
   }
 
+  private showCopyToast(label: string, path: string, failed = false) {
+    if (this.destroyed) {
+      return;
+    }
+
+    if (!this.copyToast) {
+      this.copyToast = document.createElement('div');
+      this.copyToast.className = 'herb-copy-toast';
+      this.copyToast.setAttribute('role', 'status');
+      this.copyToast.setAttribute('aria-live', 'polite');
+      this.copyToast.innerHTML = '<span class="herb-copy-toast-label"></span><span class="herb-copy-toast-path"><bdi></bdi></span>';
+      document.body.appendChild(this.copyToast);
+    }
+
+    const toast = this.copyToast;
+
+    toast.querySelector('.herb-copy-toast-label')!.textContent = label;
+    toast.querySelector('.herb-copy-toast-path bdi')!.textContent = path;
+    toast.classList.toggle('failed', failed);
+    toast.classList.add('visible');
+
+    if (this.copyToastTimer !== null) {
+      clearTimeout(this.copyToastTimer);
+    }
+
+    this.copyToastTimer = window.setTimeout(() => {
+      toast.classList.remove('visible');
+      this.copyToastTimer = null;
+    }, 1800);
+  }
+
   public openFileInEditor(file: string, line: number, column: number) {
     const absolutePath = file.startsWith('/') ? file : (this.projectPath ? `${this.projectPath}/${file}` : file);
 
@@ -1488,9 +1529,12 @@ export class HerbOverlay {
     if (editorToUse === 'clipboard') {
       const textToCopy = `${absolutePath}:${line}:${column}`;
 
-      navigator.clipboard.writeText(textToCopy).catch((error) => {
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        this.showCopyToast('Copied', textToCopy);
+      }).catch((error) => {
         console.error('Failed to copy file path:', error);
         console.log(`Open in editor: ${textToCopy}`);
+        this.showCopyToast('Copy failed', textToCopy, true);
       });
 
       return;

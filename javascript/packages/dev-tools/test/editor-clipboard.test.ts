@@ -130,6 +130,107 @@ describe("the copy path button in the tooltip", () => {
   })
 })
 
+describe("the copied feedback", () => {
+  test("shows a toast with the copied path", async () => {
+    stubClipboard()
+
+    overlay = new HerbOverlay()
+    ;(overlay as any).projectPath = "/app"
+    ;(overlay as any).preferredEditor = "clipboard"
+
+    overlay.openFileInEditor("app/views/posts/index.html.erb", 12, 4)
+
+    await vi.waitFor(() => expect(document.querySelector(".herb-copy-toast")).not.toBeNull())
+
+    expect(toastState()).toEqual({
+      label: "Copied",
+      path: "/app/app/views/posts/index.html.erb:12:4",
+      visible: true,
+      failed: false,
+      role: "status",
+    })
+  })
+
+  test("says the copy failed when the clipboard rejects", async () => {
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")))
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.spyOn(console, "log").mockImplementation(() => {})
+
+    overlay = new HerbOverlay()
+    ;(overlay as any).preferredEditor = "clipboard"
+
+    overlay.openFileInEditor("/app/app/views/posts/show.html.erb", 3, 1)
+
+    await vi.waitFor(() => expect(document.querySelector(".herb-copy-toast")).not.toBeNull())
+
+    expect(toastState()).toEqual({
+      label: "Copy failed",
+      path: "/app/app/views/posts/show.html.erb:3:1",
+      visible: true,
+      failed: true,
+      role: "status",
+    })
+  })
+
+  test("hides the toast again after a moment", async () => {
+    stubClipboard()
+
+    overlay = new HerbOverlay()
+    ;(overlay as any).preferredEditor = "clipboard"
+
+    overlay.openFileInEditor("/app/a.html.erb", 1, 1)
+    await vi.waitFor(() => expect(document.querySelector(".herb-copy-toast")).not.toBeNull())
+
+    vi.useFakeTimers()
+
+    overlay.openFileInEditor("/app/b.html.erb", 2, 1)
+    await vi.waitFor(() => expect(toastState()?.path).toBe("/app/b.html.erb:2:1"))
+
+    const states: boolean[] = []
+
+    vi.advanceTimersByTime(1000)
+    states.push(toastState()!.visible)
+
+    vi.advanceTimersByTime(1000)
+    states.push(toastState()!.visible)
+
+    vi.useRealTimers()
+
+    expect(states).toEqual([true, false])
+  })
+
+  test("is removed when the overlay is destroyed", async () => {
+    stubClipboard()
+
+    overlay = new HerbOverlay()
+    ;(overlay as any).preferredEditor = "clipboard"
+
+    overlay.openFileInEditor("/app/a.html.erb", 1, 1)
+    await vi.waitFor(() => expect(document.querySelector(".herb-copy-toast")).not.toBeNull())
+
+    overlay.destroy()
+
+    expect(document.querySelectorAll(".herb-copy-toast").length).toBe(0)
+  })
+})
+
+function toastState() {
+  const toast = document.querySelector(".herb-copy-toast")
+
+  if (!toast) {
+    return null
+  }
+
+  return {
+    label: toast.querySelector(".herb-copy-toast-label")?.textContent,
+    path: toast.querySelector(".herb-copy-toast-path")?.textContent,
+    visible: toast.classList.contains("visible"),
+    failed: toast.classList.contains("failed"),
+    role: toast.getAttribute("role"),
+  }
+}
+
 function copyButtonHidden(overlay: HerbOverlay) {
   const element = erbElement()
   ;(overlay as any).createHoverTooltip(element, element)
