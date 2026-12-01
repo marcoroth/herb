@@ -60,6 +60,7 @@ export class HerbOverlay {
     { value: 'vscodium', label: 'VSCodium' },
     { value: 'windsurf', label: 'Windsurf' },
     { value: 'zed', label: 'Zed' },
+    { value: 'clipboard', label: 'Copy path to clipboard' },
   ];
 
   constructor(private options: HerbOverlayOptions = {}) {
@@ -720,6 +721,7 @@ export class HerbOverlay {
       editorSelect.addEventListener('change', () => {
         this.preferredEditor = editorSelect.value;
         this.saveSettings();
+        this.updateLocationTooltips();
       });
     }
   }
@@ -1253,9 +1255,9 @@ export class HerbOverlay {
     tooltip.className = 'herb-tooltip';
 
     tooltip.innerHTML = `
-      <div class="herb-location" data-tooltip="Open in Editor">
+      <div class="herb-location" data-tooltip="${this.locationTooltipLabel()}">
         <span class="herb-file-path">${relativePath}:${line}:${column}</span>
-        <button class="herb-copy-path-btn" data-tooltip="Copy file path">📋</button>
+        <button class="herb-copy-path-btn" data-tooltip="Copy file path"${this.resolvedEditor() === 'clipboard' ? ' hidden' : ''}>📋</button>
       </div>
       <div class="herb-erb-code">${erb}</div>
     `;
@@ -1460,10 +1462,40 @@ export class HerbOverlay {
     }
   }
 
+  private resolvedEditor(): string {
+    return this.preferredEditor === 'auto' ? this.defaultEditorFromServer : this.preferredEditor;
+  }
+
+  private locationTooltipLabel(): string {
+    return this.resolvedEditor() === 'clipboard' ? 'Copy path' : 'Open in Editor';
+  }
+
+  private updateLocationTooltips() {
+    const label = this.locationTooltipLabel();
+    const copiesOnClick = this.resolvedEditor() === 'clipboard';
+
+    document.querySelectorAll('.herb-tooltip .herb-location').forEach((location) => {
+      location.setAttribute('data-tooltip', label);
+      location.querySelector('.herb-copy-path-btn')?.toggleAttribute('hidden', copiesOnClick);
+    });
+  }
+
   public openFileInEditor(file: string, line: number, column: number) {
     const absolutePath = file.startsWith('/') ? file : (this.projectPath ? `${this.projectPath}/${file}` : file);
 
-    const editorToUse = this.preferredEditor === 'auto' ? this.defaultEditorFromServer : this.preferredEditor;
+    const editorToUse = this.resolvedEditor();
+
+    if (editorToUse === 'clipboard') {
+      const textToCopy = `${absolutePath}:${line}:${column}`;
+
+      navigator.clipboard.writeText(textToCopy).catch((error) => {
+        console.error('Failed to copy file path:', error);
+        console.log(`Open in editor: ${textToCopy}`);
+      });
+
+      return;
+    }
+
     const url = this.getEditorUrl(editorToUse, absolutePath, line, column);
 
     if (url) {
