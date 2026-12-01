@@ -79,6 +79,43 @@ describe("actionview-prefer-collection-render", () => {
     assertOffenses(html)
   })
 
+  it("keeps an interpolated partial name as written and always suggests `as:`", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render "users/#{kind}", user: user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "users/#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("keeps an interpolated partial keyword as written", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "users/#{kind}", locals: { user: user } %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "users/#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("does not flag a partial name built with a heredoc", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render <<~PARTIAL, user: user
+          users/#{kind}
+        PARTIAL
+        %>
+      <% end %>
+    `
+
+    expectNoOffenses(html)
+  })
+
   it("flags the object shorthand and suggests the shorthand collection form", () => {
     const html = dedent`
       <% @users.each do |user| %>
