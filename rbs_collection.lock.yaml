@@ -97,6 +97,10 @@ gems:
   version: '0'
   source:
     type: stdlib
+- name: ffi
+  version: 1.17.3
+  source:
+    type: rubygems
 - name: fileutils
   version: '0'
   source:
