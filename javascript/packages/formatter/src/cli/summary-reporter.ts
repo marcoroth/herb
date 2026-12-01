@@ -22,7 +22,8 @@ export interface SummaryData {
 const SKIP_LABELS: Record<FormatSkipReason, string> = {
   "parse-errors": "with parse errors",
   "scaffold": "scaffold templates",
-  "ignore-directive": "with herb:formatter ignore"
+  "ignore-directive": "with herb:formatter ignore",
+  "unsupported-file-type": "non-HTML templates"
 }
 
 export class SummaryReporter {
@@ -38,6 +39,17 @@ export class SummaryReporter {
     const skipped = data.skippedFiles
 
     if (skipped.length === 0) return
+
+    const unsupported = skipped.filter(file => file.reason === "unsupported-file-type")
+
+    if (unsupported.length > 0) {
+      console.log("")
+      console.log(` ${colorize("Skipped:", "bold")} ${colorize("non-HTML templates are not supported and were left unchanged", "gray")}`)
+
+      for (const file of unsupported) {
+        console.log(`  ${colorize("!", "yellow")} ${colorize(file.path, "cyan")}`)
+      }
+    }
 
     const parseErrors = this.parseErrorFiles(data)
 
