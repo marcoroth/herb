@@ -138,6 +138,22 @@ module Engine
       assert_equal "RenderDynamic", diagnostics.first.code
     end
 
+    test "warns for a render call with an interpolated partial string" do
+      diagnostics = render_diagnostics('<%= render "posts/#{kind}", post: post %>')
+
+      assert_equal 1, diagnostics.length
+      assert_equal :warning, diagnostics.first.severity
+      assert_equal "RenderDynamic", diagnostics.first.code
+    end
+
+    test "warns for a render call with an interpolated partial keyword" do
+      diagnostics = render_diagnostics('<%= render partial: "posts/#{kind}", locals: { post: post } %>')
+
+      assert_equal 1, diagnostics.length
+      assert_equal :warning, diagnostics.first.severity
+      assert_equal "RenderDynamic", diagnostics.first.code
+    end
+
     test "no diagnostics for keyword partial that exists" do
       diagnostics = render_diagnostics('<%= render partial: "shared/header" %>')
 

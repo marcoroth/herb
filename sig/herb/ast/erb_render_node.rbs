@@ -5,6 +5,8 @@ module Herb
     class ERBRenderNode < Node
       def static_partial?: () -> untyped
 
+      def interpolated_partial?: () -> untyped
+
       def dynamic?: () -> untyped
 
       def partial_path: () -> untyped

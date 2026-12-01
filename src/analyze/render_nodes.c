@@ -584,8 +584,10 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   if (arguments && arguments->arguments.size >= 1) {
     pm_node_t* first_argument = arguments->arguments.nodes[0];
 
-    if (first_argument->type == PM_STRING_NODE) {
-      char* partial_string = extract_string_value(first_argument, allocator);
+    if (first_argument->type == PM_STRING_NODE || first_argument->type == PM_INTERPOLATED_STRING_NODE) {
+      char* partial_string = first_argument->type == PM_STRING_NODE
+                             ? extract_string_value(first_argument, allocator)
+                             : extract_source_expression(erb_content_source, first_argument, allocator);
 
       if (partial_string) {
         has_positional_partial = true;
