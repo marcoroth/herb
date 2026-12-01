@@ -349,5 +349,17 @@ module Analyze
         <%= render layout: "layouts/\#{theme}" %>
       HTML
     end
+
+    test "render partial with a state hash and a stray keyword leaves the state out of the missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, herb_directives: true)
+        <%= render partial: "shared/album_card", album: album, state: { open: modal_open } %>
+      HTML
+    end
+
+    test "render with missing locals error keeps shorthand and hash rocket keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title:, :subtitle => "Hello" %>
+      HTML
+    end
   end
 end

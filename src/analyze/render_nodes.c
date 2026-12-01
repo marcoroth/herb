@@ -9,6 +9,7 @@
 #include "../include/lexer/token.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
+#include "../include/lib/hb_buffer.h"
 #include "../include/lib/hb_string.h"
 #include "../include/lib/string.h"
 #include "../include/visitor.h"
@@ -778,12 +779,12 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   }
 
   if (has_keyword_partial && partial && keyword_hash && hb_array_size(locals) == 0) {
-    bool has_non_render_kwargs = false;
-    size_t keywords_length = 0;
+    hb_array_T* stray_assocs = hb_array_init(keyword_hash->elements.size, allocator);
 
     for (size_t index = 0; index < keyword_hash->elements.size; index++) {
       pm_node_t* element = keyword_hash->elements.nodes[index];
       if (element->type != PM_ASSOC_NODE) { continue; }
+      if (element == (pm_node_t*) state_assoc) { continue; }
 
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
       char* key = extract_string_value(assoc->key, allocator);
@@ -798,50 +799,40 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         }
       }
 
-      if (!is_known && assoc == state_assoc) { is_known = true; }
-
-      if (!is_known) {
-        has_non_render_kwargs = true;
-        keywords_length += strlen(key) + 2;
-      }
+      if (!is_known) { hb_array_append(stray_assocs, assoc); }
 
       hb_allocator_dealloc(allocator, key);
     }
 
-    if (has_non_render_kwargs) {
-      char* keywords_buffer = hb_allocator_alloc(allocator, keywords_length + 1);
-      keywords_buffer[0] = '\0';
-      bool first = true;
+    if (hb_array_size(stray_assocs) > 0) {
+      hb_buffer_T keywords_buffer;
+      hb_buffer_T locals_buffer;
+      hb_buffer_init(&keywords_buffer, 64, allocator);
+      hb_buffer_init(&locals_buffer, 64, allocator);
 
-      for (size_t index = 0; index < keyword_hash->elements.size; index++) {
-        pm_node_t* element = keyword_hash->elements.nodes[index];
-        if (element->type != PM_ASSOC_NODE) { continue; }
-
-        pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
+      for (size_t index = 0; index < hb_array_size(stray_assocs); index++) {
+        pm_assoc_node_t* assoc = hb_array_get(stray_assocs, index);
         char* key = extract_string_value(assoc->key, allocator);
-        if (!key) { continue; }
 
-        bool is_known = false;
-
-        for (size_t keyword_index = 0; render_keywords[keyword_index] != NULL; keyword_index++) {
-          if (string_equals(key, render_keywords[keyword_index])) {
-            is_known = true;
-            break;
-          }
+        if (index > 0) {
+          hb_buffer_append(&keywords_buffer, ", ");
+          hb_buffer_append(&locals_buffer, ", ");
         }
 
-        if (!is_known) {
-          if (!first) { strcat(keywords_buffer, ", "); }
-          strcat(keywords_buffer, key);
-          first = false;
-        }
+        hb_buffer_append(&keywords_buffer, key);
+        hb_buffer_append_with_length(
+          &locals_buffer,
+          (const char*) (erb_content_source + assoc->base.location.start),
+          assoc->base.location.length
+        );
 
         hb_allocator_dealloc(allocator, key);
       }
 
       append_render_missing_locals_error(
         double_quoted_string_contents(partial->value),
-        hb_string_from_c_string(keywords_buffer),
+        hb_string_from_data(hb_buffer_value(&keywords_buffer), hb_buffer_length(&keywords_buffer)),
+        hb_string_from_data(hb_buffer_value(&locals_buffer), hb_buffer_length(&locals_buffer)),
         erb_node->base.location.start,
         erb_node->base.location.end,
         allocator,
@@ -849,8 +840,11 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         options
       );
 
-      hb_allocator_dealloc(allocator, keywords_buffer);
+      hb_buffer_free(&keywords_buffer);
+      hb_buffer_free(&locals_buffer);
     }
+
+    hb_array_free(&stray_assocs);
   }
 
   if (!partial && !template_path && !layout && !file && !inline_template && !body && !plain && !html && !renderable

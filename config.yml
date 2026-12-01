@@ -497,13 +497,16 @@ errors:
         arguments:
           - "keywords"
           - "partial"
-          - "keywords"
+          - "locals"
 
       fields:
         - name: "partial"
           type: "string"
 
         - name: "keywords"
+          type: "string"
+
+        - name: "locals"
           type: "string"
 
     - name: "RenderNoArgumentsError"
