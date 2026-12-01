@@ -259,6 +259,8 @@ herb-format --force app/views/excluded-file.html.erb
 
 When using `--force` on an excluded file, the formatter will show a warning but proceed with formatting.
 
+Known non-HTML templates (`.text.erb`, `.txt.erb`, `.rb.erb`, `.js.erb`, `.css.erb`, `.json.erb`, `.yaml.erb`, `.yml.erb`, and `.md.erb`) are left unchanged and reported as skipped, even with `--force` or broad include patterns. When using the formatter API, pass the file path to enable this protection.
+
 ### Disabling Formatting for Entire Files <Badge type="info" text="v0.8.2+" />
 
 You can disable formatting for an entire file by adding the `ignore` directive anywhere in your template:

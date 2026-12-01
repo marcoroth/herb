@@ -58,6 +58,25 @@ describe("Formatter#formatWithResult", () => {
     expect(result.output).toBe(source)
   })
 
+  test.each([
+    ["message.text.erb", 'Hello <%= "reader" %>,\n\nFirst paragraph.\n\nSecond paragraph.\n\nThanks,\nThe team\n'],
+    ["example.rb.erb", '# frozen_string_literal: true\n\nclass <%= "Example" %>\n  def call\n    puts "hello"\n  end\nend\n'],
+  ])("leaves non-HTML template %s unchanged", (filePath, source) => {
+    expect(formatter.formatWithResult(source, {}, filePath)).toEqual({
+      output: source,
+      skipped: "unsupported-file-type",
+      errorCount: 0,
+    })
+  })
+
+  test.each(["template.html.erb", "template.xml.erb", "template.erb"])("still formats markup in %s", (filePath) => {
+    const source = "<div>\n<span>hello</span>\n</div>"
+    const result = formatter.formatWithResult(source, {}, filePath)
+
+    expect(result.skipped).toBeNull()
+    expect(result.output).toBe("<div>\n  <span>hello</span>\n</div>")
+  })
+
   test("format() stays a plain string and matches formatWithResult output", () => {
     const source = dedent`
       <div>
