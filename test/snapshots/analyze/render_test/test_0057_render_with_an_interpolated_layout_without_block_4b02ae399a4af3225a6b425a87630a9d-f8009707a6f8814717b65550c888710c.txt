@@ -10,7 +10,7 @@ options: {render_nodes: true}
     │   ├── errors: (1 error)
     │   │   └── @ RenderLayoutWithoutBlockError (location: (1:0)-(1:40))
     │   │       ├── message: "Layout rendering needs a block. Use `render layout: \"layouts/\#{theme}\" do ... end` so the layout has content to wrap."
-    │   │       └── layout: "layouts/\#{theme}"
+    │   │       └── layout: "\"layouts/\#{theme}\""
     │   │
     │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
     │   ├── content: " render layout: "layouts/#{theme}" " (location: (1:3)-(1:38))

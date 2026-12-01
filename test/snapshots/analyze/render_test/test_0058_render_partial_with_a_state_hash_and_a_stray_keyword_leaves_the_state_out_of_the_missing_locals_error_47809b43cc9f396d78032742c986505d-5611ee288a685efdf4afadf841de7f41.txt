@@ -9,10 +9,9 @@ options: {render_nodes: true, herb_directives: true}
     ├── @ ERBRenderNode (location: (1:0)-(1:85))
     │   ├── errors: (1 error)
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:85))
-    │   │       ├── message: "Wrap `album` in `locals: { ... }` when using `partial:`. Use `render partial: \"shared/album_card\", locals: { album: album }` instead. Without `locals:`, these keyword arguments are ignored."
-    │   │       ├── partial: "shared/album_card"
+    │   │       ├── message: "Wrap `album` in `locals: { ... }` when using `partial:`. Use `render partial: \"shared/album_card\", locals: { album: album }, state: { open: modal_open }` instead. Without `locals:`, these keyword arguments are ignored."
     │   │       ├── keywords: "album"
-    │   │       └── locals: "album: album"
+    │   │       └── suggestion: "partial: \"shared/album_card\", locals: { album: album }, state: { open: modal_open }"
     │   │
     │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
     │   ├── content: " render partial: "shared/album_card", album: album, state: { open: modal_open } " (location: (1:3)-(1:83))

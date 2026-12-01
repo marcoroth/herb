@@ -10,9 +10,8 @@ options: {render_nodes: true}
     │   ├── errors: (1 error)
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:59))
     │   │       ├── message: "Wrap `title, subtitle` in `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { title:, :subtitle => \"Hello\" }` instead. Without `locals:`, these keyword arguments are ignored."
-    │   │       ├── partial: "card"
     │   │       ├── keywords: "title, subtitle"
-    │   │       └── locals: "title:, :subtitle => \"Hello\""
+    │   │       └── suggestion: "partial: \"card\", locals: { title:, :subtitle => \"Hello\" }"
     │   │
     │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
     │   ├── content: " render partial: "card", title:, :subtitle => "Hello" " (location: (1:3)-(1:57))

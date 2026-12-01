@@ -179,12 +179,38 @@ static char* extract_source_expression(const uint8_t* erb_content_source, pm_nod
   );
 }
 
-static hb_string_T double_quoted_string_contents(hb_string_T value) {
-  if (value.length >= 2 && value.data[0] == '"' && value.data[value.length - 1] == '"') {
-    return hb_string_range(value, 1, value.length - 1);
+static void append_ruby_string_argument(
+  hb_buffer_T* buffer,
+  pm_node_t* node,
+  const uint8_t* erb_content_source,
+  hb_allocator_T* allocator
+) {
+  if (!node) { return; }
+
+  char* value = node->type == PM_SYMBOL_NODE ? NULL : extract_string_value(node, allocator);
+
+  if (!value) {
+    hb_buffer_append_with_length(
+      buffer,
+      (const char*) (erb_content_source + node->location.start),
+      node->location.length
+    );
+
+    return;
   }
 
-  return value;
+  hb_buffer_append_char(buffer, '"');
+
+  for (const char* cursor = value; *cursor; cursor++) {
+    bool escape = *cursor == '\\' || *cursor == '"'
+               || (*cursor == '#' && (cursor[1] == '{' || cursor[1] == '@' || cursor[1] == '$'));
+
+    if (escape) { hb_buffer_append_char(buffer, '\\'); }
+    hb_buffer_append_char(buffer, *cursor);
+  }
+
+  hb_buffer_append_char(buffer, '"');
+  hb_allocator_dealloc(allocator, value);
 }
 
 static token_T* create_token_from_prism_node(
@@ -258,6 +284,18 @@ static keyword_result_T find_keyword_value(
   }
 
   return result;
+}
+
+static pm_node_t* find_keyword_value_node(
+  const uint8_t* erb_content_source,
+  pm_keyword_hash_node_t* keyword_hash,
+  const char* key,
+  hb_allocator_T* allocator
+) {
+  keyword_result_T keyword = find_keyword_value(erb_content_source, keyword_hash, key, allocator);
+  if (keyword.value) { hb_allocator_dealloc(allocator, keyword.value); }
+
+  return keyword.value_node;
 }
 
 static pm_hash_node_t* find_locals_hash(pm_keyword_hash_node_t* keyword_hash, hb_allocator_T* allocator) {
@@ -763,10 +801,12 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     keyword_result_T locals_keyword = find_keyword_value(erb_content_source, keyword_hash, "locals", allocator);
 
     if (locals_keyword.value) {
-      hb_string_T partial_name = double_quoted_string_contents(partial->value);
+      hb_buffer_T partial_buffer;
+      hb_buffer_init(&partial_buffer, 64, allocator);
+      append_ruby_string_argument(&partial_buffer, arguments->arguments.nodes[0], erb_content_source, allocator);
 
       append_render_ambiguous_locals_error(
-        partial_name,
+        hb_string_from_data(hb_buffer_value(&partial_buffer), hb_buffer_length(&partial_buffer)),
         erb_node->base.location.start,
         erb_node->base.location.end,
         allocator,
@@ -774,19 +814,27 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         options
       );
 
+      hb_buffer_free(&partial_buffer);
+
       hb_allocator_dealloc(allocator, locals_keyword.value);
     }
   }
 
   if (has_keyword_partial && partial && keyword_hash && hb_array_size(locals) == 0) {
     hb_array_T* stray_assocs = hb_array_init(keyword_hash->elements.size, allocator);
+    hb_array_T* kept_assocs = hb_array_init(keyword_hash->elements.size, allocator);
 
     for (size_t index = 0; index < keyword_hash->elements.size; index++) {
       pm_node_t* element = keyword_hash->elements.nodes[index];
       if (element->type != PM_ASSOC_NODE) { continue; }
-      if (element == (pm_node_t*) state_assoc) { continue; }
 
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
+
+      if (element == (pm_node_t*) state_assoc) {
+        hb_array_append(kept_assocs, assoc);
+        continue;
+      }
+
       char* key = extract_string_value(assoc->key, allocator);
       if (!key) { continue; }
 
@@ -799,16 +847,29 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         }
       }
 
-      if (!is_known) { hb_array_append(stray_assocs, assoc); }
+      if (!is_known) {
+        hb_array_append(stray_assocs, assoc);
+      } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
+        hb_array_append(kept_assocs, assoc);
+      }
 
       hb_allocator_dealloc(allocator, key);
     }
 
     if (hb_array_size(stray_assocs) > 0) {
       hb_buffer_T keywords_buffer;
-      hb_buffer_T locals_buffer;
+      hb_buffer_T suggestion_buffer;
       hb_buffer_init(&keywords_buffer, 64, allocator);
-      hb_buffer_init(&locals_buffer, 64, allocator);
+      hb_buffer_init(&suggestion_buffer, 128, allocator);
+
+      hb_buffer_append(&suggestion_buffer, "partial: ");
+      append_ruby_string_argument(
+        &suggestion_buffer,
+        find_keyword_value_node(erb_content_source, keyword_hash, "partial", allocator),
+        erb_content_source,
+        allocator
+      );
+      hb_buffer_append(&suggestion_buffer, ", locals: { ");
 
       for (size_t index = 0; index < hb_array_size(stray_assocs); index++) {
         pm_assoc_node_t* assoc = hb_array_get(stray_assocs, index);
@@ -816,12 +877,12 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
         if (index > 0) {
           hb_buffer_append(&keywords_buffer, ", ");
-          hb_buffer_append(&locals_buffer, ", ");
+          hb_buffer_append(&suggestion_buffer, ", ");
         }
 
         hb_buffer_append(&keywords_buffer, key);
         hb_buffer_append_with_length(
-          &locals_buffer,
+          &suggestion_buffer,
           (const char*) (erb_content_source + assoc->base.location.start),
           assoc->base.location.length
         );
@@ -829,10 +890,22 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         hb_allocator_dealloc(allocator, key);
       }
 
+      hb_buffer_append(&suggestion_buffer, " }");
+
+      for (size_t index = 0; index < hb_array_size(kept_assocs); index++) {
+        pm_assoc_node_t* assoc = hb_array_get(kept_assocs, index);
+
+        hb_buffer_append(&suggestion_buffer, ", ");
+        hb_buffer_append_with_length(
+          &suggestion_buffer,
+          (const char*) (erb_content_source + assoc->base.location.start),
+          assoc->base.location.length
+        );
+      }
+
       append_render_missing_locals_error(
-        double_quoted_string_contents(partial->value),
         hb_string_from_data(hb_buffer_value(&keywords_buffer), hb_buffer_length(&keywords_buffer)),
-        hb_string_from_data(hb_buffer_value(&locals_buffer), hb_buffer_length(&locals_buffer)),
+        hb_string_from_data(hb_buffer_value(&suggestion_buffer), hb_buffer_length(&suggestion_buffer)),
         erb_node->base.location.start,
         erb_node->base.location.end,
         allocator,
@@ -841,10 +914,11 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       );
 
       hb_buffer_free(&keywords_buffer);
-      hb_buffer_free(&locals_buffer);
+      hb_buffer_free(&suggestion_buffer);
     }
 
     hb_array_free(&stray_assocs);
+    hb_array_free(&kept_assocs);
   }
 
   if (!partial && !template_path && !layout && !file && !inline_template && !body && !plain && !html && !renderable
@@ -859,12 +933,22 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   }
 
   if (has_positional_partial && has_keyword_partial && keyword_hash) {
-    keyword_result_T keyword_partial = find_keyword_value(erb_content_source, keyword_hash, "partial", allocator);
+    hb_buffer_T positional_buffer;
+    hb_buffer_T keyword_buffer;
+    hb_buffer_init(&positional_buffer, 64, allocator);
+    hb_buffer_init(&keyword_buffer, 64, allocator);
+
+    append_ruby_string_argument(&positional_buffer, arguments->arguments.nodes[0], erb_content_source, allocator);
+    append_ruby_string_argument(
+      &keyword_buffer,
+      find_keyword_value_node(erb_content_source, keyword_hash, "partial", allocator),
+      erb_content_source,
+      allocator
+    );
 
     append_render_conflicting_partial_error(
-      double_quoted_string_contents(partial->value),
-      keyword_partial.value ? double_quoted_string_contents(hb_string_from_c_string(keyword_partial.value))
-                            : hb_string(""),
+      hb_string_from_data(hb_buffer_value(&positional_buffer), hb_buffer_length(&positional_buffer)),
+      hb_string_from_data(hb_buffer_value(&keyword_buffer), hb_buffer_length(&keyword_buffer)),
       erb_node->base.location.start,
       erb_node->base.location.end,
       allocator,
@@ -872,7 +956,8 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       options
     );
 
-    if (keyword_partial.value) { hb_allocator_dealloc(allocator, keyword_partial.value); }
+    hb_buffer_free(&positional_buffer);
+    hb_buffer_free(&keyword_buffer);
   }
 
   if (as_name) {
@@ -914,14 +999,25 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   }
 
   if (layout && !partial && !template_path && !(block_fields && block_fields->end_node)) {
+    hb_buffer_T layout_buffer;
+    hb_buffer_init(&layout_buffer, 64, allocator);
+    append_ruby_string_argument(
+      &layout_buffer,
+      find_keyword_value_node(erb_content_source, keyword_hash, "layout", allocator),
+      erb_content_source,
+      allocator
+    );
+
     append_render_layout_without_block_error(
-      double_quoted_string_contents(layout->value),
+      hb_string_from_data(hb_buffer_value(&layout_buffer), hb_buffer_length(&layout_buffer)),
       erb_node->base.location.start,
       erb_node->base.location.end,
       allocator,
       &errors,
       options
     );
+
+    hb_buffer_free(&layout_buffer);
   }
 
   herb_prism_node_T prism_node = erb_node->prism_node;

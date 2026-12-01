@@ -361,5 +361,53 @@ module Analyze
         <%= render partial: "card", title:, :subtitle => "Hello" %>
       HTML
     end
+
+    test "render with a single quoted partial holding double quotes and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render 'cards/"featured"', locals: { title: @title } %>
+      HTML
+    end
+
+    test "render with a single quoted partial keyword holding interpolation syntax and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: 'cards/\#{kind}', user: user %>
+      HTML
+    end
+
+    test "render with a partial name wrapped in double quotes and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render '"card"', locals: {} %>
+      HTML
+    end
+
+    test "render with a percent literal partial and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render %(cards/\#{kind}), locals: { title: @title } %>
+      HTML
+    end
+
+    test "render with adjacent single and double quoted partial strings and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render 'cards/' "\#{kind}", locals: { title: @title } %>
+      HTML
+    end
+
+    test "render with a variable partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: name, user: user %>
+      HTML
+    end
+
+    test "render with a symbol partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: :card, user: user %>
+      HTML
+    end
+
+    test "render with missing locals error keeps the other render keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, as: :card, title: @title %>
+      HTML
+    end
   end
 end

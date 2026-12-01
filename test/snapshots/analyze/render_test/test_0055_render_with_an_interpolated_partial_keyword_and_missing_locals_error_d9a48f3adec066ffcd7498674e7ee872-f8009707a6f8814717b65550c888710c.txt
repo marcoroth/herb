@@ -10,9 +10,8 @@ options: {render_nodes: true}
     │   ├── errors: (1 error)
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:66))
     │   │       ├── message: "Wrap `user` in `locals: { ... }` when using `partial:`. Use `render partial: \"profiles/actions/\#{user_kind}\", locals: { user: user }` instead. Without `locals:`, these keyword arguments are ignored."
-    │   │       ├── partial: "profiles/actions/\#{user_kind}"
     │   │       ├── keywords: "user"
-    │   │       └── locals: "user: user"
+    │   │       └── suggestion: "partial: \"profiles/actions/\#{user_kind}\", locals: { user: user }"
     │   │
     │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
     │   ├── content: " render partial: "profiles/actions/#{user_kind}", user: user " (location: (1:3)-(1:64))
