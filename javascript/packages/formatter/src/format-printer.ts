@@ -441,7 +441,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private trackBoundary(node: Node, callback: () => void): void {
     const startLineCount = this.stringLineCount
-    callback()
+
+    if (hasERBProperty(node, "end_node") && node.tag_closing?.value === "-%>" &&
+        node.location.start.line === node.location.end.line) {
+      // Expanding a trimmed inline block adds rendered whitespace inside its body.
+      this.push((this.inlineMode ? "" : this.indent) + IdentityPrinter.print(node))
+    } else {
+      callback()
+    }
+
     const endLineCount = this.stringLineCount
 
     this.nodeIsMultiline.set(node, (endLineCount - startLineCount) > 1)
