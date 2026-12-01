@@ -822,18 +822,18 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
   if (has_keyword_partial && partial && keyword_hash && hb_array_size(locals) == 0) {
     hb_array_T* stray_assocs = hb_array_init(keyword_hash->elements.size, allocator);
-    hb_array_T* kept_assocs = hb_array_init(keyword_hash->elements.size, allocator);
+    hb_array_T* kept_elements = hb_array_init(keyword_hash->elements.size, allocator);
 
     for (size_t index = 0; index < keyword_hash->elements.size; index++) {
       pm_node_t* element = keyword_hash->elements.nodes[index];
+      if (element->type == PM_ASSOC_SPLAT_NODE || element == (pm_node_t*) state_assoc) {
+        hb_array_append(kept_elements, element);
+        continue;
+      }
+
       if (element->type != PM_ASSOC_NODE) { continue; }
 
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
-
-      if (element == (pm_node_t*) state_assoc) {
-        hb_array_append(kept_assocs, assoc);
-        continue;
-      }
 
       char* key = extract_string_value(assoc->key, allocator);
       if (!key) { continue; }
@@ -850,7 +850,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       if (!is_known) {
         hb_array_append(stray_assocs, assoc);
       } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
-        hb_array_append(kept_assocs, assoc);
+        hb_array_append(kept_elements, element);
       }
 
       hb_allocator_dealloc(allocator, key);
@@ -892,14 +892,14 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
       hb_buffer_append(&suggestion_buffer, " }");
 
-      for (size_t index = 0; index < hb_array_size(kept_assocs); index++) {
-        pm_assoc_node_t* assoc = hb_array_get(kept_assocs, index);
+      for (size_t index = 0; index < hb_array_size(kept_elements); index++) {
+        pm_node_t* element = hb_array_get(kept_elements, index);
 
         hb_buffer_append(&suggestion_buffer, ", ");
         hb_buffer_append_with_length(
           &suggestion_buffer,
-          (const char*) (erb_content_source + assoc->base.location.start),
-          assoc->base.location.length
+          (const char*) (erb_content_source + element->location.start),
+          element->location.length
         );
       }
 
@@ -918,7 +918,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
 
     hb_array_free(&stray_assocs);
-    hb_array_free(&kept_assocs);
+    hb_array_free(&kept_elements);
   }
 
   if (!partial && !template_path && !layout && !file && !inline_template && !body && !plain && !html && !renderable

@@ -409,5 +409,17 @@ module Analyze
         <%= render partial: "card", collection: @cards, as: :card, title: @title %>
       HTML
     end
+
+    test "render with missing locals error keeps a keyword splat" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title: @title, **options %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a keyword splat before the stray keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", **options, title: @title %>
+      HTML
+    end
   end
 end
