@@ -178,6 +178,19 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     expect(formatter.format(result)).toEqual(result)
   })
 
+  test.each(["", "  "])("does not grow whitespace before a long child opening tag (prefix %j)", (prefix) => {
+    const body = `${prefix}<a href="<%= "/example/with/a/long/path/that/causes/the/anchor/to/wrap" %>" class="link primary block"><%= "hello" %></a>`
+    const source = `<div>\n  <pre class="heading compact spacing break-word" style="white-space: pre-wrap;">${body}</pre>\n</div>`
+    const expected = `<div>\n  <pre\n    class="heading compact spacing break-word"\n    style="white-space: pre-wrap;"\n  >${body}</pre>\n</div>`
+
+    let result = source
+
+    for (let pass = 0; pass < 5; pass++) {
+      result = formatter.format(result)
+      expect(result).toEqual(expected)
+    }
+  })
+
   test("preserves attribute spacing on an element nested inside an ERB block (#2142)", () => {
     const source = `<pre><% if condition %><span class="x">x</span><% end %></pre>`
     const result = formatter.format(source)
