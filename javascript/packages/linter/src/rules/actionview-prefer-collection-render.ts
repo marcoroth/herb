@@ -79,9 +79,13 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const localName = local.name?.value
     if (!localName) return null
 
+    if (/^(["'%]|<<)/.test(partial)) return null
+
     const as = localName === this.collectionLocalNameFor(partial) ? "" : `, as: :${localName}`
 
-    return `<%= render partial: "${partial}", collection: ${receiver}${as} %>`
+    const quoted = partial.replace(/\\|"|#(?=[{@$])/g, "\\$&")
+
+    return `<%= render partial: "${quoted}", collection: ${receiver}${as} %>`
   }
 
   private collectionLocalNameFor(partial: string): string {
