@@ -86,11 +86,13 @@
 
         # Prism source files
         "./extension/prism/src/arena.c",
+        "./extension/prism/src/bignum.c",
         "./extension/prism/src/buffer.c",
         "./extension/prism/src/char.c",
         "./extension/prism/src/comments.c",
         "./extension/prism/src/constant_pool.c",
         "./extension/prism/src/diagnostic.c",
+        "./extension/prism/src/double.c",
         "./extension/prism/src/encoding.c",
         "./extension/prism/src/errors_format.c",
         "./extension/prism/src/integer.c",
@@ -98,6 +100,7 @@
         "./extension/prism/src/line_offset_list.c",
         "./extension/prism/src/list.c",
         "./extension/prism/src/memchr.c",
+        "./extension/prism/src/memequal.c",
         "./extension/prism/src/node.c",
         "./extension/prism/src/options.c",
         "./extension/prism/src/parser.c",

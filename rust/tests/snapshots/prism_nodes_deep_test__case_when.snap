@@ -36,6 +36,7 @@ expression: result.inspect()
         │       │   │   ├── then_keyword_loc: nil
         │       │   │   └── statements:
         │       │   │       @ StatementsNode (location: (0,37)-(0,44))
+        │       │   │       ├── StatementsFlags: nil
         │       │   │       └── body: (length: 1)
         │       │   │           └── @ StringNode (location: (0,37)-(0,44))
         │       │   │               ├── StringFlags: nil
@@ -55,6 +56,7 @@ expression: result.inspect()
         │       │       ├── then_keyword_loc: nil
         │       │       └── statements:
         │       │           @ StatementsNode (location: (0,68)-(0,74))
+        │       │           ├── StatementsFlags: nil
         │       │           └── body: (length: 1)
         │       │               └── @ StringNode (location: (0,68)-(0,74))
         │       │                   ├── StringFlags: nil

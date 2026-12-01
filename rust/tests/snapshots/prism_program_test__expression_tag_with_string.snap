@@ -22,6 +22,7 @@ expression: result.inspect()
         ├── locals: []
         └── statements:
             @ StatementsNode (location: (0,4)-(0,11))
+            ├── StatementsFlags: nil
             └── body: (length: 1)
                 └── @ StringNode (location: (0,4)-(0,11))
                     ├── StringFlags: nil

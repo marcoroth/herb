@@ -53,6 +53,8 @@ hb_string_T pm_error_level_to_string(pm_error_level_t level) {
     case PM_ERROR_LEVEL_SYNTAX: return hb_string("syntax");
     case PM_ERROR_LEVEL_ARGUMENT: return hb_string("argument");
     case PM_ERROR_LEVEL_LOAD: return hb_string("load");
+    case PM_ERROR_LEVEL_STACK: return hb_string("stack");
+    case PM_ERROR_LEVEL_ENCODING_COMPATIBILITY: return hb_string("encoding_compatibility");
   }
 }
 

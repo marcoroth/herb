@@ -20,7 +20,7 @@ if Herb::Bootstrap.git_source? && !Herb::Bootstrap.templates_generated?
 
       Add it to your Gemfile before the herb git reference:
 
-        gem "prism", github: "marcoroth/prism", ref: "4691667e2215831ae855add71d9925c0b871a709"
+        gem "prism", github: "ruby/prism", ref: "290778c61b3a58ba3ca821cbbc8927a930b3ed93"
         gem "herb", github: "...", branch: "..."
 
       Then run `bundle install` again.

@@ -52,6 +52,7 @@ expression: result.inspect()
         │           │   ├── closing_loc: (0,22)-(0,23) = "|"
         │           ├── body:
         │           │   @ StatementsNode (location: (0,29)-(0,70))
+        │           │   ├── StatementsFlags: leading_semicolon
         │           │   └── body: (length: 1)
         │           │       └── @ IfNode (location: (0,29)-(0,70))
         │           │           ├── if_keyword_loc: (0,29)-(0,31) = "if"

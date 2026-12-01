@@ -43,6 +43,7 @@ expression: result.inspect()
         ├── locals: []
         └── statements:
             @ StatementsNode (location: (0,3)-(0,31))
+            ├── StatementsFlags: nil
             └── body: (length: 1)
                 └── @ IfNode (location: (0,3)-(0,31))
                     ├── if_keyword_loc: (0,3)-(0,5) = "if"
@@ -51,6 +52,7 @@ expression: result.inspect()
                     ├── then_keyword_loc: nil
                     ├── statements:
                     │   @ StatementsNode (location: (0,17)-(0,22))
+                    │   ├── StatementsFlags: nil
                     │   └── body: (length: 1)
                     │       └── @ StringNode (location: (0,17)-(0,22))
                     │           ├── StringFlags: nil

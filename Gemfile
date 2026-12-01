@@ -4,8 +4,8 @@ source "https://rubygems.org"
 
 gemspec
 
-# TODO: Move back to a `ruby/prism` release tag once a Prism release includes ruby/prism#4334. This is `v2.1.0` plus that pull request.
-gem "prism", github: "marcoroth/prism", ref: "4691667e2215831ae855add71d9925c0b871a709"
+# TODO: Move back to a `ruby/prism` release tag once a Prism release after v2.1.0 ships, together with a matching `@ruby/prism`.
+gem "prism", github: "ruby/prism", ref: "290778c61b3a58ba3ca821cbbc8927a930b3ed93"
 
 gem "actionview", "~> 8.1", require: "action_view"
 gem "benchmark"

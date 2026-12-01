@@ -64,7 +64,7 @@ To try a branch before it is released, add both `prism` and `herb` to your `Gemf
 
 ::: code-group
 ```ruby [Gemfile]
-gem "prism", github: "marcoroth/prism", ref: "4691667e2215831ae855add71d9925c0b871a709"
+gem "prism", github: "ruby/prism", ref: "290778c61b3a58ba3ca821cbbc8927a930b3ed93"
 gem "herb", github: "fork/herb", branch: "my-branch"
 ```
 :::
