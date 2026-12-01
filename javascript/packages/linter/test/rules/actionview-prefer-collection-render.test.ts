@@ -119,6 +119,30 @@ describe("actionview-prefer-collection-render", () => {
     expectNoOffenses(html)
   })
 
+  it("escapes interpolation syntax from a single quoted partial name in the suggestion", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render 'users/#{kind}', user: user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "users/\\#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("escapes interpolation syntax from adjacent single quoted literals in the suggestion", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render 'users/' '#{kind}', user: user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "users/\\#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
   it("does not flag a partial name built with a heredoc", () => {
     const html = dedent`
       <% @users.each do |user| %>
