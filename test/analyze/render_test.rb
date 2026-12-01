@@ -307,5 +307,29 @@ module Analyze
         <%= render "profiles/actions/\#{user_kind}", locals: { user: user } %>
       HTML
     end
+
+    test "render with a partial string interpolating an instance variable without braces" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#@user_kind", user: user %>
+      HTML
+    end
+
+    test "render with a single quoted partial string containing interpolation syntax" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render 'profiles/actions/\#{user_kind}', user: user %>
+      HTML
+    end
+
+    test "render with adjacent partial string literals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/" "actions", user: user %>
+      HTML
+    end
+
+    test "render with adjacent partial string literals in the partial keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "profiles/" "actions", locals: { user: user } %>
+      HTML
+    end
   end
 end

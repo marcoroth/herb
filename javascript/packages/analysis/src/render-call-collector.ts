@@ -42,6 +42,7 @@ export class RenderCallCollector extends Visitor {
 
     const partial = keywords.partial?.value
     if (!partial) return
+    if (/^(["%]|<<)/.test(partial)) return
 
     this.renderCalls.push({
       partial: String(partial).replace(/^["']|["']$/g, ""),

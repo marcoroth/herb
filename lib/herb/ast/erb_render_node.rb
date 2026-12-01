@@ -12,7 +12,7 @@ module Herb
       end
 
       def interpolated_partial?
-        keywords&.partial&.value&.include?('#{') || false
+        keywords&.partial&.value&.start_with?('"', "%", "<<") || false
       end
 
       def dynamic?

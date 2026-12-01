@@ -68,6 +68,51 @@ fn records_a_static_render_call() {
 }
 
 #[test]
+fn records_an_interpolated_render_as_dynamic_with_its_locals() {
+  let result = analyze(r##"<%= render "profiles/actions/#{user_kind}", user: @user %>"##);
+
+  assert_eq!(result.render_calls.len(), 1);
+  assert_eq!(result.render_calls[0].partial, None);
+  assert!(result.render_calls[0].dynamic);
+  assert_eq!(result.render_calls[0].dynamic_prefix, Some("profiles/actions".to_string()));
+  assert_eq!(result.render_calls[0].locals.get("user"), Some(&"@user".to_string()));
+}
+
+#[test]
+fn records_a_render_interpolating_an_instance_variable_without_braces_as_dynamic() {
+  let result = analyze(r##"<%= render "profiles/actions/#@user_kind", user: @user %>"##);
+
+  assert_eq!(result.render_calls[0].partial, None);
+  assert!(result.render_calls[0].dynamic);
+  assert_eq!(result.render_calls[0].dynamic_prefix, Some("profiles/actions".to_string()));
+}
+
+#[test]
+fn records_a_single_quoted_partial_string_as_a_static_render() {
+  let result = analyze(r##"<%= render 'profiles/actions/#{user_kind}', user: @user %>"##);
+
+  assert_eq!(result.render_calls[0].partial, Some("profiles/actions/#{user_kind}".to_string()));
+  assert!(!result.render_calls[0].dynamic);
+}
+
+#[test]
+fn records_adjacent_partial_string_literals_as_one_static_render() {
+  let result = analyze(r##"<%= render "posts/" "card", post: @post %>"##);
+
+  assert_eq!(result.render_calls[0].partial, Some("posts/card".to_string()));
+  assert!(!result.render_calls[0].dynamic);
+}
+
+#[test]
+fn does_not_treat_an_interpolated_local_as_a_dynamic_render() {
+  let result = analyze(r##"<%= render @post, title: "Hello #{@post.title}" %>"##);
+
+  assert_eq!(result.render_calls.len(), 1);
+  assert!(!result.render_calls[0].dynamic);
+  assert_eq!(result.render_calls[0].dynamic_prefix, None);
+}
+
+#[test]
 fn records_the_collection_of_a_collection_render() {
   let result = analyze(r#"<%= render partial: "posts/card", collection: @posts %>"#);
 

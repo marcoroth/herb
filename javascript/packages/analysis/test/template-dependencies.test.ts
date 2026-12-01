@@ -137,5 +137,37 @@ describe("collectTemplateDependencies", () => {
       expect(call.partial).toBe("posts/post")
       expect(call.collection).toBe("@posts")
     })
+
+    test("does not track an interpolated partial name as a render call", () => {
+      const result = analyze(`<%= render "profiles/actions/#{user_kind}", user: @user %>`)
+
+      expect(result.renderCalls).toEqual([])
+      expect(result.localsReceived).toEqual({ user: "@user" })
+    })
+
+    test("does not track a partial name interpolating an instance variable without braces", () => {
+      const result = analyze(`<%= render "profiles/actions/#@user_kind", user: @user %>`)
+
+      expect(result.renderCalls).toEqual([])
+    })
+
+    test("tracks a single quoted partial name as a literal render call", () => {
+      const [call] = analyze(`<%= render 'profiles/actions/#{user_kind}', user: @user %>`).renderCalls
+
+      expect(call.partial).toBe("profiles/actions/#{user_kind}")
+    })
+
+    test("tracks adjacent partial string literals as one render call", () => {
+      const [call] = analyze(`<%= render "posts/" "card", post: @post %>`).renderCalls
+
+      expect(call.partial).toBe("posts/card")
+    })
+
+    test("does not track an interpolated partial keyword as a render call", () => {
+      const result = analyze(`<%= render partial: "profiles/actions/#{user_kind}", locals: { user: @user } %>`)
+
+      expect(result.renderCalls).toEqual([])
+      expect(result.localsReceived).toEqual({ user: "@user" })
+    })
   })
 })
