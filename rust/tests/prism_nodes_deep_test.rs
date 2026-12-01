@@ -76,3 +76,10 @@ fn test_expression_inside_html() {
   let result = parse_with_options(r#"<div class="<%= css_class %>"><%= content %></div>"#, &options()).unwrap();
   assert_snapshot!(result.inspect());
 }
+
+#[test]
+fn test_integer_zero() {
+  common::no_color();
+  let result = parse_with_options("<%= 0 %><%= 1 %><%= 2**64 %>", &options()).unwrap();
+  assert_snapshot!(result.inspect());
+}
