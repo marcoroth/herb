@@ -162,6 +162,14 @@ module Engine
       assert_equal "RenderDynamic", diagnostics.first.code
     end
 
+    test "warns for an interpolated partial string after a single quoted adjacent literal" do
+      diagnostics = render_diagnostics(%q(<%= render 'posts/' "#{kind}", post: post %>))
+
+      assert_equal 1, diagnostics.length
+      assert_equal :warning, diagnostics.first.severity
+      assert_equal "RenderDynamic", diagnostics.first.code
+    end
+
     test "resolves a single quoted partial string as a literal path" do
       diagnostics = render_diagnostics("<%= render 'posts/\#{kind}' %>")
 

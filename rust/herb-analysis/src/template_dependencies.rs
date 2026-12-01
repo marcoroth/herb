@@ -355,7 +355,11 @@ fn helper_registry() -> BTreeSet<String> {
 
 fn dynamic_prefix_of(value: &str) -> Option<String> {
   let value = value.trim_start_matches(['"', '\'']);
-  let end = ["#{", "#@", "#$"].iter().filter_map(|marker| value.find(marker)).min().unwrap_or(value.len());
+  let end = ["#{", "#@", "#$", "\"", "'"]
+    .iter()
+    .filter_map(|marker| value.find(marker))
+    .min()
+    .unwrap_or(value.len());
   let head = value[..end].trim_end_matches('/');
 
   if head.is_empty() {
@@ -366,7 +370,7 @@ fn dynamic_prefix_of(value: &str) -> Option<String> {
 }
 
 pub fn is_interpolated_partial(value: &str) -> bool {
-  value.starts_with(['"', '%']) || value.starts_with("<<")
+  value.starts_with(['"', '\'', '%']) || value.starts_with("<<")
 }
 
 pub fn object_partial_name(expression: &str) -> Option<String> {

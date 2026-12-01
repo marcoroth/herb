@@ -88,6 +88,15 @@ fn records_a_render_interpolating_an_instance_variable_without_braces_as_dynamic
 }
 
 #[test]
+fn records_an_interpolated_render_after_a_single_quoted_adjacent_literal_as_dynamic() {
+  let result = analyze(r##"<%= render 'posts/' "#{kind}", post: @post %>"##);
+
+  assert_eq!(result.render_calls[0].partial, None);
+  assert!(result.render_calls[0].dynamic);
+  assert_eq!(result.render_calls[0].dynamic_prefix, Some("posts".to_string()));
+}
+
+#[test]
 fn records_a_single_quoted_partial_string_as_a_static_render() {
   let result = analyze(r##"<%= render 'profiles/actions/#{user_kind}', user: @user %>"##);
 

@@ -151,6 +151,13 @@ describe("collectTemplateDependencies", () => {
       expect(result.renderCalls).toEqual([])
     })
 
+    test("does not track an interpolated partial name after a single quoted adjacent literal", () => {
+      const result = analyze(`<%= render 'posts/' "#{kind}", post: @post %>`)
+
+      expect(result.renderCalls).toEqual([])
+      expect(result.localsReceived).toEqual({ post: "@post" })
+    })
+
     test("tracks a single quoted partial name as a literal render call", () => {
       const [call] = analyze(`<%= render 'profiles/actions/#{user_kind}', user: @user %>`).renderCalls
 

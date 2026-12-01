@@ -81,7 +81,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
 
     if (partial.startsWith("<<")) return null
 
-    if (/^["%]/.test(partial)) {
+    if (/^["'%]/.test(partial)) {
       return `<%= render partial: ${partial}, collection: ${receiver}, as: :${localName} %>`
     }
 
