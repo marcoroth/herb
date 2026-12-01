@@ -289,5 +289,47 @@ module Analyze
         <%= render "shared/album_card", state: { on: true, off: false, count: 42, offset: -1, label: "hi", tone: :warm, note: nil, ratio: 1.5, tags: [1, 2], meta: { x: 1 }, greeting: "hi \#{name}" } %>
       HTML
     end
+
+    test "render with an interpolated partial string" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#{user_kind}" %>
+      HTML
+    end
+
+    test "render with an interpolated partial string and implicit locals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#{user_kind}", user: user %>
+      HTML
+    end
+
+    test "render with an interpolated partial string and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#{user_kind}", locals: { user: user } %>
+      HTML
+    end
+
+    test "render with a partial string interpolating an instance variable without braces" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#@user_kind", user: user %>
+      HTML
+    end
+
+    test "render with a single quoted partial string containing interpolation syntax" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render 'profiles/actions/\#{user_kind}', user: user %>
+      HTML
+    end
+
+    test "render with adjacent partial string literals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/" "actions", user: user %>
+      HTML
+    end
+
+    test "render with adjacent partial string literals in the partial keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "profiles/" "actions", locals: { user: user } %>
+      HTML
+    end
   end
 end
