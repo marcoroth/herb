@@ -120,11 +120,11 @@ describe("the copy path button in the tooltip", () => {
 
     select.value = "clipboard"
     select.dispatchEvent(new Event("change"))
-    states.push(button().hidden)
+    states.push(button().hasAttribute("hidden"))
 
     select.value = "zed"
     select.dispatchEvent(new Event("change"))
-    states.push(button().hidden)
+    states.push(button().hasAttribute("hidden"))
 
     expect(states).toEqual([true, false])
   })
@@ -134,7 +134,7 @@ function copyButtonHidden(overlay: HerbOverlay) {
   const element = erbElement()
   ;(overlay as any).createHoverTooltip(element, element)
 
-  return (element.querySelector(".herb-copy-path-btn") as HTMLButtonElement).hidden
+  return element.querySelector(".herb-copy-path-btn")?.hasAttribute("hidden")
 }
 
 function erbElement() {
