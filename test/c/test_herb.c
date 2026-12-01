@@ -5,7 +5,7 @@
 #include <string.h>
 
 TEST(test_herb_version)
-  ck_assert_str_eq(herb_version(), "0.11.2");
+  ck_assert_str_eq(herb_version(), "0.11.3");
 END
 
 TEST(test_herb_frees_an_error_with_an_empty_string_field)
