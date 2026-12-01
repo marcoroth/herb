@@ -331,5 +331,23 @@ module Analyze
         <%= render partial: "profiles/" "actions", locals: { user: user } %>
       HTML
     end
+
+    test "render with an interpolated partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "profiles/actions/\#{user_kind}", user: user %>
+      HTML
+    end
+
+    test "render with interpolated positional and keyword partials" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "cards/\#{kind}", partial: "profiles/\#{user_kind}" %>
+      HTML
+    end
+
+    test "render with an interpolated layout without block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render layout: "layouts/\#{theme}" %>
+      HTML
+    end
   end
 end

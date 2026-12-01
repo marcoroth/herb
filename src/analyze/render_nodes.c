@@ -178,6 +178,14 @@ static char* extract_source_expression(const uint8_t* erb_content_source, pm_nod
   );
 }
 
+static hb_string_T double_quoted_string_contents(hb_string_T value) {
+  if (value.length >= 2 && value.data[0] == '"' && value.data[value.length - 1] == '"') {
+    return hb_string_range(value, 1, value.length - 1);
+  }
+
+  return value;
+}
+
 static token_T* create_token_from_prism_node(
   pm_node_t* node,
   const char* value,
@@ -754,7 +762,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     keyword_result_T locals_keyword = find_keyword_value(erb_content_source, keyword_hash, "locals", allocator);
 
     if (locals_keyword.value) {
-      hb_string_T partial_name = partial->value;
+      hb_string_T partial_name = double_quoted_string_contents(partial->value);
 
       append_render_ambiguous_locals_error(
         partial_name,
@@ -832,7 +840,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       }
 
       append_render_missing_locals_error(
-        partial->value,
+        double_quoted_string_contents(partial->value),
         hb_string_from_c_string(keywords_buffer),
         erb_node->base.location.start,
         erb_node->base.location.end,
@@ -860,8 +868,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     keyword_result_T keyword_partial = find_keyword_value(erb_content_source, keyword_hash, "partial", allocator);
 
     append_render_conflicting_partial_error(
-      partial->value,
-      keyword_partial.value ? hb_string_from_c_string(keyword_partial.value) : hb_string(""),
+      double_quoted_string_contents(partial->value),
+      keyword_partial.value ? double_quoted_string_contents(hb_string_from_c_string(keyword_partial.value))
+                            : hb_string(""),
       erb_node->base.location.start,
       erb_node->base.location.end,
       allocator,
@@ -912,7 +921,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
   if (layout && !partial && !template_path && !(block_fields && block_fields->end_node)) {
     append_render_layout_without_block_error(
-      layout->value,
+      double_quoted_string_contents(layout->value),
       erb_node->base.location.start,
       erb_node->base.location.end,
       allocator,

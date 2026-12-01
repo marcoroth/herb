@@ -9,7 +9,7 @@ options: {render_nodes: true}
     ├── @ ERBRenderNode (location: (1:0)-(1:71))
     │   ├── errors: (1 error)
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:71))
-    │   │       ├── message: "Wrap `state` in `locals: { ... }` when using `partial:`. Use `render partial: 'shared/album_card', locals: { state }` instead. Without `locals:`, these keyword arguments are ignored."
+    │   │       ├── message: "Wrap `state` in `locals: { ... }` when using `partial:`. Use `render partial: \"shared/album_card\", locals: { state }` instead. Without `locals:`, these keyword arguments are ignored."
     │   │       ├── partial: "shared/album_card"
     │   │       └── keywords: "state"
     │   │

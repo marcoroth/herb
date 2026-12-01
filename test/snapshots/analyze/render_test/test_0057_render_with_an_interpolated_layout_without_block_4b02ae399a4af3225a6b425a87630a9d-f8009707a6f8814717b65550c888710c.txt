@@ -1,0 +1,49 @@
+---
+source: "Analyze::RenderTest#test_0057_render with an interpolated layout without block"
+input: |2-
+<%= render layout: "layouts/#{theme}" %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:40))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderLayoutWithoutBlockError (location: (1:0)-(1:40))
+    │   │       ├── message: "Layout rendering needs a block. Use `render layout: \"layouts/\#{theme}\" do ... end` so the layout has content to wrap."
+    │   │       └── layout: "layouts/\#{theme}"
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render layout: "layouts/#{theme}" " (location: (1:3)-(1:38))
+    │   ├── tag_closing: "%>" (location: (1:38)-(1:40))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:40))
+    │   │       ├── partial: ∅
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ""layouts/#{theme}"" (location: (1:19)-(1:37))
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: []
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:40)-(2:0))
+        └── content: "\n"
