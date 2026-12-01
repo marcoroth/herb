@@ -20,6 +20,17 @@ const herb_extract_ruby_options_T HERB_EXTRACT_RUBY_DEFAULT_OPTIONS = { .semicol
                                                                         .erb_openers = NULL,
                                                                         .erb_opener_count = 0 };
 
+static bool ruby_comment_starts_line(const lexer_T* lexer, uint32_t tag_start) {
+  for (uint32_t position = tag_start; position > 0; position--) {
+    unsigned char character = (unsigned char) lexer->source.data[position - 1];
+
+    if (is_newline(character)) { return true; }
+    if (!isspace(character)) { return false; }
+  }
+
+  return true;
+}
+
 static bool ruby_comment_ends_line(const lexer_T* lexer) {
   lexer_T lookahead = *lexer;
   token_T* closing = lexer_next_token(&lookahead);
@@ -38,6 +49,10 @@ static bool ruby_comment_ends_line(const lexer_T* lexer) {
   return true;
 }
 
+static bool ruby_comment_on_own_line(const lexer_T* lexer, uint32_t tag_start) {
+  return ruby_comment_starts_line(lexer, tag_start) && ruby_comment_ends_line(lexer);
+}
+
 typedef struct {
   herb_extract_ruby_options_T options;
   hb_buffer_T* output;
@@ -45,6 +60,7 @@ typedef struct {
   bool is_comment_tag;
   bool is_erb_comment_tag;
   bool need_newline;
+  uint32_t tag_start;
 } extract_ruby_state_T;
 
 static void extract_ruby_data(extract_ruby_state_T* state, const char* data, uint32_t from, uint32_t to) {
@@ -77,6 +93,7 @@ static void extract_ruby_token(
     }
 
     case TOKEN_ERB_START: {
+      state->tag_start = token->range.from;
       state->is_erb_comment_tag = hb_string_equals(token->value, hb_string("<%#"));
 
       if (state->is_erb_comment_tag) {
@@ -144,7 +161,7 @@ static void extract_ruby_token(
           if (!hb_string_is_empty(trimmed) && trimmed.data[0] == '#'
               && token->location.start.line == token->location.end.line) {
             state->is_comment_tag = true;
-            is_inline_comment = !ruby_comment_ends_line(lexer);
+            is_inline_comment = !ruby_comment_on_own_line(lexer, state->tag_start);
           }
         }
 

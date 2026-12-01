@@ -78,12 +78,49 @@ module Extractor
       assert_equal "   if true  ;                       end  ;", result
     end
 
-    test "extract_ruby_trailing_comment_before_newline" do
+    test "extract_ruby_inline_comment_with_newline" do
       source = "<% if true %><% # Comment here %>\n<% end %>"
       result = Herb.extract_ruby(source, semicolons: true)
 
-      expected = "   if true  ;   # Comment here   \n   end  ;"
+      expected = "   if true  ;                    \n   end  ;"
       assert_equal expected, result
+    end
+
+    test "extract_ruby_comment_on_own_line" do
+      source = "<% if true %>\n<% # Comment here %>\n<% end %>"
+      result = Herb.extract_ruby(source, semicolons: true)
+
+      expected = "   if true  ;\n   # Comment here   \n   end  ;"
+      assert_equal expected, result
+    end
+
+    test "extract_ruby_comment_after_same_line_content" do
+      cases = [
+        ["<p>text</p>", "           "],
+        ["text", "    "],
+        ["<% code %>", "   code  ;"],
+        ["<%# ignored %>", "              "],
+        ["<%% ignored %>", "             ;"]
+      ]
+
+      [true, false].each do |semicolons|
+        cases.each do |prefix, expected_prefix|
+          source = "#{prefix}<% # test %>\n"
+          expected_prefix = expected_prefix.tr(";", " ") unless semicolons
+          expected = "#{expected_prefix}#{" " * 12}\n"
+
+          assert_equal expected, Herb.extract_ruby(source, semicolons: semicolons), source.inspect
+        end
+      end
+    end
+
+    test "extract_ruby_comment_after_leading_whitespace" do
+      ["  ", "\t", " \t ", "<p>\n  "].each do |prefix|
+        source = "#{prefix}<% # test %>\n"
+        expected = "#{prefix.gsub(/[^\r\n]/, " ")}   # test   \n"
+
+        assert_equal expected, Herb.extract_ruby(source), source.inspect
+      end
     end
 
     test "extract_ruby_inline_comment_with_spaces" do
@@ -142,10 +179,10 @@ module Extractor
       end
     end
 
-    test "extract_ruby_trailing_comment_without_semicolons" do
-      result = Herb.extract_ruby("<% code %><% # test %>\n<% more %>", semicolons: false)
+    test "extract_ruby_comment_on_own_line_without_semicolons" do
+      result = Herb.extract_ruby("<% code %>\n<% # test %>\n<% more %>", semicolons: false)
 
-      assert_equal "   code      # test   \n   more   ", result
+      assert_equal "   code   \n   # test   \n   more   ", result
     end
 
     test "extract_ruby_comment_without_closing_tag" do
