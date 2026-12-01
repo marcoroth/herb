@@ -79,40 +79,44 @@ describe("actionview-prefer-collection-render", () => {
     assertOffenses(html)
   })
 
-  it("keeps an interpolated partial name as written and always suggests `as:`", () => {
+  it("does not flag an interpolated partial name that reads the block argument", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render "users/#{user.kind}", user: user %>
+      <% end %>
+    `
+
+    expectNoOffenses(html)
+  })
+
+  it("does not flag an interpolated partial name", () => {
     const html = dedent`
       <% @users.each do |user| %>
         <%= render "users/#{kind}", user: user %>
       <% end %>
     `
 
-    expectError('Prefer `<%= render partial: "users/#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
-
-    assertOffenses(html)
+    expectNoOffenses(html)
   })
 
-  it("keeps an interpolated partial keyword as written", () => {
+  it("does not flag an interpolated partial keyword", () => {
     const html = dedent`
       <% @users.each do |user| %>
-        <%= render partial: "users/#{kind}", locals: { user: user } %>
+        <%= render partial: "users/#{user.kind}", locals: { user: user } %>
       <% end %>
     `
 
-    expectError('Prefer `<%= render partial: "users/#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
-
-    assertOffenses(html)
+    expectNoOffenses(html)
   })
 
-  it("keeps an interpolated partial name that starts with a single quoted literal as written", () => {
+  it("does not flag an interpolated partial name that starts with a single quoted literal", () => {
     const html = dedent`
       <% @users.each do |user| %>
-        <%= render 'users/' "#{kind}", user: user %>
+        <%= render 'users/' "#{user.kind}", user: user %>
       <% end %>
     `
 
-    expectError(`Prefer \`<%= render partial: 'users/' "#{kind}", collection: @users, as: :user %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.`)
-
-    assertOffenses(html)
+    expectNoOffenses(html)
   })
 
   it("does not flag a partial name built with a heredoc", () => {
