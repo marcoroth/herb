@@ -173,6 +173,35 @@ describe("the copied feedback", () => {
     })
   })
 
+  test("says the copy failed when the page has no Clipboard API", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true })
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+    overlay = new HerbOverlay()
+    ;(overlay as any).preferredEditor = "clipboard"
+
+    expect(() => overlay!.openFileInEditor("/app/app/views/posts/show.html.erb", 3, 1)).not.toThrow()
+
+    await vi.waitFor(() => expect(document.querySelector(".herb-copy-toast")).not.toBeNull())
+
+    expect({
+      toast: toastState(),
+      error: error.mock.calls.map(([message, reason]) => [message, (reason as Error).message]),
+      log: log.mock.calls,
+    }).toEqual({
+      toast: {
+        label: "Copy failed",
+        path: "/app/app/views/posts/show.html.erb:3:1",
+        visible: true,
+        failed: true,
+        role: "status",
+      },
+      error: [["Failed to copy file path:", "The Clipboard API is not available on this page. It requires a secure context, like HTTPS or localhost."]],
+      log: [["Open in editor: /app/app/views/posts/show.html.erb:3:1"]],
+    })
+  })
+
   test("hides the toast again after a moment", async () => {
     stubClipboard()
 

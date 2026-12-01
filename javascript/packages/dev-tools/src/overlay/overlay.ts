@@ -1529,7 +1529,11 @@ export class HerbOverlay {
     if (editorToUse === 'clipboard') {
       const textToCopy = `${absolutePath}:${line}:${column}`;
 
-      navigator.clipboard.writeText(textToCopy).then(() => {
+      const write = navigator.clipboard?.writeText
+        ? navigator.clipboard.writeText(textToCopy)
+        : Promise.reject(new Error('The Clipboard API is not available on this page. It requires a secure context, like HTTPS or localhost.'));
+
+      write.then(() => {
         this.showCopyToast('Copied', textToCopy);
       }).catch((error) => {
         console.error('Failed to copy file path:', error);
