@@ -446,7 +446,7 @@ Herb.configuration = Herb.configuration.merge("engine" => { "debug" => true })
 
 ### Ractors
 
-A frozen configuration can be shared between Ractors, so `Herb::Engine` compiles templates inside a Ractor. Load the configuration on the main Ractor before starting them (calling `Herb.configuration` is enough): a Ractor other than the main one cannot store the configuration on the `Herb` module, so it cannot load it first. Change it on the main Ractor as well, with `Herb.configuration=` or `Herb.configure`.
+A frozen configuration can be shared between Ractors, so `Herb::Engine` compiles templates inside a Ractor. Once the main Ractor has loaded the configuration, every Ractor reads that one. A Ractor that needs it before then loads its own copy and keeps it until the Ractor ends, since only the main Ractor can store it on the `Herb` module. To have every Ractor use the same configuration, load it on the main Ractor before starting them (calling `Herb.configuration` is enough), and change it there, with `Herb.configuration=` or `Herb.configure`.
 
 ## Formatter Configuration
 
