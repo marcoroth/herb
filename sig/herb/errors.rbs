@@ -707,9 +707,9 @@ module Herb
     class RenderMissingLocalsError < Error
       include Colors
 
-      attr_reader partial: String?
-
       attr_reader keywords: String?
+
+      attr_reader suggestion: String?
 
       # : (String, Location?, String, String, String) -> void
       def initialize: (String, Location?, String, String, String) -> void
