@@ -36,13 +36,10 @@ module Herb
         FileUtils.mkdir_p(SERVERS_DIR)
         temp_path = "#{file_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
 
-        begin
-          File.write(temp_path, to_json)
-          File.rename(temp_path, file_path)
-        rescue StandardError
-          FileUtils.rm_f(temp_path)
-          raise
-        end
+        File.write(temp_path, to_json)
+        File.rename(temp_path, file_path)
+      ensure
+        FileUtils.rm_f(temp_path) if temp_path
       end
 
       #: () -> void
