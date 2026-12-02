@@ -175,7 +175,7 @@ module Herb
     end
 
     def self.js(value)
-      value.to_s.gsub(/[\\'"<>&\n\r\t\f\b]/) do |char|
+      value.to_s.gsub(/[\\'"`$<>&\n\r\t\f\b]/) do |char|
         case char
         when "\n" then "\\n"
         when "\r" then "\\r"
@@ -255,6 +255,16 @@ module Herb
       else
         with_buffer { @src << " << #{escapefunc}((" << code << trailing_newline(code) << "))" }
       end
+    end
+
+    def add_context_aware_expression_block(indicator, code, context)
+      escapefunc = context_escape_function(context)
+
+      return add_expression_block(indicator, code) if escapefunc.nil?
+
+      @_expression_block_open_paren = true
+
+      with_buffer { @src << " << #{escapefunc}((" << code << trailing_newline(code) }
     end
 
     def context_escape_function(context)
