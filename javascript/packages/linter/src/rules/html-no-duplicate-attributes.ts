@@ -32,7 +32,6 @@ class NoDuplicateAttributesVisitor extends ControlFlowTrackingVisitor<
   }
 
   private checkOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
-    // Only control flow inside this opening tag can repeat its attributes.
     const visitor = new NoDuplicateAttributesVisitor(this.ruleName, this.context)
     visitor.visitAll(node.children)
     this.offenses.push(...visitor.offenses)
