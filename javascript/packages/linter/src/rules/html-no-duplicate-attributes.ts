@@ -24,19 +24,18 @@ class NoDuplicateAttributesVisitor extends ControlFlowTrackingVisitor<
   private controlFlowAttributes = new Set<string>()
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    this.resetAttributeSets()
-    super.visitHTMLOpenTagNode(node)
+    this.checkOpenTag(node)
   }
 
   visitERBOpenTagNode(node: ERBOpenTagNode): void {
-    this.resetAttributeSets()
-    super.visitERBOpenTagNode(node)
+    this.checkOpenTag(node)
   }
 
-  private resetAttributeSets(): void {
-    this.tagAttributes = new Set()
-    this.currentBranchAttributes = new Set()
-    this.controlFlowAttributes = new Set()
+  private checkOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
+    // Only control flow inside this opening tag can repeat its attributes.
+    const visitor = new NoDuplicateAttributesVisitor(this.ruleName, this.context)
+    visitor.visitAll(node.children)
+    this.offenses.push(...visitor.offenses)
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
