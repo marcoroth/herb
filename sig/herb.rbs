@@ -37,7 +37,12 @@ module Herb
   # : () -> Array[String]
   def self.default_erb_openings: () -> Array[String]
 
+  # A non-main Ractor can't set a module ivar, so until the main Ractor has loaded the
+  # configuration, each Ractor loads its own and keeps it in Ractor-local storage.
   def self.configuration: (?untyped project_path) -> untyped
+
+  # : () -> bool
+  def self.main_ractor?: () -> bool
 
   def self.configuration=: (untyped configuration) -> untyped
 

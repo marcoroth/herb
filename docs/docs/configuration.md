@@ -360,7 +360,7 @@ An opener ending in a letter, digit, or underscore matches only on a word bounda
 
 ### `ruby_version` <Badge type="tip" text="^0.11.2" />
 
-The Ruby version whose syntax the Ruby inside ERB tags is parsed with. By default Herb uses the newest version Prism supports, which can accept syntax that the Ruby your app runs on rejects. Set it to the version your app runs on to get the same syntax errors Ruby would report:
+The Ruby version whose syntax the Ruby inside ERB tags is parsed with. By default Herb uses the syntax of the latest released Ruby, which can differ from the Ruby your app runs on. Set it to the version your app runs on to get the same syntax errors Ruby would report:
 
 ```yaml [.herb.yml]
 parser:
@@ -433,6 +433,20 @@ Herb::Engine.new(source, visitors: [Herb::Engine::Validators::NestingValidator.n
 ```
 
 See [`Herb::Engine` validators](/projects/engine#validators) for the full set and how to order them.
+
+## Changing the Configuration from Ruby
+
+In Ruby, `Herb.configuration` loads `.herb.yml` once and keeps it. The loaded configuration is frozen, so a change makes a new one: `merge` applies its overrides the way `.herb.yml` is applied over the defaults (`include` and `exclude` lists are appended to), and `Herb.configuration=` sets the result.
+
+```ruby
+Herb.configuration = Herb.configuration.merge("engine" => { "debug" => true })
+```
+
+`Herb.configure(project_path)` loads the configuration again from that path, and `Herb.reset_configuration!` drops it so the next `Herb.configuration` loads it again.
+
+### Ractors
+
+A frozen configuration can be shared between Ractors, so `Herb::Engine` compiles templates inside a Ractor. Once the main Ractor has loaded the configuration, every Ractor reads that one. A Ractor that needs it before then loads its own copy and keeps it until the Ractor ends, since only the main Ractor can store it on the `Herb` module. To have every Ractor use the same configuration, load it on the main Ractor before starting them (calling `Herb.configuration` is enough), and change it there, with `Herb.configuration=` or `Herb.configure`.
 
 ## Formatter Configuration
 

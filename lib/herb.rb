@@ -129,11 +129,21 @@ module Herb
     DEFAULT_ERB_OPENINGS
   end
 
+  # A non-main Ractor can't set a module ivar, so until the main Ractor has loaded the
+  # configuration, each Ractor loads its own and keeps it in Ractor-local storage.
   def self.configuration(project_path = nil)
     require_relative "herb/configuration"
 
-    @configuration ||= Configuration.load(project_path)
+    return @configuration ||= Configuration.load(project_path) if main_ractor?
+
+    @configuration || (Ractor.current[:herb_configuration] ||= Configuration.load(project_path))
   end
+
+  #: () -> bool
+  def self.main_ractor?
+    !defined?(::Ractor) || ::Ractor.current.equal?(::Ractor.main)
+  end
+  private_class_method :main_ractor?
 
   def self.configuration=(configuration)
     @configuration = configuration
