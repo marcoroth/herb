@@ -37,6 +37,7 @@ import {
   getHelper,
   continuesIntoNextNode,
   continuesFromPreviousNode,
+  stringIndexFromByteOffset,
 } from "@herb-tools/core"
 
 import {
@@ -555,12 +556,17 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Returns a single space if content is empty, so that an empty tag stays `<% %>`
    * rather than collapsing into the `<%%` literal escape sequence. Otherwise adds a
    * leading space and a trailing space, or a newline when the content ends on a heredoc
-   * terminator, which Ruby needs alone on its line.
+   * terminator or a Ruby comment, which needs the closing delimiter on a new line.
    */
   private formatERBContent(content: string): string {
     const trimmedContent = content.trim();
 
-    const suffix = endsWithHeredocTerminator(trimmedContent) ? `\n${this.inlineMode ? "" : this.indent}` : " "
+    const endsWithComment = trimmedContent.includes("#") && this.herb?.parseRuby(trimmedContent).comments.some(comment => {
+      const { startOffset, length } = comment.location
+
+      return comment.type === 0 && stringIndexFromByteOffset(trimmedContent, startOffset + length) === trimmedContent.length
+    })
+    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
 
     return trimmedContent ? ` ${trimmedContent}${suffix}` : " "
   }
@@ -809,10 +815,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (shouldPreserveSpaces) {
       inlineContent = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
     } else {
-      const normalized = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
       const edge = this.edgeWhitespaceIsRendered(this.currentElement)
 
-      inlineContent = setEdgeWhitespace(normalized, edge.before, edge.after)
+      inlineContent = setEdgeWhitespace(content, edge.before, edge.after)
     }
 
     if (inlineContent) {
