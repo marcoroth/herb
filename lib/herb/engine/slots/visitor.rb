@@ -1195,15 +1195,10 @@ module Herb
           Herb::AST::HTMLTextNode.build(content: content.dup)
         end
 
-        # Emits markup through code rather than a text literal, so its newlines
-        # are escaped and the generated code stays on the line it starts on.
         def raw_text_node(text)
           erb_code_node("#{@bufvar} << ::Herb::Engine.raw(#{text.inspect})")
         end
 
-        # Code appended after the template would otherwise start on the line
-        # after a trailing newline, past the end of the source file. Emit that
-        # newline through code instead, keeping what renders byte for byte.
         #: (Herb::AST::DocumentNode) -> void
         def hold_trailing_newline(document_node)
           last = document_node.children.last
@@ -1213,9 +1208,15 @@ module Herb
           newline = content[/(?:\r?\n)+\z/]
           return unless newline
 
-          document_node.children[-1] = text_node(content.delete_suffix(newline))
-          document_node.children.delete_at(-1) if document_node.children.last.content.empty?
-          document_node.children.push(raw_text_node(newline))
+          trimmed = content.delete_suffix(newline)
+
+          if trimmed.empty?
+            document_node.children.pop
+          else
+            document_node.children[-1] = text_node(trimmed)
+          end
+
+          document_node.children.push(erb_code_node("#{@bufvar} << #{newline.inspect}.freeze"))
         end
 
         def erb_code_node(code)
@@ -2011,8 +2012,6 @@ module Herb
             text_node(@markers.statics_open(identifier, version))
           ] #: Array[Herb::AST::Node]
 
-          # With a single entry the outer guard already checks its key, so a
-          # guard of its own could never be skipped: a dead branch for coverage.
           guarded = entries.size > 1
 
           entries.zip(references).each do |(_, parked), reference|

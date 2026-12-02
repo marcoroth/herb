@@ -9,9 +9,6 @@ require_relative "../../../lib/herb/engine/slots/visitor"
 
 module Engine
   module Slots
-    # The parked statics are appended after the template body and guarded by
-    # `@_herb_covered`. Apps measuring branch coverage of templates need every
-    # generated branch to be reachable and to sit on a line of the source file.
     class CoveredGuardsTest < Minitest::Spec
       include SnapshotUtils
 
@@ -160,7 +157,7 @@ module Engine
         parked = output[%r{<template data-herb-region="[^"]+">(.*)</template>}m, 1]
 
         assert parked, "expected an empty collection to park its row template"
-        assert_includes parked, "\n    <li data-herb-slot=\"1:child\"></li>\n  "
+        assert_snapshot_matches(parked, template)
       end
     end
   end

@@ -411,6 +411,11 @@ module Herb
 
         def text_node: (untyped content) -> untyped
 
+        def raw_text_node: (untyped text) -> untyped
+
+        # : (Herb::AST::DocumentNode) -> void
+        def hold_trailing_newline: (Herb::AST::DocumentNode) -> void
+
         def erb_code_node: (untyped code) -> untyped
 
         def erb_output_node: (untyped code) -> untyped
