@@ -1196,7 +1196,7 @@ module Herb
         end
 
         def raw_text_node(text)
-          erb_code_node("#{@bufvar} << ::Herb::Engine.raw(#{text.inspect})")
+          erb_code_node("#{@bufvar} << ::Herb::Engine.raw(#{text.gsub("\r\n", "\n").inspect})")
         end
 
         #: (Herb::AST::DocumentNode) -> void
@@ -1209,6 +1209,9 @@ module Herb
           return unless newline
 
           trimmed = content.delete_suffix(newline)
+          previous = document_node.children[-2]
+
+          return if trimmed.match?(/\A[ \t]*\z/) && erb_node?(previous) && !erb_output?(erb_opening(previous))
 
           if trimmed.empty?
             document_node.children.pop
@@ -1216,7 +1219,7 @@ module Herb
             document_node.children[-1] = text_node(trimmed)
           end
 
-          document_node.children.push(erb_code_node("#{@bufvar} << #{newline.inspect}.freeze"))
+          document_node.children.push(erb_code_node("#{@bufvar} << #{newline.gsub("\r\n", "\n").inspect}.freeze"))
         end
 
         def erb_code_node(code)

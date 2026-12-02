@@ -43,8 +43,8 @@ module Engine
         { visitors: [Herb::Engine::Slots::Visitor.new(mode: :client)], filename: "app/views/test.html.erb" }
       end
 
-      def compile(template)
-        Herb::Engine.new(template, **options).src
+      def compile(template, **extra)
+        Herb::Engine.new(template, **options, **extra).src
       end
 
       def covered_guards(template)
@@ -158,6 +158,27 @@ module Engine
 
         assert parked, "expected an empty collection to park its row template"
         assert_snapshot_matches(parked, template)
+      end
+
+      test "renders a trailing silent tag's newline as the compiler trims it" do
+        template = <<~ERB
+          <div><% if @a %>x<% end %></div>
+          <% nil %>
+        ERB
+
+        [true, false].each do |trim|
+          output = evaluate_herb_source(compile(template, trim: trim), { "@a" => true })
+
+          assert_snapshot_matches(output, template, { trim: trim })
+        end
+      end
+
+      test "renders the held newline and the parked markup of a CRLF template with LF line endings" do
+        template = "<ul>\r\n  <% @items.each do |item| %>\r\n    <li><%= item %></li>\r\n  <% end %>\r\n</ul>\r\n"
+
+        output = evaluate_herb_source(compile(template), { "@items" => [] })
+
+        assert_snapshot_matches(output, template)
       end
     end
   end
