@@ -387,7 +387,7 @@ fn partial_name_rendered_by(node: &ERBRenderNode) -> Option<String> {
   let keywords = node.keywords.as_ref()?;
   let partial = keywords.partial.as_ref()?;
 
-  if partial.value.is_empty() {
+  if partial.value.is_empty() || crate::template_dependencies::is_interpolated_partial(&partial.value) {
     return None;
   }
 
