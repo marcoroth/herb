@@ -434,6 +434,20 @@ Herb::Engine.new(source, visitors: [Herb::Engine::Validators::NestingValidator.n
 
 See [`Herb::Engine` validators](/projects/engine#validators) for the full set and how to order them.
 
+## Changing the Configuration from Ruby
+
+In Ruby, `Herb.configuration` loads `.herb.yml` once and keeps it. The loaded configuration is frozen, so a change makes a new one: `merge` applies its overrides the way `.herb.yml` is applied over the defaults (`include` and `exclude` lists are appended to), and `Herb.configuration=` sets the result.
+
+```ruby
+Herb.configuration = Herb.configuration.merge("engine" => { "debug" => true })
+```
+
+`Herb.configure(project_path)` loads the configuration again from that path, and `Herb.reset_configuration!` drops it so the next `Herb.configuration` loads it again.
+
+### Ractors
+
+A frozen configuration can be shared between Ractors, so `Herb::Engine` compiles templates inside a Ractor. Load the configuration on the main Ractor before starting them (calling `Herb.configuration` is enough): a Ractor other than the main one cannot store the configuration on the `Herb` module, so it cannot load it first. Change it on the main Ractor as well, with `Herb.configuration=` or `Herb.configure`.
+
 ## Formatter Configuration
 
 Configure the formatter behavior:
