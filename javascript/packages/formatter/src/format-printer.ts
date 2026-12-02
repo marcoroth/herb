@@ -294,6 +294,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const documentRootComments: string[] = []
 
     for (const entry of this.collectedHerbDisable) {
+      if (this.isERBOpeningTagHerbDisable(entry)) continue
+
       if (!entry.anchor && isNode(entry.parentNode, DocumentNode)) {
         documentRootComments.push(entry.commentText)
         continue
@@ -311,6 +313,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (documentRootComments.length > 0) {
       this.lines.unshift(...documentRootComments, "")
     }
+  }
+
+  private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
+    return !entry.anchor && isERBNode(entry.parentNode) &&
+      entry.parentNode.tag_closing?.location.end.line === entry.node.location.start.line
   }
 
   private findOutputLineForHerbDisable(entry: CollectedHerbDisable): number {
@@ -639,8 +646,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   printERBNode(node: ERBNode) {
     const indent = this.inlineMode ? "" : this.indent
     const erbText = this.reconstructERBNode(node, true)
+    const comments = this.collectedHerbDisable
+      .filter(entry => entry.parentNode === node && this.isERBOpeningTagHerbDisable(entry))
+      .reverse()
+      .map(entry => ` ${entry.commentText}`)
+      .join("")
 
-    this.push(indent + erbText)
+    this.push(indent + erbText + comments)
   }
 
   // --- Visitor methods ---
