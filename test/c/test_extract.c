@@ -165,6 +165,21 @@ TEST(extract_ruby_inline_comment_with_newline)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(extract_ruby_comment_on_own_line)
+  char* source = "<% if true %>\n<% # Comment here %>\n<% end %>";
+
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA);
+
+  char* result = herb_extract_ruby_with_semicolons(source, &allocator);
+
+  char expected[] = "   if true  ;\n   # Comment here   \n   end  ;";
+  ck_assert_str_eq(result, expected);
+
+  hb_allocator_dealloc(&allocator, result);
+  hb_allocator_destroy(&allocator);
+END
+
 TEST(extract_ruby_inline_comment_with_spaces)
   char* source = "<%  # Comment %> <% code %>";
 
@@ -339,6 +354,7 @@ TCase *extract_tests(void) {
   tcase_add_test(extract, extract_ruby_issue_135_if_without_condition);
   tcase_add_test(extract, extract_ruby_inline_comment_same_line);
   tcase_add_test(extract, extract_ruby_inline_comment_with_newline);
+  tcase_add_test(extract, extract_ruby_comment_on_own_line);
   tcase_add_test(extract, extract_ruby_inline_comment_with_spaces);
   tcase_add_test(extract, extract_ruby_inline_comment_multiline);
   tcase_add_test(extract, extract_ruby_inline_comment_between_code);

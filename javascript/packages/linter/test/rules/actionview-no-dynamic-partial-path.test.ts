@@ -47,6 +47,18 @@ describe("actionview-no-dynamic-partial-path", () => {
     assertOffenses(`<%= render partial: "users/" + kind %>`)
   })
 
+  test("flags adjacent string literals with an interpolated part", () => {
+    expectInfo(INTERPOLATED)
+
+    assertOffenses('<%= render partial: "posts/" "#{kind}" %>')
+  })
+
+  test("flags three adjacent string literals with an interpolated part", () => {
+    expectInfo(INTERPOLATED)
+
+    assertOffenses('<%= render "posts/" "cards/" "#{kind}" %>')
+  })
+
   test("flags a dynamic path inside markup", () => {
     expectInfo(INTERPOLATED)
 
@@ -67,6 +79,18 @@ describe("actionview-no-dynamic-partial-path", () => {
 
   test("does not flag a literal path with locals", () => {
     expectNoOffenses(`<%= render partial: "users/card", locals: { user: @user } %>`)
+  })
+
+  test("does not flag adjacent string literals in the shorthand form", () => {
+    expectNoOffenses(`<%= render "posts/" "card" %>`)
+  })
+
+  test("does not flag adjacent string literals in the keyword form", () => {
+    expectNoOffenses(`<%= render partial: "posts/" "card" %>`)
+  })
+
+  test("does not flag three adjacent string literals", () => {
+    expectNoOffenses(`<%= render partial: "posts/" "cards/" "card" %>`)
   })
 
   test("does not flag a ternary between literal paths", () => {
