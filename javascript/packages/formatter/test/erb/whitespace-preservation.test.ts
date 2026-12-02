@@ -188,6 +188,21 @@ describe("whitespace preservation around ERB control flow", () => {
   })
 
   describe("falls back to block layout when the node cannot be inlined", () => {
+    test("block element inside glued compact trimmed control flow", () => {
+      const source = `<p>A<%- if x -%><div>b</div><%- end -%>!</p>`
+
+      const expected = dedent`
+        <p>
+          A
+          <%- if x -%><div>b</div><%- end -%>
+          !
+        </p>
+      `
+
+      expect(formatter.format(source)).toEqual(expected)
+      expectFormattedToMatch(expected, { passes: 3 })
+    })
+
     test("block element inside glued control flow", () => {
       const source = `<p>A<% if x %><div>b</div><% end %>!</p>`
 
