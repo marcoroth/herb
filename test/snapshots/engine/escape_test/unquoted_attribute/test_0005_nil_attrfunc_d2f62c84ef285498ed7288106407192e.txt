@@ -1,0 +1,6 @@
+---
+source: "Engine::EscapeTest::unquoted attribute#test_0005_nil attrfunc"
+input: "{source: \"<div class=btn-<%= value %> id=static></div>\", options: {attrfunc: nil}}"
+---
+_buf = ::String.new; _buf << '<div class=btn-'.freeze; _buf << (value).to_s; _buf << ' id=static></div>'.freeze;
+_buf.to_s

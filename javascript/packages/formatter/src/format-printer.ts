@@ -37,6 +37,7 @@ import {
   getHelper,
   continuesIntoNextNode,
   continuesFromPreviousNode,
+  stringIndexFromByteOffset,
 } from "@herb-tools/core"
 
 import {
@@ -170,6 +171,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private lines: string[] = []
   private indentLevel: number = 0
   private inlineMode: boolean = false
+  private capturingNodes: boolean = false
   private preserveInlineWhitespace: boolean = false
   private inContentPreservingContext: boolean = false
   private inConditionalOpenTagContext: boolean = false
@@ -441,7 +443,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private trackBoundary(node: Node, callback: () => void): void {
     const startLineCount = this.stringLineCount
-    callback()
+
+    if (!this.capturingNodes && hasERBProperty(node, "end_node") && node.tag_closing?.value === "-%>" &&
+        node.location.start.line === node.location.end.line) {
+      // Expanding a trimmed inline block adds rendered whitespace inside its body.
+      this.push((this.inlineMode ? "" : this.indent) + IdentityPrinter.print(node))
+    } else {
+      callback()
+    }
+
     const endLineCount = this.stringLineCount
 
     this.nodeIsMultiline.set(node, (endLineCount - startLineCount) > 1)
@@ -455,12 +465,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const capturedNodes: Node[] = []
     const previousLines = this.lines
     const previousInlineMode = this.inlineMode
+    const previousCapturingNodes = this.capturingNodes
 
     const originalPush = this.push.bind(this)
     const originalPushToLastLine = this.pushToLastLine.bind(this)
     const originalVisit = this.visit.bind(this)
 
     this.lines = []
+    this.capturingNodes = true
     this.push = () => {}
     this.pushToLastLine = () => {}
 
@@ -476,6 +488,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     } finally {
       this.lines = previousLines
       this.inlineMode = previousInlineMode
+      this.capturingNodes = previousCapturingNodes
       this.push = originalPush
       this.pushToLastLine = originalPushToLastLine
       this.visit = originalVisit
@@ -543,12 +556,17 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Returns a single space if content is empty, so that an empty tag stays `<% %>`
    * rather than collapsing into the `<%%` literal escape sequence. Otherwise adds a
    * leading space and a trailing space, or a newline when the content ends on a heredoc
-   * terminator, which Ruby needs alone on its line.
+   * terminator or a Ruby comment, which needs the closing delimiter on a new line.
    */
   private formatERBContent(content: string): string {
     const trimmedContent = content.trim();
 
-    const suffix = endsWithHeredocTerminator(trimmedContent) ? `\n${this.inlineMode ? "" : this.indent}` : " "
+    const endsWithComment = trimmedContent.includes("#") && this.herb?.parseRuby(trimmedContent).comments.some(comment => {
+      const { startOffset, length } = comment.location
+
+      return comment.type === 0 && stringIndexFromByteOffset(trimmedContent, startOffset + length) === trimmedContent.length
+    })
+    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
 
     return trimmedContent ? ` ${trimmedContent}${suffix}` : " "
   }
@@ -797,10 +815,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (shouldPreserveSpaces) {
       inlineContent = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
     } else {
-      const normalized = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
       const edge = this.edgeWhitespaceIsRendered(this.currentElement)
 
-      inlineContent = setEdgeWhitespace(normalized, edge.before, edge.after)
+      inlineContent = setEdgeWhitespace(content, edge.before, edge.after)
     }
 
     if (inlineContent) {

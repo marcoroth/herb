@@ -57,6 +57,8 @@ module Herb
 
         OCCURRENCE: String
 
+        VALUES_OCCURRENCE: String
+
         POSITION: String
 
         NAME_ATTRIBUTE: String
@@ -410,6 +412,11 @@ module Herb
         def continuation_of: (untyped) -> untyped
 
         def text_node: (untyped content) -> untyped
+
+        def raw_text_node: (untyped text) -> untyped
+
+        # : (Herb::AST::DocumentNode) -> void
+        def hold_trailing_newline: (Herb::AST::DocumentNode) -> void
 
         def erb_code_node: (untyped code) -> untyped
 
