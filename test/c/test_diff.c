@@ -529,6 +529,38 @@ TEST(test_diff_operation_type_to_string)
   ck_assert_str_eq(herb_diff_operation_type_to_string(HERB_DIFF_TAG_NAME_CHANGED), "tag_name_changed");
 END
 
+TEST(test_diff_moves_a_sibling_past_a_conditional_open_tag)
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA);
+
+  herb_diff_result_T* result = diff_sources(
+    "<% if a %><div class=\"a\"><% else %><div><% end %></div><p></p>",
+    "<p></p><% if a %><div class=\"a\"><% else %><div><% end %></div>",
+    &allocator
+  );
+
+  ck_assert_uint_eq(herb_diff_operation_count(result), 1);
+  ck_assert_uint_eq(herb_diff_operation_at(result, 0)->type, HERB_DIFF_NODE_MOVED);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_diff_attribute_value_changed_in_a_conditional_open_tag)
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA);
+
+  herb_diff_result_T* result = diff_sources(
+    "<% if a %><div class=\"a\"><% else %><div><% end %></div>",
+    "<% if a %><div class=\"b\"><% else %><div><% end %></div>",
+    &allocator
+  );
+
+  ck_assert_uint_eq(herb_diff_operation_count(result), 1);
+  ck_assert_uint_eq(herb_diff_operation_at(result, 0)->type, HERB_DIFF_ATTRIBUTE_VALUE_CHANGED);
+
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *diff_tests(void) {
   TCase *diff = tcase_create("Diff");
 
@@ -564,6 +596,8 @@ TCase *diff_tests(void) {
   tcase_add_test(diff, test_diff_significant_change_stays_text_changed_when_opted_in);
   tcase_add_test(diff, test_diff_preserving_element_stays_text_changed_when_opted_in);
   tcase_add_test(diff, test_diff_operation_type_to_string);
+  tcase_add_test(diff, test_diff_moves_a_sibling_past_a_conditional_open_tag);
+  tcase_add_test(diff, test_diff_attribute_value_changed_in_a_conditional_open_tag);
 
   return diff;
 }

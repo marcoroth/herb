@@ -220,7 +220,7 @@ token_T* token_copy(token_T* token, hb_allocator_T* allocator) {
   if (!new_token) { return NULL; }
 
   new_token->value = token->owns_value ? hb_string_copy(token->value, allocator) : token->value;
-  new_token->owns_value = token->owns_value;
+  new_token->owns_value = token->owns_value && !hb_string_is_empty(new_token->value);
 
   new_token->type = token->type;
   new_token->range = token->range;
@@ -261,7 +261,7 @@ static token_T* token_from_slice(
   if (!slice) { return NULL; }
 
   slice->value = token->owns_value ? hb_string_copy(value, allocator) : value;
-  slice->owns_value = token->owns_value;
+  slice->owns_value = token->owns_value && !hb_string_is_empty(slice->value);
 
   slice->type = token->type;
   slice->range = (range_T) { .from = token->range.from + offset, .to = token->range.from + offset + value.length };

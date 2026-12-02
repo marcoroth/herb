@@ -327,19 +327,26 @@ static size_t process_case_structure(
 
   index++;
 
-  const control_type_t prelude_stop[] = { CONTROL_TYPE_WHEN, CONTROL_TYPE_IN, CONTROL_TYPE_END };
-  collect_children_until(
-    array,
-    &index,
-    non_when_non_in_children,
-    prelude_stop,
-    sizeof(prelude_stop) / sizeof(prelude_stop[0])
-  );
+  hb_array_T* inline_statements = NULL;
+
+  if (has_inline_when || has_inline_in) {
+    inline_statements = hb_array_init(8, allocator);
+    control_type_t inline_type = has_inline_when ? CONTROL_TYPE_WHEN : CONTROL_TYPE_IN;
+    index = process_block_children(node, array, index, inline_statements, context, inline_type);
+  } else {
+    const control_type_t prelude_stop[] = { CONTROL_TYPE_WHEN, CONTROL_TYPE_IN, CONTROL_TYPE_END };
+    collect_children_until(
+      array,
+      &index,
+      non_when_non_in_children,
+      prelude_stop,
+      sizeof(prelude_stop) / sizeof(prelude_stop[0])
+    );
+  }
 
   // Create a synthetic when/in node for inline when/in (e.g., <% case variable when "a" %>),
   if (has_inline_when || has_inline_in) {
-    hb_array_T* statements = non_when_non_in_children;
-    non_when_non_in_children = hb_array_init(8, allocator);
+    hb_array_T* statements = inline_statements;
 
     position_T start_position = condition_content ? condition_content->location.start
                                                   : (erb_node->tag_closing ? erb_node->tag_closing->location.end

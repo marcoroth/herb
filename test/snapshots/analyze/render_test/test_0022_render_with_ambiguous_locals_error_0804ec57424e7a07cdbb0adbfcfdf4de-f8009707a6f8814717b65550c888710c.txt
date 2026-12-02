@@ -9,8 +9,8 @@ options: {render_nodes: true}
     ├── @ ERBRenderNode (location: (1:0)-(1:47))
     │   ├── errors: (1 error)
     │   │   └── @ RenderAmbiguousLocalsError (location: (1:0)-(1:47))
-    │   │       ├── message: "Did you mean `render partial: 'card', locals: { ... }`? Using `render 'card', locals: { ... }` passes a local variable named `locals` to the partial instead of setting the `locals:` option."
-    │   │       └── partial: "card"
+    │   │       ├── message: "Did you mean `render partial: \"card\", locals: { ... }`? Using `render \"card\", locals: { ... }` passes a local variable named `locals` to the partial instead of setting the `locals:` option."
+    │   │       └── partial: "\"card\""
     │   │
     │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
     │   ├── content: " render "card", locals: { title: @title } " (location: (1:3)-(1:45))
