@@ -10,8 +10,9 @@
 
 typedef struct TAG_HELPER_SCOPE_STRUCT {
   hb_buffer_T buffer;
-  pm_options_t options;
-  pm_parser_t parser;
+  pm_arena_t* arena;
+  pm_options_t* options;
+  pm_parser_t* parser;
   pm_node_t* root;
 } tag_helper_scope_T;
 
@@ -25,28 +26,6 @@ typedef struct ANALYZE_RUBY_CONTEXT_STRUCT {
   bool found_strict_locals;
   const parser_options_T* options;
 } analyze_ruby_context_T;
-
-typedef enum {
-  CONTROL_TYPE_IF,
-  CONTROL_TYPE_ELSIF,
-  CONTROL_TYPE_ELSE,
-  CONTROL_TYPE_END,
-  CONTROL_TYPE_CASE,
-  CONTROL_TYPE_CASE_MATCH,
-  CONTROL_TYPE_WHEN,
-  CONTROL_TYPE_IN,
-  CONTROL_TYPE_BEGIN,
-  CONTROL_TYPE_RESCUE,
-  CONTROL_TYPE_ENSURE,
-  CONTROL_TYPE_UNLESS,
-  CONTROL_TYPE_WHILE,
-  CONTROL_TYPE_UNTIL,
-  CONTROL_TYPE_FOR,
-  CONTROL_TYPE_BLOCK,
-  CONTROL_TYPE_BLOCK_CLOSE,
-  CONTROL_TYPE_YIELD,
-  CONTROL_TYPE_UNKNOWN
-} control_type_t;
 
 typedef struct {
   int loop_depth;

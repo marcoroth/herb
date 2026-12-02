@@ -1,0 +1,56 @@
+---
+source: "Analyze::RenderTest#test_0050_render with an interpolated partial string and ambiguous locals error"
+input: |2-
+<%= render "profiles/actions/#{user_kind}", locals: { user: user } %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:69))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderAmbiguousLocalsError (location: (1:0)-(1:69))
+    │   │       ├── message: "Did you mean `render partial: '\"profiles/actions/\#{user_kind}\"', locals: { ... }`? Using `render '\"profiles/actions/\#{user_kind}\"', locals: { ... }` passes a local variable named `locals` to the partial instead of setting the `locals:` option."
+    │   │       └── partial: "\"profiles/actions/\#{user_kind}\""
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render "profiles/actions/#{user_kind}", locals: { user: user } " (location: (1:3)-(1:67))
+    │   ├── tag_closing: "%>" (location: (1:67)-(1:69))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:69))
+    │   │       ├── partial: ""profiles/actions/#{user_kind}"" (location: (1:11)-(1:42))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: (1 item)
+    │   │       │   └── @ RubyRenderLocalNode (location: (1:54)-(1:64))
+    │   │       │       ├── name: "user" (location: (1:54)-(1:59))
+    │   │       │       └── value:
+    │   │       │           └── @ RubyLiteralNode (location: (1:60)-(1:64))
+    │   │       │               └── content: "user"
+    │   │       │
+    │   │       │
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:69)-(2:0))
+        └── content: "\n"

@@ -32,7 +32,7 @@ static size_t element_attribute_count(const AST_NODE_T* node) {
   if (node->type == AST_HTML_ELEMENT_NODE) {
     const AST_HTML_ELEMENT_NODE_T* element = (const AST_HTML_ELEMENT_NODE_T*) node;
 
-    if (element->open_tag != NULL) {
+    if (element->open_tag != NULL && element->open_tag->type == AST_HTML_OPEN_TAG_NODE) {
       const AST_HTML_OPEN_TAG_NODE_T* open_tag = (const AST_HTML_OPEN_TAG_NODE_T*) element->open_tag;
 
       if (open_tag->children != NULL) { return hb_array_size(open_tag->children); }
