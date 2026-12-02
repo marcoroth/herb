@@ -289,7 +289,7 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
 
     test("raw json_escape in script tag is allowed", () => {
       expectNoOffenses(dedent`
-        <script>const data = '<%= raw json_escape(@data) %>';</script>
+        <script>const data = <%= raw json_escape(@data.to_json) %>;</script>
       `)
     })
 
