@@ -207,9 +207,13 @@ describe("@herb-tools/formatter - content preserving tags", () => {
 
   test("preserves separation between conditional attributes inside pre", () => {
     const source = `<pre><button <% if primary %>\nclass="primary"\n<% else %>\ndisabled hidden\n<% end %>>Run</button></pre>`
-    const result = formatter.format(source)
-    expect(result).toEqual(source)
-    expect(formatter.format(result)).toEqual(result)
+    const result = formatter.formatWithResult(source)
+    expect(result.skipped).toBeNull()
+    expect(result.output).toEqual(source)
+
+    const secondPass = formatter.formatWithResult(result.output)
+    expect(secondPass.skipped).toBeNull()
+    expect(secondPass.output).toEqual(result.output)
   })
 
   test("preserves the exact attribute whitespace of an element nested inside an ERB block", () => {
