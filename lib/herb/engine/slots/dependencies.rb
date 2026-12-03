@@ -37,7 +37,7 @@ module Herb
         #: (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
         def initialize(project_path, compile: nil)
           @compile = compile
-          @project_path = Pathname.new(project_path)
+          @project_path = Pathname.new(project_path).cleanpath
           @dependencies = Herb::Analysis::TemplateDependencies.new(project_path)
           @compiled = nil #: Hash[String, Hash[Symbol, untyped]]?
           @identifiers = {} #: Hash[String, String?]
@@ -130,6 +130,57 @@ module Herb
           end
         end
 
+        #: () -> void
+        def clear_cache!
+          @mutex.synchronize do
+            @dependencies.clear_cache!
+            @compiled&.clear
+            @identifiers.clear
+            @templates.clear
+            @across.clear
+
+            @envelopes_mutex.synchronize do
+              @envelopes.clear
+            end
+          end
+
+          nil
+        end
+
+        #: (String | Pathname) -> void
+        def invalidate(file_path)
+          path = absolute(file_path)
+
+          @mutex.synchronize do
+            affected = @dependencies.invalidate(path)
+
+            if affected.nil?
+              @compiled&.delete(path)
+              @identifiers.delete(path)
+              @templates.delete_if { |key, _| key[0] == path }
+              @across.clear
+
+              @envelopes_mutex.synchronize do
+                @envelopes.clear
+              end
+            else
+              affected.each do |target|
+                @compiled&.delete(target)
+                @identifiers.delete(target)
+                @across.delete(target)
+              end
+
+              @templates.delete_if { |key, _| affected.include?(key[0]) }
+
+              @envelopes_mutex.synchronize do
+                @envelopes.delete_if { |key, _| affected.include?(key[0]) }
+              end
+            end
+          end
+
+          nil
+        end
+
         private
 
         #: [T] () { () -> T } -> T
@@ -203,7 +254,11 @@ module Herb
           compiled = compile_template(path)
           visitor = compiled[:visitor]
 
-          return { version: nil, identifier: nil, slots: {} } unless visitor.respond_to?(:slots)
+          unless visitor.respond_to?(:slots)
+            empty_slots = {} #: Hash[Integer, Hash[Symbol, untyped]]
+
+            return { version: nil, identifier: nil, slots: empty_slots.freeze }.freeze
+          end
 
           analysis = @dependencies.analyze(path)
           slots = visitor.slots
@@ -214,13 +269,13 @@ module Herb
 
           slots.each do |slot|
             covered = [slot.node_path, *slot.merged_paths]
-            state = reached.filter_map { |name, paths| name if covered.any? { |node_path| paths.key?(node_path) } }.sort
+            state = reached.filter_map { |name, paths| name if covered.any? { |node_path| paths.key?(node_path) } }.sort.freeze
             expressions = reached.values.flat_map { |paths| covered.filter_map { |node_path| paths[node_path] } }.flatten.uniq
 
-            index[slot.index] = { state: state, mode: mode_for(slot, state, expressions, settable) }
+            index[slot.index] = { state: state, mode: mode_for(slot, state, expressions, settable) }.freeze
           end
 
-          { version: visitor.version, identifier: visitor.identifier, slots: index }
+          { version: visitor.version, identifier: visitor.identifier, slots: index.freeze }.freeze
         end
 
         #: (untyped, ?Array[Hash[Symbol, untyped]], ?per_item: bool) -> Array[Hash[Symbol, untyped]]
@@ -303,7 +358,7 @@ module Herb
           keys_frozen.transform_values { |value| value.frozen? ? value : value.dup.freeze }.freeze
         end
 
-        #: (String) -> String
+        #: (String | Pathname) -> String
         def absolute(file_path)
           pathname = Pathname.new(file_path)
           path = (pathname.absolute? ? pathname : @project_path.join(pathname)).cleanpath.to_s

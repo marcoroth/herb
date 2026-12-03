@@ -49,6 +49,12 @@ module Herb
 
       def initialize: (untyped project_path) -> untyped
 
+      # : () -> void
+      def clear_cache!: () -> void
+
+      # : (String | Pathname) -> Set[String]?
+      def invalidate: (String | Pathname) -> Set[String]?
+
       # : [T] () { () -> T } -> T
       def with_parsed_ast_cache: [T] () { () -> T } -> T
 
@@ -113,6 +119,12 @@ module Herb
       def parse_template: (untyped file_path, ?untyped source) -> untyped
 
       def component_methods_for: (untyped template_path) -> untyped
+
+      def component_rb_path: (untyped template_path) -> untyped
+
+      def invalidation_targets: (untyped path) -> untyped
+
+      def partial_index_affected?: (untyped path) -> untyped
 
       def partial_index: () -> untyped
 

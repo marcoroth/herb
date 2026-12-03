@@ -26,13 +26,53 @@ module Herb
       )
 
       def initialize(project_path)
-        @project_path = Pathname.new(project_path)
+        @project_path = Pathname.new(project_path).cleanpath
         @view_root = find_view_root
         @helper_registry = load_helper_registry
         @custom_helpers = Set.new
         @analyses = {} #: Hash[String, Result]
         @parsed_asts = nil #: Hash[String, untyped]?
         @reachable_files = {} #: Hash[String, Array[String]]
+        @partial_index = nil #: PartialIndex?
+      end
+
+      #: () -> void
+      def clear_cache!
+        @analyses.clear
+        @parsed_asts&.clear
+        @reachable_files.clear
+        @partial_index = nil
+
+        nil
+      end
+
+      #: (String | Pathname) -> Set[String]?
+      def invalidate(file_path)
+        path = resolve_path(file_path)
+        targets = invalidation_targets(path)
+
+        targets.each do |target|
+          @analyses.delete(target)
+          @parsed_asts&.delete(target)
+        end
+
+        if partial_index_affected?(path)
+          @partial_index = nil
+          @reachable_files.clear
+
+          return nil
+        end
+
+        affected = targets.dup
+
+        @reachable_files.delete_if do |entry, files|
+          next false unless files.any? { |file| targets.include?(file) }
+
+          affected.add(entry)
+          true
+        end
+
+        affected
       end
 
       #: [T] () { () -> T } -> T
@@ -556,10 +596,41 @@ module Herb
       end
 
       def component_methods_for(template_path)
-        rb_path = template_path.sub(/\.html\.erb\z/, ".rb").sub(/\.erb\z/, ".rb")
+        rb_path = component_rb_path(template_path)
         return [] unless File.exist?(rb_path)
 
         extract_helper_methods(rb_path)
+      end
+
+      def component_rb_path(template_path)
+        template_path.sub(/\.html\.erb\z/, ".rb").sub(/\.erb\z/, ".rb")
+      end
+
+      def invalidation_targets(path)
+        return Set.new([path]) unless path.end_with?(".rb")
+
+        targets = Set.new([path.sub(/\.rb\z/, ".html.erb"), path.sub(/\.rb\z/, ".erb")])
+
+        @analyses.each_key do |template_path|
+          targets.add(template_path) if component_rb_path(template_path) == path
+        end
+
+        @reachable_files.each_value do |files|
+          files.each do |template_path|
+            targets.add(template_path) if component_rb_path(template_path) == path
+          end
+        end
+
+        targets
+      end
+
+      def partial_index_affected?(path)
+        index = @partial_index
+
+        return false unless index
+        return false unless PartialResolution::EXTENSIONS.any? { |extension| path.end_with?(extension) }
+
+        index.templates.include?(path) != File.exist?(path)
       end
 
       def partial_index

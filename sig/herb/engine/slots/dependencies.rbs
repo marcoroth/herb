@@ -50,6 +50,12 @@ module Herb
         # : (String) -> String
         def version_for: (String) -> String
 
+        # : () -> void
+        def clear_cache!: () -> void
+
+        # : (String | Pathname) -> void
+        def invalidate: (String | Pathname) -> void
+
         private
 
         # : [T] () { () -> T } -> T
@@ -91,8 +97,8 @@ module Herb
         # : (Hash[String, String]) -> Hash[String, String]
         def snapshot_params: (Hash[String, String]) -> Hash[String, String]
 
-        # : (String) -> String
-        def absolute: (String) -> String
+        # : (String | Pathname) -> String
+        def absolute: (String | Pathname) -> String
 
         # : (String, String) -> untyped
         def visitor_for: (String, String) -> untyped
