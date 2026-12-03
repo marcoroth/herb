@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with a literal symbol source"
+input: "{source: \"<%= image_tag :photo, skip_pipeline: true %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<img src="'.freeze; _buf << ::Herb::Engine.attr((image_path(:photo, skip_pipeline: true))); _buf << '" />'.freeze;
+_buf.to_s

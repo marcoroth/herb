@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with a literal symbol source"
+input: "{source: \"<%= image_tag :photo, skip_pipeline: true %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<img src="/images/photo" />
