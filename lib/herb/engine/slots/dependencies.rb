@@ -8,6 +8,7 @@ require_relative "../../analysis/template_dependencies"
 require_relative "dependencies/channel"
 
 require "json"
+require "monitor"
 
 module Herb
   class Engine
@@ -46,7 +47,7 @@ module Herb
           @empty_params = {} #: Hash[String, String]
           @empty_params.freeze
           @envelopes_mutex = Mutex.new #: Mutex
-          @mutex = Mutex.new #: Mutex
+          @mutex = Monitor.new #: Monitor
         end
 
         #: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
