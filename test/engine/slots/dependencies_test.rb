@@ -723,6 +723,34 @@ module Engine
         assert_equal({ "p" => "@posts" }, JSON.parse(first_envelope)["params"])
         assert_same first_envelope, cached_envelope
       end
+
+      test "releases ephemeral caches and does not poison cache when reading a missing template raises" do
+        missing = File.join(@view_root, "missing.html.erb")
+        dependencies = subject
+
+        assert_raises(Errno::ENOENT) { dependencies.envelope(missing) }
+        assert_nil dependencies.instance_variable_get(:@compiled)
+        assert_nil dependencies.instance_variable_get(:@dependencies).instance_variable_get(:@parsed_asts)
+
+        File.write(missing, "<div><%= @title %></div>")
+        envelope = dependencies.envelope(missing)
+
+        assert_equal({ "title" => "@title" }, JSON.parse(envelope)["params"])
+      end
+
+      test "returns a fresh payload hash so mutating payload output does not affect cached envelopes" do
+        entry = page_with_partial
+        dependencies = subject
+
+        first_payload = dependencies.payload(entry)
+        first_payload["state"]["@query"].clear
+        first_payload["params"]["injected"] = "@evil"
+
+        envelope = dependencies.envelope(entry)
+
+        refute_empty JSON.parse(envelope)["state"]["@query"]
+        refute JSON.parse(envelope)["params"].key?("injected")
+      end
     end
   end
 end
