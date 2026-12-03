@@ -611,6 +611,48 @@ module Engine
 
         assert_nil session.channel(Herb::Engine::Slots::Dependencies::Channel::NAME) { nil }
       end
+
+      test "compiles each template once across multiple state variables and repeat envelope requests" do
+        write("_meta.html.erb", "<span><%= author %></span><span><%= tag %></span>")
+        entry = write("index.html.erb", %(<h1><%= @title %></h1><p><%= @subtitle %></p><%= render "posts/meta", author: @author, tag: @tag %>))
+
+        compiles = Hash.new(0)
+        compile = lambda { |source, file|
+          compiles[file] += 1
+          visitor = Herb::Engine::Slots::Visitor.new(mark: false)
+          Herb::Engine.new(source, visitors: [visitor], filename: file, project_path: @project_path)
+          visitor
+        }
+
+        dependencies = Herb::Engine::Slots::Dependencies.new(@project_path, compile: compile)
+
+        first = dependencies.envelope(entry)
+        second = dependencies.envelope(entry)
+
+        assert_same first, second
+        assert_equal({ entry => 1, File.join(@view_root, "_meta.html.erb") => 1 }, compiles)
+      end
+
+      test "caches envelopes separately per declared params" do
+        entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
+        dependencies = subject
+
+        default_envelope = dependencies.envelope(entry)
+        aliased_envelope = dependencies.envelope(entry, params: { "p" => "@posts" })
+
+        refute_equal default_envelope, aliased_envelope
+        assert_equal({ "posts" => "@posts" }, JSON.parse(default_envelope)["params"])
+        assert_equal({ "p" => "@posts" }, JSON.parse(aliased_envelope)["params"])
+      end
+
+      test "returns the same cached envelope across concurrent callers" do
+        entry = page_with_partial
+        dependencies = subject
+        envelopes = Array.new(4) { Thread.new { dependencies.envelope(entry) } }.map(&:value)
+
+        assert_equal 1, envelopes.uniq.size
+        assert_equal dependencies.payload(entry), JSON.parse(envelopes.first)
+      end
     end
   end
 end

@@ -50,6 +50,15 @@ module Herb
 
         private
 
+        # : (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
+        def across_for: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
+
+        # : (String, Hash[String, String]) -> Hash[String, untyped]
+        def payload_for: (String, Hash[String, String]) -> Hash[String, untyped]
+
+        # : (String) -> Hash[Symbol, untyped]
+        def compile_template: (String) -> Hash[Symbol, untyped]
+
         # : (String, ?Array[String]?) -> Hash[Symbol, untyped]
         def template: (String, ?Array[String]?) -> Hash[Symbol, untyped]
 
@@ -80,8 +89,8 @@ module Herb
         # : (String, String) -> untyped
         def visitor_for: (String, String) -> untyped
 
-        # : (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
-        def reached_paths: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        # : (untyped, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        def reached_paths: (untyped, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
 
         # : (untyped) -> Array[String]
         def state_names: (untyped) -> Array[String]
