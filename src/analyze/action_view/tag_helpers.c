@@ -883,6 +883,8 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
 
         source_attribute_value = wrap_in_image_path(quoted_source, quoted_length, path_options, allocator);
         hb_allocator_dealloc(allocator, quoted_source);
+      } else if (first_argument->type == PM_SYMBOL_NODE) {
+        source_attribute_value = wrap_in_image_path(source_value, source_length, path_options, allocator);
       } else if (!source_is_string && !is_url && !source_is_path_helper) {
         source_attribute_value = wrap_in_image_source_dispatch(source_value, source_length, path_options, allocator);
       }

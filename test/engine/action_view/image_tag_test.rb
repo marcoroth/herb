@@ -9,6 +9,10 @@ module Engine
 
       Image = Data.define(:id)
 
+      DeferredImage = Data.define(:id) do
+        def then = raise("then should not be called")
+      end
+
       test "image_tag with string source" do
         assert_optimized_snapshot('<%= image_tag "icon.png" %>')
       end
@@ -66,6 +70,26 @@ module Engine
         assert_equal expected, actual
         assert_equal [source, source], routed_sources
         assert_equal 1, calls
+      end
+
+      test "image_tag with a literal symbol source" do
+        assert_optimized_snapshot("<%= image_tag :photo, skip_pipeline: true %>")
+      end
+
+      test "image_tag routes a source that defines then through polymorphic_url" do
+        source = DeferredImage.new(9)
+        context = action_view_context
+        context.define_singleton_method(:polymorphic_url) do |record|
+          "https://example.com/images/#{record.id}"
+        end
+
+        engine = Herb::Engine.new(
+          "<%= image_tag source %>",
+          escape: false,
+          visitors: [Herb::Engine::OptimizeVisitor.new]
+        )
+
+        assert_equal context.image_tag(source), action_view_eval(engine.src, { source: source })
       end
 
       test "image_tag with a symbol source held in a local" do

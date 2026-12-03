@@ -855,7 +855,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("image_tag with ruby expression source dispatches on the value", () => {
       expect(transform('<%= image_tag user.avatar %>')).toBe(
-        '<img src="<%= (user.avatar).then { |value| value.is_a?(String) || value.is_a?(Symbol) ? image_path(value) : polymorphic_url(value) } %>" />'
+        '<img src="<%= ->(value) { value.is_a?(String) || value.is_a?(Symbol) ? image_path(value) : polymorphic_url(value) }.call((user.avatar)) %>" />'
       )
     })
 
@@ -883,9 +883,15 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       )
     })
 
+    test("image_tag with symbol source wraps in image_path", () => {
+      expect(transform('<%= image_tag :logo %>')).toBe(
+        '<img src="<%= image_path(:logo) %>" />'
+      )
+    })
+
     test("image_tag with instance variable method dispatches on the value", () => {
       expect(transform('<%= image_tag @post.cover_image %>')).toBe(
-        '<img src="<%= (@post.cover_image).then { |value| value.is_a?(String) || value.is_a?(Symbol) ? image_path(value) : polymorphic_url(value) } %>" />'
+        '<img src="<%= ->(value) { value.is_a?(String) || value.is_a?(Symbol) ? image_path(value) : polymorphic_url(value) }.call((@post.cover_image)) %>" />'
       )
     })
 
