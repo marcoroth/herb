@@ -63,7 +63,7 @@ typedef struct {
   bool need_newline;
   bool keep_comment_tags;
   bool tag_allows_comment;
-  hb_narray_T* tag_ends;
+  hb_narray_T* tag_ranges;
   uint32_t tag_start;
 } extract_ruby_state_T;
 
@@ -227,9 +227,9 @@ static void extract_ruby_token(
     }
 
     case TOKEN_ERB_END: {
-      if (state->tag_ends) {
-        uint32_t tag_end = token->range.from;
-        hb_narray_push(state->tag_ends, &tag_end);
+      if (state->tag_ranges) {
+        herb_extract_tag_range_T tag_range = { .from = state->tag_start, .to = token->range.from };
+        hb_narray_push(state->tag_ranges, &tag_range);
       }
 
       bool was_comment = state->is_comment_tag;
@@ -268,7 +268,7 @@ static void extract_ruby_to_buffer(
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
   bool keep_comment_tags,
-  hb_narray_T* tag_ends,
+  hb_narray_T* tag_ranges,
   hb_allocator_T* allocator
 ) {
   extract_ruby_state_T state = {
@@ -280,7 +280,7 @@ static void extract_ruby_to_buffer(
     .need_newline = false,
     .keep_comment_tags = keep_comment_tags,
     .tag_allows_comment = false,
-    .tag_ends = tag_ends,
+    .tag_ranges = tag_ranges,
   };
 
   parser_options_T lex_options = HERB_DEFAULT_PARSER_OPTIONS;
@@ -335,10 +335,10 @@ void herb_extract_ruby_for_prism_program(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
-  hb_narray_T* tag_ends,
+  hb_narray_T* tag_ranges,
   hb_allocator_T* allocator
 ) {
-  extract_ruby_to_buffer(source, output, options, true, tag_ends, allocator);
+  extract_ruby_to_buffer(source, output, options, true, tag_ranges, allocator);
 }
 
 void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {

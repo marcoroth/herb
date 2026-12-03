@@ -14,6 +14,11 @@ typedef enum {
 } herb_extract_language_T;
 
 typedef struct {
+  uint32_t from;
+  uint32_t to;
+} herb_extract_tag_range_T;
+
+typedef struct {
   bool semicolons;
   bool comments;
   bool preserve_positions;
@@ -34,7 +39,7 @@ void herb_extract_ruby_for_prism_program(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
-  hb_narray_T* tag_ends,
+  hb_narray_T* tag_ranges,
   hb_allocator_T* allocator
 );
 void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator);
