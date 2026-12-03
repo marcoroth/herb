@@ -597,7 +597,7 @@ class TemplateDependenciesTest < Minitest::Spec
     assert_equal ["custom_badge"], rescanned.helper_calls
   end
 
-  test "parses each reachable template once across multiple state traces" do
+  test "parses each reachable template once within a parsed AST cache scope and releases ASTs afterwards" do
     write_template("posts/_meta.html.erb", "<span><%= author %></span><span><%= tag %></span>")
     entry = write_template(
       "posts/show.html.erb",
@@ -614,11 +614,14 @@ class TemplateDependenciesTest < Minitest::Spec
     end
 
     Herb.stub(:parse, parse_wrapper) do
-      a.state_flow(entry, "@title")
-      a.state_flow(entry, "@author")
-      a.state_flow(entry, "@tag")
+      a.with_parsed_ast_cache do
+        a.state_flow(entry, "@title")
+        a.state_flow(entry, "@author")
+        a.state_flow(entry, "@tag")
+      end
     end
 
     assert_equal 2, parse_calls
+    assert_nil a.instance_variable_get(:@parsed_asts)
   end
 end
