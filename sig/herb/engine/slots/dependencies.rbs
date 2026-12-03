@@ -23,8 +23,6 @@ module Herb
       class Dependencies
         MAX_ENVELOPES: Integer
 
-        EMPTY_PARAMS: Hash[String, String]
-
         # : (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
         def initialize: (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
 

@@ -586,6 +586,9 @@ class TemplateDependenciesTest < Minitest::Spec
     first = a.analyze(entry)
 
     assert_same first, a.analyze(relative)
+    assert_same first, a.analyze("app/views/posts/../posts/show.html.erb")
+    assert_predicate first.instance_variables, :frozen?
+    assert_predicate first.render_calls, :frozen?
     assert_equal ["custom_badge"], first.unknown_calls
 
     write_helper("posts_helper.rb", "module PostsHelper\n  def custom_badge(post); end\nend\n")

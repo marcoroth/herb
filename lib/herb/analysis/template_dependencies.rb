@@ -62,15 +62,25 @@ module Herb
           collector = DependencyCollector.new(@helper_registry, known_helpers, locals.assignment_names.to_set | guarded_locals(source))
           ast.accept(collector)
 
+          render_calls = collector.render_calls.each do |call|
+            call[:locals]&.freeze
+            call[:within]&.each do |block|
+              block[:parameters]&.freeze
+              block.freeze
+            end
+            call[:within]&.freeze
+            call.freeze
+          end.freeze
+
           Result.new(
             file: file_path,
-            instance_variables: collector.instance_variables.to_a.sort,
-            constants: collector.constants.to_a.sort,
-            locals_declared: collector.locals_declared.to_a.sort,
-            locals_received: collector.locals_received,
-            render_calls: collector.render_calls,
-            helper_calls: collector.helper_calls.to_a.sort,
-            unknown_calls: collector.unknown_calls.to_a.sort
+            instance_variables: collector.instance_variables.to_a.sort.freeze,
+            constants: collector.constants.to_a.sort.freeze,
+            locals_declared: collector.locals_declared.to_a.sort.freeze,
+            locals_received: collector.locals_received.freeze,
+            render_calls: render_calls,
+            helper_calls: collector.helper_calls.to_a.sort.freeze,
+            unknown_calls: collector.unknown_calls.to_a.sort.freeze
           )
         end
       end
@@ -515,12 +525,15 @@ module Herb
             end
           end
 
-          reachable.to_a
+          reachable.to_a.freeze
         end
       end
 
       def resolve_path(file_path)
-        Pathname.new(file_path).absolute? ? file_path.to_s : @project_path.join(file_path).to_s
+        pathname = Pathname.new(file_path)
+        path = (pathname.absolute? ? pathname : @project_path.join(pathname)).cleanpath.to_s
+
+        path.frozen? ? path : path.dup.freeze
       end
 
       def parse_template(file_path, source = nil)
