@@ -26,6 +26,24 @@ Ensure that `data-turbo-permanent` is used correctly on HTML elements. The `data
 <div id="cart-counter" data-turbo-permanent="foo">1 item</div>
 ```
 
+## Action View tag helpers
+
+Tag helpers such as `tag.div` and `content_tag` always render a value for `data-*` keys: `data: { turbo_permanent: true }` renders `data-turbo-permanent="true"`, and no helper option renders the bare attribute. On tag helpers the rule therefore accepts `true` and `""`, and only reports values that read as if the element were not permanent.
+
+### ✅ Good
+
+```erb
+<%= tag.div id: "cart-counter", data: { turbo_permanent: true } do %>1 item<% end %>
+<%= tag.div id: "cart-counter", data: { turbo_permanent: nil } do %>1 item<% end %>
+```
+
+### 🚫 Bad
+
+```erb
+<%= tag.div id: "cart-counter", data: { turbo_permanent: false } do %>1 item<% end %>
+<%= tag.div id: "cart-counter", data: { turbo_permanent: "false" } do %>1 item<% end %>
+```
+
 ## References
 
 - [Turbo: `data-turbo-permanent` attribute](https://turbo.hotwired.dev/handbook/drive#permanent-elements)
