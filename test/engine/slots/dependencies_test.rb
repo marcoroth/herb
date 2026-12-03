@@ -751,6 +751,34 @@ module Engine
         refute_empty JSON.parse(envelope)["state"]["@query"]
         refute JSON.parse(envelope)["params"].key?("injected")
       end
+
+      test "allows a host compile hook to re-enter the same dependencies instance" do
+        other = write("other.html.erb", "<span><%= @other %></span>")
+        entry = write("index.html.erb", "<div><%= @query %></div>")
+        nested_version = nil
+        nested_slots = nil
+        dependencies = nil
+
+        compile = lambda { |source, file|
+          if file == entry
+            nested_version = dependencies.version_for(other)
+            nested_slots = dependencies.slots_for(other)
+          end
+
+          visitor = Herb::Engine::Slots::Visitor.new(mark: false)
+          Herb::Engine.new(source, visitors: [visitor], filename: file, project_path: @project_path)
+          visitor
+        }
+
+        dependencies = Herb::Engine::Slots::Dependencies.new(@project_path, compile: compile)
+        envelope = dependencies.envelope(entry)
+
+        refute_nil nested_version
+        refute_empty nested_slots
+        assert_equal({ "query" => "@query" }, JSON.parse(envelope)["params"])
+        assert_nil dependencies.instance_variable_get(:@compiled)
+        assert_nil dependencies.instance_variable_get(:@dependencies).instance_variable_get(:@parsed_asts)
+      end
     end
   end
 end
