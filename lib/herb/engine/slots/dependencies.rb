@@ -43,6 +43,8 @@ module Herb
           @templates = {} #: Hash[[String, Array[String]?], Hash[Symbol, untyped]]
           @across = {} #: Hash[String, Hash[String, Array[Hash[Symbol, untyped]]]]
           @envelopes = {} #: Hash[[String, Hash[String, String]], String]
+          @empty_params = {} #: Hash[String, String]
+          @empty_params.freeze
           @envelopes_mutex = Mutex.new #: Mutex
           @mutex = Mutex.new #: Mutex
         end
@@ -293,6 +295,8 @@ module Herb
 
         #: (Hash[String, String]) -> Hash[String, String]
         def snapshot_params(params)
+          return @empty_params if params.empty?
+
           keys_frozen = params.transform_keys { |key| key.frozen? ? key : key.dup.freeze }
 
           keys_frozen.transform_values { |value| value.frozen? ? value : value.dup.freeze }.freeze
