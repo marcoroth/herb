@@ -643,6 +643,7 @@ module Engine
 
         assert_predicate reached, :frozen?
         assert_predicate reached["@query"], :frozen?
+        assert_predicate reached["@query"].first, :frozen?
         assert_same reached, dependencies.across(entry)
       end
 
@@ -686,11 +687,17 @@ module Engine
         entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
         dependencies = subject
         mutex = dependencies.instance_variable_get(:@mutex)
-        shared_params = { "p" => "@posts" }
+        mutable_entry = entry.dup
+        mutable_value = +"@posts"
+        shared_params = { "p" => mutable_value }
 
         worker = mutex.synchronize do
-          thread = Thread.new { dependencies.envelope(entry, params: shared_params) }
-          sleep 0.001 until thread.status == "sleep"
+          thread = Thread.new { dependencies.envelope(mutable_entry, params: shared_params) }
+          sleep 0.001 until thread.status == "sleep" || !thread.alive?
+
+          assert_equal "sleep", thread.status
+          mutable_entry.replace("/tmp/other.html.erb")
+          mutable_value.replace("@other")
           shared_params.replace("q" => "@posts")
           thread
         end

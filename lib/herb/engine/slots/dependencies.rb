@@ -32,6 +32,7 @@ module Herb
       #
       class Dependencies
         MAX_ENVELOPES = 512 #: Integer
+        EMPTY_PARAMS = {}.freeze #: Hash[String, String]
 
         #: (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
         def initialize(project_path, compile: nil)
@@ -65,7 +66,7 @@ module Herb
         #: (String, ?params: Hash[String, String]) -> Hash[String, untyped]
         def payload(entry_point, params: {})
           path = absolute(entry_point)
-          snapshot = params.dup.freeze
+          snapshot = snapshot_params(params)
 
           @mutex.synchronize do
             with_ephemeral_caches { payload_for(path, snapshot) }
@@ -75,8 +76,8 @@ module Herb
         #: (String, ?params: Hash[String, String]) -> String
         def envelope(entry_point, params: {})
           path = absolute(entry_point)
-          snapshot = params.dup.freeze
-          key = [path, snapshot]
+          snapshot = snapshot_params(params)
+          key = [path, snapshot].freeze
 
           @mutex.synchronize do
             @envelopes.clear if @envelopes.size >= MAX_ENVELOPES && !@envelopes.key?(key)
@@ -142,7 +143,7 @@ module Herb
 
               reached = reached_slots(flow)
 
-              index[name] = reached.freeze if reached.any?
+              index[name] = reached.each(&:freeze).freeze if reached.any?
             end
 
             index.freeze
@@ -172,7 +173,7 @@ module Herb
                        visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
                      end
 
-          @identifiers[path] = visitor.respond_to?(:identifier) ? visitor.identifier : nil
+          @identifiers[path] = visitor.respond_to?(:slots) && visitor.respond_to?(:identifier) ? visitor.identifier : nil
           compiled = { visitor: visitor, document: document }
           @compiled[path] = compiled if @compiled
 
@@ -280,11 +281,18 @@ module Herb
           path
         end
 
+        #: (Hash[String, String]) -> Hash[String, String]
+        def snapshot_params(params)
+          return EMPTY_PARAMS if params.empty?
+
+          params.transform_values { |value| value.frozen? ? value : value.dup.freeze }.freeze
+        end
+
         #: (String) -> String
         def absolute(file_path)
-          return file_path if Pathname.new(file_path).absolute?
+          path = Pathname.new(file_path).absolute? ? file_path.to_s : @project_path.join(file_path).to_s
 
-          @project_path.join(file_path).to_s
+          path.frozen? ? path : path.dup.freeze
         end
 
         #: (String, String) -> untyped
