@@ -1019,7 +1019,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitHTMLAttributeNode(node: HTMLAttributeNode) {
     this.attributeRenderer.indentLevel = this.indentLevel
-    this.pushWithIndent(this.attributeRenderer.renderAttribute(node, this.currentTagName))
+    const attribute = this.attributeRenderer.renderAttribute(node, this.currentTagName)
+
+    if (this.inlineMode) {
+      this.push(` ${attribute}`)
+    } else {
+      this.pushWithIndent(attribute)
+    }
   }
 
   visitHTMLAttributeNameNode(node: HTMLAttributeNameNode) {
@@ -1510,6 +1516,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       return false
     }
 
+    if (this.inContentPreservingContext) return true
+
     const openTag = node.open_tag
     const children = openTag?.children || []
     const attributes = filterNodes(children, HTMLAttributeNode)
@@ -1518,8 +1526,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const hasComplexERB = hasERBControlFlow && hasComplexERBControlFlow(inlineNodes)
 
     if (hasComplexERB) return false
-
-    if (this.inContentPreservingContext) return true
 
     const totalAttributeCount = this.getTotalAttributeCount(attributes, inlineNodes)
     this.attributeRenderer.indentLevel = this.indentLevel

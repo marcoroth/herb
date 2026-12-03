@@ -205,15 +205,21 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     expect(formatter.format(result)).toEqual(result)
   })
 
-  test("preserves separation between conditional attributes inside pre", () => {
-    const source = `<pre><button <% if primary %>\nclass="primary"\n<% else %>\ndisabled hidden\n<% end %>>Run</button></pre>`
-    const result = formatter.formatWithResult(source)
-    expect(result.skipped).toBeNull()
-    expect(result.output).toEqual(source)
+  test.each([
+    ["multiline", "<pre>", "</pre>", "\n"],
+    ["inline", "<pre>", "</pre>", " "],
+    ["nested", "<div>\n  <pre>  ", "</pre>\n</div>", "\n"]
+  ])("preserves conditional attributes inside pre (%s)", (_name, before, after, separator) => {
+    const source = `${before}<button <% if primary %>${separator}class="primary" title="yes"${separator}<% else %>${separator}disabled hidden${separator}<% end %>>Run</button>${after}`
+    const expected = `${before}<button <% if primary %> class="primary" title="yes" <% else %> disabled hidden<% end %>>Run</button>${after}`
+    let output = source
 
-    const secondPass = formatter.formatWithResult(result.output)
-    expect(secondPass.skipped).toBeNull()
-    expect(secondPass.output).toEqual(result.output)
+    for (let pass = 0; pass < 5; pass++) {
+      const result = formatter.formatWithResult(output)
+      expect(result.skipped).toBeNull()
+      expect(result.output).toEqual(expected)
+      output = result.output
+    }
   })
 
   test("preserves the exact attribute whitespace of an element nested inside an ERB block", () => {
