@@ -681,6 +681,26 @@ module Engine
         assert_equal 1, envelopes.uniq.size
         assert_equal dependencies.payload(entry), JSON.parse(envelopes.first)
       end
+
+      test "snapshots params once so mutating params while waiting cannot poison the envelope cache" do
+        entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
+        dependencies = subject
+        mutex = dependencies.instance_variable_get(:@mutex)
+        shared_params = { "p" => "@posts" }
+
+        worker = mutex.synchronize do
+          thread = Thread.new { dependencies.envelope(entry, params: shared_params) }
+          sleep 0.001 until thread.status == "sleep"
+          shared_params.replace("q" => "@posts")
+          thread
+        end
+
+        first_envelope = worker.value
+        cached_envelope = dependencies.envelope(entry, params: { "p" => "@posts" })
+
+        assert_equal({ "p" => "@posts" }, JSON.parse(first_envelope)["params"])
+        assert_same first_envelope, cached_envelope
+      end
     end
   end
 end

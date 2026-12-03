@@ -65,21 +65,23 @@ module Herb
         #: (String, ?params: Hash[String, String]) -> Hash[String, untyped]
         def payload(entry_point, params: {})
           path = absolute(entry_point)
+          snapshot = params.dup.freeze
 
           @mutex.synchronize do
-            with_ephemeral_caches { payload_for(path, params) }
+            with_ephemeral_caches { payload_for(path, snapshot) }
           end
         end
 
         #: (String, ?params: Hash[String, String]) -> String
         def envelope(entry_point, params: {})
           path = absolute(entry_point)
-          key = [path, params.dup.freeze]
+          snapshot = params.dup.freeze
+          key = [path, snapshot]
 
           @mutex.synchronize do
             @envelopes.clear if @envelopes.size >= MAX_ENVELOPES && !@envelopes.key?(key)
             @envelopes[key] ||= with_ephemeral_caches do
-              JSON.generate(payload_for(path, params), script_safe: true).freeze
+              JSON.generate(payload_for(path, snapshot), script_safe: true).freeze
             end
           end
         end
