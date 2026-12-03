@@ -105,6 +105,10 @@ module Herb
 
       def collect_reachable_files: (untyped entry_point) -> untyped
 
+      def resolve_path: (untyped file_path) -> untyped
+
+      def parse_template: (untyped file_path, ?untyped source) -> untyped
+
       def component_methods_for: (untyped template_path) -> untyped
 
       def partial_index: () -> untyped

@@ -36,25 +36,18 @@ module Herb
           @compile = compile
           @project_path = Pathname.new(project_path)
           @dependencies = Herb::Analysis::TemplateDependencies.new(project_path)
-          @templates = {} #: Hash[String, Hash[Symbol, untyped]]
+          @compiled = {} #: Hash[String, Hash[Symbol, untyped]]
+          @templates = {} #: Hash[[String, Array[String]?], Hash[Symbol, untyped]]
+          @across = {} #: Hash[String, Hash[String, Array[Hash[Symbol, untyped]]]]
+          @envelopes = {} #: Hash[[String, Hash[String, String]], String]
+          @mutex = Mutex.new #: Mutex
         end
 
         #: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
         def across(entry_point)
           path = absolute(entry_point)
-          index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
 
-          state_names(@dependencies.analyze(path)).each do |name|
-            flow = @dependencies.state_flow(path, name)
-
-            next unless flow
-
-            reached = reached_slots(flow)
-
-            index[name] = reached if reached.any?
-          end
-
-          index
+          @mutex.synchronize { across_for(path) }
         end
 
         #: (String, Array[String]) -> Array[Hash[Symbol, untyped]]
@@ -66,20 +59,19 @@ module Herb
 
         #: (String, ?params: Hash[String, String]) -> Hash[String, untyped]
         def payload(entry_point, params: {})
-          reached = across(entry_point)
-          state = reached.transform_values { |slots|
-            slots.select { |slot| slot[:mode] == :identity }.map { |slot| { "file" => identifier_for(slot[:file]), "version" => slot[:version], "index" => slot[:index] } }
-          }
+          path = absolute(entry_point)
 
-          {
-            "state" => state,
-            "params" => request_names(entry_point, state.keys, params),
-          }
+          @mutex.synchronize { payload_for(path, params) }
         end
 
         #: (String, ?params: Hash[String, String]) -> String
         def envelope(entry_point, params: {})
-          JSON.generate(payload(entry_point, params: params), script_safe: true)
+          path = absolute(entry_point)
+          key = [path, params.dup.freeze]
+
+          @mutex.synchronize do
+            @envelopes[key] ||= JSON.generate(payload_for(path, params), script_safe: true).freeze
+          end
         end
 
         #: (String, ?params: Hash[String, String]) -> String
@@ -96,15 +88,64 @@ module Herb
 
         #: (String) -> Hash[Integer, Hash[Symbol, untyped]]
         def slots_for(file_path)
-          template(absolute(file_path))[:slots]
+          path = absolute(file_path)
+
+          @mutex.synchronize { template(path)[:slots] }
         end
 
         #: (String) -> String
         def version_for(file_path)
-          template(absolute(file_path))[:version]
+          path = absolute(file_path)
+
+          @mutex.synchronize { template(path)[:version] }
         end
 
         private
+
+        #: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
+        def across_for(path)
+          @across[path] ||= begin
+            index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
+
+            state_names(@dependencies.analyze(path)).each do |name|
+              flow = @dependencies.state_flow(path, name)
+
+              next unless flow
+
+              reached = reached_slots(flow)
+
+              index[name] = reached if reached.any?
+            end
+
+            index
+          end
+        end
+
+        #: (String, Hash[String, String]) -> Hash[String, untyped]
+        def payload_for(path, params)
+          reached = across_for(path)
+          state = reached.transform_values { |slots|
+            slots.select { |slot| slot[:mode] == :identity }.map { |slot| { "file" => identifier_for(slot[:file]), "version" => slot[:version], "index" => slot[:index] } }
+          }
+
+          {
+            "state" => state,
+            "params" => request_names(path, state.keys, params),
+          }
+        end
+
+        #: (String) -> Hash[Symbol, untyped]
+        def compile_template(path)
+          @compiled[path] ||= begin
+            source = File.read(path)
+            visitor = visitor_for(source, path)
+            document = if visitor.respond_to?(:slots)
+                         visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
+                       end
+
+            { visitor: visitor, document: document }
+          end
+        end
 
         #: (String, ?Array[String]?) -> Hash[Symbol, untyped]
         def template(path, names = nil)
@@ -113,22 +154,22 @@ module Herb
 
         #: (String, Array[String]?) -> Hash[Symbol, untyped]
         def build(path, names)
-          source = File.read(path)
-          analysis = @dependencies.analyze(path)
-          visitor = visitor_for(source, path)
+          compiled = compile_template(path)
+          visitor = compiled[:visitor]
 
           return { version: nil, identifier: nil, slots: {} } unless visitor.respond_to?(:slots)
 
+          analysis = @dependencies.analyze(path)
           slots = visitor.slots
           wanted = names || state_names(analysis)
-          reached = reached_paths(visitor, source, wanted)
+          reached = reached_paths(compiled[:document], wanted)
           settable = (analysis.instance_variables + analysis.locals_declared + (names || [])).to_set - analysis.constants.to_set
           index = {} #: Hash[Integer, Hash[Symbol, untyped]]
 
           slots.each do |slot|
             covered = [slot.node_path, *slot.merged_paths]
-            state = reached.filter_map { |name, paths| name if covered.any? { |path| paths.key?(path) } }.sort
-            expressions = reached.values.flat_map { |paths| covered.filter_map { |path| paths[path] } }.flatten.uniq
+            state = reached.filter_map { |name, paths| name if covered.any? { |node_path| paths.key?(node_path) } }.sort
+            expressions = reached.values.flat_map { |paths| covered.filter_map { |node_path| paths[node_path] } }.flatten.uniq
 
             index[slot.index] = { state: state, mode: mode_for(slot, state, expressions, settable) }
           end
@@ -192,7 +233,10 @@ module Herb
 
         #: (String) -> String
         def identifier_for(path)
-          template(absolute(path))[:identifier] || relative_to_project(path)
+          visitor = compile_template(absolute(path))[:visitor]
+          identifier = visitor.respond_to?(:identifier) ? visitor.identifier : nil
+
+          identifier || relative_to_project(path)
         end
 
         #: (String) -> String
@@ -222,10 +266,8 @@ module Herb
           visitor
         end
 
-        #: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
-        def reached_paths(visitor, source, names)
-          ast = visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
-
+        #: (untyped, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        def reached_paths(ast, names)
           reached = {} #: Hash[String, Hash[Array[Integer], Array[String?]]]
 
           names.each do |name|

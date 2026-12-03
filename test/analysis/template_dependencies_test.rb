@@ -577,4 +577,48 @@ class TemplateDependenciesTest < Minitest::Spec
 
     assert_empty affected
   end
+
+  test "caches analyze results per template path and clears them when helpers are rescanned" do
+    entry = write_template("posts/show.html.erb", "<%= custom_badge(@post) %>")
+    relative = "app/views/posts/show.html.erb"
+
+    a = analyzer
+    first = a.analyze(entry)
+
+    assert_same first, a.analyze(relative)
+    assert_equal ["custom_badge"], first.unknown_calls
+
+    write_helper("posts_helper.rb", "module PostsHelper\n  def custom_badge(post); end\nend\n")
+    a.scan_helpers!
+    rescanned = a.analyze(entry)
+
+    refute_same first, rescanned
+    assert_empty rescanned.unknown_calls
+    assert_equal ["custom_badge"], rescanned.helper_calls
+  end
+
+  test "parses each reachable template once across multiple state traces" do
+    write_template("posts/_meta.html.erb", "<span><%= author %></span><span><%= tag %></span>")
+    entry = write_template(
+      "posts/show.html.erb",
+      %(<h1><%= @title %></h1><%= render "posts/meta", author: @author, tag: @tag %>)
+    )
+
+    a = analyzer
+    parse_calls = 0
+    original_parse = Herb.method(:parse)
+
+    parse_wrapper = lambda do |*args, **kwargs|
+      parse_calls += 1
+      original_parse.call(*args, **kwargs)
+    end
+
+    Herb.stub(:parse, parse_wrapper) do
+      a.state_flow(entry, "@title")
+      a.state_flow(entry, "@author")
+      a.state_flow(entry, "@tag")
+    end
+
+    assert_equal 2, parse_calls
+  end
 end
