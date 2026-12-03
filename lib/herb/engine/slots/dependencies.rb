@@ -32,7 +32,6 @@ module Herb
       #
       class Dependencies
         MAX_ENVELOPES = 512 #: Integer
-        EMPTY_PARAMS = {}.freeze #: Hash[String, String]
 
         #: (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
         def initialize(project_path, compile: nil)
@@ -44,6 +43,7 @@ module Herb
           @templates = {} #: Hash[[String, Array[String]?], Hash[Symbol, untyped]]
           @across = {} #: Hash[String, Hash[String, Array[Hash[Symbol, untyped]]]]
           @envelopes = {} #: Hash[[String, Hash[String, String]], String]
+          @envelopes_mutex = Mutex.new #: Mutex
           @mutex = Mutex.new #: Mutex
         end
 
@@ -79,10 +79,20 @@ module Herb
           snapshot = snapshot_params(params)
           key = [path, snapshot].freeze
 
+          cached = @envelopes_mutex.synchronize { @envelopes[key] }
+
+          return cached if cached
+
           @mutex.synchronize do
-            @envelopes.clear if @envelopes.size >= MAX_ENVELOPES && !@envelopes.key?(key)
-            @envelopes[key] ||= with_ephemeral_caches do
-              JSON.generate(payload_for(path, snapshot), script_safe: true).freeze
+            @envelopes_mutex.synchronize { @envelopes[key] } || begin
+              built = with_ephemeral_caches do
+                JSON.generate(payload_for(path, snapshot), script_safe: true).freeze
+              end
+
+              @envelopes_mutex.synchronize do
+                @envelopes.shift if @envelopes.size >= MAX_ENVELOPES && !@envelopes.key?(key)
+                @envelopes[key] = built
+              end
             end
           end
         end
@@ -283,14 +293,15 @@ module Herb
 
         #: (Hash[String, String]) -> Hash[String, String]
         def snapshot_params(params)
-          return EMPTY_PARAMS if params.empty?
+          keys_frozen = params.transform_keys { |key| key.frozen? ? key : key.dup.freeze }
 
-          params.transform_values { |value| value.frozen? ? value : value.dup.freeze }.freeze
+          keys_frozen.transform_values { |value| value.frozen? ? value : value.dup.freeze }.freeze
         end
 
         #: (String) -> String
         def absolute(file_path)
-          path = Pathname.new(file_path).absolute? ? file_path.to_s : @project_path.join(file_path).to_s
+          pathname = Pathname.new(file_path)
+          path = (pathname.absolute? ? pathname : @project_path.join(pathname)).cleanpath.to_s
 
           path.frozen? ? path : path.dup.freeze
         end

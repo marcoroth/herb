@@ -647,7 +647,7 @@ module Engine
         assert_same reached, dependencies.across(entry)
       end
 
-      test "bounds the cached envelopes hash when distinct params exceed the cap" do
+      test "evicts the oldest cached envelope when distinct params exceed the cap" do
         entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
         dependencies = subject
         envelopes = dependencies.instance_variable_get(:@envelopes)
@@ -658,8 +658,23 @@ module Engine
 
         envelope = dependencies.envelope(entry, params: { "p" => "@posts" })
 
-        assert_equal 1, envelopes.size
+        assert_equal Herb::Engine::Slots::Dependencies::MAX_ENVELOPES, envelopes.size
+        refute envelopes.key?([entry, { "k0" => "@posts" }])
+        assert envelopes.key?([entry, { "k1" => "@posts" }])
         assert_equal({ "p" => "@posts" }, JSON.parse(envelope)["params"])
+      end
+
+      test "serves warm cached envelopes without waiting behind a cold build lock" do
+        entry = page_with_partial
+        dependencies = subject
+        warm = dependencies.envelope(entry)
+        mutex = dependencies.instance_variable_get(:@mutex)
+
+        cached = mutex.synchronize do
+          Thread.new { dependencies.envelope(File.join(@view_root, "..", "posts", "index.html.erb")) }.value
+        end
+
+        assert_same warm, cached
       end
 
       test "caches envelopes separately per declared params" do
