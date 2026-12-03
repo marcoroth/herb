@@ -774,5 +774,17 @@ module Analyze::ActionView::TagHelper
         <%= tag.div data: { hidden: a != b } %>
       HTML
     end
+
+    test "tag.div with block and an unclosed ERB tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div do<% end %>
+      HTML
+    end
+
+    test "tag with an empty tag name" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.
+      HTML
+    end
   end
 end

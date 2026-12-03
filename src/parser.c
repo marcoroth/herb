@@ -773,7 +773,9 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute_missing_value(
   if (hb_array_size(attribute_name->children) > 0) {
     AST_LITERAL_NODE_T* first_child = (AST_LITERAL_NODE_T*) hb_array_get(attribute_name->children, 0);
 
-    if (first_child && !hb_string_is_empty(first_child->content)) { attribute_name_string = first_child->content; }
+    if (first_child && first_child->base.type == AST_LITERAL_NODE && !hb_string_is_empty(first_child->content)) {
+      attribute_name_string = first_child->content;
+    }
   }
 
   append_missing_attribute_value_error(

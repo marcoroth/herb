@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0014_link_to as the fallback of || when the left side is present"
+input: "{source: \"<%= @primary || link_to(\\\"Fallback\\\", \\\"/fallback\\\") %>\", locals: {\"@primary\": \"Primary\"}, options: {action_view_helpers: true}}"
+---
+Primary

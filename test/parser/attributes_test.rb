@@ -677,5 +677,9 @@ module Parser
     test "brackets and parentheses in attribute names" do
       assert_parsed_snapshot(%(<div {{x}} [y] (z)></div>))
     end
+
+    test "ERB output tag as attribute name with equals and no value" do
+      assert_parsed_snapshot("<div <%= x %>=></div>")
+    end
   end
 end
