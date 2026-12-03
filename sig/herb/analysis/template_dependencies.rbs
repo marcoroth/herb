@@ -49,6 +49,9 @@ module Herb
 
       def initialize: (untyped project_path) -> untyped
 
+      # : [T] () { () -> T } -> T
+      def with_parsed_ast_cache: [T] () { () -> T } -> T
+
       def analyze: (untyped file_path) -> untyped
 
       def affected_templates: (untyped entry_point, untyped state) -> untyped

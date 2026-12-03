@@ -631,6 +631,34 @@ module Engine
 
         assert_same first, second
         assert_equal({ entry => 1, File.join(@view_root, "_meta.html.erb") => 1 }, compiles)
+        assert_nil dependencies.instance_variable_get(:@compiled)
+        assert_nil dependencies.instance_variable_get(:@dependencies).instance_variable_get(:@parsed_asts)
+      end
+
+      test "freezes cached across results so callers cannot mutate the cache" do
+        entry = page_with_partial
+        dependencies = subject
+
+        reached = dependencies.across(entry)
+
+        assert_predicate reached, :frozen?
+        assert_predicate reached["@query"], :frozen?
+        assert_same reached, dependencies.across(entry)
+      end
+
+      test "bounds the cached envelopes hash when distinct params exceed the cap" do
+        entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
+        dependencies = subject
+        envelopes = dependencies.instance_variable_get(:@envelopes)
+
+        Herb::Engine::Slots::Dependencies::MAX_ENVELOPES.times do |i|
+          envelopes[[entry, { "k#{i}" => "@posts" }]] = "{}"
+        end
+
+        envelope = dependencies.envelope(entry, params: { "p" => "@posts" })
+
+        assert_equal 1, envelopes.size
+        assert_equal({ "p" => "@posts" }, JSON.parse(envelope)["params"])
       end
 
       test "caches envelopes separately per declared params" do

@@ -31,12 +31,15 @@ module Herb
       # the branches read belongs to the slots in them, which carry their own state.
       #
       class Dependencies
+        MAX_ENVELOPES = 512 #: Integer
+
         #: (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
         def initialize(project_path, compile: nil)
           @compile = compile
           @project_path = Pathname.new(project_path)
           @dependencies = Herb::Analysis::TemplateDependencies.new(project_path)
-          @compiled = {} #: Hash[String, Hash[Symbol, untyped]]
+          @compiled = nil #: Hash[String, Hash[Symbol, untyped]]?
+          @identifiers = {} #: Hash[String, String?]
           @templates = {} #: Hash[[String, Array[String]?], Hash[Symbol, untyped]]
           @across = {} #: Hash[String, Hash[String, Array[Hash[Symbol, untyped]]]]
           @envelopes = {} #: Hash[[String, Hash[String, String]], String]
@@ -47,7 +50,9 @@ module Herb
         def across(entry_point)
           path = absolute(entry_point)
 
-          @mutex.synchronize { across_for(path) }
+          @mutex.synchronize do
+            with_ephemeral_caches { across_for(path) }
+          end
         end
 
         #: (String, Array[String]) -> Array[Hash[Symbol, untyped]]
@@ -61,7 +66,9 @@ module Herb
         def payload(entry_point, params: {})
           path = absolute(entry_point)
 
-          @mutex.synchronize { payload_for(path, params) }
+          @mutex.synchronize do
+            with_ephemeral_caches { payload_for(path, params) }
+          end
         end
 
         #: (String, ?params: Hash[String, String]) -> String
@@ -70,7 +77,10 @@ module Herb
           key = [path, params.dup.freeze]
 
           @mutex.synchronize do
-            @envelopes[key] ||= JSON.generate(payload_for(path, params), script_safe: true).freeze
+            @envelopes.clear if @envelopes.size >= MAX_ENVELOPES && !@envelopes.key?(key)
+            @envelopes[key] ||= with_ephemeral_caches do
+              JSON.generate(payload_for(path, params), script_safe: true).freeze
+            end
           end
         end
 
@@ -90,17 +100,33 @@ module Herb
         def slots_for(file_path)
           path = absolute(file_path)
 
-          @mutex.synchronize { template(path)[:slots] }
+          @mutex.synchronize do
+            with_ephemeral_caches { template(path)[:slots] }
+          end
         end
 
         #: (String) -> String
         def version_for(file_path)
           path = absolute(file_path)
 
-          @mutex.synchronize { template(path)[:version] }
+          @mutex.synchronize do
+            with_ephemeral_caches { template(path)[:version] }
+          end
         end
 
         private
+
+        #: [T] () { () -> T } -> T
+        def with_ephemeral_caches(&)
+          return yield if @compiled
+
+          begin
+            @compiled = {} #: Hash[String, Hash[Symbol, untyped]]
+            @dependencies.with_parsed_ast_cache(&)
+          ensure
+            @compiled = nil
+          end
+        end
 
         #: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
         def across_for(path)
@@ -114,10 +140,10 @@ module Herb
 
               reached = reached_slots(flow)
 
-              index[name] = reached if reached.any?
+              index[name] = reached.freeze if reached.any?
             end
 
-            index
+            index.freeze
           end
         end
 
@@ -136,15 +162,19 @@ module Herb
 
         #: (String) -> Hash[Symbol, untyped]
         def compile_template(path)
-          @compiled[path] ||= begin
-            source = File.read(path)
-            visitor = visitor_for(source, path)
-            document = if visitor.respond_to?(:slots)
-                         visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
-                       end
+          return @compiled[path] if @compiled&.key?(path)
 
-            { visitor: visitor, document: document }
-          end
+          source = File.read(path)
+          visitor = visitor_for(source, path)
+          document = if visitor.respond_to?(:slots)
+                       visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
+                     end
+
+          @identifiers[path] = visitor.respond_to?(:identifier) ? visitor.identifier : nil
+          compiled = { visitor: visitor, document: document }
+          @compiled[path] = compiled if @compiled
+
+          compiled
         end
 
         #: (String, ?Array[String]?) -> Hash[Symbol, untyped]
@@ -233,10 +263,10 @@ module Herb
 
         #: (String) -> String
         def identifier_for(path)
-          visitor = compile_template(absolute(path))[:visitor]
-          identifier = visitor.respond_to?(:identifier) ? visitor.identifier : nil
+          full_path = absolute(path)
+          compile_template(full_path) unless @identifiers.key?(full_path)
 
-          identifier || relative_to_project(path)
+          @identifiers[full_path] || relative_to_project(path)
         end
 
         #: (String) -> String

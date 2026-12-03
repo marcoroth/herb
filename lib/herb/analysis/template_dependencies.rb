@@ -31,8 +31,20 @@ module Herb
         @helper_registry = load_helper_registry
         @custom_helpers = Set.new
         @analyses = {} #: Hash[String, Result]
-        @parsed_asts = {} #: Hash[String, untyped]
+        @parsed_asts = nil #: Hash[String, untyped]?
         @reachable_files = {} #: Hash[String, Array[String]]
+      end
+
+      #: [T] () { () -> T } -> T
+      def with_parsed_ast_cache
+        return yield if @parsed_asts
+
+        begin
+          @parsed_asts = {} #: Hash[String, untyped]
+          yield
+        ensure
+          @parsed_asts = nil
+        end
       end
 
       def analyze(file_path)
@@ -72,11 +84,13 @@ module Herb
       end
 
       def state_flow(entry_point, state)
-        trace = trace_state(entry_point, state)
+        with_parsed_ast_cache do
+          trace = trace_state(entry_point, state)
 
-        return nil unless trace
+          return nil unless trace
 
-        flow_node(trace, trace[:entry_point], nil, Set.new)
+          flow_node(trace, trace[:entry_point], nil, Set.new)
+        end
       end
 
       def affected_nodes(file_path, state, conditions_only: false)
@@ -94,17 +108,19 @@ module Herb
       end
 
       def dependency_index(file_path)
-        file_path = @project_path.join(file_path).to_s unless Pathname.new(file_path).absolute?
-        result = analyze(file_path)
+        with_parsed_ast_cache do
+          file_path = resolve_path(file_path)
+          result = analyze(file_path)
 
-        index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
+          index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
 
-        (result.instance_variables + result.constants + result.locals_declared).each do |state|
-          nodes = affected_nodes(file_path, state)
-          index[state] = nodes if nodes.any?
+          (result.instance_variables + result.constants + result.locals_declared).each do |state|
+            nodes = affected_nodes(file_path, state)
+            index[state] = nodes if nodes.any?
+          end
+
+          index
         end
-
-        index
       end
 
       # @rbs!
@@ -508,19 +524,22 @@ module Herb
       end
 
       def parse_template(file_path, source = nil)
-        @parsed_asts[file_path] ||= begin
-          source ||= File.read(file_path)
+        return @parsed_asts[file_path] if @parsed_asts&.key?(file_path)
 
-          ::Herb.parse(
-            source,
-            render_nodes: true,
-            strict_locals: true,
-            prism_nodes: true,
-            prism_program: true,
-            track_whitespace: true,
-            iteration_nodes: true
-          ).value
-        end
+        source ||= File.read(file_path)
+        ast = ::Herb.parse(
+          source,
+          render_nodes: true,
+          strict_locals: true,
+          prism_nodes: true,
+          prism_program: true,
+          track_whitespace: true,
+          iteration_nodes: true
+        ).value
+
+        @parsed_asts[file_path] = ast if @parsed_asts
+
+        ast
       end
 
       def component_methods_for(template_path)
