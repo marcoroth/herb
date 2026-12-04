@@ -577,4 +577,54 @@ class TemplateDependenciesTest < Minitest::Spec
 
     assert_empty affected
   end
+
+  test "caches analyze results per template path and clears them when helpers are rescanned" do
+    entry = write_template("posts/show.html.erb", "<%= custom_badge(@post) %>")
+    relative = "app/views/posts/show.html.erb"
+
+    a = analyzer
+    first = a.analyze(entry)
+
+    assert_same first, a.analyze(relative)
+    assert_same first, a.analyze("app/views/posts/../posts/show.html.erb")
+    assert_predicate first.instance_variables, :frozen?
+    assert_predicate first.render_calls, :frozen?
+    assert_equal ["custom_badge"], first.unknown_calls
+
+    write_helper("posts_helper.rb", "module PostsHelper\n  def custom_badge(post); end\nend\n")
+    a.scan_helpers!
+    rescanned = a.analyze(entry)
+
+    refute_same first, rescanned
+    assert_empty rescanned.unknown_calls
+    assert_equal ["custom_badge"], rescanned.helper_calls
+  end
+
+  test "parses each reachable template once within a parsed AST cache scope and releases ASTs afterwards" do
+    write_template("posts/_meta.html.erb", "<span><%= author %></span><span><%= tag %></span>")
+    entry = write_template(
+      "posts/show.html.erb",
+      %(<h1><%= @title %></h1><%= render "posts/meta", author: @author, tag: @tag %>)
+    )
+
+    a = analyzer
+    parse_calls = 0
+    original_parse = Herb.method(:parse)
+
+    parse_wrapper = lambda do |*args, **kwargs|
+      parse_calls += 1
+      original_parse.call(*args, **kwargs)
+    end
+
+    Herb.stub(:parse, parse_wrapper) do
+      a.with_parsed_ast_cache do
+        a.state_flow(entry, "@title")
+        a.state_flow(entry, "@author")
+        a.state_flow(entry, "@tag")
+      end
+    end
+
+    assert_equal 2, parse_calls
+    assert_nil a.instance_variable_get(:@parsed_asts)
+  end
 end
