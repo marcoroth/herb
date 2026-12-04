@@ -5,7 +5,7 @@ import { StateScopeMap } from "../utils/state-directives-utils.js"
 import { COMPARISON_OPERATORS, FALSY_STATE_KINDS, NILABLE_STATE_KINDS, PRISM_LITERAL_KINDS, STATE_PREDICATES, STATE_TRANSFORMS } from "@herb-tools/client/directives"
 
 import { declaredKind, defaultExample, kindWithArticle, predicateAdvice } from "../utils/state-directives-utils.js"
-import { bareReadName, classifyDerivedDefault, mentionsAnyState, predicateAnswers, transformApplies } from "@herb-tools/client/directives"
+import { bareReadName, classifyDerivedDefault, readsAnyState, predicateAnswers, transformApplies } from "@herb-tools/client/directives"
 import { SourceOffsets, isBooleanAttribute } from "@herb-tools/core"
 import { COMPONENT_DEFINITIONS, getAttributeName, getAttributeValueNodes, getTagName, isERBContentNode } from "@herb-tools/core"
 
@@ -189,7 +189,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
     const names = this.states.namesIn(this.stack)
     if (names.length === 0) return
 
-    const read = outputs.map((output) => output.content?.value.trim() ?? "").find((expression) => expression !== "" && mentionsAnyState(expression, names))
+    const read = outputs.map((output) => output.content?.value.trim() ?? "").find((expression) => expression !== "" && readsAnyState(expression, names))
     if (!read) return
 
     this.addOffense(
@@ -205,7 +205,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
     if (names.length === 0) return
 
     const expression = node.content?.value.trim() ?? ""
-    if (expression === "" || !mentionsAnyState(withoutActionHashValues(expression), names)) return
+    if (expression === "" || !readsAnyState(expression, names)) return
 
     if (this.booleanAttribute) {
       const prism = node.prismNode
@@ -227,7 +227,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     if (this.stoodInContent) return
 
-    const name = names.find(candidate => mentionsAnyState(expression, [candidate])) ?? names[0]
+    const name = names.find(candidate => readsAnyState(expression, [candidate])) ?? names[0]
 
     this.addOffense(this.computedValueOffense(expression, name), node.location)
   }
@@ -237,7 +237,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
     if (names.length === 0) return
 
     const expression = (node.content ?? "").trim()
-    if (expression === "" || !mentionsAnyState(expression, names)) return
+    if (expression === "" || !readsAnyState(expression, names)) return
 
     if (this.booleanAttribute) {
       const declared = new Map(names.map((name) => [name, declaredKind(this.resolve(name)!)]))
@@ -255,7 +255,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     if (this.stoodInContent) return
 
-    const name = names.find(candidate => mentionsAnyState(expression, [candidate])) ?? names[0]
+    const name = names.find(candidate => readsAnyState(expression, [candidate])) ?? names[0]
 
     this.addOffense(this.computedValueOffense(expression, name), node.location)
   }
@@ -356,7 +356,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
       if (left === "state" || right === "state") {
         const server = left === "state" ? predicate.right : predicate.left
         const reader = left === "state" ? predicate.left : predicate.right
-        const read = names.find(candidate => mentionsAnyState(this.sliceOf(reader), [candidate]))
+        const read = names.find(candidate => readsAnyState(this.sliceOf(reader), [candidate]))
         const reads = read ? `the state \`${read}\`` : "a state"
         const joiner = type === "AndNode" ? "&&" : "||"
         const offending = this.sliceOf(server)
@@ -617,10 +617,10 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
       }
     }
 
-    if (mentionsAnyState(this.sliceOf(predicate), names)) {
+    if (readsAnyState(this.sliceOf(predicate), names)) {
       if (this.stoodInContent) return "state"
 
-      const name = names.find(candidate => mentionsAnyState(this.sliceOf(predicate), [candidate])) ?? names[0]
+      const name = names.find(candidate => readsAnyState(this.sliceOf(predicate), [candidate])) ?? names[0]
 
       this.addOffense(
         context === "value" ? this.computedValueOffense(this.sliceOf(predicate), name) : `\`${this.sliceOf(predicate)}\` computes with the state \`${name}\`. The client resolves each condition itself and cannot run Ruby to pick a branch. ${this.conditionAdvice(name)}`,
@@ -693,13 +693,13 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     const subjectText = this.sliceOf(subject)
 
-    if (!mentionsAnyState(subjectText, names)) return
+    if (!readsAnyState(subjectText, names)) return
 
     const bare = prismBareRead(subject)
     const declaration = bare && !bare.predicate ? this.resolve(bare.name) : null
 
     if (!declaration) {
-      const mentioned = bare?.name ?? names.find(candidate => mentionsAnyState(subjectText, [candidate]))
+      const mentioned = bare?.name ?? names.find(candidate => readsAnyState(subjectText, [candidate]))
       const example = mentioned ? `, like \`case ${mentioned}\`` : ""
 
       this.addOffense(
@@ -765,12 +765,6 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
   private locationOf(node: PrismNode): Location {
     return this.offsets.locationFromByteOffset(node.location.startOffset, node.location.length)
   }
-}
-
-const ACTION_HASH_VALUE = /\bherb_(?:set|toggle|increment|decrement|reset|into|name|by)(?::|\s*=>)\s*(["'])(?:(?!\1).)*\1/g
-
-function withoutActionHashValues(expression: string): string {
-  return expression.replace(ACTION_HASH_VALUE, "")
 }
 
 function capitalize(word: string): string {

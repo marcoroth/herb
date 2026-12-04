@@ -769,6 +769,62 @@ describe("HerbStateValidReadsRule", () => {
     `)
   })
 
+  test("allows a symbol that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= form.check_box :open %>
+      <%= form.check_box :open? %>
+    `)
+  })
+
+  test("allows a string that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= t(".open") %>
+      <%= t('open') %>
+      <%= label_tag "open", "Open it", class: "open" %>
+    `)
+  })
+
+  test("allows an action string passed to a partial", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (draft: "") %>
+      <%= render "shared/field", data: { herb_set: "input->draft=$value" } %>
+    `)
+  })
+
+  test("allows a condition on a string that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <% if params[:open] %>Open<% end %>
+      <% if mode == "open" %>Open<% end %>
+    `)
+  })
+
+  test("still flags a state read inside string interpolation", () => {
+    expectError("`\"#{open} items\"` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= "#{open} items" %>
+    `)
+  })
+
+  test("still flags a state read next to a symbol of the same name", () => {
+    expectError("`form.check_box :open, checked: open` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= form.check_box :open, checked: open %>
+    `)
+  })
+
   test("scopes item states to their loop", () => {
     expectNoOffenses(dedent`
       <% @rows.each do |row| %>
