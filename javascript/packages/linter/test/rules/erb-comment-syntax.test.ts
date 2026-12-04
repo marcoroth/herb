@@ -119,4 +119,49 @@ describe("ERBCommentSyntax", () => {
       <%    # comment with many spaces %>
     `)
   })
+
+  test("when code follows the comment in a tag alone on its line", () => {
+    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+    expectError("Use `<%#` instead of `<%= #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+
+    assertOffenses(dedent`
+      <% # set up the name
+        name = user.name %>
+      <%= # show the name
+        user.name %>
+    `)
+  })
+
+  test("when code follows the comment in a tag that shares its line", () => {
+    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+
+    assertOffenses(dedent`
+      <p>Hi <% # set up the name
+        name = user.name %><%= name %></p>
+    `)
+  })
+
+  test("when code follows the comment in a tag with trim markers", () => {
+    expectError("Use `<%#` instead of `<%- #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+
+    assertOffenses(dedent`
+      <%- # set up the name
+        name = user.name %>
+      <% # set up the title
+        title = user.title -%>
+    `)
+  })
+
+  test("when a comment line is mixed into the code", () => {
+    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+
+    assertOffenses(dedent`
+      <% # set up the name
+        name = user.name
+        # and the title
+        title = user.title
+      %>
+    `)
+  })
 })
