@@ -92,6 +92,11 @@ jobs:
       - name: Run Ruby Tests
         run: bundle exec rake test:all
 
+      - name: Run RuboCop plugin tests
+        env:
+          BUNDLE_GEMFILE: gemfiles/rubocop.gemfile
+        run: bundle exec rake test:rubocop_herb
+
       - name: Run C tests
         run: ./run_herb_tests
 
