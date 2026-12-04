@@ -36,6 +36,7 @@ This page contains documentation for all Herb Linter rules.
 - [`actionview-no-unnecessary-tag-attributes`](./actionview-no-unnecessary-tag-attributes.md) - Disallow unnecessary attributes on Action View tag helpers
 - [`actionview-no-unused-strict-locals`](./actionview-no-unused-strict-locals.md) - Disallow strict locals that are never used in the partial
 - [`actionview-no-void-element-content`](./actionview-no-void-element-content.md) - Disallow content arguments for void Action View elements
+- [`actionview-no-wildcard-strict-locals`](./actionview-no-wildcard-strict-locals.md) - Disallow an anonymous `**` in strict locals declarations
 - [`actionview-prefer-collection-render`](./actionview-prefer-collection-render.md) - Prefer collection rendering over rendering a partial in a loop
 - [`actionview-prefer-form-with`](./actionview-prefer-form-with.md) - Prefer the `form_with` helper over the legacy `form_for` helper
 - [`actionview-prefer-link-to-helper`](./actionview-prefer-link-to-helper.md) - Prefer `link_to` over a manual `<a>` tag with an ERB `href`
