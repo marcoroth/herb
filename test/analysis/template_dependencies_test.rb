@@ -577,4 +577,153 @@ class TemplateDependenciesTest < Minitest::Spec
 
     assert_empty affected
   end
+
+  test "caches analyze results per template path and clears them when helpers are rescanned" do
+    entry = write_template("posts/show.html.erb", "<%= custom_badge(@post) %>")
+    relative = "app/views/posts/show.html.erb"
+
+    a = analyzer
+    first = a.analyze(entry)
+
+    assert_same first, a.analyze(relative)
+    assert_same first, a.analyze("app/views/posts/../posts/show.html.erb")
+    assert_predicate first.instance_variables, :frozen?
+    assert_predicate first.render_calls, :frozen?
+    assert_equal ["custom_badge"], first.unknown_calls
+
+    write_helper("posts_helper.rb", "module PostsHelper\n  def custom_badge(post); end\nend\n")
+    a.scan_helpers!
+    rescanned = a.analyze(entry)
+
+    refute_same first, rescanned
+    assert_empty rescanned.unknown_calls
+    assert_equal ["custom_badge"], rescanned.helper_calls
+  end
+
+  test "parses each reachable template once within a parsed AST cache scope and releases ASTs afterwards" do
+    write_template("posts/_meta.html.erb", "<span><%= author %></span><span><%= tag %></span>")
+    entry = write_template(
+      "posts/show.html.erb",
+      %(<h1><%= @title %></h1><%= render "posts/meta", author: @author, tag: @tag %>)
+    )
+
+    a = analyzer
+    parse_calls = 0
+    original_parse = Herb.method(:parse)
+
+    parse_wrapper = lambda do |*args, **kwargs|
+      parse_calls += 1
+      original_parse.call(*args, **kwargs)
+    end
+
+    Herb.stub(:parse, parse_wrapper) do
+      a.with_parsed_ast_cache do
+        a.state_flow(entry, "@title")
+        a.state_flow(entry, "@author")
+        a.state_flow(entry, "@tag")
+      end
+    end
+
+    assert_equal 2, parse_calls
+    assert_nil a.instance_variable_get(:@parsed_asts)
+  end
+
+  test "invalidates a modified template and its dependents while keeping unrelated templates cached" do
+    partial = write_template("posts/_meta.html.erb", "<span><%= author %></span>")
+    entry = write_template("posts/show.html.erb", %(<%= render "posts/meta", author: @author %>))
+    unrelated = write_template("pages/about.html.erb", "<h1><%= @title %></h1>")
+
+    a = analyzer
+    before_entry = a.analyze(entry)
+    before_unrelated = a.analyze(unrelated)
+
+    assert_equal [entry, partial].sort, a.affected_templates(entry, "@author")
+
+    File.write(partial, "<span><%= author %></span><em><%= @extra %></em>")
+    a.invalidate(partial)
+
+    assert_same before_unrelated, a.analyze(unrelated)
+    assert_same before_entry, a.analyze(entry)
+    assert_equal ["@extra"], a.analyze(partial).instance_variables
+  end
+
+  test "invalidates sibling templates when a sidecar component .rb file changes" do
+    component_template = write_template("components/card.html.erb", "<%= badge_label %>")
+    sidecar_rb = File.join(File.dirname(component_template), "card.rb")
+
+    a = analyzer
+    first = a.analyze(component_template)
+
+    assert_equal ["badge_label"], first.unknown_calls
+
+    File.write(sidecar_rb, "class Card\n  def badge_label; end\nend\n")
+    a.invalidate(sidecar_rb)
+    updated = a.analyze(component_template)
+
+    refute_same first, updated
+    assert_empty updated.unknown_calls
+    assert_equal ["badge_label"], updated.helper_calls
+  end
+
+  test "invalidates partial index when a partial is added or deleted" do
+    fallback = write_template("application/_badge.html.erb", "<span><%= label %></span>")
+    entry = write_template("posts/show.html.erb", %(<%= render "badge", label: @label %>))
+
+    a = analyzer
+
+    assert_equal [fallback, entry].sort, a.affected_templates(entry, "@label")
+
+    override = write_template("posts/_badge.html.erb", "<strong><%= label %></strong>")
+    a.invalidate(override)
+
+    assert_equal [override, entry].sort, a.affected_templates(entry, "@label")
+
+    File.delete(override)
+    a.invalidate(override)
+
+    assert_equal [fallback, entry].sort, a.affected_templates(entry, "@label")
+  end
+
+  test "clears all cached analysis state on clear_cache!" do
+    entry = write_template("posts/show.html.erb", "<h1><%= @title %></h1>")
+
+    a = analyzer
+    first = a.analyze(entry)
+
+    File.write(entry, "<h1><%= @heading %></h1>")
+    a.clear_cache!
+    updated = a.analyze(entry)
+
+    refute_same first, updated
+    assert_equal ["@heading"], updated.instance_variables
+  end
+
+  test "invalidates multi-hop dependents with Pathname paths and ignores unrelated missing files" do
+    leaf = write_template("posts/_card.html.erb", "<span><%= item %></span>")
+    middle = write_template("posts/_list.html.erb", %(<%= render "posts/card", item: items %>))
+    root = write_template("posts/show.html.erb", %(<%= render "posts/list", items: @items %>))
+    unrelated = write_template("pages/about.html.erb", "<h1><%= @title %></h1>")
+
+    a = analyzer
+    before_unrelated = a.analyze(unrelated)
+
+    assert_equal [leaf, middle, root].sort, a.affected_templates(root, "@items")
+
+    a.invalidate("app/views/pages/missing.html.erb")
+
+    assert_same before_unrelated, a.analyze(unrelated)
+
+    File.write(leaf, "<span>Static</span>")
+    affected = a.invalidate(Pathname.new(leaf))
+
+    assert affected.include?(leaf)
+    assert affected.include?(root)
+    refute affected.include?(unrelated)
+    assert_same before_unrelated, a.analyze(unrelated)
+
+    flow = a.state_flow(root, "@items")
+    leaf_node = flow.children.first.children.first
+
+    assert_empty leaf_node.nodes
+  end
 end

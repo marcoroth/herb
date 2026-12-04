@@ -9,6 +9,7 @@ target :lib do
   library "did_you_mean"
   library "digest"
   library "json"
+  library "monitor"
   library "pathname"
   library "tempfile"
   library "yaml"
