@@ -46,6 +46,7 @@ export class Outbox {
       const item = this.slots.addItem(slot, key, { values: options.values, text: true })
 
       if (item) {
+        this.slots.markUnsaved(item)
         this.setStates(slot, item, { pending: true, failed: false })
 
         record.slot = slot
@@ -292,6 +293,7 @@ export class Outbox {
     const item = slot?.items.get(confirmed ?? record.key) ?? null
 
     if (slot && item) {
+      this.slots.markSaved(item)
       this.setStates(slot, item, { pending: false, failed: false })
     }
   }
