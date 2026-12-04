@@ -1,7 +1,13 @@
 #include "../include/location/source_offsets.h"
-#include "../include/util/utf8.h"
 
 #include <string.h>
+
+#define SOURCE_OFFSETS_BLOCK_SHIFT 6
+#define SOURCE_OFFSETS_BLOCK_SIZE (1u << SOURCE_OFFSETS_BLOCK_SHIFT)
+
+static inline bool is_character_byte(const char byte) {
+  return ((unsigned char) byte & 0xC0) != 0x80;
+}
 
 bool source_offsets_init(source_offsets_T* offsets, const char* source, hb_allocator_T* allocator) {
   if (!offsets) { return false; }
@@ -21,18 +27,35 @@ bool source_offsets_init(source_offsets_T* offsets, const char* source, hb_alloc
     line_count++;
   }
 
-  offsets->line_starts = hb_allocator_alloc(allocator, line_count * sizeof(uint32_t));
+  size_t block_count = (offsets->length >> SOURCE_OFFSETS_BLOCK_SHIFT) + 1;
 
-  if (!offsets->line_starts) {
-    *offsets = (source_offsets_T) { 0 };
+  offsets->line_starts = hb_allocator_alloc(allocator, line_count * sizeof(uint32_t));
+  offsets->character_counts = hb_allocator_alloc(allocator, block_count * sizeof(uint32_t));
+
+  if (!offsets->line_starts || !offsets->character_counts) {
+    source_offsets_free(offsets);
     return false;
   }
 
   offsets->line_starts[0] = 0;
   offsets->line_count = 1;
+  offsets->character_count_blocks = block_count;
 
   for (const char* cursor = source; (cursor = memchr(cursor, '\n', (size_t) (end - cursor))) != NULL; cursor++) {
     offsets->line_starts[offsets->line_count++] = (uint32_t) (cursor + 1 - source);
+  }
+
+  uint32_t characters = 0;
+
+  for (size_t block = 0; block < block_count; block++) {
+    offsets->character_counts[block] = characters;
+
+    size_t from = block << SOURCE_OFFSETS_BLOCK_SHIFT;
+    size_t to = from + SOURCE_OFFSETS_BLOCK_SIZE < offsets->length ? from + SOURCE_OFFSETS_BLOCK_SIZE : offsets->length;
+
+    for (size_t index = from; index < to; index++) {
+      characters += is_character_byte(source[index]);
+    }
   }
 
   return true;
@@ -41,9 +64,46 @@ bool source_offsets_init(source_offsets_T* offsets, const char* source, hb_alloc
 void source_offsets_free(source_offsets_T* offsets) {
   if (!offsets) { return; }
 
-  if (offsets->line_starts && offsets->allocator) { hb_allocator_dealloc(offsets->allocator, offsets->line_starts); }
+  if (offsets->allocator) {
+    if (offsets->line_starts) { hb_allocator_dealloc(offsets->allocator, offsets->line_starts); }
+    if (offsets->character_counts) { hb_allocator_dealloc(offsets->allocator, offsets->character_counts); }
+  }
 
   *offsets = (source_offsets_T) { 0 };
+}
+
+static uint32_t characters_before(const source_offsets_T* offsets, size_t offset) {
+  size_t block = offset >> SOURCE_OFFSETS_BLOCK_SHIFT;
+  uint32_t characters = offsets->character_counts[block];
+
+  for (size_t index = block << SOURCE_OFFSETS_BLOCK_SHIFT; index < offset; index++) {
+    if (is_character_byte(offsets->source[index])) { characters++; }
+  }
+
+  return characters;
+}
+
+static size_t offset_after_character(const source_offsets_T* offsets, uint32_t target) {
+  size_t low = 0;
+  size_t high = offsets->character_count_blocks - 1;
+
+  while (low < high) {
+    size_t middle = low + (high - low + 1) / 2;
+
+    if (offsets->character_counts[middle] < target) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+
+  uint32_t characters = offsets->character_counts[low];
+
+  for (size_t index = low << SOURCE_OFFSETS_BLOCK_SHIFT; index < offsets->length; index++) {
+    if (is_character_byte(offsets->source[index]) && ++characters == target) { return index + 1; }
+  }
+
+  return offsets->length + 1;
 }
 
 position_T source_offsets_position_at(const source_offsets_T* offsets, size_t offset) {
@@ -67,13 +127,7 @@ position_T source_offsets_position_at(const source_offsets_T* offsets, size_t of
   }
 
   position.line = (uint32_t) (low + 1);
-
-  const char* cursor = offsets->source + offsets->line_starts[low];
-  const char* target = offsets->source + offset;
-
-  for (; cursor < target; cursor++) {
-    if (!utf8_is_valid_continuation_byte((unsigned char) *cursor)) { position.column++; }
-  }
+  position.column = characters_before(offsets, offset) - characters_before(offsets, offsets->line_starts[low]);
 
   return position;
 }
@@ -83,19 +137,22 @@ size_t source_offsets_offset_at(const source_offsets_T* offsets, position_T posi
   if (position.line == 0 || position.line > offsets->line_count) { return offsets->length; }
 
   size_t line_start = offsets->line_starts[position.line - 1];
-  size_t offset = line_start;
-  uint32_t column = 0;
 
-  while (true) {
-    bool at_line_end = offset >= offsets->length || offsets->source[offset] == '\n';
-    bool continuation = !at_line_end && utf8_is_valid_continuation_byte((unsigned char) offsets->source[offset]);
+  if (position.column == 0) { return line_start; }
 
-    if (column == position.column && (offset == line_start || at_line_end || !continuation)) { return offset; }
-    if (at_line_end || column > position.column) { break; }
-    if (!continuation) { column++; }
+  size_t line_end = position.line < offsets->line_count ? offsets->line_starts[position.line] - 1 : offsets->length;
 
+  uint64_t target = (uint64_t) characters_before(offsets, line_start) + position.column;
+
+  if (target > UINT32_MAX) { return offsets->length; }
+
+  size_t offset = offset_after_character(offsets, (uint32_t) target);
+
+  if (offset > line_end) { return offsets->length; }
+
+  while (offset < line_end && !is_character_byte(offsets->source[offset])) {
     offset++;
   }
 
-  return offsets->length;
+  return offset;
 }

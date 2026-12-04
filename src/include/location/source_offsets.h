@@ -13,6 +13,8 @@ typedef struct SOURCE_OFFSETS_STRUCT {
   size_t length;
   uint32_t* line_starts;
   size_t line_count;
+  uint32_t* character_counts;
+  size_t character_count_blocks;
   hb_allocator_T* allocator;
 } source_offsets_T;
 
