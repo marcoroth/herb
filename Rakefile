@@ -30,6 +30,13 @@ Rake::TestTask.new("test:all") do |t|
   t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
 end
 
+# Run with BUNDLE_GEMFILE=gemfiles/rubocop.gemfile to use the isolated RuboCop bundle.
+Rake::TestTask.new("test:rubocop_herb") do |t|
+  t.libs << "gems/rubocop-herb/test"
+  t.libs << "gems/rubocop-herb/lib"
+  t.test_files = FileList["gems/rubocop-herb/test/**/*_test.rb"]
+end
+
 task "make" do
   puts "Running make..."
   IO.popen("make") do |output|
