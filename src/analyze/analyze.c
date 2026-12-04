@@ -791,7 +791,7 @@ static size_t process_block_structure(
   }
 
   hb_array_T* block_arguments =
-    extract_block_arguments_from_erb_node(erb_node, context->source, &block_errors, allocator);
+    extract_block_arguments_from_erb_node(erb_node, context->source_offsets, &block_errors, allocator);
 
   AST_ERB_BLOCK_NODE_T* block_node = ast_erb_block_node_init(
     token_copy(erb_node->tag_opening, allocator),
@@ -1248,6 +1248,9 @@ void herb_analyze_parse_tree(
   analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = allocator };
   herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
 
+  source_offsets_T source_offsets;
+  source_offsets_init(&source_offsets, source, allocator);
+
   analyze_ruby_context_T context = {
     .document = document,
     .parent = NULL,
@@ -1255,6 +1258,7 @@ void herb_analyze_parse_tree(
     .tag_helper_scope = NULL,
     .allocator = allocator,
     .source = source,
+    .source_offsets = &source_offsets,
     .options = options,
   };
 
@@ -1304,4 +1308,5 @@ void herb_analyze_parse_tree(
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 
   hb_array_free(&context.ruby_context_stack);
+  source_offsets_free(&source_offsets);
 }

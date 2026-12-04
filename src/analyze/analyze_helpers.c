@@ -11,6 +11,7 @@
 #include "../include/lexer/token.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/string.h"
+#include "../include/location/source_offsets.h"
 #include "../include/prism/prism_helpers.h"
 
 bool has_if_node(analyzed_ruby_T* analyzed) {
@@ -549,21 +550,25 @@ static pm_block_node_t* find_first_block_node(pm_node_t* node) {
   return NULL;
 }
 
-static position_T prism_to_source_position(uint32_t prism_offset, size_t source_base_offset, const char* source) {
-  if (!source) { return (position_T) { .line = 1, .column = 0 }; }
+static position_T prism_to_source_position(
+  uint32_t prism_offset,
+  size_t source_base_offset,
+  const source_offsets_T* source_offsets
+) {
+  if (!source_offsets) { return (position_T) { .line = 1, .column = 0 }; }
 
-  return byte_offset_to_position(source, source_base_offset + prism_offset);
+  return source_offsets_position_at(source_offsets, source_base_offset + prism_offset);
 }
 
 static token_T* create_parameter_name_token(
   pm_location_t location,
   const char* name,
   size_t source_base_offset,
-  const char* source,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
-  position_T start = prism_to_source_position(location.start, source_base_offset, source);
-  position_T end = prism_to_source_position(herb_prism_location_end(location), source_base_offset, source);
+  position_T start = prism_to_source_position(location.start, source_base_offset, source_offsets);
+  position_T end = prism_to_source_position(herb_prism_location_end(location), source_base_offset, source_offsets);
 
   return create_synthetic_token(allocator, name, TOKEN_IDENTIFIER, start, end);
 }
@@ -597,7 +602,7 @@ static void append_required_positional(
   hb_array_T* result,
   pm_node_t* node,
   pm_parser_t* parser,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t source_base_offset,
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
@@ -607,7 +612,7 @@ static void append_multi_target_parameters(
   hb_array_T* result,
   pm_multi_target_node_t* multi_target,
   pm_parser_t* parser,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t source_base_offset,
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
@@ -617,7 +622,7 @@ static void append_multi_target_parameters(
       result,
       multi_target->lefts.nodes[index],
       parser,
-      source,
+      source_offsets,
       source_base_offset,
       prism_source_start,
       allocator
@@ -638,12 +643,12 @@ static void append_multi_target_parameters(
 
         append_parameter(
           result,
-          create_parameter_name_token(node->location, name, source_base_offset, source, allocator),
+          create_parameter_name_token(node->location, name, source_base_offset, source_offsets, allocator),
           NULL,
           "rest",
           false,
-          prism_to_source_position(node->location.start, source_base_offset, source),
-          prism_to_source_position(herb_prism_location_end(node->location), source_base_offset, source),
+          prism_to_source_position(node->location.start, source_base_offset, source_offsets),
+          prism_to_source_position(herb_prism_location_end(node->location), source_base_offset, source_offsets),
           allocator
         );
 
@@ -657,7 +662,7 @@ static void append_multi_target_parameters(
       result,
       multi_target->rights.nodes[index],
       parser,
-      source,
+      source_offsets,
       source_base_offset,
       prism_source_start,
       allocator
@@ -669,7 +674,7 @@ static void append_required_positional(
   hb_array_T* result,
   pm_node_t* node,
   pm_parser_t* parser,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t source_base_offset,
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
@@ -679,7 +684,7 @@ static void append_required_positional(
       result,
       (pm_multi_target_node_t*) node,
       parser,
-      source,
+      source_offsets,
       source_base_offset,
       prism_source_start,
       allocator
@@ -698,12 +703,12 @@ static void append_required_positional(
 
   append_parameter(
     result,
-    create_parameter_name_token(node->location, name, source_base_offset, source, allocator),
+    create_parameter_name_token(node->location, name, source_base_offset, source_offsets, allocator),
     NULL,
     "positional",
     true,
-    prism_to_source_position(node->location.start, source_base_offset, source),
-    prism_to_source_position(herb_prism_location_end(node->location), source_base_offset, source),
+    prism_to_source_position(node->location.start, source_base_offset, source_offsets),
+    prism_to_source_position(herb_prism_location_end(node->location), source_base_offset, source_offsets),
     allocator
   );
 
@@ -713,7 +718,7 @@ static void append_required_positional(
 hb_array_T* extract_parameters_from_prism(
   pm_parameters_node_t* parameters,
   pm_parser_t* parser,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t source_base_offset,
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
@@ -733,7 +738,7 @@ hb_array_T* extract_parameters_from_prism(
       result,
       parameters->requireds.nodes[index],
       parser,
-      source,
+      source_offsets,
       source_base_offset,
       prism_source_start,
       allocator
@@ -750,8 +755,9 @@ hb_array_T* extract_parameters_from_prism(
     char* name =
       hb_allocator_strndup(allocator, (const char*) (prism_source_start + optional->name_loc.start), name_length);
 
-    position_T start = prism_to_source_position(node->location.start, source_base_offset, source);
-    position_T end = prism_to_source_position(herb_prism_location_end(node->location), source_base_offset, source);
+    position_T start = prism_to_source_position(node->location.start, source_base_offset, source_offsets);
+    position_T end =
+      prism_to_source_position(herb_prism_location_end(node->location), source_base_offset, source_offsets);
 
     AST_RUBY_LITERAL_NODE_T* default_value = NULL;
 
@@ -762,9 +768,13 @@ hb_array_T* extract_parameters_from_prism(
         (const char*) (prism_source_start + optional->value->location.start),
         value_length
       );
-      position_T value_start = prism_to_source_position(optional->value->location.start, source_base_offset, source);
-      position_T value_end =
-        prism_to_source_position(herb_prism_location_end(optional->value->location), source_base_offset, source);
+      position_T value_start =
+        prism_to_source_position(optional->value->location.start, source_base_offset, source_offsets);
+      position_T value_end = prism_to_source_position(
+        herb_prism_location_end(optional->value->location),
+        source_base_offset,
+        source_offsets
+      );
 
       default_value = ast_ruby_literal_node_init(
         hb_string_from_c_string(value_string),
@@ -778,7 +788,7 @@ hb_array_T* extract_parameters_from_prism(
 
     append_parameter(
       result,
-      create_parameter_name_token(optional->name_loc, name, source_base_offset, source, allocator),
+      create_parameter_name_token(optional->name_loc, name, source_base_offset, source_offsets, allocator),
       default_value,
       "positional",
       false,
@@ -799,13 +809,16 @@ hb_array_T* extract_parameters_from_prism(
       char* name =
         hb_allocator_strndup(allocator, (const char*) (prism_source_start + rest->name_loc.start), name_length);
 
-      position_T start = prism_to_source_position(parameters->rest->location.start, source_base_offset, source);
-      position_T end =
-        prism_to_source_position(herb_prism_location_end(parameters->rest->location), source_base_offset, source);
+      position_T start = prism_to_source_position(parameters->rest->location.start, source_base_offset, source_offsets);
+      position_T end = prism_to_source_position(
+        herb_prism_location_end(parameters->rest->location),
+        source_base_offset,
+        source_offsets
+      );
 
       append_parameter(
         result,
-        create_parameter_name_token(rest->name_loc, name, source_base_offset, source, allocator),
+        create_parameter_name_token(rest->name_loc, name, source_base_offset, source_offsets, allocator),
         NULL,
         "rest",
         false,
@@ -822,8 +835,12 @@ hb_array_T* extract_parameters_from_prism(
         NULL,
         "rest",
         false,
-        prism_to_source_position(parameters->rest->location.start, source_base_offset, source),
-        prism_to_source_position(herb_prism_location_end(parameters->rest->location), source_base_offset, source),
+        prism_to_source_position(parameters->rest->location.start, source_base_offset, source_offsets),
+        prism_to_source_position(
+          herb_prism_location_end(parameters->rest->location),
+          source_base_offset,
+          source_offsets
+        ),
         allocator
       );
     }
@@ -835,7 +852,7 @@ hb_array_T* extract_parameters_from_prism(
       result,
       parameters->posts.nodes[index],
       parser,
-      source,
+      source_offsets,
       source_base_offset,
       prism_source_start,
       allocator
@@ -866,12 +883,12 @@ hb_array_T* extract_parameters_from_prism(
         );
 
         position_T value_start =
-          prism_to_source_position(optional_keyword->value->location.start, source_base_offset, source);
+          prism_to_source_position(optional_keyword->value->location.start, source_base_offset, source_offsets);
 
         position_T value_end = prism_to_source_position(
           herb_prism_location_end(optional_keyword->value->location),
           source_base_offset,
-          source
+          source_offsets
         );
 
         default_value = ast_ruby_literal_node_init(
@@ -892,12 +909,13 @@ hb_array_T* extract_parameters_from_prism(
     if (name_length > 0 && prism_source_start[name_location.start + name_length - 1] == ':') { name_length--; }
     char* name = hb_allocator_strndup(allocator, (const char*) (prism_source_start + name_location.start), name_length);
 
-    position_T start = prism_to_source_position(keyword->location.start, source_base_offset, source);
-    position_T end = prism_to_source_position(herb_prism_location_end(keyword->location), source_base_offset, source);
+    position_T start = prism_to_source_position(keyword->location.start, source_base_offset, source_offsets);
+    position_T end =
+      prism_to_source_position(herb_prism_location_end(keyword->location), source_base_offset, source_offsets);
 
     append_parameter(
       result,
-      create_parameter_name_token(name_location, name, source_base_offset, source, allocator),
+      create_parameter_name_token(name_location, name, source_base_offset, source_offsets, allocator),
       default_value,
       "keyword",
       is_required,
@@ -913,10 +931,14 @@ hb_array_T* extract_parameters_from_prism(
   if (parameters->keyword_rest && parameters->keyword_rest->type == PM_KEYWORD_REST_PARAMETER_NODE) {
     pm_keyword_rest_parameter_node_t* keyword_rest = (pm_keyword_rest_parameter_node_t*) parameters->keyword_rest;
 
-    position_T start = prism_to_source_position(parameters->keyword_rest->location.start, source_base_offset, source);
+    position_T start =
+      prism_to_source_position(parameters->keyword_rest->location.start, source_base_offset, source_offsets);
 
-    position_T end =
-      prism_to_source_position(herb_prism_location_end(parameters->keyword_rest->location), source_base_offset, source);
+    position_T end = prism_to_source_position(
+      herb_prism_location_end(parameters->keyword_rest->location),
+      source_base_offset,
+      source_offsets
+    );
 
     if (keyword_rest->name) {
       size_t name_length = keyword_rest->name_loc.length;
@@ -925,7 +947,7 @@ hb_array_T* extract_parameters_from_prism(
 
       append_parameter(
         result,
-        create_parameter_name_token(keyword_rest->name_loc, name, source_base_offset, source, allocator),
+        create_parameter_name_token(keyword_rest->name_loc, name, source_base_offset, source_offsets, allocator),
         NULL,
         "keyword_rest",
         false,
@@ -950,13 +972,16 @@ hb_array_T* extract_parameters_from_prism(
       char* name =
         hb_allocator_strndup(allocator, (const char*) (prism_source_start + block_param->name_loc.start), name_length);
 
-      position_T start = prism_to_source_position(block_param->base.location.start, source_base_offset, source);
-      position_T end =
-        prism_to_source_position(herb_prism_location_end(block_param->base.location), source_base_offset, source);
+      position_T start = prism_to_source_position(block_param->base.location.start, source_base_offset, source_offsets);
+      position_T end = prism_to_source_position(
+        herb_prism_location_end(block_param->base.location),
+        source_base_offset,
+        source_offsets
+      );
 
       append_parameter(
         result,
-        create_parameter_name_token(block_param->name_loc, name, source_base_offset, source, allocator),
+        create_parameter_name_token(block_param->name_loc, name, source_base_offset, source_offsets, allocator),
         NULL,
         "block",
         false,
@@ -973,8 +998,12 @@ hb_array_T* extract_parameters_from_prism(
         NULL,
         "block",
         false,
-        prism_to_source_position(block_param->base.location.start, source_base_offset, source),
-        prism_to_source_position(herb_prism_location_end(block_param->base.location), source_base_offset, source),
+        prism_to_source_position(block_param->base.location.start, source_base_offset, source_offsets),
+        prism_to_source_position(
+          herb_prism_location_end(block_param->base.location),
+          source_base_offset,
+          source_offsets
+        ),
         allocator
       );
     }
@@ -985,7 +1014,7 @@ hb_array_T* extract_parameters_from_prism(
 
 hb_array_T* extract_block_arguments_from_erb_node(
   const AST_ERB_CONTENT_NODE_T* erb_node,
-  const char* source,
+  const source_offsets_T* source_offsets,
   hb_array_T** errors,
   hb_allocator_T* allocator
 ) {
@@ -1000,8 +1029,8 @@ hb_array_T* extract_block_arguments_from_erb_node(
   pm_block_parameters_node_t* block_parameters = (pm_block_parameters_node_t*) block_node->parameters;
   size_t erb_content_offset = 0;
 
-  if (source && erb_node->content) {
-    erb_content_offset = calculate_byte_offset_from_position(source, erb_node->content->location.start);
+  if (erb_node->content) {
+    erb_content_offset = source_offsets_offset_at(source_offsets, erb_node->content->location.start);
   }
 
   const uint8_t* prism_source_start = pm_parser_start(parser);
@@ -1016,8 +1045,8 @@ hb_array_T* extract_block_arguments_from_erb_node(
       size_t error_start_offset = error->location.start;
       size_t error_end_offset = herb_prism_location_end(error->location);
 
-      position_T error_start = byte_offset_to_position(source, erb_content_offset + error_start_offset);
-      position_T error_end = byte_offset_to_position(source, erb_content_offset + error_end_offset);
+      position_T error_start = source_offsets_position_at(source_offsets, erb_content_offset + error_start_offset);
+      position_T error_end = source_offsets_position_at(source_offsets, erb_content_offset + error_end_offset);
 
       RUBY_PARSE_ERROR_T* parse_error =
         ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator);
@@ -1029,7 +1058,7 @@ hb_array_T* extract_block_arguments_from_erb_node(
   return extract_parameters_from_prism(
     block_parameters->parameters,
     parser,
-    source,
+    source_offsets,
     erb_content_offset,
     prism_source_start,
     allocator

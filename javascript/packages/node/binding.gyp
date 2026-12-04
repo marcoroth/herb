@@ -70,6 +70,7 @@
         "./extension/libherb/location/location.c",
         "./extension/libherb/location/position.c",
         "./extension/libherb/location/range.c",
+        "./extension/libherb/location/source_offsets.c",
         "./extension/libherb/parser.c",
         "./extension/libherb/parser/dot_notation.c",
         "./extension/libherb/parser/match_tags.c",
