@@ -12,6 +12,7 @@ import { A11yNoVisuallyHiddenInteractiveElementsRule } from "./rules/a11y-no-vis
 import { A11ySVGHasAccessibleTextRule } from "./rules/a11y-svg-has-accessible-text.js"
 
 import { ActionViewNoContentArgumentWithBlockRule } from "./rules/actionview-no-content-argument-with-block.js"
+import { ActionViewNoDuplicateYieldRule } from "./rules/actionview-no-duplicate-yield.js"
 import { ActionViewNoDynamicPartialPathRule } from "./rules/actionview-no-dynamic-partial-path.js"
 import { ActionViewNoHelperShadowingRule } from "./rules/actionview-no-helper-shadowing.js"
 import { ActionViewNoImplicitPartialRule } from "./rules/actionview-no-implicit-partial.js"
@@ -194,6 +195,7 @@ export const rules: RuleClass[] = [
   A11ySVGHasAccessibleTextRule,
 
   ActionViewNoContentArgumentWithBlockRule,
+  ActionViewNoDuplicateYieldRule,
   ActionViewNoDynamicPartialPathRule,
   ActionViewNoHelperShadowingRule,
   ActionViewNoImplicitPartialRule,
