@@ -203,12 +203,12 @@ export class Server {
       }
     })
 
-    this.connection.onDocumentFormatting(async (params: DocumentFormattingParams) => {
+    this.connection.onDocumentFormatting(async (params: DocumentFormattingParams, token) => {
       const document = this.session.documents.get(params.textDocument.uri)
 
       if (!document) return []
 
-      return this.session.saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual)
+      return this.session.saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual, token)
     })
 
     this.connection.onDocumentRangeFormatting((params: DocumentRangeFormattingParams) => {
