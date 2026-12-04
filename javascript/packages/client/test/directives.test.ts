@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest"
-import { classifyDefault, classifyDerivedDefault, mentionsAnyState, readsAnyState } from "../src/directives"
+import { classifyDefault, classifyDerivedDefault, mentionsAnyState } from "../src/directives"
 
 describe("mentionsAnyState", () => {
   test("a bare read mentions the state", () => {
@@ -16,39 +16,6 @@ describe("mentionsAnyState", () => {
     expect(mentionsAnyState("reopen", ["open"])).toBe(false)
     expect(mentionsAnyState("open_at", ["open"])).toBe(false)
     expect(mentionsAnyState("open!", ["open"])).toBe(false)
-  })
-})
-
-describe("readsAnyState", () => {
-  test("a bare read reads the state", () => {
-    expect(readsAnyState("open", ["open"])).toBe(true)
-    expect(readsAnyState("!open", ["open"])).toBe(true)
-    expect(readsAnyState("form.check_box :name, checked: open", ["open"])).toBe(true)
-  })
-
-  test("a symbol of the same name is not a read", () => {
-    expect(readsAnyState(":open", ["open"])).toBe(false)
-    expect(readsAnyState(":open?", ["open"])).toBe(false)
-    expect(readsAnyState("params[:open]", ["open"])).toBe(false)
-  })
-
-  test("a string of the same name is not a read", () => {
-    expect(readsAnyState('t(".open")', ["open"])).toBe(false)
-    expect(readsAnyState("t('open')", ["open"])).toBe(false)
-    expect(readsAnyState('"say \\"open\\""', ["open"])).toBe(false)
-    expect(readsAnyState('{ herb_set: "input->draft=$value" }', ["draft"])).toBe(false)
-  })
-
-  test("an interpolated read is a read", () => {
-    expect(readsAnyState('"#{open} items"', ["open"])).toBe(true)
-    expect(readsAnyState('"#{t("open")} #{open ? "yes" : "no"}"', ["open"])).toBe(true)
-    expect(readsAnyState('"#{t("open")}"', ["open"])).toBe(false)
-  })
-
-  test("a constant path or a hash label is not mistaken for a symbol", () => {
-    expect(readsAnyState("Foo::open", ["open"])).toBe(true)
-    expect(readsAnyState("{ checked:open }", ["open"])).toBe(true)
-    expect(readsAnyState("open ? :yes : :no", ["open"])).toBe(true)
   })
 })
 

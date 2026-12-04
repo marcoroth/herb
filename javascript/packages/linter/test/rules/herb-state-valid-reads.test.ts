@@ -805,6 +805,40 @@ describe("HerbStateValidReadsRule", () => {
     `)
   })
 
+  test("allows a label, a percent literal or a regexp that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= helper(open: false) %>
+      <%= t(%q(open)) %>
+      <%= helper(%s(open)) %>
+      <%= helper(/open/) %>
+      <%= format_value(/["]/, "open") %>
+    `)
+  })
+
+  test("still flags a state read next to literals that look like strings", () => {
+    const advice = (name: string) => `The client cannot run Ruby to keep the result current. Show the value with \`<%= ${name} %>\`, or declare a second state for the computed answer and set it from app code.`
+
+    expectError(`\`format_value(?', open)\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`format_value(/["]/, open)\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`"#{format_value(/[}]/, open)}"\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`%Q(#{open})\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`format_value(flag ? 0 :count)\` computes with the state \`count\`. ${advice("count")}`)
+    expectError(`\`helper({ open: })\` computes with the state \`open\`. ${advice("open")}`)
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false, count: 0) %>
+      <%= format_value(?', open) %>
+      <%= format_value(/["]/, open) %>
+      <%= "#{format_value(/[}]/, open)}" %>
+      <%= %Q(#{open}) %>
+      <%= format_value(flag ? 0 :count) %>
+      <%= helper({ open: }) %>
+    `)
+  })
+
   test("still flags a state read inside string interpolation", () => {
     expectError("`\"#{open} items\"` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
 

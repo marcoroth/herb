@@ -5,13 +5,13 @@ import { StateScopeMap } from "../utils/state-directives-utils.js"
 import { COMPARISON_OPERATORS, FALSY_STATE_KINDS, NILABLE_STATE_KINDS, PRISM_LITERAL_KINDS, STATE_PREDICATES, STATE_TRANSFORMS } from "@herb-tools/client/directives"
 
 import { declaredKind, defaultExample, kindWithArticle, predicateAdvice } from "../utils/state-directives-utils.js"
-import { bareReadName, classifyDerivedDefault, readsAnyState, predicateAnswers, transformApplies } from "@herb-tools/client/directives"
-import { SourceOffsets, isBooleanAttribute } from "@herb-tools/core"
+import { bareReadName, classifyDerivedDefault, mentionsAnyState, predicateAnswers, transformApplies } from "@herb-tools/client/directives"
+import { RubyReferenceCollector, SourceOffsets, isBooleanAttribute } from "@herb-tools/core"
 import { COMPONENT_DEFINITIONS, getAttributeName, getAttributeValueNodes, getTagName, isERBContentNode } from "@herb-tools/core"
 
 import type { StateDeclaration } from "@herb-tools/client/directives"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ParserOptions, Location, Node, PrismNode, ERBBlockNode, ERBContentNode, ERBIfNode, ERBRenderNode, ERBUnlessNode, ERBCaseNode, HerbStateDeclarationNode, HerbStateDirectiveNode, HTMLAttributeNode, HTMLElementNode, RubyLiteralNode } from "@herb-tools/core"
+import type { HerbBackend, ParseResult, ParserOptions, Location, Node, PrismNode, ERBBlockNode, ERBContentNode, ERBIfNode, ERBRenderNode, ERBUnlessNode, ERBCaseNode, HerbStateDeclarationNode, HerbStateDirectiveNode, HTMLAttributeNode, HTMLElementNode, RubyLiteralNode } from "@herb-tools/core"
 
 interface BareRead {
   name: string
@@ -97,6 +97,20 @@ function prismPredicateRead(node: PrismNode | null | undefined): PredicateCall |
   return { name: receiver.name, predicate }
 }
 
+function stateReadNames(node: PrismNode): Set<string> {
+  const collector = new RubyReferenceCollector()
+
+  collector.visit(node)
+
+  const names = new Set<string>()
+
+  for (const reference of [...collector.localReads, ...collector.bareCalls]) {
+    names.add(reference.name.endsWith("?") ? reference.name.slice(0, -1) : reference.name)
+  }
+
+  return names
+}
+
 function equalitySides(node: PrismNode): [PrismNode, PrismNode, string] | null {
   if (prismType(node) !== "CallNode") return null
 
@@ -118,7 +132,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
   private stoodInContent = false
   private renderStates: ReadonlySet<Node> = new Set()
 
-  constructor(ruleName: string, states: StateScopeMap, offsets: SourceOffsets, context?: Partial<LintContext>) {
+  constructor(ruleName: string, states: StateScopeMap, offsets: SourceOffsets, private herb: HerbBackend | undefined, context?: Partial<LintContext>) {
     super(ruleName, context)
 
     this.states = states
@@ -189,8 +203,10 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
     const names = this.states.namesIn(this.stack)
     if (names.length === 0) return
 
-    const read = outputs.map((output) => output.content?.value.trim() ?? "").find((expression) => expression !== "" && readsAnyState(expression, names))
-    if (!read) return
+    const output = outputs.find((candidate) => this.statesReadBy(candidate.prismNode, candidate.content?.value ?? "", names).length > 0)
+    if (!output) return
+
+    const read = output.content?.value.trim() ?? ""
 
     this.addOffense(
       `\`${read}\` reads a state inside an interpolated attribute that mixes other dynamic parts. A state write cannot supply the other values. Give the state its own attribute, or its own output outside this one.`,
@@ -205,7 +221,10 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
     if (names.length === 0) return
 
     const expression = node.content?.value.trim() ?? ""
-    if (expression === "" || !readsAnyState(expression, names)) return
+    if (expression === "") return
+
+    const reads = this.statesReadBy(node.prismNode, expression, names)
+    if (reads.length === 0) return
 
     if (this.booleanAttribute) {
       const prism = node.prismNode
@@ -227,9 +246,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     if (this.stoodInContent) return
 
-    const name = names.find(candidate => readsAnyState(expression, [candidate])) ?? names[0]
-
-    this.addOffense(this.computedValueOffense(expression, name), node.location)
+    this.addOffense(this.computedValueOffense(expression, reads[0]), node.location)
   }
 
   visitRubyLiteralNode(node: RubyLiteralNode): void {
@@ -237,7 +254,10 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
     if (names.length === 0) return
 
     const expression = (node.content ?? "").trim()
-    if (expression === "" || !readsAnyState(expression, names)) return
+    if (expression === "") return
+
+    const reads = this.statesReadBy(this.parseRuby(expression), expression, names)
+    if (reads.length === 0) return
 
     if (this.booleanAttribute) {
       const declared = new Map(names.map((name) => [name, declaredKind(this.resolve(name)!)]))
@@ -255,9 +275,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     if (this.stoodInContent) return
 
-    const name = names.find(candidate => readsAnyState(expression, [candidate])) ?? names[0]
-
-    this.addOffense(this.computedValueOffense(expression, name), node.location)
+    this.addOffense(this.computedValueOffense(expression, reads[0]), node.location)
   }
 
   visitERBUnlessNode(node: ERBUnlessNode): void {
@@ -356,7 +374,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
       if (left === "state" || right === "state") {
         const server = left === "state" ? predicate.right : predicate.left
         const reader = left === "state" ? predicate.left : predicate.right
-        const read = names.find(candidate => readsAnyState(this.sliceOf(reader), [candidate]))
+        const read = this.statesReadBy(reader, this.sliceOf(reader), names)[0]
         const reads = read ? `the state \`${read}\`` : "a state"
         const joiner = type === "AndNode" ? "&&" : "||"
         const offending = this.sliceOf(server)
@@ -617,10 +635,12 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
       }
     }
 
-    if (readsAnyState(this.sliceOf(predicate), names)) {
+    const reads = this.statesReadBy(predicate, this.sliceOf(predicate), names)
+
+    if (reads.length > 0) {
       if (this.stoodInContent) return "state"
 
-      const name = names.find(candidate => readsAnyState(this.sliceOf(predicate), [candidate])) ?? names[0]
+      const name = reads[0]
 
       this.addOffense(
         context === "value" ? this.computedValueOffense(this.sliceOf(predicate), name) : `\`${this.sliceOf(predicate)}\` computes with the state \`${name}\`. The client resolves each condition itself and cannot run Ruby to pick a branch. ${this.conditionAdvice(name)}`,
@@ -693,13 +713,14 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     const subjectText = this.sliceOf(subject)
 
-    if (!readsAnyState(subjectText, names)) return
+    const reads = this.statesReadBy(subject, subjectText, names)
+    if (reads.length === 0) return
 
     const bare = prismBareRead(subject)
     const declaration = bare && !bare.predicate ? this.resolve(bare.name) : null
 
     if (!declaration) {
-      const mentioned = bare?.name ?? names.find(candidate => readsAnyState(subjectText, [candidate]))
+      const mentioned = bare?.name ?? reads[0]
       const example = mentioned ? `, like \`case ${mentioned}\`` : ""
 
       this.addOffense(
@@ -754,6 +775,24 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
     return `Read \`${name}\` bare, like \`<% if ${name} %>\`, or compare it to a literal${defaultExample(declaration, `${name} == `)}.`
   }
 
+  private statesReadBy(node: PrismNode | null | undefined, source: string, names: readonly string[]): string[] {
+    if (!node) return names.filter((name) => mentionsAnyState(source, [name]))
+
+    const read = stateReadNames(node)
+
+    return names.filter((name) => read.has(name))
+  }
+
+  private parseRuby(source: string): PrismNode | null {
+    if (!this.herb) return null
+
+    try {
+      return this.herb.parseRuby(source).value
+    } catch {
+      return null
+    }
+  }
+
   private resolve(name: string): StateDeclaration | undefined {
     return this.states.resolve(this.stack, name)
   }
@@ -798,7 +837,7 @@ export class HerbStateValidReadsRule extends ParserRule {
 
     if (!states.hasDeclarations) return []
 
-    const visitor = new StateValidReadsVisitor(this.ruleName, states, new SourceOffsets(result.source), context)
+    const visitor = new StateValidReadsVisitor(this.ruleName, states, new SourceOffsets(result.source), context?.herb, context)
 
     visitor.visit(result.value)
 
