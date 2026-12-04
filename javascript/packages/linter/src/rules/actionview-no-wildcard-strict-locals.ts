@@ -2,19 +2,20 @@ import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import { PrismVisitor } from "@herb-tools/core"
 
-import { isRubyParameterNode } from "@herb-tools/core"
+import { isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
 import { isLocalAssignsRead, localAssignsLookupFor } from "../utils/strict-locals-utils.js"
 
 import type { ERBStrictLocalsNode, ParseResult, ParserOptions, PrismNodes } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
 const KEYWORD_REST_KIND = "keyword_rest"
+const DIG = "dig"
 
 class LocalAssignsForwardingDetector extends PrismVisitor {
   forwardsLocalAssigns = false
 
   override visitCallNode(node: PrismNodes.CallNode): void {
-    if (localAssignsLookupFor(node)) {
+    if (localAssignsLookupFor(node) || this.isLocalAssignsDig(node)) {
       for (const child of node.childNodes()) {
         if (child !== node.receiver) child?.accept(this)
       }
@@ -30,6 +31,13 @@ class LocalAssignsForwardingDetector extends PrismVisitor {
 
     this.visitChildNodes(node)
   }
+
+  private isLocalAssignsDig(node: PrismNodes.CallNode): boolean {
+    if (node.name !== DIG) return false
+    if (!isLocalAssignsRead(node.receiver)) return false
+
+    return isPrismNodeType(node.arguments_?.arguments_[0], "SymbolNode")
+  }
 }
 
 class ActionViewNoWildcardStrictLocalsVisitor extends BaseRuleVisitor {
@@ -40,7 +48,7 @@ class ActionViewNoWildcardStrictLocalsVisitor extends BaseRuleVisitor {
       if (local.name) continue
 
       this.addOffense(
-        "This strict locals declaration accepts any local through an anonymous `**` without binding it, so the partial can never use what callers pass through it. Name the locals this partial needs and remove the `**`, or give it a name like `**options` if the partial forwards extra locals on purpose.",
+        "This strict locals declaration accepts any other local through an anonymous `**` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the `**`, or give it a name like `**options` if the partial forwards extra locals on purpose.",
         local.location,
       )
     }

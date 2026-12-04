@@ -6,7 +6,7 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ActionViewNoWildcardStrictLocalsRule)
 
-const MESSAGE = "This strict locals declaration accepts any local through an anonymous `**` without binding it, so the partial can never use what callers pass through it. Name the locals this partial needs and remove the `**`, or give it a name like `**options` if the partial forwards extra locals on purpose."
+const MESSAGE = "This strict locals declaration accepts any other local through an anonymous `**` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the `**`, or give it a name like `**options` if the partial forwards extra locals on purpose."
 
 describe("actionview-no-wildcard-strict-locals", () => {
   test("flags an anonymous keyword rest as the only parameter", () => {
@@ -163,6 +163,24 @@ describe("actionview-no-wildcard-strict-locals", () => {
       <% if local_assigns.key?(:preview) %>
         <h1><%= title %></h1>
       <% end %>
+    `)
+  })
+
+  test("flags a partial that digs into a single local", () => {
+    expectWarning(MESSAGE)
+
+    assertOffenses(dedent`
+      <%# locals: (**) %>
+
+      <%= local_assigns.dig(:settings, :theme) %>
+    `)
+  })
+
+  test("does not flag a dig that passes local_assigns as an argument", () => {
+    expectNoOffenses(dedent`
+      <%# locals: (**) %>
+
+      <%= local_assigns.dig(:settings, local_assigns) %>
     `)
   })
 

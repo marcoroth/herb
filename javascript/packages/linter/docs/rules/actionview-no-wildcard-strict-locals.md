@@ -6,11 +6,11 @@
 
 Detects a strict locals declaration containing an anonymous keyword rest (`**`), whether it is the only parameter or sits alongside named locals.
 
-A named rest such as `<%# locals: (**options) %>` is not reported, and neither is a partial that reads `local_assigns` as a whole, such as `<%= render "row", **local_assigns %>`. Reading a single local from it, like `local_assigns[:title]` or `local_assigns.fetch(:title, nil)`, does not count, since that local can be declared by name instead.
+A named rest such as `<%# locals: (**options) %>` is not reported, and neither is a partial that reads `local_assigns` as a whole, such as `<%= render "row", **local_assigns %>`. Reading a single local from it, like `local_assigns[:title]`, `local_assigns.fetch(:title, nil)` or `local_assigns.dig(:settings, :theme)`, does not count, since that local can be declared by name instead.
 
 ## Rationale
 
-A strict locals declaration binds only the locals it names. An anonymous `**` accepts any other local without binding it, so it hands the partial nothing it can use. Callers can keep passing values that are silently thrown away, and the declaration no longer tells readers what the partial actually needs.
+A strict locals declaration binds only the locals it names. An anonymous `**` accepts any other local without binding it to a name, so the partial can only reach those values through `local_assigns`. Callers can keep passing values that are silently thrown away, and the declaration no longer tells readers what the partial actually needs.
 
 A named rest is a different matter. `(**options)` binds the extra locals as a hash, so a partial that deliberately forwards arbitrary options has a real handle on them. The same goes for a partial that passes `local_assigns` on as a whole, where accepting unnamed locals is the design.
 
