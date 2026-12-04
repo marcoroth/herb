@@ -4,6 +4,9 @@ source "https://rubygems.org"
 
 # TODO: Move these gems back into the main `Gemfile` and delete this file once https://github.com/rubocop/rubocop-ast/pull/420 is released.
 
+gem "herb", path: ".."
 gem "maxitest", "~> 6.0"
-gem "rubocop", "~> 1.72"
+gem "rake", "~> 13.4"
+gem "rubocop", "~> 1.92"
+gem "rubocop-herb", path: "../gems/rubocop-herb"
 gem "rubocop-performance", "~> 1.26.0"
