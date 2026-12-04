@@ -10,6 +10,8 @@ A bare `yield` is one without arguments, such as `<%= yield %>` or `<%= yield() 
 
 Yields in mutually exclusive branches of the same conditional count as one, since only one of them can run.
 
+A bare `yield` inside a loop is also reported, since it renders the same content on every iteration.
+
 ## Rationale
 
 In a layout, a bare `yield` returns `content_for(:layout)`, which is the already rendered view. Calling it a second time outputs the whole view again. The page ends up with duplicated markup, duplicated `id` attributes and, for forms, duplicated inputs. Nothing raises an error, so this usually goes unnoticed until someone looks at the rendered page.
@@ -71,6 +73,20 @@ In both cases the template almost always meant to render the content once. When 
 <% end %>
 <%= yield %>
 <footer><%= yield %></footer>
+```
+
+```erb
+<% if sidebar? %>
+  <%= yield %>
+<% end %>
+
+<%= yield %>
+```
+
+```erb
+<% items.each do |item| %>
+  <%= yield %>
+<% end %>
 ```
 
 ## Configuration

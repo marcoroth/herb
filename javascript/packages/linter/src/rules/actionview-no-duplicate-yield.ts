@@ -1,18 +1,19 @@
 import { PrismVisitor, isERBIfNode } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
-import { ControlFlowTrackingVisitor } from "../utils/rule-utils.js"
+import { ControlFlowTrackingVisitor, ControlFlowType } from "../utils/rule-utils.js"
 
-import type { ERBIfNode, ERBInNode, ERBYieldNode, ParseResult, ParserOptions, PrismNodes } from "@herb-tools/core"
+import type { ERBBeginNode, ERBElseNode, ERBIfNode, ERBInNode, ERBUnlessNode, ERBYieldNode, Node, ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
 import type { BaseAutofixContext, FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
 interface BranchFrame {
   controlFlowId: number
   branchIndex: number
+  isLoop: boolean
 }
 
 interface RecordedYield {
-  node: ERBYieldNode
+  node: Node
   path: BranchFrame[]
 }
 
@@ -31,12 +32,67 @@ class BareYieldDetector extends PrismVisitor {
 class ActionViewNoDuplicateYieldVisitor extends ControlFlowTrackingVisitor<BaseAutofixContext, void, void> {
   private readonly yields: RecordedYield[] = []
   private readonly branchStack: BranchFrame[] = []
-  private readonly elsifNodes = new Set<ERBIfNode>()
+  private readonly elsifNodes = new Map<ERBIfNode, PrismNode | null>()
+  private readonly beginElseNodes = new Set<ERBElseNode>()
   private nextControlFlowId = 0
 
   visitERBYieldNode(node: ERBYieldNode): void {
-    if (!this.isBareYield(node)) return
+    if (this.containsBareYield(node.prismNode)) {
+      this.recordYield(node)
+    }
+  }
 
+  visitERBIfNode(node: ERBIfNode): void {
+    const isElsif = this.elsifNodes.has(node)
+    const prismNode = (isElsif ? this.elsifNodes.get(node) : node.prismNode) as PrismNodes.IfNode | null | undefined
+
+    if (isERBIfNode(node.subsequent)) {
+      this.elsifNodes.set(node.subsequent, prismNode?.subsequent ?? null)
+    }
+
+    if (isElsif) {
+      this.startNewBranch(() => {
+        this.checkPredicate(node, prismNode)
+        this.visitChildNodes(node)
+      })
+    } else {
+      this.checkPredicate(node, prismNode)
+      super.visitERBIfNode(node)
+    }
+  }
+
+  visitERBUnlessNode(node: ERBUnlessNode): void {
+    this.checkPredicate(node, node.prismNode as PrismNodes.UnlessNode | null)
+    super.visitERBUnlessNode(node)
+  }
+
+  visitERBInNode(node: ERBInNode): void {
+    this.startNewBranch(() => super.visitERBInNode(node))
+  }
+
+  visitERBBeginNode(node: ERBBeginNode): void {
+    if (node.else_clause) {
+      this.beginElseNodes.add(node.else_clause)
+    }
+
+    super.visitERBBeginNode(node)
+  }
+
+  visitERBElseNode(node: ERBElseNode): void {
+    if (this.beginElseNodes.has(node)) {
+      this.visitChildNodes(node)
+    } else {
+      super.visitERBElseNode(node)
+    }
+  }
+
+  private checkPredicate(node: Node, prismNode: PrismNodes.IfNode | PrismNodes.UnlessNode | null | undefined): void {
+    if (this.containsBareYield(prismNode?.predicate ?? null)) {
+      this.recordYield(node)
+    }
+  }
+
+  private recordYield(node: Node): void {
     const current: RecordedYield = {
       node,
       path: this.branchStack.map(frame => ({ ...frame })),
@@ -44,7 +100,12 @@ class ActionViewNoDuplicateYieldVisitor extends ControlFlowTrackingVisitor<BaseA
 
     const previous = this.yields.find(recorded => !this.areMutuallyExclusive(recorded, current))
 
-    if (previous) {
+    if (this.branchStack.some(frame => frame.isLoop)) {
+      this.addOffense(
+        "`yield` is called inside a loop. It renders the same content on every iteration.",
+        node.location,
+      )
+    } else if (previous) {
       this.addOffense(
         `\`yield\` is already called on line ${previous.node.location.start.line}. Calling it again renders the same content twice.`,
         node.location,
@@ -54,24 +115,12 @@ class ActionViewNoDuplicateYieldVisitor extends ControlFlowTrackingVisitor<BaseA
     this.yields.push(current)
   }
 
-  visitERBIfNode(node: ERBIfNode): void {
-    if (isERBIfNode(node.subsequent)) {
-      this.elsifNodes.add(node.subsequent)
-    }
-
-    if (this.elsifNodes.has(node)) {
-      this.startNewBranch(() => this.visitChildNodes(node))
-    } else {
-      super.visitERBIfNode(node)
-    }
-  }
-
-  visitERBInNode(node: ERBInNode): void {
-    this.startNewBranch(() => super.visitERBInNode(node))
-  }
-
-  protected onEnterControlFlow(): void {
-    this.branchStack.push({ controlFlowId: this.nextControlFlowId++, branchIndex: 0 })
+  protected onEnterControlFlow(controlFlowType: ControlFlowType): void {
+    this.branchStack.push({
+      controlFlowId: this.nextControlFlowId++,
+      branchIndex: 0,
+      isLoop: controlFlowType === ControlFlowType.LOOP,
+    })
   }
 
   protected onExitControlFlow(): void {
@@ -88,8 +137,7 @@ class ActionViewNoDuplicateYieldVisitor extends ControlFlowTrackingVisitor<BaseA
 
   protected onExitBranch(): void {}
 
-  private isBareYield(node: ERBYieldNode): boolean {
-    const prismNode = node.prismNode
+  private containsBareYield(prismNode: PrismNode | null): boolean {
     if (!prismNode) return false
 
     const detector = new BareYieldDetector()
@@ -122,6 +170,7 @@ export class ActionViewNoDuplicateYieldRule extends ParserRule {
 
   get parserOptions(): Partial<ParserOptions> {
     return {
+      iteration_nodes: true,
       prism_nodes: true,
     }
   }
