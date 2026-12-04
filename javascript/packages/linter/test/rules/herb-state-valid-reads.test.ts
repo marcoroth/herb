@@ -823,6 +823,7 @@ describe("HerbStateValidReadsRule", () => {
     expectError(`\`format_value(?', open)\` computes with the state \`open\`. ${advice("open")}`)
     expectError(`\`format_value(/["]/, open)\` computes with the state \`open\`. ${advice("open")}`)
     expectError(`\`"#{format_value(/[}]/, open)}"\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`helper(/#{open}/)\` computes with the state \`open\`. ${advice("open")}`)
     expectError(`\`%Q(#{open})\` computes with the state \`open\`. ${advice("open")}`)
     expectError(`\`format_value(flag ? 0 :count)\` computes with the state \`count\`. ${advice("count")}`)
     expectError(`\`helper({ open: })\` computes with the state \`open\`. ${advice("open")}`)
@@ -833,6 +834,7 @@ describe("HerbStateValidReadsRule", () => {
       <%= format_value(?', open) %>
       <%= format_value(/["]/, open) %>
       <%= "#{format_value(/[}]/, open)}" %>
+      <%= helper(/#{open}/) %>
       <%= %Q(#{open}) %>
       <%= format_value(flag ? 0 :count) %>
       <%= helper({ open: }) %>
