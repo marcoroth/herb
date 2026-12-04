@@ -53,7 +53,7 @@ class ActionViewNoDuplicateYieldVisitor extends ControlFlowTrackingVisitor<BaseA
     if (isElsif) {
       this.startNewBranch(() => {
         this.checkPredicate(node, prismNode)
-        this.visitChildNodes(node)
+        this.handleControlFlowNode(node, ControlFlowType.CONDITIONAL, () => this.visitChildNodes(node))
       })
     } else {
       this.checkPredicate(node, prismNode)

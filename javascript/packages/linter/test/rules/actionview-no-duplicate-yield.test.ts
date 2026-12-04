@@ -376,6 +376,43 @@ describe("actionview-no-duplicate-yield", () => {
       `)
     })
 
+    test("fails for a bare yield in an elsif condition and another in the following else", () => {
+      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [5, 2])
+
+      assertOffenses(dedent`
+        <% if compact? %>
+        <% elsif yield.empty? %>
+          <p>Empty</p>
+        <% else %>
+          <%= yield %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a bare yield in an elsif condition and another in a later elsif", () => {
+      expectError("`yield` is already called on line 3. Calling it again renders the same content twice.", [6, 2])
+
+      assertOffenses(dedent`
+        <% if compact? %>
+          <p>Compact</p>
+        <% elsif yield.empty? %>
+          <p>Empty</p>
+        <% elsif wide? %>
+          <%= yield %>
+        <% end %>
+      `)
+    })
+
+    test("passes with a bare yield in an if body and another in a later elsif condition", () => {
+      expectNoOffenses(dedent`
+        <% if compact? %>
+          <%= yield %>
+        <% elsif yield.present? %>
+          <p>Content exists</p>
+        <% end %>
+      `)
+    })
+
     test("passes with a named yield in an if condition", () => {
       expectNoOffenses(dedent`
         <% if yield(:sidebar).present? %>
