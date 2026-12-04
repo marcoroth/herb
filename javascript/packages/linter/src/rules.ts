@@ -28,6 +28,7 @@ import { ActionViewNoUnnecessaryHTMLSafeRule } from "./rules/actionview-no-unnec
 import { ActionViewNoUnnecessaryTagAttributesRule } from "./rules/actionview-no-unnecessary-tag-attributes.js"
 import { ActionViewNoUnusedStrictLocalsRule } from "./rules/actionview-no-unused-strict-locals.js"
 import { ActionViewNoVoidElementContentRule } from "./rules/actionview-no-void-element-content.js"
+import { ActionViewNoWildcardStrictLocalsRule } from "./rules/actionview-no-wildcard-strict-locals.js"
 import { ActionViewPreferCollectionRenderRule } from "./rules/actionview-prefer-collection-render.js"
 import { ActionViewPreferFormWithRule } from "./rules/actionview-prefer-form-with.js"
 import { ActionViewPreferLinkToHelperRule } from "./rules/actionview-prefer-link-to-helper.js"
@@ -211,6 +212,7 @@ export const rules: RuleClass[] = [
   ActionViewNoUnnecessaryTagAttributesRule,
   ActionViewNoUnusedStrictLocalsRule,
   ActionViewNoVoidElementContentRule,
+  ActionViewNoWildcardStrictLocalsRule,
   ActionViewPreferCollectionRenderRule,
   ActionViewPreferFormWithRule,
   ActionViewPreferLinkToHelperRule,
