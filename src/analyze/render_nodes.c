@@ -24,7 +24,7 @@ static token_T* create_token_from_prism_node(
   pm_node_t* node,
   const char* value,
   token_type_T type,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -217,7 +217,7 @@ static token_T* create_token_from_prism_node(
   pm_node_t* node,
   const char* value,
   token_type_T type,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -225,15 +225,15 @@ static token_T* create_token_from_prism_node(
   position_T start = { .line = 1, .column = 1 };
   position_T end = { .line = 1, .column = 1 };
 
-  if (node && source && erb_content_source) {
+  if (node && source_offsets && erb_content_source) {
     size_t start_offset_in_erb = node->location.start;
     size_t end_offset_in_erb = herb_prism_location_end(node->location);
 
     size_t total_start = erb_content_offset + start_offset_in_erb;
     size_t total_end = erb_content_offset + end_offset_in_erb;
 
-    start = byte_offset_to_position(source, total_start);
-    end = byte_offset_to_position(source, total_end);
+    start = source_offsets_position_at(source_offsets, total_start);
+    end = source_offsets_position_at(source_offsets, total_end);
   }
 
   return create_synthetic_token(allocator, value, type, start, end);
@@ -322,7 +322,7 @@ static pm_hash_node_t* find_locals_hash(pm_keyword_hash_node_t* keyword_hash, hb
 
 static bool extract_assoc_parts(
   pm_assoc_node_t* assoc,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator,
@@ -346,7 +346,7 @@ static bool extract_assoc_parts(
     assoc->key,
     name,
     TOKEN_IDENTIFIER,
-    source,
+    source_offsets,
     erb_content_offset,
     erb_content_source,
     allocator
@@ -356,14 +356,14 @@ static bool extract_assoc_parts(
   position_T value_end = value_start;
   pm_node_t* spanned = shorthand ? assoc->key : assoc->value;
 
-  if (spanned && source && erb_content_source) {
+  if (spanned && source_offsets && erb_content_source) {
     size_t start_offset = spanned->location.start;
     size_t end_offset = herb_prism_location_end(spanned->location);
 
     if (shorthand && end_offset > start_offset && erb_content_source[end_offset - 1] == ':') { end_offset--; }
 
-    value_start = byte_offset_to_position(source, erb_content_offset + start_offset);
-    value_end = byte_offset_to_position(source, erb_content_offset + end_offset);
+    value_start = source_offsets_position_at(source_offsets, erb_content_offset + start_offset);
+    value_end = source_offsets_position_at(source_offsets, erb_content_offset + end_offset);
   }
 
   *value_node = ast_ruby_literal_node_init(
@@ -383,7 +383,7 @@ static bool extract_assoc_parts(
 static void append_local_from_assoc(
   hb_array_T* locals,
   pm_assoc_node_t* assoc,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -393,7 +393,7 @@ static void append_local_from_assoc(
 
   if (!extract_assoc_parts(
         assoc,
-        source,
+        source_offsets,
         erb_content_offset,
         erb_content_source,
         allocator,
@@ -419,7 +419,7 @@ static void append_local_from_assoc(
 
 static hb_array_T* extract_locals_from_hash(
   pm_hash_node_t* hash,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -433,7 +433,7 @@ static hb_array_T* extract_locals_from_hash(
     append_local_from_assoc(
       locals,
       (pm_assoc_node_t*) element,
-      source,
+      source_offsets,
       erb_content_offset,
       erb_content_source,
       allocator
@@ -446,7 +446,7 @@ static hb_array_T* extract_locals_from_hash(
 static token_T* extract_keyword_token(
   pm_keyword_hash_node_t* keyword_hash,
   const char* keyword_name,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -458,7 +458,7 @@ static token_T* extract_keyword_token(
     keyword.value_node,
     keyword.value,
     TOKEN_IDENTIFIER,
-    source,
+    source_offsets,
     erb_content_offset,
     erb_content_source,
     allocator
@@ -502,7 +502,7 @@ static pm_assoc_node_t* find_state_assoc(
 static void append_unusable_state_entry(
   hb_array_T* entries,
   pm_node_t* element,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -516,7 +516,7 @@ static void append_unusable_state_entry(
     named,
     name,
     TOKEN_IDENTIFIER,
-    source,
+    source_offsets,
     erb_content_offset,
     erb_content_source,
     allocator
@@ -525,12 +525,12 @@ static void append_unusable_state_entry(
   position_T start = { .line = 1, .column = 1 };
   position_T end = start;
 
-  if (source && erb_content_source) {
+  if (source_offsets && erb_content_source) {
     size_t start_offset = element->location.start;
     size_t end_offset = herb_prism_location_end(element->location);
 
-    start = byte_offset_to_position(source, erb_content_offset + start_offset);
-    end = byte_offset_to_position(source, erb_content_offset + end_offset);
+    start = source_offsets_position_at(source_offsets, erb_content_offset + start_offset);
+    end = source_offsets_position_at(source_offsets, erb_content_offset + end_offset);
   }
 
   hb_array_append(
@@ -551,7 +551,7 @@ static void append_unusable_state_entry(
 
 static hb_array_T* extract_state_entries(
   pm_assoc_node_t* state_assoc,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -565,7 +565,7 @@ static hb_array_T* extract_state_entries(
     pm_node_t* element = hash->elements.nodes[index];
 
     if (element->type != PM_ASSOC_NODE || ((pm_assoc_node_t*) element)->key->type != PM_SYMBOL_NODE) {
-      append_unusable_state_entry(entries, element, source, erb_content_offset, erb_content_source, allocator);
+      append_unusable_state_entry(entries, element, source_offsets, erb_content_offset, erb_content_source, allocator);
       continue;
     }
 
@@ -575,7 +575,7 @@ static hb_array_T* extract_state_entries(
 
     if (!extract_assoc_parts(
           assoc,
-          source,
+          source_offsets,
           erb_content_offset,
           erb_content_source,
           allocator,
@@ -608,19 +608,19 @@ static hb_array_T* extract_state_entries(
 
 static location_T* prism_node_location(
   pm_node_t* node,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  if (!node || !source || !erb_content_source) { return NULL; }
+  if (!node || !source_offsets || !erb_content_source) { return NULL; }
 
   size_t start_offset = node->location.start;
   size_t end_offset = herb_prism_location_end(node->location);
 
   return location_create(
-    byte_offset_to_position(source, erb_content_offset + start_offset),
-    byte_offset_to_position(source, erb_content_offset + end_offset),
+    source_offsets_position_at(source_offsets, erb_content_offset + start_offset),
+    source_offsets_position_at(source_offsets, erb_content_offset + end_offset),
     allocator
   );
 }
@@ -638,7 +638,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   AST_ERB_CONTENT_NODE_T* erb_node,
   pm_call_node_t* call_node,
   pm_parser_t* parser,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   render_block_fields_T* block_fields,
@@ -668,9 +668,10 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   token_T* content_type = NULL;
 
   pm_assoc_node_t* state_assoc = find_state_assoc(keyword_hash, allocator, options);
-  hb_array_T* state = extract_state_entries(state_assoc, source, erb_content_offset, erb_content_source, allocator);
+  hb_array_T* state =
+    extract_state_entries(state_assoc, source_offsets, erb_content_offset, erb_content_source, allocator);
   location_T* state_location =
-    prism_node_location((pm_node_t*) state_assoc, source, erb_content_offset, erb_content_source, allocator);
+    prism_node_location((pm_node_t*) state_assoc, source_offsets, erb_content_offset, erb_content_source, allocator);
 
   hb_array_T* locals = NULL;
   bool has_keyword_partial = false;
@@ -693,7 +694,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
           first_argument,
           partial_string,
           TOKEN_IDENTIFIER,
-          source,
+          source_offsets,
           erb_content_offset,
           erb_content_source,
           allocator
@@ -709,7 +710,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
           first_argument,
           object_string,
           TOKEN_IDENTIFIER,
-          source,
+          source_offsets,
           erb_content_offset,
           erb_content_source,
           allocator
@@ -727,7 +728,8 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       pm_hash_node_t* locals_hash = find_locals_hash(keyword_hash, allocator);
 
       if (locals_hash) {
-        locals = extract_locals_from_hash(locals_hash, source, erb_content_offset, erb_content_source, allocator);
+        locals =
+          extract_locals_from_hash(locals_hash, source_offsets, erb_content_offset, erb_content_source, allocator);
       } else {
         locals = hb_array_init(keyword_hash->elements.size, allocator);
 
@@ -739,7 +741,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
           append_local_from_assoc(
             locals,
             (pm_assoc_node_t*) element,
-            source,
+            source_offsets,
             erb_content_offset,
             erb_content_source,
             allocator
@@ -771,7 +773,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         token_T* keyword_token = extract_keyword_token(
           keyword_hash,
           keyword_fields[index].name,
-          source,
+          source_offsets,
           erb_content_offset,
           erb_content_source,
           allocator
@@ -788,7 +790,8 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       pm_hash_node_t* locals_hash = find_locals_hash(keyword_hash, allocator);
 
       if (locals_hash) {
-        locals = extract_locals_from_hash(locals_hash, source, erb_content_offset, erb_content_source, allocator);
+        locals =
+          extract_locals_from_hash(locals_hash, source_offsets, erb_content_offset, erb_content_source, allocator);
       }
     }
   }
@@ -1044,7 +1047,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         render_block_arguments = extract_parameters_from_prism(
           block_parameters->parameters,
           parser,
-          source,
+          source_offsets,
           erb_content_offset,
           content_source,
           allocator
@@ -1061,11 +1064,11 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         position_T body_start = { .line = 1, .column = 1 };
         position_T body_end = { .line = 1, .column = 1 };
 
-        if (source && content_source) {
+        if (source_offsets && content_source) {
           size_t start_offset = inline_block->body->location.start;
           size_t end_offset = herb_prism_location_end(inline_block->body->location);
-          body_start = byte_offset_to_position(source, erb_content_offset + start_offset);
-          body_end = byte_offset_to_position(source, erb_content_offset + end_offset);
+          body_start = source_offsets_position_at(source_offsets, erb_content_offset + start_offset);
+          body_end = source_offsets_position_at(source_offsets, erb_content_offset + end_offset);
         }
 
         AST_RUBY_LITERAL_NODE_T* body_node = ast_ruby_literal_node_init(
@@ -1136,29 +1139,6 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   );
 }
 
-static size_t calculate_byte_offset_from_pos(const char* source, position_T position) {
-  if (!source) { return 0; }
-
-  size_t offset = 0;
-  uint32_t line = 1;
-  uint32_t column = 1;
-
-  while (source[offset] != '\0') {
-    if (line == position.line && column == position.column) { return offset; }
-
-    if (source[offset] == '\n') {
-      line++;
-      column = 1;
-    } else {
-      column++;
-    }
-
-    offset++;
-  }
-
-  return offset;
-}
-
 static bool is_erb_comment_tag(token_T* tag_opening) {
   if (!tag_opening || hb_string_is_empty(tag_opening->value)) { return false; }
 
@@ -1178,8 +1158,8 @@ static AST_ERB_RENDER_NODE_T* try_transform_content_node(
 
   size_t erb_content_offset = 0;
 
-  if (context->source && erb_node->content) {
-    erb_content_offset = calculate_byte_offset_from_pos(context->source, erb_node->content->location.start);
+  if (erb_node->content) {
+    erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_node->content->location.start);
   }
 
   const uint8_t* erb_content_source = pm_parser_start(erb_node->analyzed_ruby->parser);
@@ -1188,7 +1168,7 @@ static AST_ERB_RENDER_NODE_T* try_transform_content_node(
     erb_node,
     render_call,
     erb_node->analyzed_ruby->parser,
-    context->source,
+    context->source_offsets,
     erb_content_offset,
     erb_content_source,
     NULL,
@@ -1232,8 +1212,8 @@ static AST_ERB_RENDER_NODE_T* try_transform_block_node(
 
   size_t erb_content_offset = 0;
 
-  if (context->source && block_node->content) {
-    erb_content_offset = calculate_byte_offset_from_pos(context->source, block_node->content->location.start);
+  if (block_node->content) {
+    erb_content_offset = source_offsets_offset_at(context->source_offsets, block_node->content->location.start);
   }
 
   const uint8_t* erb_content_source = pm_parser_start(parser);
@@ -1251,7 +1231,7 @@ static AST_ERB_RENDER_NODE_T* try_transform_block_node(
     &content_view,
     render_call,
     parser,
-    context->source,
+    context->source_offsets,
     erb_content_offset,
     erb_content_source,
     &block_fields,

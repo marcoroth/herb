@@ -5,6 +5,7 @@
 #include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
 #include "../lib/hb_buffer.h"
+#include "../location/source_offsets.h"
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
 
@@ -23,6 +24,7 @@ typedef struct ANALYZE_RUBY_CONTEXT_STRUCT {
   tag_helper_scope_T* tag_helper_scope;
   hb_allocator_T* allocator;
   const char* source;
+  const source_offsets_T* source_offsets;
   bool found_strict_locals;
   const parser_options_T* options;
 } analyze_ruby_context_T;

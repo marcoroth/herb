@@ -1,7 +1,8 @@
-#include <string.h>
-#include "include/test.h"
-#include "../../src/include/analyze/action_view/tag_helpers.h"
+#include "../../src/include/lib/hb_allocator.h"
+#include "../../src/include/location/source_offsets.h"
 #include "../../src/include/util/utf8.h"
+#include "include/test.h"
+#include <string.h>
 
 static const char* position_offset_sources[] = {
   "",
@@ -17,13 +18,13 @@ static const char* position_offset_sources[] = {
   "<% if x %>\n  <%= \xC3\xA9 %>\n<% end %>",
 };
 
-static position_T reference_byte_offset_to_position(const char* source, size_t offset) {
-  position_T position = { .line = 1, .column = 1 };
+static position_T reference_position_at(const char* source, size_t offset) {
+  position_T position = { .line = 1, .column = 0 };
 
   for (size_t i = 0; i < offset && source[i] != '\0'; i++) {
     if (source[i] == '\n') {
       position.line++;
-      position.column = 1;
+      position.column = 0;
     } else if (!utf8_is_valid_continuation_byte((unsigned char) source[i])) {
       position.column++;
     }
@@ -32,65 +33,127 @@ static position_T reference_byte_offset_to_position(const char* source, size_t o
   return position;
 }
 
-static size_t reference_calculate_byte_offset_from_position(const char* source, position_T position) {
-  size_t offset = 0;
-  uint32_t line = 1;
-  uint32_t column = 1;
+static bool is_character_start(const char* source, size_t offset) {
+  if (offset == 0 || source[offset] == '\0' || source[offset - 1] == '\n') { return true; }
 
-  while (source[offset] != '\0') {
-    if (line == position.line && column == position.column) { return offset; }
-
-    if (source[offset] == '\n') {
-      line++;
-      column = 1;
-    } else if (!utf8_is_valid_continuation_byte((unsigned char) source[offset])) {
-      column++;
-    }
-
-    offset++;
-  }
-
-  return offset;
+  return !utf8_is_valid_continuation_byte((unsigned char) source[offset]);
 }
 
-TEST(test_byte_offset_to_position_matches_reference)
-  for (size_t index = 0; index < sizeof(position_offset_sources) / sizeof(position_offset_sources[0]); index++) {
-    const char* source = position_offset_sources[index];
-    size_t length = strlen(source);
+static size_t reference_offset_at(const char* source, position_T position) {
+  size_t length = strlen(source);
 
-    for (size_t offset = 0; offset <= length + 3; offset++) {
-      position_T expected = reference_byte_offset_to_position(source, offset);
-      position_T actual = byte_offset_to_position(source, offset);
+  for (size_t offset = 0; offset <= length; offset++) {
+    if (!is_character_start(source, offset)) { continue; }
 
-      ck_assert_uint_eq(actual.line, expected.line);
-      ck_assert_uint_eq(actual.column, expected.column);
-    }
+    position_T candidate = reference_position_at(source, offset);
+
+    if (candidate.line == position.line && candidate.column == position.column) { return offset; }
   }
+
+  return length;
+}
+
+TEST(test_source_offsets_position_at_matches_reference)
+for (size_t index = 0; index < sizeof(position_offset_sources) / sizeof(position_offset_sources[0]); index++) {
+  const char* source = position_offset_sources[index];
+  size_t length = strlen(source);
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  source_offsets_T offsets;
+  ck_assert(source_offsets_init(&offsets, source, &allocator));
+
+  for (size_t offset = 0; offset <= length + 3; offset++) {
+    position_T expected = reference_position_at(source, offset);
+    position_T actual = source_offsets_position_at(&offsets, offset);
+
+    ck_assert_uint_eq(actual.line, expected.line);
+    ck_assert_uint_eq(actual.column, expected.column);
+  }
+
+  source_offsets_free(&offsets);
+  hb_allocator_destroy(&allocator);
+}
 END
 
-TEST(test_calculate_byte_offset_from_position_matches_reference)
-  for (size_t index = 0; index < sizeof(position_offset_sources) / sizeof(position_offset_sources[0]); index++) {
-    const char* source = position_offset_sources[index];
-    uint32_t length = (uint32_t) strlen(source);
+TEST(test_source_offsets_offset_at_matches_reference) for (size_t index = 0;
+                                                           index < sizeof(position_offset_sources)
+                                                                     / sizeof(position_offset_sources[0]);
+                                                           index++) {
+  const char* source = position_offset_sources[index];
+  uint32_t length = (uint32_t) strlen(source);
 
-    for (uint32_t line = 0; line <= length + 2; line++) {
-      for (uint32_t column = 0; column <= length + 3; column++) {
-        position_T position = { .line = line, .column = column };
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  source_offsets_T offsets;
+  ck_assert(source_offsets_init(&offsets, source, &allocator));
 
-        ck_assert_uint_eq(
-          calculate_byte_offset_from_position(source, position),
-          reference_calculate_byte_offset_from_position(source, position)
-        );
-      }
+  for (uint32_t line = 0; line <= length + 2; line++) {
+    for (uint32_t column = 0; column <= length + 3; column++) {
+      position_T position = { .line = line, .column = column };
+
+      ck_assert_uint_eq(source_offsets_offset_at(&offsets, position), reference_offset_at(source, position));
     }
   }
+
+  source_offsets_free(&offsets);
+  hb_allocator_destroy(&allocator);
+}
 END
 
-TCase *position_offsets_tests(void) {
-  TCase *position_offsets = tcase_create("Position Offsets");
+  static const char* round_trip_sources[] = {
+    "",
+    "line1\nline2\n",
+    "\n\n\n",
+    "a\r\nb\r\n\r\nc",
+    "\xC3\xA9\n\xC3\xBC\xC3\xB1\n\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9Ex\n",
+    "\xF0\x9F\x98\x80\x62\n\xC2\xA9 2023 <%= x %>",
+    "<% if x %>\n  <%= \xC3\xA9 %>\n<% end %>",
+  };
 
-  tcase_add_test(position_offsets, test_byte_offset_to_position_matches_reference);
-  tcase_add_test(position_offsets, test_calculate_byte_offset_from_position_matches_reference);
+TEST(test_source_offsets_round_trip_character_starts)
+for (size_t index = 0; index < sizeof(round_trip_sources) / sizeof(round_trip_sources[0]); index++) {
+  const char* source = round_trip_sources[index];
+  size_t length = strlen(source);
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  source_offsets_T offsets;
+  ck_assert(source_offsets_init(&offsets, source, &allocator));
+
+  for (size_t offset = 0; offset <= length; offset++) {
+    if (!is_character_start(source, offset)) { continue; }
+
+    position_T position = source_offsets_position_at(&offsets, offset);
+
+    ck_assert_uint_eq(source_offsets_offset_at(&offsets, position), offset);
+  }
+
+  source_offsets_free(&offsets);
+  hb_allocator_destroy(&allocator);
+}
+END
+
+TEST(test_source_offsets_without_source)
+hb_allocator_T allocator = hb_allocator_with_malloc();
+source_offsets_T offsets;
+
+ck_assert(!source_offsets_init(&offsets, NULL, &allocator));
+
+position_T position = source_offsets_position_at(&offsets, 5);
+ck_assert_uint_eq(position.line, 1);
+ck_assert_uint_eq(position.column, 0);
+ck_assert_uint_eq(source_offsets_offset_at(&offsets, (position_T) { .line = 1, .column = 0 }), 0);
+
+source_offsets_free(&offsets);
+hb_allocator_destroy(&allocator);
+END
+
+  TCase*
+  position_offsets_tests(void) {
+  TCase* position_offsets = tcase_create("Position Offsets");
+
+  tcase_add_test(position_offsets, test_source_offsets_position_at_matches_reference);
+  tcase_add_test(position_offsets, test_source_offsets_offset_at_matches_reference);
+  tcase_add_test(position_offsets, test_source_offsets_round_trip_character_starts);
+  tcase_add_test(position_offsets, test_source_offsets_without_source);
 
   return position_offsets;
 }
