@@ -355,10 +355,10 @@
   dependencies:
     "@iconify/types" "*"
 
-"@iconify-json/vscode-icons@^1.2.67":
-  version "1.2.70"
-  resolved "https://registry.yarnpkg.com/@iconify-json/vscode-icons/-/vscode-icons-1.2.70.tgz#bf8c595fc35c56ca7ad4496c47ffebe37ab6ecdc"
-  integrity sha512-J5EnIWj9cCPvn0obl88giucgFtNalgBkhML3oHse5MBEU7H7fyezKHhVsfXOuxs7osSfTAoOcXtmbmWUD6rXqw==
+"@iconify-json/vscode-icons@^1.2.93":
+  version "1.2.104"
+  resolved "https://registry.yarnpkg.com/@iconify-json/vscode-icons/-/vscode-icons-1.2.104.tgz#af1502acc0c4f694e0e7389708808e9116eaf72b"
+  integrity sha512-GVOIelXkMAIeseHyzjt+5zZtNqJTCAGQZ/3LnbdF6s4OLl3CR3iuvXl8pJoIkfdRs1QjPilQxjgxMDCbnAeOpw==
   dependencies:
     "@iconify/types" "*"
 
@@ -6202,13 +6202,13 @@ vite@^8.3.4, vite@^8.3.8:
   optionalDependencies:
     fsevents "~2.3.3"
 
-vitepress-plugin-group-icons@^1.7.7:
-  version "1.7.7"
-  resolved "https://registry.yarnpkg.com/vitepress-plugin-group-icons/-/vitepress-plugin-group-icons-1.7.7.tgz#51a00c740db1fc7171291b689cfbf375101c35d8"
-  integrity sha512-bRTsUoSfAzH+LupakaeDWc4dECuFSdSjTHdfjJ/PW8pTOdpSEZjGfq4H0dYDcrK6zEsGlO+rRiZXr9WEPGWsPQ==
+vitepress-plugin-group-icons@^1.8.2:
+  version "1.8.2"
+  resolved "https://registry.yarnpkg.com/vitepress-plugin-group-icons/-/vitepress-plugin-group-icons-1.8.2.tgz#72ce66af96ca8e508348576d5486d59dda3ca5bd"
+  integrity sha512-xyydao7FXp0Av4N0X0+DA+Roumxp+HoYWR+UaCS5O1L/Ym85C9NByQvvPahtIgSOGDqxbhMQCT+QSURvKUR62g==
   dependencies:
     "@iconify-json/logos" "^1.2.11"
-    "@iconify-json/vscode-icons" "^1.2.67"
+    "@iconify-json/vscode-icons" "^1.2.93"
     "@iconify/utils" "^3.1.4"
 
 vitepress@^2.0.0-alpha.21:
