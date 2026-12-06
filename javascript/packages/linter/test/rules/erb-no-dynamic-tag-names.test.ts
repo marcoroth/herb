@@ -54,6 +54,14 @@ describe("ERBNoDynamicTagNamesRule", () => {
         <input<%= suffix %> type="text">
       `)
     })
+
+    test("ERB output as a void element tag name suffix without attributes", () => {
+      expectError(MESSAGE, { line: 1, column: 6 })
+
+      assertOffenses(dedent`
+        <input<%= suffix %>>
+      `)
+    })
   })
 
   describe("allowed", () => {
@@ -108,6 +116,30 @@ describe("ERBNoDynamicTagNamesRule", () => {
     test("ERB output in an attribute value", () => {
       expectNoOffenses(dedent`
         <div class="<%= css_class %>"></div>
+      `)
+    })
+
+    test("ERB comment after a less-than sign", () => {
+      expectNoOffenses(dedent`
+        <p>1 <<%# explanation %>2</p>
+      `)
+    })
+
+    test("less-than sign before ERB inside textarea", () => {
+      expectNoOffenses(dedent`
+        <textarea>1 <<%= count %></textarea>
+      `)
+    })
+
+    test("less-than sign before ERB inside title", () => {
+      expectNoOffenses(dedent`
+        <title>a <<%= b %></title>
+      `)
+    })
+
+    test("less-than sign before ERB inside script", () => {
+      expectNoOffenses(dedent`
+        <script>const x = 1 <<%= shift %>;</script>
       `)
     })
   })
