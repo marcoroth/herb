@@ -62,6 +62,14 @@ describe("ERBNoDynamicTagNamesRule", () => {
         <input<%= suffix %>>
       `)
     })
+
+    test("ERB output as a tag name inside an svg title", () => {
+      expectError(MESSAGE, { line: 1, column: 13 })
+
+      assertOffenses(dedent`
+        <svg><title><<%= name %>></title></svg>
+      `)
+    })
   })
 
   describe("allowed", () => {

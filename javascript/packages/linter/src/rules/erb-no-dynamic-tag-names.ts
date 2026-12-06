@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { ElementStackVisitor } from "../utils/rule-utils.js"
 import { isERBNode, isERBCommentNode, isHTMLAttributeNode, isHTMLCloseTagNode, isHTMLElementNode, isHTMLTextNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -13,7 +13,7 @@ const TAG_NAME_START = /<\/?$/
 // https://html.spec.whatwg.org/multipage/syntax.html#elements-2
 const RCDATA_ELEMENTS = new Set(["textarea", "title"])
 
-class ERBNoDynamicTagNamesVisitor extends BaseRuleVisitor {
+class ERBNoDynamicTagNamesVisitor extends ElementStackVisitor {
   // `<<%= name %>>` and `</<%= name %>>` are not parsed as tags: the parser
   // emits a text node ending in `<` or `</`, followed by the ERB node.
   //
@@ -40,7 +40,14 @@ class ERBNoDynamicTagNamesVisitor extends BaseRuleVisitor {
   }
 
   private isRCDATAElement(node: Node): boolean {
-    return isHTMLElementNode(node) && RCDATA_ELEMENTS.has(node.tag_name?.value.toLowerCase() ?? "")
+    if (!isHTMLElementNode(node)) return false
+
+    const tagName = node.tag_name?.value.toLowerCase() ?? ""
+
+    // Inside `<svg>`, `title` is a regular SVG element whose content is markup.
+    if (tagName === "title" && this.isInsideElement("svg")) return false
+
+    return RCDATA_ELEMENTS.has(tagName)
   }
 
   // `<h<%= level %> class="x">` is parsed as a `<h>` open tag whose first
