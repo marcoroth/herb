@@ -175,6 +175,25 @@ describe("html-no-self-closing", () => {
       expect(result3.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
     })
 
+    test("excludes ActionMailer view files given as absolute paths in a project under a dot directory", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-no-self-closing": {}
+          }
+        }
+      }, { projectPath: "/home/user/.worktrees/project" })
+
+      const linter = Linter.from(Herb, config)
+      const source = '<br />'
+
+      const result1 = linter.lint(source, { fileName: "/home/user/.worktrees/project/app/views/home/index.html.erb" })
+      expect(result1.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(true)
+
+      const result2 = linter.lint(source, { fileName: "/home/user/.worktrees/project/app/views/user_mailer/welcome.html.erb" })
+      expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
+    })
+
     test("can override default exclusion pattern if needed", () => {
       const config = Config.fromObject({
         linter: {
