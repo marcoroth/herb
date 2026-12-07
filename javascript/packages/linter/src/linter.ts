@@ -409,7 +409,8 @@ export class Linter {
       const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude
 
       if (defaultExclude && defaultExclude.length > 0) {
-        const isExcluded = defaultExclude.some(pattern => picomatch.isMatch(context.fileName!, pattern))
+        const filePath = this.config?.normalizeFilePath(context.fileName) ?? context.fileName
+        const isExcluded = defaultExclude.some(pattern => picomatch.isMatch(filePath, pattern))
 
         if (isExcluded) {
           return []

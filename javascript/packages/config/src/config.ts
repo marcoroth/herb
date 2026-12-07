@@ -449,12 +449,11 @@ export class Config {
   }
 
   /**
-   * Check if a file path is excluded by glob patterns.
-   * @param filePath - The file path to check
-   * @param excludePatterns - Array of glob patterns to check against
-   * @returns true if the path matches any exclude pattern
+   * Resolve a file path to the project-relative form that include and exclude patterns are matched against.
+   * @param filePath - An absolute path, or a path relative to the project
+   * @returns The path relative to the project path or the working directory when it lies inside one, otherwise the path unchanged
    */
-  private normalizeFilePath(filePath: string): string {
+  public normalizeFilePath(filePath: string): string {
     if (path.isAbsolute(filePath)) {
       for (const baseDir of [this.projectPath, process.cwd()]) {
         const prefix = baseDir + path.sep
@@ -470,6 +469,12 @@ export class Config {
     return filePath.replace(/^(?:\.\/)+/, "")
   }
 
+  /**
+   * Check if a file path is excluded by glob patterns.
+   * @param filePath - The file path to check
+   * @param excludePatterns - Array of glob patterns to check against
+   * @returns true if the path matches any exclude pattern
+   */
   private isPathExcluded(filePath: string, excludePatterns?: string[], includePatterns?: string[]): boolean {
     if (!excludePatterns || excludePatterns.length === 0) {
       return false
