@@ -192,6 +192,17 @@ static const pm_node_t* sole_top_level_expression(const pm_node_t* root) {
   return statements->body.nodes[0];
 }
 
+static bool may_call_tag_helper(hb_string_T content) {
+  const tag_helper_handler_T* const* handlers = get_tag_helper_handlers();
+  size_t handlers_count = get_tag_helper_handlers_count();
+
+  for (size_t index = 0; index < handlers_count; index++) {
+    if (hb_string_contains(content, hb_string(handlers[index]->name))) { return true; }
+  }
+
+  return false;
+}
+
 static tag_helper_parse_context_T* parse_tag_helper_content(
   const char* content_string,
   const source_offsets_T* source_offsets,
@@ -1823,7 +1834,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
 
       token_T* block_content = block_node->content;
 
-      if (block_content && !hb_string_is_empty(block_content->value)) {
+      if (block_content && !hb_string_is_empty(block_content->value) && may_call_tag_helper(block_content->value)) {
         char* block_string = hb_string_to_c_string_using_malloc(block_content->value);
         size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, block_content->location.start);
 
@@ -1855,7 +1866,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
 
       token_T* erb_content = erb_node->content;
 
-      if (erb_content && !hb_string_is_empty(erb_content->value)) {
+      if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
         char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
         size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 
@@ -1958,7 +1969,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
           AST_ERB_CONTENT_NODE_T* erb_node = (AST_ERB_CONTENT_NODE_T*) name_child;
           token_T* erb_content = erb_node->content;
 
-          if (erb_content && !hb_string_is_empty(erb_content->value)) {
+          if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
             char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
             size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 
