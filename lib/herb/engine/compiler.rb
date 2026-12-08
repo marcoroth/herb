@@ -522,6 +522,8 @@ module Herb
           remove_trailing_whitespace_from_last_token! if left_trim?(node)
           swallows_newline = !follows_statement && at_line_start?
 
+          settle_pending_span_extra!(false)
+
           if swallows_newline
             leading_space = extract_and_remove_leading_space!
             @trim_next_whitespace = true
@@ -708,14 +710,18 @@ module Herb
       end
 
       def process_erb_output(node, opening, code)
-        if @trim_next_whitespace && @pending_leading_whitespace
-          restore_pending_leading_whitespace!
-          @pending_leading_whitespace = nil
+        if @trim_next_whitespace
+          if @pending_leading_whitespace
+            restore_pending_leading_whitespace!
+            @pending_leading_whitespace = nil
+          end
+
           @trim_next_whitespace = false
           @last_trim_consumed_newline = false
         end
 
         settle_pending_trim_newline!(false)
+        settle_pending_span_extra!(false)
 
         should_escape = should_escape_output?(opening)
         add_expression_with_escaping(code, should_escape)

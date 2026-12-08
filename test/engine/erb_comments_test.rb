@@ -194,5 +194,23 @@ module Engine
 
       assert_evaluated_snapshot(template, enforce_erubi_equality: true)
     end
+
+    test "evaluation: inline ruby comment before output tag does not trim following newline" do
+      template = "<% # c %><%= 'x' %>\ny"
+
+      assert_equal "x\ny", eval(Herb::Engine.new(template).src)
+    end
+
+    test "evaluation: inline ruby comment before right-trimmed output tag preserves output right trim" do
+      template = "<% # c %><%= 'x' -%>\ny"
+
+      assert_equal "xy", eval(Herb::Engine.new(template).src)
+    end
+
+    test "evaluation: adjacent inline ruby comments before statement tag preserve line numbers" do
+      template = "<% # a %><% # b %><% a = 1 %>\n<%= __LINE__ %>"
+
+      assert_equal "2", eval(Herb::Engine.new(template).src)
+    end
   end
 end
