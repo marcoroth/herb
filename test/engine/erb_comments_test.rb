@@ -170,5 +170,29 @@ module Engine
 
       assert_evaluated_snapshot(template, enforce_erubi_equality: true)
     end
+
+    test "evaluation: standalone inline ruby comment trims trailing newline" do
+      template = "<% # a comment %>\nhi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: indented standalone inline ruby comment trims leading whitespace and trailing newline" do
+      template = "  <% # a comment %>\nhi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: indented statement tag after indented erb comment trims its own line" do
+      template = "  <%# a comment %>\n  <% a = 1 %>\n  hi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: indented statement tag after indented erb comment inside block trims its own line" do
+      template = "<% if true %>\n  <%# a comment %>\n  <% a = 1 %>\n  hi\n<% end %>\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
   end
 end
