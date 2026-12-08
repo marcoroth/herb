@@ -105,6 +105,9 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
     const lineBreak = firstLine.endsWith("\r") ? "\r\n" : "\n"
     const comment = firstLine.trimEnd()
     const code = rest.replace(/^[ \t]+/, "")
+
+    if (/^=begin(\s|$)/.test(code)) return null
+
     const separator = /^\r?\n/.test(code) ? "" : " "
 
     parent.array.splice(parent.index, 1, createLiteral(`<%#${comment} %>${lineBreak}${indentation}${opening}${separator}${code}${closing}`))
