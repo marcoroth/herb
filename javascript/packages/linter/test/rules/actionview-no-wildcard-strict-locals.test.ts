@@ -4,13 +4,13 @@ import { describe, test } from "vitest"
 import { ActionViewNoWildcardStrictLocalsRule } from "../../src/rules/actionview-no-wildcard-strict-locals.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ActionViewNoWildcardStrictLocalsRule)
+const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoWildcardStrictLocalsRule)
 
 const MESSAGE = "This strict locals declaration accepts any other local through an anonymous `**` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the `**`, or give it a name like `**options` if the partial forwards extra locals on purpose."
 
 describe("actionview-no-wildcard-strict-locals", () => {
   test("flags an anonymous keyword rest as the only parameter", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (**) %>
@@ -20,7 +20,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("flags an anonymous keyword rest next to named locals", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (title: nil, **) %>
@@ -30,7 +30,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("flags an anonymous keyword rest next to required locals", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (title:, footer: nil, **) %>
@@ -41,7 +41,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("reports the offense on the keyword rest itself", () => {
-    expectWarning(MESSAGE, [1, 25])
+    expectError(MESSAGE, [1, 25])
 
     assertOffenses(dedent`
       <%# locals: (title: nil, **) %>
@@ -51,7 +51,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("flags a declaration written without a space after the hash", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%#locals: (**) %>
@@ -133,7 +133,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("flags a partial that reads a single local with []", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (**) %>
@@ -145,7 +145,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("flags a partial that reads a single local with fetch and a default", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (**) %>
@@ -155,7 +155,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("flags a partial that checks for a single local with key?", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (title: nil, **) %>
@@ -167,7 +167,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("flags a partial that digs into a single local", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (**) %>
@@ -194,7 +194,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("still flags when local_assigns only appears in an ERB comment", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (**) %>
@@ -205,7 +205,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("still flags when local_assigns only appears in HTML text", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (**) %>
@@ -215,7 +215,7 @@ describe("actionview-no-wildcard-strict-locals", () => {
   })
 
   test("still flags when local_assigns is called on a receiver", () => {
-    expectWarning(MESSAGE)
+    expectError(MESSAGE)
 
     assertOffenses(dedent`
       <%# locals: (**) %>

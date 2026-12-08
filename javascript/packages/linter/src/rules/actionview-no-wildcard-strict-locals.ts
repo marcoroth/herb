@@ -63,7 +63,7 @@ export class ActionViewNoWildcardStrictLocalsRule extends ParserRule {
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
-      severity: "warning",
+      severity: "error",
       frameworks: ["actionview"],
     }
   }
