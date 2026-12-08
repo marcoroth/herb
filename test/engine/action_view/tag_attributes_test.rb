@@ -53,34 +53,61 @@ module Engine
         )
       end
 
-      test "attribute splats survive helper lowering" do
-        attrs = { id: "root", class: "primary", role: "button", data: { controller: "hello" } }
-
-        [
+      test "tag.div with a splat and a block" do
+        assert_optimized_snapshot(
           "<%= tag.div(**attrs) do %>x<% end %>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "tag.div with a splat" do
+        assert_optimized_snapshot(
           "<%= tag.div(**attrs) %>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "tag.input with a splat" do
+        assert_optimized_snapshot(
           "<%= tag.input(**attrs) %>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "content_tag with a splat" do
+        assert_optimized_snapshot(
           '<%= content_tag(:div, "x", **attrs) %>',
-          "<div <%= tag.attributes(**attrs) %>>x</div>"
-        ].each do |template|
-          assert_optimized_output_match(template, { attrs: attrs })
-        end
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
       end
 
-      test "attribute splats preserve surrounding attributes and Rails escaping" do
-        assert_optimized_output_match(
+      test "tag.attributes with a splat" do
+        assert_optimized_snapshot(
+          "<div <%= tag.attributes(**attrs) %>>x</div>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "tag.div with a splat after another attribute" do
+        assert_optimized_snapshot(
           '<%= tag.div(class: "primary", **attrs) do %>x<% end %>',
-          { attrs: { title: '"<&>', aria: { label: "Search" }, hidden: true } }
-        )
-        assert_optimized_output_match(
-          '<div id="root" <%= tag.attributes(**attrs) %> role="button">x</div>',
-          { attrs: { title: '"<&>', hidden: false } }
+          { attrs: { title: %("<&>), aria: { label: "Search" }, hidden: true } }
         )
       end
 
-      test "empty attribute splats do not add whitespace" do
-        assert_optimized_output_match("<%= tag.div(**attrs) %>", { attrs: {} })
-        assert_optimized_output_match('<%= tag.div(id: "root", **attrs) %>', { attrs: {} })
+      test "tag.attributes with a splat between attributes" do
+        assert_optimized_snapshot(
+          '<div id="root" <%= tag.attributes(**attrs) %> role="button">x</div>',
+          { attrs: { title: %("<&>), hidden: false } }
+        )
+      end
+
+      test "tag.div with an empty splat" do
+        assert_optimized_snapshot("<%= tag.div(**attrs) %>", { attrs: {} })
+      end
+
+      test "tag.div with an empty splat after another attribute" do
+        assert_optimized_snapshot('<%= tag.div(id: "root", **attrs) %>', { attrs: {} })
       end
 
       test "attribute splats compile without a visitor in both escape modes" do
@@ -94,11 +121,18 @@ module Engine
         end
       end
 
-      test "nested data and aria splats retain their prefixes" do
-        assert_optimized_output_match(
+      test "tag.div with splats inside data and aria hashes" do
+        assert_optimized_snapshot(
           "<%= tag.div(data: { **data_attrs }, aria: { **aria_attrs }) %>",
           { data_attrs: { controller: "hello" }, aria_attrs: { label: "Search" } }
         )
+      end
+
+      test "a splat after another attribute keeps its markup safe" do
+        attributes = Herb::Engine.spaced_attributes(%(title="T").html_safe)
+
+        assert_predicate attributes, :html_safe?
+        assert_equal %( title="T"), attributes
       end
     end
   end

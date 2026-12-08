@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0012_tag.div with a splat after another attribute"
+input: "{source: \"<%= tag.div(class: \\\"primary\\\", **attrs) do %>x<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {title: \"\\\"<&>\", aria: {label: \"Search\"}, hidden: true}}}}"
+---
+_buf = ::String.new; _buf << '<div class="primary"'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << '>x</div>'.freeze;
+_buf.to_s

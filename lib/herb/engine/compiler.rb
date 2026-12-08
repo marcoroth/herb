@@ -176,11 +176,7 @@ module Herb
       end
 
       def visit_ruby_html_attributes_splat_node(node)
-        if preceded_by_whitespace?
-          add_expression(node.content)
-        else
-          add_expression("(#{node.content}).then { |attributes| attributes.empty? ? attributes : \" \" + attributes }")
-        end
+        add_expression(preceded_by_whitespace? ? node.content : "::Herb::Engine.spaced_attributes(#{node.content})")
       end
 
       def visit_html_close_tag_node(node)
