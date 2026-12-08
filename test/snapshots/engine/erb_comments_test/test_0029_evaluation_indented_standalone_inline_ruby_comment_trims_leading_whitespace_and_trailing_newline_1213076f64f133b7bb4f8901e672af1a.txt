@@ -1,0 +1,5 @@
+---
+source: "Engine::ERBCommentsTest#test_0029_evaluation: indented standalone inline ruby comment trims leading whitespace and trailing newline"
+input: "{source: \"  <% # a comment %>\\nhi\\n\", locals: {}, options: {}}"
+---
+hi
