@@ -9,19 +9,19 @@
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
 
-typedef struct TAG_HELPER_SCOPE_STRUCT {
+typedef struct EXTRACTED_RUBY_STRUCT {
   hb_buffer_T buffer;
   pm_arena_t* arena;
   pm_options_t* options;
   pm_parser_t* parser;
   pm_node_t* root;
-} tag_helper_scope_T;
+} extracted_ruby_T;
 
 typedef struct ANALYZE_RUBY_CONTEXT_STRUCT {
   AST_DOCUMENT_NODE_T* document;
   AST_NODE_T* parent;
   hb_array_T* ruby_context_stack;
-  tag_helper_scope_T* tag_helper_scope;
+  extracted_ruby_T* extracted_ruby;
   hb_allocator_T* allocator;
   const char* source;
   const source_offsets_T* source_offsets;
@@ -39,6 +39,7 @@ typedef struct {
 void herb_analyze_parse_errors(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
+  const extracted_ruby_T* extracted_ruby,
   const parser_options_T* options,
   hb_allocator_T* allocator
 );

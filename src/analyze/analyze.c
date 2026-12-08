@@ -1173,18 +1173,18 @@ hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby
   return new_array;
 }
 
-static tag_helper_scope_T* tag_helper_scope_init(
+static extracted_ruby_T* extracted_ruby_init(
   const char* source,
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
   if (!source) { return NULL; }
 
-  tag_helper_scope_T* scope = hb_allocator_alloc(allocator, sizeof(tag_helper_scope_T));
+  extracted_ruby_T* scope = hb_allocator_alloc(allocator, sizeof(extracted_ruby_T));
 
   if (!scope) { return NULL; }
 
-  memset(scope, 0, sizeof(tag_helper_scope_T));
+  memset(scope, 0, sizeof(extracted_ruby_T));
 
   if (!hb_buffer_init(&scope->buffer, strlen(source), allocator)) {
     hb_allocator_dealloc(allocator, scope);
@@ -1192,11 +1192,9 @@ static tag_helper_scope_T* tag_helper_scope_init(
     return NULL;
   }
 
-  herb_extract_ruby_options_T extract_options = {
-    .semicolons = true,
-    .comments = false,
-    .preserve_positions = true,
-  };
+  herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
+  extract_options.erb_openers = options ? options->erb_openers : NULL;
+  extract_options.erb_opener_count = options ? options->erb_opener_count : 0;
 
   herb_extract_ruby_to_buffer_with_options(source, &scope->buffer, &extract_options, allocator);
 
@@ -1229,7 +1227,7 @@ static tag_helper_scope_T* tag_helper_scope_init(
   return scope;
 }
 
-static void tag_helper_scope_free(tag_helper_scope_T* scope, hb_allocator_T* allocator) {
+static void extracted_ruby_free(extracted_ruby_T* scope, hb_allocator_T* allocator) {
   if (!scope) { return; }
 
   pm_parser_free(scope->parser);
@@ -1251,11 +1249,13 @@ void herb_analyze_parse_tree(
   source_offsets_T source_offsets;
   source_offsets_init(&source_offsets, source, allocator);
 
+  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, options, allocator);
+
   analyze_ruby_context_T context = {
     .document = document,
     .parent = NULL,
     .ruby_context_stack = hb_array_init(8, allocator),
-    .tag_helper_scope = NULL,
+    .extracted_ruby = extracted_ruby,
     .allocator = allocator,
     .source = source,
     .source_offsets = &source_offsets,
@@ -1283,12 +1283,7 @@ void herb_analyze_parse_tree(
   }
 
   if (options && options->action_view_helpers) {
-    context.tag_helper_scope = tag_helper_scope_init(source, options, allocator);
-
     herb_visit_node((AST_NODE_T*) document, transform_tag_helper_nodes, &context);
-
-    tag_helper_scope_free(context.tag_helper_scope, allocator);
-    context.tag_helper_scope = NULL;
   }
 
   herb_transform_conditional_elements(document, allocator);
@@ -1303,10 +1298,11 @@ void herb_analyze_parse_tree(
 
   herb_visit_node((AST_NODE_T*) document, detect_invalid_erb_structures, &invalid_context);
 
-  herb_analyze_parse_errors(document, source, options, allocator);
+  herb_analyze_parse_errors(document, source, extracted_ruby, options, allocator);
 
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 
   hb_array_free(&context.ruby_context_stack);
+  extracted_ruby_free(extracted_ruby, allocator);
   source_offsets_free(&source_offsets);
 }

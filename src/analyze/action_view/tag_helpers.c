@@ -57,7 +57,7 @@ typedef struct {
 } tag_helper_parse_context_T;
 
 typedef struct {
-  tag_helper_scope_T* scope;
+  extracted_ruby_T* scope;
   hb_array_T* constants;
   size_t from;
   size_t to;
@@ -98,15 +98,15 @@ static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void
 }
 
 static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
-  if (!context || !context->tag_helper_scope || !context->tag_helper_scope->root) { return NULL; }
+  if (!context || !context->extracted_ruby || !context->extracted_ruby->root) { return NULL; }
   if (to <= from) { return NULL; }
 
-  local_read_search_T search = { .scope = context->tag_helper_scope,
+  local_read_search_T search = { .scope = context->extracted_ruby,
                                  .constants = hb_array_init(4, context->allocator),
                                  .from = from,
                                  .to = to };
 
-  pm_visit_node(context->tag_helper_scope->root, search_local_variable_reads, &search);
+  pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
 
   size_t locals_count = hb_array_size(search.constants);
   pm_options_t* options = NULL;
