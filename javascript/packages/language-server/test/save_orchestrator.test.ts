@@ -331,6 +331,24 @@ describe('SaveOrchestrator', () => {
       expect(autofixService.autofix).toHaveBeenLastCalledWith(edited)
     })
 
+    it('autofixes a version that changed while formatting was autofixing', async () => {
+      const changing = TextDocument.create(uri, 'erb', 1, '<div>test</div>\n')
+
+      vi.mocked(autofixService.autofix).mockImplementationOnce(async () => {
+        TextDocument.update(changing, [{ text: '<div>edited</div>\n' }], 2)
+
+        return []
+      })
+
+      vi.mocked(autofixService.autofix).mockResolvedValue([])
+
+      await saveOrchestrator.applyFixesAndFormatting(changing, TextDocumentSaveReason.Manual)
+      await saveOrchestrator.applyFixes(changing)
+
+      expect(changing.version).toBe(2)
+      expect(autofixService.autofix).toHaveBeenCalledTimes(2)
+    })
+
     it('skips a version only once', async () => {
       vi.mocked(autofixService.autofix).mockResolvedValue([])
 

@@ -75,11 +75,13 @@ export class SaveOrchestrator {
     let autofixEdits: TextEdit[] = []
 
     if (fixOnSave) {
+      const checkedVersion = document.version
+
       autofixEdits = await project.autofixService.autofix(document)
 
       if (token?.isCancellationRequested) return []
 
-      this.autofixedVersions.set(document.uri, document.version)
+      this.autofixedVersions.set(document.uri, checkedVersion)
     }
 
     if (!formatterEnabled) return autofixEdits
