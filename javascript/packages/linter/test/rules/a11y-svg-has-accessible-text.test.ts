@@ -23,6 +23,42 @@ describe("a11y-svg-has-accessible-text", () => {
     expectNoOffenses('<svg aria-hidden="true" height="100" width="100"><circle cx="50" cy="50" r="40" /></svg>')
   })
 
+  test("passes for svg with role=presentation", () => {
+    expectNoOffenses('<svg focusable="false" role="presentation" height="30" width="32"><path d="..." /></svg>')
+  })
+
+  test("passes for svg with role=none", () => {
+    expectNoOffenses('<svg role="none"><path d="..." /></svg>')
+  })
+
+  test("passes for svg with role=presentation in a different case", () => {
+    expectNoOffenses('<svg role="Presentation"><path d="..." /></svg>')
+  })
+
+  test("passes for svg whose first role is presentation", () => {
+    expectNoOffenses('<svg role="presentation img"><path d="..." /></svg>')
+  })
+
+  test("fails for svg whose first role is not presentation", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="img presentation"><path d="..." /></svg>')
+  })
+
+  test("fails for svg with role=img", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="img"><path d="..." /></svg>')
+  })
+
+  test("fails for focusable svg with role=presentation", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" tabindex="0"><path d="..." /></svg>')
+  })
+
+  test("fails for svg with dynamic role", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="<%= role %>"><path d="..." /></svg>')
+  })
+
   test("fails for svg without accessible text", () => {
     expectWarning(offenseMessage)
     assertOffenses('<svg height="100" width="100"><circle cx="50" cy="50" r="40" /></svg>')

@@ -17,6 +17,7 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
 
     if (tagName !== "svg") return
     if (this.hasAriaHidden(node)) return
+    if (this.hasPresentationalRole(node)) return
 
     if (hasAttribute(node, "aria-label")) return
     if (hasAttribute(node, "aria-labelledby")) return
@@ -35,6 +36,17 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
     if (value === null) return true
 
     return value === "true"
+  }
+
+  private hasPresentationalRole(node: HTMLElementNode): boolean {
+    if (hasAttribute(node, "tabindex")) return false
+
+    const role = getStaticAttributeValue(node, "role")
+    if (!role) return false
+
+    const firstRole = role.trim().split(/\s+/)[0]?.toLowerCase()
+
+    return firstRole === "presentation" || firstRole === "none"
   }
 
   private hasDirectTitleChild(node: HTMLElementNode): boolean {
