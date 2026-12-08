@@ -37,6 +37,7 @@ import {
   getHelper,
   continuesIntoNextNode,
   continuesFromPreviousNode,
+  stringIndexFromByteOffset,
 } from "@herb-tools/core"
 
 import {
@@ -170,6 +171,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private lines: string[] = []
   private indentLevel: number = 0
   private inlineMode: boolean = false
+  private capturingNodes: boolean = false
   private preserveInlineWhitespace: boolean = false
   private inContentPreservingContext: boolean = false
   private inConditionalOpenTagContext: boolean = false
@@ -292,6 +294,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const documentRootComments: string[] = []
 
     for (const entry of this.collectedHerbDisable) {
+      if (this.isERBOpeningTagHerbDisable(entry)) continue
+
       if (!entry.anchor && isNode(entry.parentNode, DocumentNode)) {
         documentRootComments.push(entry.commentText)
         continue
@@ -309,6 +313,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (documentRootComments.length > 0) {
       this.lines.unshift(...documentRootComments, "")
     }
+  }
+
+  private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
+    return !entry.anchor && isERBNode(entry.parentNode) &&
+      entry.parentNode.tag_closing?.location.end.line === entry.node.location.start.line
   }
 
   private findOutputLineForHerbDisable(entry: CollectedHerbDisable): number {
@@ -441,7 +450,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private trackBoundary(node: Node, callback: () => void): void {
     const startLineCount = this.stringLineCount
-    callback()
+
+    if (!this.capturingNodes && hasERBProperty(node, "end_node") && node.tag_closing?.value === "-%>" &&
+        node.location.start.line === node.location.end.line) {
+      // Expanding a trimmed inline block adds rendered whitespace inside its body.
+      this.push((this.inlineMode ? "" : this.indent) + IdentityPrinter.print(node))
+    } else {
+      callback()
+    }
+
     const endLineCount = this.stringLineCount
 
     this.nodeIsMultiline.set(node, (endLineCount - startLineCount) > 1)
@@ -455,12 +472,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const capturedNodes: Node[] = []
     const previousLines = this.lines
     const previousInlineMode = this.inlineMode
+    const previousCapturingNodes = this.capturingNodes
 
     const originalPush = this.push.bind(this)
     const originalPushToLastLine = this.pushToLastLine.bind(this)
     const originalVisit = this.visit.bind(this)
 
     this.lines = []
+    this.capturingNodes = true
     this.push = () => {}
     this.pushToLastLine = () => {}
 
@@ -476,6 +495,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     } finally {
       this.lines = previousLines
       this.inlineMode = previousInlineMode
+      this.capturingNodes = previousCapturingNodes
       this.push = originalPush
       this.pushToLastLine = originalPushToLastLine
       this.visit = originalVisit
@@ -543,12 +563,17 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Returns a single space if content is empty, so that an empty tag stays `<% %>`
    * rather than collapsing into the `<%%` literal escape sequence. Otherwise adds a
    * leading space and a trailing space, or a newline when the content ends on a heredoc
-   * terminator, which Ruby needs alone on its line.
+   * terminator or a Ruby comment, which needs the closing delimiter on a new line.
    */
   private formatERBContent(content: string): string {
     const trimmedContent = content.trim();
 
-    const suffix = endsWithHeredocTerminator(trimmedContent) ? `\n${this.inlineMode ? "" : this.indent}` : " "
+    const endsWithComment = trimmedContent.includes("#") && this.herb?.parseRuby(trimmedContent).comments.some(comment => {
+      const { startOffset, length } = comment.location
+
+      return comment.type === 0 && stringIndexFromByteOffset(trimmedContent, startOffset + length) === trimmedContent.length
+    })
+    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
 
     return trimmedContent ? ` ${trimmedContent}${suffix}` : " "
   }
@@ -621,8 +646,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   printERBNode(node: ERBNode) {
     const indent = this.inlineMode ? "" : this.indent
     const erbText = this.reconstructERBNode(node, true)
+    const comments = this.collectedHerbDisable
+      .filter(entry => entry.parentNode === node && this.isERBOpeningTagHerbDisable(entry))
+      .reverse()
+      .map(entry => ` ${entry.commentText}`)
+      .join("")
 
-    this.push(indent + erbText)
+    this.push(indent + erbText + comments)
   }
 
   // --- Visitor methods ---
@@ -797,10 +827,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (shouldPreserveSpaces) {
       inlineContent = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
     } else {
-      const normalized = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
       const edge = this.edgeWhitespaceIsRendered(this.currentElement)
 
-      inlineContent = setEdgeWhitespace(normalized, edge.before, edge.after)
+      inlineContent = setEdgeWhitespace(content, edge.before, edge.after)
     }
 
     if (inlineContent) {
@@ -1722,6 +1751,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         }
       }
 
+      if (isNode(child, HTMLElementNode) && !this.analyzeElementFormatting(child).elementContentInline) {
+        const [firstLine, ...remainingLines] = this.capture(() => this.visit(child))
+
+        this.pushToLastLine((hasSpaceBefore ? " " : "") + (firstLine ?? "").trimStart())
+        remainingLines.forEach(line => this.push(line))
+
+        return
+      }
+
       const inlineContent = this.withInlineMode(() => this.capture(() => this.visit(child)).join(""))
       this.pushToLastLine((hasSpaceBefore ? " " : "") + inlineContent)
     }
@@ -1738,12 +1776,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const tagClosing = getOpenTagClosing(element)
 
     if (element.is_void || tagClosing?.value === "/>") {
-      const attributes = filterNodes(getOpenTagChildren(element), HTMLAttributeNode)
-      this.attributeRenderer.indentLevel = this.indentLevel
-      const attributesString = this.attributeRenderer.renderAttributesString(attributes, tagName)
+      const children = getOpenTagChildren(element)
+      const attributes = filterNodes(children, HTMLAttributeNode)
       const isSelfClosing = tagClosing?.value === "/>"
 
-      return `<${tagName}${attributesString}${isSelfClosing ? " />" : ">"}`
+      return this.renderInlineOpen(tagName, attributes, isSelfClosing, this.extractInlineNodes(children), children)
     }
 
     const childInline = this.tryRenderInlineFull(element, tagName,

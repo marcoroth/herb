@@ -16,6 +16,16 @@ describe("whitespace preservation around ERB control flow", () => {
     expectFormattedToMatch = createExpectFormattedToMatch(formatter)
   })
 
+  test.each([
+    `<%- if true -%><span>Alice</span><%- end -%>`,
+    `<%- unless false -%><span>Alice</span><%- end -%>`,
+    `<%- if true -%><span>Alice</span><%- else -%><span>Bob</span><%- end -%>`,
+    `<%- 2.times do -%><span>Alice</span><%- end -%>`,
+    `<%- if true -%><span>${"Alice ".repeat(20)}</span><%- end -%>`,
+  ])("preserves compact trimmed control flow: %s", (source) => {
+    expectFormattedToMatch(source, { passes: 3 })
+  })
+
   describe("#1729 — text glued across a control-flow boundary", () => {
     test("keeps text glued on both sides of an if inside a block element", () => {
       const source = `<p>Hello<% if owner %> <%= owner.name %>'s dog<% end %>!</p>`
@@ -178,6 +188,21 @@ describe("whitespace preservation around ERB control flow", () => {
   })
 
   describe("falls back to block layout when the node cannot be inlined", () => {
+    test("block element inside glued compact trimmed control flow", () => {
+      const source = `<p>A<%- if x -%><div>b</div><%- end -%>!</p>`
+
+      const expected = dedent`
+        <p>
+          A
+          <%- if x -%><div>b</div><%- end -%>
+          !
+        </p>
+      `
+
+      expect(formatter.format(source)).toEqual(expected)
+      expectFormattedToMatch(expected, { passes: 3 })
+    })
+
     test("block element inside glued control flow", () => {
       const source = `<p>A<% if x %><div>b</div><% end %>!</p>`
 

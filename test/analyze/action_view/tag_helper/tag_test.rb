@@ -775,6 +775,18 @@ module Analyze::ActionView::TagHelper
       HTML
     end
 
+    test "tag.div with block and an unclosed ERB tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div do<% end %>
+      HTML
+    end
+
+    test "tag with an empty tag name" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.
+      HTML
+    end
+
     test "tag.attributes with a dynamic value creates an optional attribute" do
       assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <html <%= tag.attributes("data-theme": theme, class: classes) %>></html>

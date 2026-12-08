@@ -187,5 +187,89 @@ module Engine
         assert_compiled_snapshot(template, escape: false, cssfunc: "")
       end
     end
+
+    context "javascript block" do
+      template = %(<script><%= helper do %>content<% end %></script>)
+
+      test "default" do
+        assert_compiled_snapshot(template)
+      end
+
+      test "escape: true" do
+        assert_compiled_snapshot(template, escape: true)
+      end
+
+      test "custom jsfunc" do
+        assert_compiled_snapshot(template, jsfunc: "CustomEscape.js")
+      end
+
+      test "empty jsfunc" do
+        assert_compiled_snapshot(template, jsfunc: "")
+      end
+
+      test "nil jsfunc" do
+        assert_compiled_snapshot(template, jsfunc: nil)
+      end
+
+      test "escape: true and nil jsfunc" do
+        assert_compiled_snapshot(template, escape: true, jsfunc: nil)
+      end
+    end
+
+    context "style block" do
+      template = %(<style><%= helper do %>content<% end %></style>)
+
+      test "default" do
+        assert_compiled_snapshot(template)
+      end
+
+      test "escape: true" do
+        assert_compiled_snapshot(template, escape: true)
+      end
+
+      test "nil cssfunc" do
+        assert_compiled_snapshot(template, cssfunc: nil)
+      end
+    end
+
+    context "attribute block" do
+      template = %(<div title="<%= helper do %>content<% end %>"></div>)
+
+      test "default" do
+        assert_compiled_snapshot(template)
+      end
+
+      test "escape: true" do
+        assert_compiled_snapshot(template, escape: true)
+      end
+
+      test "nil attrfunc" do
+        assert_compiled_snapshot(template, attrfunc: nil)
+      end
+    end
+
+    context "unquoted attribute" do
+      template = %(<div class=btn-<%= value %> id=static></div>)
+
+      test "default" do
+        assert_compiled_snapshot(template)
+      end
+
+      test "escape: true" do
+        assert_compiled_snapshot(template, escape: true)
+      end
+
+      test "custom attrfunc" do
+        assert_compiled_snapshot(template, attrfunc: "CustomEscape.attribute")
+      end
+
+      test "empty attrfunc" do
+        assert_compiled_snapshot(template, attrfunc: "")
+      end
+
+      test "nil attrfunc" do
+        assert_compiled_snapshot(template, attrfunc: nil)
+      end
+    end
   end
 end

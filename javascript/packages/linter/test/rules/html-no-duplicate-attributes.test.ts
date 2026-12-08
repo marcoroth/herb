@@ -110,6 +110,35 @@ describe("html-no-duplicate-attributes", () => {
     `)
   })
 
+  test("passes for attributes on elements rendered by an until loop", () => {
+    expectNoOffenses(dedent`
+      <% until accounts.empty? %>
+        <%= tag.tr class: "account" do %>
+          <td class="name"><%= accounts.pop.name %></td>
+          <td class="actions"></td>
+        <% end %>
+      <% end %>
+    `)
+  })
+
+  test("still reports duplicate attributes on a tag rendered by a loop", () => {
+    expectError("Duplicate attribute `class`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.")
+    assertOffenses(dedent`
+      <% for account in accounts %>
+        <div class="account" class="active"></div>
+      <% end %>
+    `)
+  })
+
+  test("still reports an attribute repeated by a loop inside a repeated tag", () => {
+    expectError("Attribute `data-id` inside loop will appear multiple times on this element. Use a dynamic attribute name like `data-id-<%= index %>` or move the attribute outside the loop.")
+    assertOffenses(dedent`
+      <% for account in accounts %>
+        <div class="account" <% for id in account.ids %>data-id="<%= id %>"<% end %>></div>
+      <% end %>
+    `)
+  })
+
   test("fails for duplicate attributes with attribute outside control flow and mutually exclusive case/when branches", () => {
     expectError("Duplicate attribute `class`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.")
     expectError("Duplicate attribute `class`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.")

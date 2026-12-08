@@ -509,6 +509,14 @@ module Engine
         assert_slots_snapshot(%(<%# herb:slots %>\n<% @u.each do |u| %><li herb-key="<%= u.id %>">x</li><% end %>))
       end
 
+      test "gives the text of a lowered helper a child slot" do
+        assert_slots_snapshot(%(<%= link_to @label, "/profile", class: "link" %>))
+      end
+
+      test "keeps an expression in a lowered helper's attribute an attribute slot" do
+        assert_slots_snapshot(%(<%= link_to "Static", @path, title: @title %>))
+      end
+
       test "gives a tag.attributes value that may be nil its own attribute slot" do
         template = %(<%# herb:slots %>\n<html <%= tag.attributes("data-theme": theme) %>></html>)
         visitor = assert_slots_snapshot(template)

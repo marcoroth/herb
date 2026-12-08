@@ -8,9 +8,12 @@
 #include "../include/parser/parser.h"
 #include "../include/prism/herb_prism_node.h"
 #include "../include/prism/prism_context.h"
+#include "../include/prism/prism_helpers.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
+#include <prism/internal/comments.h>
+#include <prism/internal/parser.h>
 #include <string.h>
 
 typedef struct {
@@ -204,6 +207,12 @@ static void set_prism_node(AST_NODE_T* node, herb_prism_node_T prism_ref) {
   }
 }
 
+static size_t prism_node_start(hb_narray_T* node_list, size_t index) {
+  pm_node_t* prism_node = *(pm_node_t**) hb_narray_get(node_list, index);
+
+  return prism_node->location.start;
+}
+
 static herb_prism_node_T find_prism_node_for_herb_node(
   pm_parser_t* parser,
   hb_narray_T* node_list,
@@ -217,16 +226,28 @@ static herb_prism_node_T find_prism_node_for_herb_node(
   uint32_t content_from = content->range.from;
   uint32_t content_to = content->range.to;
 
-  for (size_t i = 0; i < hb_narray_size(node_list); i++) {
-    pm_node_t* prism_node = *(pm_node_t**) hb_narray_get(node_list, i);
-    size_t prism_start = (size_t) (prism_node->location.start - parser->start);
+  size_t low = 0;
+  size_t high = hb_narray_size(node_list);
 
-    if (prism_start >= content_from && prism_start < content_to) {
-      result.node = prism_node;
-      result.parser = parser;
-      break;
+  while (low < high) {
+    size_t middle = low + (high - low) / 2;
+
+    if (prism_node_start(node_list, middle) < content_from) {
+      low = middle + 1;
+    } else {
+      high = middle;
     }
   }
+
+  if (low >= hb_narray_size(node_list) || prism_node_start(node_list, low) >= content_to) { return result; }
+
+  pm_node_t* prism_node = *(pm_node_t**) hb_narray_get(node_list, low);
+  size_t prism_end = (size_t) prism_node->location.start + prism_node->location.length;
+
+  result.node = prism_node;
+  result.parser = parser;
+  result.source_start = content_from;
+  result.source_end = prism_end > content_to ? (uint32_t) prism_end : content_to;
 
   return result;
 }
@@ -271,6 +292,122 @@ static bool collect_content_ranges_visitor(const AST_NODE_T* node, void* data) {
   return true;
 }
 
+static pm_node_t* parse_ruby_buffer(herb_prism_context_T* context) {
+  context->arena = pm_arena_new();
+  context->parser =
+    pm_parser_new(context->arena, (const uint8_t*) context->ruby_buf.value, context->ruby_buf.length, context->pm_opts);
+
+  return pm_parse(context->parser);
+}
+
+static void end_tags_with_newlines(
+  herb_prism_context_T* context,
+  const hb_narray_T* tag_ranges,
+  hb_narray_T* injected_newlines
+) {
+  for (size_t index = 0; index < hb_narray_size(tag_ranges); index++) {
+    const herb_extract_tag_range_T* tag = hb_narray_get(tag_ranges, index);
+
+    if (tag->to >= context->ruby_buf.length || tag->to <= tag->from) { continue; }
+    if (context->ruby_buf.value[tag->to] == '\n') { continue; }
+    if (!memchr(context->ruby_buf.value + tag->from, '#', tag->to - tag->from)) { continue; }
+
+    uint32_t tag_end = tag->to;
+    context->ruby_buf.value[tag_end] = '\n';
+    hb_narray_push(injected_newlines, &tag_end);
+  }
+}
+
+static bool contains_offset(const hb_narray_T* offsets, uint32_t offset) {
+  size_t low = 0;
+  size_t high = hb_narray_size(offsets);
+
+  while (low < high) {
+    size_t middle = low + (high - low) / 2;
+    uint32_t value = *(uint32_t*) hb_narray_get(offsets, middle);
+
+    if (value == offset) { return true; }
+
+    if (value < offset) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  return false;
+}
+
+static bool restore_unused_newlines(
+  herb_prism_context_T* context,
+  hb_narray_T* injected_newlines,
+  hb_allocator_T* allocator
+) {
+  hb_narray_T comment_ends;
+  hb_narray_init(&comment_ends, sizeof(uint32_t), 8, allocator);
+
+  for (pm_list_node_t* entry = context->parser->comment_list.head; entry; entry = entry->next) {
+    pm_comment_t* comment = (pm_comment_t*) entry;
+
+    if (comment->type != PM_COMMENT_INLINE) { continue; }
+
+    uint32_t end = comment->location.start + comment->location.length;
+    hb_narray_push(&comment_ends, &end);
+  }
+
+  size_t kept = 0;
+
+  for (size_t index = 0; index < hb_narray_size(injected_newlines); index++) {
+    uint32_t offset = *(uint32_t*) hb_narray_get(injected_newlines, index);
+
+    if (contains_offset(&comment_ends, offset)) {
+      *(uint32_t*) hb_narray_get(injected_newlines, kept++) = offset;
+    } else {
+      context->ruby_buf.value[offset] = ' ';
+    }
+  }
+
+  bool restored = kept < hb_narray_size(injected_newlines);
+
+  uint32_t discarded;
+
+  while (hb_narray_size(injected_newlines) > kept) {
+    hb_narray_pop(injected_newlines, &discarded);
+  }
+
+  hb_narray_deinit(&comment_ends);
+
+  return restored;
+}
+
+static void remove_injected_line_offsets(pm_parser_t* parser, const hb_narray_T* injected_newlines) {
+  size_t injected_count = hb_narray_size(injected_newlines);
+
+  if (!parser || injected_count == 0) { return; }
+
+  size_t injected_index = 0;
+  size_t kept = 0;
+
+  for (size_t index = 0; index < parser->line_offsets.size; index++) {
+    uint32_t offset = parser->line_offsets.offsets[index];
+
+    while (injected_index < injected_count
+           && *(uint32_t*) hb_narray_get(injected_newlines, injected_index) + 1 < offset) {
+      injected_index++;
+    }
+
+    if (injected_index < injected_count
+        && *(uint32_t*) hb_narray_get(injected_newlines, injected_index) + 1 == offset) {
+      injected_index++;
+      continue;
+    }
+
+    parser->line_offsets.offsets[kept++] = offset;
+  }
+
+  parser->line_offsets.size = kept;
+}
+
 void herb_annotate_prism_nodes(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
@@ -306,32 +443,47 @@ void herb_annotate_prism_nodes(
     .erb_opener_count = options->erb_opener_count,
   };
 
-  herb_extract_ruby_to_buffer_with_options(source, &context->ruby_buf, &extract_options, allocator);
+  hb_narray_T tag_ranges;
+  hb_narray_init(&tag_ranges, sizeof(herb_extract_tag_range_T), 32, allocator);
+
+  herb_extract_ruby_for_prism_program(source, &context->ruby_buf, &extract_options, &tag_ranges, allocator);
 
   if (!context->ruby_buf.value || context->ruby_buf.length == 0) {
+    hb_narray_deinit(&tag_ranges);
     hb_buffer_free(&context->ruby_buf);
     hb_allocator_dealloc(allocator, context);
     return;
   }
 
-  memset(&context->pm_opts, 0, sizeof(pm_options_t));
-  pm_options_line_set(&context->pm_opts, 1);
-  pm_options_partial_script_set(&context->pm_opts, true);
-  pm_parser_init(
-    &context->parser,
-    (const uint8_t*) context->ruby_buf.value,
-    context->ruby_buf.length,
-    &context->pm_opts
-  );
-  context->root = pm_parse(&context->parser);
+  hb_narray_T injected_newlines;
+  hb_narray_init(&injected_newlines, sizeof(uint32_t), 8, allocator);
+  end_tags_with_newlines(context, &tag_ranges, &injected_newlines);
+  hb_narray_deinit(&tag_ranges);
+
+  context->pm_opts = pm_options_new();
+  pm_options_line_set(context->pm_opts, 1);
+  pm_options_partial_script_set(context->pm_opts, true);
+  herb_prism_options_set_ruby_version(context->pm_opts, options);
+  context->root = parse_ruby_buffer(context);
+
+  if (context->root && hb_narray_size(&injected_newlines) > 0
+      && restore_unused_newlines(context, &injected_newlines, allocator)) {
+    pm_parser_free(context->parser);
+    pm_arena_free(context->arena);
+
+    context->root = parse_ruby_buffer(context);
+  }
+
+  remove_injected_line_offsets(context->parser, &injected_newlines);
 
   if (!context->root || context->root->type != PM_PROGRAM_NODE) {
-    pm_node_destroy(&context->parser, context->root);
     context->root = NULL;
 
-    pm_parser_free(&context->parser);
-    pm_options_free(&context->pm_opts);
+    pm_parser_free(context->parser);
+    pm_arena_free(context->arena);
+    pm_options_free(context->pm_opts);
 
+    hb_narray_deinit(&injected_newlines);
     hb_buffer_free(&context->ruby_buf);
     hb_allocator_dealloc(allocator, context);
 
@@ -343,7 +495,7 @@ void herb_annotate_prism_nodes(
   if (prism_program) {
     herb_prism_node_T program_ref = {
       .node = context->root,
-      .parser = &context->parser,
+      .parser = context->parser,
     };
 
     document->prism_node = program_ref;
@@ -375,19 +527,22 @@ void herb_annotate_prism_nodes(
           }
         }
 
-        memset(&context->structural_pm_opts, 0, sizeof(pm_options_t));
-        pm_options_line_set(&context->structural_pm_opts, 1);
-        pm_options_partial_script_set(&context->structural_pm_opts, true);
+        context->structural_arena = pm_arena_new();
+        context->structural_pm_opts = pm_options_new();
+        pm_options_line_set(context->structural_pm_opts, 1);
+        pm_options_partial_script_set(context->structural_pm_opts, true);
+        herb_prism_options_set_ruby_version(context->structural_pm_opts, options);
 
-        pm_parser_init(
-          &context->structural_parser,
+        context->structural_parser = pm_parser_new(
+          context->structural_arena,
           (const uint8_t*) context->structural_buf.value,
           context->structural_buf.length,
-          &context->structural_pm_opts
+          context->structural_pm_opts
         );
 
-        context->structural_root = pm_parse(&context->structural_parser);
+        context->structural_root = pm_parse(context->structural_parser);
         context->has_structural = true;
+        remove_injected_line_offsets(context->structural_parser, &injected_newlines);
 
         if (context->structural_root && context->structural_root->type == PM_PROGRAM_NODE) {
           collect_prism_nodes(context->structural_root, &structural_node_list);
@@ -398,8 +553,8 @@ void herb_annotate_prism_nodes(
     }
 
     prism_annotate_context_T annotate_context = {
-      .parser = &context->parser,
-      .structural_parser = prism_nodes_deep ? &context->parser : &context->structural_parser,
+      .parser = context->parser,
+      .structural_parser = prism_nodes_deep ? context->parser : context->structural_parser,
       .node_list = &node_list,
       .structural_node_list = prism_nodes_deep ? &node_list : &structural_node_list,
       .prism_nodes_deep = prism_nodes_deep,
@@ -410,4 +565,5 @@ void herb_annotate_prism_nodes(
 
   hb_narray_deinit(&node_list);
   hb_narray_deinit(&structural_node_list);
+  hb_narray_deinit(&injected_newlines);
 }

@@ -291,6 +291,103 @@ describe("Outbox", () => {
     expect(document.querySelector("#message_9")?.textContent).toContain("Sent")
   })
 
+  test("a failed row survives a refetch that does not list it, and retry and discard still reach it", async () => {
+    let attempts = 0
+    const outbox = build(() => {
+      attempts += 1
+
+      if (attempts === 1) return Promise.reject(new Error("boom"))
+
+      return Promise.resolve(confirmPayload("message_9", "recovered"))
+    })
+
+    const failed = await outbox.submit({
+      url: "/messages",
+      body: { body: "flaky" },
+      into: { file: FILE, name: "messages" },
+      values: { body: "flaky" },
+    })
+
+    slots.apply({
+      template: FILE,
+      version: "aaaaaaaa",
+      occurrence: 0,
+      slots: { 0: { items: { message_1: { 1: "message_1", 2: "refetched" } }, order: ["message_1"] } },
+    })
+
+    const rows = document.querySelectorAll("li")
+
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain("refetched")
+    expect(rows[1].textContent).toContain("flaky")
+    expect(rows[1].textContent).toContain("Not sent")
+
+    const retried = await outbox.retry(failed.key)!
+
+    expect(retried.status).toBe("confirmed")
+    expect(document.querySelector("#message_9")?.textContent).toContain("Sent")
+
+    slots.apply({
+      template: FILE,
+      version: "aaaaaaaa",
+      occurrence: 0,
+      slots: { 0: { items: { message_1: { 1: "message_1", 2: "refetched" } }, order: ["message_1"] } },
+    })
+
+    expect(document.querySelectorAll("li")).toHaveLength(1)
+  })
+
+  test("a pending row survives a refetch that lands before its confirm", async () => {
+    let resolve!: (payload: Payload) => void
+    const outbox = build(() => new Promise<Payload>((done) => (resolve = done)))
+
+    const sending = outbox.submit({
+      url: "/messages",
+      body: { body: "in flight" },
+      into: { file: FILE, name: "messages" },
+      values: { body: "in flight" },
+    })
+
+    await new Promise((done) => setTimeout(done, 0))
+
+    slots.apply({
+      template: FILE,
+      version: "aaaaaaaa",
+      occurrence: 0,
+      slots: { 0: { items: { message_1: { 1: "message_1", 2: "hello" } }, order: ["message_1"] } },
+    })
+
+    expect(document.querySelectorAll("li")).toHaveLength(2)
+    expect(document.querySelectorAll("li")[1].textContent).toContain("in flight")
+
+    resolve(confirmPayload("message_9", "in flight"))
+
+    expect((await sending).status).toBe("confirmed")
+    expect(document.querySelectorAll("li")).toHaveLength(2)
+    expect(document.querySelector("#message_9")?.textContent).toContain("Sent")
+  })
+
+  test("a discarded row is not kept by a later refetch", async () => {
+    const outbox = build(() => Promise.reject(new Error("down")))
+    const failed = await outbox.submit({
+      url: "/messages",
+      body: {},
+      into: { file: FILE, name: "messages" },
+      values: { body: "gone" },
+    })
+
+    outbox.discard(failed.key)
+
+    slots.apply({
+      template: FILE,
+      version: "aaaaaaaa",
+      occurrence: 0,
+      slots: { 0: { items: { message_1: { 1: "message_1", 2: "hello" } }, order: ["message_1"] } },
+    })
+
+    expect(document.querySelectorAll("li")).toHaveLength(1)
+  })
+
   test("retry and discard accept the element inside the row", async () => {
     let attempts = 0
     const outbox = build(() => {

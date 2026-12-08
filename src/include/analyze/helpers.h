@@ -8,6 +8,7 @@
 #include "../ast/ast_nodes.h"
 #include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
+#include "../location/source_offsets.h"
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
 
@@ -37,13 +38,13 @@ bool control_role_split_offset(const analyzed_ruby_T* analyzed, uint32_t* offset
 
 bool has_error_message(analyzed_ruby_T* anlayzed, const char* message);
 
-bool is_do_block(pm_location_t opening_location);
-bool is_brace_block(pm_location_t opening_location);
-bool is_closing_brace(pm_location_t location);
-bool has_valid_block_closing(pm_location_t opening_loc, pm_location_t closing_loc);
+bool is_do_block(const uint8_t* source, pm_location_t opening_location);
+bool is_brace_block(const uint8_t* source, pm_location_t opening_location);
+bool is_closing_brace(const uint8_t* source, pm_location_t location);
+bool has_valid_block_closing(const uint8_t* source, pm_location_t opening_loc, pm_location_t closing_loc);
 
-bool search_control_flow_nodes(const pm_node_t* node, void* data);
-bool search_unclosed_control_flows(const pm_node_t* node, void* data);
+pm_visit_result_t search_control_flow_nodes(const pm_node_t* node, void* data);
+pm_visit_result_t search_unclosed_control_flows(const pm_node_t* node, void* data);
 void search_unexpected_keyword_errors(analyzed_ruby_T* analyzed);
 
 void check_erb_node_for_missing_end(const AST_NODE_T* node, hb_allocator_T* allocator, const parser_options_T* options);
@@ -51,7 +52,7 @@ void check_erb_node_for_missing_end(const AST_NODE_T* node, hb_allocator_T* allo
 hb_array_T* extract_parameters_from_prism(
   pm_parameters_node_t* parameters,
   pm_parser_t* parser,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t source_base_offset,
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
@@ -76,7 +77,7 @@ bool append_static_output_node(
 
 hb_array_T* extract_block_arguments_from_erb_node(
   const AST_ERB_CONTENT_NODE_T* erb_node,
-  const char* source,
+  const source_offsets_T* source_offsets,
   hb_array_T** errors,
   hb_allocator_T* allocator
 );

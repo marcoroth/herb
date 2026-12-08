@@ -35,6 +35,13 @@ module Herb
 
       def visit_html_attribute_value_node: (untyped node) -> untyped
 
+      def attribute_escaping?: () -> untyped
+
+      def contains_erb_output?: (untyped node) -> untyped
+
+      # : (untyped) -> bool
+      def erb_output_node?: (untyped) -> bool
+
       def visit_erb_open_tag_node: (untyped node) -> untyped
 
       def visit_html_virtual_close_tag_node: (untyped node) -> untyped
@@ -70,6 +77,8 @@ module Herb
       def visit_erb_content_node: (untyped node) -> untyped
 
       def visit_erb_comment_node: (untyped node) -> untyped
+
+      def visit_erb_strict_locals_node: (untyped node) -> untyped
 
       def visit_erb_control_node: (untyped node) ?{ (?) -> untyped } -> untyped
 
@@ -156,6 +165,8 @@ module Herb
       def indicator_for: (untyped type) -> untyped
 
       def context_aware_context?: (untyped context) -> untyped
+
+      def context_escaped?: (untyped context) -> untyped
 
       def should_escape_output?: (untyped opening) -> untyped
 

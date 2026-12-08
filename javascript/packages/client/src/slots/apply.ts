@@ -302,6 +302,12 @@ function withLeaving(slots: Slots, slot: Slot, wanted: string[], mode: ApplyMode
       continue
     }
 
+    if (slots.isUnsaved(item)) {
+      ordered.splice(positionAmong(slots, slot, ordered, key), 0, key)
+
+      continue
+    }
+
     if (!slots.isLeaving(item)) {
       slots.dismissItem(slot, key)
     }

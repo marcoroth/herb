@@ -2,6 +2,7 @@
 #include "../include/errors.h"
 #include "../include/lexer/lexer.h"
 #include "../include/lexer/token.h"
+#include "../include/lexer/token_matchers.h"
 #include "../include/parser/parser_helpers.h"
 
 #include <ctype.h>
@@ -17,16 +18,25 @@ static bool current_token_is_dot(parser_T* parser) {
 static void consume_dot_notation_loop(parser_T* parser, token_T* tag_name, hb_array_T** errors) {
   while (current_token_is_dot(parser)) {
     token_T* dot = parser_advance(parser);
-    token_T* segment = parser_consume_expected(parser, TOKEN_IDENTIFIER, errors);
 
-    if (segment == NULL || segment->value.length == 0) {
-      if (segment) { token_free(segment, parser->allocator); }
+    if (!token_is(parser, TOKEN_IDENTIFIER) || parser->current_token->value.length == 0) {
+      append_unexpected_token_error(
+        TOKEN_IDENTIFIER,
+        parser->current_token,
+        parser->current_token->location.start,
+        parser->current_token->location.end,
+        parser->allocator,
+        errors,
+        &parser->options
+      );
+
       token_free(dot, parser->allocator);
       break;
     }
 
-    uint32_t new_length = (uint32_t) (segment->value.data + segment->value.length - tag_name->value.data);
-    tag_name->value.length = new_length;
+    token_T* segment = parser_advance(parser);
+
+    tag_name->value.length = segment->range.to - tag_name->range.from;
     tag_name->location.end = segment->location.end;
     tag_name->range.to = segment->range.to;
 
