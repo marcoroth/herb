@@ -1133,7 +1133,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("tag.attributes with a hash built at render time", () => {
       expect(transform('<table <%= tag.attributes(id: "people", data: table_data, **options) %>></table>')).toBe(
-        '<table id="people" <%= tag.attributes(data: table_data) %> <%= tag.attributes(**options) %>></table>'
+        '<table id="people" <%= tag.attributes(data: table_data) %> <%= tag.attributes({**options}) %>></table>'
       )
     })
   })

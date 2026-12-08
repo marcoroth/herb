@@ -905,6 +905,8 @@ hb_array_T* extract_tag_attributes_from_call_node(
 
     if (element->type == PM_ASSOC_NODE && is_static_attribute_key(((pm_assoc_node_t*) element)->key)) {
       append_tag_attribute(&context, (pm_assoc_node_t*) element);
+    } else if (element->type == PM_ASSOC_SPLAT_NODE) {
+      append_runtime_assoc(&context, "{", element, "}");
     } else {
       append_runtime_assoc(&context, "", element, "");
     }

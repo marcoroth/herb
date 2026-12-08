@@ -142,6 +142,13 @@ module Engine
           { classes: ["card", nil, "", { active: true, hidden: false }] }
         )
       end
+
+      test "tag.attributes keeps an empty splat beside other attributes" do
+        assert_optimized_snapshot(
+          '<div <%= tag.attributes(id: "x", **options) %>></div>',
+          { options: {} }
+        )
+      end
     end
   end
 end

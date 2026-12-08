@@ -38,7 +38,7 @@ options: {action_view_helpers: true}
     │   │       │   │   └── prefix: ""
     │   │       │   │
     │   │       │   └── @ RubyHTMLAttributesSplatNode (location: (1:58)-(1:67))
-    │   │       │       ├── content: "tag.attributes(**options)"
+    │   │       │       ├── content: "tag.attributes({**options})"
     │   │       │       └── prefix: ""
     │   │       │
     │   │       └── is_void: false
