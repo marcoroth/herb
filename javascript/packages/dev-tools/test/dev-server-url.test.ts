@@ -1,0 +1,58 @@
+import { afterEach, beforeEach, describe, expect, test } from "vitest"
+
+import { HerbClient } from "../src/dev-server/client"
+
+function connectionUrl(client: HerbClient): string {
+  return client["connection"]["options"].url
+}
+
+beforeEach(() => {
+  document.head.innerHTML = ""
+  document.body.innerHTML = ""
+})
+
+afterEach(() => {
+  document.head.innerHTML = ""
+  document.body.innerHTML = ""
+})
+
+describe("dev server WebSocket URL", () => {
+  test("keeps the localhost default", () => {
+    const client = new HerbClient()
+
+    expect(connectionUrl(client)).toBe("ws://localhost:8592")
+    expect(client.getPort()).toBe(8592)
+  })
+
+  test("accepts a full secure WebSocket URL with a path", () => {
+    const client = new HerbClient({ url: "wss://myapp.test/__herb" })
+
+    expect(connectionUrl(client)).toBe("wss://myapp.test/__herb")
+    expect(client.getPort()).toBe(443)
+  })
+
+  test("reads a full URL from the page for auto-initialized clients", () => {
+    document.head.innerHTML = `
+      <meta name="herb-dev-server-port" content="8592">
+      <meta name="herb-dev-server-url" content="wss://myapp.test:9443/__herb">
+    `
+
+    const client = new HerbClient()
+
+    expect(connectionUrl(client)).toBe("wss://myapp.test:9443/__herb")
+    expect(client.getPort()).toBe(9443)
+  })
+
+  test("prefers an explicit URL over the meta tag and legacy connection options", () => {
+    document.head.innerHTML =
+      '<meta name="herb-dev-server-url" content="wss://meta.test/__herb">'
+
+    const client = new HerbClient({
+      url: "wss://configured.test/__herb",
+      host: "ignored.test",
+      port: 9999,
+    })
+
+    expect(connectionUrl(client)).toBe("wss://configured.test/__herb")
+  })
+})

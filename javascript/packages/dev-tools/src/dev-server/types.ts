@@ -105,6 +105,7 @@ export interface HotReloadHandler {
 }
 
 export interface HerbClientOptions {
+  url?: string
   port?: number
   host?: string
   diagnostics?: () => DiagnosticSink | null

@@ -26,14 +26,18 @@ export class HerbClient {
   constructor(options: HerbClientOptions = {}) {
     this.options = options
 
-    const port = options.port ?? this.detectPort() ?? DEFAULT_PORT
+    const url = options.url ?? this.detectUrl()
+    const port =
+      options.port ??
+      (url ? this.portFromUrl(url) : this.detectPort()) ??
+      DEFAULT_PORT
     const host = options.host ?? "localhost"
 
     this.port = port
     this.connectionDot = new ConnectionDot(this)
 
     this.connection = new Connection({
-      url: `ws://${host}:${port}`,
+      url: url ?? `ws://${host}:${port}`,
       onMessage: (message) => this.handleMessage(message),
       onConnect: () => this.onConnect(),
       onDisconnect: () => this.onDisconnect(),
@@ -212,6 +216,29 @@ export class HerbClient {
 
   private getDiagnostics(): DiagnosticSink | null {
     return this.options.diagnostics?.() ?? null
+  }
+
+  private detectUrl(): string | null {
+    const url = document
+      .querySelector('meta[name="herb-dev-server-url"]')
+      ?.getAttribute("content")
+      ?.trim()
+
+    return url || null
+  }
+
+  private portFromUrl(url: string): number | null {
+    try {
+      const parsed = new URL(url)
+
+      if (parsed.port) return parseInt(parsed.port, 10)
+      if (parsed.protocol === "ws:") return 80
+      if (parsed.protocol === "wss:") return 443
+    } catch {
+      return null
+    }
+
+    return null
   }
 
   private detectPort(): number | null {
