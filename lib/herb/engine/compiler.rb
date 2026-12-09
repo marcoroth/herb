@@ -176,7 +176,12 @@ module Herb
       end
 
       def visit_ruby_html_attributes_splat_node(node)
+        # The element context is already :style_content or :script_content while
+        # the open tag is compiled. A splat is still an HTML attribute, and
+        # spaced_attributes has already serialized it, so do not CSS/JS-escape it.
+        push_context(nil)
         add_expression(preceded_by_whitespace? ? node.content : "::Herb::Engine.spaced_attributes(#{node.content})")
+        pop_context
       end
 
       def visit_html_close_tag_node(node)
