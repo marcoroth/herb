@@ -28,8 +28,9 @@ export class HerbClient {
 
     const url = options.url ?? this.detectUrl()
     const port =
+      (url ? this.portFromUrl(url) : null) ??
       options.port ??
-      (url ? this.portFromUrl(url) : this.detectPort()) ??
+      this.detectPort() ??
       DEFAULT_PORT
     const host = options.host ?? "localhost"
 

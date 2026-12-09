@@ -54,5 +54,6 @@ describe("dev server WebSocket URL", () => {
     })
 
     expect(connectionUrl(client)).toBe("wss://configured.test/__herb")
+    expect(client.getPort()).toBe(443)
   })
 })
