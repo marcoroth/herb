@@ -108,6 +108,19 @@ describe("whitespace preservation around ERB control flow", () => {
       expect(formatter.format(source)).toEqual(expected)
       expectFormattedToMatch(expected)
     })
+
+    test.each([
+      `<%= count %><% unless overridden %><sup>*</sup><% end %>`,
+      `<% if approximate %><span>~</span><% end %><%= count %>`,
+      `<%= whole %><%= fraction %><% if estimated %><sup>*</sup><% end %>`,
+    ])("keeps an ERB output glued to a conditional when wrapping: %s", (content) => {
+      const source = `<dd>${content}</dd>`
+      const options = { maxLineLength: 40 }
+      const formatted = formatter.format(source, options)
+
+      expect(formatted).toContain(content)
+      expect(formatter.format(formatted, options)).toEqual(formatted)
+    })
   })
 
   describe("control-flow keywords other than if", () => {
