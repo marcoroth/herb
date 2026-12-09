@@ -1,10 +1,10 @@
-import { isERBCommentNode, isERBNode } from "@herb-tools/core"
-import { Visitor } from "@herb-tools/core"
+import { HTMLCloseTagNode, Visitor, isERBCommentNode, isERBNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
 
-import type { Node, ERBNode } from "@herb-tools/core"
+import type { Node, ERBNode, HTMLElementNode, Token } from "@herb-tools/core"
 
 const HERB_FORMATTER_PREFIX = "herb:formatter"
 const HERB_FORMATTER_IGNORE_PREFIX = `${HERB_FORMATTER_PREFIX} ignore`
+export const PRESERVE_CONTENT_DIRECTIVE = `${HERB_FORMATTER_PREFIX} preserve-content`
 
 /**
  * Check if an ERB content node is a herb:formatter ignore comment
@@ -38,4 +38,44 @@ class FormatterIgnoreDetector extends Visitor {
       this.hasIgnoreDirective = true
     }
   }
+}
+
+export function getPreservedBodyTags(element: HTMLElementNode): { open: Token, close: Token } | null {
+  if (!isHTMLOpenTagNode(element.open_tag) || !isNode(element.close_tag, HTMLCloseTagNode)) return null
+
+  const open = element.open_tag.tag_closing
+  const close = element.close_tag.tag_opening
+
+  if (!open?.range || !close?.range) return null
+
+  const first = element.body.find(child => !isPureWhitespaceNode(child))
+
+  if (!first || !isERBCommentNode(first) || first.content?.value.trim() !== PRESERVE_CONTENT_DIRECTIVE) return null
+
+  return { open, close }
+}
+
+export function restorePreservedBodyLines(node: Node, source: string, withTabs: string): string {
+  const originalLines = source.split("\n")
+  const lines = withTabs.split("\n")
+
+  class PreservedBodyVisitor extends Visitor {
+    visitHTMLElementNode(element: HTMLElementNode): void {
+      const tags = getPreservedBodyTags(element)
+
+      if (!tags) {
+        super.visitHTMLElementNode(element)
+        return
+      }
+
+      // A line after the opening tag starts in the body, even on the closing-tag line.
+      for (let index = tags.open.location.end.line; index < tags.close.location.start.line; index++) {
+        lines[index] = originalLines[index]
+      }
+    }
+  }
+
+  new PreservedBodyVisitor().visit(node)
+
+  return lines.join("\n")
 }
