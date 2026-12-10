@@ -8,7 +8,7 @@ Enforce that `<svg>` elements have accessible text via `aria-label`, `aria-label
 
 ## Rationale
 
-SVG images without accessible text are invisible to screen readers and other assistive technologies. Every meaningful SVG should have a text alternative so that non-sighted users understand its purpose. Decorative SVGs that convey no meaning should be explicitly hidden with `aria-hidden="true"`, or given a presentational role, to avoid confusing assistive technology users. A presentational role is only honored when the `<svg>` is not focusable, so an `<svg>` with a `tabindex` still needs accessible text.
+SVG images without accessible text are invisible to screen readers and other assistive technologies. Every meaningful SVG should have a text alternative so that non-sighted users understand its purpose. Decorative SVGs that convey no meaning should be explicitly hidden with `aria-hidden="true"`, or given a presentational role, to avoid confusing assistive technology users. A presentational role is only honored when the `<svg>` is not focusable and has no ARIA attributes, so an `<svg>` with a `tabindex` or an attribute like `aria-describedby` still needs accessible text.
 
 ## Examples
 

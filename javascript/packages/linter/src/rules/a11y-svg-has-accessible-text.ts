@@ -1,7 +1,7 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { hasAttribute, getStaticAttributeValue, getTagLocalName, isHTMLElementNode } from "@herb-tools/core"
+import { hasAttribute, getAttributes, getAttributeName, getStaticAttributeValue, getTagLocalName, isHTMLElementNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -40,6 +40,7 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
 
   private hasPresentationalRole(node: HTMLElementNode): boolean {
     if (hasAttribute(node, "tabindex")) return false
+    if (this.hasAriaAttribute(node)) return false
 
     const role = getStaticAttributeValue(node, "role")
     if (!role) return false
@@ -47,6 +48,10 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
     const firstRole = role.trim().split(/\s+/)[0]?.toLowerCase()
 
     return firstRole === "presentation" || firstRole === "none"
+  }
+
+  private hasAriaAttribute(node: HTMLElementNode): boolean {
+    return getAttributes(node).some(attribute => getAttributeName(attribute)?.startsWith("aria-"))
   }
 
   private hasDirectTitleChild(node: HTMLElementNode): boolean {

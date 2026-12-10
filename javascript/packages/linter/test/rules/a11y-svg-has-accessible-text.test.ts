@@ -54,6 +54,16 @@ describe("a11y-svg-has-accessible-text", () => {
     assertOffenses('<svg role="presentation" tabindex="0"><path d="..." /></svg>')
   })
 
+  test("fails for svg with role=presentation and aria-describedby", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" aria-describedby="details"><path d="..." /></svg>')
+  })
+
+  test("fails for svg with role=none and aria-hidden=false", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="none" aria-hidden="false"><path d="..." /></svg>')
+  })
+
   test("fails for svg with dynamic role", () => {
     expectWarning(offenseMessage)
     assertOffenses('<svg role="<%= role %>"><path d="..." /></svg>')
