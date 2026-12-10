@@ -27,23 +27,40 @@ class TurboPermanentNoMisleadingValueVisitor extends AttributeVisitorMixin<Turbo
     if (attributeName !== "data-turbo-permanent") return
     if (!hasAttributeValue(attributeNode)) return
 
-    const autofixContext = isERBOpenTagNode(parentNode) ? undefined : { node: attributeNode }
-    const isTruthyValue = getStaticAttributeValue(attributeNode)?.trim().toLowerCase() === "true"
+    const value = (getStaticAttributeValue(attributeNode) ?? "").trim().toLowerCase()
 
-    const explanation = isTruthyValue
+    if (isERBOpenTagNode(parentNode)) {
+      this.checkTagHelperValue(value, attributeNode)
+    } else {
+      this.checkHTMLValue(value, attributeNode)
+    }
+  }
+
+  private checkHTMLValue(value: string, attributeNode: HTMLAttributeNode): void {
+    const explanation = value === "true"
       ? `is redundant, because Turbo only checks whether the attribute is present.`
       : `still makes the element permanent, because Turbo only checks whether the attribute is present.`
 
     this.addOffense(
       `Attribute \`data-turbo-permanent\` should not have a value. \`${IdentityPrinter.print(attributeNode)}\` ${explanation} Use \`data-turbo-permanent\` instead.`,
       attributeNode.value!.location,
-      autofixContext
+      { node: attributeNode }
+    )
+  }
+
+  private checkTagHelperValue(value: string, attributeNode: HTMLAttributeNode): void {
+    if (value === "true" || value === "") return
+
+    this.addOffense(
+      `Attribute \`data-turbo-permanent\` has a misleading value. \`${IdentityPrinter.print(attributeNode)}\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so use \`turbo_permanent: true\` instead, or \`turbo_permanent: nil\` to omit the attribute.`,
+      attributeNode.value!.location
     )
   }
 }
 
 export class TurboPermanentNoMisleadingValueRule extends ParserRule<TurboPermanentAutofixContext> {
   static autocorrectable = true
+  static autofixRequiresContext = true
   static ruleName = "turbo-permanent-no-misleading-value"
   static introducedIn = this.version("0.11.0")
   static defaultEnabledIn = this.version("0.11.0")
