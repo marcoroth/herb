@@ -1,5 +1,5 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { getTagLocalName, hasAttribute, getStaticBodyText } from "@herb-tools/core"
+import { getTagLocalName, hasAttribute, getStaticAttributeValue, getStaticBodyText } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -39,14 +39,18 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
       return
     }
 
-    if (hasAttribute(node, "aria-label")) {
-      return
-    }
-
     const textContent = node.body ? getStaticBodyText(node.body) : ""
 
     if (textContent === null) {
       return
+    }
+
+    if (hasAttribute(node, "aria-label")) {
+      const ariaLabel = getStaticAttributeValue(node, "aria-label")
+
+      if (ariaLabel === null || stripText(ariaLabel).includes(stripText(textContent))) {
+        return
+      }
     }
 
     if (isBannedText(textContent)) {
