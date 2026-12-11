@@ -610,6 +610,13 @@ jobs:
           node-version-file: ".node-version"
           cache: "yarn"
 
+      - name: Setup Emscripten
+        if: env.COMPARE_IMPLEMENTATIONS == 'true'
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.2
+          actions-cache-folder: emsdk-cache-corpus-printer
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
