@@ -64,6 +64,35 @@ describe("a11y-svg-has-accessible-text", () => {
     assertOffenses('<svg role="none" aria-hidden="false"><path d="..." /></svg>')
   })
 
+  test("fails for svg with role=presentation and focusable=true", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" focusable="true"><path d="..." /></svg>')
+  })
+
+  test("fails for svg with role=presentation and dynamic focusable", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" focusable="<%= focusable %>"><path d="..." /></svg>')
+  })
+
+  test("fails for svg with role=presentation and uppercase ARIA attribute", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" ARIA-DESCRIBEDBY="details"><path d="..." /></svg>')
+  })
+
+  test("fails for svg with role=presentation and dynamic ARIA attribute name", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" aria-<%= name %>="details"><path d="..." /></svg>')
+  })
+
+  test("fails for svg with role=presentation separated from img by a non-breaking space", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation\u00A0img"><path d="..." /></svg>')
+  })
+
+  test("passes for svg with role=presentation surrounded by whitespace", () => {
+    expectNoOffenses('<svg role=" \tpresentation\nimg "><path d="..." /></svg>')
+  })
+
   test("fails for svg with dynamic role", () => {
     expectWarning(offenseMessage)
     assertOffenses('<svg role="<%= role %>"><path d="..." /></svg>')

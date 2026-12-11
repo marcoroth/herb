@@ -1,7 +1,7 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { hasAttribute, getAttributes, getAttributeName, getStaticAttributeValue, getTagLocalName, isHTMLElementNode } from "@herb-tools/core"
+import { hasAttribute, hasDynamicAttributeName, getAttributes, getAttributeName, getStaticAttributeValue, getTagLocalName, isHTMLElementNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -40,18 +40,32 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
 
   private hasPresentationalRole(node: HTMLElementNode): boolean {
     if (hasAttribute(node, "tabindex")) return false
+    if (this.hasFocusableTrue(node)) return false
     if (this.hasAriaAttribute(node)) return false
 
     const role = getStaticAttributeValue(node, "role")
     if (!role) return false
 
-    const firstRole = role.trim().split(/\s+/)[0]?.toLowerCase()
+    const firstRole = role.split(/[\t\n\f\r ]+/).find(token => token !== "")?.toLowerCase()
 
     return firstRole === "presentation" || firstRole === "none"
   }
 
+  private hasFocusableTrue(node: HTMLElementNode): boolean {
+    if (!hasAttribute(node, "focusable")) return false
+
+    const value = getStaticAttributeValue(node, "focusable")
+    if (value === null) return true
+
+    return value.toLowerCase() === "true"
+  }
+
   private hasAriaAttribute(node: HTMLElementNode): boolean {
-    return getAttributes(node).some(attribute => getAttributeName(attribute)?.startsWith("aria-"))
+    return getAttributes(node).some(attribute => {
+      if (hasDynamicAttributeName(attribute)) return true
+
+      return getAttributeName(attribute)?.toLowerCase().startsWith("aria-")
+    })
   }
 
   private hasDirectTitleChild(node: HTMLElementNode): boolean {

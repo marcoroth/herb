@@ -8,7 +8,7 @@ Enforce that `<svg>` elements have accessible text via `aria-label`, `aria-label
 
 ## Rationale
 
-SVG images without accessible text are invisible to screen readers and other assistive technologies. Every meaningful SVG should have a text alternative so that non-sighted users understand its purpose. Decorative SVGs that convey no meaning should be explicitly hidden with `aria-hidden="true"`, or given a presentational role, to avoid confusing assistive technology users. A presentational role is only honored when the `<svg>` is not focusable and has no ARIA attributes, so an `<svg>` with a `tabindex` or an attribute like `aria-describedby` still needs accessible text.
+SVG images without accessible text are invisible to screen readers and other assistive technologies. Every meaningful SVG should have a text alternative so that non-sighted users understand its purpose. Decorative SVGs that convey no meaning should be explicitly hidden with `aria-hidden="true"`, or given a presentational role, to avoid confusing assistive technology users. Browsers ignore a presentational role when the element is focusable or carries a global ARIA attribute such as `aria-describedby`, so such an `<svg>` still needs accessible text. This rule is stricter than WAI-ARIA here. It ignores the presentational role when the `<svg>` has a `tabindex`, `focusable="true"`, or any `aria-*` attribute, including non-global ones like `aria-expanded`, since a decorative `<svg>` has no reason to carry ARIA state.
 
 ## Examples
 
@@ -62,6 +62,12 @@ SVG images without accessible text are invisible to screen readers and other ass
 
 ```erb
 <svg role="presentation" tabindex="0">
+  <path d="..." />
+</svg>
+```
+
+```erb
+<svg role="presentation" focusable="true">
   <path d="..." />
 </svg>
 ```
