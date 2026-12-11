@@ -2,7 +2,7 @@ use herb::{extract_html, extract_ruby, version};
 
 #[test]
 fn test_version_functions() {
-  assert_eq!(version(), "herb rust v0.11.3, libprism v2.2.0, libherb v0.11.3 (Rust FFI)");
+  assert_eq!(version(), "herb rust v0.11.3, libprism v2.3.0, libherb v0.11.3 (Rust FFI)");
 }
 
 #[test]
