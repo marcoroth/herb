@@ -1,11 +1,4 @@
 GIT
-  remote: https://github.com/marcoroth/prism.git
-  revision: 4691667e2215831ae855add71d9925c0b871a709
-  ref: 4691667e2215831ae855add71d9925c0b871a709
-  specs:
-    prism (2.1.0)
-
-GIT
   remote: https://github.com/marcoroth/reactionview.git
   revision: f73fbf865251fda93f0f536941437c2fa625754b
   branch: herb-v0.11
@@ -15,6 +8,13 @@ GIT
       cruise (>= 0.3.0)
       herb (>= 0.11.0)
       websocket (~> 1.2)
+
+GIT
+  remote: https://github.com/ruby/prism.git
+  revision: cdbb643563a2ef94302ed8f9457cf0846a24ec2a
+  tag: v2.2.0
+  specs:
+    prism (2.2.0)
 
 PATH
   remote: .
