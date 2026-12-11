@@ -17,6 +17,7 @@ import {
 
 import {
   collectTextFlowRun as collectTextFlowRunHelper,
+  isControlFlowGluedToOutput,
   isInTextFlowContext as isInTextFlowContextHelper,
   isTextFlowNode as isTextFlowNodeHelper,
   tryMergePunctuationText as tryMergePunctuationTextHelper,
@@ -53,6 +54,12 @@ export class TextFlowEngine {
   }
 
   visitTextFlowChildren(children: Node[]): void {
+    // The adjacent-inline shortcut does not include control-flow nodes.
+    if (children.some((_, index) => isControlFlowGluedToOutput(children, index))) {
+      this.buildAndWrapTextFlow(children)
+      return
+    }
+
     const adjacentInlineCount = countAdjacentInlineElements(children)
 
     if (adjacentInlineCount >= 2) {
