@@ -1,5 +1,6 @@
 ---
 source: tests/prism_nodes_deep_test.rs
+assertion_line: 70
 expression: result.inspect()
 ---
 @ DocumentNode (location: (1:0)-(1:82))
@@ -52,6 +53,7 @@ expression: result.inspect()
         │           │   ├── closing_loc: (0,22)-(0,23) = "|"
         │           ├── body:
         │           │   @ StatementsNode (location: (0,29)-(0,70))
+        │           │   ├── StatementsFlags: leading_semicolon
         │           │   └── body: (length: 1)
         │           │       └── @ IfNode (location: (0,29)-(0,70))
         │           │           ├── if_keyword_loc: (0,29)-(0,31) = "if"
@@ -73,6 +75,7 @@ expression: result.inspect()
         │           │           ├── then_keyword_loc: nil
         │           │           ├── statements:
         │           │           │   @ StatementsNode (location: (0,52)-(0,61))
+        │           │           │   ├── StatementsFlags: nil
         │           │           │   └── body: (length: 1)
         │           │           │       └── @ CallNode (location: (0,52)-(0,61))
         │           │           │           ├── CallNodeFlags: nil
@@ -119,6 +122,7 @@ expression: result.inspect()
         │       │       ├── then_keyword_loc: nil
         │       │       ├── statements:
         │       │       │   @ StatementsNode (location: (0,52)-(0,61))
+        │       │       │   ├── StatementsFlags: nil
         │       │       │   └── body: (length: 1)
         │       │       │       └── @ CallNode (location: (0,52)-(0,61))
         │       │       │           ├── CallNodeFlags: nil

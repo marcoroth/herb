@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@herb-tools/core": "0.11.3",
-    "@ruby/prism": "2.1.0"
+    "@ruby/prism": "2.2.0"
   },
   "files": [
     "package.json",
