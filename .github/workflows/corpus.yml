@@ -119,7 +119,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Compile Ruby extension
         run: bundle exec rake compile
@@ -275,7 +275,7 @@ jobs:
       - name: Build this branch
         run: |-
           bundle exec rake templates
-          bundle exec rake make
+          make native
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -465,7 +465,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Build the allocation benchmark
         run: make bench_allocs
@@ -631,7 +631,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: yarn install
         if: env.COMPARE_IMPLEMENTATIONS == 'true'

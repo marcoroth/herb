@@ -86,7 +86,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Build gem
         run: |

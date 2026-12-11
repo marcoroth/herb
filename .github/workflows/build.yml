@@ -87,7 +87,7 @@ jobs:
         run: bin/tidy
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Compile Ruby extension
         run: bundle exec rake compile
