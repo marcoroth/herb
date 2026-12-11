@@ -172,6 +172,34 @@ describe("actionview-prefer-collection-render", () => {
     `)
   })
 
+  it("flags a named partial rendered with the block argument as its object", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "user", collection: @users %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("does not flag a named partial rendered with an object and `as:`", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user, as: name %>
+      <% end %>
+    `)
+  })
+
+  it("does not flag a named partial rendered with an object and extra locals", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user, locals: { admin: true } %>
+      <% end %>
+    `)
+  })
+
   it("uses the full receiver expression in the suggestion", () => {
     const html = dedent`
       <% current_user.posts.each do |post| %>
