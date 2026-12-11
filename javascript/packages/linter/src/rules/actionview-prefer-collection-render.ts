@@ -69,13 +69,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const partial = keywords.partial?.value
     if (!partial) return null
 
-    const locals = keywords.locals ?? []
-    if (locals.length !== 1) return null
-
-    const [local] = locals as Array<{ name?: { value?: string }, value?: { content?: string } }>
-    if (local.value?.content !== blockArgument) return null
-
-    const localName = local.name?.value
+    const localName = this.blockArgumentLocalName(keywords, partial, blockArgument)
     if (!localName) return null
 
     if (/^(["'%]|<<)/.test(partial)) return null
@@ -85,6 +79,23 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const quoted = partial.replace(/\\|"|#(?=[{@$])/g, "\\$&")
 
     return `<%= render partial: "${quoted}", collection: ${receiver}${as} %>`
+  }
+
+  private blockArgumentLocalName(keywords: NonNullable<ERBRenderNode["keywords"]>, partial: string, blockArgument: string): string | null {
+    const locals = keywords.locals ?? []
+
+    if (keywords.object?.value === blockArgument) {
+      if (locals.length !== 0 || keywords.as_name) return null
+
+      return this.collectionLocalNameFor(partial)
+    }
+
+    if (locals.length !== 1) return null
+
+    const [local] = locals as Array<{ name?: { value?: string }, value?: { content?: string } }>
+    if (local.value?.content !== blockArgument) return null
+
+    return local.name?.value ?? null
   }
 
   private collectionLocalNameFor(partial: string): string {
