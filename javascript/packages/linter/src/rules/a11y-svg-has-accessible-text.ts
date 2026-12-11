@@ -1,7 +1,7 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { hasAttribute, hasDynamicAttributeName, getAttributes, getAttributeName, getStaticAttributeValue, getTagLocalName, isHTMLElementNode } from "@herb-tools/core"
+import { hasAttribute, hasDynamicAttributeName, getAttributes, getAttributeName, getStaticAttributeValue, getTagLocalName, isERBNode, isHTMLElementNode, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -39,6 +39,7 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
   }
 
   private hasPresentationalRole(node: HTMLElementNode): boolean {
+    if (this.hasERBInOpenTag(node)) return false
     if (hasAttribute(node, "tabindex")) return false
     if (this.hasFocusableTrue(node)) return false
     if (this.hasAriaAttribute(node)) return false
@@ -49,6 +50,12 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
     const firstRole = role.split(/[\t\n\f\r ]+/).find(token => token !== "")?.toLowerCase()
 
     return firstRole === "presentation" || firstRole === "none"
+  }
+
+  private hasERBInOpenTag(node: HTMLElementNode): boolean {
+    if (!isHTMLOpenTagNode(node.open_tag)) return false
+
+    return node.open_tag.children.some(child => isERBNode(child))
   }
 
   private hasFocusableTrue(node: HTMLElementNode): boolean {

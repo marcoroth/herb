@@ -93,6 +93,20 @@ describe("a11y-svg-has-accessible-text", () => {
     expectNoOffenses('<svg role=" \tpresentation\nimg "><path d="..." /></svg>')
   })
 
+  test("fails for svg with role=presentation and conditional tabindex", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" <% if interactive %>tabindex="0"<% end %>><path d="..." /></svg>')
+  })
+
+  test("fails for svg with role=presentation and ERB output in the open tag", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<svg role="presentation" <%= extra_attributes %>><path d="..." /></svg>')
+  })
+
+  test("passes for svg with role=presentation and ERB in an attribute value", () => {
+    expectNoOffenses('<svg role="presentation" class="<%= icon_class %>"><path d="..." /></svg>')
+  })
+
   test("fails for svg with dynamic role", () => {
     expectWarning(offenseMessage)
     assertOffenses('<svg role="<%= role %>"><path d="..." /></svg>')
