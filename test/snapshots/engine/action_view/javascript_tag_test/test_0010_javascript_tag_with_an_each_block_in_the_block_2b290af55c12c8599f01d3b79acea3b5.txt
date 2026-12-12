@@ -1,0 +1,14 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0010_javascript_tag with an each block in the block"
+input: "{source: \"<%= javascript_tag do %>\\n  <% @names.each do %>\\n  count++;\\n  <% end %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@names\": [\"Alice\", \"Bob\"]}}}"
+---
+_buf = ::String.new; _buf << '<script>
+//<![CDATA[
+
+'.freeze;   @names.each do 
+ _buf << '  count++;
+'.freeze;   end 
+ _buf << '
+//]]>
+</script>'.freeze;
+_buf.to_s

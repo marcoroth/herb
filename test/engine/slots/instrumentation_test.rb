@@ -5,6 +5,7 @@ require_relative "../../snapshot_utils"
 require_relative "../../../lib/herb/engine"
 require_relative "../../../lib/herb/engine/slots/visitor"
 require_relative "../../../lib/herb/engine/visitors/instrumentation_visitor"
+require "prism"
 
 module Engine
   module Slots
@@ -44,6 +45,23 @@ module Engine
         instrumented, = compile(TEMPLATE, instrumented: true)
 
         assert_snapshot_matches(instrumented, TEMPLATE, { visitors: "slots, instrumentation" })
+      end
+
+      test "instrumentation compiles a conditional inside a javascript_tag block" do
+        template = <<~ERB
+          <%= javascript_tag do %>
+            var a = 1
+            <% if @admin %>
+            var b = 2
+            <% end %>
+          <% end %>
+        ERB
+
+        visitors = [Herb::Engine::Slots::Visitor.new(mode: :server), Herb::Engine::InstrumentationVisitor.new]
+        source = Herb::Engine.new(template, visitors: visitors, filename: "app/views/test.html.erb").src
+
+        assert_predicate Prism.parse(source), :success?
+        assert_snapshot_matches(source, template, { visitors: "slots server, instrumentation" })
       end
     end
   end

@@ -1,0 +1,12 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0010_javascript_tag with an each block in the block"
+input: "{source: \"<%= javascript_tag do %>\\n  <% @names.each do %>\\n  count++;\\n  <% end %>\\n<% end %>\\n\", locals: {\"@names\": [\"Alice\", \"Bob\"]}, options: {action_view_helpers: true}}"
+---
+<script>
+//<![CDATA[
+
+  count++;
+  count++;
+
+//]]>
+</script>

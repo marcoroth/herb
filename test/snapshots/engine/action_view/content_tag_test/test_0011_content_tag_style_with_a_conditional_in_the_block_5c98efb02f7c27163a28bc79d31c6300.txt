@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0011_content_tag :style with a conditional in the block"
+input: "{source: \"<%= content_tag :style do %>\\n  <% if @dark %>\\n  body { background: black; }\\n  <% else %>\\n  body { background: white; }\\n  <% end %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@dark\": true}}}"
+---
+
+  if @dark 
+ "<style>\n  body { background: black; }\n</style>".freeze;
+  else 
+ "<style>\n  body { background: white; }\n</style>".freeze;
+  end 

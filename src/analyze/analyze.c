@@ -1237,6 +1237,54 @@ static void extracted_ruby_free(extracted_ruby_T* scope, hb_allocator_T* allocat
   hb_allocator_dealloc(allocator, scope);
 }
 
+static void analyze_structure(AST_DOCUMENT_NODE_T* document, analyze_ruby_context_T* context) {
+  const parser_options_T* options = context->options;
+
+  if (options && (options->transform_conditionals || options->action_view_helpers)) {
+    herb_visit_node((AST_NODE_T*) document, transform_conditional_nodes, context);
+    herb_visit_node((AST_NODE_T*) document, transform_ternary_conditional_nodes, context);
+  }
+
+  herb_visit_node((AST_NODE_T*) document, transform_erb_nodes, context);
+
+  if (options && options->render_nodes) { herb_visit_node((AST_NODE_T*) document, transform_render_nodes, context); }
+  if (options && options->iteration_nodes) {
+    herb_visit_node((AST_NODE_T*) document, transform_iteration_nodes, context);
+  }
+
+  if (options && options->strict_locals) {
+    herb_visit_node((AST_NODE_T*) document, transform_strict_locals_nodes, context);
+  }
+
+  if (options && options->herb_directives) {
+    herb_visit_node((AST_NODE_T*) document, transform_herb_directive_nodes, context);
+  }
+}
+
+void herb_analyze_structure(
+  AST_DOCUMENT_NODE_T* document,
+  const parser_options_T* options,
+  const analyze_ruby_context_T* parent
+) {
+  analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = parent->allocator };
+  herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
+
+  analyze_ruby_context_T context = {
+    .document = document,
+    .parent = NULL,
+    .ruby_context_stack = hb_array_init(8, parent->allocator),
+    .extracted_ruby = parent->extracted_ruby,
+    .allocator = parent->allocator,
+    .source = parent->source,
+    .source_offsets = parent->source_offsets,
+    .options = options,
+  };
+
+  analyze_structure(document, &context);
+
+  hb_array_free(&context.ruby_context_stack);
+}
+
 void herb_analyze_parse_tree(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
@@ -1262,25 +1310,7 @@ void herb_analyze_parse_tree(
     .options = options,
   };
 
-  if (options && (options->transform_conditionals || options->action_view_helpers)) {
-    herb_visit_node((AST_NODE_T*) document, transform_conditional_nodes, &context);
-    herb_visit_node((AST_NODE_T*) document, transform_ternary_conditional_nodes, &context);
-  }
-
-  herb_visit_node((AST_NODE_T*) document, transform_erb_nodes, &context);
-
-  if (options && options->render_nodes) { herb_visit_node((AST_NODE_T*) document, transform_render_nodes, &context); }
-  if (options && options->iteration_nodes) {
-    herb_visit_node((AST_NODE_T*) document, transform_iteration_nodes, &context);
-  }
-
-  if (options && options->strict_locals) {
-    herb_visit_node((AST_NODE_T*) document, transform_strict_locals_nodes, &context);
-  }
-
-  if (options && options->herb_directives) {
-    herb_visit_node((AST_NODE_T*) document, transform_herb_directive_nodes, &context);
-  }
+  analyze_structure(document, &context);
 
   if (options && options->action_view_helpers) {
     herb_visit_node((AST_NODE_T*) document, transform_tag_helper_nodes, &context);

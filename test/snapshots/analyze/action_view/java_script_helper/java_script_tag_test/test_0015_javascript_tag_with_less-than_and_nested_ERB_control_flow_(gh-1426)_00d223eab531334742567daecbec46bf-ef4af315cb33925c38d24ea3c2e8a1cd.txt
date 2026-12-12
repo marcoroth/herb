@@ -27,26 +27,26 @@ options: {action_view_helpers: true}
     │   │       ├── tag_opening: "
     │   │       //<![CDATA[
     │   │       " (location: (1:0)-(7:9))
-    │   │       ├── children: (5 items)
+    │   │       ├── children: (3 items)
     │   │       │   ├── @ LiteralNode (location: (1:24)-(3:4))
     │   │       │   │   └── content: "\n  if (n<o.length) {\n    "
     │   │       │   │
-    │   │       │   ├── @ ERBContentNode (location: (3:4)-(3:22))
+    │   │       │   ├── @ ERBIfNode (location: (3:4)-(5:13))
     │   │       │   │   ├── tag_opening: "<%" (location: (3:4)-(3:6))
     │   │       │   │   ├── content: " if condition " (location: (3:6)-(3:20))
     │   │       │   │   ├── tag_closing: "%>" (location: (3:20)-(3:22))
-    │   │       │   │   ├── parsed: false
-    │   │       │   │   └── valid: false
+    │   │       │   │   ├── then_keyword: ∅
+    │   │       │   │   ├── statements: (1 item)
+    │   │       │   │   │   └── @ LiteralNode (location: (3:22)-(5:4))
+    │   │       │   │   │       └── content: "\n      doSomething()\n    "
+    │   │       │   │   │
+    │   │       │   │   ├── subsequent: ∅
+    │   │       │   │   └── end_node:
+    │   │       │   │       └── @ ERBEndNode (location: (5:4)-(5:13))
+    │   │       │   │           ├── tag_opening: "<%" (location: (5:4)-(5:6))
+    │   │       │   │           ├── content: " end " (location: (5:6)-(5:11))
+    │   │       │   │           └── tag_closing: "%>" (location: (5:11)-(5:13))
     │   │       │   │
-    │   │       │   ├── @ LiteralNode (location: (3:22)-(5:4))
-    │   │       │   │   └── content: "\n      doSomething()\n    "
-    │   │       │   │
-    │   │       │   ├── @ ERBContentNode (location: (5:4)-(5:13))
-    │   │       │   │   ├── tag_opening: "<%" (location: (5:4)-(5:6))
-    │   │       │   │   ├── content: " end " (location: (5:6)-(5:11))
-    │   │       │   │   ├── tag_closing: "%>" (location: (5:11)-(5:13))
-    │   │       │   │   ├── parsed: false
-    │   │       │   │   └── valid: false
     │   │       │   │
     │   │       │   └── @ LiteralNode (location: (5:13)-(7:0))
     │   │       │       └── content: "\n  }\n"

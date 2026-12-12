@@ -39,6 +39,75 @@ module Engine
           <% end %>
         ERB
       end
+
+      test "javascript_tag with a conditional in the block" do
+        assert_optimized_snapshot(<<~ERB)
+          <%= javascript_tag do %>
+            var a = 1
+            <% if true %>
+            var b = 2
+            <% else %>
+            var c = 3
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with a conditional on an instance variable, true branch" do
+        assert_optimized_snapshot(<<~ERB, { "@production": true })
+          <%= javascript_tag do %>
+            <% if @production %>
+            window.analytics = true;
+            <% elsif @staging %>
+            window.analytics = "staging";
+            <% else %>
+            window.analytics = false;
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with a conditional on an instance variable, elsif branch" do
+        assert_optimized_snapshot(<<~ERB, { "@production": false, "@staging": true })
+          <%= javascript_tag do %>
+            <% if @production %>
+            window.analytics = true;
+            <% elsif @staging %>
+            window.analytics = "staging";
+            <% else %>
+            window.analytics = false;
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with a conditional on an instance variable, else branch" do
+        assert_optimized_snapshot(<<~ERB, { "@production": false, "@staging": false })
+          <%= javascript_tag do %>
+            <% if @production %>
+            window.analytics = true;
+            <% elsif @staging %>
+            window.analytics = "staging";
+            <% else %>
+            window.analytics = false;
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with an each block in the block" do
+        assert_optimized_snapshot(<<~ERB, { "@names": ["Alice", "Bob"] })
+          <%= javascript_tag do %>
+            <% @names.each do %>
+            count++;
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with a nested content_tag :style block" do
+        assert_optimized_snapshot("<%= javascript_tag do %><%= content_tag :style do %>body {}<% end %><% end %>")
+      end
     end
   end
 end

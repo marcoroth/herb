@@ -1,0 +1,16 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0007_javascript_tag with a conditional on an instance variable, true branch"
+input: "{source: \"<%= javascript_tag do %>\\n  <% if @production %>\\n  window.analytics = true;\\n  <% elsif @staging %>\\n  window.analytics = \\\"staging\\\";\\n  <% else %>\\n  window.analytics = false;\\n  <% end %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@production\": true}}}"
+---
+
+
+
+  if @production 
+ "<script>\n//<![CDATA[\n\n  window.analytics = true;\n\n//]]>\n</script>".freeze;
+  elsif @staging 
+ "<script>\n//<![CDATA[\n\n  window.analytics = \"staging\";\n\n//]]>\n</script>".freeze;
+  else 
+ "<script>\n//<![CDATA[\n\n  window.analytics = false;\n\n//]]>\n</script>".freeze;
+  end 
+
+
