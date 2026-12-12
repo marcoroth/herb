@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0047_tag.div with explicit data keys and a data splat"
+input: "{source: \"<%= tag.div(data: { controller: \\\"list\\\", **extra }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {extra: {action: \"click->list#open\"}}}}"
+---
+_buf = ::String.new; _buf << '<div data-controller="list"'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(data: extra))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

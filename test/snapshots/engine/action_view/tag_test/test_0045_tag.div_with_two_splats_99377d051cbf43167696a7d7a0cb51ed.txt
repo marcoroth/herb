@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0045_tag.div with two splats"
+input: "{source: \"<%= tag.div(**first, **second) %>\", locals: {first: {id: \"x\"}, second: {title: \"y\"}}, options: {action_view_helpers: true}}"
+---
+<div id="x" title="y"></div>

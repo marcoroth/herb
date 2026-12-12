@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "action_view_test_helper"
+require_relative "../../../lib/herb/engine/slots/visitor"
 
 module Engine
   module ActionView
@@ -141,6 +142,13 @@ module Engine
 
       test "tag.script with a splat" do
         assert_optimized_snapshot("<%= tag.script(**attrs) %>", { attrs: { type: "module", nonce: "abc" } })
+      end
+
+      test "tag.div with a splat renders its attributes with slots on" do
+        template = %(<%# herb:slots %>\n<%= tag.div(class: "card", **attrs) do %>x<% end %>)
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+
+        assert_snapshot_matches(action_view_eval(engine.src, { attrs: { id: "root", data: { controller: "hello" } } }), "tag_attributes_test-slots-splat")
       end
     end
   end

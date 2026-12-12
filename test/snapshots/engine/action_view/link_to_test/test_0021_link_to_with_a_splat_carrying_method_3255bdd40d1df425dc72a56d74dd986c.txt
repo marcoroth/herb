@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0021_link_to with a splat carrying method"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << ' href="/">Home</a>'.freeze;
+_buf.to_s

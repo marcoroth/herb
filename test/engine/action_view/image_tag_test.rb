@@ -37,6 +37,10 @@ module Engine
       test "image_tag with data attributes" do
         assert_optimized_snapshot('<%= image_tag "icon.png", data: { controller: "image" } %>')
       end
+
+      test "image_tag with a splat" do
+        assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { alt: "Logo", class: "logo" } })
+      end
     end
   end
 end

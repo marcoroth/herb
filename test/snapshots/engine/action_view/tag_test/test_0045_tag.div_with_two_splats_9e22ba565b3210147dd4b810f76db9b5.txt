@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0045_tag.div with two splats"
+input: "{source: \"<%= tag.div(**first, **second) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {first: {id: \"x\"}, second: {title: \"y\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**first}))).to_s; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**second}))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

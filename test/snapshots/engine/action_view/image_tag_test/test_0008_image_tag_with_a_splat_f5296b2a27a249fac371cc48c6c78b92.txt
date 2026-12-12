@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0008_image_tag with a splat"
+input: "{source: \"<%= image_tag \\\"/logo.png\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {alt: \"Logo\", class: \"logo\"}}}}"
+---
+_buf = ::String.new; _buf << '<img'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((image_path("/logo.png"))); _buf << '" />'.freeze;
+_buf.to_s

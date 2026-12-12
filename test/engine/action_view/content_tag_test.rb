@@ -55,6 +55,13 @@ module Engine
       test "content_tag :script with nonce false" do
         assert_optimized_snapshot('<%= content_tag(:script, "alert(1)", nonce: false) %>')
       end
+
+      test "content_tag with a block and a splat" do
+        assert_optimized_snapshot(
+          "<%= content_tag(:div, **attrs) do %>x<% end %>",
+          { attrs: { id: "root", class: "primary", data: { controller: "hello" } } }
+        )
+      end
     end
   end
 end

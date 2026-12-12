@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0006_javascript_include_tag with a splat"
+input: "{source: \"<%= javascript_include_tag \\\"/app.js\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<script'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((javascript_path("/app.js"))); _buf << '"></script>'.freeze;
+_buf.to_s

@@ -143,5 +143,11 @@ module Analyze::ActionView::AssetTagHelper
         <%= javascript_include_tag "application", integrity: true %>
       HTML
     end
+
+    test "javascript_include_tag with a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", **attrs %>
+      HTML
+    end
   end
 end

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0023_button_to with a splat"
+input: "{source: \"<%= button_to \\\"Delete\\\", \\\"/posts/1\\\", **attrs %>\", locals: {attrs: {class: \"btn\", form: {id: \"delete\", class: \"button_to\", method: \"post\", action: \"/posts/1\"}}}, options: {action_view_helpers: true}}"
+---
+<form id="delete" class="button_to" method="post" action="/posts/1"><input class="btn" type="submit" value="Delete" /></form>

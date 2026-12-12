@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0048_tag.img with a source and a splat"
+input: "{source: \"<%= tag.img(src: \\\"/logo.png\\\", **attrs) %>\", locals: {attrs: {alt: \"Logo\"}}, options: {action_view_helpers: true}}"
+---
+<img src="/logo.png" alt="Logo">
