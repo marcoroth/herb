@@ -18,6 +18,7 @@ C_OBJECTS = $(patsubst ../src/%.c,$(OBJ_DIR)/herb/%.o,$(C_SOURCES))
 CPP_OBJECTS = $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(CPP_SOURCES))
 PRISM_MAIN_OBJECTS = $(patsubst $(PRISM_PATH)/src/%.c,$(OBJ_DIR)/prism/%.o,$(PRISM_MAIN_SOURCES))
 ALL_OBJECTS = $(C_OBJECTS) $(CPP_OBJECTS) $(PRISM_MAIN_OBJECTS)
+CFLAGS_STAMP = $(OBJ_DIR)/.cflags
 
 INCLUDE_DIR = ../include
 
@@ -29,6 +30,8 @@ HERB_EXCLUDE_FLAGS = -DHERB_EXCLUDE_PRETTYPRINT
 HERB_ARENA_FLAGS = '-DHB_ALLOCATOR_DEFAULT_ARENA_SIZE=KB(16)'
 
 OPT_FLAGS = -Oz -g0 -flto -fdata-sections -ffunction-sections
+
+DEPFLAGS = -MMD -MP
 
 CFLAGS = -I$(INCLUDE_DIR) -I$(PRISM_INCLUDE) -I$(PRISM_SRC) -DPRISM_STATIC=1 -DPRISM_EXPORT_SYMBOLS=static $(PRISM_EXCLUDE_FLAGS) $(HERB_EXCLUDE_FLAGS) $(HERB_ARENA_FLAGS) $(OPT_FLAGS)
 WASM_FLAGS = -s WASM=1 \
@@ -47,17 +50,20 @@ $(OBJ_DIR):
 	mkdir -p $(OBJ_DIR)/herb
 	mkdir -p $(OBJ_DIR)/prism
 
-$(OBJ_DIR)/herb/%.o: ../src/%.c | $(OBJ_DIR)
-	@mkdir -p $(@D)
-	emcc -c $< -o $@ $(CFLAGS)
+$(CFLAGS_STAMP): FORCE | $(OBJ_DIR)
+	@echo '$(subst ','\'',$(CFLAGS))' | cmp -s - $@ || echo '$(subst ','\'',$(CFLAGS))' > $@
 
-$(OBJ_DIR)/%.o: %.cpp | $(OBJ_DIR)
+$(OBJ_DIR)/herb/%.o: ../src/%.c $(CFLAGS_STAMP) | $(OBJ_DIR)
 	@mkdir -p $(@D)
-	em++ -std=c++17 -c $< -o $@ $(CFLAGS)
+	emcc -c $< -o $@ $(CFLAGS) $(DEPFLAGS)
 
-$(OBJ_DIR)/prism/%.o: $(PRISM_PATH)/src/%.c | $(OBJ_DIR)
+$(OBJ_DIR)/%.o: %.cpp $(CFLAGS_STAMP) | $(OBJ_DIR)
 	@mkdir -p $(@D)
-	emcc -c $< -o $@ $(CFLAGS)
+	em++ -std=c++17 -c $< -o $@ $(CFLAGS) $(DEPFLAGS)
+
+$(OBJ_DIR)/prism/%.o: $(PRISM_PATH)/src/%.c $(CFLAGS_STAMP) | $(OBJ_DIR)
+	@mkdir -p $(@D)
+	emcc -c $< -o $@ $(CFLAGS) $(DEPFLAGS)
 
 $(BROWSER_WASM_OUTPUT): $(ALL_OBJECTS)
 	mkdir -p $(BROWSER_BUILD_DIR)
@@ -78,4 +84,6 @@ clean_browser:
 clean_node:
 	rm -rf $(NODE_BUILD_DIR)
 
-.PHONY: all clean
+-include $(ALL_OBJECTS:.o=.d)
+
+.PHONY: all clean FORCE

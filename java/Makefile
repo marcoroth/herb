@@ -44,6 +44,9 @@ JNI_GENERATED_SOURCES = nodes.c error_helpers.c parser_options_helpers.c
 
 JNI_OBJECTS = $(JNI_SOURCES:.c=.o) $(JNI_GENERATED_SOURCES:.c=.o)
 
+DEPFLAGS = -MMD -MP
+CFLAGS_STAMP = .cflags
+
 JNI_LIB = $(BUILD_DIR)/$(JNI_LIB_PREFIX)herb_jni.$(JNI_LIB_EXT)
 
 JAVA_SOURCES = $(shell find org -name "*.java" 2>/dev/null)
@@ -87,8 +90,15 @@ $(JNI_LIB): $(JNI_OBJECTS) $(HERB_OBJECTS)
 	$(CC) $(LDFLAGS) -o $@ $(JNI_OBJECTS) $(HERB_OBJECTS) $(LIBS)
 	@echo "Built JNI library: $(JNI_LIB)"
 
-%.o: %.c
-	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+$(CFLAGS_STAMP): FORCE
+	@echo '$(CFLAGS) $(INCLUDES)' | cmp -s - $@ || echo '$(CFLAGS) $(INCLUDES)' > $@
+
+%.o: %.c $(CFLAGS_STAMP)
+	$(CC) $(CFLAGS) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
+
+-include $(JNI_OBJECTS:.o=.d) $(HERB_OBJECTS:.o=.d)
+
+.PHONY: FORCE
 
 .PHONY: java
 java: $(JAVA_TIMESTAMP)
@@ -116,7 +126,7 @@ cli: all
 
 .PHONY: clean
 clean:
-	rm -f $(JNI_OBJECTS) $(JNI_LIB)
+	rm -f $(JNI_OBJECTS) $(JNI_OBJECTS:.o=.d) $(JNI_LIB) $(CFLAGS_STAMP)
 	rm -rf target/
 	rm -f nodes.o error_helpers.o
 
