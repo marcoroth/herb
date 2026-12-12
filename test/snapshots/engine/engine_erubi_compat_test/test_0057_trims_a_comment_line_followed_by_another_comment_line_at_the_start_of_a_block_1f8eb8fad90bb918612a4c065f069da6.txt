@@ -1,0 +1,13 @@
+---
+source: "Engine::EngineErubiCompatTest#test_0057_trims a comment line followed by another comment line at the start of a block"
+input: "{source: \"<ul>\\n  <% [1].each do |message| %>\\n    <%# a %>\\n    <%# b %>\\n    <li>x</li>\\n  <% end %>\\n</ul>\\n\", options: {}}"
+---
+_buf = ::String.new; _buf << '<ul>
+'.freeze;   [1].each do |message| 
+
+
+ _buf << '    <li>x</li>
+'.freeze;   end 
+ _buf << '</ul>
+'.freeze;
+_buf.to_s

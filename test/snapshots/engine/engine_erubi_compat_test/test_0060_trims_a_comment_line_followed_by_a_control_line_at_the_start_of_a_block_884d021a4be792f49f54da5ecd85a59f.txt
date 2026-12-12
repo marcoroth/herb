@@ -1,0 +1,12 @@
+---
+source: "Engine::EngineErubiCompatTest#test_0060_trims a comment line followed by a control line at the start of a block"
+input: "{source: \"<ul>\\n  <% [1].each do |message| %>\\n    <%# a %>\\n    <% if true %>\\n    <li>x</li>\\n    <% end %>\\n  <% end %>\\n</ul>\\n\", locals: {}, options: {trim: false}}"
+---
+<ul>
+  
+    
+    
+    <li>x</li>
+    
+  
+</ul>

@@ -796,14 +796,24 @@ module Herb
       end
 
       def preceding_token_ends_with_newline?
-        return true unless @tokens.length >= 2
+        preceding = preceding_emitting_token
+        return true unless preceding
 
-        preceding = @tokens[-2]
         return @last_trim_consumed_newline if EXPRESSION_TOKEN_TYPES.include?(preceding[0])
         return preceding[1].end_with?("\n") if preceding[0] == :expr_block_end
         return true unless preceding[0] == :text
 
         preceding[1].end_with?("\n")
+      end
+
+      #: () -> Array[untyped]?
+      def preceding_emitting_token
+        index = @tokens.length - 2
+        index -= 1 while index >= 0 && @tokens[index][0] == :text && @tokens[index][1].empty?
+
+        return if index.negative?
+
+        @tokens[index]
       end
 
       def left_trim?(node)
@@ -860,9 +870,8 @@ module Herb
       end
 
       def preceding_token_value_ends_with_newline?
-        return true unless @tokens.length >= 2
-
-        preceding = @tokens[-2]
+        preceding = preceding_emitting_token
+        return true unless preceding
 
         return @last_trim_consumed_newline if EXPRESSION_TOKEN_TYPES.include?(preceding[0])
 
