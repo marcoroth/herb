@@ -4,50 +4,42 @@
 #include "../ast/ast_nodes.h"
 #include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
+#include "../lib/hb_buffer.h"
+#include "../location/source_offsets.h"
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
+
+typedef struct EXTRACTED_RUBY_STRUCT {
+  hb_buffer_T buffer;
+  pm_arena_t* arena;
+  pm_options_t* options;
+  pm_parser_t* parser;
+  pm_node_t* root;
+} extracted_ruby_T;
 
 typedef struct ANALYZE_RUBY_CONTEXT_STRUCT {
   AST_DOCUMENT_NODE_T* document;
   AST_NODE_T* parent;
   hb_array_T* ruby_context_stack;
-  hb_array_T* tag_helper_locals;
+  extracted_ruby_T* extracted_ruby;
   hb_allocator_T* allocator;
   const char* source;
+  const source_offsets_T* source_offsets;
   bool found_strict_locals;
+  const parser_options_T* options;
 } analyze_ruby_context_T;
-
-typedef enum {
-  CONTROL_TYPE_IF,
-  CONTROL_TYPE_ELSIF,
-  CONTROL_TYPE_ELSE,
-  CONTROL_TYPE_END,
-  CONTROL_TYPE_CASE,
-  CONTROL_TYPE_CASE_MATCH,
-  CONTROL_TYPE_WHEN,
-  CONTROL_TYPE_IN,
-  CONTROL_TYPE_BEGIN,
-  CONTROL_TYPE_RESCUE,
-  CONTROL_TYPE_ENSURE,
-  CONTROL_TYPE_UNLESS,
-  CONTROL_TYPE_WHILE,
-  CONTROL_TYPE_UNTIL,
-  CONTROL_TYPE_FOR,
-  CONTROL_TYPE_BLOCK,
-  CONTROL_TYPE_BLOCK_CLOSE,
-  CONTROL_TYPE_YIELD,
-  CONTROL_TYPE_UNKNOWN
-} control_type_t;
 
 typedef struct {
   int loop_depth;
   int rescue_depth;
   hb_allocator_T* allocator;
+  const parser_options_T* options;
 } invalid_erb_context_T;
 
 void herb_analyze_parse_errors(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
+  const extracted_ruby_T* extracted_ruby,
   const parser_options_T* options,
   hb_allocator_T* allocator
 );

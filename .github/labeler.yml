@@ -172,6 +172,12 @@ language-service:
     - any-glob-to-any-file:
       - '**/javascript/packages/language-service/**/*'
 
+analysis:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '**/javascript/packages/analysis/**/*'
+      - '**/lib/herb/analysis/**/*'
+
 printer:
   - changed-files:
     - any-glob-to-any-file:
@@ -182,6 +188,7 @@ highlighter:
   - changed-files:
     - any-glob-to-any-file:
       - '**/javascript/packages/highlighter/**/*'
+      - '**/rust/herb-highlighter/**/*'
 
 node:
   - changed-files:
@@ -198,10 +205,10 @@ vscode:
     - any-glob-to-any-file:
       - '**/javascript/packages/vscode/**/*'
 
-dev-client:
+dev-server-client:
   - changed-files:
     - any-glob-to-any-file:
-      - '**/javascript/packages/client/**/*'
+      - '**/javascript/packages/dev-tools/src/dev-server/**/*'
 
 dev-server:
   - changed-files:
@@ -212,6 +219,11 @@ dev-tools:
   - changed-files:
     - any-glob-to-any-file:
       - '**/javascript/packages/dev-tools/**/*'
+
+client-runtime:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '**/javascript/packages/client/**/*'
 
 config:
   - changed-files:

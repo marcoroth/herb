@@ -1,5 +1,5 @@
-import { Visitor, Location, ERBOpenTagNode, ERBEndNode, HTMLElementNode, HTMLVirtualCloseTagNode, createSyntheticToken, findPreferredHelperForTag, HELPER_REGISTRY } from "@herb-tools/core"
-import { getStaticAttributeName, isLiteralNode, isHTMLOpenTagNode, isHTMLTextNode, isHTMLAttributeNode, isERBContentNode, isWhitespaceNode } from "@herb-tools/core"
+import { Visitor, ERBOpenTagNode, ERBEndNode, HTMLElementNode, HTMLVirtualCloseTagNode, Token, findPreferredHelperForTag, HELPER_REGISTRY } from "@herb-tools/core"
+import { getStaticAttributeName, isLiteralNode, isHTMLOpenTagNode, isHTMLTextNode, isHTMLAttributeNode, isERBContentNode, isERBOutputNode, isWhitespaceNode } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
 import { asMutable } from "../mutable.js"
@@ -7,33 +7,25 @@ import { asMutable } from "../mutable.js"
 import type { RewriteContext } from "../context.js"
 import type { Node, HTMLAttributeValueNode } from "@herb-tools/core"
 
-/**
- * Escapes content for a Ruby double-quoted literal.
- *
- * `#` only starts an interpolation before `{`, `$` or `@`, so it is only
- * escaped there and `href="#"` stays readable.
- */
-function escapeRubyString(content: string): string {
-  return content
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
-    .replace(/#(?=[{$@])/g, "\\#")
+const ENTITY_REFERENCE = /&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/
+
+const OPENING_BRACKETS = new Set(["(", "[", "{"])
+const CLOSING_BRACKETS = new Set([")", "]", "}"])
+const WHITESPACE = new Set([" ", "\t", "\n", "\r", "\f", "\v"])
+
+const RUBY_LABEL = /^[a-z_][a-z0-9_]*$/
+
+// TODO: extract to config/
+const BOOLEAN_ATTRIBUTES = new Set(["allowfullscreen", "async", "autobuffer", "autofocus", "autoplay", "checked", "controls", "default", "defer", "disabled", "formnovalidate", "hidden", "inert", "ismap", "itemscope", "loop", "multiple", "muted", "novalidate", "open", "pubdate", "readonly", "required", "reversed", "scoped", "seamless", "selected", "sortable", "truespeed", "typemustmatch"])
+
+export interface SerializedAttributes {
+  attributes: string
+  href: string | null
+  id: string | null
+  src: string | null
+  rel: string | null
 }
 
-/**
- * Wraps content in a Ruby double-quoted literal, escaping it first.
- */
-function rubyString(content: string): string {
-  return `"${escapeRubyString(content)}"`
-}
-
-/**
- * Checks whether an expression holds top-level whitespace once strings and
- * bracketed groups are skipped.
- *
- * `dom_id post` does, `dom_id(post)` doesn't. The former would absorb every
- * argument that follows it once spliced into an argument list or hash.
- */
 function hasTopLevelWhitespace(expression: string): boolean {
   let depth = 0
   let quote: string | null = null
@@ -48,46 +40,72 @@ function hasTopLevelWhitespace(expression: string): boolean {
       continue
     }
 
-    if (character === '"' || character === "'") {
-      quote = character
-    } else if (character === "(" || character === "[" || character === "{") {
-      depth++
-    } else if (character === ")" || character === "]" || character === "}") {
-      depth--
-
-      if (depth < 0) return true
-    } else if (depth === 0 && /\s/.test(character)) {
-      return true
-    }
+    if (character === '"' || character === "'") quote = character
+    else if (OPENING_BRACKETS.has(character)) depth++
+    else if (CLOSING_BRACKETS.has(character)) depth--
+    else if (depth === 0 && WHITESPACE.has(character)) return true
   }
 
-  return depth !== 0 || quote !== null
+  return false
 }
 
-/**
- * Wraps an expression in parentheses unless it is self-delimiting.
- */
-function serializeExpression(expression: string): string {
-  if (!expression) return '""'
-
-  return hasTopLevelWhitespace(expression) ? `(${expression})` : expression
+function escapeForDoubleQuotedString(content: string): string {
+  return content.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/#(?=[{@$])/g, "\\#")
 }
 
-function serializeAttributeValue(value: HTMLAttributeValueNode): string {
-  const hasERB = value.children.some(child => isERBContentNode(child))
+const TAG_OPEN = /<[a-zA-Z]/
 
-  if (hasERB && value.children.length === 1 && isERBContentNode(value.children[0])) {
-    return serializeExpression(value.children[0].content?.value?.trim() ?? "")
+function needsContentTag(tag: string): boolean {
+  return !RUBY_LABEL.test(dashToUnderscore(tag))
+}
+
+function singleLiteralBodyContent(node: HTMLElementNode): string | null {
+  if (!node.body || node.body.length !== 1) return null
+  if (!isLiteralNode(node.body[0])) return null
+
+  return node.body[0].content
+}
+
+function usesStringBodyForm(node: HTMLElementNode): boolean {
+  const content = singleLiteralBodyContent(node)
+
+  return content !== null && TAG_OPEN.test(content)
+}
+
+function serializeExpression(node: Node): string | null {
+  if (!isERBContentNode(node)) return null
+  if (!isERBOutputNode(node)) return null
+
+  const expression = node.content?.value?.trim() ?? ""
+
+  return expression === "" ? null : expression
+}
+
+function serializeAttributeValue(value: HTMLAttributeValueNode): string | null {
+  const children = value.children ?? []
+
+  if (children.length === 1 && isERBContentNode(children[0])) {
+    const expression = serializeExpression(children[0])
+    if (!expression) return null
+
+    return hasTopLevelWhitespace(expression) ? `(${expression})` : expression
   }
 
   const parts: string[] = []
 
-  for (const child of value.children) {
+  for (const child of children) {
     if (isLiteralNode(child)) {
-      parts.push(escapeRubyString(child.content))
-    } else if (isERBContentNode(child)) {
-      parts.push(`#{${child.content?.value?.trim() ?? ""}}`)
+      if (ENTITY_REFERENCE.test(child.content)) return null
+
+      parts.push(escapeForDoubleQuotedString(child.content))
+
+      continue
     }
+
+    const expression = serializeExpression(child)
+    if (!expression) return null
+
+    parts.push(`#{${expression}}`)
   }
 
   return `"${parts.join("")}"`
@@ -97,77 +115,45 @@ function dashToUnderscore(string: string): string {
   return string.replace(/-/g, "_")
 }
 
-const TAG_OPEN = /<[a-zA-Z]/
+function getStaticAttributeValue(children: Node[], attributeName: string): string | null {
+  for (const child of children) {
+    if (!isHTMLAttributeNode(child)) continue
+    if (getStaticAttributeName(child.name!) !== attributeName) continue
+    if (!child.value) return null
+    if (!child.value.children.every(value => isLiteralNode(value))) return null
 
-/**
- * Returns the body content when it is a single literal, as raw text elements
- * (`script`, `style`) produce.
- */
-function singleLiteralBodyContent(node: HTMLElementNode): string | null {
-  if (!node.body || node.body.length !== 1) return null
-  if (!isLiteralNode(node.body[0])) return null
+    return child.value.children.map(value => isLiteralNode(value) ? value.content : "").join("")
+  }
 
-  return node.body[0].content
+  return null
 }
 
-/**
- * Checks whether the body has to be passed as a string argument instead of a block.
- *
- * A raw text body is inert inside `<script>`, but a helper block body is lexed as
- * markup, so `i<n` would read as a tag. Passing it as a Ruby string keeps it inert.
- */
-function usesStringBodyForm(node: HTMLElementNode): boolean {
-  const content = singleLiteralBodyContent(node)
-
-  return content !== null && TAG_OPEN.test(content)
-}
-
-/**
- * Checks whether a tag has to go through `content_tag` rather than `tag.*`.
- *
- * Namespaced names like `d:response` don't survive `tag.${name}`, but
- * `content_tag "d:response"` takes the name as an argument.
- */
-function needsContentTag(tag: string): boolean {
-  return !RUBY_LABEL.test(dashToUnderscore(tag))
-}
-
-const RUBY_LABEL = /^[a-zA-Z_][a-zA-Z0-9_]*$/
-
-/**
- * Serializes a hash key, quoting names that aren't valid Ruby labels.
- *
- * Attribute names like `stroke-width`, `http-equiv` or `xml:lang` are not
- * valid labels, so they are emitted as `"stroke-width":` instead.
- */
-function serializeKey(name: string): string {
-  if (RUBY_LABEL.test(name)) return name
-
-  return rubyString(name)
-}
-
-interface SerializedAttributes {
-  attributes: string
-  href: string | null
-  id: string | null
-  src: string | null
-}
-
-function serializeAttributes(children: Node[], options: { extractHref?: boolean, extractId?: boolean, extractSrc?: boolean } = {}): SerializedAttributes {
+export function serializeTagHelperAttributes(children: Node[], options: { extractHref?: boolean, extractId?: boolean, extractSrc?: boolean, extractRel?: boolean } = {}): SerializedAttributes | null {
   const regular: string[] = []
   const prefixed: Map<string, string[]> = new Map()
+  const seen = new Set<string>()
 
   let href: string | null = null
   let id: string | null = null
   let src: string | null = null
+  let rel: string | null = null
 
   for (const child of children) {
-    if (!isHTMLAttributeNode(child)) continue
+    if (!isHTMLAttributeNode(child)) return null
 
-    const name = getStaticAttributeName(child.name!)
-    if (!name) continue
+    const name = getStaticAttributeName(child.name!)?.toLowerCase()
+
+    if (!name) return null
+
+    if (seen.has(name)) return null
+
+    seen.add(name)
+
+    if (!child.value && !BOOLEAN_ATTRIBUTES.has(name)) return null
 
     const value = child.value ? serializeAttributeValue(child.value) : "true"
+
+    if (!value) return null
 
     if (options.extractHref && name === "href") {
       href = value
@@ -184,18 +170,28 @@ function serializeAttributes(children: Node[], options: { extractHref?: boolean,
       continue
     }
 
+    if (options.extractRel && name === "rel") {
+      rel = value
+      continue
+    }
+
     const dataMatch = name.match(/^(data|aria)-(.+)$/)
 
     if (dataMatch) {
       const [, prefix, rest] = dataMatch
+      const key = dashToUnderscore(rest)
+
+      if (!RUBY_LABEL.test(key)) return null
 
       if (!prefixed.has(prefix)) {
         prefixed.set(prefix, [])
       }
 
-      prefixed.get(prefix)!.push(`${serializeKey(dashToUnderscore(rest))}: ${value}`)
+      prefixed.get(prefix)!.push(`${key}: ${value}`)
+    } else if (!RUBY_LABEL.test(name)) {
+      return null
     } else {
-      regular.push(`${serializeKey(name)}: ${value}`)
+      regular.push(`${name}: ${value}`)
     }
   }
 
@@ -205,7 +201,7 @@ function serializeAttributes(children: Node[], options: { extractHref?: boolean,
     parts.push(`${prefix}: { ${entries.join(", ")} }`)
   }
 
-  return { attributes: parts.join(", "), href, id, src }
+  return { attributes: parts.join(", "), href, id, src, rel }
 }
 
 function isTextOnlyBody(body: Node[]): boolean {
@@ -215,6 +211,13 @@ function isTextOnlyBody(body: Node[]): boolean {
 }
 
 class HTMLToActionViewTagHelperVisitor extends Visitor {
+  private readonly shallow: boolean
+
+  constructor(options: { shallow?: boolean } = {}) {
+    super()
+    this.shallow = options.shallow ?? false
+  }
+
   visitHTMLElementNode(node: HTMLElementNode): void {
     const openTag = node.open_tag
 
@@ -230,7 +233,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
       return
     }
 
-    if (node.body) {
+    if (!this.shallow && node.body) {
       for (const child of node.body) {
         this.visit(child)
       }
@@ -240,11 +243,18 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     const attributes = openTag.children.filter(child => !isWhitespaceNode(child))
     const implicitAttrName = preferredHelper?.implicitAttribute?.name
     const hasSrcAttribute = attributes.some(child => isHTMLAttributeNode(child) && getStaticAttributeName(child.name!) === "src")
-    const { attributes: attributesString, href, id, src } = serializeAttributes(attributes, {
-      extractHref: implicitAttrName === "href",
+    const hasHrefAttribute = attributes.some(child => isHTMLAttributeNode(child) && getStaticAttributeName(child.name!) === "href")
+    const isStylesheetLink = tagName.value === "link" && hasHrefAttribute && getStaticAttributeValue(attributes, "rel") === "stylesheet"
+    const serialized = serializeTagHelperAttributes(attributes, {
+      extractHref: implicitAttrName === "href" || isStylesheetLink,
       extractId: implicitAttrName === "id",
       extractSrc: implicitAttrName === "src" || tagName.value === "script",
+      extractRel: isStylesheetLink,
     })
+
+    if (!serialized) return
+
+    const { attributes: attributesString, href, id, src } = serialized
     const hasBody = node.body && node.body.length > 0 && !node.is_void
     const isInlineContent = hasBody && isTextOnlyBody(node.body)
 
@@ -260,6 +270,9 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     } else if (preferredHelper?.name === "image_tag") {
       content = this.buildImageTagContent(attributesString, src)
       elementSource = preferredHelper.source
+    } else if (isStylesheetLink) {
+      content = this.buildStylesheetLinkTagContent(attributesString, href)
+      elementSource = HELPER_REGISTRY["stylesheet_link_tag"].source
     } else if (tagName.value === "script" && hasSrcAttribute) {
       content = this.buildJavascriptIncludeTagContent(attributesString, src)
       elementSource = HELPER_REGISTRY["javascript_include_tag"].source
@@ -274,15 +287,12 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
       elementSource = HELPER_REGISTRY["tag"].source
     }
 
-    const erbOpenTag = new ERBOpenTagNode({
-      type: "AST_ERB_OPEN_TAG_NODE",
+    const erbOpenTag = ERBOpenTagNode.build({
       location: openTag.location,
-      errors: [],
-      tag_opening: createSyntheticToken("<%="),
-      content: createSyntheticToken(content),
-      tag_closing: createSyntheticToken("%>"),
-      tag_name: createSyntheticToken(tagName.value),
-      children: [],
+      tag_opening: Token.from("TOKEN_ERB_START", "<%="),
+      content: Token.from("TOKEN_ERB_CONTENT", content),
+      tag_closing: Token.from("TOKEN_ERB_END", "%>"),
+      tag_name: Token.from("TOKEN_IDENTIFIER", tagName.value),
     })
 
     asMutable(node).open_tag = erbOpenTag
@@ -298,22 +308,17 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     } else if (isInlineForm) {
       asMutable(node).body = []
 
-      const virtualClose = new HTMLVirtualCloseTagNode({
-        type: "AST_HTML_VIRTUAL_CLOSE_TAG_NODE",
-        location: Location.zero,
-        errors: [],
-        tag_name: createSyntheticToken(tagName.value),
+      const virtualClose = HTMLVirtualCloseTagNode.build({
+        tag_name: Token.from("TOKEN_IDENTIFIER", tagName.value),
       })
 
       asMutable(node).close_tag = virtualClose
     } else if (node.close_tag) {
-      const erbEnd = new ERBEndNode({
-        type: "AST_ERB_END_NODE",
+      const erbEnd = ERBEndNode.build({
         location: node.close_tag.location,
-        errors: [],
-        tag_opening: createSyntheticToken("<%"),
-        content: createSyntheticToken(" end "),
-        tag_closing: createSyntheticToken("%>"),
+        tag_opening: Token.from("TOKEN_ERB_START", "<%"),
+        content: Token.from("TOKEN_ERB_CONTENT", " end "),
+        tag_closing: Token.from("TOKEN_ERB_END", "%>"),
       })
 
       asMutable(node).close_tag = erbEnd
@@ -324,11 +329,11 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     const methodName = dashToUnderscore(tag)
 
     if (usesStringBodyForm(node)) {
-      const args = [rubyString(singleLiteralBodyContent(node)!)]
+      const body = `"${escapeForDoubleQuotedString(singleLiteralBodyContent(node)!)}"`
 
-      if (attributes) args.push(attributes)
-
-      return ` tag.${methodName} ${args.join(", ")} `
+      return attributes
+        ? ` tag.${methodName} ${body}, ${attributes} `
+        : ` tag.${methodName} ${body} `
     }
 
     if (node.is_void) {
@@ -341,8 +346,8 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
       const textContent = node.body[0].content
 
       return attributes
-        ? ` tag.${methodName} ${rubyString(textContent)}, ${attributes} `
-        : ` tag.${methodName} ${rubyString(textContent)} `
+        ? ` tag.${methodName} "${escapeForDoubleQuotedString(textContent)}", ${attributes} `
+        : ` tag.${methodName} "${escapeForDoubleQuotedString(textContent)}" `
     }
 
     return attributes
@@ -351,7 +356,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
   }
 
   private buildContentTagContent(tag: string, node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
-    const name = rubyString(tag)
+    const name = `"${escapeForDoubleQuotedString(tag)}"`
 
     if (node.is_void) {
       return attributes
@@ -359,12 +364,15 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
         : ` content_tag ${name} `
     }
 
-    if (isInlineContent && isHTMLTextNode(node.body[0])) {
-      const textContent = rubyString(node.body[0].content)
+    const literalBody = usesStringBodyForm(node) ? singleLiteralBodyContent(node) : null
+    const textContent = literalBody ?? (isInlineContent && isHTMLTextNode(node.body[0]) ? node.body[0].content : null)
+
+    if (textContent !== null) {
+      const body = `"${escapeForDoubleQuotedString(textContent)}"`
 
       return attributes
-        ? ` content_tag ${name}, ${textContent}, ${attributes} `
-        : ` content_tag ${name}, ${textContent} `
+        ? ` content_tag ${name}, ${body}, ${attributes} `
+        : ` content_tag ${name}, ${body} `
     }
 
     return attributes
@@ -380,7 +388,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     }
 
     if (isInlineContent && isHTMLTextNode(node.body[0])) {
-      args.push(rubyString(node.body[0].content))
+      args.push(`"${escapeForDoubleQuotedString(node.body[0].content)}"`)
     }
 
     if (attributes) {
@@ -398,11 +406,9 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
 
   private buildJavascriptTagContent(node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
     if (usesStringBodyForm(node)) {
-      const args = [rubyString(singleLiteralBodyContent(node)!)]
+      const body = `"${escapeForDoubleQuotedString(singleLiteralBodyContent(node)!)}"`
 
-      if (attributes) args.push(attributes)
-
-      return ` javascript_tag ${args.join(", ")} `
+      return attributes ? ` javascript_tag ${body}, ${attributes} ` : ` javascript_tag ${body} `
     }
 
     const bodyNode = node.body?.[0]
@@ -411,7 +417,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
 
     if (isInlineText || isInlineLiteral) {
       const textContent = isHTMLTextNode(bodyNode) ? bodyNode.content : bodyNode.content
-      const args = [rubyString(textContent)]
+      const args = [`"${escapeForDoubleQuotedString(textContent)}"`]
 
       if (attributes) args.push(attributes)
 
@@ -445,11 +451,22 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     return argString ? ` image_tag ${argString} ` : ` image_tag `
   }
 
+  private buildStylesheetLinkTagContent(attributes: string, source: string | null): string {
+    const args: string[] = []
+
+    if (source) args.push(source)
+    if (attributes) args.push(attributes)
+
+    const argString = args.join(", ")
+
+    return argString ? ` stylesheet_link_tag ${argString} ` : ` stylesheet_link_tag `
+  }
+
   private buildLinkToContent(node: HTMLElementNode, attribute: string, href: string | null, isInlineContent: boolean): string {
     const args: string[] = []
 
     if (isInlineContent && isHTMLTextNode(node.body[0])) {
-      args.push(rubyString(node.body[0].content))
+      args.push(`"${escapeForDoubleQuotedString(node.body[0].content)}"`)
     }
 
     if (href) {
@@ -476,11 +493,11 @@ export class HTMLToActionViewTagHelperRewriter extends ASTRewriter {
   }
 
   get description(): string {
-    return "Converts raw HTML elements to ActionView tag helpers (tag.*, turbo_frame_tag, javascript_tag, javascript_include_tag, image_tag)"
+    return "Converts raw HTML elements to ActionView tag helpers (tag.*, turbo_frame_tag, javascript_tag, javascript_include_tag, image_tag, stylesheet_link_tag)"
   }
 
-  rewrite<T extends Node>(node: T, _context: RewriteContext): T {
-    const visitor = new HTMLToActionViewTagHelperVisitor()
+  rewrite<T extends Node>(node: T, context: RewriteContext): T {
+    const visitor = new HTMLToActionViewTagHelperVisitor({ shallow: context.shallow })
 
     visitor.visit(node)
 

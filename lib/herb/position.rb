@@ -4,6 +4,8 @@
 module Herb
   #: type serialized_position = { line: Integer, column: Integer }
   class Position
+    include Comparable
+
     attr_reader :line #: Integer
     attr_reader :column #: Integer
 
@@ -28,9 +30,21 @@ module Herb
       new(0, 0)
     end
 
+    #: (untyped) -> Integer?
+    def <=>(other)
+      return nil unless other.is_a?(Position)
+
+      [line, column] <=> [other.line, other.column]
+    end
+
     #: () -> serialized_position
     def to_hash
       { line: line, column: column } #: Herb::serialized_position
+    end
+
+    #: () -> serialized_position
+    def to_one_based
+      { line: [line, 1].max, column: column + 1 } #: Herb::serialized_position
     end
 
     #: (?untyped) -> String

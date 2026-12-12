@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
-require_relative "../lib/herb/action_view/render_analyzer"
+require_relative "../lib/herb/analysis/render_analyzer"
 require "tmpdir"
 require "fileutils"
 
@@ -22,7 +22,7 @@ class RenderAnalyzerTest < Minitest::Spec
   end
 
   def check(directory)
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
     analyzer.analyze
   end
 
@@ -63,7 +63,8 @@ class RenderAnalyzerTest < Minitest::Spec
     result = check(directory)
 
     assert_equal 1, result.unused.count
-    assert_includes result.unused.keys, "shared/orphan"
+
+    assert_equal ["shared/orphan"], result.unused.keys
   end
 
   test "partial rendered from another partial is reachable" do
@@ -104,8 +105,8 @@ class RenderAnalyzerTest < Minitest::Spec
     result = check(directory)
 
     assert_equal 2, result.unused.count
-    assert_includes result.unused.keys, "shared/orphan"
-    assert_includes result.unused.keys, "shared/orphan_child"
+
+    assert_equal ["shared/orphan", "shared/orphan_child"], result.unused.keys
   end
 
   test "partial only rendered from unreachable partial is unused" do
@@ -119,9 +120,8 @@ class RenderAnalyzerTest < Minitest::Spec
     result = check(directory)
 
     assert_equal 2, result.unused.count
-    assert_includes result.unused.keys, "shared/unused_parent"
-    assert_includes result.unused.keys, "shared/unused_child"
-    refute_includes result.unused.keys, "shared/used"
+
+    assert_equal ["shared/unused_child", "shared/unused_parent"], result.unused.keys
   end
 
   test "multiple entry points can reach different partials" do
@@ -215,7 +215,7 @@ class RenderAnalyzerTest < Minitest::Spec
 
     result = check(directory)
 
-    refute_includes result.unused.keys, "shared/from_controller"
+    assert_equal [], result.unused.keys
   end
 
   test "dynamic render from Ruby controller marks prefix partials as reachable" do
@@ -228,8 +228,7 @@ class RenderAnalyzerTest < Minitest::Spec
 
     result = check(directory)
 
-    refute_includes result.unused.keys, "cards/basic"
-    refute_includes result.unused.keys, "cards/premium"
+    assert_equal [], result.unused.keys
   end
 
   test "render in non-output ERB tag is detected via regex fallback" do
@@ -279,7 +278,8 @@ class RenderAnalyzerTest < Minitest::Spec
     assert_equal 1, result.unresolved.count
     assert_equal "shared/missing", result.unresolved.first[:partial]
     assert_equal 1, result.unused.count
-    assert_includes result.unused.keys, "shared/unused"
+
+    assert_equal ["shared/unused"], result.unused.keys
   end
 
   test "resolves partials with various extensions" do
@@ -343,7 +343,8 @@ class RenderAnalyzerTest < Minitest::Spec
     assert result.issues?
     assert_empty result.unresolved
     assert_equal 1, result.unused.count
-    assert_includes result.unused.keys, "shared/orphan"
+
+    assert_equal ["shared/orphan"], result.unused.keys
   end
 
   test "fully_resolvable? returns true when all partials resolve statically" do
@@ -353,7 +354,7 @@ class RenderAnalyzerTest < Minitest::Spec
       "app/views/shared/_logo.html.erb" => "<img src='logo.png'>"
     )
 
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
 
     assert analyzer.fully_resolvable?("app/views/pages/index.html.erb")
   end
@@ -364,7 +365,7 @@ class RenderAnalyzerTest < Minitest::Spec
       "app/views/shared/_header.html.erb" => '<%= render "shared/missing" %>'
     )
 
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
 
     refute analyzer.fully_resolvable?("app/views/pages/index.html.erb")
   end
@@ -374,7 +375,7 @@ class RenderAnalyzerTest < Minitest::Spec
       "app/views/pages/index.html.erb" => "<%= render @product %>"
     )
 
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
 
     refute analyzer.fully_resolvable?("app/views/pages/index.html.erb")
   end
@@ -384,7 +385,7 @@ class RenderAnalyzerTest < Minitest::Spec
       "app/views/pages/index.html.erb" => '<%= render "cards/#{card_type}" %>'
     )
 
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
 
     refute analyzer.fully_resolvable?("app/views/pages/index.html.erb")
   end
@@ -394,7 +395,7 @@ class RenderAnalyzerTest < Minitest::Spec
       "app/views/pages/index.html.erb" => "<p>Hello</p>"
     )
 
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
 
     assert analyzer.fully_resolvable?("app/views/pages/index.html.erb")
   end
@@ -408,7 +409,7 @@ class RenderAnalyzerTest < Minitest::Spec
       "app/views/shared/_d.html.erb" => "<p>Leaf</p>"
     )
 
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
 
     assert analyzer.fully_resolvable?("app/views/pages/index.html.erb")
   end
@@ -421,7 +422,7 @@ class RenderAnalyzerTest < Minitest::Spec
       "app/views/shared/_c.html.erb" => '<%= render "shared/missing" %>'
     )
 
-    analyzer = Herb::ActionView::RenderAnalyzer.new(directory)
+    analyzer = Herb::Analysis::RenderAnalyzer.new(directory)
 
     refute analyzer.fully_resolvable?("app/views/pages/index.html.erb")
   end

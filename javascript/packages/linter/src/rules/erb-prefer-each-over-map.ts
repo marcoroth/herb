@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { isERBOutputNode } from "@herb-tools/core"
 
 import type { ERBIterationBlockNode, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -31,7 +31,8 @@ class PreferEachOverMapVisitor extends BaseRuleVisitor {
 
 export class ERBPreferEachOverMapRule extends ParserRule {
   static ruleName = "erb-prefer-each-over-map"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

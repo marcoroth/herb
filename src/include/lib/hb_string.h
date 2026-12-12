@@ -59,6 +59,12 @@ static inline bool hb_string_equals_case_insensitive(hb_string_T a, hb_string_T 
   return strncasecmp(a.data, b.data, a.length) == 0;
 }
 
+static inline bool hb_string_contains_character(hb_string_T string, char character) {
+  if (hb_string_is_empty(string)) { return false; }
+
+  return memchr(string.data, character, string.length) != NULL;
+}
+
 static inline bool hb_string_starts_with(hb_string_T string, hb_string_T expected_prefix) {
   if (hb_string_is_empty(string) || hb_string_is_empty(expected_prefix)) { return false; }
   if (string.length < expected_prefix.length) { return false; }
@@ -72,6 +78,7 @@ hb_string_T hb_string_trim_start(hb_string_T string);
 hb_string_T hb_string_trim_end(hb_string_T string);
 hb_string_T hb_string_trim(hb_string_T string);
 bool hb_string_is_blank(hb_string_T string);
+bool hb_string_contains(hb_string_T string, hb_string_T needle);
 bool hb_string_equals_collapsing_whitespace(hb_string_T a, hb_string_T b);
 hb_string_T hb_string_copy(hb_string_T string, hb_allocator_T* allocator);
 

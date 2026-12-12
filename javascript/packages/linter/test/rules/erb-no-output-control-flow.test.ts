@@ -50,7 +50,7 @@ describe("erb-no-output-control-flow", () => {
       <%= end %>
     `
 
-    expectError("Control flow statements like `end` should not be used with output tags. Use `<% end %>` instead.")
+    expectError("`end` should not be used with an output tag. Use `<% end %>` instead.")
     assertOffenses(html)
   })
 
@@ -81,7 +81,7 @@ describe("erb-no-output-control-flow", () => {
 
     expectError("Control flow statements like `elsif` should not be used with output tags. Use `<% elsif false %>` instead.")
     expectError("Control flow statements like `else` should not be used with output tags. Use `<% else %>` instead.")
-    expectError("Control flow statements like `end` should not be used with output tags. Use `<% end %>` instead.")
+    expectError("`end` should not be used with an output tag. Use `<% end %>` instead.")
     assertOffenses(html)
   })
 
@@ -191,6 +191,50 @@ describe("erb-no-output-control-flow", () => {
     `
 
     expectError('Iteration blocks like `each` should not be used with output tags, they return the collection instead of the rendered output. Use `<% [1, 2, 3, 4, 5].each do |i| %>` instead.')
+
+    assertOffenses(html)
+  })
+
+  it("should allow form builder select blocks with output tags", () => {
+    expectNoOffenses(dedent`
+      <%= form.select :status do %>
+        <option>One</option>
+      <% end %>
+    `)
+  })
+
+  it("should allow form builder select blocks with parenthesized arguments", () => {
+    expectNoOffenses(dedent`
+      <%= f.select(:status, class: "input") do %>
+        <option>One</option>
+      <% end %>
+    `)
+  })
+
+  it("should allow tag builder select blocks with output tags", () => {
+    expectNoOffenses(dedent`
+      <%= tag.select do %>
+        <option>One</option>
+      <% end %>
+    `)
+  })
+
+  it("should allow tag builder select blocks with attributes", () => {
+    expectNoOffenses(dedent`
+      <%= tag.select class: "input" do %>
+        <option>One</option>
+      <% end %>
+    `)
+  })
+
+  it("should not allow select blocks on a collection with output tags", () => {
+    const html = dedent`
+      <%= @users.select do |user| %>
+        <%= user %>
+      <% end %>
+    `
+
+    expectError('Iteration blocks like `select` should not be used with output tags, they return the collection instead of the rendered output. Use `<% @users.select do |user| %>` instead.')
 
     assertOffenses(html)
   })

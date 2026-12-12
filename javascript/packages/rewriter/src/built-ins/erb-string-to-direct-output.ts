@@ -21,19 +21,30 @@ export interface ExpressionPart {
 
 export type ReplacementPart = TextPart | ExpressionPart
 
-/**
- * Text parts become template source, so `<` would open a tag and `&` an entity.
- *
- * ERB output is HTML-escaped, template text isn't, so inlining such content
- * changes what the template renders as well as how it parses.
- */
-function isSafeToInline(parts: ReplacementPart[]): boolean {
-  return parts.every(part => part.type !== "text" || (!part.content.includes("<") && !part.content.includes("&")))
+export interface InlineSafetyOptions {
+  attributeValue?: HTMLAttributeValueNode | null
+  escaped?: boolean
+}
+
+export function isSafeToInline(parts: ReplacementPart[], options: InlineSafetyOptions = {}): boolean {
+  const { attributeValue = null, escaped = true } = options
+
+  if (attributeValue && !attributeValue.quoted) return false
+
+  const quote = attributeValue?.open_quote?.value ?? null
+
+  return parts.every(part => {
+    if (part.type !== "text") return true
+    if (escaped && (part.content.includes("<") || part.content.includes("&"))) return false
+    if (quote && part.content.includes(quote)) return false
+
+    return true
+  })
 }
 
 class ERBStringToDirectOutputVisitor extends Visitor {
   private root: Node
-  private insideUnquotedAttributeValue = false
+  private attributeValue: HTMLAttributeValueNode | null = null
 
   constructor(root: Node) {
     super()
@@ -41,21 +52,16 @@ class ERBStringToDirectOutputVisitor extends Visitor {
   }
 
   visitHTMLAttributeValueNode(node: HTMLAttributeValueNode): void {
-    const previous = this.insideUnquotedAttributeValue
+    const previousAttributeValue = this.attributeValue
 
-    this.insideUnquotedAttributeValue = !node.quoted
+    this.attributeValue = node
 
-    this.visitChildNodes(node)
+    super.visitHTMLAttributeValueNode(node)
 
-    this.insideUnquotedAttributeValue = previous
+    this.attributeValue = previousAttributeValue
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    if (this.insideUnquotedAttributeValue) {
-      this.visitChildNodes(node)
-      return
-    }
-
     if (!isERBOutputNode(node)) {
       this.visitChildNodes(node)
       return
@@ -85,7 +91,7 @@ class ERBStringToDirectOutputVisitor extends Visitor {
       return
     }
 
-    if (!isSafeToInline(replacementParts)) {
+    if (!isSafeToInline(replacementParts, { attributeValue: this.attributeValue })) {
       this.visitChildNodes(node)
       return
     }

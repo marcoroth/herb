@@ -3,10 +3,12 @@
 #include "../../include/lexer/token_struct.h"
 #include "../../include/lib/hb_allocator.h"
 #include "../../include/lib/hb_array.h"
+#include "../../include/lib/hb_buffer.h"
 #include "../../include/lib/hb_string.h"
 #include "../../include/location/location.h"
 #include "../../include/location/position.h"
 #include "../../include/location/range.h"
+#include "../../include/prism/herb_prism_node.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -27,8 +29,10 @@ token_T* create_synthetic_token(
     size_t length = strlen(value);
     char* copied = hb_allocator_strndup(allocator, value, length);
     token->value = hb_string_from_data(copied, length);
+    token->owns_value = true;
   } else {
     token->value = HB_STRING_EMPTY;
+    token->owns_value = false;
   }
 
   token->type = type;
@@ -197,6 +201,59 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal_precise(
   );
 }
 
+AST_NODE_T* create_conditional_boolean_attribute(
+  const char* name_string,
+  const char* condition_source,
+  attribute_positions_T* positions,
+  hb_allocator_T* allocator
+) {
+  if (!name_string || !condition_source) { return NULL; }
+
+  AST_HTML_ATTRIBUTE_NODE_T* attribute = create_html_attribute_node_precise(name_string, NULL, positions, allocator);
+  if (!attribute) { return NULL; }
+
+  hb_array_T* statements = hb_array_init(1, allocator);
+  hb_array_append(statements, (AST_NODE_T*) attribute);
+
+  position_T start = positions->name_start;
+  position_T end = positions->content_end;
+
+  hb_buffer_T condition_buffer;
+  hb_buffer_init(&condition_buffer, strlen(condition_source) + 16, allocator);
+  hb_buffer_append(&condition_buffer, " if (");
+  hb_buffer_append(&condition_buffer, condition_source);
+  hb_buffer_append(&condition_buffer, ") ");
+
+  AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
+    create_synthetic_token(allocator, "<%", TOKEN_ERB_START, end, end),
+    create_synthetic_token(allocator, " end ", TOKEN_ERB_CONTENT, end, end),
+    create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end),
+    end,
+    end,
+    hb_array_init(0, allocator),
+    allocator
+  );
+
+  AST_ERB_IF_NODE_T* if_node = ast_erb_if_node_init(
+    create_synthetic_token(allocator, "<%", TOKEN_ERB_START, start, start),
+    create_synthetic_token(allocator, hb_buffer_value(&condition_buffer), TOKEN_ERB_CONTENT, start, end),
+    create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end),
+    NULL,
+    HERB_PRISM_NODE_EMPTY,
+    statements,
+    NULL,
+    end_node,
+    start,
+    end,
+    hb_array_init(0, allocator),
+    allocator
+  );
+
+  hb_buffer_free(&condition_buffer);
+
+  return (AST_NODE_T*) if_node;
+}
+
 AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_node(
   const char* name_string,
   const char* value_string,
@@ -247,6 +304,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal(
 
 static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
   pm_interpolated_string_node_t* interpolated_node,
+  const uint8_t* source,
   position_T start_position,
   position_T end_position,
   hb_allocator_T* allocator
@@ -281,19 +339,10 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
       }
     } else if (part->type == PM_EMBEDDED_STATEMENTS_NODE) {
       pm_embedded_statements_node_t* embedded = (pm_embedded_statements_node_t*) part;
-      const uint8_t* content_start;
-      const uint8_t* content_end;
+      pm_location_t content_location = embedded->statements ? embedded->statements->base.location : part->location;
 
-      if (embedded->statements) {
-        content_start = embedded->statements->base.location.start;
-        content_end = embedded->statements->base.location.end;
-      } else {
-        content_start = part->location.start;
-        content_end = part->location.end;
-      }
-
-      size_t ruby_length = content_end - content_start;
-      char* ruby_content = hb_allocator_strndup(allocator, (const char*) content_start, ruby_length);
+      char* ruby_content =
+        hb_allocator_strndup(allocator, (const char*) (source + content_location.start), content_location.length);
 
       if (ruby_content) {
         AST_RUBY_LITERAL_NODE_T* ruby_node = ast_ruby_literal_node_init(
@@ -311,11 +360,14 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
     }
   }
 
+  token_T* open_quote = create_synthetic_token(allocator, "\"", TOKEN_QUOTE, start_position, start_position);
+  token_T* close_quote = create_synthetic_token(allocator, "\"", TOKEN_QUOTE, end_position, end_position);
+
   return ast_html_attribute_value_node_init(
-    NULL,
+    open_quote,
     value_children,
-    NULL,
-    false,
+    close_quote,
+    true,
     start_position,
     end_position,
     hb_array_init(0, allocator),
@@ -326,6 +378,7 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
 AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_interpolated_value(
   const char* name_string,
   pm_interpolated_string_node_t* interpolated_node,
+  const uint8_t* source,
   position_T start_position,
   position_T end_position,
   hb_allocator_T* allocator
@@ -336,7 +389,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_interpolated_value(
     create_attribute_name_node(name_string, start_position, end_position, allocator);
 
   AST_HTML_ATTRIBUTE_VALUE_NODE_T* value_node =
-    create_interpolated_attribute_value(interpolated_node, start_position, end_position, allocator);
+    create_interpolated_attribute_value(interpolated_node, source, start_position, end_position, allocator);
 
   token_T* equals_token = create_synthetic_token(allocator, "=", TOKEN_EQUALS, start_position, end_position);
 

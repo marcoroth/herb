@@ -7,17 +7,24 @@
 #include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
 #include "include/parser/parser.h"
+#include "include/prism_version.h"
 #include "include/version.h"
+#include "include/visitor.h"
 
 #include <prism.h>
 #include <stdlib.h>
 #include <string.h>
 
-HERB_EXPORTED_FUNCTION hb_array_T* herb_lex(const char* source, hb_allocator_T* allocator) {
+HERB_EXPORTED_FUNCTION hb_array_T* herb_lex_with_options(
+  const char* source,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
   if (!source) { source = ""; }
 
   lexer_T lexer = { 0 };
   lexer_init(&lexer, source, allocator);
+  lexer_apply_erb_openers(&lexer, options);
 
   token_T* token = NULL;
   hb_array_T* tokens = hb_array_init(128, allocator);
@@ -29,6 +36,18 @@ HERB_EXPORTED_FUNCTION hb_array_T* herb_lex(const char* source, hb_allocator_T* 
   hb_array_append(tokens, token);
 
   return tokens;
+}
+
+HERB_EXPORTED_FUNCTION hb_array_T* herb_lex(const char* source, hb_allocator_T* allocator) {
+  return herb_lex_with_options(source, NULL, allocator);
+}
+
+static bool herb_count_node_errors(const AST_NODE_T* node, void* data) {
+  if (node == NULL) { return false; }
+
+  if (node->errors != NULL) { *((uint32_t*) data) += (uint32_t) hb_array_size(node->errors); }
+
+  return true;
 }
 
 HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
@@ -46,7 +65,7 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
   if (options != NULL) { parser_options = *options; }
 
   uint32_t error_count = 0;
-  parser_options.error_count = &error_count;
+  if (parser_options.error_count == NULL) { parser_options.error_count = &error_count; }
 
   parser_options_set_deadline(&parser_options);
 
@@ -60,6 +79,8 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
     lexer.previous_column = parser_options.start_column;
   }
 
+  lexer_apply_erb_openers(&lexer, &parser_options);
+
   herb_parser_init(&parser, &lexer, parser_options);
 
   AST_DOCUMENT_NODE_T* document = herb_parser_parse(&parser);
@@ -68,15 +89,13 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
 
   if (parser_options.analyze) { herb_analyze_parse_tree(document, source, &parser_options, allocator); }
 
+  if (parser_options.error_count != NULL) {
+    *parser_options.error_count = 0;
+    herb_visit_node((AST_NODE_T*) document, herb_count_node_errors, parser_options.error_count);
+  }
+
   if (parser_options.prism_nodes || parser_options.prism_program) {
-    herb_annotate_prism_nodes(
-      document,
-      source,
-      parser_options.prism_nodes,
-      parser_options.prism_nodes_deep,
-      parser_options.prism_program,
-      allocator
-    );
+    herb_annotate_prism_nodes(document, source, &parser_options, allocator);
   }
 
   if (parser_options_past_deadline(&parser_options)) {
@@ -85,7 +104,8 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
       document->base.location.start,
       document->base.location.end,
       allocator,
-      &document->base.errors
+      &document->base.errors,
+      options
     );
   }
 
@@ -108,7 +128,7 @@ HERB_EXPORTED_FUNCTION const char* herb_version(void) {
 }
 
 HERB_EXPORTED_FUNCTION const char* herb_prism_version(void) {
-  return PRISM_VERSION;
+  return HERB_PRISM_VERSION;
 }
 
 HERB_EXPORTED_FUNCTION herb_ruby_parse_result_T* herb_parse_ruby(const char* source, size_t length) {
@@ -117,9 +137,11 @@ HERB_EXPORTED_FUNCTION herb_ruby_parse_result_T* herb_parse_ruby(const char* sou
   herb_ruby_parse_result_T* result = malloc(sizeof(herb_ruby_parse_result_T));
   if (!result) { return NULL; }
 
-  memset(&result->options, 0, sizeof(pm_options_t));
-  pm_parser_init(&result->parser, (const uint8_t*) source, length, &result->options);
-  result->root = pm_parse(&result->parser);
+  result->arena = pm_arena_new();
+  result->options = pm_options_new();
+  pm_options_line_set(result->options, 0);
+  result->parser = pm_parser_new(result->arena, (const uint8_t*) source, length, result->options);
+  result->root = pm_parse(result->parser);
 
   return result;
 }
@@ -127,9 +149,8 @@ HERB_EXPORTED_FUNCTION herb_ruby_parse_result_T* herb_parse_ruby(const char* sou
 HERB_EXPORTED_FUNCTION void herb_free_ruby_parse_result(herb_ruby_parse_result_T* result) {
   if (!result) { return; }
 
-  if (result->root) { pm_node_destroy(&result->parser, result->root); }
-
-  pm_parser_free(&result->parser);
-  pm_options_free(&result->options);
+  pm_parser_free(result->parser);
+  pm_arena_free(result->arena);
+  pm_options_free(result->options);
   free(result);
 }

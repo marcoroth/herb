@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0043_tag.div with boolean attribute shorthand"
+input: "{source: \"<%= tag.div(hidden:) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+if (hidden); "<div hidden></div>".freeze; else "<div></div>".freeze;end;

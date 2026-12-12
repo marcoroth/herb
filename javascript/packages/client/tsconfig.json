@@ -11,9 +11,12 @@
     "isolatedModules": true,
     "noEmit": false,
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "declaration": false
+    "declaration": true,
+    "declarationDir": "./dist/types"
   },
   "include": [
     "src/**/*"

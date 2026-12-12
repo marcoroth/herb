@@ -1,6 +1,12 @@
+require_relative "visitor/parser_option_requirements"
+
 module Herb
   class Visitor
     include AST::Helpers
+    include ParserOptionRequirements
+
+    # @rbs!
+    #   extend Herb::Visitor::ParserOptionRequirements::ClassMethods
 
     #: (Herb::AST::Node?) -> void
     def visit(node)
@@ -31,7 +37,7 @@ module Herb
     #: (Herb::AST::<%= node.name %>) -> void
     def visit_<%= node.human %>(node)
       visit_node(node)
-      <%- if node.name.start_with?("ERB") -%>
+      <%- if node.erb_tag? -%>
       visit_erb_node(node)
       <%- end -%>
       visit_child_nodes(node)

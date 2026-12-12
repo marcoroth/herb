@@ -3,6 +3,8 @@ import {
   isLiteralNode,
   filterLiteralNodes,
   isERBContentNode,
+  isInlineRubyCommentNode,
+  isCommentNode,
   isERBOutputNode,
   isERBControlFlowNode,
   hasERBContent,
@@ -24,36 +26,78 @@ import {
   getAttributes,
   getAttribute,
   Location,
-  HTMLAttributeNameNode
+  HTMLAttributeNameNode,
+  HTMLAttributeNode,
+  HTMLAttributeValueNode,
+  HTMLElementNode,
+  HTMLOpenTagNode,
+  DocumentNode,
+  ERBCommentNode,
+  ERBContentNode,
+  ERBOpenTagNode,
+  LiteralNode,
+  RubyLiteralNode,
+  Token
 } from "../src"
 
-import type { Node, LiteralNode, ERBContentNode, RubyLiteralNode } from "../src/nodes.js"
+import type { Node } from "../src/nodes.js"
 
 describe("ast-utils", () => {
-  const createLiteralNode = (content: string): LiteralNode => ({
-    type: "AST_LITERAL_NODE",
-    content,
-    location: Location.from(1, 1, 1, 1)
+  const createLiteralNode = (content: string): LiteralNode =>
+    LiteralNode.build({ content, location: Location.from(1, 1, 1, 1) })
+
+  const createERBContentNode = (tagOpening: string, content: string = "", tagClosing: string = "%>"): ERBContentNode =>
+    ERBContentNode.build({
+      tag_opening: Token.from("TOKEN_ERB_START", tagOpening),
+      content: content ? Token.from("TOKEN_ERB_CONTENT", content) : null,
+      tag_closing: Token.from("TOKEN_ERB_END", tagClosing),
+      location: Location.from(1, 1, 1, 1)
+    })
+
+  const createERBCommentNode = (content: string): ERBCommentNode =>
+    ERBCommentNode.build({
+      tag_opening: Token.from("TOKEN_ERB_START", "<%#"),
+      content: Token.from("TOKEN_ERB_CONTENT", content),
+      tag_closing: Token.from("TOKEN_ERB_END", "%>"),
+      location: Location.from(1, 1, 1, 1)
+    })
+
+  const createRubyLiteralNode = (content: string): RubyLiteralNode =>
+    RubyLiteralNode.build({ content, location: Location.from(1, 1, 1, 1) })
+
+  const createAttributeNameNode = (children: Node[]): HTMLAttributeNameNode =>
+    HTMLAttributeNameNode.build({ children, location: Location.from(1, 1, 1, 1) })
+
+  describe("isInlineRubyCommentNode", () => {
+    test("is false for an ERB comment, which has its own node type", () => {
+      expect(isInlineRubyCommentNode(createERBCommentNode(" a comment "))).toBe(false)
+    })
+
+    test("is true for a silent tag whose ruby is a comment", () => {
+      expect(isInlineRubyCommentNode(createERBContentNode("<%", " # a note "))).toBe(true)
+    })
+
+    test("is true for an output tag whose ruby is a comment", () => {
+      expect(isInlineRubyCommentNode(createERBContentNode("<%=", " # a note "))).toBe(true)
+    })
+
+    test("is false for a tag that only starts with a comment and then runs code", () => {
+      const node = createERBContentNode("<%", "\n# a note\nputs 1\n")
+
+      expect(isInlineRubyCommentNode(node)).toBe(false)
+      expect(isCommentNode(node)).toBe(false)
+    })
+
+    test("is false for a tag with no comment at all", () => {
+      expect(isInlineRubyCommentNode(createERBContentNode("<%", " puts 1 "))).toBe(false)
+    })
   })
 
-  const createERBContentNode = (tagOpening: string, content: string = "", tagClosing: string = "%>"): ERBContentNode => ({
-    type: "AST_ERB_CONTENT_NODE",
-    tag_opening: { type: "AST_TOKEN", value: tagOpening, location: Location.from(1, 1, 1, 1) },
-    content: content ? { type: "AST_TOKEN", value: content, location: Location.from(1, 1, 1, 1) } : undefined,
-    tag_closing: { type: "AST_TOKEN", value: tagClosing, location: Location.from(1, 1, 1, 1) },
-    location: Location.from(1, 1, 1, 1)
-  })
-
-  const createRubyLiteralNode = (content: string): RubyLiteralNode => ({
-    type: "AST_RUBY_LITERAL_NODE",
-    content,
-    location: Location.from(1, 1, 1, 1)
-  })
-
-  const createAttributeNameNode = (children: Node[]): HTMLAttributeNameNode => ({
-    type: "AST_HTML_ATTRIBUTE_NAME_NODE",
-    children,
-    location: Location.from(1, 1, 1, 1)
+  describe("isCommentNode", () => {
+    test("counts both ERB comment forms", () => {
+      expect(isCommentNode(createERBCommentNode(" a comment "))).toBe(true)
+      expect(isCommentNode(createERBContentNode("<%", " # a note "))).toBe(true)
+    })
   })
 
   describe("isLiteralNode", () => {
@@ -391,17 +435,16 @@ describe("ast-utils", () => {
 
     test("handles ERB without content", () => {
       const erbNode = createERBContentNode("<%", "")
-      erbNode.content = undefined
       const nodes = [createLiteralNode("test"), erbNode]
 
       expect(getCombinedStringFromNodes(nodes)).toBe("test<%%>")
     })
 
     test("handles unknown node types", () => {
-      const unknownNode: Node = {
-        type: "UNKNOWN_NODE" as any,
+      const unknownNode = {
+        type: "UNKNOWN_NODE",
         location: Location.from(1, 1, 1, 1)
-      }
+      } as unknown as Node
 
       const nodes = [createLiteralNode("test"), unknownNode]
 
@@ -430,7 +473,7 @@ describe("ast-utils", () => {
 
     test("returns false for attribute without children", () => {
       const attributeNode = createAttributeNameNode([])
-      attributeNode.children = undefined as any
+      ;(attributeNode as any).children = undefined
 
       expect(hasStaticAttributeName(attributeNode)).toBe(false)
     })
@@ -457,7 +500,7 @@ describe("ast-utils", () => {
 
     test("returns false for attribute without children", () => {
       const attributeNode = createAttributeNameNode([])
-      attributeNode.children = undefined as any
+      ;(attributeNode as any).children = undefined
 
       expect(hasDynamicAttributeNameNode(attributeNode)).toBe(false)
     })
@@ -484,7 +527,7 @@ describe("ast-utils", () => {
 
     test("returns null for attribute without children", () => {
       const attributeNode = createAttributeNameNode([])
-      attributeNode.children = undefined as any
+      ;(attributeNode as any).children = undefined
 
       expect(getStaticAttributeName(attributeNode)).toBe(null)
     })
@@ -512,40 +555,29 @@ describe("ast-utils", () => {
 
     test("returns empty string for attribute without children", () => {
       const attributeNode = createAttributeNameNode([])
-      attributeNode.children = undefined as any
+      ;(attributeNode as any).children = undefined
 
       expect(getCombinedAttributeName(attributeNode)).toBe("")
     })
   })
 
   describe("findParentArray", () => {
-    const createDocumentNode = (children: Node[]): Node => ({
-      type: "AST_DOCUMENT_NODE",
-      children,
-      location: Location.from(1, 1, 1, 1)
-    } as any)
+    const createDocumentNode = (children: Node[]): Node =>
+      DocumentNode.build({ children, location: Location.from(1, 1, 1, 1) })
 
-    const createElementNode = (openTagChildren: Node[], body: Node[] = []): any => ({
-      type: "AST_HTML_ELEMENT_NODE",
-      open_tag: {
-        type: "AST_HTML_OPEN_TAG_NODE",
-        children: openTagChildren,
+    const createElementNode = (openTagChildren: Node[], body: Node[] = []) =>
+      HTMLElementNode.build({
+        open_tag: HTMLOpenTagNode.build({ children: openTagChildren, location: Location.from(1, 1, 1, 1) }),
+        body,
         location: Location.from(1, 1, 1, 1)
-      },
-      body,
-      location: Location.from(1, 1, 1, 1)
-    })
+      })
 
-    const createAttributeNode = (valueChildren: Node[]): any => ({
-      type: "AST_HTML_ATTRIBUTE_NODE",
-      name: createAttributeNameNode([createLiteralNode("class")]),
-      value: {
-        type: "AST_HTML_ATTRIBUTE_VALUE_NODE",
-        children: valueChildren,
+    const createAttributeNode = (valueChildren: Node[]) =>
+      HTMLAttributeNode.build({
+        name: createAttributeNameNode([createLiteralNode("class")]),
+        value: HTMLAttributeValueNode.build({ children: valueChildren, location: Location.from(1, 1, 1, 1) }),
         location: Location.from(1, 1, 1, 1)
-      },
-      location: Location.from(1, 1, 1, 1)
-    })
+      })
 
     test("finds a node in the document children", () => {
       const target = createERBContentNode("<%=", "value")
@@ -573,7 +605,7 @@ describe("ast-utils", () => {
       const result = findParentArray(document, target)
 
       expect(result?.index).toBe(1)
-      expect(result?.array).toBe(element.open_tag.children)
+      expect(result?.array).toBe((element.open_tag as HTMLOpenTagNode).children)
     })
 
     test("finds a node inside an attribute value", () => {
@@ -585,7 +617,7 @@ describe("ast-utils", () => {
       const result = findParentArray(document, target)
 
       expect(result?.index).toBe(0)
-      expect(result?.array).toBe(attribute.value.children)
+      expect(result?.array).toBe((attribute.value as HTMLAttributeValueNode).children)
     })
 
     test("finds a node in a linked else branch", () => {
@@ -616,35 +648,24 @@ describe("ast-utils", () => {
   })
 
   describe("getAttributes", () => {
-    const createAttributeNode = (name: string) => ({
-      type: "AST_HTML_ATTRIBUTE_NODE",
-      location: Location.from(1, 1, 1, 1),
-      errors: [],
-      name: createAttributeNameNode([createLiteralNode(name)]),
-      equals: null,
-      value: null
-    })
+    const createAttributeNode = (name: string) =>
+      HTMLAttributeNode.build({
+        name: createAttributeNameNode([createLiteralNode(name)]),
+        location: Location.from(1, 1, 1, 1)
+      })
 
-    const createERBOpenTagNode = (children: Node[]) => ({
-      type: "AST_ERB_OPEN_TAG_NODE",
-      location: Location.from(1, 1, 1, 1),
-      errors: [],
-      tag_opening: null,
-      content: null,
-      tag_closing: null,
-      tag_name: null,
-      children
-    })
+    const createERBOpenTagNode = (children: Node[]) =>
+      ERBOpenTagNode.build({ children, location: Location.from(1, 1, 1, 1) })
 
     test("reads attributes off the ERB open tag that Action View tag helpers parse into", () => {
-      const node = createERBOpenTagNode([createAttributeNode("data-turbo-permanent")]) as any
+      const node = createERBOpenTagNode([createAttributeNode("data-turbo-permanent")])
 
       expect(getAttributes(node)).toHaveLength(1)
       expect(getAttribute(node, "data-turbo-permanent")).not.toBe(null)
     })
 
     test("returns an empty list for an ERB open tag without attributes", () => {
-      expect(getAttributes(createERBOpenTagNode([]) as any)).toEqual([])
+      expect(getAttributes(createERBOpenTagNode([]))).toEqual([])
     })
   })  
 })
