@@ -1175,6 +1175,7 @@ hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby
 
 static extracted_ruby_T* extracted_ruby_init(
   const char* source,
+  const lexer_erb_tokens_T* erb_tokens,
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
@@ -1196,7 +1197,11 @@ static extracted_ruby_T* extracted_ruby_init(
   extract_options.erb_openers = options ? options->erb_openers : NULL;
   extract_options.erb_opener_count = options ? options->erb_opener_count : 0;
 
-  herb_extract_ruby_to_buffer_with_options(source, &scope->buffer, &extract_options, allocator);
+  if (erb_tokens && erb_tokens->complete) {
+    herb_extract_ruby_from_erb_tokens(source, &erb_tokens->tokens, &scope->buffer, &extract_options);
+  } else {
+    herb_extract_ruby_to_buffer_with_options(source, &scope->buffer, &extract_options, allocator);
+  }
 
   if (!scope->buffer.value || scope->buffer.length == 0) {
     hb_buffer_free(&scope->buffer);
@@ -1240,6 +1245,7 @@ static void extracted_ruby_free(extracted_ruby_T* scope, hb_allocator_T* allocat
 void herb_analyze_parse_tree(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
+  const lexer_erb_tokens_T* erb_tokens,
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
@@ -1249,7 +1255,7 @@ void herb_analyze_parse_tree(
   source_offsets_T source_offsets;
   source_offsets_init(&source_offsets, source, allocator);
 
-  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, options, allocator);
+  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, erb_tokens, options, allocator);
 
   analyze_ruby_context_T context = {
     .document = document,

@@ -46,6 +46,7 @@ void herb_analyze_parse_errors(
 void herb_analyze_parse_tree(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
+  const lexer_erb_tokens_T* erb_tokens,
   const parser_options_T* options,
   hb_allocator_T* allocator
 );
