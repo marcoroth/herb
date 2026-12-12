@@ -219,6 +219,12 @@ module Herb
       with_buffer { @src << " << '" << text << @text_end }
     end
 
+    def add_generated_text(text)
+      return add_text(text) unless text.include?("\n")
+
+      add_code("#{@bufvar} << ::Herb::Engine.raw(#{escaped_string_literal(text)})")
+    end
+
     def add_code(code)
       terminate_expression
 

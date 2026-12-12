@@ -56,6 +56,22 @@ module Engine
         assert_optimized_snapshot('<%= content_tag(:script, "alert(1)", nonce: false) %>')
       end
 
+      test "content_tag with block and a tag on the line after it" do
+        assert_optimized_snapshot(<<~ERB, { "@name": "Alice", "@after": "done" })
+          <%= content_tag :div do %>
+            <%= @name %>
+          <% end %>
+          <p><%= @after %></p>
+        ERB
+      end
+
+      test "content_tag with block and a tag on the same line as its end" do
+        assert_optimized_snapshot(<<~ERB, { "@name": "Alice", "@after": "done" })
+          <%= content_tag :div do %><%= @name %><% end %><p><%= @after %></p>
+          <span><%= @name %></span>
+        ERB
+      end
+
       test "content_tag with a block and a splat" do
         assert_optimized_snapshot(
           "<%= content_tag(:div, **attrs) do %>x<% end %>",
