@@ -39,6 +39,15 @@ module Engine
           <% end %>
         ERB
       end
+
+      test "javascript_tag with an output tag in the block and a tag after it" do
+        assert_optimized_snapshot(<<~ERB, { "@name": "Alice", "@after": "done" })
+          <%= javascript_tag do %>
+            console.log("<%= @name %>");
+          <% end %>
+          <p><%= @after %></p>
+        ERB
+      end
     end
   end
 end
