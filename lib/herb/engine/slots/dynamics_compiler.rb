@@ -594,8 +594,8 @@ module Herb
         end
 
         #: (Symbol, *untyped) -> void
-        def add_scope(kind, *)
-          send(:"scope_#{kind}", *)
+        def add_scope(kind, *args)
+          send(:"scope_#{kind}", *args)
         end
 
         #: (String, Symbol?, Integer?, bool, ?nested: bool) -> void
