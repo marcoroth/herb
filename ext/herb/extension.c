@@ -30,7 +30,7 @@ typedef struct {
 } parse_args_T;
 
 typedef struct {
-  hb_array_T* tokens;
+  hb_narray_T* tokens;
   VALUE source;
   hb_allocator_T allocator;
 } lex_args_T;
@@ -351,7 +351,7 @@ static VALUE Herb_leak_check(VALUE self, VALUE source) {
     hb_allocator_T allocator;
     if (!hb_allocator_init(&allocator, HB_ALLOCATOR_TRACKING)) { return Qnil; }
 
-    hb_array_T* tokens = herb_lex(string, &allocator);
+    hb_narray_T* tokens = herb_lex(string, &allocator);
     if (tokens != NULL) { herb_free_tokens(&tokens, &allocator); }
 
     hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);

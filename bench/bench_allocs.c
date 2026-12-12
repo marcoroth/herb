@@ -148,7 +148,7 @@ static bool no_untracked_deallocations(const char* phase, const char* name, hb_a
 static bool run_lex_benchmark(const char* name, const char* source) {
   hb_allocator_T allocator = hb_allocator_with_tracking();
 
-  hb_array_T* tokens = herb_lex(source, &allocator);
+  hb_narray_T* tokens = herb_lex(source, &allocator);
 
   hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
 

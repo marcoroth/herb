@@ -404,10 +404,10 @@ void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_all
 }
 
 void herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
-  hb_array_T* tokens = herb_lex(source, allocator);
+  hb_narray_T* tokens = herb_lex(source, allocator);
 
-  for (size_t i = 0; i < hb_array_size(tokens); i++) {
-    const token_T* token = hb_array_get(tokens, i);
+  for (size_t i = 0; i < hb_narray_size(tokens); i++) {
+    const token_T* token = *(token_T**) hb_narray_get(tokens, i);
 
     switch (token->type) {
       case TOKEN_ERB_START:

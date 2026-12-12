@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-HERB_EXPORTED_FUNCTION hb_array_T* herb_lex_with_options(
+HERB_EXPORTED_FUNCTION hb_narray_T* herb_lex_with_options(
   const char* source,
   const parser_options_T* options,
   hb_allocator_T* allocator
@@ -26,19 +26,22 @@ HERB_EXPORTED_FUNCTION hb_array_T* herb_lex_with_options(
   lexer_init(&lexer, source, allocator);
   lexer_apply_erb_openers(&lexer, options);
 
+  hb_narray_T* tokens = hb_narray_pointer_new(128, allocator);
+
+  if (!tokens) { return NULL; }
+
   token_T* token = NULL;
-  hb_array_T* tokens = hb_array_init(128, allocator);
 
   while ((token = lexer_next_token(&lexer))->type != TOKEN_EOF) {
-    hb_array_append(tokens, token);
+    hb_narray_append(tokens, &token);
   }
 
-  hb_array_append(tokens, token);
+  hb_narray_append(tokens, &token);
 
   return tokens;
 }
 
-HERB_EXPORTED_FUNCTION hb_array_T* herb_lex(const char* source, hb_allocator_T* allocator) {
+HERB_EXPORTED_FUNCTION hb_narray_T* herb_lex(const char* source, hb_allocator_T* allocator) {
   return herb_lex_with_options(source, NULL, allocator);
 }
 
@@ -122,15 +125,15 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
   return document;
 }
 
-HERB_EXPORTED_FUNCTION void herb_free_tokens(hb_array_T** tokens, hb_allocator_T* allocator) {
+HERB_EXPORTED_FUNCTION void herb_free_tokens(hb_narray_T** tokens, hb_allocator_T* allocator) {
   if (!tokens || !*tokens) { return; }
 
-  for (size_t i = 0; i < hb_array_size(*tokens); i++) {
-    token_T* token = hb_array_get(*tokens, i);
+  for (size_t i = 0; i < hb_narray_size(*tokens); i++) {
+    token_T* token = *(token_T**) hb_narray_get(*tokens, i);
     if (token) { token_free(token, allocator); }
   }
 
-  hb_array_free(tokens);
+  hb_narray_free(tokens);
 }
 
 HERB_EXPORTED_FUNCTION const char* herb_version(void) {

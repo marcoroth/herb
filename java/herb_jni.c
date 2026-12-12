@@ -66,7 +66,7 @@ Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source) {
     return NULL;
   }
 
-  hb_array_T* tokens = herb_lex(src, &allocator);
+  hb_narray_T* tokens = herb_lex(src, &allocator);
 
   jobject result = CreateLexResult(env, tokens, source);
 

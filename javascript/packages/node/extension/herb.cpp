@@ -124,7 +124,7 @@ napi_value Herb_lex(napi_env env, napi_callback_info info) {
     return nullptr;
   }
 
-  hb_array_T* tokens = herb_lex_with_options(string, &parser_options, &allocator);
+  hb_narray_T* tokens = herb_lex_with_options(string, &parser_options, &allocator);
   napi_value result = CreateLexResult(env, tokens, args[0]);
 
   herb_free_tokens(&tokens, &allocator);

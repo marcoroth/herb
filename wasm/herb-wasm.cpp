@@ -79,7 +79,7 @@ val Herb_lex(const std::string& source, val options) {
     ApplyERBOpeners(parser_options, openers, opener_storage);
   }
 
-  hb_array_T* tokens = herb_lex_with_options(source.c_str(), &parser_options, &allocator);
+  hb_narray_T* tokens = herb_lex_with_options(source.c_str(), &parser_options, &allocator);
 
   val result = CreateLexResult(tokens, source);
 
