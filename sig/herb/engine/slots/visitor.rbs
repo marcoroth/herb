@@ -413,10 +413,15 @@ module Herb
 
         def text_node: (untyped content) -> untyped
 
+        def marker_node: (untyped content) -> untyped
+
         def raw_text_node: (untyped text) -> untyped
 
         # : (Herb::AST::DocumentNode) -> void
         def hold_trailing_newline: (Herb::AST::DocumentNode) -> void
+
+        # : (untyped) -> bool
+        def swallows_next_newline?: (untyped) -> bool
 
         def erb_code_node: (untyped code) -> untyped
 

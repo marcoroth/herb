@@ -1,6 +1,7 @@
 # frozen_string_literal: false
 
 require_relative "../html/util"
+require_relative "marker"
 
 module Herb
   class Engine
@@ -23,6 +24,7 @@ module Herb
         @literal_postfix = options[:literal_postfix] || "%>"
         @tokens = [] #: Array[untyped]
         @padding_before = nil #: Hash[Integer, Integer]?
+        @markers_before = nil #: Hash[Integer, Array[untyped]]?
         @element_stack = [] #: Array[String]
         @context_stack = [:html_content]
         @trim_next_whitespace = false
@@ -217,6 +219,8 @@ module Herb
       end
 
       def visit_html_text_node(node)
+        return add_marker(node.content) if marker?(node)
+
         add_text(node.content)
       end
 
@@ -229,6 +233,8 @@ module Herb
       end
 
       def visit_html_comment_node(node)
+        return add_marker("#{node.comment_start.value}#{node.comment_end.value}") if marker?(node)
+
         add_text(node.comment_start.value)
         visit_all(node.children)
         add_text(node.comment_end.value)
@@ -266,6 +272,10 @@ module Herb
       end
 
       def visit_erb_comment_node(node)
+        process_erb_tag(node)
+      end
+
+      def visit_herb_directive_node(node)
         process_erb_tag(node)
       end
 
@@ -598,6 +608,17 @@ module Herb
         @tokens << [:text, text, current_context]
       end
 
+      #: (untyped) -> bool
+      def marker?(node)
+        node.is_a?(Marker)
+      end
+
+      def add_marker(text)
+        markers = (@markers_before ||= {}) #: Hash[Integer, Array[untyped]]
+
+        (markers[@tokens.length] ||= []) << [:text, text, current_context]
+      end
+
       def add_code(code)
         @tokens << [:code, code, current_context]
       end
@@ -613,6 +634,8 @@ module Herb
       end
 
       def optimize_tokens(tokens)
+        tokens = splice_markers! if @markers_before && tokens.equal?(@tokens)
+
         return tokens if tokens.empty?
         return optimize_tokens_with_padding(tokens) if @padding_before
 
@@ -648,6 +671,35 @@ module Herb
         optimized << [:text, current_text, current_context] if current_text
 
         optimized
+      end
+
+      #: () -> Array[untyped]
+      def splice_markers!
+        markers = @markers_before || {} #: Hash[Integer, Array[untyped]]
+        padding = @padding_before #: Hash[Integer, Integer]?
+        spliced = [] #: Array[untyped]
+        remapped = Hash.new(0) #: Hash[Integer, Integer]
+
+        length = @tokens.length #: Integer
+
+        (length + 1).times do |index|
+          remapped[spliced.length] += padding.fetch(index) if padding&.key?(index)
+
+          spliced.concat(markers.fetch(index)) if markers.key?(index)
+          spliced << @tokens[index] if index < length
+        end
+
+        @padding_before = remapped if padding
+        @markers_before = nil
+        @tokens = spliced
+      end
+
+      #: (Integer) -> void
+      def shift_markers_after!(index)
+        markers = @markers_before
+        return unless markers
+
+        @markers_before = markers.transform_keys { |key| key > index ? key + 1 : key }
       end
 
       def padding_newlines(count)
@@ -990,6 +1042,7 @@ module Herb
         return unless @pending_leading_whitespace
 
         @tokens.insert(@pending_leading_whitespace_insert_index, [:text, @pending_leading_whitespace, current_context])
+        shift_markers_after!(@pending_leading_whitespace_insert_index)
 
         return unless @pending_trim_newline_index
         return if @pending_trim_newline_index < @pending_leading_whitespace_insert_index

@@ -5,6 +5,7 @@ require "digest"
 
 require_relative "../../ruby_program"
 require_relative "../../visitor"
+require_relative "../marker"
 require_relative "../../visitor/context_aware"
 require_relative "../../visitor/diagnostics"
 require_relative "../../visitor/experimental"
@@ -739,9 +740,9 @@ module Herb
 
           document_node.children.push(
             erb_code_node("unless #{ref}"),
-            text_node(@markers.manifests_open),
+            marker_node(@markers.manifests_open),
             text_node("{#{JSON.generate(key)}:#{json}}"),
-            text_node(@markers.manifests_close),
+            marker_node(@markers.manifests_close),
             erb_code_node("#{ref} = true"),
             erb_code_node("end")
           )
@@ -1196,6 +1197,10 @@ module Herb
           Herb::AST::HTMLTextNode.build(content: content.dup)
         end
 
+        def marker_node(content)
+          text_node(content).extend(Herb::Engine::Marker)
+        end
+
         def raw_text_node(text)
           erb_code_node("#{@bufvar} << ::Herb::Engine.raw(#{text.gsub("\r\n", "\n").inspect})")
         end
@@ -1210,9 +1215,9 @@ module Herb
           return unless newline
 
           trimmed = content.delete_suffix(newline)
-          previous = document_node.children[-2]
+          previous = document_node.children.take(document_node.children.length - 1).reverse_each.find { |child| !child.is_a?(Herb::Engine::Marker) }
 
-          return if trimmed.match?(/\A[ \t]*\z/) && erb_node?(previous) && !erb_output?(erb_opening(previous))
+          return if trimmed.match?(/\A[ \t]*\z/) && swallows_next_newline?(previous)
 
           if trimmed.empty?
             document_node.children.pop
@@ -1221,6 +1226,14 @@ module Herb
           end
 
           document_node.children.push(erb_code_node("#{@bufvar} << #{newline.gsub("\r\n", "\n").inspect}.freeze"))
+        end
+
+        #: (untyped) -> bool
+        def swallows_next_newline?(node)
+          return false unless erb_node?(node)
+          return true unless erb_output?(erb_opening(node))
+
+          node.respond_to?(:tag_closing) && node.tag_closing&.value == "-%>"
         end
 
         def erb_code_node(code)
@@ -1933,9 +1946,9 @@ module Herb
 
                   array.insert(
                     index,
-                    text_node(@markers.keyed_open_prefix(slot_index)),
+                    marker_node(@markers.keyed_open_prefix(slot_index)),
                     erb_code_node("#{@bufvar} << ::Herb::Engine.raw((#{@slots[slot_index].key_expression}).to_s)"),
-                    text_node(@markers.keyed_open_suffix)
+                    marker_node(@markers.keyed_open_suffix)
                   )
                   array.insert(index + 4, comment_node(@markers.slot_close(slot_index)))
 
@@ -1980,7 +1993,7 @@ module Herb
 
             park_branch(@markers.statics_key(slot_index, branch_index), marker, body, namespace)
 
-            body.unshift(text_node(marker))
+            body.unshift(marker_node(marker))
           end
         end
 
@@ -2013,7 +2026,7 @@ module Herb
 
           nodes = [
             erb_code_node("unless #{references.join(" && ")}"),
-            text_node(@markers.statics_open(identifier, version))
+            marker_node(@markers.statics_open(identifier, version))
           ] #: Array[Herb::AST::Node]
 
           guarded = entries.size > 1
@@ -2031,7 +2044,7 @@ module Herb
             nodes.push(erb_code_node("end")) if guarded
           end
 
-          nodes.push(text_node(@markers.statics_close), erb_code_node("end"))
+          nodes.push(marker_node(@markers.statics_close), erb_code_node("end"))
 
           document_node.children.unshift(erb_code_node("#{COVERED} ||= {}"))
           document_node.children.concat(nodes)
@@ -2067,7 +2080,7 @@ module Herb
 
             next unless index
 
-            [@markers.statics_key(index, 1), [text_node(@markers.branch(index, 1)), *marked_fallback(body)]]
+            [@markers.statics_key(index, 1), [marker_node(@markers.branch(index, 1)), *marked_fallback(body)]]
           }
         end
 
@@ -2142,9 +2155,9 @@ module Herb
             parked = park_item(key, body, namespace)
 
             body.unshift(
-              text_node(@markers.item_open_prefix(slot_index)),
+              marker_node(@markers.item_open_prefix(slot_index)),
               erb_code_node("#{@bufvar} << ::Herb::Engine.raw((#{slot.item_key}).to_s)"),
-              text_node(@markers.item_open_suffix),
+              marker_node(@markers.item_open_suffix),
               erb_code_node("begin")
             )
 
@@ -2152,7 +2165,7 @@ module Herb
 
             body.push(
               erb_code_node("ensure"),
-              text_node(@markers.item_close(slot_index)),
+              marker_node(@markers.item_close(slot_index)),
               erb_code_node("end")
             )
           end
@@ -2286,9 +2299,9 @@ module Herb
 
         def region_open
           [
-            text_node(@markers.region_open_prefix(identifier, version)),
+            marker_node(@markers.region_open_prefix(identifier, version)),
             erb_output_node(OCCURRENCE),
-            text_node(@markers.region_open_suffix)
+            marker_node(@markers.region_open_suffix)
           ]
         end
 
@@ -2296,7 +2309,7 @@ module Herb
           Herb::AST::HTMLCommentNode.build(
             comment_start: token(:html_comment_start, text),
             comment_end: token(:html_comment_end, "")
-          )
+          ).extend(Herb::Engine::Marker)
         end
 
         def attribute_node(name, value)

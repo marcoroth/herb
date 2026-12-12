@@ -72,6 +72,8 @@ module Herb
 
       def visit_erb_comment_node: (untyped node) -> untyped
 
+      def visit_herb_directive_node: (untyped node) -> untyped
+
       def visit_erb_strict_locals_node: (untyped node) -> untyped
 
       def visit_erb_control_node: (untyped node) ?{ (?) -> untyped } -> untyped
@@ -142,6 +144,11 @@ module Herb
 
       def add_text: (untyped text) -> untyped
 
+      # : (untyped) -> bool
+      def marker?: (untyped) -> bool
+
+      def add_marker: (untyped text) -> untyped
+
       def add_code: (untyped code) -> untyped
 
       def add_expression: (untyped code) -> untyped
@@ -149,6 +156,12 @@ module Herb
       def add_expression_escaped: (untyped code) -> untyped
 
       def optimize_tokens: (untyped tokens) -> untyped
+
+      # : () -> Array[untyped]
+      def splice_markers!: () -> Array[untyped]
+
+      # : (Integer) -> void
+      def shift_markers_after!: (Integer) -> void
 
       def padding_newlines: (untyped count) -> untyped
 
