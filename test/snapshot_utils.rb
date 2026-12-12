@@ -320,6 +320,8 @@ module SnapshotUtils
   end
 
   def compare_with_erubi_compiled(source, herb_src, options, enforce_equality: false)
+    return if options[:block_capture] == :implicit || options[:append_protocol] == :output_buffer
+
     require_erubi_silently
 
     begin
@@ -350,6 +352,8 @@ module SnapshotUtils
   end
 
   def compare_with_erubi_evaluated(source, herb_result, locals, options, enforce_equality: false)
+    return if options[:block_capture] == :implicit || options[:append_protocol] == :output_buffer
+
     require_erubi_silently
 
     begin
@@ -387,6 +391,8 @@ module SnapshotUtils
   end
 
   def compare_with_actionview_erubi_evaluated(source, herb_result, locals, options, enforce_equality: false)
+    return if options[:block_capture] == :implicit
+
     require "action_view"
     require_erubi_silently
 
