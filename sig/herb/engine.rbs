@@ -2,6 +2,8 @@
 
 module Herb
   class Engine
+    extend Escape
+
     attr_reader src: String
 
     attr_reader context: Visitor::Context
@@ -27,34 +29,11 @@ module Herb
     # : (String) -> String
     def escaped_string_literal: (String) -> String
 
-    ESCAPE_TABLE: untyped
-
-    ATTRIBUTE_ESCAPE_TABLE: untyped
-
     BLOCK_CAPTURE_MODES: untyped
 
     APPEND_PROTOCOLS: untyped
 
     def initialize: (untyped input, ?untyped properties) -> untyped
-
-    def self.h: (untyped value) -> untyped
-
-    # : (untyped) -> String
-    def self.escape_html_safe: (untyped) -> String
-
-    # : (untyped) -> bool
-    def self.html_safe?: (untyped) -> bool
-
-    # : (untyped) -> String
-    def self.raw: (untyped) -> String
-
-    def self.attr: (untyped value) -> untyped
-
-    def self.js: (untyped value) -> untyped
-
-    def self.css: (untyped value) -> untyped
-
-    def self.nested_attribute_value: (untyped value) -> untyped
 
     # : () -> untyped
     def compiler_class: () -> untyped

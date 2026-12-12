@@ -1,0 +1,30 @@
+# Generated from lib/herb/engine/escape.rb with RBS::Inline
+
+module Herb
+  class Engine
+    ESCAPE_TABLE: untyped
+
+    ATTRIBUTE_ESCAPE_TABLE: untyped
+
+    module Escape
+      def h: (untyped value) -> untyped
+
+      # : (untyped) -> String
+      def escape_html_safe: (untyped) -> String
+
+      # : (untyped) -> bool
+      def html_safe?: (untyped) -> bool
+
+      # : (untyped) -> String
+      def raw: (untyped) -> String
+
+      def attr: (untyped value) -> untyped
+
+      def js: (untyped value) -> untyped
+
+      def css: (untyped value) -> untyped
+
+      def nested_attribute_value: (untyped value) -> untyped
+    end
+  end
+end

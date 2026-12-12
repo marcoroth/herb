@@ -11,12 +11,15 @@ require_relative "engine/runtime/session"
 require_relative "visitor/context_aware"
 require_relative "visitor/diagnostics"
 require_relative "engine/helpers"
+require_relative "engine/escape"
 require_relative "engine/compiler"
 require_relative "engine/errors"
 require_relative "diagnostic/formatter"
 
 module Herb
   class Engine
+    extend Escape
+
     attr_reader :src #: String
     attr_reader :context #: Visitor::Context
     attr_reader :bufvar #: String
@@ -56,20 +59,6 @@ module Herb
 
       "\"#{escaped}\"#{".freeze" if @freeze_template_literals}"
     end
-
-    ESCAPE_TABLE = {
-      "&" => "&amp;",
-      "<" => "&lt;",
-      ">" => "&gt;",
-      '"' => "&quot;",
-      "'" => "&#39;",
-    }.freeze
-
-    ATTRIBUTE_ESCAPE_TABLE = ESCAPE_TABLE.merge(
-      "\n" => "&#10;",
-      "\r" => "&#13;",
-      "\t" => "&#9;"
-    ).freeze
 
     BLOCK_CAPTURE_MODES = [:append, :implicit].freeze
 
@@ -179,59 +168,6 @@ module Herb
 
       @src.freeze
       freeze
-    end
-
-    def self.h(value)
-      value.to_s.gsub(/[&<>"']/, ESCAPE_TABLE)
-    end
-
-    #: (untyped) -> String
-    def self.escape_html_safe(value)
-      string = value.to_s
-
-      return string if html_safe?(value) || html_safe?(string)
-
-      h(string)
-    end
-
-    #: (untyped) -> bool
-    def self.html_safe?(value)
-      value.respond_to?(:html_safe?) && value.html_safe? == true
-    end
-
-    #: (untyped) -> String
-    def self.raw(value)
-      string = value.to_s
-
-      string.respond_to?(:html_safe) ? string.html_safe : string
-    end
-
-    def self.attr(value)
-      value.to_s.gsub(/[&<>"'\n\r\t]/, ATTRIBUTE_ESCAPE_TABLE)
-    end
-
-    def self.js(value)
-      value.to_s.gsub(/[\\'"`$<>&\n\r\t\f\b]/) do |char|
-        case char
-        when "\n" then "\\n"
-        when "\r" then "\\r"
-        when "\t" then "\\t"
-        when "\f" then "\\f"
-        when "\b" then "\\b"
-        else
-          "\\x#{char.ord.to_s(16).rjust(2, "0")}"
-        end
-      end
-    end
-
-    def self.css(value)
-      value.to_s.gsub(/[^\w-]/) do |char|
-        "\\#{char.ord.to_s(16).rjust(6, "0")}"
-      end
-    end
-
-    def self.nested_attribute_value(value)
-      value.is_a?(::String) || value.is_a?(::Symbol) ? value.to_s : value.to_json
     end
 
     protected
