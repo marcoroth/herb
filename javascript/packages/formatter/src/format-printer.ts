@@ -3,6 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
+import { getPreservedBodyTags } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
@@ -685,7 +686,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
       this.visit(node.open_tag)
 
-      if (node.body.length > 0) {
+      const preserved = this.preservedBody(node)
+
+      if (preserved !== null) {
+        this.pushToLastLine(preserved)
+      } else if (node.body.length > 0) {
         this.visitHTMLElementBody(node.body, node)
       }
 
@@ -1673,6 +1678,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private shouldRenderCloseTagInline(node: HTMLElementNode, elementContentInline: boolean): boolean {
     if (node.is_void) return true
     if (getOpenTagClosing(node)?.value === "/>") return true
+    if (getPreservedBodyTags(node)) return true
     if (isContentPreserving(node)) return true
 
     const children = filterSignificantChildren(node.body)
@@ -1684,6 +1690,17 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
 
   // --- Utility methods ---
+
+  private preservedBody(node: HTMLElementNode): string | null {
+    const tags = getPreservedBodyTags(node)
+
+    if (!tags) return null
+
+    const start = stringIndexFromByteOffset(this.source, tags.open.range.to)
+    const end = stringIndexFromByteOffset(this.source, tags.close.range.from)
+
+    return this.source.slice(start, end)
+  }
 
   private contentIsGluedToTags(node: HTMLElementNode): boolean {
     const body = node.body
@@ -1901,7 +1918,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren)
 
-    const childrenContent = this.tryRenderChildrenInline(children, tagName, _node)
+    const childrenContent = this.preservedBody(_node) ?? this.tryRenderChildrenInline(children, tagName, _node)
 
     if (!childrenContent) return null
 

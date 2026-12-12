@@ -1,6 +1,7 @@
 import { IdentityPrinter } from "@herb-tools/printer"
 import { Visitor, Node, ERBCommentNode, ERBContentNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
 import { isHerbDisableComment } from "./format-helpers.js"
+import { getPreservedBodyTags } from "./format-ignore.js"
 
 export interface CollectedHerbDisable {
   node: ERBContentNode | ERBCommentNode
@@ -19,6 +20,16 @@ export interface CollectedHerbDisable {
  */
 export class HerbDisableCollector extends Visitor {
   readonly collected: CollectedHerbDisable[] = []
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    if (getPreservedBodyTags(node)) {
+      if (node.open_tag) this.visit(node.open_tag)
+      if (node.close_tag) this.visit(node.close_tag)
+      return
+    }
+
+    super.visitHTMLElementNode(node)
+  }
 
   visitChildNodes(node: Node): void {
     this.processArraysOnNode(node)

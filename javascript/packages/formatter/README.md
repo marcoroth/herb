@@ -287,6 +287,19 @@ You can disable formatting for an entire file by adding the `ignore` directive a
 The `<%# herb:formatter ignore %>` directive must be an exact match. Extra text or spacing will prevent it from working.
 :::
 
+### Preserving an Element's Contents
+
+When a script reads an element's text verbatim (for example, to copy it to the clipboard), put `<%# herb:formatter preserve-content %>` first inside an element with explicit opening and closing HTML tags:
+
+```erb
+<div hidden><%# herb:formatter preserve-content %>
+1. Name: <%= name %>
+2. Status: <%= status %>
+</div>
+```
+
+The formatter preserves everything between the tags, including newlines, indentation, nested markup, and ERB. The tags and the rest of the template still format normally.
+
 ## Rewriters
 
 The formatter supports **rewriters** that allow you to transform templates before and after formatting.

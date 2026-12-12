@@ -16,6 +16,27 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     })
   })
 
+  test.each(["space", "tab"] as const)("preserves a marked body with %s indentation", (indentStyle) => {
+    const body = "<%# herb:formatter preserve-content %>\n  1. Name: <%= name %>\n\t2. Status: <%=   status %>\n  "
+    const source = `<section>\n<div hidden>${body}</div>\n<p   >Other   text</p>\n</section>`
+    const options = { indentStyle, maxLineLength: 40 }
+    const result = formatter.format(source, options)
+    const indent = indentStyle === "tab" ? "\t" : "  "
+
+    expect(result).toContain(`${indent}<div hidden>${body}</div>`)
+    expect(result).toContain(`${indent}<p>Other text</p>`)
+    expect(formatter.format(result, options)).toEqual(result)
+  })
+
+  test("preserves nested markup in a marked inline element", () => {
+    const body = `<%# herb:formatter preserve-content %>   <b   >a  b</b><%# herb:disable html-no-duplicate-attributes %>   `
+    const source = `<p>Label: <span title="\u{1F4CB}">${body}</span>.</p>`
+    const result = formatter.format(source)
+
+    expect(result).toContain(`${body}</span>.`)
+    expect(formatter.format(result)).toEqual(result)
+  })
+
   test("preserves pre tag content with whitespace", () => {
     const source = dedent`
       <pre>
