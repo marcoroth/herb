@@ -405,16 +405,17 @@ export class Linter {
       }
     }
 
-    if (context?.fileName && !this.config?.linter?.rules?.[ruleName]?.exclude) {
-      const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude
+    const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude
 
-      if (defaultExclude && defaultExclude.length > 0) {
-        const filePath = this.config?.normalizeFilePath(context.fileName) ?? context.fileName
-        const isExcluded = defaultExclude.some(pattern => picomatch.isMatch(filePath, pattern))
+    if (context?.fileName && defaultExclude && defaultExclude.length > 0) {
+      const fileName = context.fileName
 
-        if (isExcluded) {
-          return []
-        }
+      const isExcluded = this.config
+        ? this.config.isRuleDefaultExcluded(ruleName, fileName, defaultExclude)
+        : defaultExclude.some(pattern => picomatch.isMatch(fileName, pattern))
+
+      if (isExcluded) {
+        return []
       }
     }
 

@@ -806,6 +806,38 @@ describe("@herb-tools/config", () => {
       expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb")).toBe(true)
     })
 
+    test("isRuleDefaultExcluded matches default excludes against the project-relative path", () => {
+      const projectPath = "/home/user/.worktrees/project"
+      const config = Config.fromObject({}, { projectPath })
+      const defaultExclude = ["**/views/**/*_mailer/**/*"]
+
+      expect(config.isRuleDefaultExcluded("html-no-self-closing", `${projectPath}/app/views/user_mailer/welcome.html.erb`, defaultExclude)).toBe(true)
+      expect(config.isRuleDefaultExcluded("html-no-self-closing", "app/views/user_mailer/welcome.html.erb", defaultExclude)).toBe(true)
+      expect(config.isRuleDefaultExcluded("html-no-self-closing", `${projectPath}/app/views/home/index.html.erb`, defaultExclude)).toBe(false)
+    })
+
+    test("isRuleDefaultExcluded ignores default excludes above the project path", () => {
+      const projectPath = "/srv/views/billing_mailer/project"
+      const config = Config.fromObject({}, { projectPath })
+
+      expect(config.isRuleDefaultExcluded("html-no-self-closing", `${projectPath}/app/views/home/index.html.erb`, ["**/views/**/*_mailer/**/*"])).toBe(false)
+    })
+
+    test("isRuleDefaultExcluded returns false when the rule configures its own exclude", () => {
+      const projectPath = "/home/user/.worktrees/project"
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-no-self-closing": {
+              exclude: ["app/views/legacy/**/*"]
+            }
+          }
+        }
+      }, { projectPath })
+
+      expect(config.isRuleDefaultExcluded("html-no-self-closing", `${projectPath}/app/views/user_mailer/welcome.html.erb`, ["**/views/**/*_mailer/**/*"])).toBe(false)
+    })
+
     test("isRuleEnabledForPath returns true when path matches rule-specific only", () => {
       const configOptions: HerbConfigOptions = {
         linter: {

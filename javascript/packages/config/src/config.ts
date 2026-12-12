@@ -453,7 +453,7 @@ export class Config {
    * @param filePath - An absolute path, or a path relative to the project
    * @returns The path relative to the project path or the working directory when it lies inside one, otherwise the path unchanged
    */
-  public normalizeFilePath(filePath: string): string {
+  private normalizeFilePath(filePath: string): string {
     if (path.isAbsolute(filePath)) {
       for (const baseDir of [this.projectPath, process.cwd()]) {
         const prefix = baseDir + path.sep
@@ -676,6 +676,22 @@ export class Config {
     }
 
     return !this.isPathExcluded(filePath, ruleExcludePatterns)
+  }
+
+  /**
+   * Check if a file path is excluded by a rule's built-in default exclude patterns.
+   * A configured rule.exclude replaces the defaults, so they no longer apply once one is set.
+   * @param ruleName - The name of the rule to check
+   * @param filePath - The file path to check, absolute or relative to the project
+   * @param defaultExclude - The rule's default exclude patterns
+   * @returns true if the path matches a default exclude pattern that still applies
+   */
+  public isRuleDefaultExcluded(ruleName: string, filePath: string, defaultExclude: string[]): boolean {
+    if (this.config.linter?.rules?.[ruleName]?.exclude) {
+      return false
+    }
+
+    return this.isPathExcluded(filePath, defaultExclude)
   }
 
   /**
