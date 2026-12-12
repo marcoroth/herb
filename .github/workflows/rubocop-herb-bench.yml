@@ -1,0 +1,89 @@
+name: RuboCop Herb Benchmark
+
+on:
+  pull_request:
+    paths:
+      - "gems/rubocop-herb/**"
+      - "gemfiles/rubocop.gemfile"
+      - "gemfiles/rubocop.gemfile.lock"
+      - ".github/workflows/rubocop-herb-bench.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Benchmark rubocop-herb
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install APT dependencies
+        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Install RuboCop bundle
+        env:
+          BUNDLE_GEMFILE: gemfiles/rubocop.gemfile
+        run: bundle install
+
+      - name: Render Templates
+        run: bundle exec rake templates
+
+      - name: Compile Herb
+        run: bundle exec rake make
+
+      - name: Compile Ruby extension
+        run: bundle exec rake compile
+
+      - name: Benchmark head
+        env:
+          BUNDLE_GEMFILE: gemfiles/rubocop.gemfile
+        run: |
+          mkdir -p /tmp/rubocop-herb-bench
+          bundle exec ruby -Ilib -Igems/rubocop-herb/lib gems/rubocop-herb/bench/benchmark.rb \
+            --json /tmp/rubocop-herb-bench/head.json | tee /tmp/rubocop-herb-bench/head.md
+
+      - name: Benchmark base and compare
+        env:
+          BUNDLE_GEMFILE: gemfiles/rubocop.gemfile
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          {
+            echo "### rubocop-herb benchmark"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:gems/rubocop-herb/lib/rubocop/herb.rb" 2>/dev/null; then
+            mkdir -p /tmp/rubocop-herb-bench/base-gem
+            git archive "$BASE_SHA" gems/rubocop-herb/lib gems/rubocop-herb/config | tar -x -C /tmp/rubocop-herb-bench/base-gem
+
+            bundle exec ruby -Ilib -I/tmp/rubocop-herb-bench/base-gem/gems/rubocop-herb/lib gems/rubocop-herb/bench/benchmark.rb \
+              --config /tmp/rubocop-herb-bench/base-gem/gems/rubocop-herb/config/default.yml \
+              --json /tmp/rubocop-herb-bench/base.json
+
+            set +e
+            bundle exec ruby gems/rubocop-herb/bench/benchmark.rb \
+              --compare /tmp/rubocop-herb-bench/base.json,/tmp/rubocop-herb-bench/head.json \
+              --threshold 15 | tee /tmp/rubocop-herb-bench/compare.md
+            status=$?
+            set -e
+
+            cat /tmp/rubocop-herb-bench/compare.md >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          else
+            echo "_No baseline \`gems/rubocop-herb\` found on base branch; showing head results only._" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/rubocop-herb-bench/head.md >> "$GITHUB_STEP_SUMMARY"
+          fi

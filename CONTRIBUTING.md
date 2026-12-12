@@ -143,6 +143,13 @@ make test && ./run_herb_tests
 bundle exec rake test
 ```
 
+To run the RuboCop plugin tests, use the separate RuboCop bundle:
+
+```bash
+BUNDLE_GEMFILE=gemfiles/rubocop.gemfile bundle install
+BUNDLE_GEMFILE=gemfiles/rubocop.gemfile bundle exec rake test:rubocop_herb
+```
+
 ### Clean
 
 Removes the `herb`, `run_herb_tests`, `prism` installation, and all `.o` files.
