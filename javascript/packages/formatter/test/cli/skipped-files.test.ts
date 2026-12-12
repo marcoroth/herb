@@ -26,6 +26,29 @@ describe("CLI reporting for files the formatter declines to format", () => {
 
   afterEach(cleanup)
 
+  it.each(["format", "check", "force"])("preserves and reports non-HTML files selected by broad patterns (%s)", async (mode) => {
+    const args = mode === "format" ? [] : [`--${mode}`]
+    const configPath = join(DIRECTORY, ".herb.yml")
+    const textPath = join(DIRECTORY, "message.text.erb")
+    const rubyPath = join(DIRECTORY, "example.rb.erb")
+    const text = 'Hello <%= "reader" %>,\n\nFirst paragraph.\n\nSecond paragraph.\n'
+    const ruby = 'class <%= "Example" %>\n  def call\n    puts "hello"\n  end\nend\n'
+
+    await writeFile(configPath, `formatter:\n  enabled: ${!args.includes("--force")}\nfiles:\n  include:\n    - "**/*.erb"\n`)
+    await writeFile(textPath, text)
+    await writeFile(rubyPath, ruby)
+
+    const result = await execBinary(["--config-file", configPath, ...args, DIRECTORY])
+
+    expectExitCode(result, 0)
+    expect(await readFile(textPath, "utf-8")).toBe(text)
+    expect(await readFile(rubyPath, "utf-8")).toBe(ruby)
+    expect(result.stdout).toContain("2 skipped")
+    expect(result.stdout).toContain("non-HTML templates")
+    expect(result.stdout).toContain("message.text.erb")
+    expect(result.stdout).toContain("example.rb.erb")
+  })
+
   it("reports a file that could not be parsed instead of counting it as clean", async () => {
     await writeFile(unparseable, UNPARSEABLE_SOURCE)
 
