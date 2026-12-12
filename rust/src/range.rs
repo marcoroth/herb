@@ -11,6 +11,10 @@ impl Range {
     Self { from, to }
   }
 
+  pub fn zero() -> Self {
+    Self { from: 0, to: 0 }
+  }
+
   pub fn length(&self) -> usize {
     self.to - self.from
   }

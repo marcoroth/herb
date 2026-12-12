@@ -1,0 +1,27 @@
+[package]
+name = "herb-rewriter"
+version = "0.10.3"
+edition = "2021"
+authors = ["Marco Roth <marco.roth@intergga.ch>"]
+description = "Rewriters for transforming HTML+ERB AST nodes and formatted strings"
+license = "MIT"
+repository = "https://github.com/marcoroth/herb"
+
+[lib]
+name = "herb_rewriter"
+path = "src/lib.rs"
+
+[[bin]]
+name = "herb-rewrite"
+path = "src/bin/herb_rewrite.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["dep:colored", "dep:herb-config", "dep:rayon"]
+
+[dependencies]
+herb = { path = ".." }
+herb-printer = { path = "../herb-printer" }
+colored = { version = "3", optional = true }
+herb-config = { path = "../herb-config", optional = true }
+rayon = { version = "1.10", optional = true }

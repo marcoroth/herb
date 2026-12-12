@@ -123,6 +123,7 @@ rust/src/action_view_helpers.rs
 rust/src/ast/nodes.rs
 rust/src/config.rs
 rust/src/errors.rs
+rust/src/mutation_visitor.rs
 rust/src/nodes.rs
 rust/src/prism/generated_deserialize.rs
 rust/src/prism/generated_prettyprint.rs

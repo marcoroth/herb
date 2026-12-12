@@ -7,18 +7,84 @@ import { asMutable } from "../mutable.js"
 import type { RewriteContext } from "../context.js"
 import type { Node, HTMLAttributeValueNode } from "@herb-tools/core"
 
+/**
+ * Escapes content for a Ruby double-quoted literal.
+ *
+ * `#` only starts an interpolation before `{`, `$` or `@`, so it is only
+ * escaped there and `href="#"` stays readable.
+ */
+function escapeRubyString(content: string): string {
+  return content
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/#(?=[{$@])/g, "\\#")
+}
+
+/**
+ * Wraps content in a Ruby double-quoted literal, escaping it first.
+ */
+function rubyString(content: string): string {
+  return `"${escapeRubyString(content)}"`
+}
+
+/**
+ * Checks whether an expression holds top-level whitespace once strings and
+ * bracketed groups are skipped.
+ *
+ * `dom_id post` does, `dom_id(post)` doesn't. The former would absorb every
+ * argument that follows it once spliced into an argument list or hash.
+ */
+function hasTopLevelWhitespace(expression: string): boolean {
+  let depth = 0
+  let quote: string | null = null
+
+  for (let index = 0; index < expression.length; index++) {
+    const character = expression[index]
+
+    if (quote) {
+      if (character === "\\") index++
+      else if (character === quote) quote = null
+
+      continue
+    }
+
+    if (character === '"' || character === "'") {
+      quote = character
+    } else if (character === "(" || character === "[" || character === "{") {
+      depth++
+    } else if (character === ")" || character === "]" || character === "}") {
+      depth--
+
+      if (depth < 0) return true
+    } else if (depth === 0 && /\s/.test(character)) {
+      return true
+    }
+  }
+
+  return depth !== 0 || quote !== null
+}
+
+/**
+ * Wraps an expression in parentheses unless it is self-delimiting.
+ */
+function serializeExpression(expression: string): string {
+  if (!expression) return '""'
+
+  return hasTopLevelWhitespace(expression) ? `(${expression})` : expression
+}
+
 function serializeAttributeValue(value: HTMLAttributeValueNode): string {
   const hasERB = value.children.some(child => isERBContentNode(child))
 
   if (hasERB && value.children.length === 1 && isERBContentNode(value.children[0])) {
-    return value.children[0].content?.value?.trim() ?? '""'
+    return serializeExpression(value.children[0].content?.value?.trim() ?? "")
   }
 
   const parts: string[] = []
 
   for (const child of value.children) {
     if (isLiteralNode(child)) {
-      parts.push(child.content)
+      parts.push(escapeRubyString(child.content))
     } else if (isERBContentNode(child)) {
       parts.push(`#{${child.content?.value?.trim() ?? ""}}`)
     }
@@ -29,6 +95,55 @@ function serializeAttributeValue(value: HTMLAttributeValueNode): string {
 
 function dashToUnderscore(string: string): string {
   return string.replace(/-/g, "_")
+}
+
+const TAG_OPEN = /<[a-zA-Z]/
+
+/**
+ * Returns the body content when it is a single literal, as raw text elements
+ * (`script`, `style`) produce.
+ */
+function singleLiteralBodyContent(node: HTMLElementNode): string | null {
+  if (!node.body || node.body.length !== 1) return null
+  if (!isLiteralNode(node.body[0])) return null
+
+  return node.body[0].content
+}
+
+/**
+ * Checks whether the body has to be passed as a string argument instead of a block.
+ *
+ * A raw text body is inert inside `<script>`, but a helper block body is lexed as
+ * markup, so `i<n` would read as a tag. Passing it as a Ruby string keeps it inert.
+ */
+function usesStringBodyForm(node: HTMLElementNode): boolean {
+  const content = singleLiteralBodyContent(node)
+
+  return content !== null && TAG_OPEN.test(content)
+}
+
+/**
+ * Checks whether a tag has to go through `content_tag` rather than `tag.*`.
+ *
+ * Namespaced names like `d:response` don't survive `tag.${name}`, but
+ * `content_tag "d:response"` takes the name as an argument.
+ */
+function needsContentTag(tag: string): boolean {
+  return !RUBY_LABEL.test(dashToUnderscore(tag))
+}
+
+const RUBY_LABEL = /^[a-zA-Z_][a-zA-Z0-9_]*$/
+
+/**
+ * Serializes a hash key, quoting names that aren't valid Ruby labels.
+ *
+ * Attribute names like `stroke-width`, `http-equiv` or `xml:lang` are not
+ * valid labels, so they are emitted as `"stroke-width":` instead.
+ */
+function serializeKey(name: string): string {
+  if (RUBY_LABEL.test(name)) return name
+
+  return rubyString(name)
 }
 
 interface SerializedAttributes {
@@ -78,9 +193,9 @@ function serializeAttributes(children: Node[], options: { extractHref?: boolean,
         prefixed.set(prefix, [])
       }
 
-      prefixed.get(prefix)!.push(`${dashToUnderscore(rest)}: ${value}`)
+      prefixed.get(prefix)!.push(`${serializeKey(dashToUnderscore(rest))}: ${value}`)
     } else {
-      regular.push(`${name}: ${value}`)
+      regular.push(`${serializeKey(name)}: ${value}`)
     }
   }
 
@@ -151,6 +266,9 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     } else if (tagName.value === "script") {
       content = this.buildJavascriptTagContent(node, attributesString, isInlineContent)
       elementSource = HELPER_REGISTRY["javascript_tag"].source
+    } else if (needsContentTag(tagName.value)) {
+      content = this.buildContentTagContent(tagName.value, node, attributesString, isInlineContent)
+      elementSource = HELPER_REGISTRY["content_tag"].source
     } else {
       content = this.buildTagContent(tagName.value, node, attributesString, isInlineContent)
       elementSource = HELPER_REGISTRY["tag"].source
@@ -173,7 +291,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     const isScript = tagName.value === "script"
     const isInlineLiteralContent = isScript && hasBody && node.body.length === 1 && isLiteralNode(node.body[0]) && !node.body[0].content.includes("\n")
     const isVoidHelper = preferredHelper?.isVoid ?? node.is_void
-    const isInlineForm = isInlineContent || isInlineLiteralContent || isVoidHelper || (preferredHelper?.name === "turbo_frame_tag" && !hasBody) || (isScript && hasSrcAttribute)
+    const isInlineForm = isInlineContent || isInlineLiteralContent || usesStringBodyForm(node) || isVoidHelper || (preferredHelper?.name === "turbo_frame_tag" && !hasBody) || (isScript && hasSrcAttribute)
 
     if (node.is_void) {
       asMutable(node).close_tag = null
@@ -205,6 +323,14 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
   private buildTagContent(tag: string, node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
     const methodName = dashToUnderscore(tag)
 
+    if (usesStringBodyForm(node)) {
+      const args = [rubyString(singleLiteralBodyContent(node)!)]
+
+      if (attributes) args.push(attributes)
+
+      return ` tag.${methodName} ${args.join(", ")} `
+    }
+
     if (node.is_void) {
       return attributes
         ? ` tag.${methodName} ${attributes} `
@@ -215,13 +341,35 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
       const textContent = node.body[0].content
 
       return attributes
-        ? ` tag.${methodName} "${textContent}", ${attributes} `
-        : ` tag.${methodName} "${textContent}" `
+        ? ` tag.${methodName} ${rubyString(textContent)}, ${attributes} `
+        : ` tag.${methodName} ${rubyString(textContent)} `
     }
 
     return attributes
       ? ` tag.${methodName} ${attributes} do `
       : ` tag.${methodName} do `
+  }
+
+  private buildContentTagContent(tag: string, node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
+    const name = rubyString(tag)
+
+    if (node.is_void) {
+      return attributes
+        ? ` content_tag ${name}, nil, ${attributes} `
+        : ` content_tag ${name} `
+    }
+
+    if (isInlineContent && isHTMLTextNode(node.body[0])) {
+      const textContent = rubyString(node.body[0].content)
+
+      return attributes
+        ? ` content_tag ${name}, ${textContent}, ${attributes} `
+        : ` content_tag ${name}, ${textContent} `
+    }
+
+    return attributes
+      ? ` content_tag ${name}, ${attributes} do `
+      : ` content_tag ${name} do `
   }
 
   private buildTurboFrameTagContent(node: HTMLElementNode, attributes: string, id: string | null, isInlineContent: boolean): string {
@@ -232,7 +380,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     }
 
     if (isInlineContent && isHTMLTextNode(node.body[0])) {
-      args.push(`"${node.body[0].content}"`)
+      args.push(rubyString(node.body[0].content))
     }
 
     if (attributes) {
@@ -249,13 +397,21 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
   }
 
   private buildJavascriptTagContent(node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
+    if (usesStringBodyForm(node)) {
+      const args = [rubyString(singleLiteralBodyContent(node)!)]
+
+      if (attributes) args.push(attributes)
+
+      return ` javascript_tag ${args.join(", ")} `
+    }
+
     const bodyNode = node.body?.[0]
-    const isInlineLiteral = bodyNode && isLiteralNode(bodyNode) && !bodyNode.content.includes("\n")
+    const isInlineLiteral = node.body.length === 1 && bodyNode && isLiteralNode(bodyNode) && !bodyNode.content.includes("\n")
     const isInlineText = isInlineContent && isHTMLTextNode(bodyNode)
 
     if (isInlineText || isInlineLiteral) {
       const textContent = isHTMLTextNode(bodyNode) ? bodyNode.content : bodyNode.content
-      const args = [`"${textContent}"`]
+      const args = [rubyString(textContent)]
 
       if (attributes) args.push(attributes)
 
@@ -293,7 +449,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     const args: string[] = []
 
     if (isInlineContent && isHTMLTextNode(node.body[0])) {
-      args.push(`"${node.body[0].content}"`)
+      args.push(rubyString(node.body[0].content))
     }
 
     if (href) {

@@ -1,0 +1,71 @@
+use crate::nodes::*;
+use crate::union_types::*;
+
+/// Mutating counterpart to [`crate::Visitor`] for rewriting the Herb AST in place.
+///
+/// Follows the same visit/walk separation, but hands out `&mut` references.
+/// `visit_all` receives the owning `Vec<AnyNode>`, so implementations can splice
+/// nodes in and out of their parent array.
+pub trait MutationVisitor {
+  fn visit(&mut self, node: &mut AnyNode) {
+    match node {
+      <%- nodes.each do |node| -%>
+      AnyNode::<%= node.name %>(n) => self.visit_<%= node.human %>(n),
+      <%- end -%>
+    }
+  }
+
+  fn visit_all(&mut self, nodes: &mut Vec<AnyNode>) {
+    for node in nodes.iter_mut() {
+      self.visit(node);
+    }
+  }
+
+  <%- nodes.each do |node| -%>
+  fn visit_<%= node.human %>(&mut self, node: &mut <%= node.name %>) {
+    self.walk_<%= node.human %>(node);
+  }
+
+  fn walk_<%= node.human %>(&mut self, node: &mut <%= node.name %>) {
+    <%- children_fields = node.fields.select { |field|
+      case field
+      when Herb::Template::ArrayField
+        true
+      when Herb::Template::NodeField, Herb::Template::BorrowedNodeField
+        true
+      else
+        false
+      end
+    } -%>
+    <%- if children_fields.any? -%>
+    <%- children_fields.each do |field| -%>
+    <%- case field -%>
+    <%- when Herb::Template::ArrayField -%>
+    self.visit_all(&mut node.<%= field.name %>);
+    <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+    <%- if field.specific_kind && field.specific_kind != "Node" -%>
+    if let Some(ref mut child) = node.<%= field.name %> {
+      self.visit_<%= Herb::Template.underscore(field.specific_kind).downcase %>(child);
+    }
+    <%- elsif field.union_kind -%>
+    if let Some(ref mut child) = node.<%= field.name %> {
+      match child {
+        <%- field.union_kind.each do |kind| -%>
+        <%= field.union_type_name %>::<%= kind %>(n) => self.visit_<%= Herb::Template.underscore(kind).downcase %>(n),
+        <%- end -%>
+      }
+    }
+    <%- else -%>
+    if let Some(ref mut child) = node.<%= field.name %> {
+      self.visit(child);
+    }
+    <%- end -%>
+    <%- end -%>
+    <%- end -%>
+    <%- else -%>
+    let _ = node;
+    <%- end -%>
+  }
+
+  <%- end -%>
+}

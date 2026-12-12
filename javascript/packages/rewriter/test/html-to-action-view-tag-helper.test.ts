@@ -418,6 +418,48 @@ describe("HTMLToActionViewTagHelperRewriter", () => {
       )
     })
 
+    test("script body with a tag open sequence uses the string form", () => {
+      expect(transform('<script>\n  for (var i=0;i<n;i++){}\n</script>')).toBe(
+        '<%= javascript_tag "\n  for (var i=0;i<n;i++){}\n" %>'
+      )
+    })
+
+    test("script body without a tag open sequence keeps the block form", () => {
+      expect(transform('<script>\n  for (var i = 0; i < n; i++) {}\n</script>')).toBe(
+        '<%= javascript_tag do %>\n  for (var i = 0; i < n; i++) {}\n<% end %>'
+      )
+    })
+
+    test("script body with a tag open sequence and attributes uses the string form", () => {
+      expect(transform('<script type="module">\n  if (a<b) {}\n</script>')).toBe(
+        '<%= javascript_tag "\n  if (a<b) {}\n", type: "module" %>'
+      )
+    })
+
+    test("style body with a tag open sequence uses the string form", () => {
+      expect(transform('<style>\n  /* a <style> comment */\n  .a { color: red }\n</style>')).toBe(
+        '<%= tag.style "\n  /* a <style> comment */\n  .a { color: red }\n" %>'
+      )
+    })
+
+    test("script with mixed literal and ERB content uses the block form", () => {
+      expect(transform('<script>foo("<%= x %>")</script>')).toBe(
+        '<%= javascript_tag do %>foo("<%= x %>")<% end %>'
+      )
+    })
+
+    test("script with a trailing literal after ERB uses the block form", () => {
+      expect(transform('<script>var a = <%= b %>;</script>')).toBe(
+        '<%= javascript_tag do %>var a = <%= b %>;<% end %>'
+      )
+    })
+
+    test("script with mixed content and attributes uses the block form", () => {
+      expect(transform('<script type="module">foo("<%= x %>")</script>')).toBe(
+        '<%= javascript_tag type: "module" do %>foo("<%= x %>")<% end %>'
+      )
+    })
+
     test("script with src and type", () => {
       expect(transform(`<script src="app.js" type="module"></script>`)).toBe(
         `<%= javascript_include_tag "app.js", type: "module" %>`
@@ -467,6 +509,168 @@ describe("HTMLToActionViewTagHelperRewriter", () => {
     test("single ERB expression becomes Ruby variable", () => {
       expect(transform('<div class="<%= class_name %>">Content</div>')).toBe(
         '<%= tag.div "Content", class: class_name %>'
+      )
+    })
+  })
+
+  describe("tag names that aren't valid Ruby method names", () => {
+    test("namespaced tag name uses content_tag", () => {
+      expect(transform('<d:response><d:href>/x</d:href></d:response>')).toBe(
+        '<%= content_tag "d:response" do %><%= content_tag "d:href", "/x" %><% end %>'
+      )
+    })
+
+    test("namespaced tag name with inline content and attributes", () => {
+      expect(transform('<d:response class="a">y</d:response>')).toBe(
+        '<%= content_tag "d:response", "y", class: "a" %>'
+      )
+    })
+
+    test("namespaced tag name with block body and attributes", () => {
+      const input = dedent`
+        <d:response class="a">
+          <p>y</p>
+        </d:response>
+      `
+
+      const expected = dedent`
+        <%= content_tag "d:response", class: "a" do %>
+          <%= tag.p "y" %>
+        <% end %>
+      `
+
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("hyphenated tag name still uses the tag builder", () => {
+      expect(transform('<my-custom-element>y</my-custom-element>')).toBe(
+        '<%= tag.my_custom_element "y" %>'
+      )
+    })
+  })
+
+  describe("escaping in generated Ruby strings", () => {
+    test("quotes in script content are escaped", () => {
+      expect(transform('<script>var t = "iframe"; alert("hi")</script>')).toBe(
+        '<%= javascript_tag "var t = \\"iframe\\"; alert(\\"hi\\")" %>'
+      )
+    })
+
+    test("quotes in an attribute value are escaped", () => {
+      expect(transform(`<div title='say "hi"'>x</div>`)).toBe(
+        '<%= tag.div "x", title: "say \\"hi\\"" %>'
+      )
+    })
+
+    test("quotes in text content are escaped", () => {
+      expect(transform('<div>Say "hi"</div>')).toBe(
+        '<%= tag.div "Say \\"hi\\"" %>'
+      )
+    })
+
+    test("backslashes in an attribute value are escaped", () => {
+      expect(transform('<div title="back\\slash">x</div>')).toBe(
+        '<%= tag.div "x", title: "back\\\\slash" %>'
+      )
+    })
+
+    test("literal interpolation syntax in content is escaped", () => {
+      expect(transform('<div title="a #{b} c">x</div>')).toBe(
+        '<%= tag.div "x", title: "a \\#{b} c" %>'
+      )
+    })
+
+    test("a bare hash is left unescaped", () => {
+      expect(transform('<a href="#">Top</a>')).toBe(
+        '<%= link_to "Top", "#" %>'
+      )
+    })
+
+    test("ERB in an attribute value stays a live interpolation", () => {
+      expect(transform('<div class="a <%= b %> c">Say "hi"</div>')).toBe(
+        '<%= tag.div "Say \\"hi\\"", class: "a #{b} c" %>'
+      )
+    })
+
+    test("quotes in link text are escaped", () => {
+      expect(transform('<a href="/x">Say "hi"</a>')).toBe(
+        '<%= link_to "Say \\"hi\\"", "/x" %>'
+      )
+    })
+  })
+
+  describe("Ruby expressions in attribute values", () => {
+    test("unparenthesized call in an attribute value is parenthesized", () => {
+      expect(transform('<div id="<%= dom_id post %>" class="x">y</div>')).toBe(
+        '<%= tag.div "y", id: (dom_id post), class: "x" %>'
+      )
+    })
+
+    test("unparenthesized call with a symbol argument is parenthesized", () => {
+      expect(transform('<div id="<%= yield_content! :modal_id %>" data-a="1">y</div>')).toBe(
+        '<%= tag.div "y", id: (yield_content! :modal_id), data: { a: "1" } %>'
+      )
+    })
+
+    test("parenthesized call in an attribute value stays bare", () => {
+      expect(transform('<div id="<%= dom_id(post) %>" class="x">y</div>')).toBe(
+        '<%= tag.div "y", id: dom_id(post), class: "x" %>'
+      )
+    })
+
+    test("method chain in an attribute value stays bare", () => {
+      expect(transform('<div id="<%= @user.name %>" class="x">y</div>')).toBe(
+        '<%= tag.div "y", id: @user.name, class: "x" %>'
+      )
+    })
+
+    test("ternary in an attribute value is parenthesized", () => {
+      expect(transform('<div id="<%= a ? b : c %>" class="x">y</div>')).toBe(
+        '<%= tag.div "y", id: (a ? b : c), class: "x" %>'
+      )
+    })
+
+    test("unparenthesized call extracted as a positional argument is parenthesized", () => {
+      expect(transform('<a href="<%= user_path @user %>" class="b">Go</a>')).toBe(
+        '<%= link_to "Go", (user_path @user), class: "b" %>'
+      )
+    })
+  })
+
+  describe("attribute names that aren't valid Ruby labels", () => {
+    test("hyphenated attribute names are quoted", () => {
+      expect(transform('<svg stroke-width="1"></svg>')).toBe(
+        '<%= tag.svg "stroke-width": "1" do %><% end %>'
+      )
+    })
+
+    test("hyphenated attribute names are quoted on void elements", () => {
+      expect(transform('<meta http-equiv="refresh" content="5">')).toBe(
+        '<%= tag.meta "http-equiv": "refresh", content: "5" %>'
+      )
+    })
+
+    test("namespaced attribute names are quoted", () => {
+      expect(transform('<div xml:lang="en">y</div>')).toBe(
+        '<%= tag.div "y", "xml:lang": "en" %>'
+      )
+    })
+
+    test("data and aria keys are quoted when they are not valid labels", () => {
+      expect(transform('<div data-a.b="1" aria-x:y="2">y</div>')).toBe(
+        '<%= tag.div "y", data: { "a.b": "1" }, aria: { "x:y": "2" } %>'
+      )
+    })
+
+    test("quotes inside attribute names are escaped", () => {
+      expect(transform('<div a"b="c">x</div>')).toBe(
+        '<%= tag.div "x", "a\\"b": "c" %>'
+      )
+    })
+
+    test("valid label attribute names stay unquoted", () => {
+      expect(transform('<div class="a" data-user-id="1">Hi</div>')).toBe(
+        '<%= tag.div "Hi", class: "a", data: { user_id: "1" } %>'
       )
     })
   })

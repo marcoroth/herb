@@ -11,6 +11,10 @@ impl Position {
     Self { line, column }
   }
 
+  pub fn zero() -> Self {
+    Self { line: 0, column: 0 }
+  }
+
   pub fn inspect(&self) -> String {
     format!("({}:{})", self.line, self.column)
   }

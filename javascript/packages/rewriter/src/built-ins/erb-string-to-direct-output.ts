@@ -3,7 +3,7 @@ import { Visitor, isERBOutputNode, createLiteral, createERBOutputNode, findParen
 import { ASTRewriter } from "../ast-rewriter.js"
 
 import type { RewriteContext } from "../context.js"
-import type { Node, ERBContentNode, PrismNode } from "@herb-tools/core"
+import type { Node, ERBContentNode, HTMLAttributeValueNode, PrismNode } from "@herb-tools/core"
 
 const STRING_NODE_TYPE = "StringNode"
 const INTERPOLATED_STRING_NODE_TYPE = "InterpolatedStringNode"
@@ -21,15 +21,41 @@ export interface ExpressionPart {
 
 export type ReplacementPart = TextPart | ExpressionPart
 
+/**
+ * Text parts become template source, so `<` would open a tag and `&` an entity.
+ *
+ * ERB output is HTML-escaped, template text isn't, so inlining such content
+ * changes what the template renders as well as how it parses.
+ */
+function isSafeToInline(parts: ReplacementPart[]): boolean {
+  return parts.every(part => part.type !== "text" || (!part.content.includes("<") && !part.content.includes("&")))
+}
+
 class ERBStringToDirectOutputVisitor extends Visitor {
   private root: Node
+  private insideUnquotedAttributeValue = false
 
   constructor(root: Node) {
     super()
     this.root = root
   }
 
+  visitHTMLAttributeValueNode(node: HTMLAttributeValueNode): void {
+    const previous = this.insideUnquotedAttributeValue
+
+    this.insideUnquotedAttributeValue = !node.quoted
+
+    this.visitChildNodes(node)
+
+    this.insideUnquotedAttributeValue = previous
+  }
+
   visitERBContentNode(node: ERBContentNode): void {
+    if (this.insideUnquotedAttributeValue) {
+      this.visitChildNodes(node)
+      return
+    }
+
     if (!isERBOutputNode(node)) {
       this.visitChildNodes(node)
       return
@@ -55,6 +81,11 @@ class ERBStringToDirectOutputVisitor extends Visitor {
     const replacementParts = ERBStringToDirectOutputRewriter.extractReplacementParts(prismNode, source)
 
     if (!replacementParts) {
+      this.visitChildNodes(node)
+      return
+    }
+
+    if (!isSafeToInline(replacementParts)) {
       this.visitChildNodes(node)
       return
     }

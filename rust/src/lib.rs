@@ -1,4 +1,6 @@
+pub mod action_view_helpers;
 pub mod ast;
+pub mod ast_utils;
 pub mod bindings;
 pub mod convert;
 pub mod errors;
@@ -6,6 +8,7 @@ pub mod ffi;
 pub mod herb;
 pub mod lex_result;
 pub mod location;
+pub mod mutation_visitor;
 pub mod nodes;
 pub mod parse_result;
 pub mod position;
@@ -19,6 +22,7 @@ pub(crate) mod style;
 
 pub use lex_result::LexResult;
 pub use location::Location;
+pub use mutation_visitor::MutationVisitor;
 pub use nodes::{AnyNode, ERBNode, Node};
 pub use parse_result::ParseResult;
 pub use position::Position;
