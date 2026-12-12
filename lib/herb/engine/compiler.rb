@@ -30,6 +30,8 @@ module Herb
         @pending_trim_newline_index = nil #: Integer?
         @pending_trim_owns_next_whitespace = false
         @pending_span_extra_index = nil #: Integer?
+        @pending_close_tag_padding_index = nil #: Integer?
+        @close_tag_padding_indexes = nil #: Array[Integer]?
         @pending_leading_whitespace = nil
         @pending_leading_whitespace_insert_index = 0
         @current_element_source = nil
@@ -49,7 +51,11 @@ module Herb
         optimized_tokens.each do |type, value, context, escaped|
           case type
           when :text
-            @engine.send(:add_text, value)
+            if escaped == :generated
+              @engine.send(:add_generated_text, value)
+            else
+              @engine.send(:add_text, value)
+            end
           when :code
             @engine.send(:add_code, value)
           when :expr, :expr_escaped
@@ -61,8 +67,14 @@ module Herb
               @engine.send(:add_expression, indicator, value)
             end
           when :expr_block, :expr_block_escaped
-            @engine.send(:add_expression_block, indicator_for(type), value)
+            if context_aware_context?(context)
+              @engine.send(:add_context_aware_expression_block, indicator_for(type), value, context)
+            else
+              @engine.send(:add_expression_block, indicator_for(type), value)
+            end
           when :expr_block_end
+            escaped = true if context_escaped?(context)
+
             @engine.send(:add_expression_block_end, value, escaped: escaped)
           when :chain
             @engine.send(:add_expression_result, value)
@@ -87,7 +99,11 @@ module Herb
             if node.close_tag.is_a?(Herb::AST::ERBEndNode)
               remove_trailing_whitespace_from_last_token! if @trim && left_trim?(node.close_tag)
               add_text("</#{tag_name}>")
-              @trim_next_whitespace = true if @trim
+
+              if @trim
+                @trim_next_whitespace = true
+                pad_trimmed_close_tag_newline!
+              end
             else
               add_text("</#{tag_name}>")
             end
@@ -134,11 +150,36 @@ module Herb
       def visit_html_attribute_value_node(node)
         push_context(:attribute_value)
 
-        add_text(node.open_quote&.value || '"') if node.quoted
-        visit_all(node.children)
-        add_text(node.close_quote&.value || '"') if node.quoted
+        if node.quoted
+          add_text(node.open_quote&.value || '"')
+          visit_all(node.children)
+          add_text(node.close_quote&.value || '"')
+        elsif attribute_escaping? && contains_erb_output?(node)
+          add_text('"')
+          visit_all(node.children)
+          add_text('"')
+        else
+          visit_all(node.children)
+        end
 
         pop_context
+      end
+
+      def attribute_escaping?
+        escapefunc = @engine.send(:context_escape_function, :attribute_value)
+
+        !escapefunc.nil? && !escapefunc.empty?
+      end
+
+      def contains_erb_output?(node)
+        node.compact_child_nodes.any? { |child| erb_output_node?(child) || contains_erb_output?(child) }
+      end
+
+      #: (untyped) -> bool
+      def erb_output_node?(node)
+        return false unless node.respond_to?(:tag_opening)
+
+        node.tag_opening&.value&.start_with?("<%=") || false
       end
 
       def visit_erb_open_tag_node(node)
@@ -229,9 +270,11 @@ module Herb
       end
 
       def visit_cdata_node(node)
-        add_text(node.tag_opening.value)
+        generated = !@current_element_source.nil?
+
+        add_text(node.tag_opening.value, generated: generated)
         visit_all(node.children)
-        add_text(node.tag_closing.value)
+        add_text(node.tag_closing.value, generated: generated)
       end
 
       def visit_erb_content_node(node)
@@ -244,7 +287,11 @@ module Herb
         process_erb_tag(node)
       end
 
-      def visit_erb_control_node(node, &)
+      def visit_erb_strict_locals_node(node)
+        process_erb_tag(node)
+      end
+
+      def visit_erb_control_node(node, &block)
         if node.content
           if node.tag_opening && erb_escaped?(node.tag_opening.value)
             add_escaped_erb_tag(node)
@@ -403,7 +450,7 @@ module Herb
         visit_erb_control_with_parts(node, *parts) { skip_case_children(node.children) }
       end
 
-      def visit_erb_control_with_parts(node, *parts, &)
+      def visit_erb_control_with_parts(node, *parts, &block)
         visit_erb_control_node(node) do
           yield if block_given?
 
@@ -521,6 +568,42 @@ module Herb
         keep_line_count(node, at: code_index, absorbed: absorbed)
       end
 
+      #: () -> void
+      def pad_trimmed_close_tag_newline!
+        index = @tokens.length
+
+        @padding_before ||= Hash.new(0)
+        @padding_before[index] += 1
+        @pending_close_tag_padding_index = index
+      end
+
+      #: (bool) -> void
+      def settle_close_tag_padding!(keep)
+        index = @pending_close_tag_padding_index
+
+        return unless index
+
+        @pending_close_tag_padding_index = nil
+
+        if keep
+          indexes = @close_tag_padding_indexes ||= [] #: Array[Integer]
+          indexes << index
+        else
+          @padding_before[index] -= 1
+        end
+      end
+
+      #: (Integer) -> void
+      def drop_unused_close_tag_padding!(length)
+        settle_close_tag_padding!(false)
+
+        @close_tag_padding_indexes&.each do |index|
+          @padding_before[index] -= 1 if index >= length
+        end
+
+        @close_tag_padding_indexes = nil
+      end
+
       #: (untyped, ?extra: Integer) -> void
       def keep_span_line_count(node, extra: 0)
         lines = node.content.value.count("\n") + extra
@@ -544,7 +627,7 @@ module Herb
         @padding_before[@tokens.length] += trailing if trailing.positive?
       end
 
-      def add_text(text)
+      def add_text(text, generated: false)
         return if text.empty?
 
         if @trim_next_whitespace
@@ -554,19 +637,24 @@ module Herb
 
           settle_pending_trim_newline!(@last_trim_consumed_newline)
           settle_pending_span_extra!(@last_trim_consumed_newline)
+          settle_close_tag_padding!(@last_trim_consumed_newline)
           restore_pending_leading_whitespace! unless @last_trim_consumed_newline
         else
           @last_trim_consumed_newline = false
 
           settle_pending_trim_newline!(false)
           settle_pending_span_extra!(false)
+          settle_close_tag_padding!(false)
         end
 
         @pending_leading_whitespace = nil
 
         return if text.empty?
 
-        @tokens << [:text, text, current_context]
+        token = [:text, text, current_context]
+        token << :generated if generated
+
+        @tokens << token
       end
 
       def add_code(code)
@@ -584,6 +672,8 @@ module Herb
       end
 
       def optimize_tokens(tokens)
+        drop_unused_close_tag_padding!(tokens.length) if tokens.equal?(@tokens)
+
         return tokens if tokens.empty?
         return optimize_tokens_with_padding(tokens) if @padding_before
 
@@ -594,7 +684,7 @@ module Herb
         tokens.each do |token|
           type = token[0]
 
-          if type == :text
+          if type == :text && token[3] != :generated
             value = token[1]
 
             if current_text
@@ -634,7 +724,7 @@ module Herb
         tokens.each_with_index do |token, index|
           pending_padding += @padding_before[index]
 
-          if token[0] == :text
+          if token[0] == :text && token[3] != :generated
             if pending_padding.positive?
               if current_text
                 optimized << [:text, current_text, current_context]
@@ -688,6 +778,7 @@ module Herb
         end
 
         settle_pending_trim_newline!(false)
+        settle_close_tag_padding!(false)
 
         should_escape = should_escape_output?(opening)
         add_expression_with_escaping(code, should_escape)
@@ -702,6 +793,10 @@ module Herb
 
       def context_aware_context?(context)
         [:attribute_value, :script_content, :style_content].include?(context)
+      end
+
+      def context_escaped?(context)
+        context_aware_context?(context) && !@engine.send(:context_escape_function, context).nil?
       end
 
       def should_escape_output?(opening)
@@ -877,10 +972,8 @@ module Herb
           @tokens << [:code, "#{effective_leading_space}#{code}#{right_space}", current_context]
           @trim_next_whitespace = true
 
-          if right_space.end_with?(" \n")
-            @pending_trim_newline_index = @tokens.length - 1
-            @pending_trim_owns_next_whitespace = true
-          end
+          @pending_trim_newline_index = @tokens.length - 1 if right_space.end_with?(" \n")
+          @pending_trim_owns_next_whitespace = true if right_space.end_with?(" \n") || without_source?(node)
         else
           @tokens << [:code, code, current_context]
         end
@@ -913,17 +1006,16 @@ module Herb
       #: (bool) -> void
       def settle_pending_trim_newline!(keep)
         index = @pending_trim_newline_index
-
-        return unless index
-
         owned = @pending_trim_owns_next_whitespace
+
+        return unless index || owned
 
         @pending_trim_newline_index = nil
         @pending_trim_owns_next_whitespace = false
 
         return if keep
 
-        @tokens[index][1] = @tokens[index][1].chomp
+        @tokens[index][1] = @tokens[index][1].chomp if index
         @trim_next_whitespace = false if owned
       end
 

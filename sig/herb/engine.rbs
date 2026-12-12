@@ -53,6 +53,8 @@ module Herb
 
     def add_text: (untyped text) -> untyped
 
+    def add_generated_text: (untyped text) -> untyped
+
     def add_code: (untyped code) -> untyped
 
     def expression_block?: () -> untyped
@@ -60,6 +62,8 @@ module Herb
     def add_expression: (untyped indicator, untyped code) -> untyped
 
     def add_context_aware_expression: (untyped indicator, untyped code, untyped context) -> untyped
+
+    def add_context_aware_expression_block: (untyped indicator, untyped code, untyped context) -> untyped
 
     def context_escape_function: (untyped context) -> untyped
 

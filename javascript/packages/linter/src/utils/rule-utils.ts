@@ -1,4 +1,4 @@
-import { Visitor, Location, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
+import { Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
@@ -563,9 +563,11 @@ export function isKnownMathMLElement(tagName: string): boolean {
 
 export const VALID_ARIA_ROLES = new Set([
   "banner", "complementary", "contentinfo", "form", "main", "navigation", "region", "search",
-  "article", "cell", "columnheader", "definition", "directory", "document", "feed", "figure",
-  "group", "heading", "img", "list", "listitem", "math", "none", "note", "presentation",
-  "row", "rowgroup", "rowheader", "separator", "table", "term", "tooltip",
+  "application", "article", "blockquote", "caption", "cell", "code", "columnheader", "definition",
+  "deletion", "directory", "document", "emphasis", "feed", "figure", "generic", "group", "heading",
+  "img", "insertion", "list", "listitem", "math", "meter", "none", "note", "paragraph",
+  "presentation", "row", "rowgroup", "rowheader", "separator", "strong", "subscript",
+  "superscript", "table", "term", "time", "tooltip",
   "alert", "alertdialog", "button", "checkbox", "combobox", "dialog", "grid", "gridcell", "link",
   "listbox", "menu", "menubar", "menuitem", "menuitemcheckbox", "menuitemradio", "option",
   "progressbar", "radio", "radiogroup", "scrollbar", "searchbox", "slider", "spinbutton",
@@ -928,10 +930,7 @@ export abstract class BaseSourceRuleVisitor<TAutofixContext extends BaseAutofixC
  * @returns true if locations are equal
  */
 export function locationsEqual(a: Location, b: Location): boolean {
-  return a.start.line === b.start.line &&
-         a.start.column === b.start.column &&
-         a.end.line === b.end.line &&
-         a.end.column === b.end.column
+  return isPositionEqual(a.start, b.start) && isPositionEqual(a.end, b.end)
 }
 
 /**

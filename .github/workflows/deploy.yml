@@ -27,7 +27,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
 
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -40,12 +41,14 @@ jobs:
           cache: "yarn"
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
+        timeout-minutes: 5
         run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Setup Emscripten

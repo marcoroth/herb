@@ -65,11 +65,7 @@ bool lexer_peek_for_close_tag_start(const lexer_T* lexer, uint32_t offset) {
 }
 
 bool lexer_peek_for_token_type_after_whitespace(lexer_T* lexer, token_type_T token_type) {
-  uint32_t saved_position = lexer->current_position;
-  uint32_t saved_line = lexer->current_line;
-  uint32_t saved_column = lexer->current_column;
-  char saved_character = lexer->current_character;
-  lexer_state_T saved_state = lexer->state;
+  lexer_state_snapshot_T saved_state = lexer_save_state(lexer);
 
   token_T* token = lexer_next_token(lexer);
 
@@ -82,11 +78,7 @@ bool lexer_peek_for_token_type_after_whitespace(lexer_T* lexer, token_type_T tok
 
   if (token) { token_free(token, lexer->allocator); }
 
-  lexer->current_position = saved_position;
-  lexer->current_line = saved_line;
-  lexer->current_column = saved_column;
-  lexer->current_character = saved_character;
-  lexer->state = saved_state;
+  lexer_restore_state(lexer, saved_state);
 
   return result;
 }

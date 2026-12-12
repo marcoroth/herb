@@ -121,6 +121,81 @@ describe("erb-comment-syntax autofix", () => {
     expect(result.unfixed).toHaveLength(0)
   })
 
+  test("does not fix a multi-line tag with code after the comment", () => {
+    const input = dedent`
+      <% # set up the name
+        name = user.name %>
+      <p><%= name %></p>
+    `
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not fix a multi-line tag with code after the comment and CRLF line endings", () => {
+    const input = "<% # set up the name\r\n  name = user.name %>\r\n<p><%= name %></p>"
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not fix a multi-line output tag with code after the comment", () => {
+    const input = dedent`
+      <%= # the user's name
+        user.name %>
+    `
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("fixes a multi-line tag with only whitespace after the comment", () => {
+    const input = "<% # bad comment\n  \n%>"
+    const expected = "<%# bad comment\n  \n%>"
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("fixes single-line tags and skips multi-line tags with code in the same file", () => {
+    const input = dedent`
+      <% # bad comment %>
+      <% # set up the name
+        name = user.name %>
+      <%= # another bad comment %>
+    `
+
+    const expected = dedent`
+      <%# bad comment %>
+      <% # set up the name
+        name = user.name %>
+      <%# another bad comment %>
+    `
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(2)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
   test("fixes in complex template", () => {
     const input = dedent`
       <div>

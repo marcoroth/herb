@@ -1,5 +1,6 @@
 ---
 source: tests/prism_nodes_deep_test.rs
+assertion_line: 63
 expression: result.inspect()
 ---
 @ DocumentNode (location: (1:0)-(1:114))
@@ -13,6 +14,7 @@ expression: result.inspect()
         │       ├── begin_keyword_loc: (0,3)-(0,8) = "begin"
         │       ├── statements:
         │       │   @ StatementsNode (location: (0,15)-(0,29))
+        │       │   ├── StatementsFlags: leading_semicolon
         │       │   ├── body: (length: 1)
         │       │       └── @ CallNode (location: (0,15)-(0,29))
         │       │           ├── CallNodeFlags: variable_call, ignore_visibility
@@ -39,6 +41,7 @@ expression: result.inspect()
         │       │   ├── then_keyword_loc: nil
         │       │   ├── statements:
         │       │   │   @ StatementsNode (location: (0,67)-(0,76))
+        │       │   │   ├── StatementsFlags: nil
         │       │   │   ├── body: (length: 1)
         │       │   │       ├── @ CallNode (location: (0,67)-(0,76))
         │       │   │           ├── CallNodeFlags: nil
@@ -61,6 +64,7 @@ expression: result.inspect()
         │       │   ├── ensure_keyword_loc: (0,82)-(0,88) = "ensure"
         │       │   ├── statements:
         │       │   │   @ StatementsNode (location: (0,95)-(0,102))
+        │       │   │   ├── StatementsFlags: leading_semicolon
         │       │   │   └── body: (length: 1)
         │       │   │       └── @ CallNode (location: (0,95)-(0,102))
         │       │   │           ├── CallNodeFlags: variable_call, ignore_visibility

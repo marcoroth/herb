@@ -253,6 +253,29 @@ describe("html-head-only-elements", () => {
     `)
   })
 
+  test("passes when link with itemprop is in body (microdata)", () => {
+    expectNoOffenses(dedent`
+      <html>
+        <head>
+          <title>My Page</title>
+        </head>
+        <body>
+          <div itemscope itemtype="https://schema.org/Offer">
+            <link itemprop="availability" href="https://schema.org/InStock">
+          </div>
+        </body>
+      </html>
+    `)
+  })
+
+  test("passes when link with itemprop is in a partial", () => {
+    expectNoOffenses(dedent`
+      <div itemscope itemtype="https://schema.org/Offer">
+        <link itemprop="availability" href="https://schema.org/InStock">
+      </div>
+    `)
+  })
+
   test("fails when meta with name attribute is in body", () => {
     expectError("Element `<meta>` must be placed inside the `<head>` tag.")
 

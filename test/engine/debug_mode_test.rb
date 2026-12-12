@@ -704,5 +704,17 @@ module Engine
         assert_rendered_snapshot("no instrumentation", node: true, instrument: false)
       end
     end
+
+    test "escapes quotes in the file name of debug attributes" do
+      compiled = Herb::Engine.new(
+        "<div><%= 1 %></div>",
+        filename: %(app/views/x" onmouseover="alert(1).html.erb),
+        visitors: [Herb::Engine::DebugVisitor.new]
+      ).src
+
+      _buf = nil
+
+      assert_snapshot_matches(eval(compiled), "debug_mode_test-1")
+    end
   end
 end

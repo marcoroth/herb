@@ -242,8 +242,8 @@ module Herb
         end
 
         #: (Symbol) { () -> untyped } -> untyped
-        def channel(name, &)
-          report.channel(name, &)
+        def channel(name, &block)
+          report.channel(name, &block)
         end
 
         #: () -> Array[Herb::Diagnostic]

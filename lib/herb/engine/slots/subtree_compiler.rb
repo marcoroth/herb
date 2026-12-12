@@ -186,19 +186,19 @@ module Herb
 
           #: (*untyped) { () -> void } -> void
           def indexing(*arrays)
-            marked = arrays.select { |array| array.is_a?(Array) }
+            marked = arrays.grep(Array)
             marked.each { |array| @indexed[array] = true }
 
             yield
           end
 
           #: (untyped) { () -> void } -> void
-          def branching(node, &)
+          def branching(node, &block)
             arrays = INDEXED_PROPERTIES.filter_map { |property|
               node.send(property) if node.respond_to?(property)
             }
 
-            indexing(*arrays, &)
+            indexing(*arrays, &block)
           end
         end
 
