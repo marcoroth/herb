@@ -493,7 +493,7 @@ errors:
 
     - name: "RenderMissingLocalsError"
       message:
-        template: "Wrap `%s` in `locals: { ... }` when using `partial:`. Use `render %s` instead. Without `locals:`, these keyword arguments are ignored."
+        template: "Move `%s` into `locals: { ... }` when using `partial:`. Use `render %s` instead. Outside `locals:`, these keyword arguments are ignored."
         arguments:
           - "keywords"
           - "suggestion"
@@ -503,6 +503,20 @@ errors:
           type: "string"
 
         - name: "suggestion"
+          type: "string"
+
+    - name: "RenderDynamicMissingLocalsError"
+      message:
+        template: "Move `%s` into `locals: { ... }` when using `partial:`. Outside `locals:`, these keyword arguments are ignored. The full `render` call depends on `%s`, which is only known at runtime."
+        arguments:
+          - "keywords"
+          - "dynamic_argument"
+
+      fields:
+        - name: "keywords"
+          type: "string"
+
+        - name: "dynamic_argument"
           type: "string"
 
     - name: "RenderNoArgumentsError"
