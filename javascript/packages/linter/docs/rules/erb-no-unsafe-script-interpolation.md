@@ -91,6 +91,8 @@ The rule only accepts an output tag when the value it prints is the result of `.
 
 The rule checks every output tag inside the `<script>` element, including tags nested in control flow such as `<% if %>`, `<% case %>` or `<% items.each do |item| %>`.
 
+A `<script>` element built with `tag.script`, `content_tag :script` or `javascript_tag` is checked the same way. Output tags inside the helper's block have to be serialized, and so does a content argument such as `tag.script(user.name)`. A plain string literal passed to `javascript_tag` is allowed, and an interpolated one is allowed when every interpolated value is serialized.
+
 ## Examples
 
 ### ✅ Good
@@ -151,6 +153,12 @@ The rule checks every output tag inside the `<script>` element, including tags n
 <script>
   init(<%= setup(user.name, config.to_json) %>);
 </script>
+```
+
+```erb
+<%= tag.script do %>
+  var name = "<%= user.name %>";
+<% end %>
 ```
 
 ### ⚠️ Prefer `.to_json` over `j()` / `escape_javascript()`
