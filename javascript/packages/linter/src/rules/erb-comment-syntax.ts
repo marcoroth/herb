@@ -1,3 +1,5 @@
+import { createLiteral, findParentArray } from "@herb-tools/core"
+
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 
@@ -68,18 +70,62 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
     if (!node.content) return null
 
     const content = node.content.value
-    const [, ...followingLines] = content.split("\n")
+    const match = content.match(/^ +#/)
 
-    if (followingLines.some(line => line.trim() !== "")) return null
+    if (!match) return null
 
-    node.tag_opening.value = "<%#"
+    const newlineIndex = content.indexOf("\n")
+    const rest = newlineIndex === -1 ? "" : content.substring(newlineIndex + 1)
+    const restLines = rest.split("\n").map(line => line.trim()).filter(line => line !== "")
 
-    const match = content.match(/^ +(#)/)
-
-    if (match) {
+    if (restLines.every(line => line.startsWith("#"))) {
+      node.tag_opening.value = "<%#"
       node.content.value = content.substring(match[0].length)
+
+      return result
     }
 
+    if (restLines.some(line => line.startsWith("#"))) return null
+
+    const erbNode = node as unknown as ERBContentNode
+    const opening = node.tag_opening.value
+    const closing = node.tag_closing?.value
+
+    if (opening === "<%-" || closing !== "%>") return null
+
+    const indentation = this.lineIndentation(result.value.source, erbNode)
+
+    if (indentation === null) return null
+
+    const parent = findParentArray(result.value, erbNode)
+
+    if (!parent) return null
+
+    const firstLine = content.substring(match[0].length, newlineIndex)
+    const lineBreak = firstLine.endsWith("\r") ? "\r\n" : "\n"
+    const comment = firstLine.trimEnd()
+    const code = rest.replace(/^[ \t]+/, "")
+
+    if (/^=begin(\s|$)/.test(code)) return null
+
+    const separator = /^\r?\n/.test(code) ? "" : " "
+
+    parent.array.splice(parent.index, 1, createLiteral(`<%#${comment} %>${lineBreak}${indentation}${opening}${separator}${code}${closing}`))
+
     return result
+  }
+
+  private lineIndentation(source: string | null, node: ERBContentNode): string | null {
+    if (!source) return null
+
+    const lines = source.split("\n")
+    const { start, end } = node.location
+    const before = Array.from(lines[start.line - 1] ?? "").slice(0, start.column).join("")
+    const after = Array.from(lines[end.line - 1] ?? "").slice(end.column).join("")
+
+    if (!/^[ \t]*$/.test(before)) return null
+    if (!/^[ \t]*\r?$/.test(after)) return null
+
+    return before
   }
 }

@@ -12,7 +12,25 @@ Ruby comments starting immediately after an ERB tag opening (e.g., `<% # comment
 
 For multi-line comments or actual Ruby code with comments, ensure the content starts on a new line after the opening tag.
 
-The autofix only rewrites tags where nothing but whitespace follows the comment. When code follows the comment on later lines, rewriting the tag to `<%#` would turn that code into a comment, so the offense is reported without a fix and the comment has to be moved onto its own line by hand.
+## Autofix
+
+When the tag only contains comments, the autofix rewrites it to `<%#`. When Ruby code follows the comment on later lines, turning the whole tag into an ERB comment would also comment out that code. In that case the autofix splits the tag in two, keeping the comment in a `<%#` tag and moving the code into a tag of the original kind on the next line, indented to the same column:
+
+```erb
+<% # Set up the name
+  name = user.name %>
+```
+
+becomes
+
+```erb
+<%# Set up the name %>
+<% name = user.name %>
+```
+
+The split only happens when the tag is alone on its line and has no trim markers (`<%-`, `-%>` or `=%>`), since splitting a tag that shares its line with other content would add a newline to the rendered output. Those tags, tags that mix further comment lines into the code, and tags where the code starts with a `=begin` block comment are still reported but have to be fixed by hand.
+
+The split assumes the template is compiled with trimming turned on, which is the default in Rails, Erubi and `Herb::Engine`. With trimming turned off, the newline between the two tags is rendered as part of the output.
 
 ## Examples
 
