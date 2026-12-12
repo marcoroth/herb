@@ -91,11 +91,7 @@ jobs:
         run: |-
           bundle install --jobs 4
           bundle exec rake templates
-          if grep -q '^native:' Makefile; then
-            make native
-          else
-            bundle exec rake make
-          fi
+          make native
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -297,11 +293,7 @@ jobs:
         run: |-
           bundle install --jobs 4
           bundle exec rake templates
-          if grep -q '^native:' Makefile; then
-            make native
-          else
-            bundle exec rake make
-          fi
+          make native
           bundle exec rake compile
 
       - name: Build this branch
