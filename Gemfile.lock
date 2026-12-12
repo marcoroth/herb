@@ -11,10 +11,10 @@ GIT
 
 GIT
   remote: https://github.com/ruby/prism.git
-  revision: cdbb643563a2ef94302ed8f9457cf0846a24ec2a
-  tag: v2.2.0
+  revision: fd3f7b8823254d842559e3e073fbb22742052b73
+  tag: v2.3.0
   specs:
-    prism (2.2.0)
+    prism (2.3.0)
 
 PATH
   remote: .

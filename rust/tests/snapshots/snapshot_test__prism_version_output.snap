@@ -2,4 +2,4 @@
 source: tests/snapshot_test.rs
 expression: output
 ---
-2.2.0
+2.3.0
