@@ -8,6 +8,7 @@
 #include "../ast/ast_nodes.h"
 #include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
+#include "../lib/hb_narray.h"
 #include "herb_hash.h"
 #include "herb_hash_map.h"
 
@@ -54,7 +55,7 @@ typedef struct {
 extern const herb_diff_options_T HERB_DEFAULT_DIFF_OPTIONS;
 
 typedef struct {
-  hb_array_T* operations;
+  hb_narray_T operations;
   hb_allocator_T* allocator;
   bool trees_identical;
   herb_diff_options_T options;

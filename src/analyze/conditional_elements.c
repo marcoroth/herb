@@ -4,6 +4,7 @@
 #include "../include/lexer/token_struct.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
 #include "../include/visitor.h"
 
@@ -239,7 +240,8 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     }
   }
 
-  hb_array_T* open_stack = hb_array_init(8, allocator);
+  hb_narray_T open_stack;
+  hb_narray_init(&open_stack, sizeof(conditional_open_tag_T), 8, allocator);
 
   for (size_t node_index = 0; node_index < hb_array_size(nodes); node_index++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, node_index);
@@ -252,24 +254,24 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     AST_HTML_OPEN_TAG_NODE_T* open_tag = NULL;
 
     if (contains_single_open_tag(statements, &open_tag)) {
-      conditional_open_tag_T* entry = malloc(sizeof(conditional_open_tag_T));
-
-      if (!entry) { continue; }
-
-      entry->open_index = node_index;
-      entry->open_conditional = node;
-      entry->open_tag = open_tag;
-      entry->tag_name = open_tag->tag_name->value;
-
       bool is_if;
-      entry->condition = extract_condition_from_erb_content(node, &is_if);
-      entry->is_if = is_if;
+      hb_string_T condition = extract_condition_from_erb_content(node, &is_if);
 
-      hb_array_append(open_stack, entry);
+      conditional_open_tag_T entry = {
+        .open_index = node_index,
+        .open_conditional = node,
+        .open_tag = open_tag,
+        .tag_name = open_tag->tag_name->value,
+        .condition = condition,
+        .is_if = is_if,
+      };
+
+      hb_narray_append(&open_stack, &entry);
     }
   }
 
-  hb_array_T* consumed_indices = hb_array_init(8, allocator);
+  hb_narray_T consumed_indices;
+  hb_narray_init(&consumed_indices, sizeof(size_t), 8, allocator);
 
   for (size_t node_index = 0; node_index < hb_array_size(nodes); node_index++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, node_index);
@@ -289,10 +291,9 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     conditional_open_tag_T* mismatched_open = NULL;
     hb_string_T mismatched_close_condition = HB_STRING_NULL;
 
-    for (size_t stack_index = hb_array_size(open_stack); stack_index > 0; stack_index--) {
-      conditional_open_tag_T* entry = (conditional_open_tag_T*) hb_array_get(open_stack, stack_index - 1);
+    for (size_t stack_index = hb_narray_size(&open_stack); stack_index > 0; stack_index--) {
+      conditional_open_tag_T* entry = hb_narray_get(&open_stack, stack_index - 1);
 
-      if (!entry) { continue; }
       if (!hb_string_equals_case_insensitive(entry->tag_name, close_tag->tag_name->value)) { continue; }
 
       bool close_is_if;
@@ -371,48 +372,29 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     );
 
     for (size_t body_index = matched_open->open_index + 1; body_index < node_index; body_index++) {
-      size_t* consumed_index = malloc(sizeof(size_t));
-
-      if (consumed_index) {
-        *consumed_index = body_index;
-        hb_array_append(consumed_indices, consumed_index);
-      }
-
+      hb_narray_append(&consumed_indices, &body_index);
       hb_array_set(nodes, body_index, NULL);
     }
 
     hb_array_set(nodes, matched_open->open_index, conditional_element);
 
-    size_t* close_index = malloc(sizeof(size_t));
-
-    if (close_index) {
-      *close_index = node_index;
-      hb_array_append(consumed_indices, close_index);
-    }
+    hb_narray_append(&consumed_indices, &node_index);
     hb_array_set(nodes, node_index, NULL);
 
-    free(matched_open);
-    hb_array_set(open_stack, matched_stack_index, NULL);
+    hb_narray_remove(&open_stack, matched_stack_index);
   }
 
-  for (size_t stack_index = 0; stack_index < hb_array_size(open_stack); stack_index++) {
-    conditional_open_tag_T* entry = (conditional_open_tag_T*) hb_array_get(open_stack, stack_index);
+  hb_narray_deinit(&open_stack);
 
-    if (entry) { free(entry); }
-  }
-
-  hb_array_free(&open_stack);
-
-  if (hb_array_size(consumed_indices) > 0) {
-    hb_array_T* new_nodes = hb_array_init(hb_array_size(nodes), allocator);
+  if (hb_narray_size(&consumed_indices) > 0) {
+    hb_narray_T new_nodes;
+    hb_narray_pointer_init(&new_nodes, hb_array_size(nodes), allocator);
 
     for (size_t node_index = 0; node_index < hb_array_size(nodes); node_index++) {
       bool consumed = false;
 
-      for (size_t consumed_index = 0; consumed_index < hb_array_size(consumed_indices); consumed_index++) {
-        size_t* stored_index = (size_t*) hb_array_get(consumed_indices, consumed_index);
-
-        if (stored_index && *stored_index == node_index) {
+      for (size_t consumed_index = 0; consumed_index < hb_narray_size(&consumed_indices); consumed_index++) {
+        if (*(size_t*) hb_narray_get(&consumed_indices, consumed_index) == node_index) {
           consumed = true;
           break;
         }
@@ -420,26 +402,20 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
 
       if (!consumed) {
         AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, node_index);
-        if (node) { hb_array_append(new_nodes, node); }
+        if (node) { hb_narray_append(&new_nodes, &node); }
       }
     }
 
     nodes->size = 0;
 
-    for (size_t new_index = 0; new_index < hb_array_size(new_nodes); new_index++) {
-      hb_array_append(nodes, hb_array_get(new_nodes, new_index));
+    for (size_t new_index = 0; new_index < hb_narray_size(&new_nodes); new_index++) {
+      hb_array_append(nodes, *(AST_NODE_T**) hb_narray_get(&new_nodes, new_index));
     }
 
-    hb_array_free(&new_nodes);
+    hb_narray_deinit(&new_nodes);
   }
 
-  for (size_t i = 0; i < hb_array_size(consumed_indices); i++) {
-    size_t* index = (size_t*) hb_array_get(consumed_indices, i);
-
-    if (index) { free(index); }
-  }
-
-  hb_array_free(&consumed_indices);
+  hb_narray_deinit(&consumed_indices);
 }
 
 static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void* data);

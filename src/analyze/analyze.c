@@ -1260,7 +1260,6 @@ void herb_analyze_parse_tree(
   analyze_ruby_context_T context = {
     .document = document,
     .parent = NULL,
-    .ruby_context_stack = hb_array_init(8, allocator),
     .extracted_ruby = extracted_ruby,
     .allocator = allocator,
     .source = source,
@@ -1308,7 +1307,6 @@ void herb_analyze_parse_tree(
 
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 
-  hb_array_free(&context.ruby_context_stack);
   extracted_ruby_free(extracted_ruby, allocator);
   source_offsets_free(&source_offsets);
 }

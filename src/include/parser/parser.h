@@ -6,6 +6,7 @@
 #include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
 #include "../lib/hb_clock.h"
+#include "../lib/hb_narray.h"
 #include "parser_options.h"
 
 #define HERB_MAX_FOREIGN_CONTENT_ELEMENTS 16
@@ -57,7 +58,7 @@ typedef struct PARSER_STRUCT {
   hb_allocator_T* allocator;
   lexer_T* lexer;
   token_T* current_token;
-  hb_array_T* open_tags_stack;
+  hb_narray_T* open_tags_stack;
   parser_state_T state;
   foreign_content_kind_T foreign_content_kind;
   hb_string_T foreign_content_tag_name;

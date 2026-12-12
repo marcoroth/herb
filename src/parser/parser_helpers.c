@@ -5,6 +5,7 @@
 #include "../include/lexer/token.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_buffer.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
 #include "../include/parser/foreign_content_elements.h"
 #include "../include/parser/parser.h"
@@ -14,22 +15,23 @@
 
 void parser_push_open_tag(const parser_T* parser, token_T* tag_name) {
   token_T* copy = token_copy(tag_name, parser->allocator);
-  hb_array_push(parser->open_tags_stack, copy);
+  hb_narray_push(parser->open_tags_stack, &copy);
 }
 
 bool parser_check_matching_tag(const parser_T* parser, hb_string_T tag_name) {
-  if (hb_array_size(parser->open_tags_stack) == 0) { return false; }
+  if (hb_narray_size(parser->open_tags_stack) == 0) { return false; }
 
-  token_T* top_token = hb_array_last(parser->open_tags_stack);
+  token_T* top_token = *(token_T**) hb_narray_last(parser->open_tags_stack);
   if (top_token == NULL || hb_string_is_empty(top_token->value)) { return false; };
 
   return hb_string_equals_case_insensitive(top_token->value, tag_name);
 }
 
 token_T* parser_pop_open_tag(const parser_T* parser) {
-  if (hb_array_size(parser->open_tags_stack) == 0) { return NULL; }
+  token_T* top_token = NULL;
+  hb_narray_pop(parser->open_tags_stack, &top_token);
 
-  return hb_array_pop(parser->open_tags_stack);
+  return top_token;
 }
 
 /**
@@ -42,10 +44,10 @@ bool parser_in_svg_context(const parser_T* parser) {
   if (!parser || !parser->open_tags_stack) { return false; }
   if (parser->svg_depth > 0) { return true; }
 
-  size_t stack_size = hb_array_size(parser->open_tags_stack);
+  size_t stack_size = hb_narray_size(parser->open_tags_stack);
 
   for (size_t i = 0; i < stack_size; i++) {
-    token_T* tag = (token_T*) hb_array_get(parser->open_tags_stack, i);
+    token_T* tag = *(token_T**) hb_narray_get(parser->open_tags_stack, i);
 
     if (tag && !hb_string_is_empty(tag->value)) {
       if (hb_string_equals_case_insensitive(tag->value, hb_string("svg"))) { return true; }
@@ -263,8 +265,8 @@ void parser_handle_mismatched_tags(
   const AST_HTML_CLOSE_TAG_NODE_T* close_tag,
   hb_array_T** errors
 ) {
-  if (hb_array_size(parser->open_tags_stack) > 0) {
-    token_T* expected_tag = hb_array_last(parser->open_tags_stack);
+  if (hb_narray_size(parser->open_tags_stack) > 0) {
+    token_T* expected_tag = *(token_T**) hb_narray_last(parser->open_tags_stack);
     token_T* actual_tag = close_tag->tag_name;
 
     append_tag_names_mismatch_error(
@@ -311,10 +313,10 @@ void parser_synchronize(parser_T* parser, hb_array_T** errors) {
 }
 
 bool parser_can_close_ancestor(const parser_T* parser, hb_string_T tag_name) {
-  size_t stack_size = hb_array_size(parser->open_tags_stack);
+  size_t stack_size = hb_narray_size(parser->open_tags_stack);
 
   for (size_t i = stack_size; i > 0; i--) {
-    token_T* open = hb_array_get(parser->open_tags_stack, i - 1);
+    token_T* open = *(token_T**) hb_narray_get(parser->open_tags_stack, i - 1);
 
     if (open && !hb_string_is_empty(open->value) && hb_string_equals_case_insensitive(open->value, tag_name)) {
       return true;
@@ -325,10 +327,10 @@ bool parser_can_close_ancestor(const parser_T* parser, hb_string_T tag_name) {
 }
 
 size_t parser_find_ancestor_depth(const parser_T* parser, hb_string_T tag_name) {
-  size_t stack_size = hb_array_size(parser->open_tags_stack);
+  size_t stack_size = hb_narray_size(parser->open_tags_stack);
 
   for (size_t i = stack_size; i > 0; i--) {
-    token_T* open = hb_array_get(parser->open_tags_stack, i - 1);
+    token_T* open = *(token_T**) hb_narray_get(parser->open_tags_stack, i - 1);
 
     if (open && !hb_string_is_empty(open->value) && hb_string_equals_case_insensitive(open->value, tag_name)) {
       return stack_size - i;

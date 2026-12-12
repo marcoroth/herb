@@ -20,7 +20,6 @@ typedef struct EXTRACTED_RUBY_STRUCT {
 typedef struct ANALYZE_RUBY_CONTEXT_STRUCT {
   AST_DOCUMENT_NODE_T* document;
   AST_NODE_T* parent;
-  hb_array_T* ruby_context_stack;
   extracted_ruby_T* extracted_ruby;
   hb_allocator_T* allocator;
   const char* source;

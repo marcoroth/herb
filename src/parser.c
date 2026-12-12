@@ -9,6 +9,7 @@
 #include "include/lexer/token_matchers.h"
 #include "include/lib/hb_array.h"
 #include "include/lib/hb_buffer.h"
+#include "include/lib/hb_narray.h"
 #include "include/lib/hb_string.h"
 #include "include/lib/string.h"
 #include "include/parser/dot_notation.h"
@@ -43,7 +44,7 @@ void herb_parser_init(parser_T* parser, lexer_T* lexer, parser_options_T options
   parser->allocator = lexer->allocator;
   parser->lexer = lexer;
   parser->current_token = lexer_next_token(lexer);
-  parser->open_tags_stack = hb_array_init(16, parser->allocator);
+  parser->open_tags_stack = hb_narray_pointer_new(16, parser->allocator);
   parser->state = PARSER_STATE_DATA;
   parser->foreign_content_kind = FOREIGN_CONTENT_NONE;
   parser->foreign_content_tag_name = HB_STRING_NULL;
@@ -1879,18 +1880,16 @@ static void parser_build_elements_in_range(
   hb_allocator_T* allocator
 );
 
-static bool has_close_tag_for_name(hb_array_T* close_tag_names, hb_string_T tag_name) {
-  for (size_t i = 0; i < hb_array_size(close_tag_names); i++) {
-    const hb_string_T* name = (const hb_string_T*) hb_array_get(close_tag_names, i);
-    if (name != NULL && hb_string_equals_case_insensitive(*name, tag_name)) { return true; }
+static bool has_close_tag_for_name(const hb_narray_T* close_tag_names, hb_string_T tag_name) {
+  for (size_t i = 0; i < hb_narray_size(close_tag_names); i++) {
+    const hb_string_T* name = hb_narray_get(close_tag_names, i);
+    if (hb_string_equals_case_insensitive(*name, tag_name)) { return true; }
   }
 
   return false;
 }
 
-static hb_array_T* collect_close_tag_names(hb_array_T* nodes, size_t from, size_t to, hb_allocator_T* allocator) {
-  hb_array_T* close_tag_names = hb_array_init(16, allocator);
-
+static void collect_close_tag_names(hb_array_T* nodes, size_t from, size_t to, hb_narray_T* close_tag_names) {
   for (size_t i = from; i < to; i++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, i);
     if (node == NULL || node->type != AST_HTML_CLOSE_TAG_NODE) { continue; }
@@ -1898,11 +1897,9 @@ static hb_array_T* collect_close_tag_names(hb_array_T* nodes, size_t from, size_
     AST_HTML_CLOSE_TAG_NODE_T* close_tag = (AST_HTML_CLOSE_TAG_NODE_T*) node;
 
     if (!has_close_tag_for_name(close_tag_names, close_tag->tag_name->value)) {
-      hb_array_append(close_tag_names, &close_tag->tag_name->value);
+      hb_narray_append(close_tag_names, &close_tag->tag_name->value);
     }
   }
-
-  return close_tag_names;
 }
 
 static void parser_build_elements_in_range(
@@ -1915,7 +1912,9 @@ static void parser_build_elements_in_range(
   hb_allocator_T* allocator
 ) {
   bool strict = options ? options->strict : false;
-  hb_array_T* close_tag_names = collect_close_tag_names(nodes, from, to, allocator);
+  hb_narray_T close_tag_names;
+  hb_narray_init(&close_tag_names, sizeof(hb_string_T), 16, allocator);
+  collect_close_tag_names(nodes, from, to, &close_tag_names);
 
   for (size_t index = from; index < to; index++) {
     if (parser_options_past_deadline(options)) { break; }
@@ -1929,7 +1928,7 @@ static void parser_build_elements_in_range(
 
       size_t close_index = (size_t) -1;
 
-      if (has_close_tag_for_name(close_tag_names, tag_name)) {
+      if (has_close_tag_for_name(&close_tag_names, tag_name)) {
         close_index = find_matching_close_tag(nodes, index, to, tag_name, options);
       }
 
@@ -2054,7 +2053,7 @@ static void parser_build_elements_in_range(
     }
   }
 
-  hb_array_free(&close_tag_names);
+  hb_narray_deinit(&close_tag_names);
 }
 
 static AST_DOCUMENT_NODE_T* parser_parse_document(parser_T* parser) {
@@ -2114,12 +2113,12 @@ void herb_parser_deinit(parser_T* parser) {
   if (parser->current_token != NULL) { token_free(parser->current_token, parser->allocator); }
 
   if (parser->open_tags_stack != NULL) {
-    for (size_t i = 0; i < hb_array_size(parser->open_tags_stack); i++) {
-      token_T* token = (token_T*) hb_array_get(parser->open_tags_stack, i);
+    for (size_t i = 0; i < hb_narray_size(parser->open_tags_stack); i++) {
+      token_T* token = *(token_T**) hb_narray_get(parser->open_tags_stack, i);
       if (token != NULL) { token_free(token, parser->allocator); }
     }
 
-    hb_array_free(&parser->open_tags_stack);
+    hb_narray_free(&parser->open_tags_stack);
   }
 }
 

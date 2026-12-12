@@ -9,6 +9,7 @@
 #include "../../include/lib/hb_allocator.h"
 #include "../../include/lib/hb_array.h"
 #include "../../include/lib/hb_buffer.h"
+#include "../../include/lib/hb_narray.h"
 #include "../../include/lib/hb_string.h"
 #include "../../include/lib/string.h"
 #include "../../include/location/position.h"
@@ -58,7 +59,7 @@ typedef struct {
 
 typedef struct {
   extracted_ruby_T* scope;
-  hb_array_T* constants;
+  hb_narray_T constants;
   size_t from;
   size_t to;
 } local_read_search_T;
@@ -70,16 +71,16 @@ static void append_local_read_constant(local_read_search_T* search, pm_constant_
 
   size_t length = pm_constant_length(constant);
 
-  for (size_t index = 0; index < hb_array_size(search->constants); index++) {
-    const pm_constant_t* existing = hb_array_get(search->constants, index);
+  for (size_t index = 0; index < hb_narray_size(&search->constants); index++) {
+    const pm_constant_t* existing = *(const pm_constant_t**) hb_narray_get(&search->constants, index);
 
-    if (existing && pm_constant_length(existing) == length
+    if (pm_constant_length(existing) == length
         && memcmp(pm_constant_start(existing), pm_constant_start(constant), length) == 0) {
       return;
     }
   }
 
-  hb_array_append(search->constants, (void*) constant);
+  hb_narray_append(&search->constants, &constant);
 }
 
 static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void* data) {
@@ -101,14 +102,12 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
   if (!context || !context->extracted_ruby || !context->extracted_ruby->root) { return NULL; }
   if (to <= from) { return NULL; }
 
-  local_read_search_T search = { .scope = context->extracted_ruby,
-                                 .constants = hb_array_init(4, context->allocator),
-                                 .from = from,
-                                 .to = to };
+  local_read_search_T search = { .scope = context->extracted_ruby, .from = from, .to = to };
+  hb_narray_pointer_init(&search.constants, 4, context->allocator);
 
   pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
 
-  size_t locals_count = hb_array_size(search.constants);
+  size_t locals_count = hb_narray_size(&search.constants);
   pm_options_t* options = NULL;
 
   if (locals_count > 0) {
@@ -120,7 +119,7 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
       pm_options_scope_init(scope, locals_count);
 
       for (size_t index = 0; index < locals_count; index++) {
-        const pm_constant_t* constant = hb_array_get(search.constants, index);
+        const pm_constant_t* constant = *(const pm_constant_t**) hb_narray_get(&search.constants, index);
 
         pm_string_init(
           pm_options_scope_local_mut(scope, index),
@@ -134,7 +133,7 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
     }
   }
 
-  hb_array_free(&search.constants);
+  hb_narray_deinit(&search.constants);
 
   return options;
 }
