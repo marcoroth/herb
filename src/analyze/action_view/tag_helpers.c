@@ -1559,7 +1559,8 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
           hb_array_get(body_document->children, index),
           raw_copy,
           context->source + start_offset,
-          content_length
+          content_length,
+          start_offset
         );
       }
 

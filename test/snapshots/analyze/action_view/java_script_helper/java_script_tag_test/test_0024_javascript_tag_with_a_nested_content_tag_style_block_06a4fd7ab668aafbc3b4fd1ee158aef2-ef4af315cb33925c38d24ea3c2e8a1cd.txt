@@ -1,0 +1,72 @@
+---
+source: "Analyze::ActionView::JavaScriptHelper::JavaScriptTagTest#test_0024_javascript_tag with a nested content_tag :style block"
+input: |2-
+<%= javascript_tag do %>
+  <%= content_tag :style do %>
+  body {}
+  <% end %>
+<% end %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(6:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(5:9))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:24))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " javascript_tag do " (location: (1:3)-(1:22))
+    │   │       ├── tag_closing: "%>" (location: (1:22)-(1:24))
+    │   │       ├── tag_name: "script" (location: (1:4)-(1:18))
+    │   │       └── children: []
+    │   │
+    │   ├── tag_name: "script" (location: (1:4)-(1:18))
+    │   ├── body: (1 item)
+    │   │   └── @ CDATANode (location: (1:0)-(5:9))
+    │   │       ├── tag_opening: "
+    │   │       //<![CDATA[
+    │   │       " (location: (1:0)-(5:9))
+    │   │       ├── children: (3 items)
+    │   │       │   ├── @ LiteralNode (location: (1:24)-(2:2))
+    │   │       │   │   └── content: "\n  "
+    │   │       │   │
+    │   │       │   ├── @ HTMLElementNode (location: (2:2)-(4:11))
+    │   │       │   │   ├── open_tag:
+    │   │       │   │   │   └── @ ERBOpenTagNode (location: (2:2)-(2:30))
+    │   │       │   │   │       ├── tag_opening: "<%=" (location: (2:2)-(2:5))
+    │   │       │   │   │       ├── content: " content_tag :style do " (location: (2:5)-(2:28))
+    │   │       │   │   │       ├── tag_closing: "%>" (location: (2:28)-(2:30))
+    │   │       │   │   │       ├── tag_name: "style" (location: (2:6)-(2:17))
+    │   │       │   │   │       └── children: []
+    │   │       │   │   │
+    │   │       │   │   ├── tag_name: "style" (location: (2:6)-(2:17))
+    │   │       │   │   ├── body: (1 item)
+    │   │       │   │   │   └── @ LiteralNode (location: (2:30)-(4:2))
+    │   │       │   │   │       └── content: "\n  body {}\n  "
+    │   │       │   │   │
+    │   │       │   │   ├── close_tag:
+    │   │       │   │   │   └── @ ERBEndNode (location: (4:2)-(4:11))
+    │   │       │   │   │       ├── tag_opening: "<%" (location: (4:2)-(4:4))
+    │   │       │   │   │       ├── content: " end " (location: (4:4)-(4:9))
+    │   │       │   │   │       └── tag_closing: "%>" (location: (4:9)-(4:11))
+    │   │       │   │   │
+    │   │       │   │   ├── is_void: false
+    │   │       │   │   └── element_source: "ActionView::Helpers::TagHelper#content_tag"
+    │   │       │   │
+    │   │       │   └── @ LiteralNode (location: (4:11)-(5:0))
+    │   │       │       └── content: "\n"
+    │   │       │
+    │   │       └── tag_closing: "
+    │   │       //]]>
+    │   │       " (location: (1:0)-(5:9))
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ ERBEndNode (location: (5:0)-(5:9))
+    │   │       ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   │       ├── content: " end " (location: (5:2)-(5:7))
+    │   │       └── tag_closing: "%>" (location: (5:7)-(5:9))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::JavaScriptHelper#javascript_tag"
+    │
+    └── @ HTMLTextNode (location: (5:9)-(6:0))
+        └── content: "\n"

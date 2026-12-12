@@ -254,8 +254,12 @@ module Herb
       end
 
       def visit_cdata_node(node)
+        generated = !@current_element_source.nil?
+
+        @trim_next_whitespace = false if generated
         add_text(node.tag_opening.value)
         visit_all(node.children)
+        @trim_next_whitespace = false if generated
         add_text(node.tag_closing.value)
       end
 

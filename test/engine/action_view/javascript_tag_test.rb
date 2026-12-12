@@ -104,6 +104,10 @@ module Engine
           <% end %>
         ERB
       end
+
+      test "javascript_tag with a nested content_tag :style block" do
+        assert_optimized_snapshot("<%= javascript_tag do %><%= content_tag :style do %>body {}<% end %><% end %>")
+      end
     end
   end
 end

@@ -199,5 +199,21 @@ module Analyze::ActionView::JavaScriptHelper
         <% end %>
       HTML
     end
+
+    test "javascript_tag with a nested tag.script block on one line" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %><%= tag.script do %>alert(1)<% end %><% end %>
+      HTML
+    end
+
+    test "javascript_tag with a nested content_tag :style block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %>
+          <%= content_tag :style do %>
+          body {}
+          <% end %>
+        <% end %>
+      HTML
+    end
   end
 end

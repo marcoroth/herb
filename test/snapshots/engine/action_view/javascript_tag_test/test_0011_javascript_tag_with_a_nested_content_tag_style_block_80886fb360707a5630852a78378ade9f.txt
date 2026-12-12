@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0011_javascript_tag with a nested content_tag :style block"
+input: "{source: \"<%= javascript_tag do %><%= content_tag :style do %>body {}<% end %><% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script>
+//<![CDATA[
+<style>body {}</style>
+//]]>
+</script>'.freeze
