@@ -82,7 +82,7 @@ jobs:
         working-directory: rust
 
       - name: Test cargo package
-        run: cargo package --workspace --exclude herb-analysis --allow-dirty
+        run: cargo package --workspace --allow-dirty
         working-directory: rust
 
       - name: Upload Rust artifacts
