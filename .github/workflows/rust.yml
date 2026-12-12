@@ -82,7 +82,7 @@ jobs:
         working-directory: rust
 
       - name: Test cargo package
-        run: cargo package --allow-dirty
+        run: cargo package --workspace --exclude herb-analysis --allow-dirty
         working-directory: rust
 
       - name: Upload Rust artifacts
@@ -124,5 +124,5 @@ jobs:
       - name: Publish to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish --allow-dirty
+        run: cargo publish --workspace --allow-dirty
         working-directory: rust
