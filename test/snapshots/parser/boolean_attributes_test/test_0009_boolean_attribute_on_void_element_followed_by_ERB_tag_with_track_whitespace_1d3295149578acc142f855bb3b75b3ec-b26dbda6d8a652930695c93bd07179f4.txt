@@ -56,7 +56,7 @@ options: {track_whitespace: true}
     │   │
     │   ├── tag_name: "div" (location: (1:1)-(1:4))
     │   ├── body: (3 items)
-    │   │   ├── @ HTMLTextNode (location: (2:5)-(2:2))
+    │   │   ├── @ HTMLTextNode (location: (1:22)-(2:2))
     │   │   │   └── content: "\n  "
     │   │   │
     │   │   ├── @ ERBContentNode (location: (2:2)-(2:13))
