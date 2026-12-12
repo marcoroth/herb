@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0020_tag.attributes keeps an empty splat beside other attributes"
+input: "{source: \"<div <%= tag.attributes(id: \\\"x\\\", **options) %>></div>\", locals: {options: {}}, options: {action_view_helpers: true}}"
+---
+<div id="x"></div>

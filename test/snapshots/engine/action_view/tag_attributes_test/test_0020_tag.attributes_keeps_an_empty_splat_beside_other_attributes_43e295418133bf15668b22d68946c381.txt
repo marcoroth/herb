@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0020_tag.attributes keeps an empty splat beside other attributes"
+input: "{source: \"<div <%= tag.attributes(id: \\\"x\\\", **options) %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {options: {}}}}"
+---
+_buf = ::String.new; _buf << '<div id="x"'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**options}))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

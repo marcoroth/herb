@@ -1918,7 +1918,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
             hb_array_T* attributes = NULL;
 
             if (parse_context->info->call_node) {
-              attributes = extract_html_attributes_from_call_node(
+              attributes = extract_tag_attributes_from_call_node(
                 parse_context->info->call_node,
                 parse_context->prism_source,
                 parse_context->source_offsets,
@@ -1986,7 +1986,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
               hb_array_T* attributes = NULL;
 
               if (parse_context->info->call_node) {
-                attributes = extract_html_attributes_from_call_node(
+                attributes = extract_tag_attributes_from_call_node(
                   parse_context->info->call_node,
                   parse_context->prism_source,
                   parse_context->source_offsets,
