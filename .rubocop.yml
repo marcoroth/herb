@@ -288,3 +288,11 @@ Herb/IncludesAssertion:
   Enabled: true
   Include:
     - test/**/*
+
+Naming/BlockForwarding:
+  Enabled: false
+
+Style/ArgumentsForwarding:
+  UseAnonymousForwarding: false
+  Include:
+    - lib/**/*
