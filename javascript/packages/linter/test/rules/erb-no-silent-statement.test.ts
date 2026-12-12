@@ -120,6 +120,95 @@ describe("ERBNoSilentStatementRule", () => {
     `)
   })
 
+  test("should not report for slot setters on a render block argument", () => {
+    expectNoOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% card.with_header { "Header" } %>
+        <% card.with_title("Title") %>
+        <% card.with_footer { "Footer" } if show_footer? %>
+        <% card.with_body do %>
+          Body
+        <% end %>
+      <% end %>
+    `)
+  })
+
+  test("should retain the render block argument inside nested blocks", () => {
+    expectNoOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% items.each do |item| %>
+          <% card.with_item(item) %>
+        <% end %>
+        <%= render CardComponent.new do |card| %>
+          <% card.with_header { "Inner" } %>
+        <% end %>
+        <% card.with_header { "Outer" } %>
+      <% end %>
+    `)
+  })
+
+  test.each([
+    'other.with_header { "Header" }',
+    'card.header',
+    'card.child.with_header { "Header" }',
+    'card().with_header { "Header" }',
+    'card(1).with_header { "Header" }',
+    'with_header { "Header" }',
+  ])("should still report unrelated calls inside render: %s", statement => {
+    expectWarning(
+      `Avoid using silent ERB tags for statements. Move \`${statement}\` to a controller, helper, or presenter.`,
+      { line: 2, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% ${statement} %>
+      <% end %>
+    `)
+  })
+
+  test("should report for slot-like calls outside a render block", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 0 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+      <% end %>
+      <% card.with_header { "Header" } %>
+    `)
+  })
+
+  test.each(["cards.each", "other.render"])("should report for slot-like calls in a non-render block: %s", call => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 2, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= ${call} do |card| %>
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test("should report when a nested block shadows the render block argument", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 4 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% items.each do |card| %>
+          <% card.with_header { "Header" } %>
+        <% end %>
+        <% card.with_header { "Outer" } %>
+      <% end %>
+    `)
+  })
+
   test("should report for method calls", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `some_method` to a controller, helper, or presenter.',
