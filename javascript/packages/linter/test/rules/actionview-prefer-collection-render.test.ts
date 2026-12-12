@@ -156,16 +156,48 @@ describe("actionview-prefer-collection-render", () => {
     expectNoOffenses(html)
   })
 
-  it("flags the object shorthand and suggests the shorthand collection form", () => {
-    const html = dedent`
+  it("does not flag rendering the block argument as an object", () => {
+    expectNoOffenses(dedent`
       <% @users.each do |user| %>
         <%= render user %>
       <% end %>
+    `)
+  })
+
+  it("does not flag rendering a component instance per iteration", () => {
+    expectNoOffenses(dedent`
+      <% cards.each do |card| %>
+        <%= render(card) %>
+      <% end %>
+    `)
+  })
+
+  it("flags a named partial rendered with the block argument as its object", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user %>
+      <% end %>
     `
 
-    expectError('Prefer `<%= render @users %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+    expectError('Prefer `<%= render partial: "user", collection: @users %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
 
     assertOffenses(html)
+  })
+
+  it("does not flag a named partial rendered with an object and `as:`", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user, as: name %>
+      <% end %>
+    `)
+  })
+
+  it("does not flag a named partial rendered with an object and extra locals", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user, locals: { admin: true } %>
+      <% end %>
+    `)
   })
 
   it("uses the full receiver expression in the suggestion", () => {
