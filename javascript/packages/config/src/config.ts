@@ -449,27 +449,43 @@ export class Config {
   }
 
   /**
+   * Resolve a file path to the project-relative form that include and exclude patterns are matched against.
+   * @param filePath - An absolute path, or a path relative to the project
+   * @returns The path with forward slashes, relative to the project path or the working directory when it lies inside one
+   */
+  private normalizeFilePath(filePath: string): string {
+    const posixPath = Config.toPosixPath(filePath)
+
+    if (path.isAbsolute(filePath)) {
+      for (const baseDir of [this.projectPath, process.cwd()]) {
+        const prefix = Config.toPosixPath(baseDir) + "/"
+
+        if (posixPath.startsWith(prefix)) {
+          return posixPath.slice(prefix.length)
+        }
+      }
+
+      return posixPath
+    }
+
+    return posixPath.replace(/^(?:\.\/)+/, "")
+  }
+
+  /**
+   * Convert a path to forward slashes, so paths built by Node and paths returned by glob compare equal on Windows.
+   * @param filePath - The path to convert
+   * @returns The path with platform separators replaced by forward slashes
+   */
+  private static toPosixPath(filePath: string): string {
+    return filePath.split(path.sep).join(path.posix.sep)
+  }
+
+  /**
    * Check if a file path is excluded by glob patterns.
    * @param filePath - The file path to check
    * @param excludePatterns - Array of glob patterns to check against
    * @returns true if the path matches any exclude pattern
    */
-  private normalizeFilePath(filePath: string): string {
-    if (path.isAbsolute(filePath)) {
-      for (const baseDir of [this.projectPath, process.cwd()]) {
-        const prefix = baseDir + path.sep
-
-        if (filePath.startsWith(prefix)) {
-          return filePath.slice(prefix.length)
-        }
-      }
-
-      return filePath
-    }
-
-    return filePath.replace(/^(?:\.\/)+/, "")
-  }
-
   private isPathExcluded(filePath: string, excludePatterns?: string[], includePatterns?: string[]): boolean {
     if (!excludePatterns || excludePatterns.length === 0) {
       return false
@@ -671,6 +687,22 @@ export class Config {
     }
 
     return !this.isPathExcluded(filePath, ruleExcludePatterns)
+  }
+
+  /**
+   * Check if a file path is excluded by a rule's built-in default exclude patterns.
+   * A configured rule.exclude replaces the defaults, so they no longer apply once one is set.
+   * @param ruleName - The name of the rule to check
+   * @param filePath - The file path to check, absolute or relative to the project
+   * @param defaultExclude - The rule's default exclude patterns
+   * @returns true if the path matches a default exclude pattern that still applies
+   */
+  public isRuleDefaultExcluded(ruleName: string, filePath: string, defaultExclude: string[]): boolean {
+    if (this.config.linter?.rules?.[ruleName]?.exclude) {
+      return false
+    }
+
+    return this.isPathExcluded(filePath, defaultExclude)
   }
 
   /**
