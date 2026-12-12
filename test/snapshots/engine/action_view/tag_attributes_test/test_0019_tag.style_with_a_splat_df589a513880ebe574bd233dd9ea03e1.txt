@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0019_tag.style with a splat"
+input: "{source: \"<%= tag.style(**attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {media: \"print\", nonce: \"abc\"}}}}"
+---
+_buf = ::String.new; _buf << '<style'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << '></style>'.freeze;
+_buf.to_s

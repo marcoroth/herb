@@ -135,16 +135,12 @@ module Engine
         assert_equal %( title="T"), attributes
       end
 
-      test "attribute splats on style and script stay HTML attributes" do
-        locals = { attrs: { media: "print", nonce: "abc" } }
+      test "tag.style with a splat" do
+        assert_optimized_snapshot("<%= tag.style(**attrs) %>", { attrs: { media: "print", nonce: "abc" } })
+      end
 
-        ["<%= tag.style(**attrs) %>", "<%= tag.script(**attrs) %>"].each do |template|
-          engine = Herb::Engine.new(template, escape: true, parser_options: { action_view_helpers: true })
-
-          assert_equal render_with_action_view(template, locals), action_view_eval(engine.src, locals)
-          refute_includes engine.src, "::Herb::Engine.css"
-          refute_includes engine.src, "::Herb::Engine.js"
-        end
+      test "tag.script with a splat" do
+        assert_optimized_snapshot("<%= tag.script(**attrs) %>", { attrs: { type: "module", nonce: "abc" } })
       end
     end
   end
