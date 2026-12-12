@@ -102,4 +102,18 @@ describe("conditional attributes", () => {
 
     expect(formatter.format(source)).toBe(expected)
   })
+
+  it("counts attributes inside compact trimmed blocks when wrapping a tag", () => {
+    const source = `<div class="container" <%- if enabled -%>data-description="a long conditional attribute value"<%- end -%>></div>`
+
+    const expected = dedent`
+      <div
+        class="container"
+        <%- if enabled -%>data-description="a long conditional attribute value"<%- end -%>
+      ></div>
+    `
+
+    expect(formatter.format(source)).toBe(expected)
+    expect(formatter.format(expected)).toBe(expected)
+  })
 })

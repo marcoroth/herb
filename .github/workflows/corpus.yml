@@ -19,7 +19,8 @@ concurrency:
 jobs:
   analyze:
     name: Analyze
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -63,12 +64,24 @@ jobs:
           echo "Comparing against herb $version"
 
       - name: Check out the base branch
+        id: base
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |-
-          git fetch --depth 1 origin "$BASE_SHA"
-          git worktree add base "$BASE_SHA"
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add base "$base_sha"
+
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
 
       - name: Build the base branch
         if: github.event_name == 'pull_request'
@@ -104,7 +117,7 @@ jobs:
           BUNDLE_GEMFILE: ""
           RUBYOPT: ""
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |-
           corpus/bin/measure-herb \
             --gem-path base \
@@ -206,7 +219,8 @@ jobs:
   performance:
     name: Engine Compilation Performance
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -250,12 +264,24 @@ jobs:
           echo "Comparing against herb $version"
 
       - name: Check out the base branch
+        id: base
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |-
-          git fetch --depth 1 origin "$BASE_SHA"
-          git worktree add base "$BASE_SHA"
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add base "$base_sha"
+
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
 
       - name: Build the base branch
         if: github.event_name == 'pull_request'
@@ -317,7 +343,7 @@ jobs:
         id: compare
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
           COMMENT_ON_PR: ${{ github.event_name == 'pull_request' }}
         run: |-
           set -o pipefail
@@ -425,7 +451,8 @@ jobs:
 
   allocations:
     name: Allocations
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -490,7 +517,8 @@ jobs:
 
   minifier:
     name: Minifier Equivalence
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -549,7 +577,8 @@ jobs:
 
   printer:
     name: Printer Roundtrip
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     # Comparing the Rust and JavaScript printers against each other only needs

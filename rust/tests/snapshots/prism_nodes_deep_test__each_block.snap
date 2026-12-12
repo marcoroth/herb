@@ -1,5 +1,6 @@
 ---
 source: tests/prism_nodes_deep_test.rs
+assertion_line: 41
 expression: result.inspect()
 ---
 @ DocumentNode (location: (1:0)-(1:46))
@@ -52,6 +53,7 @@ expression: result.inspect()
         │           │   ├── closing_loc: (0,22)-(0,23) = "|"
         │           ├── body:
         │           │   @ StatementsNode (location: (0,30)-(0,34))
+        │           │   ├── StatementsFlags: leading_semicolon
         │           │   └── body: (length: 1)
         │           │       └── @ LocalVariableReadNode (location: (0,30)-(0,34))
         │           │           ├── name: :item

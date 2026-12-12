@@ -1,0 +1,10 @@
+---
+source: "Engine::Slots::CoveredGuardsTest#test_0008_renders a trailing silent tag's newline as the compiler trims it"
+input: |2-
+<div><% if @a %>x<% end %></div>
+<% nil %>
+options: {trim: false}
+---
+<!--herb-region:app/views/test.html.erb:5c690a9b:0--><div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->x<!--/herb-slot:0--></div>
+
+<!--/herb-region:app/views/test.html.erb--><template data-herb-region="app/views/test.html.erb:5c690a9b"><!--herb-branch:0:0-->x</template>

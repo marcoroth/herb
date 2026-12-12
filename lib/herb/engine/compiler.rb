@@ -61,8 +61,14 @@ module Herb
               @engine.send(:add_expression, indicator, value)
             end
           when :expr_block, :expr_block_escaped
-            @engine.send(:add_expression_block, indicator_for(type), value)
+            if context_aware_context?(context)
+              @engine.send(:add_context_aware_expression_block, indicator_for(type), value, context)
+            else
+              @engine.send(:add_expression_block, indicator_for(type), value)
+            end
           when :expr_block_end
+            escaped = true if context_escaped?(context)
+
             @engine.send(:add_expression_block_end, value, escaped: escaped)
           when :chain
             @engine.send(:add_expression_result, value)
@@ -134,11 +140,36 @@ module Herb
       def visit_html_attribute_value_node(node)
         push_context(:attribute_value)
 
-        add_text(node.open_quote&.value || '"') if node.quoted
-        visit_all(node.children)
-        add_text(node.close_quote&.value || '"') if node.quoted
+        if node.quoted
+          add_text(node.open_quote&.value || '"')
+          visit_all(node.children)
+          add_text(node.close_quote&.value || '"')
+        elsif attribute_escaping? && contains_erb_output?(node)
+          add_text('"')
+          visit_all(node.children)
+          add_text('"')
+        else
+          visit_all(node.children)
+        end
 
         pop_context
+      end
+
+      def attribute_escaping?
+        escapefunc = @engine.send(:context_escape_function, :attribute_value)
+
+        !escapefunc.nil? && !escapefunc.empty?
+      end
+
+      def contains_erb_output?(node)
+        node.compact_child_nodes.any? { |child| erb_output_node?(child) || contains_erb_output?(child) }
+      end
+
+      #: (untyped) -> bool
+      def erb_output_node?(node)
+        return false unless node.respond_to?(:tag_opening)
+
+        node.tag_opening&.value&.start_with?("<%=") || false
       end
 
       def visit_erb_open_tag_node(node)
@@ -244,7 +275,11 @@ module Herb
         process_erb_tag(node)
       end
 
-      def visit_erb_control_node(node, &)
+      def visit_erb_strict_locals_node(node)
+        process_erb_tag(node)
+      end
+
+      def visit_erb_control_node(node, &block)
         if node.content
           if node.tag_opening && erb_escaped?(node.tag_opening.value)
             add_escaped_erb_tag(node)
@@ -403,7 +438,7 @@ module Herb
         visit_erb_control_with_parts(node, *parts) { skip_case_children(node.children) }
       end
 
-      def visit_erb_control_with_parts(node, *parts, &)
+      def visit_erb_control_with_parts(node, *parts, &block)
         visit_erb_control_node(node) do
           yield if block_given?
 
@@ -704,6 +739,10 @@ module Herb
         [:attribute_value, :script_content, :style_content].include?(context)
       end
 
+      def context_escaped?(context)
+        context_aware_context?(context) && !@engine.send(:context_escape_function, context).nil?
+      end
+
       def should_escape_output?(opening)
         is_double_equals = opening == "<%=="
         is_double_equals ? !@escape : @escape
@@ -877,10 +916,8 @@ module Herb
           @tokens << [:code, "#{effective_leading_space}#{code}#{right_space}", current_context]
           @trim_next_whitespace = true
 
-          if right_space.end_with?(" \n")
-            @pending_trim_newline_index = @tokens.length - 1
-            @pending_trim_owns_next_whitespace = true
-          end
+          @pending_trim_newline_index = @tokens.length - 1 if right_space.end_with?(" \n")
+          @pending_trim_owns_next_whitespace = true if right_space.end_with?(" \n") || without_source?(node)
         else
           @tokens << [:code, code, current_context]
         end
@@ -913,17 +950,16 @@ module Herb
       #: (bool) -> void
       def settle_pending_trim_newline!(keep)
         index = @pending_trim_newline_index
-
-        return unless index
-
         owned = @pending_trim_owns_next_whitespace
+
+        return unless index || owned
 
         @pending_trim_newline_index = nil
         @pending_trim_owns_next_whitespace = false
 
         return if keep
 
-        @tokens[index][1] = @tokens[index][1].chomp
+        @tokens[index][1] = @tokens[index][1].chomp if index
         @trim_next_whitespace = false if owned
       end
 

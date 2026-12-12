@@ -1,0 +1,28 @@
+name: OSS-Fuzz
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    name: Build status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Report a failing OSS-Fuzz build in an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: fuzz/tools/oss_fuzz.sh

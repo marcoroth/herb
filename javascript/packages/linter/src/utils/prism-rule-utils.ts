@@ -120,13 +120,20 @@ export function isCallOnLocal(node: PrismNode, localNames: Set<string>): boolean
 
 
 export function isStaticPartialPath(node: PrismNode): boolean {
-  if (isPrismNodeType(node, "StringNode")) return true
+  if (isStringLiteral(node)) return true
 
   if (isPrismNodeType(node, "IfNode")) {
     return branchesOf(node).every(branch => branch !== null && isStaticPartialPath(branch))
   }
 
   return false
+}
+
+function isStringLiteral(node: PrismNode): boolean {
+  if (isPrismNodeType(node, "StringNode")) return true
+  if (!isPrismNodeType(node, "InterpolatedStringNode")) return false
+
+  return node.parts.every((part: PrismNode) => isStringLiteral(part))
 }
 
 function branchesOf(node: PrismNode): (PrismNode | null)[] {

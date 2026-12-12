@@ -9,6 +9,17 @@ describe("html-aria-role-must-be-valid", () => {
     expectNoOffenses('<div role="button">Click Me</div>')
   })
 
+  it("should not show an error for the meter role", () => {
+    expectNoOffenses('<div role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="10" aria-label="Used"></div>')
+  })
+
+  it.each([
+    "application", "blockquote", "caption", "code", "deletion", "emphasis", "generic", "insertion",
+    "meter", "paragraph", "strong", "subscript", "superscript", "time",
+  ])("should not show an error for the ARIA 1.2 role %s", (role) => {
+    expectNoOffenses(`<div role="${role}"></div>`)
+  })
+
   it("should show an error for an invalid attrbute", () => {
     expectWarning("The `role` attribute must be a valid ARIA role. Role `invalid-role` is not recognized.")
 
