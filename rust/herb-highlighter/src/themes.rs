@@ -6,11 +6,11 @@ use std::sync::OnceLock;
 use crate::color::Color;
 use crate::error::HighlightError;
 
-const ONEDARK_THEME: &str = include_str!("../../../javascript/packages/highlighter/themes/onedark.json");
-const GITHUB_LIGHT_THEME: &str = include_str!("../../../javascript/packages/highlighter/themes/github-light.json");
-const DRACULA_THEME: &str = include_str!("../../../javascript/packages/highlighter/themes/dracula.json");
-const TOKYO_NIGHT_THEME: &str = include_str!("../../../javascript/packages/highlighter/themes/tokyo-night.json");
-const SIMPLE_THEME: &str = include_str!("../../../javascript/packages/highlighter/themes/simple.json");
+const ONEDARK_THEME: &str = include_str!(env!("HERB_HIGHLIGHTER_THEME_ONEDARK"));
+const GITHUB_LIGHT_THEME: &str = include_str!(env!("HERB_HIGHLIGHTER_THEME_GITHUB_LIGHT"));
+const DRACULA_THEME: &str = include_str!(env!("HERB_HIGHLIGHTER_THEME_DRACULA"));
+const TOKYO_NIGHT_THEME: &str = include_str!(env!("HERB_HIGHLIGHTER_THEME_TOKYO_NIGHT"));
+const SIMPLE_THEME: &str = include_str!(env!("HERB_HIGHLIGHTER_THEME_SIMPLE"));
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Theme {

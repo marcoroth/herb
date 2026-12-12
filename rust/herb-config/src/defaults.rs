@@ -6,8 +6,8 @@ use crate::config_schema::HerbConfig;
 
 pub const DEFAULT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-const DEFAULTS_YAML: &str = include_str!("../../../lib/herb/defaults.yml");
-const CONFIG_TEMPLATE: &str = include_str!("../../../javascript/packages/config/src/config-template.yml");
+const DEFAULTS_YAML: &str = include_str!(env!("HERB_CONFIG_DEFAULTS_YAML"));
+const CONFIG_TEMPLATE: &str = include_str!(env!("HERB_CONFIG_TEMPLATE_YML"));
 
 pub fn parsed_defaults() -> &'static Value {
   static PARSED_DEFAULTS: OnceLock<Value> = OnceLock::new();
