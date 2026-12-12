@@ -55,6 +55,18 @@ module Engine
       test "content_tag :script with nonce false" do
         assert_optimized_snapshot('<%= content_tag(:script, "alert(1)", nonce: false) %>')
       end
+
+      test "content_tag :style with a conditional in the block" do
+        assert_optimized_snapshot(<<~ERB, { "@dark": true })
+          <%= content_tag :style do %>
+            <% if @dark %>
+            body { background: black; }
+            <% else %>
+            body { background: white; }
+            <% end %>
+          <% end %>
+        ERB
+      end
     end
   end
 end

@@ -1,0 +1,11 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0009_javascript_tag with a conditional on an instance variable, else branch"
+input: "{source: \"<%= javascript_tag do %>\\n  <% if @production %>\\n  window.analytics = true;\\n  <% elsif @staging %>\\n  window.analytics = \\\"staging\\\";\\n  <% else %>\\n  window.analytics = false;\\n  <% end %>\\n<% end %>\\n\", locals: {\"@production\": false, \"@staging\": false}, options: {action_view_helpers: true}}"
+---
+<script>
+//<![CDATA[
+
+  window.analytics = false;
+
+//]]>
+</script>

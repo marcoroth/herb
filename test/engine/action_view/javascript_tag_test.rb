@@ -52,6 +52,58 @@ module Engine
           <% end %>
         ERB
       end
+
+      test "javascript_tag with a conditional on an instance variable, true branch" do
+        assert_optimized_snapshot(<<~ERB, { "@production": true })
+          <%= javascript_tag do %>
+            <% if @production %>
+            window.analytics = true;
+            <% elsif @staging %>
+            window.analytics = "staging";
+            <% else %>
+            window.analytics = false;
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with a conditional on an instance variable, elsif branch" do
+        assert_optimized_snapshot(<<~ERB, { "@production": false, "@staging": true })
+          <%= javascript_tag do %>
+            <% if @production %>
+            window.analytics = true;
+            <% elsif @staging %>
+            window.analytics = "staging";
+            <% else %>
+            window.analytics = false;
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with a conditional on an instance variable, else branch" do
+        assert_optimized_snapshot(<<~ERB, { "@production": false, "@staging": false })
+          <%= javascript_tag do %>
+            <% if @production %>
+            window.analytics = true;
+            <% elsif @staging %>
+            window.analytics = "staging";
+            <% else %>
+            window.analytics = false;
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with an each block in the block" do
+        assert_optimized_snapshot(<<~ERB, { "@names": ["Alice", "Bob"] })
+          <%= javascript_tag do %>
+            <% @names.each do %>
+            count++;
+            <% end %>
+          <% end %>
+        ERB
+      end
     end
   end
 end

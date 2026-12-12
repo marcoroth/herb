@@ -219,15 +219,10 @@ impl<'a> Visitor for Collector<'a> {
         .map(|token| token.value.trim().trim_start_matches(':').trim_matches('"').trim_matches('\'').to_string())
         .filter(|value| !value.is_empty());
 
-      let interpolated_from_prism = if raw.is_none() {
-        node.prism().and_then(interpolated_render_prefix)
-      } else {
-        None
-      };
-      let interpolated = raw.as_deref().map(|value| value.contains("#{")).unwrap_or(false) || interpolated_from_prism.is_some();
+      let interpolated = raw.as_deref().is_some_and(is_interpolated_partial);
       let partial = if interpolated { None } else { raw.clone() };
 
-      let dynamic_prefix = interpolated_from_prism.or_else(|| raw.as_deref().filter(|_| interpolated).and_then(dynamic_prefix_of));
+      let dynamic_prefix = raw.as_deref().filter(|_| interpolated).and_then(dynamic_prefix_of);
 
       let layout = keywords.layout.as_ref().map(|token| token.value.clone()).filter(|value| !value.is_empty());
       let object = keywords.object.as_ref().map(|token| token.value.clone()).filter(|value| !value.is_empty());
@@ -360,7 +355,12 @@ fn helper_registry() -> BTreeSet<String> {
 
 fn dynamic_prefix_of(value: &str) -> Option<String> {
   let value = value.trim_start_matches(['"', '\'']);
-  let head = value.split("#{").next()?.trim_end_matches('/');
+  let end = ["#{", "#@", "#$", "\"", "'"]
+    .iter()
+    .filter_map(|marker| value.find(marker))
+    .min()
+    .unwrap_or(value.len());
+  let head = value[..end].trim_end_matches('/');
 
   if head.is_empty() {
     None
@@ -369,18 +369,8 @@ fn dynamic_prefix_of(value: &str) -> Option<String> {
   }
 }
 
-fn interpolated_render_prefix(node: &herb::prism::PrismNode) -> Option<String> {
-  if node.is("InterpolatedStringNode") {
-    let first = node.children.first()?;
-
-    if first.is("StringNode") {
-      return first.unescaped.as_deref().and_then(dynamic_prefix_of);
-    }
-
-    return None;
-  }
-
-  node.children.iter().find_map(interpolated_render_prefix)
+pub fn is_interpolated_partial(value: &str) -> bool {
+  value.starts_with(['"', '\'', '%']) || value.starts_with("<<")
 }
 
 pub fn object_partial_name(expression: &str) -> Option<String> {

@@ -85,11 +85,15 @@ impl SyntaxRenderer {
     let mut state = SyntaxRenderState::default();
 
     for (index, token) in tokens.iter().enumerate() {
-      if token.range.from > last_end {
-        highlighted.push_str(slice(content, last_end, token.range.from));
+      let Some(range) = token.range else {
+        continue;
+      };
+
+      if range.from > last_end {
+        highlighted.push_str(slice(content, last_end, range.from));
       }
 
-      let token_text = slice(content, token.range.from, token.range.to);
+      let token_text = slice(content, range.from, range.to);
 
       self.update_state(&mut state, token, token_text, content, tokens.get(index + 1));
 
@@ -109,7 +113,7 @@ impl SyntaxRenderer {
         state.in_erb_comment = false;
       }
 
-      last_end = token.range.to;
+      last_end = range.to;
     }
 
     if last_end < content.len() {
@@ -132,11 +136,15 @@ impl SyntaxRenderer {
       return false;
     };
 
+    let Some(range) = next.range else {
+      return false;
+    };
+
     if next.token_type != "TOKEN_ERB_CONTENT" {
       return false;
     }
 
-    slice(content, next.range.from, next.range.to).starts_with('#')
+    slice(content, range.from, range.to).starts_with('#')
   }
 
   fn update_state(&self, state: &mut SyntaxRenderState, token: &Token, token_text: &str, content: &str, next_token: Option<&Token>) {

@@ -1,0 +1,6 @@
+---
+source: "Engine::EscapeTest::style block#test_0001_default"
+input: "{source: \"<style><%= helper do %>content<% end %></style>\", options: {}}"
+---
+_buf = ::String.new; _buf << '<style>'.freeze; _buf << ::Herb::Engine.css((helper do; _buf << 'content'.freeze; end)); _buf << '</style>'.freeze;
+_buf.to_s

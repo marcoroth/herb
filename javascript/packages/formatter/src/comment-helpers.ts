@@ -30,12 +30,30 @@ export function extractHTMLCommentContent(children: Node[]): string {
 }
 
 /**
+ * HTML comments that other tools read as directives. These only work when
+ * written exactly as authored, so the formatter leaves their content alone.
+ */
+const VERBATIM_HTML_COMMENTS: { source: string, pattern: RegExp }[] = [
+  { source: "Cloudflare email obfuscation", pattern: /^email_(off|on)$/ },
+  { source: "Server Side Includes", pattern: /^#(include|echo|set|config|exec|flastmod|fsize|printenv|if|elif|else|endif)\b/ },
+  { source: "Google Search Appliance", pattern: /^google(off|on):\s*(all|index|anchor|snippet)$/ },
+  { source: "Yandex", pattern: /^\/?noindex$/ },
+  { source: "WordPress", pattern: /^(more(\s.*)?|noteaser|nextpage)$/ },
+  { source: "Edge Side Includes", pattern: /^esi\s/ },
+]
+
+function isVerbatimHTMLComment(rawInner: string): boolean {
+  return VERBATIM_HTML_COMMENTS.some(({ pattern }) => pattern.test(rawInner))
+}
+
+/**
  * Format the inner content of an HTML comment.
  *
- * Handles three cases:
+ * Handles four cases:
  * 1. IE conditional comments (`[if ...` / `<![endif]`) — returned as-is
- * 2. Multiline comments — re-indented with relative indent preservation
- * 3. Single-line comments — wrapped with spaces: ` content `
+ * 2. Directive comments other tools read (`email_off`, `#include`, ...), returned as-is
+ * 3. Multiline comments, re-indented with relative indent preservation
+ * 4. Single-line comments, wrapped with spaces: ` content `
  *
  * Returns null for IE conditional comments to signal the caller
  * should emit the raw content without reformatting.
@@ -52,6 +70,10 @@ export function formatHTMLCommentInner(rawInner: string, indentWidth: number, ba
   const trimmedInner = rawInner.trim()
 
   if (trimmedInner.startsWith('[if ') || trimmedInner.endsWith('<![endif]')) {
+    return rawInner
+  }
+
+  if (isVerbatimHTMLComment(rawInner)) {
     return rawInner
   }
 

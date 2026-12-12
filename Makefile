@@ -159,3 +159,5 @@ clangd_config:
 .PHONY: wasm
 wasm:
 	cd wasm && make
+
+-include fuzz/fuzz.mk

@@ -18,6 +18,34 @@ describe("herb:disable comment formatting", () => {
     expectFormattedToMatch = createExpectFormattedToMatch(formatter)
   })
 
+  test("keeps a suppression on its ERB block opening tag", () => {
+    expectFormattedToMatch(dedent`
+      <% content_for :scripts do %> <%# herb:disable erb-prefer-direct-output %>
+        <%= "script" %>
+      <% end %>
+    `, { passes: 3 })
+  })
+
+  test("keeps suppressions on repeated ERB opening tags in source order", () => {
+    const source = dedent`
+      <% if condition %>
+        <%= "first" %>
+      <% end %>
+
+      <% if condition %> <%# herb:disable erb-prefer-explicit-conditionals %> <%# herb:disable all %>
+        <%= "second" %>
+      <% end %>
+    `
+
+    expectFormattedToMatch(source, { passes: 3 })
+  })
+
+  test("keeps a suppression on a normalized ERB opening tag", () => {
+    const source = `<%  if condition  %> <%# herb:disable all %>\n  <%= "value" %>\n<% end %>`
+
+    expect(formatter.format(source)).toBe(`<% if condition %> <%# herb:disable all %>\n  <%= "value" %>\n<% end %>`)
+  })
+
   test("should keep herb:disable comment inline after opening tag", () => {
     const source = dedent`
       <DIV> <%# herb:disable html-tag-name-lowercase %>

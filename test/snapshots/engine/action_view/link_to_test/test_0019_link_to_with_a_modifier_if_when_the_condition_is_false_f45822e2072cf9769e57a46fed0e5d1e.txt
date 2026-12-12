@@ -1,0 +1,4 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0019_link_to with a modifier if when the condition is false"
+input: "{source: \"<%= link_to(\\\"Open\\\", \\\"/open\\\") if @condition %>\", locals: {\"@condition\": false}, options: {action_view_helpers: true}}"
+---

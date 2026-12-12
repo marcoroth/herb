@@ -1,0 +1,6 @@
+---
+source: "Engine::EscapeTest::javascript block#test_0001_default"
+input: "{source: \"<script><%= helper do %>content<% end %></script>\", options: {}}"
+---
+_buf = ::String.new; _buf << '<script>'.freeze; _buf << ::Herb::Engine.js((helper do; _buf << 'content'.freeze; end)); _buf << '</script>'.freeze;
+_buf.to_s

@@ -1,0 +1,6 @@
+---
+source: "Engine::EscapeTest::attribute block#test_0002_escape: true"
+input: "{source: \"<div title=\\\"<%= helper do %>content<% end %>\\\"></div>\", options: {escape: true}}"
+---
+__herb = ::Herb::Engine; _buf = ::String.new; _buf << '<div title="'.freeze; _buf << __herb.attr((helper do; _buf << 'content'.freeze; end)); _buf << '"></div>'.freeze;
+_buf.to_s

@@ -4,11 +4,13 @@
 #include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
 #include "include/lib/hb_buffer.h"
+#include "include/lib/hb_narray.h"
 #include "include/lib/hb_string.h"
 #include "include/lib/string.h"
 #include "include/util/util.h"
 
 #include <assert.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,6 +21,39 @@ const herb_extract_ruby_options_T HERB_EXTRACT_RUBY_DEFAULT_OPTIONS = { .semicol
                                                                         .erb_openers = NULL,
                                                                         .erb_opener_count = 0 };
 
+static bool ruby_comment_starts_line(const lexer_T* lexer, uint32_t tag_start) {
+  for (uint32_t position = tag_start; position > 0; position--) {
+    unsigned char character = (unsigned char) lexer->source.data[position - 1];
+
+    if (is_newline(character)) { return true; }
+    if (!isspace(character)) { return false; }
+  }
+
+  return true;
+}
+
+static bool ruby_comment_ends_line(const lexer_T* lexer) {
+  lexer_T lookahead = *lexer;
+  token_T* closing = lexer_next_token(&lookahead);
+  bool has_closing = closing->type == TOKEN_ERB_END;
+  token_free(closing, lookahead.allocator);
+
+  if (!has_closing) { return false; }
+
+  for (size_t position = lookahead.current_position; position < lookahead.source.length; position++) {
+    unsigned char character = (unsigned char) lookahead.source.data[position];
+
+    if (is_newline(character)) { return true; }
+    if (!isspace(character)) { return false; }
+  }
+
+  return true;
+}
+
+static bool ruby_comment_on_own_line(const lexer_T* lexer, uint32_t tag_start) {
+  return ruby_comment_starts_line(lexer, tag_start) && ruby_comment_ends_line(lexer);
+}
+
 typedef struct {
   herb_extract_ruby_options_T options;
   hb_buffer_T* output;
@@ -26,6 +61,10 @@ typedef struct {
   bool is_comment_tag;
   bool is_erb_comment_tag;
   bool need_newline;
+  bool keep_comment_tags;
+  bool tag_allows_comment;
+  hb_narray_T* tag_ranges;
+  uint32_t tag_start;
 } extract_ruby_state_T;
 
 static void extract_ruby_data(extract_ruby_state_T* state, const char* data, uint32_t from, uint32_t to) {
@@ -44,7 +83,12 @@ static void extract_ruby_data(extract_ruby_state_T* state, const char* data, uin
   if (state->options.preserve_positions) { hb_buffer_append_whitespace(state->output, to - run_start); }
 }
 
-static void extract_ruby_token(extract_ruby_state_T* state, const token_T* token, const token_T* next) {
+static void extract_ruby_token(
+  extract_ruby_state_T* state,
+  const token_T* token,
+  const token_T* next,
+  const lexer_T* lexer
+) {
   switch (token->type) {
     case TOKEN_NEWLINE: {
       hb_buffer_append_string(state->output, token->value);
@@ -53,7 +97,10 @@ static void extract_ruby_token(extract_ruby_state_T* state, const token_T* token
     }
 
     case TOKEN_ERB_START: {
+      state->tag_start = token->range.from;
       state->is_erb_comment_tag = hb_string_equals(token->value, hb_string("<%#"));
+      state->tag_allows_comment =
+        hb_string_equals(token->value, hb_string("<%")) || hb_string_equals(token->value, hb_string("<%-"));
 
       if (state->is_erb_comment_tag) {
         if (state->options.comments) {
@@ -113,20 +160,20 @@ static void extract_ruby_token(extract_ruby_state_T* state, const token_T* token
       if (state->skip_erb_content == false) {
         bool is_inline_comment = false;
 
-        if (!state->options.comments && !state->is_comment_tag && !hb_string_is_empty(token->value)) {
+        if (!state->options.comments && state->options.preserve_positions && !state->is_comment_tag
+            && !hb_string_is_empty(token->value)) {
           hb_string_T trimmed = hb_string_trim_start(token->value);
 
           if (!hb_string_is_empty(trimmed) && trimmed.data[0] == '#'
               && token->location.start.line == token->location.end.line) {
             state->is_comment_tag = true;
-            is_inline_comment = true;
+            is_inline_comment = !ruby_comment_on_own_line(lexer, state->tag_start)
+                             && !(state->keep_comment_tags && state->tag_allows_comment);
           }
         }
 
         if (is_inline_comment) {
-          if (state->options.preserve_positions) {
-            hb_buffer_append_whitespace(state->output, range_length(token->range));
-          }
+          hb_buffer_append_whitespace(state->output, range_length(token->range));
         } else if (state->is_erb_comment_tag && !hb_string_is_null(token->value)) {
           const char* content = token->value.data;
           size_t content_remaining = token->value.length;
@@ -180,6 +227,11 @@ static void extract_ruby_token(extract_ruby_state_T* state, const token_T* token
     }
 
     case TOKEN_ERB_END: {
+      if (state->tag_ranges) {
+        herb_extract_tag_range_T tag_range = { .from = state->tag_start, .to = token->range.from };
+        hb_narray_push(state->tag_ranges, &tag_range);
+      }
+
       bool was_comment = state->is_comment_tag;
       bool was_erb_comment = state->is_erb_comment_tag;
       state->skip_erb_content = false;
@@ -211,10 +263,12 @@ static void extract_ruby_token(extract_ruby_state_T* state, const token_T* token
   }
 }
 
-void herb_extract_ruby_to_buffer_with_options(
+static void extract_ruby_to_buffer(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
+  bool keep_comment_tags,
+  hb_narray_T* tag_ranges,
   hb_allocator_T* allocator
 ) {
   extract_ruby_state_T state = {
@@ -224,6 +278,9 @@ void herb_extract_ruby_to_buffer_with_options(
     .is_comment_tag = false,
     .is_erb_comment_tag = false,
     .need_newline = false,
+    .keep_comment_tags = keep_comment_tags,
+    .tag_allows_comment = false,
+    .tag_ranges = tag_ranges,
   };
 
   parser_options_T lex_options = HERB_DEFAULT_PARSER_OPTIONS;
@@ -260,9 +317,28 @@ void herb_extract_ruby_to_buffer_with_options(
 
     if (token->type == TOKEN_ERB_START) { pending = lexer_next_token(&lexer); }
 
-    extract_ruby_token(&state, token, pending);
+    extract_ruby_token(&state, token, pending, &lexer);
     token_free(token, allocator);
   }
+}
+
+void herb_extract_ruby_to_buffer_with_options(
+  const char* source,
+  hb_buffer_T* output,
+  const herb_extract_ruby_options_T* options,
+  hb_allocator_T* allocator
+) {
+  extract_ruby_to_buffer(source, output, options, false, NULL, allocator);
+}
+
+void herb_extract_ruby_for_prism_program(
+  const char* source,
+  hb_buffer_T* output,
+  const herb_extract_ruby_options_T* options,
+  hb_narray_T* tag_ranges,
+  hb_allocator_T* allocator
+) {
+  extract_ruby_to_buffer(source, output, options, true, tag_ranges, allocator);
 }
 
 void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
