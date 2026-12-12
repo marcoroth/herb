@@ -95,6 +95,21 @@ describe('AutofixService', () => {
         end: { line: 1, character: 0 }
       })
     })
+
+    it('should not return an edit when the document changes while the lint context resolves', async () => {
+      let resolveSettings: (settings: Partial<PersonalHerbSettings>) => void = () => {}
+      const settings = new Promise<Partial<PersonalHerbSettings>>(resolve => { resolveSettings = resolve })
+      const project = { root: '/test', settingsFor: () => settings } as unknown as Project
+      const service = new AutofixService(connection, project)
+
+      const document = TextDocument.create('file:///test/file.erb', 'erb', 1, '<DIV>test</DIV>\n')
+      const pending = service.autofix(document)
+
+      TextDocument.update(document, [{ text: '<DIV>test</DIV>\n<p>typed while saving</p>\n' }], 2)
+      resolveSettings({})
+
+      expect(await pending).toEqual([])
+    })
   })
 
   describe('with custom config', () => {
