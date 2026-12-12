@@ -1,7 +1,7 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { hasAttribute, getStaticAttributeValue, getTagLocalName, isHTMLElementNode } from "@herb-tools/core"
+import { hasAttribute, hasDynamicAttributeName, getAttributes, getAttributeName, getStaticAttributeValue, getTagLocalName, isERBNode, isHTMLElementNode, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -17,6 +17,7 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
 
     if (tagName !== "svg") return
     if (this.hasAriaHidden(node)) return
+    if (this.hasPresentationalRole(node)) return
 
     if (hasAttribute(node, "aria-label")) return
     if (hasAttribute(node, "aria-labelledby")) return
@@ -35,6 +36,43 @@ class SvgHasAccessibleTextVisitor extends BaseRuleVisitor {
     if (value === null) return true
 
     return value === "true"
+  }
+
+  private hasPresentationalRole(node: HTMLElementNode): boolean {
+    if (this.hasERBInOpenTag(node)) return false
+    if (hasAttribute(node, "tabindex")) return false
+    if (this.hasFocusableTrue(node)) return false
+    if (this.hasAriaAttribute(node)) return false
+
+    const role = getStaticAttributeValue(node, "role")
+    if (!role) return false
+
+    const firstRole = role.split(/[\t\n\f\r ]+/).find(token => token !== "")?.toLowerCase()
+
+    return firstRole === "presentation" || firstRole === "none"
+  }
+
+  private hasERBInOpenTag(node: HTMLElementNode): boolean {
+    if (!isHTMLOpenTagNode(node.open_tag)) return false
+
+    return node.open_tag.children.some(child => isERBNode(child))
+  }
+
+  private hasFocusableTrue(node: HTMLElementNode): boolean {
+    if (!hasAttribute(node, "focusable")) return false
+
+    const value = getStaticAttributeValue(node, "focusable")
+    if (value === null) return true
+
+    return value.toLowerCase() === "true"
+  }
+
+  private hasAriaAttribute(node: HTMLElementNode): boolean {
+    return getAttributes(node).some(attribute => {
+      if (hasDynamicAttributeName(attribute)) return true
+
+      return getAttributeName(attribute)?.toLowerCase().startsWith("aria-")
+    })
   }
 
   private hasDirectTitleChild(node: HTMLElementNode): boolean {

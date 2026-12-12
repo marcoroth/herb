@@ -829,10 +829,10 @@
   resolved "https://registry.yarnpkg.com/@rolldown/pluginutils/-/pluginutils-1.0.1.tgz#e3fcee093fbb5ce765e1ad088ff4de2889f6f9be"
   integrity sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==
 
-"@ruby/prism@2.1.0":
-  version "2.1.0"
-  resolved "https://registry.yarnpkg.com/@ruby/prism/-/prism-2.1.0.tgz#c0467673a4537071d0108709fdd3a4912af49c75"
-  integrity sha512-+lMGoxR5YQ8HEX7e2EuLn4H9GBpaDIrIkwtaAdTo/+lhzCxijAOhjrNBMFJtFr+DhbX+32CrA+j0R/WsLYrefw==
+"@ruby/prism@2.2.0":
+  version "2.2.0"
+  resolved "https://registry.yarnpkg.com/@ruby/prism/-/prism-2.2.0.tgz#17271f0c16ff783e01d387370619e77d82193f9a"
+  integrity sha512-DSr+IaAXDpjz9d41Tu71/NiYAuF+HylNmhohWTdEk/WASLGyGh3y3fRjR7sv1ngZH7qqoniw6uqCBhBMjPSm9A==
 
 "@shikijs/core@4.5.0":
   version "4.5.0"

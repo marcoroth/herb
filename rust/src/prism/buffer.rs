@@ -132,7 +132,7 @@ impl SerializationBuffer<'_> {
     self.read_byte();
     let length = self.read_var_int();
 
-    for _ in 0..length.max(1) {
+    for _ in 0..length {
       self.read_var_int();
     }
   }
@@ -145,7 +145,7 @@ impl SerializationBuffer<'_> {
     let length = self.read_var_int();
 
     let mut words: Vec<u128> = Vec::new();
-    for _ in 0..length.max(1) {
+    for _ in 0..length {
       words.push(self.read_var_int() as u128);
     }
 
