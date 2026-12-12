@@ -1,0 +1,7 @@
+---
+source: "Engine::EngineOutputBufferTest#test_0008_compiles without a buffer preamble and returns the buffer from the postamble"
+input: "{source: \"<%= name %>\\n\", options: {bufvar: \"@output_buffer\", append_protocol: :output_buffer}}"
+---
+ @output_buffer.append=(name);
+ @output_buffer.safe_append='
+'.freeze;@output_buffer

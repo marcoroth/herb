@@ -21,6 +21,7 @@ module Herb
         @trim = options[:trim] != false
         @literal_prefix = options[:literal_prefix] || "<%"
         @literal_postfix = options[:literal_postfix] || "%>"
+        @implicit_capture = options[:block_capture] == :implicit
         @tokens = [] #: Array[untyped]
         @padding_before = nil #: Hash[Integer, Integer]?
         @element_stack = [] #: Array[String]
@@ -413,7 +414,7 @@ module Herb
 
         code = ::Herb::Engine::Helpers.strip_trailing_comment(node.content.value.strip)
 
-        if @trim && at_line_start?
+        if !@implicit_capture && @trim && at_line_start?
           leading_space = extract_and_remove_leading_space!
           right_space = " \n"
 
@@ -421,6 +422,7 @@ module Herb
           @trim_next_whitespace = true
         else
           @tokens << [:expr_block_end, code, current_context, escaped]
+          @trim_next_whitespace = true if @implicit_capture && right_trim?(node)
         end
       end
 

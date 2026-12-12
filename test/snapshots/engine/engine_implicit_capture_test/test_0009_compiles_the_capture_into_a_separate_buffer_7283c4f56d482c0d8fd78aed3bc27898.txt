@@ -1,0 +1,6 @@
+---
+source: "Engine::EngineImplicitCaptureTest#test_0009_compiles the capture into a separate buffer"
+input: "{source: \"<%= wrapped do %>content<% end %>\", options: {escape: true, block_capture: :implicit}}"
+---
+__herb = ::Herb::Engine; _buf = ::String.new; __herb_block_result_1 = wrapped do; __herb_capture_1 = +''; __herb_capture_1 << 'content'.freeze; __herb_capture_1.html_safe; end; _buf << __herb.escape_html_safe((__herb_block_result_1));
+_buf.to_s

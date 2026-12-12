@@ -71,6 +71,10 @@ module Herb
       "\t" => "&#9;"
     ).freeze
 
+    BLOCK_CAPTURE_MODES = [:append, :implicit].freeze
+
+    APPEND_PROTOCOLS = [:concat, :output_buffer].freeze
+
     def initialize(input, properties = {})
       @context = Visitor::Context.new(
         file_path: properties[:filename],
@@ -82,10 +86,28 @@ module Herb
 
       @bufvar = properties[:bufvar] || properties[:outvar] || "_buf"
       @escape = properties.fetch(:escape) { properties.fetch(:escape_html, false) }
-      @escapefunc = properties.fetch(:escapefunc, @escape ? "__herb.h" : "::Herb::Engine.h")
-      @attrfunc = properties.fetch(:attrfunc, @escape ? "__herb.attr" : "::Herb::Engine.attr")
-      @jsfunc = properties.fetch(:jsfunc, @escape ? "__herb.js" : "::Herb::Engine.js")
-      @cssfunc = properties.fetch(:cssfunc, @escape ? "__herb.css" : "::Herb::Engine.css")
+      @block_capture = properties.fetch(:block_capture, :append)
+
+      unless BLOCK_CAPTURE_MODES.include?(@block_capture)
+        raise ArgumentError, "unknown block_capture mode: #{@block_capture.inspect} (expected one of #{BLOCK_CAPTURE_MODES.map(&:inspect).join(", ")})"
+      end
+
+      @append_protocol = properties.fetch(:append_protocol, :concat)
+
+      unless APPEND_PROTOCOLS.include?(@append_protocol)
+        raise ArgumentError, "unknown append_protocol: #{@append_protocol.inspect} (expected one of #{APPEND_PROTOCOLS.map(&:inspect).join(", ")})"
+      end
+
+      if @append_protocol == :output_buffer && @block_capture == :implicit
+        raise ArgumentError, "block_capture: :implicit requires append_protocol: :concat"
+      end
+
+      @escapefunc = properties.fetch(:escapefunc) { default_escape_function(implicit_capture? ? "escape_html_safe" : "h") }
+      @attrfunc = properties.fetch(:attrfunc) { default_escape_function("attr") unless output_buffer? }
+      @jsfunc = properties.fetch(:jsfunc) { default_escape_function("js") unless output_buffer? }
+      @cssfunc = properties.fetch(:cssfunc) { default_escape_function("css") unless output_buffer? }
+      @capture_stack = [] #: Array[untyped]
+      @newline_pending = 0
       @src = properties[:src] || +""
       @chain_appends = properties[:chain_appends]
       @buffer_on_stack = false
@@ -100,8 +122,8 @@ module Herb
       @text_end = @freeze_template_literals ? "'.freeze" : "'"
 
       bufval = properties[:bufval] || "::String.new"
-      preamble = properties[:preamble] || "#{@bufvar} = #{bufval};"
-      postamble = properties[:postamble] || "#{@bufvar}.to_s\n"
+      preamble = properties[:preamble] || (output_buffer? ? "" : "#{@bufvar} = #{bufval};")
+      postamble = properties[:postamble] || (output_buffer? ? @bufvar.to_s : "#{@bufvar}.to_s\n")
       preamble = "#{preamble}; " unless preamble.empty? || preamble.end_with?(";", " ", "\n")
 
       @src << "# frozen_string_literal: true\n" if @freeze
@@ -164,6 +186,20 @@ module Herb
     end
 
     #: (untyped) -> String
+    def self.escape_html_safe(value)
+      string = value.to_s
+
+      return string if html_safe?(value) || html_safe?(string)
+
+      h(string)
+    end
+
+    #: (untyped) -> bool
+    def self.html_safe?(value)
+      value.respond_to?(:html_safe?) && value.html_safe? == true
+    end
+
+    #: (untyped) -> String
     def self.raw(value)
       string = value.to_s
 
@@ -210,10 +246,26 @@ module Herb
 
       text = text.gsub(/['\\]/, '\\\\\&')
 
-      with_buffer { @src << " << '" << text << @text_end }
+      if output_buffer?
+        if text == "\n"
+          @newline_pending += 1
+        else
+          with_buffer do
+            @src << ".safe_append='"
+            @src << ("\n" * @newline_pending) if @newline_pending.positive?
+            @src << text << @text_end
+          end
+
+          @newline_pending = 0
+        end
+      else
+        with_buffer { @src << " << '" << text << @text_end }
+      end
     end
 
     def add_code(code)
+      flush_pending_newlines
+
       terminate_expression
 
       if code.include?("=begin") || code.include?("=end")
@@ -238,6 +290,8 @@ module Herb
     end
 
     def add_expression(indicator, code)
+      return add_output_buffer_expression(indicator, code) if output_buffer?
+
       unescaped = (indicator == "=") ^ @escape
 
       if expression_block?
@@ -252,6 +306,10 @@ module Herb
 
       if escapefunc.nil?
         add_expression(indicator, code)
+      elsif output_buffer?
+        flush_pending_newlines
+
+        with_buffer { @src << ".safe_expr_append=(#{escapefunc}((" << code << trailing_newline(code) << ")))" }
       else
         with_buffer { @src << " << #{escapefunc}((" << code << trailing_newline(code) << "))" }
       end
@@ -260,7 +318,7 @@ module Herb
     def add_context_aware_expression_block(indicator, code, context)
       escapefunc = context_escape_function(context)
 
-      return add_expression_block(indicator, code) if escapefunc.nil?
+      return add_expression_block(indicator, code) if escapefunc.nil? || output_buffer? || implicit_capture?
 
       @_expression_block_open_paren = true
 
@@ -288,6 +346,9 @@ module Herb
     end
 
     def add_expression_block(indicator, code)
+      return add_output_buffer_expression_block(indicator, code) if output_buffer?
+      return add_implicit_expression_block(indicator, code) if implicit_capture?
+
       @_in_expression_block = true
       @_expression_block_open_paren = false
 
@@ -313,6 +374,8 @@ module Herb
     end
 
     def add_expression_block_end(code, escaped: false)
+      return add_implicit_expression_block_end(code) if implicit_capture?
+
       if @_expression_block_open_paren
         terminate_expression
 
@@ -339,7 +402,83 @@ module Herb
       ""
     end
 
+    def implicit_capture?
+      @block_capture == :implicit
+    end
+
+    def output_buffer?
+      @append_protocol == :output_buffer
+    end
+
+    def add_output_buffer_expression(indicator, code)
+      flush_pending_newlines
+
+      with_buffer { @src << output_buffer_append_method(indicator) << "(" << code << trailing_newline(code) << ")" }
+    end
+
+    def add_output_buffer_expression_block(indicator, code)
+      flush_pending_newlines
+
+      with_buffer { @src << output_buffer_append_method(indicator) << " " << code }
+    end
+
+    def output_buffer_append_method(indicator)
+      indicator == "==" || @escape ? ".safe_expr_append=" : ".append="
+    end
+
+    def flush_pending_newlines
+      return unless @newline_pending.positive?
+
+      with_buffer { @src << ".safe_append='#{"\n" * @newline_pending}" << @text_end }
+
+      @newline_pending = 0
+    end
+
+    def add_implicit_expression_block(indicator, code)
+      unescaped = (indicator == "=") ^ @escape
+      depth = @capture_stack.size + 1
+      result_var = "__herb_block_result_#{depth}"
+      capture_var = "__herb_capture_#{depth}"
+
+      terminate_expression
+
+      @src << " #{result_var} = #{code}"
+      @src << trailing_newline(code)
+      @src << "; #{capture_var} = +'';"
+
+      @capture_stack << [result_var, capture_var, unescaped, @bufvar]
+      @bufvar = capture_var
+      @buffer_on_stack = false
+    end
+
+    def add_implicit_expression_block_end(code)
+      frame = @capture_stack.pop
+      return add_code(code) unless frame
+
+      result_var, capture_var, unescaped, outer_bufvar = frame
+
+      terminate_expression
+
+      trailing_newline = code.end_with?("\n")
+      code_stripped = code.strip
+
+      @src << " #{capture_var}.html_safe; #{code_stripped}"
+      @src << "\n" if Helpers.comment?(code_stripped)
+      @src << (trailing_newline ? "\n" : ";")
+
+      @bufvar = outer_bufvar
+      @buffer_on_stack = false
+
+      if unescaped
+        with_buffer { @src << " << (" << result_var << ").to_s" }
+      else
+        with_buffer { @src << " << " << @escapefunc << "((" << result_var << "))" }
+      end
+    end
+
     def add_postamble(postamble)
+      flush_pending_newlines
+
       terminate_expression
       @src << postamble
     end
@@ -364,6 +503,7 @@ module Herb
 
     #: (Hash[Symbol, untyped]) -> bool
     def buffer_required?(properties)
+      return true if output_buffer?
       return true if properties[:ensure] || properties[:preamble] || properties[:postamble] || properties[:bufval]
 
       collected_diagnostics.any?
@@ -401,7 +541,7 @@ module Herb
         @src << (/\A@[^@]/.match?(@bufvar) ? "; " : " if defined?(#{@bufvar}); ")
       end
 
-      @herb_alias_index = (@src.length if @escape && @escapefunc == "__herb.h")
+      @herb_alias_index = (@src.length if @escape && @escapefunc.to_s.start_with?("__herb."))
       @src << preamble
     end
 
@@ -479,6 +619,11 @@ module Herb
 
     def context_options(properties)
       properties.except(:visitors, :src, :context, :resolver)
+    end
+
+    #: (String) -> String
+    def default_escape_function(name)
+      @escape ? "__herb.#{name}" : "::Herb::Engine.#{name}"
     end
 
     #: () -> Hash[Symbol, untyped]
