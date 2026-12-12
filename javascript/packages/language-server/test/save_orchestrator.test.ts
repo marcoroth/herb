@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest'
 
-import { Connection, TextDocumentSaveReason, TextEdit } from 'vscode-languageserver/node'
+import { CancellationToken, Connection, TextDocumentSaveReason, TextEdit } from 'vscode-languageserver/node'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
 import { SaveOrchestrator } from '../src/save_orchestrator'
@@ -276,6 +276,125 @@ describe('SaveOrchestrator', () => {
           '[DocumentSave] applyFixesAndFormatting fixOnSave=true, formatterEnabled=true'
         )
       })
+    })
+  })
+
+  describe('applyFixes after formatting', () => {
+    const uri = 'file:///test/file.erb'
+    const document = TextDocument.create(uri, 'erb', 1, '<div>test</div>\n')
+
+    const autofixEdits: TextEdit[] = [{
+      range: { start: { line: 0, character: 0 }, end: { line: 1, character: 0 } },
+      newText: '<div>fixed</div>\n'
+    }]
+
+    const cancelled = { isCancellationRequested: true, onCancellationRequested: vi.fn() } as unknown as CancellationToken
+
+    beforeEach(() => {
+      vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({
+        linter: { fixOnSave: true },
+        formatter: { enabled: true }
+      } as any)
+
+      vi.mocked(formattingProvider.formatOnSave).mockResolvedValue([])
+    })
+
+    it('skips the same version when formatting returned autofix edits', async () => {
+      vi.mocked(autofixService.autofix).mockResolvedValue(autofixEdits)
+
+      await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual)
+      const result = await saveOrchestrator.applyFixes(document)
+
+      expect(result).toEqual([])
+      expect(autofixService.autofix).toHaveBeenCalledTimes(1)
+    })
+
+    it('skips the same version when formatting found nothing to autofix', async () => {
+      vi.mocked(autofixService.autofix).mockResolvedValue([])
+
+      await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual)
+      const result = await saveOrchestrator.applyFixes(document)
+
+      expect(result).toEqual([])
+      expect(autofixService.autofix).toHaveBeenCalledTimes(1)
+    })
+
+    it('autofixes a newer version', async () => {
+      vi.mocked(autofixService.autofix).mockResolvedValue([])
+
+      await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual)
+
+      const edited = TextDocument.create(uri, 'erb', 2, '<div>edited</div>\n')
+      await saveOrchestrator.applyFixes(edited)
+
+      expect(autofixService.autofix).toHaveBeenCalledTimes(2)
+      expect(autofixService.autofix).toHaveBeenLastCalledWith(edited)
+    })
+
+    it('autofixes a version that changed while formatting was autofixing', async () => {
+      const changing = TextDocument.create(uri, 'erb', 1, '<div>test</div>\n')
+
+      vi.mocked(autofixService.autofix).mockImplementationOnce(async () => {
+        TextDocument.update(changing, [{ text: '<div>edited</div>\n' }], 2)
+
+        return []
+      })
+
+      vi.mocked(autofixService.autofix).mockResolvedValue([])
+
+      await saveOrchestrator.applyFixesAndFormatting(changing, TextDocumentSaveReason.Manual)
+      await saveOrchestrator.applyFixes(changing)
+
+      expect(changing.version).toBe(2)
+      expect(autofixService.autofix).toHaveBeenCalledTimes(2)
+    })
+
+    it('skips a version only once', async () => {
+      vi.mocked(autofixService.autofix).mockResolvedValue([])
+
+      await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual)
+      await saveOrchestrator.applyFixes(document)
+      await saveOrchestrator.applyFixes(document)
+
+      expect(autofixService.autofix).toHaveBeenCalledTimes(2)
+    })
+
+    it('autofixes again after the document was forgotten', async () => {
+      vi.mocked(autofixService.autofix).mockResolvedValue([])
+
+      await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual)
+      saveOrchestrator.forget(uri)
+      await saveOrchestrator.applyFixes(document)
+
+      expect(autofixService.autofix).toHaveBeenCalledTimes(2)
+    })
+
+    it('does nothing for a request that was cancelled before it started', async () => {
+      const result = await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual, cancelled)
+
+      expect(result).toEqual([])
+      expect(autofixService.autofix).not.toHaveBeenCalled()
+      expect(formattingProvider.formatOnSave).not.toHaveBeenCalled()
+    })
+
+    it('does not format or skip the next autofix when cancelled during autofix', async () => {
+      const token = { isCancellationRequested: false, onCancellationRequested: vi.fn() }
+
+      vi.mocked(autofixService.autofix).mockImplementation(async () => {
+        token.isCancellationRequested = true
+
+        return autofixEdits
+      })
+
+      const result = await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual, token as unknown as CancellationToken)
+
+      expect(result).toEqual([])
+      expect(formattingProvider.formatOnSave).not.toHaveBeenCalled()
+
+      const fixes = await saveOrchestrator.applyFixes(document)
+
+      expect(fixes).toEqual(autofixEdits)
+      expect(autofixService.autofix).toHaveBeenCalledTimes(2)
     })
   })
 })
