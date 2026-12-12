@@ -90,6 +90,21 @@ module Herb
 
     private
 
+    # : (Hash[Symbol, untyped]) -> void
+    def resolve_options: (Hash[Symbol, untyped]) -> void
+
+    # : (Hash[Symbol, untyped]) -> void
+    def resolve_protocol: (Hash[Symbol, untyped]) -> void
+
+    # : (String, Hash[Symbol, untyped]) -> void
+    def compile_template: (String, Hash[Symbol, untyped]) -> void
+
+    # : (Herb::AST::DocumentNode, String, Hash[Symbol, untyped]) -> void
+    def compile_document: (Herb::AST::DocumentNode, String, Hash[Symbol, untyped]) -> void
+
+    # : (Herb::AST::DocumentNode) -> void
+    def run_visitors: (Herb::AST::DocumentNode) -> void
+
     # : (Hash[Symbol, untyped]) -> bool
     def buffer_required?: (Hash[Symbol, untyped]) -> bool
 

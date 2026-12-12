@@ -65,106 +65,8 @@ module Herb
     APPEND_PROTOCOLS = [:concat, :output_buffer].freeze
 
     def initialize(input, properties = {})
-      @context = Visitor::Context.new(
-        file_path: properties[:filename],
-        project_path: properties[:project_path],
-        options: context_options(properties),
-        resolver: properties[:resolver],
-        **(properties[:context] || {})
-      )
-
-      @bufvar = properties[:bufvar] || properties[:outvar] || "_buf"
-      @escape = properties.fetch(:escape) { properties.fetch(:escape_html, false) }
-      @block_capture = properties.fetch(:block_capture, :append)
-
-      unless BLOCK_CAPTURE_MODES.include?(@block_capture)
-        raise ArgumentError, "unknown block_capture mode: #{@block_capture.inspect} (expected one of #{BLOCK_CAPTURE_MODES.map(&:inspect).join(", ")})"
-      end
-
-      @append_protocol = properties.fetch(:append_protocol, :concat)
-
-      unless APPEND_PROTOCOLS.include?(@append_protocol)
-        raise ArgumentError, "unknown append_protocol: #{@append_protocol.inspect} (expected one of #{APPEND_PROTOCOLS.map(&:inspect).join(", ")})"
-      end
-
-      if @append_protocol == :output_buffer && @block_capture == :implicit
-        raise ArgumentError, "block_capture: :implicit requires append_protocol: :concat"
-      end
-
-      @escapefunc = properties.fetch(:escapefunc) { default_escape_function(implicit_capture? ? "escape_html_safe" : "h") }
-      @attrfunc = properties.fetch(:attrfunc) { default_escape_function("attr") unless output_buffer? }
-      @jsfunc = properties.fetch(:jsfunc) { default_escape_function("js") unless output_buffer? }
-      @cssfunc = properties.fetch(:cssfunc) { default_escape_function("css") unless output_buffer? }
-      @capture_stack = [] #: Array[untyped]
-      @newline_pending = 0
-      @src = properties[:src] || +""
-      @chain_appends = properties[:chain_appends]
-      @buffer_on_stack = false
-      @parser_options = properties.fetch(:parser_options, default_parser_options).transform_keys(&:to_sym)
-
-      @visitors = Visitor::Stack.build(properties.fetch(:visitors, Visitor::Stack.new))
-      @visitors.validate_order!
-      @parser_options = Herb::Visitor.parser_options_for(@visitors, @parser_options)
-
-      @freeze = properties[:freeze]
-      @freeze_template_literals = properties.fetch(:freeze_template_literals, true)
-      @text_end = @freeze_template_literals ? "'.freeze" : "'"
-
-      bufval = properties[:bufval] || "::String.new"
-      preamble = properties[:preamble] || (output_buffer? ? "" : "#{@bufvar} = #{bufval};")
-      postamble = properties[:postamble] || (output_buffer? ? @bufvar.to_s : "#{@bufvar}.to_s\n")
-      preamble = "#{preamble}; " unless preamble.empty? || preamble.end_with?(";", " ", "\n")
-
-      @src << "# frozen_string_literal: true\n" if @freeze
-
-      parse_result = ::Herb.parse(input, **parse_options, track_whitespace: true)
-      parser_errors = parse_result.errors
-
-      if parser_errors.any?
-        handle_parser_errors(parser_errors, input, parse_result.value)
-      else
-        @visitors.each do |visitor|
-          visitor.inherit_context(@context) if visitor.is_a?(Visitor::ContextAware)
-          visitor.bufvar = @bufvar if visitor.respond_to?(:bufvar=)
-
-          parse_result.value.accept(visitor)
-        end
-
-        @visitors.each do |visitor| # rubocop:disable Style/CombinableLoops
-          visitor.finish(parse_result.value) if visitor.respond_to?(:finish)
-        end
-
-        wrapping = wrap_postamble(postamble)
-        wrapped = !wrapping.equal?(postamble)
-        postamble = wrapping
-
-        compiler = compiler_class.new(self, properties.merge(source: input))
-
-        parse_result.value.accept(compiler)
-
-        static_body = buffer_required?(properties) || wrapped ? nil : compile_static_body(compiler)
-
-        if static_body
-          @src << static_body
-        else
-          write_buffer_prelude(properties, preamble)
-
-          report(input)
-
-          compiler.generate_output
-
-          @src << "\n" unless @src.end_with?("\n")
-          add_postamble(postamble)
-
-          @src << "; ensure\n  #{@bufvar} = __original_outvar\nend\n" if properties[:ensure]
-
-          insert_herb_alias!
-        end
-      end
-
-      if properties.fetch(:validate_ruby, false)
-        ensure_valid_ruby!(@src)
-      end
+      resolve_options(properties)
+      compile_template(input, properties)
 
       @src.freeze
       freeze
@@ -436,6 +338,127 @@ module Herb
     end
 
     private
+
+    #: (Hash[Symbol, untyped]) -> void
+    def resolve_options(properties)
+      @context = Visitor::Context.new(
+        file_path: properties[:filename],
+        project_path: properties[:project_path],
+        options: context_options(properties),
+        resolver: properties[:resolver],
+        **(properties[:context] || {})
+      )
+
+      @bufvar = properties[:bufvar] || properties[:outvar] || "_buf"
+      @escape = properties.fetch(:escape) { properties.fetch(:escape_html, false) }
+
+      resolve_protocol(properties)
+
+      @escapefunc = properties.fetch(:escapefunc) { default_escape_function(implicit_capture? ? "escape_html_safe" : "h") }
+      @attrfunc = properties.fetch(:attrfunc) { default_escape_function("attr") unless output_buffer? }
+      @jsfunc = properties.fetch(:jsfunc) { default_escape_function("js") unless output_buffer? }
+      @cssfunc = properties.fetch(:cssfunc) { default_escape_function("css") unless output_buffer? }
+      @capture_stack = [] #: Array[untyped]
+      @newline_pending = 0
+      @src = properties[:src] || +""
+      @chain_appends = properties[:chain_appends]
+      @buffer_on_stack = false
+      @parser_options = properties.fetch(:parser_options, default_parser_options).transform_keys(&:to_sym)
+
+      @visitors = Visitor::Stack.build(properties.fetch(:visitors, Visitor::Stack.new))
+      @visitors.validate_order!
+      @parser_options = Herb::Visitor.parser_options_for(@visitors, @parser_options)
+
+      @freeze = properties[:freeze]
+      @freeze_template_literals = properties.fetch(:freeze_template_literals, true)
+      @text_end = @freeze_template_literals ? "'.freeze" : "'"
+
+      bufval = properties[:bufval] || "::String.new"
+
+      @preamble = properties[:preamble] || (output_buffer? ? "" : "#{@bufvar} = #{bufval};")
+      @preamble = "#{@preamble}; " unless @preamble.empty? || @preamble.end_with?(";", " ", "\n")
+      @postamble = properties[:postamble] || (output_buffer? ? @bufvar.to_s : "#{@bufvar}.to_s\n")
+    end
+
+    #: (Hash[Symbol, untyped]) -> void
+    def resolve_protocol(properties)
+      @block_capture = properties.fetch(:block_capture, :append)
+
+      unless BLOCK_CAPTURE_MODES.include?(@block_capture)
+        raise ArgumentError, "unknown block_capture mode: #{@block_capture.inspect} (expected one of #{BLOCK_CAPTURE_MODES.map(&:inspect).join(", ")})"
+      end
+
+      @append_protocol = properties.fetch(:append_protocol, :concat)
+
+      unless APPEND_PROTOCOLS.include?(@append_protocol)
+        raise ArgumentError, "unknown append_protocol: #{@append_protocol.inspect} (expected one of #{APPEND_PROTOCOLS.map(&:inspect).join(", ")})"
+      end
+
+      return unless @append_protocol == :output_buffer && @block_capture == :implicit
+
+      raise ArgumentError, "block_capture: :implicit requires append_protocol: :concat"
+    end
+
+    #: (String, Hash[Symbol, untyped]) -> void
+    def compile_template(input, properties)
+      @src << "# frozen_string_literal: true\n" if @freeze
+
+      parse_result = ::Herb.parse(input, **parse_options, track_whitespace: true)
+      parser_errors = parse_result.errors
+
+      if parser_errors.any?
+        handle_parser_errors(parser_errors, input, parse_result.value)
+      else
+        compile_document(parse_result.value, input, properties)
+      end
+
+      ensure_valid_ruby!(@src) if properties.fetch(:validate_ruby, false)
+    end
+
+    #: (Herb::AST::DocumentNode, String, Hash[Symbol, untyped]) -> void
+    def compile_document(document, input, properties)
+      run_visitors(document)
+
+      postamble = wrap_postamble(@postamble)
+      wrapped = !postamble.equal?(@postamble)
+
+      compiler = compiler_class.new(self, properties.merge(source: input))
+
+      document.accept(compiler)
+
+      static_body = buffer_required?(properties) || wrapped ? nil : compile_static_body(compiler)
+
+      if static_body
+        @src << static_body
+      else
+        write_buffer_prelude(properties, @preamble)
+
+        report(input)
+
+        compiler.generate_output
+
+        @src << "\n" unless @src.end_with?("\n")
+        add_postamble(postamble)
+
+        @src << "; ensure\n  #{@bufvar} = __original_outvar\nend\n" if properties[:ensure]
+
+        insert_herb_alias!
+      end
+    end
+
+    #: (Herb::AST::DocumentNode) -> void
+    def run_visitors(document)
+      @visitors.each do |visitor|
+        visitor.inherit_context(@context) if visitor.is_a?(Visitor::ContextAware)
+        visitor.bufvar = @bufvar if visitor.respond_to?(:bufvar=)
+
+        document.accept(visitor)
+      end
+
+      @visitors.each do |visitor| # rubocop:disable Style/CombinableLoops
+        visitor.finish(document) if visitor.respond_to?(:finish)
+      end
+    end
 
     #: (Hash[Symbol, untyped]) -> bool
     def buffer_required?(properties)
