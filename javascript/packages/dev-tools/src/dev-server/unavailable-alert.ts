@@ -32,7 +32,7 @@ export class UnavailableAlert {
 
     const description = document.createElement("div")
     description.style.cssText = `font-size:12px;color:${colors.grayLighter};`
-    description.textContent = `Nothing is listening on port ${options.port}. Make sure the Herb dev server is running:`
+    description.textContent = `Could not connect on port ${options.port}. Check that the Herb dev server is running and any reverse proxy forwards WebSocket connections:`
 
     const command = document.createElement("code")
     command.style.cssText = `display:block;margin-top:6px;padding:5px 8px;border-radius:6px;background:rgba(146,64,14,0.08);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:${colors.amberDark};user-select:all;`

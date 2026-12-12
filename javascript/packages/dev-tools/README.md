@@ -42,7 +42,7 @@ devTools?.stop()
 
 - `projectPath` is the absolute path of the project, used to resolve editor links. It falls back to the `herb-project-path` meta tag.
 - `overlay` can be set to `false` to connect to the dev server without drawing the overlay.
-- `devServer` can be set to `false` to draw the overlay without connecting. Pass an object instead to configure the client.
+- `devServer` can be set to `false` to draw the overlay without connecting. Pass an object instead to configure the client. Its `url` option accepts a full WebSocket URL and takes precedence over `host`, `port`, and the `herb-dev-server-url` meta tag.
 - `runtimePanel` can be set to `false` to leave the runtime diagnostics panel out.
 
 ```typescript
@@ -55,6 +55,24 @@ HerbDevTools.start({
   },
 }).start()
 ```
+
+For remote development through a reverse proxy, configure the full URL explicitly:
+
+```typescript
+HerbDevTools.start({
+  devServer: {
+    url: "wss://myapp.test/__herb",
+  },
+})
+```
+
+Auto-initialized clients can receive the same URL from the page:
+
+```html
+<meta name="herb-dev-server-url" content="wss://myapp.test/__herb" />
+```
+
+Without a full URL, the client keeps using `host`, `port`, the `herb-dev-server-port` meta tag, and finally `ws://localhost:8592`.
 
 ## Demo
 
