@@ -451,22 +451,33 @@ export class Config {
   /**
    * Resolve a file path to the project-relative form that include and exclude patterns are matched against.
    * @param filePath - An absolute path, or a path relative to the project
-   * @returns The path relative to the project path or the working directory when it lies inside one, otherwise the path unchanged
+   * @returns The path with forward slashes, relative to the project path or the working directory when it lies inside one
    */
   private normalizeFilePath(filePath: string): string {
+    const posixPath = Config.toPosixPath(filePath)
+
     if (path.isAbsolute(filePath)) {
       for (const baseDir of [this.projectPath, process.cwd()]) {
-        const prefix = baseDir + path.sep
+        const prefix = Config.toPosixPath(baseDir) + "/"
 
-        if (filePath.startsWith(prefix)) {
-          return filePath.slice(prefix.length)
+        if (posixPath.startsWith(prefix)) {
+          return posixPath.slice(prefix.length)
         }
       }
 
-      return filePath
+      return posixPath
     }
 
-    return filePath.replace(/^(?:\.\/)+/, "")
+    return posixPath.replace(/^(?:\.\/)+/, "")
+  }
+
+  /**
+   * Convert a path to forward slashes, so paths built by Node and paths returned by glob compare equal on Windows.
+   * @param filePath - The path to convert
+   * @returns The path with platform separators replaced by forward slashes
+   */
+  private static toPosixPath(filePath: string): string {
+    return filePath.split(path.sep).join(path.posix.sep)
   }
 
   /**
