@@ -841,6 +841,30 @@ describe("HerbStateValidReadsRule", () => {
     `)
   })
 
+  test("still flags a state read by an operator write", () => {
+    const advice = "The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code."
+
+    expectError(`\`count += 1\` computes with the state \`count\`. ${advice}`)
+    expectError(`\`count ||= 1\` computes with the state \`count\`. ${advice}`)
+    expectError(`\`count &&= 1\` computes with the state \`count\`. ${advice}`)
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (count: 0) %>
+      <%= count += 1 %>
+      <%= count ||= 1 %>
+      <%= count &&= 1 %>
+    `)
+  })
+
+  test("leaves a plain assignment to the server writes rule", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (count: 0) %>
+      <%= count = 1 %>
+    `)
+  })
+
   test("still flags a state read inside string interpolation", () => {
     expectError("`\"#{open} items\"` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
 

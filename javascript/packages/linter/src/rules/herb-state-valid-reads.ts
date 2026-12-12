@@ -10,6 +10,7 @@ import { RubyReferenceCollector, SourceOffsets, isBooleanAttribute } from "@herb
 import { COMPONENT_DEFINITIONS, getAttributeName, getAttributeValueNodes, getTagName, isERBContentNode } from "@herb-tools/core"
 
 import type { StateDeclaration } from "@herb-tools/client/directives"
+import type { PrismNodes } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HerbBackend, ParseResult, ParserOptions, Location, Node, PrismNode, ERBBlockNode, ERBContentNode, ERBIfNode, ERBRenderNode, ERBUnlessNode, ERBCaseNode, HerbStateDeclarationNode, HerbStateDirectiveNode, HTMLAttributeNode, HTMLElementNode, RubyLiteralNode } from "@herb-tools/core"
 
@@ -97,12 +98,34 @@ function prismPredicateRead(node: PrismNode | null | undefined): PredicateCall |
   return { name: receiver.name, predicate }
 }
 
+class StateReadCollector extends RubyReferenceCollector {
+  readonly readWrites: string[] = []
+
+  override visitLocalVariableOperatorWriteNode(node: PrismNodes.LocalVariableOperatorWriteNode): void {
+    this.readWrites.push(node.name)
+
+    super.visitLocalVariableOperatorWriteNode(node)
+  }
+
+  override visitLocalVariableAndWriteNode(node: PrismNodes.LocalVariableAndWriteNode): void {
+    this.readWrites.push(node.name)
+
+    super.visitLocalVariableAndWriteNode(node)
+  }
+
+  override visitLocalVariableOrWriteNode(node: PrismNodes.LocalVariableOrWriteNode): void {
+    this.readWrites.push(node.name)
+
+    super.visitLocalVariableOrWriteNode(node)
+  }
+}
+
 function stateReadNames(node: PrismNode): Set<string> {
-  const collector = new RubyReferenceCollector()
+  const collector = new StateReadCollector()
 
   collector.visit(node)
 
-  const names = new Set<string>()
+  const names = new Set<string>(collector.readWrites)
 
   for (const reference of [...collector.localReads, ...collector.bareCalls]) {
     names.add(reference.name.endsWith("?") ? reference.name.slice(0, -1) : reference.name)
