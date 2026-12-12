@@ -22,7 +22,7 @@
     "postcss": "^8.5.29",
     "prettier": "^3.10.1",
     "rimraf": "^6.1.4",
-    "rolldown": "^1.2.16",
+    "rolldown": "^1.4.0",
     "rollup-plugin-postcss": "^4.0.2",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
