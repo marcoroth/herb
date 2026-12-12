@@ -94,6 +94,10 @@ function unwrapSingleStatement(node: PrismNode | null | undefined): PrismNode | 
     return node.body.length === 1 ? unwrapSingleStatement(node.body[0]) : null
   }
 
+  if (isPrismNodeType(node, "ParenthesesNode")) {
+    return unwrapSingleStatement(node.body)
+  }
+
   return node
 }
 
@@ -105,21 +109,20 @@ function staticStringValue(node: PrismNode | null | undefined): string | null {
   return null
 }
 
-function isHashArgument(node: PrismNode): boolean {
-  return isPrismNodeType(node, "KeywordHashNode") || isPrismNodeType(node, "HashNode")
-}
-
 function typeOption(hash: PrismNode | undefined): string | null {
   if (!hash) return null
 
-  for (const element of hash.elements ?? []) {
-    if (!isPrismNodeType(element, "AssocNode")) continue
-    if (staticStringValue(element.key) !== "type") continue
+  let type: string | null = null
 
-    return staticStringValue(element.value)
+  for (const element of hash.elements ?? []) {
+    if (isPrismNodeType(element, "AssocSplatNode")) {
+      type = null
+    } else if (isPrismNodeType(element, "AssocNode") && staticStringValue(element.key) === "type") {
+      type = staticStringValue(element.value)
+    }
   }
 
-  return null
+  return type
 }
 
 function scriptHelperCall(prismNode: PrismNode | null | undefined): ScriptHelperCall | null {
@@ -128,8 +131,10 @@ function scriptHelperCall(prismNode: PrismNode | null | undefined): ScriptHelper
   if (!isPrismNodeType(call, "CallNode")) return null
 
   const args: PrismNode[] = call.arguments_?.arguments_ ?? []
-  const positional = args.filter(argument => !isHashArgument(argument))
-  const type = typeOption(args.find(isHashArgument))
+  const hasBlock = isPrismNodeType(call.block, "BlockNode")
+  const isOptions = (argument: PrismNode) => isPrismNodeType(argument, "KeywordHashNode") || (hasBlock && isPrismNodeType(argument, "HashNode"))
+  const positional = args.filter(argument => !isOptions(argument))
+  const type = typeOption(args.find(isOptions))
 
   if (isTagBuilderCall(call)) {
     return call.name === "script" ? { content: positional[0] ?? null, type } : null
@@ -148,7 +153,9 @@ function scriptHelperCall(prismNode: PrismNode | null | undefined): ScriptHelper
   return null
 }
 
-function isSafeHelperContent(node: PrismNode): boolean {
+function isSafeHelperContent(content: PrismNode): boolean {
+  const node = unwrapSingleStatement(content)
+
   if (isPrismNodeType(node, "StringNode")) return true
 
   if (isPrismNodeType(node, "InterpolatedStringNode")) {
@@ -162,6 +169,8 @@ function isSafeHelperContent(node: PrismNode): boolean {
 }
 
 class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
+  private checkedOutputNodes = new Set<Node>()
+
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (!isHTMLOpenTagNode(node.open_tag)) {
       super.visitHTMLElementNode(node)
@@ -176,7 +185,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    if (isERBOutputNode(node)) {
+    if (isERBOutputNode(node) && this.markChecked(node)) {
       const helper = scriptHelperCall(node.prismNode)
 
       if (helper?.content && helper.type !== "text/html" && !isSafeHelperContent(helper.content)) {
@@ -192,7 +201,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
       const helper = scriptHelperCall(node.prismNode)
 
       if (helper && helper.type !== "text/html") {
-        this.checkNodesForUnsafeOutput(node.body)
+        this.checkNodesForUnsafeOutput(node.compactChildNodes())
       }
     }
 
@@ -213,12 +222,20 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
 
   private checkNodesForUnsafeOutput(nodes: Node[]): void {
     for (const child of nodes) {
-      if (isERBNode(child) && isERBOutputNode(child)) {
+      if (isERBNode(child) && isERBOutputNode(child) && this.markChecked(child)) {
         this.checkOutputNode(child as ERBContentNode)
       }
 
       this.checkNodesForUnsafeOutput(child.compactChildNodes())
     }
+  }
+
+  private markChecked(node: Node): boolean {
+    if (this.checkedOutputNodes.has(node)) return false
+
+    this.checkedOutputNodes.add(node)
+
+    return true
   }
 
   private checkOutputNode(node: ERBContentNode): void {

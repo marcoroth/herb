@@ -483,5 +483,68 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <%= content_tag :p, user_input %>
       `)
     })
+
+    test("parenthesized javascript_tag call with unsafe content is not allowed", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= (javascript_tag(user_input)) %>
+      `)
+    })
+
+    test("text/html type followed by a splat that can override it is not ignored", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(user_input, type: "text/html", **options) %>
+      `)
+    })
+
+    test("hash content argument of javascript_tag is not allowed", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag({ message: user_input }) %>
+      `)
+    })
+
+    test("ERB output in the rescue clause of a javascript_tag block is not allowed", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          <% risky %>
+        <% rescue %>
+          const message = \`<%= user_input %>\`;
+        <% end %>
+      `)
+    })
+
+    test("helper output inside a script tag is reported once", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <script><%= javascript_tag user_input %></script>
+      `)
+    })
+
+    test("ERB output in a script helper block inside a script tag is reported once", () => {
+      expectError(MESSAGE)
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <script>
+          <%= javascript_tag do %>
+            const message = \`<%= user_input %>\`;
+          <% end %>
+        </script>
+      `)
+    })
+
+    test("parenthesized static string content argument of javascript_tag is allowed", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag(("window.ready = true;")) %>
+      `)
+    })
   })
 })
