@@ -52,12 +52,12 @@ typedef struct {
   char* content_string;
   tag_helper_info_T* info;
   const tag_helper_handler_T* matched_handler;
-  const char* original_source;
+  const source_offsets_T* source_offsets;
   size_t erb_content_offset;
 } tag_helper_parse_context_T;
 
 typedef struct {
-  tag_helper_scope_T* scope;
+  extracted_ruby_T* scope;
   hb_array_T* constants;
   size_t from;
   size_t to;
@@ -98,15 +98,15 @@ static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void
 }
 
 static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
-  if (!context || !context->tag_helper_scope || !context->tag_helper_scope->root) { return NULL; }
+  if (!context || !context->extracted_ruby || !context->extracted_ruby->root) { return NULL; }
   if (to <= from) { return NULL; }
 
-  local_read_search_T search = { .scope = context->tag_helper_scope,
+  local_read_search_T search = { .scope = context->extracted_ruby,
                                  .constants = hb_array_init(4, context->allocator),
                                  .from = from,
                                  .to = to };
 
-  pm_visit_node(context->tag_helper_scope->root, search_local_variable_reads, &search);
+  pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
 
   size_t locals_count = hb_array_size(search.constants);
   pm_options_t* options = NULL;
@@ -192,9 +192,20 @@ static const pm_node_t* sole_top_level_expression(const pm_node_t* root) {
   return statements->body.nodes[0];
 }
 
+static bool may_call_tag_helper(hb_string_T content) {
+  const tag_helper_handler_T* const* handlers = get_tag_helper_handlers();
+  size_t handlers_count = get_tag_helper_handlers_count();
+
+  for (size_t index = 0; index < handlers_count; index++) {
+    if (hb_string_contains(content, hb_string(handlers[index]->name))) { return true; }
+  }
+
+  return false;
+}
+
 static tag_helper_parse_context_T* parse_tag_helper_content(
   const char* content_string,
-  const char* original_source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   analyze_ruby_context_T* context,
   hb_allocator_T* allocator
@@ -206,7 +217,7 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   parse_context->content_string = hb_allocator_strdup(allocator, content_string);
   parse_context->prism_source = (const uint8_t*) parse_context->content_string;
-  parse_context->original_source = original_source;
+  parse_context->source_offsets = source_offsets;
   parse_context->erb_content_offset = erb_content_offset;
 
   size_t content_length = strlen(parse_context->content_string);
@@ -314,76 +325,24 @@ pm_visit_result_t search_tag_helper_node(const pm_node_t* node, void* data) {
   return PM_VISIT_SKIP;
 }
 
-position_T byte_offset_to_position(const char* source, size_t offset) {
-  position_T position = { .line = 1, .column = 1 };
-
-  if (!source) { return position; }
-
-  const char* cursor = source;
-  const char* end = source + strnlen(source, offset);
-  const char* newline = NULL;
-
-  while ((newline = memchr(cursor, '\n', (size_t) (end - cursor))) != NULL) {
-    position.line++;
-    cursor = newline + 1;
-  }
-
-  for (; cursor < end; cursor++) {
-    if (!utf8_is_valid_continuation_byte((unsigned char) *cursor)) { position.column++; }
-  }
-
-  return position;
-}
-
 position_T prism_location_to_position_with_offset(
   const pm_location_t* pm_location,
-  const char* original_source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source
 ) {
   position_T default_position = { .line = 1, .column = 1 };
 
-  if (!pm_location || !herb_prism_location_assigned(*pm_location) || !original_source || !erb_content_source) {
+  if (!pm_location || !herb_prism_location_assigned(*pm_location) || !source_offsets || !erb_content_source) {
     return default_position;
   }
 
   size_t offset_in_erb = pm_location->start;
   size_t total_offset = erb_content_offset + offset_in_erb;
 
-  if (strnlen(original_source, total_offset) < total_offset) {
-    return byte_offset_to_position(original_source, erb_content_offset);
-  }
+  if (total_offset > source_offsets->length) { return source_offsets_position_at(source_offsets, erb_content_offset); }
 
-  return byte_offset_to_position(original_source, total_offset);
-}
-
-size_t calculate_byte_offset_from_position(const char* source, position_T position) {
-  if (!source) { return 0; }
-  if (position.line == 0) { return strlen(source); }
-
-  const char* line_start = source;
-
-  for (uint32_t line = 1; line < position.line; line++) {
-    const char* newline = strchr(line_start, '\n');
-
-    if (!newline) { return (size_t) (line_start - source) + strlen(line_start); }
-
-    line_start = newline + 1;
-  }
-
-  size_t offset = (size_t) (line_start - source);
-  uint32_t column = 1;
-
-  while (source[offset] != '\0') {
-    if (column == position.column) { return offset; }
-    if (source[offset] == '\n') { break; }
-
-    if (!utf8_is_valid_continuation_byte((unsigned char) source[offset])) { column++; }
-
-    offset++;
-  }
-
-  return offset + strlen(source + offset);
+  return source_offsets_position_at(source_offsets, total_offset);
 }
 
 static void prism_node_location_to_positions(
@@ -394,7 +353,7 @@ static void prism_node_location_to_positions(
 ) {
   *out_start = prism_location_to_position_with_offset(
     location,
-    parse_context->original_source,
+    parse_context->source_offsets,
     parse_context->erb_content_offset,
     parse_context->prism_source
   );
@@ -402,7 +361,7 @@ static void prism_node_location_to_positions(
   pm_location_t end_location = { .start = herb_prism_location_end(*location), .length = 0 };
   *out_end = prism_location_to_position_with_offset(
     &end_location,
-    parse_context->original_source,
+    parse_context->source_offsets,
     parse_context->erb_content_offset,
     parse_context->prism_source
   );
@@ -620,7 +579,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     attributes = extract_html_attributes_from_call_node(
       parse_context->info->call_node,
       parse_context->prism_source,
-      parse_context->original_source,
+      parse_context->source_offsets,
       parse_context->erb_content_offset,
       allocator
     );
@@ -1179,7 +1138,7 @@ static hb_array_T* build_asset_tag_attributes(
   hb_array_T* attributes = extract_html_attributes_from_call_node(
     call_node,
     parse_context->prism_source,
-    parse_context->original_source,
+    parse_context->source_offsets,
     parse_context->erb_content_offset,
     allocator
   );
@@ -1412,7 +1371,7 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
     attributes = extract_html_attributes_from_call_node(
       parse_context->info->call_node,
       parse_context->prism_source,
-      parse_context->original_source,
+      parse_context->source_offsets,
       parse_context->erb_content_offset,
       allocator
     );
@@ -1646,7 +1605,7 @@ static AST_NODE_T* transform_link_to_helper(
     attributes = extract_html_attributes_from_call_node(
       info->call_node,
       parse_context->prism_source,
-      parse_context->original_source,
+      parse_context->source_offsets,
       parse_context->erb_content_offset,
       allocator
     );
@@ -1675,7 +1634,7 @@ static AST_NODE_T* transform_link_to_helper(
 
         position_T position = prism_location_to_position_with_offset(
           &second_arg->location,
-          parse_context->original_source,
+          parse_context->source_offsets,
           parse_context->erb_content_offset,
           parse_context->prism_source
         );
@@ -1875,16 +1834,17 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
 
       token_T* block_content = block_node->content;
 
-      if (block_content && !hb_string_is_empty(block_content->value)) {
+      if (block_content && !hb_string_is_empty(block_content->value) && may_call_tag_helper(block_content->value)) {
         char* block_string = hb_string_to_c_string_using_malloc(block_content->value);
-        size_t erb_content_offset = 0;
+        size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, block_content->location.start);
 
-        if (context->source) {
-          erb_content_offset = calculate_byte_offset_from_position(context->source, block_content->location.start);
-        }
-
-        tag_helper_parse_context_T* parse_context =
-          parse_tag_helper_content(block_string, context->source, erb_content_offset, context, context->allocator);
+        tag_helper_parse_context_T* parse_context = parse_tag_helper_content(
+          block_string,
+          context->source_offsets,
+          erb_content_offset,
+          context,
+          context->allocator
+        );
 
         if (parse_context) {
           replacement = transform_erb_block_to_tag_helper(block_node, context, parse_context);
@@ -1906,16 +1866,17 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
 
       token_T* erb_content = erb_node->content;
 
-      if (erb_content && !hb_string_is_empty(erb_content->value)) {
+      if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
         char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
-        size_t erb_content_offset = 0;
+        size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 
-        if (context->source) {
-          erb_content_offset = calculate_byte_offset_from_position(context->source, erb_content->location.start);
-        }
-
-        tag_helper_parse_context_T* parse_context =
-          parse_tag_helper_content(erb_string, context->source, erb_content_offset, context, context->allocator);
+        tag_helper_parse_context_T* parse_context = parse_tag_helper_content(
+          erb_string,
+          context->source_offsets,
+          erb_content_offset,
+          context,
+          context->allocator
+        );
 
         if (parse_context) {
           bool is_multi_source_asset_tag = (strcmp(parse_context->matched_handler->name, "javascript_include_tag") == 0
@@ -1960,7 +1921,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
               attributes = extract_html_attributes_from_call_node(
                 parse_context->info->call_node,
                 parse_context->prism_source,
-                parse_context->original_source,
+                parse_context->source_offsets,
                 parse_context->erb_content_offset,
                 context->allocator
               );
@@ -2008,16 +1969,17 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
           AST_ERB_CONTENT_NODE_T* erb_node = (AST_ERB_CONTENT_NODE_T*) name_child;
           token_T* erb_content = erb_node->content;
 
-          if (erb_content && !hb_string_is_empty(erb_content->value)) {
+          if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
             char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
-            size_t erb_content_offset = 0;
+            size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 
-            if (context->source) {
-              erb_content_offset = calculate_byte_offset_from_position(context->source, erb_content->location.start);
-            }
-
-            tag_helper_parse_context_T* parse_context =
-              parse_tag_helper_content(erb_string, context->source, erb_content_offset, context, context->allocator);
+            tag_helper_parse_context_T* parse_context = parse_tag_helper_content(
+              erb_string,
+              context->source_offsets,
+              erb_content_offset,
+              context,
+              context->allocator
+            );
 
             if (parse_context && string_equals(parse_context->matched_handler->name, "tag")
                 && parse_context->info->tag_name && string_equals(parse_context->info->tag_name, "attributes")) {
@@ -2027,7 +1989,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
                 attributes = extract_html_attributes_from_call_node(
                   parse_context->info->call_node,
                   parse_context->prism_source,
-                  parse_context->original_source,
+                  parse_context->source_offsets,
                   parse_context->erb_content_offset,
                   context->allocator
                 );
