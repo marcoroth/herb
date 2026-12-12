@@ -52,7 +52,7 @@ module Herb
           return nil
         end
 
-        Prism.load(source, prism_node).value
+        Herb::PrismNodes.load(source, prism_node)
       end
 
       <%- end -%>

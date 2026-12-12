@@ -75,6 +75,7 @@ static VALUE rb_<%= node.human %>_from_c_struct(<%= node.struct_type %>* <%= nod
     if (pm_buffer_length(pm_buffer) > 0) {
       <%= node.human %>_<%= field.name %> = rb_str_new(pm_buffer_value(pm_buffer), pm_buffer_length(pm_buffer));
       rb_enc_associate(<%= node.human %>_<%= field.name %>, rb_ascii8bit_encoding());
+      rb_prism_node_attach_reference(<%= node.human %>_<%= field.name %>, <%= node.human %>-><%= field.name %>, options);
       OBJ_FREEZE(<%= node.human %>_<%= field.name %>);
     } else {
       <%= node.human %>_<%= field.name %> = Qnil;

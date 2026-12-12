@@ -1,0 +1,87 @@
+# Generated from lib/herb/prism_nodes.rb with RBS::Inline
+
+module Herb
+  # Turns a Prism node the parser serialized into a node of the `prism` gem the application loaded.
+  #
+  # The parser links its own copy of Prism and serializes each node with it. `Prism.load` only
+  # reads a serialization written by the exact same Prism release, so an application with a
+  # different `prism` gem in its bundle cannot read it. For that case the native extension also
+  # hands over the buffer and options it gave Prism, plus the node's id, type and byte range.
+  # Parsing the same buffer with the same options again gives the same tree, and the node is
+  # picked out of it:
+  #
+  #   1. by `node_id`, when both Prisms share an AST version, since Prism promises identical
+  #      node ids for identical source and options within one AST version
+  #   2. by byte range and node type otherwise
+  #
+  # When neither finds the node, `load` raises `VersionMismatchError` and names both versions.
+  module PrismNodes
+    class VersionMismatchError < StandardError
+    end
+
+    class Index < Data
+      attr_reader by_id(): Hash[Integer, untyped]
+
+      attr_reader by_range(): Hash[[ Integer, Integer ], Array[untyped]]
+
+      def self.new: (Hash[Integer, untyped] by_id, Hash[[ Integer, Integer ], Array[untyped]] by_range) -> instance
+                  | (by_id: Hash[Integer, untyped], by_range: Hash[[ Integer, Integer ], Array[untyped]]) -> instance
+
+      def self.members: () -> [ :by_id, :by_range ]
+
+      def members: () -> [ :by_id, :by_range ]
+    end
+
+    class Reference < Data
+      attr_reader node_id(): Integer
+
+      attr_reader type(): Symbol
+
+      attr_reader start_offset(): Integer
+
+      attr_reader length(): Integer
+
+      attr_reader source(): Hash[Symbol, untyped]
+
+      def self.new: (Integer node_id, Symbol type, Integer start_offset, Integer length, Hash[Symbol, untyped] source) -> instance
+                  | (node_id: Integer, type: Symbol, start_offset: Integer, length: Integer, source: Hash[Symbol, untyped]) -> instance
+
+      def self.members: () -> [ :node_id, :type, :start_offset, :length, :source ]
+
+      def members: () -> [ :node_id, :type, :start_offset, :length, :source ]
+    end
+
+    # : (String, String) -> untyped
+    def self.load: (String, String) -> untyped
+
+    # : () -> bool
+    def self.serialization_compatible?: () -> bool
+
+    # : () -> bool
+    def self.ast_compatible?: () -> bool
+
+    # : (String) -> untyped
+    def self.reparsed: (String) -> untyped
+
+    # : (Index, Reference) -> untyped
+    def self.found_by_id: (Index, Reference) -> untyped
+
+    # : (String) -> Reference?
+    def self.reference_for: (String) -> Reference?
+
+    # : (Hash[Symbol, untyped]) -> Index?
+    def self.index_for: (Hash[Symbol, untyped]) -> Index?
+
+    # : (Hash[Symbol, untyped]) -> Index?
+    def self.build_index: (Hash[Symbol, untyped]) -> Index?
+
+    # : (untyped) -> Index
+    def self.index_nodes: (untyped) -> Index
+
+    # : (Hash[Symbol, untyped]) -> untyped
+    def self.parse: (Hash[Symbol, untyped]) -> untyped
+
+    # : () -> String
+    def self.mismatch_message: () -> String
+  end
+end
