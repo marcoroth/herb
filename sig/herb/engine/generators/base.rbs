@@ -1,0 +1,85 @@
+# Generated from lib/herb/engine/generators/base.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Generators
+      class Base
+        class BlockFrame < Struct[untyped]
+          attr_accessor opening(): untyped
+
+          attr_accessor open_paren(): untyped
+
+          attr_accessor buffer(): untyped
+
+          attr_accessor result(): untyped
+
+          attr_accessor unescaped(): untyped
+
+          def self.new: (?opening: untyped, ?open_paren: untyped, ?buffer: untyped, ?result: untyped, ?unescaped: untyped) -> instance
+                      | ({ ?opening: untyped, ?open_paren: untyped, ?buffer: untyped, ?result: untyped, ?unescaped: untyped }) -> instance
+        end
+
+        # : () -> String
+        def self.escape_function: () -> String
+
+        # : () -> bool
+        def self.context_escaping?: () -> bool
+
+        # : () -> bool
+        def self.static_body?: () -> bool
+
+        # : (String, String) -> String
+        def self.preamble: (String, String) -> String
+
+        # : (String) -> String
+        def self.postamble: (String) -> String
+
+        # : (Herb::Engine, escape: untyped, escapefunc: untyped, text_end: String, chain_appends: untyped) -> void
+        def initialize: (Herb::Engine, escape: untyped, escapefunc: untyped, text_end: String, chain_appends: untyped) -> void
+
+        # : () -> String
+        def bufvar: () -> String
+
+        def code: (untyped code) -> untyped
+
+        def context_aware_expression_block: (untyped indicator, untyped code, untyped _escapefunc) -> untyped
+
+        def expression_result: (untyped code) -> untyped
+
+        def expression_result_escaped: (untyped code) -> untyped
+
+        def expression_block_result: (untyped code) -> untyped
+
+        def expression_block_result_escaped: (untyped code) -> untyped
+
+        def expression_block_end: (untyped code, untyped escaped) -> untyped
+
+        def postamble: (untyped postamble) -> untyped
+
+        # : () -> bool
+        def opening_block?: () -> bool
+
+        # : (**untyped) -> untyped
+        def push_frame: (**untyped) -> untyped
+
+        def trailing_newline: (untyped code) -> untyped
+
+        # : () { () -> void } -> void
+        def with_buffer: () { () -> void } -> void
+
+        def terminate_expression: () -> untyped
+
+        private
+
+        # : () { () -> void } -> void
+        def statement: () { () -> void } -> void
+
+        # : () -> void
+        def open_paren: () -> void
+
+        # : (String) -> bool
+        def unescaped?: (String) -> bool
+      end
+    end
+  end
+end

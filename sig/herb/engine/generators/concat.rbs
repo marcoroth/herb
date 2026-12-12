@@ -1,0 +1,19 @@
+# Generated from lib/herb/engine/generators/concat.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Generators
+      class Concat < Base
+        def text: (untyped text) -> untyped
+
+        def expression: (untyped indicator, untyped code) -> untyped
+
+        def context_aware_expression: (untyped code, untyped escapefunc) -> untyped
+
+        def context_aware_expression_block: (untyped _indicator, untyped code, untyped escapefunc) -> untyped
+
+        def expression_block: (untyped indicator, untyped code) -> untyped
+      end
+    end
+  end
+end

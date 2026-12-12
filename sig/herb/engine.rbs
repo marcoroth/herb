@@ -66,22 +66,6 @@ module Herb
 
     def trailing_newline: (untyped code) -> untyped
 
-    def implicit_capture?: () -> untyped
-
-    def output_buffer?: () -> untyped
-
-    def add_output_buffer_expression: (untyped indicator, untyped code) -> untyped
-
-    def add_output_buffer_expression_block: (untyped indicator, untyped code) -> untyped
-
-    def output_buffer_append_method: (untyped indicator) -> untyped
-
-    def flush_pending_newlines: () -> untyped
-
-    def add_implicit_expression_block: (untyped indicator, untyped code) -> untyped
-
-    def add_implicit_expression_block_end: (untyped code) -> untyped
-
     def add_postamble: (untyped postamble) -> untyped
 
     def with_buffer: () ?{ (?) -> untyped } -> untyped
@@ -93,8 +77,8 @@ module Herb
     # : (Hash[Symbol, untyped]) -> void
     def resolve_options: (Hash[Symbol, untyped]) -> void
 
-    # : (Hash[Symbol, untyped]) -> void
-    def resolve_protocol: (Hash[Symbol, untyped]) -> void
+    # : (Hash[Symbol, untyped]) -> singleton(Generators::Base)
+    def resolve_generator: (Hash[Symbol, untyped]) -> singleton(Generators::Base)
 
     # : (String, Hash[Symbol, untyped]) -> void
     def compile_template: (String, Hash[Symbol, untyped]) -> void

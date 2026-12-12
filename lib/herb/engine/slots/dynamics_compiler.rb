@@ -635,8 +635,7 @@ module Herb
 
         #: (String, Integer?, bool, ?rendering: bool) -> void
         def add_dynamic_block(code, index, escaped, rendering: false)
-          @_in_expression_block = true
-          @_expression_block_open_paren = true
+          @generator.push_frame(open_paren: true)
 
           opening = escaped ? "#{@escapefunc}((" : "("
           nested_render = rendering && !@block_depth.zero?

@@ -1,0 +1,43 @@
+# Generated from lib/herb/engine/generators/output_buffer.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Generators
+      class OutputBuffer < Base
+        # : () -> bool
+        def self.context_escaping?: () -> bool
+
+        # : () -> bool
+        def self.static_body?: () -> bool
+
+        # : (String, String) -> String
+        def self.preamble: (String, String) -> String
+
+        # : (String) -> String
+        def self.postamble: (String) -> String
+
+        def initialize: () -> untyped
+
+        def text: (untyped text) -> untyped
+
+        def code: (untyped code) -> untyped
+
+        def expression: (untyped indicator, untyped code) -> untyped
+
+        def context_aware_expression: (untyped code, untyped escapefunc) -> untyped
+
+        def expression_block: (untyped indicator, untyped code) -> untyped
+
+        def postamble: (untyped postamble) -> untyped
+
+        private
+
+        # : (String) -> String
+        def append_method: (String) -> String
+
+        # : () -> void
+        def flush_pending_newlines: () -> void
+      end
+    end
+  end
+end

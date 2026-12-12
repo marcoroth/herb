@@ -1,0 +1,9 @@
+# Generated from lib/herb/engine/generators.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Generators
+      ALL: untyped
+    end
+  end
+end

@@ -1,0 +1,21 @@
+# Generated from lib/herb/engine/generators/implicit_capture.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Generators
+      class ImplicitCapture < Concat
+        # : () -> String
+        def self.escape_function: () -> String
+
+        # : () -> String
+        def bufvar: () -> String
+
+        def context_aware_expression_block: (untyped indicator, untyped code, untyped _escapefunc) -> untyped
+
+        def expression_block: (untyped indicator, untyped code) -> untyped
+
+        def expression_block_end: (untyped code, untyped _escaped) -> untyped
+      end
+    end
+  end
+end
