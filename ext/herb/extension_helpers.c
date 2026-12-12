@@ -3,6 +3,9 @@
 
 #include <stdbool.h>
 
+#include <prism.h>
+#include <prism/internal/parser.h>
+
 #include "extension.h"
 #include "extension_helpers.h"
 #include "nodes.h"
@@ -134,8 +137,88 @@ VALUE create_lex_result(hb_array_T* tokens, VALUE source) {
   return rb_class_new_instance(4, args, cLexResult);
 }
 
+#define HERB_PRISM_SOURCE_CACHE_CAPACITY 8
+
+typedef struct {
+  const pm_parser_t* parser;
+  const uint8_t* start;
+  VALUE source;
+} prism_source_cache_entry_T;
+
+static prism_source_cache_entry_T prism_source_cache[HERB_PRISM_SOURCE_CACHE_CAPACITY];
+static size_t prism_source_cache_size = 0;
+static VALUE prism_source_cache_roots = Qnil;
+
+static void rb_prism_source_cache_reset(void) {
+  prism_source_cache_size = 0;
+
+  if (!NIL_P(prism_source_cache_roots)) { rb_ary_clear(prism_source_cache_roots); }
+}
+
+static VALUE rb_prism_source_for_parser(const pm_parser_t* parser, const parser_options_T* options) {
+  const uint8_t* start = pm_parser_start(parser);
+  const uint8_t* end = pm_parser_end(parser);
+
+  for (size_t index = 0; index < prism_source_cache_size; index++) {
+    if (prism_source_cache[index].parser == parser && prism_source_cache[index].start == start) {
+      return prism_source_cache[index].source;
+    }
+  }
+
+  VALUE buffer = rb_utf8_str_new((const char*) start, (long) (end - start));
+  OBJ_FREEZE(buffer);
+
+  VALUE line_offsets = rb_ary_new_capa((long) parser->line_offsets.size);
+
+  for (size_t index = 0; index < parser->line_offsets.size; index++) {
+    rb_ary_push(line_offsets, UINT2NUM(parser->line_offsets.offsets[index]));
+  }
+
+  OBJ_FREEZE(line_offsets);
+
+  VALUE version = options->ruby_version[0] != '\0' ? rb_utf8_str_new_cstr(options->ruby_version) : Qnil;
+
+  VALUE source = rb_hash_new();
+  rb_hash_aset(source, ID2SYM(rb_intern("buffer")), buffer);
+  rb_hash_aset(source, ID2SYM(rb_intern("line_offsets")), line_offsets);
+  rb_hash_aset(source, ID2SYM(rb_intern("start_line")), INT2NUM(parser->start_line));
+  rb_hash_aset(source, ID2SYM(rb_intern("partial_script")), parser->partial_script ? Qtrue : Qfalse);
+  rb_hash_aset(source, ID2SYM(rb_intern("version")), version);
+
+  if (NIL_P(prism_source_cache_roots)) {
+    prism_source_cache_roots = rb_ary_new();
+    rb_gc_register_mark_object(prism_source_cache_roots);
+  }
+
+  rb_ary_push(prism_source_cache_roots, source);
+
+  if (prism_source_cache_size < HERB_PRISM_SOURCE_CACHE_CAPACITY) {
+    prism_source_cache[prism_source_cache_size++] =
+      (prism_source_cache_entry_T) { .parser = parser, .start = start, .source = source };
+  }
+
+  return source;
+}
+
+void rb_prism_node_attach_reference(VALUE blob, herb_prism_node_T prism_node, const parser_options_T* options) {
+  if (prism_node.node == NULL || prism_node.parser == NULL) { return; }
+
+  const pm_node_t* node = prism_node.node;
+
+  rb_ivar_set(blob, rb_intern("@prism_node_id"), UINT2NUM(node->node_id));
+  rb_ivar_set(blob, rb_intern("@prism_node_type"), rb_utf8_str_new_cstr(pm_node_type(node->type)));
+  rb_ivar_set(blob, rb_intern("@prism_start_offset"), UINT2NUM(node->location.start));
+  rb_ivar_set(blob, rb_intern("@prism_length"), UINT2NUM(node->location.length));
+  rb_ivar_set(blob, rb_intern("@prism_source"), rb_prism_source_for_parser(prism_node.parser, options));
+}
+
 VALUE create_parse_result(AST_DOCUMENT_NODE_T* root, VALUE source, const parser_options_T* options) {
+  rb_prism_source_cache_reset();
+
   VALUE value = rb_node_from_c_struct((AST_NODE_T*) root, options);
+
+  rb_prism_source_cache_reset();
+
   VALUE warnings = rb_ary_new();
   VALUE errors = rb_ary_new();
   VALUE kwargs = herb_build_parser_options_hash(options);
