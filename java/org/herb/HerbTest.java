@@ -103,6 +103,60 @@ public class HerbTest {
   }
 
   @Test
+  void testErrorCount() {
+    ParseResult clean = Herb.parse("<div class=\"example\">content</div>");
+    ParseResult unclosed = Herb.parse("<div>");
+    ParseResult rubyError = Herb.parse("<% if condition without end %>");
+
+    assertEquals(Integer.valueOf(0), clean.errorCount);
+    assertEquals(0, clean.recursiveErrors().size());
+
+    assertEquals(Integer.valueOf(1), unclosed.errorCount);
+    assertEquals(unclosed.errorCount.intValue(), unclosed.recursiveErrors().size());
+
+    assertEquals(Integer.valueOf(1), rubyError.errorCount);
+    assertEquals(rubyError.errorCount.intValue(), rubyError.recursiveErrors().size());
+  }
+
+  @Test
+  void testParserOptionsRubyVersion() {
+    String source = "<% def greet(name,) = name %>";
+
+    ParseResult byDefault = Herb.parse(source);
+    ParseResult withNull = Herb.parse(source, ParserOptions.create().rubyVersion(null));
+    ParseResult older = Herb.parse(source, ParserOptions.create().rubyVersion("3.4"));
+    ParseResult newer = Herb.parse(source, ParserOptions.create().rubyVersion("4.1"));
+
+    assertEquals(1, byDefault.recursiveErrors().size());
+    assertEquals(1, withNull.recursiveErrors().size());
+    assertEquals(1, older.recursiveErrors().size());
+    assertEquals(0, newer.recursiveErrors().size());
+  }
+
+  @Test
+  void testParserOptionsUnsupportedRubyVersion() {
+    IllegalArgumentException error = assertThrows(
+      IllegalArgumentException.class,
+      () -> Herb.parse("<%= user %>", ParserOptions.create().rubyVersion("2.7"))
+    );
+
+    assertEquals("ruby_version \"2.7\" is not supported", error.getMessage());
+  }
+
+  @Test
+  void testParserOptionsTrackLocations() {
+    String source = "<div class=\"example\">content</div>";
+
+    ParseResult withLocations = Herb.parse(source);
+    ParseResult withoutLocations = Herb.parse(source, ParserOptions.create().trackLocations(false));
+
+    assertNotNull(withLocations.value.getLocation());
+    assertNull(withoutLocations.value.getLocation());
+    assertEquals(withLocations.value.getType(), withoutLocations.value.getType());
+    assertEquals(withLocations.getErrorCount(), withoutLocations.getErrorCount());
+  }
+
+  @Test
   void testParserOptionsPrismNodes() {
     String source = "<%= user.name %>";
 

@@ -354,5 +354,21 @@ module Parser
     test "dot-notation component tag with three segments and lowercase middle" do
       assert_parsed_snapshot("<Namespace.dialog.Button></Namespace.dialog.Button>", dot_notation_tags: true)
     end
+
+    test "closing tag with trailing solidus" do
+      assert_parsed_snapshot("<div></div/>")
+    end
+
+    test "void element closing tag with trailing solidus" do
+      assert_parsed_snapshot("<p><br/></br/></p>")
+    end
+
+    test "dot-notation component tag with an ERB tag after the dot" do
+      assert_parsed_snapshot("<Dialog.<%= name %>></Dialog>", dot_notation_tags: true)
+    end
+
+    test "dot-notation component tag with a closing tag after the dot" do
+      assert_parsed_snapshot("<Dialog.</Dialog>", dot_notation_tags: true)
+    end
   end
 end

@@ -22,7 +22,7 @@ describe("actionview-strict-locals-first-line autofix", () => {
       <div><%= user.name %></div>
     `
 
-    const result = autofix(input, { fileName: "_partial.html.erb" })
+    const result = autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -33,7 +33,7 @@ describe("actionview-strict-locals-first-line autofix", () => {
     const input = "\n<%# locals: (user:) %>\n\n<div><%= user.name %></div>\n"
     const expected = "<%# locals: (user:) %>\n\n<div><%= user.name %></div>\n"
 
-    const result = autofix(input, { fileName: "_partial.html.erb" })
+    const result = autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -48,7 +48,7 @@ describe("actionview-strict-locals-first-line autofix", () => {
       <div><%= user.name %></div>
     `
 
-    const result = autofix(input, { fileName: "_partial.html.erb" })
+    const result = autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
 
     expect(result.source).toContain("<%# locals: (user:) %>")
     expect(result.source).toMatch(/^<%# locals: \(user:\) %>/)
@@ -64,7 +64,7 @@ describe("actionview-strict-locals-first-line autofix", () => {
       </div>
     `
 
-    const result = autofix(input, { fileName: "_partial.html.erb" })
+    const result = autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
 
     expect(result.source).toBe(input)
     expect(result.fixed).toHaveLength(0)
@@ -86,7 +86,7 @@ describe("actionview-strict-locals-first-line autofix", () => {
       <div><%= user.name %></div>
     `
 
-    const result = autofix(input, { fileName: "_partial.html.erb" })
+    const result = autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -100,23 +100,38 @@ describe("actionview-strict-locals-first-line autofix", () => {
       <div><%= user.name %></div>
     `
 
-    const result = autofix(input, { fileName: "_partial.html.erb" })
+    const result = autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
 
     expect(result.source).toBe(input)
     expect(result.fixed).toHaveLength(0)
     expect(result.unfixed).toHaveLength(0)
   })
 
-  test("does not modify non-partial files", () => {
+  test("adds the blank line in a non-partial template", () => {
     const input = dedent`
       <%# locals: (user:) %>
       <div><%= user.name %></div>
     `
 
-    const result = autofix(input, { fileName: "show.html.erb" })
+    const result = autofix(input, { fileName: "show.html.erb", framework: "actionview" })
 
-    expect(result.source).toBe(input)
-    expect(result.fixed).toHaveLength(0)
+    expect(result.source).toBe(dedent`
+      <%# locals: (user:) %>
+
+      <div><%= user.name %></div>
+    `)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("moves a layout declaration up to the first line", () => {
+    const input = `\n<%# locals: (**) %>\n\n<html><body><%= yield %></body></html>`
+
+    const linter = new Linter(Herb, [ActionViewStrictLocalsFirstLineRule])
+    const result = linter.autofix(input, { fileName: "app/views/layouts/application.html.erb", framework: "actionview" })
+
+    expect(result.source).toBe(`<%# locals: (**) %>\n\n<html><body><%= yield %></body></html>`)
+    expect(result.fixed).toHaveLength(1)
     expect(result.unfixed).toHaveLength(0)
   })
 })

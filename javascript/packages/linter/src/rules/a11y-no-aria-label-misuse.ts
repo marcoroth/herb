@@ -1,7 +1,7 @@
 import { ParserRule } from "../types.js"
 import { LABEL_ATTRIBUTES, ROLES_WHICH_CANNOT_BE_NAMED } from "./aria-data.js"
 import { GENERIC_ELEMENTS, NAME_RESTRICTED_ELEMENTS } from "./html-data.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { getTagLocalName, getStaticAttributeValue, hasAttribute, getAttribute } from "@herb-tools/core"
 

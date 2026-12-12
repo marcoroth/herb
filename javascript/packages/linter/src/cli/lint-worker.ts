@@ -10,8 +10,8 @@ import { Linter } from "../linter.js"
 import { rules } from "../rules.js"
 import { loadCustomRules } from "../loader.js"
 import { fixabilityFor } from "../fixability.js"
-import { partialIndexFrom, refreshPartialAfterFix } from "../partial-index-builder.js"
-import { partialCallerIndexFrom } from "../partial-caller-builder.js"
+import { partialIndexFrom, refreshPartialAfterFix } from "@herb-tools/analysis/node"
+import { renderGraphFrom } from "@herb-tools/analysis/node"
 
 import { compareBackendOffenses } from "../backend-comparison.js"
 
@@ -19,7 +19,7 @@ import type { BackendMismatch } from "../backend-comparison.js"
 import type { SerializedDiagnostic } from "@herb-tools/core"
 import type { Fixability } from "../fixability.js"
 import type { LintOffense } from "../types.js"
-import type { AncestorChain, SerializedPartialCallerIndex, SerializedPartialIndex } from "@herb-tools/core"
+import type { AncestorChain, SerializedRenderGraph, SerializedPartialIndex } from "@herb-tools/analysis"
 
 export interface WorkerInput {
   files: string[]
@@ -34,7 +34,7 @@ export interface WorkerInput {
   allRules: boolean
   compareBackends: boolean
   partials?: SerializedPartialIndex
-  partialCallers?: SerializedPartialCallerIndex
+  partialCallers?: SerializedRenderGraph
 }
 
 export interface WorkerOffense {
@@ -52,6 +52,7 @@ export interface WorkerResult {
   totalHints: number
   totalIgnored: number
   totalWouldBeIgnored: number
+  totalCounterSuppressed: number
   filesWithOffenses: number
   filesFixed: number
   ruleCount: number
@@ -102,7 +103,7 @@ async function run() {
   }
 
   const partials = partialIndexFrom(data.partials)
-  const partialCallers = partialCallerIndexFrom(data.partialCallers)
+  const partialCallers = renderGraphFrom(data.partialCallers)
 
   let totalErrors = 0
   let totalWarnings = 0
@@ -110,6 +111,7 @@ async function run() {
   let totalHints = 0
   let totalIgnored = 0
   let totalWouldBeIgnored = 0
+  let totalCounterSuppressed = 0
   let filesWithOffenses = 0
   let filesFixed = 0
 
@@ -146,7 +148,7 @@ async function run() {
         partials,
         partialCallers,
         projectPath: data.projectPath
-      }, undefined, { includeUnsafe: data.fixUnsafe })
+      }, lintResult.offenses, { includeUnsafe: data.fixUnsafe })
 
       if (autofixResult.fixed.length > 0) {
         writeFileSync(filePath, autofixResult.source, "utf-8")
@@ -200,6 +202,10 @@ async function run() {
 
     totalIgnored += lintResult.ignored
 
+    if (lintResult.counterSuppressed) {
+      totalCounterSuppressed += lintResult.counterSuppressed
+    }
+
     if (lintResult.wouldBeIgnored) {
       totalWouldBeIgnored += lintResult.wouldBeIgnored
     }
@@ -235,6 +241,7 @@ async function run() {
     totalHints,
     totalIgnored,
     totalWouldBeIgnored,
+    totalCounterSuppressed,
     filesWithOffenses,
     filesFixed,
     ruleCount,
@@ -255,6 +262,7 @@ run().catch(error => {
     totalHints: 0,
     totalIgnored: 0,
     totalWouldBeIgnored: 0,
+    totalCounterSuppressed: 0,
     filesWithOffenses: 0,
     filesFixed: 0,
     ruleCount: 0,

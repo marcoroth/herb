@@ -1,4 +1,6 @@
 import { FormatPrinter } from "./format-printer.js"
+import { convertIndentation } from "@herb-tools/printer"
+import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
 import { resolveFormatOptions } from "./options.js"
@@ -30,7 +32,7 @@ export class Formatter {
    * Creates a Formatter instance from a Config object (recommended).
    *
    * @param herb - The Herb backend instance for parsing
-   * @param config - Optional Config instance for formatter options
+   * @param config - Optional Config instance for formatter and parser options
    * @param options - Additional options to override config
    * @returns A configured Formatter instance
    */
@@ -43,12 +45,13 @@ export class Formatter {
 
     const mergedOptions: FormatOptions = {
       indentWidth: options.indentWidth ?? formatterConfig.indentWidth,
+      indentStyle: options.indentStyle ?? formatterConfig.indentStyle,
       maxLineLength: options.maxLineLength ?? formatterConfig.maxLineLength,
       preRewriters: options.preRewriters,
       postRewriters: options.postRewriters,
     }
 
-    return new Formatter(herb, mergedOptions)
+    return new Formatter(herb, mergedOptions, config?.parserOptions ?? {})
   }
 
   /**
@@ -71,7 +74,8 @@ export class Formatter {
   }
 
   formatWithResult(source: string, options: FormatOptions = {}, filePath?: string): FormatResult {
-    const result = this.parse(source)
+    const input = source.startsWith(BYTE_ORDER_MARK) ? source.slice(BYTE_ORDER_MARK.length) : source
+    const result = this.parse(input)
 
     if (result.options.action_view_helpers) {
       console.warn("[Herb Formatter] Warning: Formatting a document parsed with `action_view_helpers: true`. The result may not be 100% accurate.")
@@ -79,10 +83,44 @@ export class Formatter {
 
     const errors = result.recursiveErrors()
 
-    if (errors.length > 0) return { output: source, skipped: "parse-errors", errorCount: errors.length }
+    if (errors.length > 0) {
+      return this.formatPastStrictDiagnostics(input, source, options, filePath)
+          ?? { output: source, skipped: "parse-errors", errorCount: errors.length }
+    }
+
     if (isScaffoldTemplate(result)) return { output: source, skipped: "scaffold", errorCount: 0 }
     if (hasFormatterIgnoreDirective(result.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
 
+    return this.print(input, result, options, filePath)
+  }
+
+  /**
+   * Formats a template only strict mode rejects, such as a `case` sharing an ERB tag with its
+   * first condition. A parse without strict mode carries no errors for those, so the formatter
+   * runs on that tree and keeps the result only when the output parses clean under strict. A
+   * template that errors either way is a real parse failure and stays untouched.
+   */
+  private formatPastStrictDiagnostics(
+    input: string,
+    source: string,
+    options: FormatOptions,
+    filePath?: string
+  ): FormatResult | null {
+    const lax = this.herb.parse(input, { ...this.parseOptions, strict: false })
+
+    if (lax.recursiveErrors().length > 0) return null
+    if (isScaffoldTemplate(lax)) return { output: source, skipped: "scaffold", errorCount: 0 }
+    if (hasFormatterIgnoreDirective(lax.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
+
+    const candidate = this.print(input, lax, options, filePath)
+    const verified = this.herb.parse(candidate.output, { ...this.parseOptions, strict: true })
+
+    if (verified.recursiveErrors().length > 0) return null
+
+    return candidate
+  }
+
+  private print(input: string, result: ParseResult, options: FormatOptions, filePath?: string): FormatResult {
     const resolvedOptions = resolveFormatOptions({ ...this.options, ...options })
 
     let node = result.value
@@ -102,7 +140,7 @@ export class Formatter {
       }
     }
 
-    let formatted = new FormatPrinter(source, resolvedOptions, this.herb).print(node)
+    let formatted = new FormatPrinter(input, resolvedOptions, this.herb).print(node)
 
     if (resolvedOptions.postRewriters.length > 0) {
       const context: RewriteContext = {
@@ -117,6 +155,10 @@ export class Formatter {
           console.error(`Post-format rewriter "${rewriter.name}" failed:`, error)
         }
       }
+    }
+
+    if (resolvedOptions.indentStyle === "tab") {
+      formatted = convertIndentation(formatted, resolvedOptions.indentWidth, "tab")
     }
 
     return { output: formatted, skipped: null, errorCount: 0 }

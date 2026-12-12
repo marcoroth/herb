@@ -7,18 +7,9 @@ require "rake/testtask"
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.libs << "lib"
-  t.test_files = FileList["test/**/*_test.rb"].exclude("test/engine/**/*_test.rb", "test/integration/**/*_test.rb")
+  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
 end
-
-task :test_tip do
-  puts "TIP: This only runs core tests. Other test tasks available:"
-  puts "  rake test:all"
-  puts "  rake test:engine"
-  puts "  rake test:integration"
-  puts
-end
-
-Rake::Task[:test].enhance([:test_tip])
 
 Rake::TestTask.new("test:engine") do |t|
   t.libs << "test"
@@ -35,7 +26,8 @@ end
 Rake::TestTask.new("test:all") do |t|
   t.libs << "test"
   t.libs << "lib"
-  t.test_files = FileList["test/**/*_test.rb"]
+  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
 end
 
 task "make" do
@@ -276,6 +268,7 @@ namespace :parse do
   desc "Parse ERB files in a project directory"
   task :project, [:path, :output_file] do |_t, args|
     require_relative "lib/herb"
+    require_relative "lib/herb/project"
 
     Herb::Project.new(args[:path], output_file: args[:output_file]).parse!
   end

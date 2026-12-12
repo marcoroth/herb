@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 # typed: true
 
-require_relative "../validator"
+require_relative "base"
 
 module Herb
   class Engine
     module Validators
-      class SecurityValidator < Validator
+      class SecurityValidator < Base
         def visit_html_open_tag_node(node)
           validate_tag_security(node)
 
@@ -89,21 +89,7 @@ module Herb
         end
 
         def add_security_error(location, message, suggestion)
-          add_diagnostic(message, location, :error, code: "SecurityViolation", source: "SecurityValidator",
-                                                    suggestion: suggestion)
-        end
-
-        def add_diagnostic(message, location, severity, code: nil, source: nil, suggestion: nil)
-          diagnostic = {
-            message: message,
-            location: location,
-            severity: severity,
-            code: code,
-            source: source || self.class.name,
-            suggestion: suggestion,
-          }
-
-          @diagnostics << diagnostic
+          error(message, location, code: "SecurityViolation", suggestion: suggestion, error_class: SecurityError)
         end
       end
     end

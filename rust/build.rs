@@ -79,7 +79,6 @@ fn main() {
       .define("HERB_EXCLUDE_PRETTYPRINT", None)
       .define("PRISM_EXCLUDE_JSON", None)
       .define("PRISM_EXCLUDE_PACK", None)
-      .define("PRISM_EXCLUDE_SERIALIZATION", None)
       .include(&include_dir)
       .include(&prism_include)
       .files(&c_sources);
@@ -146,15 +145,20 @@ fn main() {
     .allowlist_function("pm_visit_child_nodes")
     .allowlist_function("pm_node_type_to_str")
     .allowlist_var("PM_.*_NODE")
+    .allowlist_function("pm_buffer_new")
+    .allowlist_function("pm_buffer_value")
+    .allowlist_function("pm_buffer_length")
     .allowlist_var("PRISM_VERSION_.*")
     .allowlist_var("AST_.*")
     .allowlist_var("ERROR_.*")
     .allowlist_var("ELEMENT_SOURCE_.*")
     .allowlist_var("HB_ALLOCATOR_.*")
     .allowlist_var("HERB_EXTRACT_.*")
+    .allowlist_var("HERB_PARSER_OPTIONS_.*")
     .derive_debug(true)
     .generate_comments(false)
     .derive_default(false)
+    .generate_comments(false)
     .prepend_enum_name(false)
     .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()));
 

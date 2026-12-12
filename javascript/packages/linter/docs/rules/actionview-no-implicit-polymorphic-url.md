@@ -24,9 +24,9 @@ This rule applies to the URL argument of `link_to`, which is the argument Rails 
 
 For an Array, the suggested route helper is built from the parts themselves, the same way Rails builds the route name: every part contributes a segment, and the model objects among them become the arguments. `[:admin, @user]` becomes `admin_user_path(@user)`, `[@post, @comment]` becomes `post_comment_path(@post, @comment)`, `[@post, :comments]` becomes `post_comments_path(@post)`, and a Symbol is read the same way wherever it sits, so `[@user, :blog, @post]` becomes `user_blog_post_path(@user, @post)`.
 
-Only Symbols, Strings and plain variables carry a name the route can be built from. An Array holding anything else is still reported, but without a suggested helper, since the alternative would be guessing at the route name: `[:admin, @user.account]` and `[*@parents, @user]` say nothing about where they land, and `[:admin, User]` routes through `User.model_name.route_key`, which means pluralizing a class name. What the report has to offer there is `polymorphic_path`, which at least says in the template that the route is resolved from the model.
+Symbols, Strings, plain variables and model reader calls all carry a name the route can be built from. A reader call contributes the name of the reader, so `[:admin, @user.account]` becomes `admin_account_path(@user.account)`. An Array holding anything else is still reported, but without a suggested helper, since the alternative would be guessing at the route name: `[*@parents, @user]` says nothing about where it lands, and `[:admin, User]` routes through `User.model_name.route_key`, which means pluralizing a class name. What the report has to offer there is `polymorphic_path`, which at least says in the template that the route is resolved from the model.
 
-A String is reported even though Rails raises an `ArgumentError` for it and asks for a Symbol, since `["admin", @user]` names the same route the working version does, and `admin_user_path(@user)` is the fix for both problems at once. A method call in the URL argument is reported the same way an Array of unnamed parts is, without a suggested helper: `<%= link_to "Account", @user.account %>` says nothing about the route it resolves to beyond the name of the reader, and `account_path` is a guess this rule would rather not make.
+A String is reported even though Rails raises an `ArgumentError` for it and asks for a Symbol, since `["admin", @user]` names the same route the working version does, and `admin_user_path(@user)` is the fix for both problems at once. A method call in the URL argument suggests a helper the same way, built from the name of the reader, so `<%= link_to "Account", @user.account %>` suggests `account_path(@user.account)`. That name is a heuristic in the same way the variable name is. An association named after its role rather than its class, say an `author` association holding a `User`, will suggest `author_path` where the app defines `user_path`, and the route to reach for is the one the app actually defines.
 
 Rails compacts the Array before it resolves the route, so `nil` is dropped from it and `[nil, @user]` still routes to `user_path(@user)`. An Array with nothing left after that raises `ArgumentError: Nil location provided. Can't build URI.`, so `<%= link_to "User", [] %>` and `<%= link_to "User", [nil] %>` are reported at the `error` severity: this is not a link that renders a surprising URL, it is a link that takes the page down with it, and the template says so on its own.
 
@@ -47,6 +47,12 @@ Variables named after a URL are skipped, because they usually hold one already r
 The same name check applies to local variables and to method calls, so `<%= link_to "Link", link_url %>` and `<%= link_to "Avatar", @user.avatar_url %>` are skipped. It does not apply inside an Array: it exists for a value that already holds a URL, and a route part is never that, so `[:admin, @user_url]` is reported like any other Array.
 
 ## Configuration
+
+This rule only applies to Action View projects, so it needs `framework` to be set:
+
+```yaml
+framework: actionview
+```
 
 This rule reports at the `info` severity, so it never fails a run under the default `failLevel` of `error`. That reflects what the rule can and cannot see: whether an instance variable holds a model or a String is not knowable from the template, so a small share of reports will be about a value that was already a URL. To raise or lower it, or to turn the rule off, add to your [`.herb.yml`](/configuration):
 

@@ -1,7 +1,7 @@
 import dedent from "dedent"
 
 import { describe, test } from "vitest"
-import { PartialCallerIndex } from "@herb-tools/core"
+import { RenderGraph } from "@herb-tools/analysis"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { HTMLHeadOnlyElementsRule } from "../../src/rules/html-head-only-elements.js"
 import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
@@ -9,6 +9,18 @@ import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-ca
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLHeadOnlyElementsRule)
 
 describe("html-head-only-elements", () => {
+  test("reports only the opening tag, not the whole element", () => {
+    expectError("Element `<style>` must be placed inside the `<head>` tag.", { line: 2, column: 2, endLine: 2, endColumn: 9 })
+
+    assertOffenses(dedent`
+      <body>
+        <style>
+          .a { color: red; }
+        </style>
+      </body>
+    `)
+  })
+
   test("passes when head-only elements are inside head", () => {
     expectNoOffenses(dedent`
       <html>
@@ -69,8 +81,14 @@ describe("html-head-only-elements", () => {
     `)
   })
 
-  test.todo("fails for head-only elements on the top-level when other body-elements are present", () => {
-    expectNoOffenses(dedent`
+  test("fails for head-only elements on the top-level when other body-elements are present", () => {
+    expectError("Element `<meta>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectError("Element `<link>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectError("Element `<base>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectError("Element `<title>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectError("Element `<style>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+
+    assertOffenses(dedent`
       <meta>
       <link>
       <base>
@@ -78,6 +96,56 @@ describe("html-head-only-elements", () => {
       <style></style>
 
       <div></div>
+    `)
+  })
+
+  test("fails when a head-only element follows top-level body content", () => {
+    expectError("Element `<meta>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+
+    assertOffenses(dedent`
+      <div></div>
+      <meta>
+    `)
+  })
+
+  test("passes when the body-only element is in a mutually exclusive branch", () => {
+    expectNoOffenses(dedent`
+      <% if head_context? %>
+        <meta>
+      <% else %>
+        <div></div>
+      <% end %>
+    `)
+  })
+
+  test("passes when the head-only elements render into a detached block", () => {
+    expectNoOffenses(dedent`
+      <% content_for :head do %>
+        <title>Posts</title>
+        <meta name="robots" content="noindex">
+      <% end %>
+
+      <div></div>
+    `)
+  })
+
+  test("passes when the only body-only element already sits inside an explicit body", () => {
+    expectNoOffenses(dedent`
+      <meta>
+
+      <html>
+        <body>
+          <div></div>
+        </body>
+      </html>
+    `)
+  })
+
+  test("passes when the body-only element only appears inside a template element", () => {
+    expectNoOffenses(dedent`
+      <meta>
+
+      <template><div></div></template>
     `)
   })
 
@@ -91,6 +159,57 @@ describe("html-head-only-elements", () => {
         <body>
           <meta charset="UTF-8">
           <h1>Welcome</h1>
+        </body>
+      </html>
+    `)
+  })
+
+  test("passes when a scoped style block is in the body", () => {
+    expectNoOffenses(dedent`
+      <html>
+        <head>
+          <title>My Page</title>
+        </head>
+        <body>
+          <style scoped>
+            .card { color: red; }
+          </style>
+
+          <div class="card">Hi</div>
+        </body>
+      </html>
+    `)
+  })
+
+  test("passes when a scoped style block was already narrowed, so `scoped` is gone", () => {
+    expectNoOffenses(dedent`
+      <html>
+        <head>
+          <title>My Page</title>
+        </head>
+        <body>
+          <style data-herb-style-scoped="data-herb-scope-2940ba8a">
+            .card[data-herb-scope-2940ba8a] { color: red; }
+          </style>
+
+          <div class="card" data-herb-scope-2940ba8a>Hi</div>
+        </body>
+      </html>
+    `)
+  })
+
+  test("fails when a style block in the body was not written as scoped", () => {
+    expectError("Element `<style>` must be placed inside the `<head>` tag.")
+
+    assertOffenses(dedent`
+      <html>
+        <head>
+          <title>My Page</title>
+        </head>
+        <body>
+          <style>
+            .card { color: red; }
+          </style>
         </body>
       </html>
     `)
@@ -131,6 +250,29 @@ describe("html-head-only-elements", () => {
           </article>
         </body>
       </html>
+    `)
+  })
+
+  test("passes when link with itemprop is in body (microdata)", () => {
+    expectNoOffenses(dedent`
+      <html>
+        <head>
+          <title>My Page</title>
+        </head>
+        <body>
+          <div itemscope itemtype="https://schema.org/Offer">
+            <link itemprop="availability" href="https://schema.org/InStock">
+          </div>
+        </body>
+      </html>
+    `)
+  })
+
+  test("passes when link with itemprop is in a partial", () => {
+    expectNoOffenses(dedent`
+      <div itemscope itemtype="https://schema.org/Offer">
+        <link itemprop="availability" href="https://schema.org/InStock">
+      </div>
     `)
   })
 
@@ -399,7 +541,7 @@ describe("html-head-only-elements", () => {
     })
 
     test("treats a javascript_tag body as script text rather than markup", () => {
-      expectNoOffenses(`<html><head><%= javascript_tag do %>\n  var s = '<title>' + 'x';\n<% end %></head></html>`)
+      expectNoOffenses(`<html><body><%= javascript_tag do %>\n  var s = '<meta charset="utf-8">' + 'x';\n<% end %></body></html>`)
     })
   })
 
@@ -429,8 +571,9 @@ describe("html-head-only-elements", () => {
     test("passes when the chain never reaches a document root", () => {
       expectNoOffenses(`<meta charset="UTF-8">`, {
         fileName: partial,
-        partialCallers: new PartialCallerIndex(
+        partialCallers: new RenderGraph(
           new Map([[partial, [{ caller: "app/views/posts/index.html.erb", locals: [], ancestors: ["div"] }]]]),
+          new Map(),
           new Set(),
           new Map(),
           new Set(),

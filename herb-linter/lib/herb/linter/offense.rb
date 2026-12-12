@@ -4,12 +4,26 @@
 module Herb
   class Linter
     class Offense < Herb::Diagnostic
+      ORIGIN = "Herb Linter" #: String
+
       attr_reader :rule #: String
+      attr_reader :source #: String?
 
       #: (String, String, String, String, String, Location) -> void
       def initialize(rule, code, source, message, severity, location)
         @rule = rule
-        super(message, location, severity, code: code, source: source)
+        @source = source
+
+        super(
+          template: "",
+          message: message,
+          severity: severity.to_sym,
+          kind: :offense,
+          origin: ORIGIN,
+          phase: :lint,
+          code: code,
+          location: location
+        )
       end
 
       #: (Hash[String, untyped]) -> Offense
@@ -34,9 +48,11 @@ module Herb
       end
 
       #: () -> Hash[Symbol, untyped]
-      def to_hash
-        super.merge(rule: rule)
+      def to_h
+        super.merge(rule: rule, source: source)
       end
+
+      alias to_hash to_h
 
       #: () -> String
       def inspect

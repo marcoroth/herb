@@ -162,7 +162,7 @@ npx @herb-tools/linter template.html.erb --json
 npx @herb-tools/linter template.html.erb --format json
 
 # Use GitHub Actions output format with detailed preview (default)
-# (This is enabled automatically when the GITHUB_ACTIONS environment variable is set)
+# (This is enabled automatically when the GITHUB_ACTIONS environment variable is set, unless JSON or JUnit is printed to stdout)
 npx @herb-tools/linter template.html.erb --github
 
 # Combine GitHub Actions output with simple format
@@ -170,6 +170,12 @@ npx @herb-tools/linter template.html.erb --format=simple --github
 
 # Combine GitHub Actions output with detailed format (explicit)
 npx @herb-tools/linter template.html.erb --format=detailed --github
+
+# Use JUnit XML output format
+npx @herb-tools/linter template.html.erb --format junit
+
+# Print the detailed format and also write JUnit XML and JSON reports to files
+npx @herb-tools/linter --format detailed --format junit --output-file herb-lint.xml --format json -o herb-lint.json
 ```
 
 **Display Options:**
@@ -363,7 +369,7 @@ npx @herb-tools/linter --version
 The linter supports GitHub Actions annotation format with the `--github` flag, which can be combined with `--format=simple` or `--format=detailed`. The `--github` flag adds GitHub Actions annotations that GitHub can parse to create inline annotations in pull requests, while also showing the regular format output for local debugging.
 
 ::: tip Tip: Running in GitHub Actions
-When the `GITHUB_ACTIONS` environment variable is set (as in GitHub Actions), GitHub Actions annotations are enabled by default. You can disable them with `--no-github` if needed.
+When the `GITHUB_ACTIONS` environment variable is set (as in GitHub Actions), GitHub Actions annotations are enabled by default, unless JSON or JUnit is printed to stdout. You can disable them with `--no-github` if needed.
 :::
 
 ```bash
@@ -376,7 +382,7 @@ npx @herb-tools/linter --format=simple --github
 
 **Example: `--github` (GitHub annotations + detailed format)**
 ```
-::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.10.3::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
+::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.11.3::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
 
 [error] Missing required `alt` attribute on `<img>` tag [html-img-require-alt]
 
@@ -391,7 +397,7 @@ template.html.erb:3:3
 
 **Example: `--format=simple --github` (GitHub annotations + simple format)**
 ```
-::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.10.3::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
+::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.11.3::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
 
 template.html.erb:
   3:3 ✗ Missing required `alt` attribute on `<img>` tag [html-img-require-alt]
@@ -474,6 +480,70 @@ JSON output fields:
 - `clean`: Whether there were no offenses (`null` when `completed=false`)
 - `message`: Error or informational message (`null` on success)
 
+#### JUnit XML Output Format <Badge type="info" text="v0.11.1+" />
+
+The linter can report offenses as JUnit XML with `--format junit`, so CI systems that understand test reports (like Buildkite Test Engine, GitLab, or Jenkins) can show them as test failures.
+
+Every linted file becomes a `<testsuite>`, and every reported offense becomes a separate `<testcase>` with the file as its `classname` and `rule:line:column` as its `name`. When the same rule reports multiple offenses at the same location, subsequent names get `#2`, `#3`, and so on to keep them distinct. For example, two missing `alt` attributes produce two testcases, each with its own location and message. Files without reported offenses get a single passing testcase. Fixing an offense removes its testcase instead of turning it green, and moving an offense changes its testcase name. The format reports individual lint results and does not track stable test histories.
+
+File paths are relative to the project root, so reports do not depend on the checkout directory or whether you pass an absolute or relative input path.
+
+A testcase fails when its offense meets the `--fail-level`; reported offenses below it are listed in `<system-out>` of a passing testcase. The failure count is the number of offenses meeting the fail level. Those offenses are included even when `--log-level` hides them; other offenses follow `--log-level`. A separate error, such as failing to write an output file, can still make the command exit with an error even when the lint report contains no failures.
+
+The `<failure>` body contains the message once, followed by the location, source frame, and documentation link. There is no `message` attribute. This keeps the explanation visible in GitLab, which reads only the body, without duplicating it in Buildkite Test Engine, which reads both. When source is available, diagnostic details include a plain-text source frame with two lines of surrounding context and an underline marking the offense, so CI tools can show the relevant HTML without opening the job log. Source text is XML-escaped, and frames are not wrapped or truncated to the terminal width. If source cannot be read, the report still includes the diagnostic's location and message.
+
+A run that stops before linting, such as an invalid configuration, a pattern without matching files, or an unknown rule passed to `--only`, reports the message as a single erroring testcase. A run with nothing to lint, such as a disabled linter or an excluded file, reports a single skipped testcase.
+
+Some importers have limits worth knowing about. Buildkite Test Engine rejects files with more than 5,000 test results, so lint large codebases in several runs, such as one per directory, and upload each report. CircleCI miscounts testcases that contain `<system-out>`, so pass a `--log-level` equal to the `--fail-level` (for example `--log-level error`) to keep the report to offenses that fail the run.
+
+<details>
+<summary>Abbreviated example output (source frames omitted):</summary>
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="herb-lint" tests="3" failures="2" errors="0" time="0.312">
+  <testsuite name="app/views/home.html.erb" tests="3" failures="2" errors="0" skipped="0" time="0">
+    <testcase classname="app/views/home.html.erb" name="html-img-require-alt:3:3" file="app/views/home.html.erb" line="3" time="0">
+      <system-out>[warning] Missing required `alt` attribute on `&lt;img&gt;` tag. (html-img-require-alt)
+
+app/views/home.html.erb:3:3</system-out>
+    </testcase>
+    <testcase classname="app/views/home.html.erb" name="html-tag-name-lowercase:2:3" file="app/views/home.html.erb" line="2" time="0">
+      <failure type="error">Opening tag name `&lt;SPAN&gt;` should be lowercase. Use `&lt;span&gt;` instead.
+
+app/views/home.html.erb:2:3
+
+https://herb-tools.dev/linter/rules/html-tag-name-lowercase</failure>
+    </testcase>
+    <testcase classname="app/views/home.html.erb" name="html-tag-name-lowercase:2:22" file="app/views/home.html.erb" line="2" time="0">
+      <failure type="error">Closing tag name `&lt;/SPAN&gt;` should be lowercase. Use `&lt;/span&gt;` instead.
+
+app/views/home.html.erb:2:22
+
+https://herb-tools.dev/linter/rules/html-tag-name-lowercase</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+```
+
+</details>
+
+#### Multiple Outputs <Badge type="info" text="v0.11.1+" />
+
+`--format` can be passed multiple times to produce several outputs from a single run. `--output-file <path>` (or `-o <path>`) writes the structured format (`json` or `junit`) right before it to a file instead of stdout.
+
+This makes it possible to keep readable output in your CI logs while also producing machine-readable reports as artifacts:
+
+```bash
+npx @herb-tools/linter --format detailed --format junit -o tmp/herb-lint.xml --format json -o tmp/herb-lint.json
+```
+
+Only one format is printed. If several are left without an `--output-file`, `--json` wins over `--simple`, which wins over the last `--format`. When every format goes to a file, stdout only gets GitHub Actions annotations, if they're enabled.
+
+Missing parent directories of an output file are created. If a file can't be written, the error is printed to stderr and `herb-lint` exits with an error, while the other outputs are still produced.
+
+Output files are written even when the run stops before linting, for example because of an invalid configuration, a pattern without matching files, an excluded file, or an unknown rule passed to `--only`. A CI step that uploads the report always finds one explaining what happened. `--json` on stdout reports these cases as JSON too, instead of printing a message to stderr.
+
 ### Disabling Rules Inline <Badge type="info" text="v0.8.0+" />
 
 You can disable linting rules for specific lines using inline comments. This is useful when you need to allow certain code that would otherwise trigger a linting offense.
@@ -534,6 +604,68 @@ You can disable linting for an entire file by adding the `ignore` directive anyw
 
 ::: warning Important
 The `<%# herb:linter ignore %>` directive must be an exact match. Extra text or spacing will prevent it from working.
+:::
+
+### File-scoped counter suppression <Badge type="info" text="v0.11.0+" />
+
+For files with many pre-existing offenses that you plan to fix over time, `herb:disable` accepts an optional per-rule count (or `all`) that baselines the current number of offenses of a single rule without silencing new offenses of the same rule elsewhere in the file.
+
+```erb
+<%# herb:disable html-tag-name-lowercase 3 %>
+
+<DIV></DIV>
+<DIV></DIV>
+<DIV></DIV>
+```
+
+The first three `html-tag-name-lowercase` offenses in this file are suppressed. If a fourth is introduced it will be reported, and the linter will also raise `herb-disable-comment-out-of-date` so the count and the file stay in sync as you fix offenses.
+
+You can mix line-scoped and file-scoped entries in a single comment:
+
+```erb
+<%# herb:disable rule-a, rule-b 3, rule-c all %>
+```
+
+`rule-a` is line-scoped (existing behavior); `rule-b` has a file-scoped count; `rule-c` is fully waived for the file.
+
+#### Semantics
+
+Given `N` = the count on a file-scoped entry and `E` = the number of offenses of that rule in the file (after line-scoped `herb:disable` filtering):
+
+| Case              | Behavior                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `N == E`          | All `E` offenses are suppressed.                                                                      |
+| `N > E`           | Every offense is still reported; `herb-disable-comment-out-of-date` reports the drift (autofix updates `N`). |
+| `0 < N < E`       | The first `N` offenses are suppressed; `herb-disable-comment-out-of-date` reports the drift (autofix updates `N`). |
+| `N > 0`, `E == 0` | `herb-disable-comment-out-of-date` fires with the "remove the count" variant.                        |
+| `N == 0`, `E == 0`| No offense; no drift.                                                                                 |
+| `all`             | All offenses are suppressed; drift is never reported.                                                 |
+
+File-scoped entries must reference a known rule name and can only appear once per rule per file. Malformed entries, unknown rule names, and duplicates within one comment are reported by the existing herb-disable meta-rules:
+
+- `herb-disable-comment-malformed`
+- `herb-disable-comment-valid-rule-name`
+- `herb-disable-comment-no-duplicate-rules`
+- `herb-disable-comment-out-of-date`
+
+#### Updating counts
+
+To bulk-refresh file-scoped counts after a large refactor, run the linter with `--update-disable-counts`. This applies the `herb-disable-comment-out-of-date` autofix across your project, updating each entry to match the current offense count (and dropping entries whose actual count is zero):
+
+```bash
+npx @herb-tools/linter --update-disable-counts
+```
+
+#### Ignoring counts
+
+To report all offenses regardless of file-scoped counts, pass `--ignore-disable-comments`. It disables both line-scoped and file-scoped suppression:
+
+```bash
+npx @herb-tools/linter --ignore-disable-comments
+```
+
+::: tip
+Prefer plain line-scoped `herb:disable` comments when you have a small number of intentional exceptions. Use a file-scoped count when you want to baseline a large number of offenses in a file and drive the count down over time without silencing new offenses. Use `all` when you want to permanently waive a rule for a file.
 :::
 
 ## Configuration

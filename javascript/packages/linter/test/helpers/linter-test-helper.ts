@@ -15,6 +15,8 @@ import type { BackendMode } from "../../src/linter.js"
 interface ExpectedLocation {
   line?: number
   column?: number
+  endLine?: number
+  endColumn?: number
 }
 
 type LocationInput = ExpectedLocation | [number, number] | [number]
@@ -96,6 +98,17 @@ export function createLinterTest(rules: RuleClass | RuleClass[], configOverrideO
   const ruleParserOptions = ruleInstance instanceof ParserRule ? ruleInstance.parserOptions : {}
   const parseCache = new ParseCache(Herb)
   const ruleConfigOverride = options.configOverride
+  const declaredFrameworks = ruleInstance.defaultConfig?.frameworks
+  const wantsActionViewHelpers = ruleParserOptions.action_view_helpers === true
+  const defaultFramework = declaredFrameworks?.[0] ?? (wantsActionViewHelpers ? "actionview" : undefined)
+
+  const resolveContext = (options?: any | TestOptions) => {
+    const context = options?.context ?? options
+
+    if (defaultFramework === undefined) return context
+
+    return { framework: defaultFramework, ...context }
+  }
 
   beforeAll(async () => {
     await testHerb.load()
@@ -202,7 +215,7 @@ export function createLinterTest(rules: RuleClass | RuleClass[], configOverrideO
 
     hasAsserted = true
 
-    const context = options?.context ?? options
+    const context = resolveContext(options)
     const allowInvalidSyntax = options?.allowInvalidSyntax ?? false
 
     validateParserErrors(html, allowInvalidSyntax)
@@ -254,7 +267,7 @@ export function createLinterTest(rules: RuleClass | RuleClass[], configOverrideO
 
     hasAsserted = true
 
-    const context = options?.context ?? options
+    const context = resolveContext(options)
     const allowInvalidSyntax = options?.allowInvalidSyntax ?? false
 
     validateParserErrors(html, allowInvalidSyntax)
@@ -353,6 +366,14 @@ function matchOffenses(
       }
 
       if (exp.location?.column !== undefined && exp.location.column !== actualOffense.location.start.column) {
+        return false
+      }
+
+      if (exp.location?.endLine !== undefined && exp.location.endLine !== actualOffense.location.end.line) {
+        return false
+      }
+
+      if (exp.location?.endColumn !== undefined && exp.location.endColumn !== actualOffense.location.end.column) {
         return false
       }
 

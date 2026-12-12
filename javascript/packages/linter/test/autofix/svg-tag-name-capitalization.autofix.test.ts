@@ -84,7 +84,7 @@ describe("svg-tag-name-capitalization autofix", () => {
   test("does not autofix ERB tag helpers", () => {
     const input = `<svg><%= tag.lineargradient id: "grad1" do %><stop offset="0%" /><% end %></svg>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(input)
     expect(result.fixed).toHaveLength(0)
@@ -94,7 +94,7 @@ describe("svg-tag-name-capitalization autofix", () => {
   test("does not autofix content_tag helpers", () => {
     const input = `<svg><%= content_tag :lineargradient, id: "grad1" do %><stop offset="0%" /><% end %></svg>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(input)
     expect(result.fixed).toHaveLength(0)

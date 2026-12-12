@@ -1,12 +1,13 @@
 import { ParserRule } from "../types.js"
-import { FOREIGN_CONTENT_TAGS } from "./html-data.js"
-import { BaseRuleVisitor, isKnownHTMLElement, isKnownSVGElement, isKnownMathMLElement, isCustomElement } from "./rule-utils.js"
+import { BaseRuleVisitor, isKnownHTMLElement, isKnownSVGElement, isKnownMathMLElement, isCustomElement } from "../utils/rule-utils.js"
 import { getTagLocalName, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
 
-function isComponentElement(node: HTMLElementNode): boolean {
+const FOREIGN_CONTENT_TAGS = new Set(["svg", "math"])
+
+function isComponentTag(node: HTMLElementNode): boolean {
   if (!isHTMLOpenTagNode(node.open_tag)) return false
 
   const rawTagName = node.open_tag.tag_name?.value
@@ -28,7 +29,7 @@ class NoUnknownTagVisitor extends BaseRuleVisitor {
       return
     }
 
-    if (isComponentElement(node)) {
+    if (isComponentTag(node)) {
       super.visitHTMLElementNode(node)
       return
     }
@@ -54,6 +55,7 @@ class NoUnknownTagVisitor extends BaseRuleVisitor {
 export class HTMLNoUnknownTagRule extends ParserRule {
   static ruleName = "html-no-unknown-tag"
   static introducedIn = this.version("0.9.3")
+  static defaultEnabledIn = this.version("0.9.3")
 
   get defaultConfig(): FullRuleConfig {
     return {

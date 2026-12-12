@@ -5,14 +5,17 @@
   "projectType": "library",
   "targets": {
     "build": {
+      "outputs": ["{projectRoot}/dist", "{projectRoot}/tsconfig.tsbuildinfo"],
       "executor": "nx:run-script",
       "options": {
         "script": "build"
       },
       "dependsOn": [
+        "@herb-tools/analysis:build",
+        "@herb-tools/browser:build",
+        "@herb-tools/client:build",
         "@herb-tools/config:build",
         "@herb-tools/core:build",
-        "@herb-tools/browser:build",
         "@herb-tools/highlighter:build",
         "@herb-tools/node-wasm:build",
         "@herb-tools/printer:build",
@@ -23,7 +26,8 @@
       "executor": "nx:run-script",
       "options": {
         "script": "test"
-      }
+      },
+      "dependsOn": ["build"]
     },
     "clean": {
       "executor": "nx:run-script",

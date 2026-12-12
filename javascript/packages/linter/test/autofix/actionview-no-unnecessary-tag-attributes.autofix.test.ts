@@ -15,7 +15,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     const input = `<input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>`
     const expected = `<%= tag.input(type: :text, aria: { label: "Search" }) %>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -26,7 +26,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     const input = `<img <%= tag.attributes(src: image_path("logo.png"), alt: "Logo") %>>`
     const expected = `<%= tag.img(src: image_path("logo.png"), alt: "Logo") %>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -46,7 +46,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
       <% end %>
     `
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -57,7 +57,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     const input = `<div <%= tag.attributes(id: "container", class: "wrapper") %>></div>`
     const expected = `<%= tag.div(id: "container", class: "wrapper") %>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -68,7 +68,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     const input = `<div <%= tag.attributes(id: "container", class: "wrapper") %>>   </div>`
     const expected = `<%= tag.div(id: "container", class: "wrapper") do %>   <% end %>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -79,7 +79,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     const input = `<br <%= tag.attributes(class: "spacer") %>>`
     const expected = `<%= tag.br(class: "spacer") %>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
@@ -89,7 +89,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
   test("does not autofix when tag.attributes is mixed with HTML attributes", () => {
     const input = `<button class="primary" <%= tag.attributes(id: "cta") %>>Click</button>`
 
-    const result = autofix(input)
+    const result = autofix(input, { framework: "actionview" })
 
     expect(result.source).toBe(input)
     expect(result.fixed).toHaveLength(0)

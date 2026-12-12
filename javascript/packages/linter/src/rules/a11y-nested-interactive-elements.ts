@@ -1,4 +1,4 @@
-import { ElementStackVisitor } from "./rule-utils.js"
+import { ElementStackVisitor } from "../utils/rule-utils.js"
 import { INTERACTIVE_ELEMENTS } from "./html-data.js"
 import { getTagLocalName, getStaticAttributeValue } from "@herb-tools/core"
 
@@ -72,7 +72,8 @@ export class A11yNestedInteractiveElementsRule extends ParserRule {
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: false,
-      severity: "error"
+      severity: "error",
+      environments: ["cli", "browser"],
     }
   }
 

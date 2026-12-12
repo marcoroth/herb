@@ -6,7 +6,7 @@ import { substringFromByteOffset } from "../src/index.js"
 
 import { RubyReferenceCollector, isProbableLocal, isValidLocalName } from "../src/ruby-reference-collector.js"
 
-import type { RubyReference } from "../src/ruby_reference_collector"
+import type { RubyReference } from "../src/ruby-reference-collector.js"
 
 describe("RubyReferenceCollector", () => {
   beforeAll(async () => {
@@ -232,5 +232,16 @@ describe("isProbableLocal", () => {
   test("rejects known Action View helpers", () => {
     expect(isProbableLocal("link_to")).toBe(false)
     expect(isProbableLocal("image_tag")).toBe(false)
+  })
+
+  test("treats form builder only helpers as probable locals", () => {
+    expect(isProbableLocal("button")).toBe(true)
+    expect(isProbableLocal("submit")).toBe(true)
+  })
+
+  test("still rejects the top level counterparts of form builder helpers", () => {
+    expect(isProbableLocal("button_tag")).toBe(false)
+    expect(isProbableLocal("button_to")).toBe(false)
+    expect(isProbableLocal("submit_tag")).toBe(false)
   })
 })

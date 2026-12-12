@@ -11,7 +11,7 @@
 # GitHub Repo: https://github.com/marcoroth/herb
 #
 
-version: 0.10.3
+version: 0.11.3
 
 # # Framework and template engine configuration
 #
@@ -89,6 +89,7 @@ linter:
 formatter:
   enabled: false
   indentWidth: 2
+  indentStyle: space
   maxLineLength: 80
 
   # # Additional patterns beyond the defaults for formatting

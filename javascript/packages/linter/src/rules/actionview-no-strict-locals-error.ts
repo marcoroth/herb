@@ -1,9 +1,10 @@
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 
 import { isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
 
-import type { ERBRenderNode, ParseResult, ParserOptions, PartialDeclaration, PrismNode, PrismNodes, RubyRenderLocalNode } from "@herb-tools/core"
+import type { ERBRenderNode, ParseResult, ParserOptions, PrismNode, PrismNodes, RubyRenderLocalNode } from "@herb-tools/core"
+import type { PartialDeclaration } from "@herb-tools/analysis"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
 const LOCALS_KEYWORD = "locals"
@@ -134,12 +135,14 @@ class ActionViewNoStrictLocalsErrorVisitor extends BaseRuleVisitor {
 
 export class ActionViewNoStrictLocalsErrorRule extends ParserRule {
   static ruleName = "actionview-no-strict-locals-error"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
       severity: "error",
+      frameworks: ["actionview"],
     }
   }
 

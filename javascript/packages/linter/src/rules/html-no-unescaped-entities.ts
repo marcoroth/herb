@@ -1,7 +1,6 @@
 import { ParserRule, Mutable, BaseAutofixContext } from "../types.js"
-import { RAW_TEXT_ELEMENTS } from "./html-data.js"
-import { BaseRuleVisitor, locationFromContentOffset } from "./rule-utils.js"
-import { getTagLocalName, isValidCharacterReference } from "@herb-tools/core"
+import { BaseRuleVisitor, locationFromContentOffset } from "../utils/rule-utils.js"
+import { getTagLocalName, isValidCharacterReference, RAW_TEXT_ELEMENTS } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ParserOptions, HTMLTextNode, HTMLElementNode } from "@herb-tools/core"
@@ -125,6 +124,7 @@ class HTMLNoUnescapedEntitiesVisitor extends BaseRuleVisitor<UnescapedEntitiesAu
 export class HTMLNoUnescapedEntitiesRule extends ParserRule<UnescapedEntitiesAutofixContext> {
   static ruleName = "html-no-unescaped-entities"
   static introducedIn = this.version("0.9.3")
+  static defaultEnabledIn = this.version("0.9.3")
   static unsafeAutocorrectable = true
 
   get defaultConfig(): FullRuleConfig {
