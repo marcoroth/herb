@@ -170,5 +170,21 @@ module Engine
 
       assert_evaluated_snapshot(template, enforce_erubi_equality: true)
     end
+
+    test "evaluation: trailing comment in an output tag before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% if true %><%= "a" # comment %><% end %>))
+    end
+
+    test "evaluation: trailing comment with extra whitespace before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% if true %><%= "a" #   herb:debug   disable %><% end %>))
+    end
+
+    test "evaluation: trailing comment in a block tag before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% [1, 2].each do |item| # comment %><%= item %><% end %>))
+    end
+
+    test "evaluation: trailing comment in an else tag before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% if false %>a<% else # comment %>b<% end %>))
+    end
   end
 end

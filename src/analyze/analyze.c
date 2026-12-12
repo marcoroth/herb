@@ -1195,6 +1195,7 @@ static extracted_ruby_T* extracted_ruby_init(
   herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
   extract_options.erb_openers = options ? options->erb_openers : NULL;
   extract_options.erb_opener_count = options ? options->erb_opener_count : 0;
+  extract_options.close_trailing_comments = true;
 
   herb_extract_ruby_to_buffer_with_options(source, &scope->buffer, &extract_options, allocator);
 

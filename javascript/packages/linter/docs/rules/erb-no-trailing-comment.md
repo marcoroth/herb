@@ -68,7 +68,7 @@ This rule provides an autofix that moves the comment into a separate `<%# %>` ta
 
 The autofix is **unsafe** for a `<% %>` tag that is the only thing on its line. Erubi removes the indentation and trailing newline of such a line, but it doesn't do that for a line with two tags, so the rendered whitespace changes. For every other tag the line wasn't trimmed before the fix and isn't trimmed after it, so the autofix is safe.
 
-The autofix is not applied to templates that have parse errors, such as `<% if some_method # comment %><% end %>`, or to tags that contain only a comment.
+The autofix is not applied to templates that have parse errors, or to tags that contain only a comment.
 
 ## Examples
 

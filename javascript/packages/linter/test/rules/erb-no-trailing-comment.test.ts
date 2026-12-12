@@ -74,7 +74,7 @@ describe("erb-no-trailing-comment", () => {
   test("fails for a trailing comment in a control flow tag", () => {
     expectError(MESSAGE, { line: 1, column: 18 })
 
-    assertOffenses(`<% if some_method # comment %><% end %>`, { allowInvalidSyntax: true })
+    assertOffenses(`<% if some_method # comment %><% end %>`)
   })
 
   test("warns for a trailing comment in an end tag on its own line", () => {
