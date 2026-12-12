@@ -193,12 +193,12 @@ module Herb
           end
 
           #: (untyped) { () -> void } -> void
-          def branching(node, &)
+          def branching(node, &block)
             arrays = INDEXED_PROPERTIES.filter_map { |property|
               node.send(property) if node.respond_to?(property)
             }
 
-            indexing(*arrays, &)
+            indexing(*arrays, &block)
           end
         end
 

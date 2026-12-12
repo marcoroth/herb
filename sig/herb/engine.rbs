@@ -51,6 +51,8 @@ module Herb
 
     def add_text: (untyped text) -> untyped
 
+    def add_generated_text: (untyped text) -> untyped
+
     def add_code: (untyped code) -> untyped
 
     def expression_block?: () -> untyped

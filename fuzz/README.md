@@ -19,6 +19,7 @@ fuzz
 └── tools
     ├── backtrace.sh      generates backtrace files for a crash directory
     ├── minimize.sh       generates minimized crash or hang files
+    ├── oss_fuzz.sh       opens or closes a GitHub issue for the OSS-Fuzz build
     └── report.sh         opens or updates a GitHub issue for a failed CI run
 ```
 
@@ -69,6 +70,8 @@ The merge takes about two minutes and keeps around 4,000 files.
 ## Continuous fuzzing
 
 The `Fuzz` workflow first runs every herb-corpus template through each target with `fuzz-check-<target>`, then seeds the target from herb-corpus and fuzzes it with libFuzzer for ten minutes. The check runs each file in full and stops at the first crash. It is needed because the merge in `fuzz-seed-<target>` skips inputs that crash and still succeeds. It runs every night, on pushes to `main` and on demand, where the duration can be changed. Because it runs on Linux, it also reports leaks. When the check or the fuzzer finds a crash, leak or timeout, the job fails and uploads the input as an artifact. On `main`, `tools/report.sh` then opens an issue labeled `fuzz` for the target with the sanitizer report, or comments on the open one, so a crash that keeps happening does not open a new issue every night.
+
+Herb is also fuzzed by [OSS-Fuzz](https://github.com/google/oss-fuzz/tree/master/projects/herb), which builds the project once a day from `main`. ClusterFuzz only fuzzes the last build that passed, so while the build fails, changes on `main` are not fuzzed and nothing reports it. The `OSS-Fuzz` workflow runs every morning after those builds and reads the latest one from the [build status](https://oss-fuzz-build-logs.storage.googleapis.com/index.html#herb). When it failed, `tools/oss_fuzz.sh` opens an issue labeled `fuzz` with the end of the build log, or comments on the open one once per build. When a build passes again, it closes the issue.
 
 ## Out-of-bounds reads
 

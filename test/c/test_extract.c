@@ -3,6 +3,8 @@
 #include "../../src/include/extract.h"
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_buffer.h"
+#include "../../src/include/lexer/lexer.h"
+#include "../../src/include/parser/parser.h"
 
 #include <string.h>
 
@@ -340,6 +342,77 @@ TEST(extract_ruby_with_options_default)
   hb_buffer_free(&output);
 END
 
+static void assert_replayed_extraction_matches(const char* source, const hb_string_T* erb_openers, size_t erb_opener_count) {
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA);
+
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.timeout_ms = 0;
+  options.erb_openers = erb_openers;
+  options.erb_opener_count = erb_opener_count;
+
+  lexer_T lexer = { 0 };
+  lexer_init(&lexer, source, &allocator);
+  lexer_apply_erb_openers(&lexer, &options);
+
+  lexer_erb_tokens_T erb_tokens = { 0 };
+  hb_narray_init(&erb_tokens.tokens, sizeof(token_T), 8, &allocator);
+  lexer.erb_tokens = &erb_tokens;
+
+  parser_T parser = { 0 };
+  herb_parser_init(&parser, &lexer, options);
+  herb_parser_parse(&parser);
+  herb_parser_deinit(&parser);
+
+  ck_assert(erb_tokens.complete);
+
+  herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
+  extract_options.erb_openers = erb_openers;
+  extract_options.erb_opener_count = erb_opener_count;
+
+  hb_buffer_T lexed;
+  hb_buffer_T replayed;
+  hb_buffer_init(&lexed, strlen(source) + 1, &allocator);
+  hb_buffer_init(&replayed, strlen(source) + 1, &allocator);
+
+  herb_extract_ruby_to_buffer_with_options(source, &lexed, &extract_options, &allocator);
+  herb_extract_ruby_from_erb_tokens(source, &erb_tokens.tokens, &replayed, &extract_options);
+
+  ck_assert_uint_eq(replayed.length, lexed.length);
+  ck_assert(memcmp(replayed.value, lexed.value, lexed.length) == 0);
+
+  hb_allocator_destroy(&allocator);
+}
+
+TEST(extract_ruby_from_erb_tokens_matches_lexed_extraction)
+  const char* sources[] = {
+    "",
+    "<div>no erb</div>",
+    "<% if x %>\n  <p><%= y %></p>\n<% end %>",
+    "<%% escaped %> <%%= escaped %>",
+    "<%# one line comment %>\n<%#\n  multi\n  line\n%>",
+    "<p><% # inline comment %></p>\n<% # own line %>\n",
+    "<%- x -%>\n<%= y =%>",
+    "line\r\n<% x %>\r\n<%= y %>",
+    "<div class=\"<%= klass %>\" <%= attrs %>>",
+    "<% unterminated",
+    "<%= a %><%= b %><% c %>",
+    "<script>var x = <%= value.to_json %>;</script>",
+    "<!-- <% commented %> -->",
+    "<%graphql query { user } %>\n<%= render x %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    assert_replayed_extraction_matches(sources[index], NULL, 0);
+  }
+
+  hb_string_T openers[] = { hb_string("<%graphql") };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    assert_replayed_extraction_matches(sources[index], openers, 1);
+  }
+END
+
 TCase *extract_tests(void) {
   TCase *extract = tcase_create("Extract");
 
@@ -364,6 +437,7 @@ TCase *extract_tests(void) {
   tcase_add_test(extract, extract_ruby_with_options_preserve_positions_false);
   tcase_add_test(extract, extract_ruby_with_options_preserve_positions_false_and_comments_true);
   tcase_add_test(extract, extract_ruby_with_options_default);
+  tcase_add_test(extract, extract_ruby_from_erb_tokens_matches_lexed_extraction);
 
   return extract;
 }

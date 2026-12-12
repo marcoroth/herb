@@ -34,13 +34,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -64,12 +66,24 @@ jobs:
           echo "Comparing against herb $version"
 
       - name: Check out the base branch
+        id: base
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |-
-          git fetch --depth 1 origin "$BASE_SHA"
-          git worktree add base "$BASE_SHA"
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add base "$base_sha"
+
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
 
       - name: Build the base branch
         if: github.event_name == 'pull_request'
@@ -77,7 +91,11 @@ jobs:
         run: |-
           bundle install --jobs 4
           bundle exec rake templates
-          bundle exec rake make
+          if grep -q '^native:' Makefile; then
+            make native
+          else
+            bundle exec rake make
+          fi
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -105,7 +123,7 @@ jobs:
           BUNDLE_GEMFILE: ""
           RUBYOPT: ""
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |-
           corpus/bin/measure-herb \
             --gem-path base \
@@ -117,7 +135,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Compile Ruby extension
         run: bundle exec rake compile
@@ -222,13 +240,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -252,12 +272,24 @@ jobs:
           echo "Comparing against herb $version"
 
       - name: Check out the base branch
+        id: base
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |-
-          git fetch --depth 1 origin "$BASE_SHA"
-          git worktree add base "$BASE_SHA"
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add base "$base_sha"
+
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
 
       - name: Build the base branch
         if: github.event_name == 'pull_request'
@@ -265,13 +297,17 @@ jobs:
         run: |-
           bundle install --jobs 4
           bundle exec rake templates
-          bundle exec rake make
+          if grep -q '^native:' Makefile; then
+            make native
+          else
+            bundle exec rake make
+          fi
           bundle exec rake compile
 
       - name: Build this branch
         run: |-
           bundle exec rake templates
-          bundle exec rake make
+          make native
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -319,7 +355,7 @@ jobs:
         id: compare
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
           COMMENT_ON_PR: ${{ github.event_name == 'pull_request' }}
         run: |-
           set -o pipefail
@@ -442,13 +478,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -459,7 +497,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Build the allocation benchmark
         run: make bench_allocs
@@ -508,12 +546,14 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
+        timeout-minutes: 5
         run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Setup Emscripten
@@ -580,13 +620,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -599,6 +641,13 @@ jobs:
         with:
           node-version-file: ".node-version"
           cache: "yarn"
+
+      - name: Setup Emscripten
+        if: env.COMPARE_IMPLEMENTATIONS == 'true'
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.2
+          actions-cache-folder: emsdk-cache-corpus-printer
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -614,7 +663,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: yarn install
         if: env.COMPARE_IMPLEMENTATIONS == 'true'

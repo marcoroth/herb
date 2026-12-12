@@ -138,7 +138,7 @@ fn declaration_for(local: &AnyNode) -> Option<(String, Location)> {
 
   let token = parameter.name.as_ref()?;
   let name = token.value.clone();
-  let start = token.location.start;
+  let start = token.location?.start;
 
   Some((
     name.clone(),
@@ -184,7 +184,9 @@ fn block_locations(document: &herb::nodes::DocumentNode) -> Vec<Location> {
 
 fn collect_block_locations(node: &AnyNode, found: &mut Vec<Location>) {
   if matches!(node, AnyNode::ERBBlockNode(_) | AnyNode::ERBIterationBlockNode(_)) {
-    found.push(*node.location());
+    if let Some(location) = node.location() {
+      found.push(*location);
+    }
   }
 
   for child in any_children(node) {
@@ -219,6 +221,10 @@ fn state_locals(document: &herb::nodes::DocumentNode, references: &ReferenceColl
 
 fn collect_state_locals(node: &AnyNode, references: &ReferenceCollector, offsets: &OffsetTable, found: &mut Vec<Local>) {
   if let AnyNode::HerbStateDirectiveNode(inner) = node {
+    let Some(directive_location) = inner.location else {
+      return;
+    };
+
     for state in &inner.states {
       let AnyNode::HerbStateDeclarationNode(declaration) = state else {
         continue;
@@ -237,7 +243,7 @@ fn collect_state_locals(node: &AnyNode, references: &ReferenceCollector, offsets
         .map(|call| offsets.location_for(call))
         .collect();
 
-      found.push(Local::new(name, inner.location, usages));
+      found.push(Local::new(name, directive_location, usages));
     }
   }
 

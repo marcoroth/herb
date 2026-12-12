@@ -1,4 +1,5 @@
 require:
+  - ./rubocop/cop/herb/anonymous_parameters.rb
   - ./rubocop/cop/herb/includes_assertion.rb
 
 plugins:
@@ -288,3 +289,18 @@ Herb/IncludesAssertion:
   Enabled: true
   Include:
     - test/**/*
+
+Herb/AnonymousParameters:
+  Enabled: true
+  Include:
+    - lib/**/*
+
+Naming/BlockForwarding:
+  EnforcedStyle: explicit
+  Include:
+    - lib/**/*
+
+Style/ArgumentsForwarding:
+  UseAnonymousForwarding: false
+  Include:
+    - lib/**/*

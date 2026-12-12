@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0012_content_tag with block and a tag on the same line as its end"
+input: "{source: \"<%= content_tag :div do %><%= @name %><% end %><p><%= @after %></p>\\n<span><%= @name %></span>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@name\": \"Alice\", \"@after\": \"done\"}}}"
+---
+_buf = ::String.new; _buf << '<div>'.freeze; _buf << (@name).to_s; _buf << '</div><p>'.freeze; _buf << (@after).to_s; _buf << '</p>
+<span>'.freeze; _buf << (@name).to_s; _buf << '</span>
+'.freeze;
+_buf.to_s

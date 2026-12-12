@@ -2,7 +2,7 @@ use super::buffer::SerializationBuffer;
 use super::PrismNode;
 
 const MAJOR_VERSION: u8 = 2;
-const MINOR_VERSION: u8 = 1;
+const MINOR_VERSION: u8 = 2;
 const PATCH_VERSION: u8 = 0;
 
 const _: () = assert!(

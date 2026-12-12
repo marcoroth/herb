@@ -279,12 +279,19 @@ const result = Herb.parse("<div>Hello</div>", { track_locations: false })
 
 result.value.location // => null
 ```
+
+```rust [Rust]
+let options = ParserOptions { track_locations: false, ..ParserOptions::default() };
+let result = herb::parse_with_options("<div>Hello</div>", &options)?;
+
+result.value.location // => None
+```
 :::
 
 Everything else about the tree is unchanged. The same nodes are built in the same order, and errors keep their locations so diagnostics stay usable.
 
 > [!WARNING]
-> Most tooling built on Herb reads locations, so disabling them is only safe for a pipeline you control end to end. The linter, formatter, printer, rewriter, and language server all require locations, and the type definitions in every binding still declare `location` as present. Use this when you parse purely to compile or inspect content, such as rendering a template with validation disabled.
+> Most tooling built on Herb reads locations, so disabling them is only safe for a pipeline you control end to end. The linter, formatter, printer, rewriter, and language server all require locations. Rust models them as `Option<Location>`, but the type definitions in the other bindings still declare `location` as present. Use this when you parse purely to compile or inspect content, such as rendering a template with validation disabled.
 
 ## `erb_openers` <Badge type="tip" text="^0.11.0" />
 

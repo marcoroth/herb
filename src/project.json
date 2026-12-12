@@ -7,10 +7,7 @@
     "build": {
       "executor": "nx:run-commands",
       "options": {
-        "commands": [
-          "bundle install",
-          "make templates prism build/libherb.a"
-        ]
+        "command": "make build/libherb.a"
       },
       "inputs": ["{projectRoot}/**/*"],
       "outputs": ["{workspaceRoot}/build/libherb.a", "{workspaceRoot}/build/obj"],
