@@ -6,7 +6,6 @@ authors = ["Marco Roth <marco.roth@intergga.ch>"]
 description = "Cross-file static analysis of Ruby and Action View sources for Herb"
 license = "MIT"
 repository = "https://github.com/marcoroth/herb"
-publish = false
 
 [lib]
 name = "herb_analysis"
@@ -23,9 +22,9 @@ cli = ["dep:colored"]
 
 [dependencies]
 colored = { version = "3", optional = true }
-herb = { path = ".." }
-herb-config = { path = "../herb-config" }
-rubydex = { git = "https://github.com/Shopify/rubydex", tag = "v0.4.4" }
+herb = { path = "..", version = "0.11.3" }
+herb-config = { path = "../herb-config", version = "0.11.3" }
+rubydex = "=0.4.4"
 ruby-prism = "=2.2.0"
 ruby-prism-sys = "=2.2.0"
 

@@ -197,6 +197,8 @@ java/lib/*.jar
 # Rust Build Artifacts
 rust/target/
 rust/vendor/
+rust/herb-config/vendor/
+rust/herb-highlighter/vendor/
 rust/Cargo.lock
 
 # NX Monorepo
