@@ -6,6 +6,7 @@ expression: result.prettyprint()
 ├── locals: []
 └── statements:
     @ StatementsNode (location: (0,0)-(2,3))
+    ├── StatementsFlags: nil
     └── body: (length: 1)
         └── @ DefNode (location: (0,0)-(2,3))
             ├── name: :greet
@@ -25,6 +26,7 @@ expression: result.prettyprint()
             │   ├── block: nil
             ├── body:
             │   @ StatementsNode (location: (1,2)-(1,19))
+            │   ├── StatementsFlags: nil
             │   └── body: (length: 1)
             │       └── @ InterpolatedStringNode (location: (1,2)-(1,19))
             │           ├── InterpolatedStringNodeFlags: nil
@@ -37,9 +39,11 @@ expression: result.prettyprint()
             │           │   │   ├── closing_loc: nil
             │           │   │   ├── unescaped: "Hello, "
             │           │   ├── @ EmbeddedStatementsNode (location: (1,10)-(1,17))
+            │           │   │   ├── EmbeddedStatementsNodeFlags: nil
             │           │   │   ├── opening_loc: (1,10)-(1,12) = "\#{"
             │           │   │   ├── statements:
             │           │   │   │   @ StatementsNode (location: (1,12)-(1,16))
+            │           │   │   │   ├── StatementsFlags: nil
             │           │   │   │   └── body: (length: 1)
             │           │   │   │       └── @ LocalVariableReadNode (location: (1,12)-(1,16))
             │           │   │   │           ├── name: :name

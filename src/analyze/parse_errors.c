@@ -2,7 +2,6 @@
 #include "../include/ast/ast_node.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
-#include "../include/extract.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_string.h"
 #include "../include/lib/string.h"
@@ -88,38 +87,28 @@ static void parse_erb_content_errors(
 void herb_analyze_parse_errors(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
+  const extracted_ruby_T* extracted_ruby,
   const parser_options_T* parser_options,
   hb_allocator_T* allocator
 ) {
-  char* extracted_ruby = herb_extract_ruby_with_semicolons_and_openers(
-    source,
-    parser_options ? parser_options->erb_openers : NULL,
-    parser_options ? parser_options->erb_opener_count : 0,
-    allocator
-  );
+  if (!extracted_ruby || !extracted_ruby->parser) { return; }
 
-  if (!extracted_ruby) { return; }
+  const char* extracted_source = extracted_ruby->buffer.value;
+  size_t extracted_length = extracted_ruby->buffer.length;
+  size_t source_length = strlen(source);
 
   bool strict_locals_enabled = parser_options && parser_options->strict_locals;
   bool has_anonymous_keyword_rest = strict_locals_enabled && document_has_anonymous_keyword_rest(document);
 
-  pm_arena_t* arena = pm_arena_new();
-  pm_options_t* options = pm_options_new();
-  pm_options_partial_script_set(options, true);
-  herb_prism_options_set_ruby_version(options, parser_options);
-  pm_parser_t* parser = pm_parser_new(arena, (const uint8_t*) extracted_ruby, strlen(extracted_ruby), options);
-
-  pm_parse(parser);
-
-  for (const pm_diagnostic_t* error = pm_parser_errors_first(parser); error != NULL;
+  for (const pm_diagnostic_t* error = pm_parser_errors_first(extracted_ruby->parser); error != NULL;
        error = pm_diagnostic_next(error)) {
     if (should_skip_forwarding_error(error, strict_locals_enabled, has_anonymous_keyword_rest)) { continue; }
 
     size_t error_offset = error->location.start;
 
     if (strstr(pm_diagnostic_message(error), "unexpected ';'") != NULL) {
-      if (error_offset < strlen(extracted_ruby) && extracted_ruby[error_offset] == ';') {
-        if (error_offset >= strlen(source) || source[error_offset] != ';') {
+      if (error_offset < extracted_length && extracted_source[error_offset] == ';') {
+        if (error_offset >= source_length || source[error_offset] != ';') {
           AST_NODE_T* erb_node = find_erb_content_at_offset(document, source, error_offset);
 
           if (erb_node) { parse_erb_content_errors(erb_node, source, parser_options, allocator); }
@@ -130,12 +119,7 @@ void herb_analyze_parse_errors(
     }
 
     RUBY_PARSE_ERROR_T* parse_error =
-      ruby_parse_error_from_prism_error(error, (AST_NODE_T*) document, source, parser, allocator);
+      ruby_parse_error_from_prism_error(error, (AST_NODE_T*) document, source, extracted_ruby->parser, allocator);
     hb_array_append_lazy(&document->base.errors, parse_error, allocator);
   }
-
-  pm_parser_free(parser);
-  pm_arena_free(arena);
-  pm_options_free(options);
-  hb_allocator_dealloc(allocator, extracted_ruby);
 }
