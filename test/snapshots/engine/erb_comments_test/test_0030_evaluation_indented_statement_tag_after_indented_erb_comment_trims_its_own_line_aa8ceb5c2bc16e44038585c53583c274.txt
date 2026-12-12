@@ -1,0 +1,5 @@
+---
+source: "Engine::ERBCommentsTest#test_0030_evaluation: indented statement tag after indented erb comment trims its own line"
+input: "{source: \"  <%# a comment %>\\n  <% a = 1 %>\\n  hi\\n\", locals: {}, options: {}}"
+---
+  hi

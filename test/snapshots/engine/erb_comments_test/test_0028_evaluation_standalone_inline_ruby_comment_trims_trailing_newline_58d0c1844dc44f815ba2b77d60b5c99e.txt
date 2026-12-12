@@ -1,0 +1,5 @@
+---
+source: "Engine::ERBCommentsTest#test_0028_evaluation: standalone inline ruby comment trims trailing newline"
+input: "{source: \"<% # a comment %>\\nhi\\n\", locals: {}, options: {}}"
+---
+hi

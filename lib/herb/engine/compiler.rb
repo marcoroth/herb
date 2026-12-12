@@ -260,8 +260,6 @@ module Herb
       end
 
       def visit_erb_content_node(node)
-        return if inline_ruby_comment?(node)
-
         process_erb_tag(node)
       end
 
@@ -512,16 +510,19 @@ module Herb
 
         return add_escaped_erb_tag(node) if erb_escaped?(opening)
 
-        if !skip_comment_check && erb_omitted?(opening)
+        if !skip_comment_check && (erb_omitted?(opening) || inline_ruby_comment?(node))
           unless @trim
             keep_span_line_count(node)
 
             return
           end
 
+          follows_statement = follows_trimmed_statement_tag?(node)
           follows_newline = leading_space_follows_newline?
           remove_trailing_whitespace_from_last_token! if left_trim?(node)
-          swallows_newline = at_line_start?
+          swallows_newline = !follows_statement && at_line_start?
+
+          settle_pending_span_extra!(false)
 
           if swallows_newline
             leading_space = extract_and_remove_leading_space!
@@ -709,14 +710,18 @@ module Herb
       end
 
       def process_erb_output(node, opening, code)
-        if @trim_next_whitespace && @pending_leading_whitespace
-          restore_pending_leading_whitespace!
-          @pending_leading_whitespace = nil
+        if @trim_next_whitespace
+          if @pending_leading_whitespace
+            restore_pending_leading_whitespace!
+            @pending_leading_whitespace = nil
+          end
+
           @trim_next_whitespace = false
           @last_trim_consumed_newline = false
         end
 
         settle_pending_trim_newline!(false)
+        settle_pending_span_extra!(false)
 
         should_escape = should_escape_output?(opening)
         add_expression_with_escaping(code, should_escape)
@@ -796,9 +801,11 @@ module Herb
       end
 
       def preceding_token_ends_with_newline?
-        return true unless @tokens.length >= 2
+        index = @tokens.length - 2
+        index -= 1 while index >= 0 && @tokens[index][0] == :text && @tokens[index][1].empty?
+        return true if index.negative?
 
-        preceding = @tokens[-2]
+        preceding = @tokens[index]
         return @last_trim_consumed_newline if EXPRESSION_TOKEN_TYPES.include?(preceding[0])
         return preceding[1].end_with?("\n") if preceding[0] == :expr_block_end
         return true unless preceding[0] == :text
@@ -860,9 +867,11 @@ module Herb
       end
 
       def preceding_token_value_ends_with_newline?
-        return true unless @tokens.length >= 2
+        index = @tokens.length - 2
+        index -= 1 while index >= 0 && @tokens[index][0] == :text && @tokens[index][1].empty?
+        return true if index.negative?
 
-        preceding = @tokens[-2]
+        preceding = @tokens[index]
 
         return @last_trim_consumed_newline if EXPRESSION_TOKEN_TYPES.include?(preceding[0])
 
@@ -893,6 +902,7 @@ module Herb
         removed_whitespace = left_trim?(node) ? remove_trailing_whitespace_from_last_token! : ""
         line_start = at_line_start?
 
+        settle_pending_span_extra!(false)
         drop_pending_trim_newline! if follows_trimmed_statement_tag?(node)
 
         if line_start
