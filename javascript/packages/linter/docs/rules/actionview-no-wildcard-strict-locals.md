@@ -16,7 +16,7 @@ A named rest is a different matter. `(**options)` binds the extra locals as a ha
 
 A partial that only reads single locals out of `local_assigns` is still reported. `<%# locals: (**) %>` with `local_assigns[:title]` in the body is better written as `<%# locals: (title: nil) %>` with `title` in the body, which names the local and lets Rails reject anything else. This is the same distinction [`actionview-no-unused-strict-locals`](./actionview-no-unused-strict-locals.md) makes.
 
-An anonymous rest does satisfy [`erb-strict-locals-required`](./erb-strict-locals-required.md), which makes `<%# locals: (**) %>` a tempting shortcut. But it gives up the main benefit of strict locals: a caller passing an unexpected local is no longer rejected, and a local the body reads by name but the declaration forgot only fails later with a `NameError`. Name the locals the partial needs and drop the `**`.
+An anonymous rest does satisfy [`erb-strict-locals-required`](./erb-strict-locals-required.md), which makes `<%# locals: (**) %>` a tempting shortcut. That shortcut gives up the main benefit of strict locals. A caller passing an unexpected local is no longer rejected, and a local the body reads by name but the declaration forgot only fails later with a `NameError`. Name the locals the partial needs and drop the `**`.
 
 ## Examples
 
