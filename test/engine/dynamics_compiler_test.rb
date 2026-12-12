@@ -557,6 +557,15 @@ module Engine
         assert_equal dynamics(parity("server"), on: true, watts: 60).fetch(0).fetch(:statics), entry.fetch(:statics)
       end
 
+      test "a payload takes server mode for a keyed collection from the slot visitor when the template has no directive" do
+        rows = %(<ul><% @people.each do |person| %><%# herb:key person[:id] %><li><%= person[:name] %></li><% end %></ul>)
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :server, mark: false)
+
+        entry = dynamics(rows, slot_visitor: visitor, people: [{ id: 1, name: "Marco" }]).fetch(0)
+
+        assert_equal dynamics("<%# herb:slots server %>\n#{rows}", people: [{ id: 1, name: "Marco" }]).fetch(0).fetch(:statics), entry.fetch(:statics)
+      end
+
       test "a payload takes client mode from the slot visitor over a server directive" do
         visitor = Herb::Engine::Slots::Visitor.new(mode: :client, mark: false)
 
