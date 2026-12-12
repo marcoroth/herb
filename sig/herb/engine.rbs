@@ -46,6 +46,8 @@ module Herb
 
     def self.nested_attribute_value: (untyped value) -> untyped
 
+    def self.spaced_attributes: (untyped value) -> untyped
+
     # : () -> untyped
     def compiler_class: () -> untyped
 

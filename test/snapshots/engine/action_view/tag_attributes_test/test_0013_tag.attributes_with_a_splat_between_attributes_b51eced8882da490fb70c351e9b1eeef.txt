@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0013_tag.attributes with a splat between attributes"
+input: "{source: \"<div id=\\\"root\\\" <%= tag.attributes(**attrs) %> role=\\\"button\\\">x</div>\", locals: {attrs: {title: \"\\\"<&>\", hidden: false}}, options: {action_view_helpers: true}}"
+---
+<div id="root" title="&quot;&lt;&amp;&gt;" role="button">x</div>

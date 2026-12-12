@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0046_tag.div with a splat before a keyword"
+input: "{source: \"<%= tag.div(**attrs, class: \\\"card\\\") %>\", locals: {attrs: {id: \"x\"}}, options: {action_view_helpers: true}}"
+---
+<div id="x" class="card"></div>

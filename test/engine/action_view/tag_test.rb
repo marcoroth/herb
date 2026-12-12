@@ -235,6 +235,36 @@ module Engine
       test "tag.div with boolean attribute shorthand" do
         assert_optimized_mismatch_snapshot("<%= tag.div(hidden:) %>", { hidden: true })
       end
+
+      test "tag.div with a nil splat" do
+        assert_optimized_snapshot("<%= tag.div(**attrs) %>", { attrs: nil })
+      end
+
+      test "tag.div with two splats" do
+        assert_optimized_snapshot("<%= tag.div(**first, **second) %>", { first: { id: "x" }, second: { title: "y" } })
+      end
+
+      test "tag.div with a splat before a keyword" do
+        assert_optimized_snapshot('<%= tag.div(**attrs, class: "card") %>', { attrs: { id: "x" } })
+      end
+
+      test "tag.div with explicit data keys and a data splat" do
+        assert_optimized_snapshot('<%= tag.div(data: { controller: "list", **extra }) %>', { extra: { action: "click->list#open" } })
+      end
+
+      test "tag.img with a source and a splat" do
+        assert_optimized_snapshot('<%= tag.img(src: "/logo.png", **attrs) %>', { attrs: { alt: "Logo" } })
+      end
+
+      # TODO: Rails lets the splat override `id`. We render both, and the browser keeps the first.
+      test "tag.div with a splat overriding an explicit attribute" do
+        assert_optimized_mismatch_snapshot('<%= tag.div(id: "a", **attrs) %>', { attrs: { id: "b" } })
+      end
+
+      # TODO: Rails lets the splat override `data-controller`. We render both, and the browser keeps the first.
+      test "tag.div with a data splat overriding an explicit data key" do
+        assert_optimized_mismatch_snapshot('<%= tag.div(data: { controller: "a", **extra }) %>', { extra: { controller: "b" } })
+      end
     end
   end
 end

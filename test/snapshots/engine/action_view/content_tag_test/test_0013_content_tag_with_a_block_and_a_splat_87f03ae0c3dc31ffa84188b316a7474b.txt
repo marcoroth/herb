@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0013_content_tag with a block and a splat"
+input: "{source: \"<%= content_tag(:div, **attrs) do %>x<% end %>\", locals: {attrs: {id: \"root\", class: \"primary\", data: {controller: \"hello\"}}}, options: {action_view_helpers: true}}"
+---
+<div id="root" class="primary" data-controller="hello">x</div>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0049_tag.div with a splat overriding an explicit attribute"
+input: "{source: \"<%= tag.div(id: \\\"a\\\", **attrs) %>\", type: \"rails_output\", action_view_helpers: true}"
+---
+<div id="b"></div>

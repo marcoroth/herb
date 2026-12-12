@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0023_button_to with a splat"
+input: "{source: \"<%= button_to \\\"Delete\\\", \\\"/posts/1\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {class: \"btn\", form: {id: \"delete\"}}}}}"
+---
+_buf = ::String.new; _buf << (button_to "Delete", "/posts/1", **attrs).to_s;
+_buf.to_s

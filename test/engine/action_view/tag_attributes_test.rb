@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "action_view_test_helper"
+require_relative "../../../lib/herb/engine/slots/visitor"
 
 module Engine
   module ActionView
@@ -51,6 +52,103 @@ module Engine
           "<option <%= tag.attributes(selected: option == current) %>>One</option>",
           { option: "one", current: "two" }
         )
+      end
+
+      test "tag.div with a splat and a block" do
+        assert_optimized_snapshot(
+          "<%= tag.div(**attrs) do %>x<% end %>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "tag.div with a splat" do
+        assert_optimized_snapshot(
+          "<%= tag.div(**attrs) %>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "tag.input with a splat" do
+        assert_optimized_snapshot(
+          "<%= tag.input(**attrs) %>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "content_tag with a splat" do
+        assert_optimized_snapshot(
+          '<%= content_tag(:div, "x", **attrs) %>',
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "tag.attributes with a splat" do
+        assert_optimized_snapshot(
+          "<div <%= tag.attributes(**attrs) %>>x</div>",
+          { attrs: { id: "root", class: "primary", role: "button", data: { controller: "hello" } } }
+        )
+      end
+
+      test "tag.div with a splat after another attribute" do
+        assert_optimized_snapshot(
+          '<%= tag.div(class: "primary", **attrs) do %>x<% end %>',
+          { attrs: { title: %("<&>), aria: { label: "Search" }, hidden: true } }
+        )
+      end
+
+      test "tag.attributes with a splat between attributes" do
+        assert_optimized_snapshot(
+          '<div id="root" <%= tag.attributes(**attrs) %> role="button">x</div>',
+          { attrs: { title: %("<&>), hidden: false } }
+        )
+      end
+
+      test "tag.div with an empty splat" do
+        assert_optimized_snapshot("<%= tag.div(**attrs) %>", { attrs: {} })
+      end
+
+      test "tag.div with an empty splat after another attribute" do
+        assert_optimized_snapshot('<%= tag.div(id: "root", **attrs) %>', { attrs: {} })
+      end
+
+      test "attribute splats compile without a visitor in both escape modes" do
+        template = "<%= tag.div(**attrs) %>"
+        locals = { attrs: { title: '"<&>', disabled: true } }
+
+        [false, true].each do |escape|
+          engine = Herb::Engine.new(template, escape: escape, parser_options: { action_view_helpers: true })
+
+          assert_equal render_with_action_view(template, locals), action_view_eval(engine.src, locals)
+        end
+      end
+
+      test "tag.div with splats inside data and aria hashes" do
+        assert_optimized_snapshot(
+          "<%= tag.div(data: { **data_attrs }, aria: { **aria_attrs }) %>",
+          { data_attrs: { controller: "hello" }, aria_attrs: { label: "Search" } }
+        )
+      end
+
+      test "a splat after another attribute keeps its markup safe" do
+        attributes = Herb::Engine.spaced_attributes(%(title="T").html_safe)
+
+        assert_predicate attributes, :html_safe?
+        assert_equal %( title="T"), attributes
+      end
+
+      test "tag.style with a splat" do
+        assert_optimized_snapshot("<%= tag.style(**attrs) %>", { attrs: { media: "print", nonce: "abc" } })
+      end
+
+      test "tag.script with a splat" do
+        assert_optimized_snapshot("<%= tag.script(**attrs) %>", { attrs: { type: "module", nonce: "abc" } })
+      end
+
+      test "tag.div with a splat renders its attributes with slots on" do
+        template = %(<%# herb:slots %>\n<%= tag.div(class: "card", **attrs) do %>x<% end %>)
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+
+        assert_snapshot_matches(action_view_eval(engine.src, { attrs: { id: "root", data: { controller: "hello" } } }), "tag_attributes_test-slots-splat")
       end
     end
   end

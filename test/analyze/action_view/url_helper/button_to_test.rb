@@ -53,5 +53,11 @@ module Analyze::ActionView::UrlHelper
         <%= button_to "Create", { action: "create" }, form: { "data-type" => "json" } %>
       HTML
     end
+
+    test "button_to with a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= button_to "Delete", "/posts/1", **attrs %>
+      HTML
+    end
   end
 end

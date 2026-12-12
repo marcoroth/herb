@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0014_stylesheet_link_tag with a splat"
+input: "{source: \"<%= stylesheet_link_tag \\\"/app.css\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {media: \"print\"}}}}"
+---
+_buf = ::String.new; _buf << '<link rel="stylesheet" href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("/app.css"))); _buf << '"'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << ' />'.freeze;
+_buf.to_s

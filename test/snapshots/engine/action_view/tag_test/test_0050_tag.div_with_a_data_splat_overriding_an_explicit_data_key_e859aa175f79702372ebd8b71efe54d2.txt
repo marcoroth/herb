@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0050_tag.div with a data splat overriding an explicit data key"
+input: "{source: \"<%= tag.div(data: { controller: \\\"a\\\", **extra }) %>\", type: \"herb_output\", action_view_helpers: true}"
+---
+<div data-controller="a" data-controller="b"></div>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0021_link_to with a splat carrying method"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", locals: {attrs: {method: :delete}}, options: {action_view_helpers: true}}"
+---
+<a method="delete" href="/">Home</a>

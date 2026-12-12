@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0011_tag.attributes with a splat"
+input: "{source: \"<div <%= tag.attributes(**attrs) %>>x</div>\", locals: {attrs: {id: \"root\", class: \"primary\", role: \"button\", data: {controller: \"hello\"}}}, options: {action_view_helpers: true}}"
+---
+<div id="root" class="primary" role="button" data-controller="hello">x</div>

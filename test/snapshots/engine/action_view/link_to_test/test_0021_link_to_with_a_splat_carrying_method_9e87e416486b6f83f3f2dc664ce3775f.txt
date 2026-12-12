@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0021_link_to with a splat carrying method"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", type: \"rails_output\", action_view_helpers: true}"
+---
+<a rel="nofollow" data-method="delete" href="/">Home</a>

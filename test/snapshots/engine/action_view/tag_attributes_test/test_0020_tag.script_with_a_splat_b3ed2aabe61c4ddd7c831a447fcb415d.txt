@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0020_tag.script with a splat"
+input: "{source: \"<%= tag.script(**attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {type: \"module\", nonce: \"abc\"}}}}"
+---
+_buf = ::String.new; _buf << '<script'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << '></script>'.freeze;
+_buf.to_s

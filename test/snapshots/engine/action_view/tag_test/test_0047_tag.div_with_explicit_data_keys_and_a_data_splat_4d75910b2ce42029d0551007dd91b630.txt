@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0047_tag.div with explicit data keys and a data splat"
+input: "{source: \"<%= tag.div(data: { controller: \\\"list\\\", **extra }) %>\", locals: {extra: {action: \"click->list#open\"}}, options: {action_view_helpers: true}}"
+---
+<div data-controller="list" data-action="click-&gt;list#open"></div>

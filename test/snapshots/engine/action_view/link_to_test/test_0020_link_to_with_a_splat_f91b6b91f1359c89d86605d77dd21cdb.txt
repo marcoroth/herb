@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0020_link_to with a splat"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", locals: {attrs: {class: \"nav\", data: {turbo: false}}}, options: {action_view_helpers: true}}"
+---
+<a class="nav" data-turbo="false" href="/">Home</a>

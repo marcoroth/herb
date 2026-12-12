@@ -198,6 +198,12 @@ module Herb
       value.is_a?(::String) || value.is_a?(::Symbol) ? value.to_s : value.to_json
     end
 
+    def self.spaced_attributes(value)
+      string = value.to_s
+
+      string.empty? ? string : raw(" #{string}")
+    end
+
     protected
 
     #: () -> untyped

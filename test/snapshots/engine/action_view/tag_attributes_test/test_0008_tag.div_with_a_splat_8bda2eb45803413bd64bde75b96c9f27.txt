@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0008_tag.div with a splat"
+input: "{source: \"<%= tag.div(**attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {id: \"root\", class: \"primary\", role: \"button\", data: {controller: \"hello\"}}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

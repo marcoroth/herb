@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0049_tag.div with a splat overriding an explicit attribute"
+input: "{source: \"<%= tag.div(id: \\\"a\\\", **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<div id="a"'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0048_tag.img with a source and a splat"
+input: "{source: \"<%= tag.img(src: \\\"/logo.png\\\", **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {alt: \"Logo\"}}}}"
+---
+_buf = ::String.new; _buf << '<img src="/logo.png"'.freeze; _buf << (::Herb::Engine.spaced_attributes(tag.attributes({**attrs}))).to_s; _buf << '>'.freeze;
+_buf.to_s

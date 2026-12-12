@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0044_tag.div with a nil splat"
+input: "{source: \"<%= tag.div(**attrs) %>\", locals: {attrs: nil}, options: {action_view_helpers: true}}"
+---
+<div></div>

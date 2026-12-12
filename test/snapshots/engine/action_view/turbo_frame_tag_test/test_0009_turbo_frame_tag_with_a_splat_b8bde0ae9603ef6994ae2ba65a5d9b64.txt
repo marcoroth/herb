@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0009_turbo_frame_tag with a splat"
+input: "{source: \"<%= turbo_frame_tag \\\"tray\\\", **attrs do %>x<% end %>\", type: \"herb_output\", action_view_helpers: true}"
+---
+<turbo-frame src="/tray" loading="lazy" id="tray">x</turbo-frame>
