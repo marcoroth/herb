@@ -103,3 +103,33 @@ jobs:
 
       - name: Run valgrind on examples/ with the tracking allocator
         run: ./bin/valgrind_check_allocations
+
+  ruby:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby:
+          - "4.1.0-preview2"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Render Templates
+        run: bundle exec rake templates
+
+      - name: Compile Ruby extension
+        run: bundle exec rake compile
+
+      - name: Run Ruby Tests
+        run: bundle exec rake test:all
