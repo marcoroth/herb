@@ -475,5 +475,47 @@ module Analyze
         <%= render partial: "card", locals: card_locals, title: @title %>
       HTML
     end
+
+    test "render partial with nested literal hash splats" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", **{ **{ locals: { title: @title } } } %>
+      HTML
+    end
+
+    test "render partial with a literal hash splat inside locals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { **{ title: @title }, subtitle: "Hello" } %>
+      HTML
+    end
+
+    test "render with a partial keyword repeated in a literal hash splat uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", **{ partial: "tile" } %>
+      HTML
+    end
+
+    test "render with locals repeated in a literal hash splat and missing locals error uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello" }, **{ locals: { body: @body } }, title: @title %>
+      HTML
+    end
+
+    test "render with a positional partial and an implicit local repeated in a literal hash splat uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", title: @title, **{ title: @heading } %>
+      HTML
+    end
+
+    test "render with a repeated stray keyword and missing locals error uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title: @title, title: @heading %>
+      HTML
+    end
+
+    test "render with a render keyword repeated in a literal hash splat and missing locals error keeps the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, **{ collection: @tiles }, title: @title %>
+      HTML
+    end
   end
 end

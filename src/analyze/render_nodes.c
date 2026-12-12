@@ -275,8 +275,8 @@ static hb_array_T* flatten_keyword_hash(pm_keyword_hash_node_t* keyword_hash, hb
 }
 
 static pm_assoc_node_t* find_keyword_assoc(hb_array_T* keyword_elements, const char* key, hb_allocator_T* allocator) {
-  for (size_t index = 0; index < hb_array_size(keyword_elements); index++) {
-    pm_node_t* element = hb_array_get(keyword_elements, index);
+  for (size_t index = hb_array_size(keyword_elements); index > 0; index--) {
+    pm_node_t* element = hb_array_get(keyword_elements, index - 1);
     if (element->type != PM_ASSOC_NODE) { continue; }
 
     pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
@@ -298,33 +298,25 @@ static keyword_result_T find_keyword_value(
 ) {
   keyword_result_T result = { .value = NULL, .value_node = NULL };
 
-  for (size_t index = 0; index < hb_array_size(keyword_elements); index++) {
-    pm_node_t* element = hb_array_get(keyword_elements, index);
-    if (element->type != PM_ASSOC_NODE) { continue; }
+  pm_assoc_node_t* assoc = find_keyword_assoc(keyword_elements, key, allocator);
+  if (!assoc) { return result; }
 
-    pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
-    char* assoc_key = extract_string_value(assoc->key, allocator);
+  result.value_node = assoc->value;
+  result.value = extract_string_value(assoc->value, allocator);
 
-    if (assoc_key && string_equals(assoc_key, key)) {
-      hb_allocator_dealloc(allocator, assoc_key);
-
-      result.value_node = assoc->value;
-
-      char* string_value = extract_string_value(assoc->value, allocator);
-
-      if (string_value) {
-        result.value = string_value;
-      } else {
-        result.value = extract_source_expression(erb_content_source, assoc->value, allocator);
-      }
-
-      return result;
-    }
-
-    if (assoc_key) { hb_allocator_dealloc(allocator, assoc_key); }
-  }
+  if (!result.value) { result.value = extract_source_expression(erb_content_source, assoc->value, allocator); }
 
   return result;
+}
+
+static bool is_overridden_keyword(hb_array_T* keyword_elements, pm_assoc_node_t* assoc, hb_allocator_T* allocator) {
+  char* key = extract_string_value(assoc->key, allocator);
+  if (!key) { return false; }
+
+  bool overridden = find_keyword_assoc(keyword_elements, key, allocator) != assoc;
+  hb_allocator_dealloc(allocator, key);
+
+  return overridden;
 }
 
 static pm_node_t* find_keyword_value_node(
@@ -450,11 +442,15 @@ static hb_array_T* extract_locals_from_hash(
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  hb_array_T* locals = hb_array_init(hash->elements.size, allocator);
+  hb_array_T* elements = hb_array_init(hash->elements.size, allocator);
+  append_keyword_elements(&hash->elements, elements);
 
-  for (size_t index = 0; index < hash->elements.size; index++) {
-    pm_node_t* element = hash->elements.nodes[index];
+  hb_array_T* locals = hb_array_init(hb_array_size(elements), allocator);
+
+  for (size_t index = 0; index < hb_array_size(elements); index++) {
+    pm_node_t* element = hb_array_get(elements, index);
     if (element->type != PM_ASSOC_NODE) { continue; }
+    if (is_overridden_keyword(elements, (pm_assoc_node_t*) element, allocator)) { continue; }
 
     append_local_from_assoc(
       locals,
@@ -465,6 +461,8 @@ static hb_array_T* extract_locals_from_hash(
       allocator
     );
   }
+
+  hb_array_free(&elements);
 
   return locals;
 }
@@ -512,15 +510,10 @@ static pm_assoc_node_t* find_state_assoc(
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
-  for (size_t index = 0; index < hb_array_size(keyword_elements); index++) {
-    pm_node_t* element = hb_array_get(keyword_elements, index);
-    if (element->type != PM_ASSOC_NODE) { continue; }
+  pm_assoc_node_t* assoc = find_keyword_assoc(keyword_elements, "state", allocator);
+  if (!assoc || !is_state_binding_assoc(assoc, allocator, options)) { return NULL; }
 
-    pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
-    if (is_state_binding_assoc(assoc, allocator, options)) { return assoc; }
-  }
-
-  return NULL;
+  return assoc;
 }
 
 static void append_unusable_state_entry(
@@ -762,6 +755,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
           pm_node_t* element = hb_array_get(keyword_elements, index);
           if (element->type != PM_ASSOC_NODE) { continue; }
           if (element == (pm_node_t*) state_assoc) { continue; }
+          if (is_overridden_keyword(keyword_elements, (pm_assoc_node_t*) element, allocator)) { continue; }
 
           append_local_from_assoc(
             locals,
@@ -873,6 +867,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       if (element->type != PM_ASSOC_NODE) { continue; }
 
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
+      if (is_overridden_keyword(keyword_elements, assoc, allocator)) { continue; }
 
       char* key = extract_string_value(assoc->key, allocator);
       if (!key) { continue; }
