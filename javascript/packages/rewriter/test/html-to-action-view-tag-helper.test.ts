@@ -665,6 +665,30 @@ describe("HTMLToActionViewTagHelperRewriter", () => {
         '<div title="first" title="second">Content</div>'
       )
     })
+
+    test("leaves an element with a hyphenated attribute name alone", () => {
+      expect(transform('<svg stroke-width="1"></svg>')).toBe(
+        '<svg stroke-width="1"></svg>'
+      )
+    })
+
+    test("leaves a void element with a hyphenated attribute name alone", () => {
+      expect(transform('<meta http-equiv="refresh" content="5">')).toBe(
+        '<meta http-equiv="refresh" content="5">'
+      )
+    })
+
+    test("leaves an element with a namespaced attribute name alone", () => {
+      expect(transform('<div xml:lang="en">y</div>')).toBe(
+        '<div xml:lang="en">y</div>'
+      )
+    })
+
+    test("leaves an element with invalid data and aria keys alone", () => {
+      expect(transform('<div data-a.b="1" aria-x:y="2">y</div>')).toBe(
+        '<div data-a.b="1" aria-x:y="2">y</div>'
+      )
+    })
   })
 
   describe("tag names that aren't valid Ruby method names", () => {

@@ -1,5 +1,5 @@
 use herb::action_view_helpers;
-use herb::ast_utils::{create_synthetic_token, get_static_attribute_name};
+use herb::ast_utils::{create_synthetic_token, get_static_attribute_name, is_erb_output_node};
 use herb::nodes::{AnyNode, ERBEndNode, ERBOpenTagNode, HTMLAttributeValueNode, HTMLElementNode, HTMLVirtualCloseTagNode};
 use herb::union_types::{
   ERBEndNodeOrHTMLCloseTagNodeOrHTMLOmittedCloseTagNodeOrHTMLVirtualCloseTagNode, ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode,
@@ -63,49 +63,55 @@ fn has_top_level_whitespace(expression: &str) -> bool {
     index += 1;
   }
 
-  depth != 0 || quote.is_some()
+  false
 }
 
-fn serialize_expression(expression: &str) -> String {
+fn serialize_expression(node: &AnyNode) -> Option<String> {
+  let AnyNode::ERBContentNode(erb) = node else { return None };
+
+  if !is_erb_output_node(erb.as_ref()) {
+    return None;
+  }
+
+  let expression = erb.content.as_ref().map(|content| content.value.trim()).unwrap_or("");
+
   if expression.is_empty() {
-    return "\"\"".to_string();
-  }
-
-  if has_top_level_whitespace(expression) {
-    format!("({expression})")
+    None
   } else {
-    expression.to_string()
+    Some(expression.to_string())
   }
 }
 
-fn serialize_attribute_value(value: &HTMLAttributeValueNode) -> String {
-  let has_erb = value.children.iter().any(|child| matches!(child, AnyNode::ERBContentNode(_)));
+fn serialize_attribute_value(value: &HTMLAttributeValueNode) -> Option<String> {
+  if value.children.len() == 1 {
+    if let Some(child @ AnyNode::ERBContentNode(_)) = value.children.first() {
+      let expression = serialize_expression(child)?;
 
-  if has_erb && value.children.len() == 1 {
-    if let Some(AnyNode::ERBContentNode(erb)) = value.children.first() {
-      let content = erb.content.as_ref().map(|content| content.value.trim()).unwrap_or("");
-
-      return serialize_expression(content);
+      return Some(if has_top_level_whitespace(&expression) {
+        format!("({expression})")
+      } else {
+        expression
+      });
     }
   }
 
   let mut parts: Vec<String> = Vec::new();
 
   for child in &value.children {
-    match child {
-      AnyNode::LiteralNode(literal) => parts.push(escape_ruby_string(&literal.content)),
-
-      AnyNode::ERBContentNode(erb) => {
-        let content = erb.content.as_ref().map(|content| content.value.trim()).unwrap_or("");
-
-        parts.push(format!("#{{{content}}}"));
+    if let AnyNode::LiteralNode(literal) = child {
+      if contains_entity_reference(&literal.content) {
+        return None;
       }
 
-      _ => {}
+      parts.push(escape_ruby_string(&literal.content));
+
+      continue;
     }
+
+    parts.push(format!("#{{{}}}", serialize_expression(child)?));
   }
 
-  format!("\"{}\"", parts.join(""))
+  Some(format!("\"{}\"", parts.join("")))
 }
 
 fn dash_to_underscore(value: &str) -> String {
@@ -141,19 +147,82 @@ fn is_ruby_label(name: &str) -> bool {
   let mut characters = name.chars();
 
   match characters.next() {
-    Some(first) if first.is_ascii_alphabetic() || first == '_' => {}
+    Some(first) if first.is_ascii_lowercase() || first == '_' => {}
     _ => return false,
   }
 
-  characters.all(|character| character.is_ascii_alphanumeric() || character == '_')
+  characters.all(|character| character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_')
 }
 
-fn serialize_key(name: &str) -> String {
-  if is_ruby_label(name) {
-    return name.to_string();
+const BOOLEAN_ATTRIBUTES: &[&str] = &[
+  "allowfullscreen",
+  "async",
+  "autobuffer",
+  "autofocus",
+  "autoplay",
+  "checked",
+  "controls",
+  "default",
+  "defer",
+  "disabled",
+  "formnovalidate",
+  "hidden",
+  "inert",
+  "ismap",
+  "itemscope",
+  "loop",
+  "multiple",
+  "muted",
+  "novalidate",
+  "open",
+  "pubdate",
+  "readonly",
+  "required",
+  "reversed",
+  "scoped",
+  "seamless",
+  "selected",
+  "sortable",
+  "truespeed",
+  "typemustmatch",
+];
+
+fn contains_entity_reference(content: &str) -> bool {
+  let characters: Vec<char> = content.chars().collect();
+
+  for (index, character) in characters.iter().enumerate() {
+    if *character != '&' {
+      continue;
+    }
+
+    let rest = &characters[index + 1..];
+
+    let (digits, radix): (&[char], u32) = match rest.first() {
+      Some('#') => match rest.get(1) {
+        Some('x') | Some('X') => (&rest[2..], 16),
+        _ => (&rest[1..], 10),
+      },
+      Some(first) if first.is_ascii_alphabetic() => (rest, 36),
+      _ => continue,
+    };
+
+    let length = digits
+      .iter()
+      .take_while(|character| {
+        if radix == 36 {
+          character.is_ascii_alphanumeric()
+        } else {
+          character.is_digit(radix)
+        }
+      })
+      .count();
+
+    if length > 0 && digits.get(length) == Some(&';') {
+      return true;
+    }
   }
 
-  ruby_string(name)
+  false
 }
 
 #[derive(Debug, Default)]
@@ -161,6 +230,7 @@ struct SerializeOptions {
   extract_href: bool,
   extract_id: bool,
   extract_src: bool,
+  extract_rel: bool,
 }
 
 #[derive(Debug, Default)]
@@ -169,25 +239,37 @@ struct SerializedAttributes {
   href: Option<String>,
   id: Option<String>,
   src: Option<String>,
+  #[allow(dead_code)]
+  rel: Option<String>,
 }
 
-fn serialize_attributes(children: &[&AnyNode], options: &SerializeOptions) -> SerializedAttributes {
+fn serialize_tag_helper_attributes(children: &[&AnyNode], options: &SerializeOptions) -> Option<SerializedAttributes> {
   let mut regular: Vec<String> = Vec::new();
   let mut prefixed: Vec<(String, Vec<String>)> = Vec::new();
+  let mut seen: Vec<String> = Vec::new();
 
   let mut href: Option<String> = None;
   let mut id: Option<String> = None;
   let mut src: Option<String> = None;
+  let mut rel: Option<String> = None;
 
   for child in children {
-    let AnyNode::HTMLAttributeNode(attribute) = child else { continue };
+    let AnyNode::HTMLAttributeNode(attribute) = child else { return None };
 
-    let Some(name) = attribute.name.as_ref().and_then(|name| get_static_attribute_name(name)) else {
-      continue;
-    };
+    let name = attribute.name.as_ref().and_then(|name| get_static_attribute_name(name))?.to_lowercase();
+
+    if seen.contains(&name) {
+      return None;
+    }
+
+    seen.push(name.clone());
+
+    if attribute.value.is_none() && !BOOLEAN_ATTRIBUTES.contains(&name.as_str()) {
+      return None;
+    }
 
     let value = match &attribute.value {
-      Some(value) => serialize_attribute_value(value),
+      Some(value) => serialize_attribute_value(value)?,
       None => "true".to_string(),
     };
 
@@ -206,9 +288,20 @@ fn serialize_attributes(children: &[&AnyNode], options: &SerializeOptions) -> Se
       continue;
     }
 
+    if options.extract_rel && name == "rel" {
+      rel = Some(value);
+      continue;
+    }
+
     match split_prefixed_attribute(&name) {
       Some((prefix, rest)) => {
-        let entry = format!("{}: {}", serialize_key(&dash_to_underscore(rest)), value);
+        let key = dash_to_underscore(rest);
+
+        if !is_ruby_label(&key) {
+          return None;
+        }
+
+        let entry = format!("{key}: {value}");
 
         match prefixed.iter_mut().find(|(existing, _)| existing == prefix) {
           Some((_, entries)) => entries.push(entry),
@@ -216,7 +309,13 @@ fn serialize_attributes(children: &[&AnyNode], options: &SerializeOptions) -> Se
         }
       }
 
-      None => regular.push(format!("{}: {value}", serialize_key(&name))),
+      None => {
+        if !is_ruby_label(&name) {
+          return None;
+        }
+
+        regular.push(format!("{name}: {value}"));
+      }
     }
   }
 
@@ -226,12 +325,36 @@ fn serialize_attributes(children: &[&AnyNode], options: &SerializeOptions) -> Se
     parts.push(format!("{prefix}: {{ {} }}", entries.join(", ")));
   }
 
-  SerializedAttributes {
+  Some(SerializedAttributes {
     attributes: parts.join(", "),
     href,
     id,
     src,
+    rel,
+  })
+}
+
+fn get_static_attribute_value(children: &[&AnyNode], attribute_name: &str) -> Option<String> {
+  for child in children {
+    let AnyNode::HTMLAttributeNode(attribute) = child else { continue };
+
+    if attribute.name.as_ref().and_then(|name| get_static_attribute_name(name)).as_deref() != Some(attribute_name) {
+      continue;
+    }
+
+    let value = attribute.value.as_ref()?;
+    let mut content = String::new();
+
+    for part in &value.children {
+      let AnyNode::LiteralNode(literal) = part else { return None };
+
+      content.push_str(&literal.content);
+    }
+
+    return Some(content);
   }
+
+  None
 }
 
 fn split_prefixed_attribute(name: &str) -> Option<(&str, &str)> {
@@ -425,6 +548,26 @@ fn build_javascript_include_tag_content(attributes: &str, source: Option<&str>) 
   }
 }
 
+fn build_stylesheet_link_tag_content(attributes: &str, href: Option<&str>) -> String {
+  let mut arguments: Vec<String> = Vec::new();
+
+  if let Some(href) = href {
+    arguments.push(href.to_string());
+  }
+
+  if !attributes.is_empty() {
+    arguments.push(attributes.to_string());
+  }
+
+  let argument_string = join_arguments(&arguments);
+
+  if argument_string.is_empty() {
+    " stylesheet_link_tag ".to_string()
+  } else {
+    format!(" stylesheet_link_tag {argument_string} ")
+  }
+}
+
 fn build_image_tag_content(attributes: &str, source: Option<&str>) -> String {
   let mut arguments: Vec<String> = Vec::new();
 
@@ -480,7 +623,9 @@ fn build_link_to_content(body: &[AnyNode], attributes: &str, href: Option<&str>,
 }
 
 #[derive(Default)]
-struct HTMLToActionViewTagHelperVisitor;
+struct HTMLToActionViewTagHelperVisitor {
+  shallow: bool,
+}
 
 impl MutationVisitor for HTMLToActionViewTagHelperVisitor {
   fn visit_html_element_node(&mut self, node: &mut HTMLElementNode) {
@@ -506,7 +651,9 @@ impl MutationVisitor for HTMLToActionViewTagHelperVisitor {
       }
     };
 
-    self.visit_all(&mut node.body);
+    if !self.shallow {
+      self.visit_all(&mut node.body);
+    }
 
     let preferred_helper = action_view_helpers::find_preferred_for_tag(&tag_name.value);
     let attributes: Vec<&AnyNode> = open_tag.children.iter().filter(|child| !matches!(child, AnyNode::WhitespaceNode(_))).collect();
@@ -517,14 +664,30 @@ impl MutationVisitor for HTMLToActionViewTagHelperVisitor {
       _ => false,
     });
 
-    let serialized = serialize_attributes(
+    let has_href_attribute = attributes.iter().any(|child| match child {
+      AnyNode::HTMLAttributeNode(attribute) => attribute.name.as_ref().and_then(|name| get_static_attribute_name(name)).as_deref() == Some("href"),
+      _ => false,
+    });
+
+    let is_stylesheet_link = tag_name.value == "link" && has_href_attribute && get_static_attribute_value(&attributes, "rel").as_deref() == Some("stylesheet");
+
+    let serialized = serialize_tag_helper_attributes(
       &attributes,
       &SerializeOptions {
-        extract_href: implicit_attribute_name == Some("href"),
+        extract_href: implicit_attribute_name == Some("href") || is_stylesheet_link,
         extract_id: implicit_attribute_name == Some("id"),
         extract_src: implicit_attribute_name == Some("src") || tag_name.value == "script",
+        extract_rel: is_stylesheet_link,
       },
     );
+
+    drop(attributes);
+
+    let Some(serialized) = serialized else {
+      node.open_tag = Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(open_tag));
+
+      return;
+    };
 
     let attributes_string = serialized.attributes.as_str();
     let has_body = !node.body.is_empty() && !node.is_void;
@@ -546,6 +709,11 @@ impl MutationVisitor for HTMLToActionViewTagHelperVisitor {
       (
         build_image_tag_content(attributes_string, serialized.src.as_deref()),
         preferred_helper.expect("preferred helper is present").source,
+      )
+    } else if is_stylesheet_link {
+      (
+        build_stylesheet_link_tag_content(attributes_string, serialized.href.as_deref()),
+        helper_source("stylesheet_link_tag"),
       )
     } else if tag_name.value == "script" && has_src_attribute {
       (
@@ -652,8 +820,10 @@ impl ASTRewriter for HTMLToActionViewTagHelperRewriter {
     "Converts raw HTML elements to ActionView tag helpers (tag.*, turbo_frame_tag, javascript_tag, javascript_include_tag, image_tag)"
   }
 
-  fn rewrite(&mut self, node: &mut AnyNode, _context: &RewriteContext) -> Result<(), RewriteError> {
-    let mut visitor = HTMLToActionViewTagHelperVisitor;
+  fn rewrite(&mut self, node: &mut AnyNode, context: &RewriteContext) -> Result<(), RewriteError> {
+    let mut visitor = HTMLToActionViewTagHelperVisitor {
+      shallow: context.boolean("shallow").unwrap_or(false),
+    };
 
     visitor.visit(node);
 

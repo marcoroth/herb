@@ -4,6 +4,14 @@ use herb_printer::{IdentityPrinter, PrintInput, PrintOptions, Printer};
 use herb_rewriter::{ASTRewriter, HTMLToActionViewTagHelperRewriter, RewriteContext};
 
 fn transform(input: &str) -> String {
+  transform_with_context(input, &RewriteContext::new("."))
+}
+
+fn transform_shallow(input: &str) -> String {
+  transform_with_context(input, &RewriteContext::new(".").with("shallow", true))
+}
+
+fn transform_with_context(input: &str, context: &RewriteContext) -> String {
   let options = ParserOptions {
     track_whitespace: true,
     ..Default::default()
@@ -25,7 +33,7 @@ fn transform(input: &str) -> String {
   let mut node = AnyNode::DocumentNode(Box::new(parse_result.value));
   let mut rewriter = HTMLToActionViewTagHelperRewriter::new();
 
-  rewriter.rewrite(&mut node, &RewriteContext::new(".")).unwrap();
+  rewriter.rewrite(&mut node, context).unwrap();
 
   IdentityPrinter::default()
     .print(PrintInput::Node(&node), &PrintOptions { ignore_errors: true })
@@ -527,37 +535,29 @@ fn unparenthesized_call_extracted_as_a_positional_argument_is_parenthesized() {
 }
 
 #[test]
-fn hyphenated_attribute_names_are_quoted() {
-  assert_eq!(
-    transform("<svg stroke-width=\"1\"></svg>"),
-    "<%= tag.svg \"stroke-width\": \"1\" do %><% end %>"
-  );
+fn leaves_an_element_with_a_hyphenated_attribute_name_alone() {
+  assert_eq!(transform("<svg stroke-width=\"1\"></svg>"), "<svg stroke-width=\"1\"></svg>");
 }
 
 #[test]
-fn hyphenated_attribute_names_are_quoted_on_void_elements() {
+fn leaves_a_void_element_with_a_hyphenated_attribute_name_alone() {
   assert_eq!(
     transform("<meta http-equiv=\"refresh\" content=\"5\">"),
-    "<%= tag.meta \"http-equiv\": \"refresh\", content: \"5\" %>"
+    "<meta http-equiv=\"refresh\" content=\"5\">"
   );
 }
 
 #[test]
-fn namespaced_attribute_names_are_quoted() {
-  assert_eq!(transform("<div xml:lang=\"en\">y</div>"), "<%= tag.div \"y\", \"xml:lang\": \"en\" %>");
+fn leaves_an_element_with_a_namespaced_attribute_name_alone() {
+  assert_eq!(transform("<div xml:lang=\"en\">y</div>"), "<div xml:lang=\"en\">y</div>");
 }
 
 #[test]
-fn data_and_aria_keys_are_quoted_when_they_are_not_valid_labels() {
+fn leaves_an_element_with_invalid_data_and_aria_keys_alone() {
   assert_eq!(
     transform("<div data-a.b=\"1\" aria-x:y=\"2\">y</div>"),
-    "<%= tag.div \"y\", data: { \"a.b\": \"1\" }, aria: { \"x:y\": \"2\" } %>"
+    "<div data-a.b=\"1\" aria-x:y=\"2\">y</div>"
   );
-}
-
-#[test]
-fn quotes_inside_attribute_names_are_escaped() {
-  assert_eq!(transform("<div a\"b=\"c\">x</div>"), "<%= tag.div \"x\", \"a\\\"b\": \"c\" %>");
 }
 
 #[test]
@@ -573,5 +573,161 @@ fn single_erb_expression_becomes_ruby_variable() {
   assert_eq!(
     transform("<div class=\"<%= class_name %>\">Content</div>"),
     "<%= tag.div \"Content\", class: class_name %>"
+  );
+}
+
+#[test]
+fn stylesheet_link() {
+  assert_eq!(
+    transform("<link rel=\"stylesheet\" href=\"application.css\">"),
+    "<%= stylesheet_link_tag \"application.css\" %>"
+  );
+}
+
+#[test]
+fn stylesheet_link_self_closing() {
+  assert_eq!(
+    transform("<link rel=\"stylesheet\" href=\"application.css\" />"),
+    "<%= stylesheet_link_tag \"application.css\" %>"
+  );
+}
+
+#[test]
+fn stylesheet_link_with_media() {
+  assert_eq!(
+    transform("<link rel=\"stylesheet\" href=\"application.css\" media=\"all\">"),
+    "<%= stylesheet_link_tag \"application.css\", media: \"all\" %>"
+  );
+}
+
+#[test]
+fn stylesheet_link_with_data_attributes() {
+  assert_eq!(
+    transform("<link rel=\"stylesheet\" href=\"application.css\" data-turbo-track=\"reload\">"),
+    "<%= stylesheet_link_tag \"application.css\", data: { turbo_track: \"reload\" } %>"
+  );
+}
+
+#[test]
+fn stylesheet_link_with_erb_href() {
+  assert_eq!(
+    transform("<link rel=\"stylesheet\" href=\"<%= stylesheet_path(\"application\") %>\">"),
+    "<%= stylesheet_link_tag stylesheet_path(\"application\") %>"
+  );
+}
+
+#[test]
+fn stylesheet_link_with_attribute_order_preserved() {
+  assert_eq!(
+    transform("<link href=\"application.css\" media=\"print\" rel=\"stylesheet\">"),
+    "<%= stylesheet_link_tag \"application.css\", media: \"print\" %>"
+  );
+}
+
+#[test]
+fn non_stylesheet_link() {
+  assert_eq!(
+    transform("<link rel=\"icon\" href=\"favicon.ico\">"),
+    "<%= tag.link rel: \"icon\", href: \"favicon.ico\" %>"
+  );
+}
+
+#[test]
+fn preload_link() {
+  assert_eq!(
+    transform("<link rel=\"preload\" href=\"font.woff2\" as=\"font\">"),
+    "<%= tag.link rel: \"preload\", href: \"font.woff2\", as: \"font\" %>"
+  );
+}
+
+#[test]
+fn link_element_without_rel() {
+  assert_eq!(transform("<link href=\"application.css\">"), "<%= tag.link href: \"application.css\" %>");
+}
+
+#[test]
+fn stylesheet_link_without_href() {
+  assert_eq!(transform("<link rel=\"stylesheet\">"), "<%= tag.link rel: \"stylesheet\" %>");
+}
+
+#[test]
+fn link_with_dynamic_rel() {
+  assert_eq!(
+    transform("<link rel=\"<%= rel %>\" href=\"application.css\">"),
+    "<%= tag.link rel: rel, href: \"application.css\" %>"
+  );
+}
+
+#[test]
+fn converts_a_valueless_attribute_rails_treats_as_boolean() {
+  assert_eq!(
+    transform("<input type=\"checkbox\" checked>"),
+    "<%= tag.input type: \"checkbox\", checked: true %>"
+  );
+}
+
+#[test]
+fn leaves_an_element_with_an_entity_reference_alone() {
+  assert_eq!(transform("<div title=\"a &amp; b\">Content</div>"), "<div title=\"a &amp; b\">Content</div>");
+}
+
+#[test]
+fn leaves_an_element_with_a_valueless_non_boolean_attribute_alone() {
+  assert_eq!(
+    transform("<a href=\"/files/report.pdf\" download>Report</a>"),
+    "<a href=\"/files/report.pdf\" download>Report</a>"
+  );
+}
+
+#[test]
+fn leaves_an_element_with_a_name_that_is_not_a_ruby_key_alone() {
+  assert_eq!(transform("<div @click=\"go()\">Content</div>"), "<div @click=\"go()\">Content</div>");
+}
+
+#[test]
+fn leaves_an_element_with_a_dynamic_attribute_name_alone() {
+  assert_eq!(
+    transform("<div data-<%= key %>=\"value\">Content</div>"),
+    "<div data-<%= key %>=\"value\">Content</div>"
+  );
+}
+
+#[test]
+fn leaves_an_element_with_a_repeated_attribute_alone() {
+  assert_eq!(
+    transform("<div title=\"first\" title=\"second\">Content</div>"),
+    "<div title=\"first\" title=\"second\">Content</div>"
+  );
+}
+
+#[test]
+fn shallow_rewrites_preserve_nested_elements() {
+  assert_eq!(
+    transform_shallow("<div class=\"outer\">\n  <span>Inner</span>\n</div>"),
+    "<%= tag.div class: \"outer\" do %>\n  <span>Inner</span>\n<% end %>"
+  );
+}
+
+#[test]
+fn a_call_with_parentheses_is_used_as_written() {
+  assert_eq!(
+    transform("<div class=\"<%= merge(\"a\", \"b\") %>\">Content</div>"),
+    "<%= tag.div \"Content\", class: merge(\"a\", \"b\") %>"
+  );
+}
+
+#[test]
+fn an_index_is_used_as_written() {
+  assert_eq!(
+    transform("<div class=\"<%= styles[:card] %>\">Content</div>"),
+    "<%= tag.div \"Content\", class: styles[:card] %>"
+  );
+}
+
+#[test]
+fn a_call_without_parentheses_is_parenthesized_so_it_cannot_swallow_the_next_option() {
+  assert_eq!(
+    transform("<div class=\"<%= merge \"a\", b: 1 %>\" id=\"card\">Content</div>"),
+    "<%= tag.div \"Content\", class: (merge \"a\", b: 1), id: \"card\" %>"
   );
 }

@@ -1,6 +1,6 @@
 [package]
 name = "herb-rewriter"
-version = "0.10.3"
+version = "0.11.3"
 edition = "2021"
 authors = ["Marco Roth <marco.roth@intergga.ch>"]
 description = "Rewriters for transforming HTML+ERB AST nodes and formatted strings"
