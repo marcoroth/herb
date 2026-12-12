@@ -273,7 +273,7 @@ module Herb
         process_erb_tag(node)
       end
 
-      def visit_erb_control_node(node, &)
+      def visit_erb_control_node(node, &block)
         if node.content
           if node.tag_opening && erb_escaped?(node.tag_opening.value)
             add_escaped_erb_tag(node)
@@ -432,7 +432,7 @@ module Herb
         visit_erb_control_with_parts(node, *parts) { skip_case_children(node.children) }
       end
 
-      def visit_erb_control_with_parts(node, *parts, &)
+      def visit_erb_control_with_parts(node, *parts, &block)
         visit_erb_control_node(node) do
           yield if block_given?
 

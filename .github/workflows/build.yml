@@ -52,6 +52,7 @@ jobs:
         run: |-
           bundle install
           bundle exec rubocop
+          bundle exec ruby test/rubocop/anonymous_parameters_test.rb
           bundle exec ruby test/rubocop/includes_assertion_test.rb
 
       - name: Yerba
