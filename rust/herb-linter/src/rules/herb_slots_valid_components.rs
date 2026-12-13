@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::built_in_components::{component_attribute, component_definition, is_built_in_component, is_component_tag_name, is_deferred_component};
@@ -78,7 +79,7 @@ impl SlotsValidComponentsVisitor {
 
   fn check_component(&mut self, node: &HTMLElementNode, name: &str) {
     if !is_built_in_component(name) {
-      self.add_offense(format!("`<{name}>` is not a component Herb knows."), node.location.clone());
+      self.add_offense(format!("`<{name}>` is not a component Herb knows."), node.location.required());
 
       return;
     }
@@ -95,14 +96,14 @@ impl SlotsValidComponentsVisitor {
     if name == "Fragment" && self.parent_component().as_deref() == Some("Fallback") {
       self.add_offense(
         "A `<Fragment>` sits inside a `<Fallback>`, which renders once and stays static, so nothing inside it can stay live.".to_string(),
-        node.location.clone(),
+        node.location.required(),
       );
     }
 
     if is_deferred_component(name) && self.iteration_depth > 0 {
       self.add_offense(
         format!("A `<{name}>` sits inside a collection, and a deferred block cannot stand per item yet."),
-        node.location.clone(),
+        node.location.required(),
       );
     }
   }
@@ -113,12 +114,12 @@ impl SlotsValidComponentsVisitor {
     if inside.is_none() || inside.as_deref() == Some("Fallback") {
       self.add_offense(
         "`<Fallback>` sits outside a `<Fragment>`, so there is nothing for it to stand in for.".to_string(),
-        node.location.clone(),
+        node.location.required(),
       );
     }
 
     if node.open_tag.is_some() && !Self::attributes_of(node).is_empty() {
-      self.add_offense("`<Fallback>` takes no attributes yet.".to_string(), node.location.clone());
+      self.add_offense("`<Fallback>` takes no attributes yet.".to_string(), node.location.required());
     }
   }
 
@@ -140,7 +141,7 @@ impl SlotsValidComponentsVisitor {
     if unknown {
       let listed = allowed.iter().map(|attribute| format!("`{attribute}`")).collect::<Vec<String>>().join(" and ");
 
-      self.add_offense(format!("`<{name}>` only takes {listed}."), node.location.clone());
+      self.add_offense(format!("`<{name}>` only takes {listed}."), node.location.required());
     }
 
     for attribute in &attributes {
@@ -162,7 +163,7 @@ impl SlotsValidComponentsVisitor {
       if takes_milliseconds && !is_whole_number(value.trim()) {
         self.add_offense(
           format!("`{attribute_name}` on a `<{name}>` takes a whole number of milliseconds."),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
       }
 
@@ -173,7 +174,7 @@ impl SlotsValidComponentsVisitor {
       if name == "Fragment" && attribute_name == "on" && names_no_state {
         self.add_offense(
           "`on` names the states that mask this `<Fragment>`, and it names none.".to_string(),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
       }
     }
@@ -185,14 +186,14 @@ impl SlotsValidComponentsVisitor {
     if fallbacks > 1 {
       self.add_offense(
         format!("A `<{name}>` holds {fallbacks} `<Fallback>` elements, and it can only stand one in."),
-        node.location.clone(),
+        node.location.required(),
       );
     }
 
     if name == "Fragment" && fallbacks == 0 {
       self.add_warning(
         "`<Fragment>` holds no `<Fallback>`, so it wraps nothing and compiles away.".to_string(),
-        node.location.clone(),
+        node.location.required(),
       );
     }
   }

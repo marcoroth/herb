@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rules::html_data::{SVG_CAMEL_CASE_ELEMENTS, SVG_LOWERCASE_TO_CAMELCASE};
 use herb::nodes::DocumentNode;
@@ -51,7 +52,7 @@ impl SVGTagNameCapitalizationVisitor {
             "{} SVG tag name `{}` should use proper capitalization. Use `{}` instead.",
             tag_type, tag_name, correct_camel_case
           ),
-          tag_name_token.location.clone(),
+          tag_name_token.location.required(),
         ));
       }
     }
@@ -132,7 +133,7 @@ impl ParserRule for SVGTagNameCapitalizationRule {
       };
 
       if let Some(token) = tag_name {
-        if !crate::autofix::location_matches(&token.location, offense) {
+        if !crate::autofix::location_matches(token.location.required_ref(), offense) {
           return;
         }
 

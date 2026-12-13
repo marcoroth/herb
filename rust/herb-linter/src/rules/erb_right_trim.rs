@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_erb_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use herb::nodes::DocumentNode;
@@ -25,7 +26,7 @@ impl Visitor for RightTrimVisitor {
 
     self.add_offense(
       "Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.".to_string(),
-      token.location.clone(),
+      token.location.required(),
     );
   }
 }
@@ -35,7 +36,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
 
   for_each_erb_mut(document, &mut |tokens| {
     let closing = match tokens.tag_closing.as_mut() {
-      Some(closing) if location_matches(&closing.location, offense) => closing,
+      Some(closing) if location_matches(closing.location.required_ref(), offense) => closing,
       _ => return,
     };
 

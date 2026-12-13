@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::tag_utils::{element_has_attribute, get_tag_local_name};
@@ -25,12 +26,12 @@ impl Visitor for ScopedStyleSingleDeclarationVisitor {
               format!(
                 "This file already declares its scoped styles in the `<style scoped>` block on line {line}. A file declares its scoped styles once, so merge these rules into that block."
               ),
-              open_tag.location().clone(),
+              open_tag.location().required(),
             ));
           }
         }
 
-        None => self.first_line = Some(node.location.start.line),
+        None => self.first_line = Some(node.location.required().start.line),
       }
     }
 

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::ERBIterationBlockNode;
 use herb::Visitor;
 
@@ -29,7 +30,7 @@ impl Visitor for PreferEachOverMapVisitor {
               "`{}` builds a new collection that is then discarded. Use `each` instead, or output the result with `<%= %>`.",
               message.value
             ),
-            message.location.clone(),
+            message.location.required(),
           );
         }
       }

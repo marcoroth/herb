@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::derived_state::{classify_derived_default, mentions_any_state, parse_state_signature, DerivedDefault, SignatureProblem};
@@ -57,7 +58,7 @@ impl StateValidDeclarationVisitor {
     };
 
     let signature = signature_token.value.clone();
-    let signature_location = signature_token.location.clone();
+    let signature_location = signature_token.location.required();
 
     let parsed = match parse_state_signature(&signature) {
       Ok(parsed) => parsed,

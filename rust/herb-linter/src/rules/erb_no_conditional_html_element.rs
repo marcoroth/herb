@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::HTMLConditionalElementNode;
 use herb::Visitor;
 
@@ -33,7 +34,7 @@ impl Visitor for NoConditionalHTMLElementVisitor {
 This pattern is difficult to read and maintain. {suggestion}"
     );
 
-    self.add_offense(message, node.location.clone());
+    self.add_offense(message, node.location.required());
 
     self.walk_html_conditional_element_node(node);
   }

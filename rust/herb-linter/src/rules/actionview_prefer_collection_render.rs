@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::{AnyNode, ERBIterationBlockNode, ERBRenderNode};
 use herb::Visitor;
 
@@ -132,7 +133,7 @@ impl Visitor for PreferCollectionRenderVisitor {
     if let Some(suggestion) = suggestion_for(node) {
       self.add_offense(
         format!("Prefer `{suggestion}` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item."),
-        node.location.clone(),
+        node.location.required(),
       );
     }
 

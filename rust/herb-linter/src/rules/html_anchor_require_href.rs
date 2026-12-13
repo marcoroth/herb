@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{element_tag_name_location, get_element_attribute, get_static_attribute_value, get_tag_local_name};
 
 use herb::nodes::{AnyNode, HTMLAttributeNode, HTMLElementNode};
@@ -49,7 +50,7 @@ impl AnchorRequireHrefVisitor {
     if href_value.as_deref() == Some("#") {
       self.add_offense(
         "Avoid `href=\"#\"` on `<a>`. `href=\"#\"` does not navigate anywhere, scrolls the page to the top, and adds `#` to the URL. If you need a clickable element without navigation, use a `<button>` instead.",
-        href_attribute.location.clone(),
+        href_attribute.location.required(),
       );
 
       return;
@@ -58,7 +59,7 @@ impl AnchorRequireHrefVisitor {
     if href_value.as_deref().map(|value| value.starts_with("javascript:void")).unwrap_or(false) {
       self.add_offense(
         "Avoid `javascript:void(0)` in `href` on `<a>`. Links should navigate somewhere. If you need a clickable element without navigation, use a `<button>` instead.",
-        href_attribute.location.clone(),
+        href_attribute.location.required(),
       );
 
       return;
@@ -67,7 +68,7 @@ impl AnchorRequireHrefVisitor {
     if Self::has_nil_href_value(href_attribute) {
       self.add_offense(
         "Avoid passing `nil` as the URL for `link_to`. Links should navigate somewhere. If you need a clickable element without navigation, use a `<button>` instead.",
-        href_attribute.location.clone(),
+        href_attribute.location.required(),
       );
     }
   }

@@ -132,9 +132,9 @@ pub fn declaration_from_document(document: &DocumentNode, file: &str) -> Partial
     declaration.has_declaration = true;
 
     if declaration.location.is_none() {
-      declaration.location = Some(CallSiteLocation {
-        line: child.location.start.line,
-        column: child.location.start.column,
+      declaration.location = child.location.map(|location| CallSiteLocation {
+        line: location.start.line,
+        column: location.start.column,
       });
     }
 

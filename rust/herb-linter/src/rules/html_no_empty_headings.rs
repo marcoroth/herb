@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::html_data::HEADING_TAGS;
 
 use crate::utils::tag_utils::{get_attribute, get_open_tag, get_static_attribute_value, get_tag_name_from_element};
@@ -205,7 +206,7 @@ impl Visitor for NoEmptyHeadingsVisitor {
             "Heading element {} must not be empty. Provide accessible text content for screen readers and SEO.",
             element_description
           ),
-          node.location.clone(),
+          node.location.required(),
         );
       }
     }

@@ -238,7 +238,7 @@ pub(crate) fn parse_arguments() -> CliArguments {
     std::process::exit(1);
   }
 
-  let is_github_environment = std::env::var("GITHUB_ACTIONS").map_or(false, |value| value == "true");
+  let is_github_environment = std::env::var("GITHUB_ACTIONS").is_ok_and(|value| value == "true");
 
   let github_actions = match github_actions_flag {
     Some(explicit) => explicit,

@@ -81,13 +81,23 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
 
   lexer_apply_erb_openers(&lexer, &parser_options);
 
+  lexer_erb_tokens_T erb_tokens = { 0 };
+
+  if (parser_options.analyze && hb_narray_init(&erb_tokens.tokens, sizeof(token_T), 32, allocator)) {
+    lexer.erb_tokens = &erb_tokens;
+  }
+
   herb_parser_init(&parser, &lexer, parser_options);
 
   AST_DOCUMENT_NODE_T* document = herb_parser_parse(&parser);
 
   herb_parser_deinit(&parser);
 
-  if (parser_options.analyze) { herb_analyze_parse_tree(document, source, &parser_options, allocator); }
+  if (parser_options.analyze) {
+    herb_analyze_parse_tree(document, source, lexer.erb_tokens, &parser_options, allocator);
+  }
+
+  if (lexer.erb_tokens) { hb_narray_deinit(&erb_tokens.tokens); }
 
   if (parser_options.error_count != NULL) {
     *parser_options.error_count = 0;

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::element_stack::ElementStack;
@@ -80,7 +81,7 @@ impl SVGNoDeprecatedTagsVisitor {
     self.offenses.push(UnboundOffense::with_tags(
       self.rule_name,
       format!("SVG element `<{tag_name}>` is deprecated and no longer supported in modern browsers."),
-      token.location.clone(),
+      token.location.required(),
       vec!["deprecated".to_string()],
     ));
   }

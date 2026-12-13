@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::tag_helper_attributes::serialize_tag_helper_attributes;
@@ -200,7 +201,7 @@ impl PreferLinkToHelperVisitor {
         format!(
           "Prefer the `link_to` helper over a manual `<a>` tag with an ERB `href`. {advice}, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call."
         ),
-        href.location.clone(),
+        href.location.required(),
       )
       .not_autofixable(),
     );

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::aria_data::VALID_ARIA_ROLES;
 use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value};
 
@@ -17,7 +18,7 @@ impl AriaRoleMustBeValidVisitor {
         if !role_value.is_empty() && !VALID_ARIA_ROLES.contains(role_value.as_str()) {
           self.add_offense(
             format!("The `role` attribute must be a valid ARIA role. Role `{}` is not recognized.", role_value),
-            role_attribute.location.clone(),
+            role_attribute.location.required(),
           );
         }
       }

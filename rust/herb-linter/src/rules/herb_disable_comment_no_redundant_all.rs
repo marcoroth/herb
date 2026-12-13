@@ -1,4 +1,5 @@
 use crate::herb_disable_comment_utils::parse_herb_disable_content;
+use crate::location::RequiredLocation;
 
 use herb::nodes::HerbDirectiveNode;
 use herb::Visitor;
@@ -43,7 +44,7 @@ impl Visitor for NoRedundantAllVisitor {
       None => return,
     };
 
-    let location = all_detail.location(content_location).unwrap_or_else(|| node.location.clone());
+    let location = all_detail.location(content_location.required_ref()).unwrap_or_else(|| node.location.required());
 
     self.add_offense(
       "Using `all` with specific rules is redundant. Use `herb:disable all` by itself or list only specific rules.",

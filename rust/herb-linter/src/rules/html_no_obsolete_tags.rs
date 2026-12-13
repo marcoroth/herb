@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::html_data::is_deprecated_element;
@@ -83,7 +84,7 @@ impl NoObsoleteTagsVisitor {
     self.offenses.push(UnboundOffense::with_tags(
       self.rule_name,
       format!("`<{}>` is an obsolete HTML element. {replacement}", token.value),
-      token.location.clone(),
+      token.location.required(),
       vec!["deprecated".to_string()],
     ));
   }

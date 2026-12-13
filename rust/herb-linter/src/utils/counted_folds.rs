@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::derived_state::mentions_any_state;
 use crate::utils::state_scopes::{block_scope, StateScopeMap};
 
@@ -145,8 +146,8 @@ impl CountedFoldCollector<'_> {
     Some(CountedFold {
       name: increment.name,
       by: increment.by,
-      anchor: node_identity(&node.location),
-      assignment_location: assignment.location.clone(),
+      anchor: node_identity(node.location.required_ref()),
+      assignment_location: assignment.location.required(),
       block: Some(block),
     })
   }
@@ -228,8 +229,8 @@ impl Visitor for CountedFoldCollector<'_> {
     self.folds.push(CountedFold {
       name: increment.name,
       by: increment.by,
-      anchor: node_identity(&node.location),
-      assignment_location: node.location.clone(),
+      anchor: node_identity(node.location.required_ref()),
+      assignment_location: node.location.required(),
       block: Some(block),
     });
   }

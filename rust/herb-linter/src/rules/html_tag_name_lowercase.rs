@@ -1,4 +1,5 @@
 use crate::autofix::{close_tag_name, for_each_element_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
@@ -88,7 +89,7 @@ impl TagNameLowercaseVisitor {
       if tag_name.as_str() != lowercase {
         self.add_offense(
           format!("Closing tag name `</{}>` should be lowercase. Use `</{}>` instead.", tag_name, lowercase),
-          token.location.clone(),
+          token.location.required(),
         );
       }
     }
@@ -177,10 +178,12 @@ impl ParserRule for HTMLTagNameLowercaseRule {
     for_each_element_mut(document, &mut |element| {
       let open_matches = get_open_tag(element)
         .and_then(|open_tag| open_tag.tag_name.as_ref())
-        .map(|token| location_matches(&token.location, offense))
+        .map(|token| location_matches(token.location.required_ref(), offense))
         .unwrap_or(false);
 
-      let close_matches = close_tag_name(element).map(|token| location_matches(&token.location, offense)).unwrap_or(false);
+      let close_matches = close_tag_name(element)
+        .map(|token| location_matches(token.location.required_ref(), offense))
+        .unwrap_or(false);
 
       if !open_matches && !close_matches {
         return;

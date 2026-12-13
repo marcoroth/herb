@@ -1,4 +1,5 @@
 use crate::autofix::location_matches;
+use crate::location::RequiredLocation;
 use crate::offense::{Offense, UnboundOffense};
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::prism_rule_utils::is_assignment_node;
@@ -79,7 +80,12 @@ impl Visitor for PreferDoEndBlocksVisitor {
       if let (Some(content), Some(offset)) = (node.content.as_ref(), brace_offset(node)) {
         self.add_offense(
           "Avoid using `{ ... }` for a block that spans multiple ERB tags. Use `do ... end` instead.",
-          location_from_content_offset(content.location.start.line, content.location.start.column, &content.value, offset),
+          location_from_content_offset(
+            content.location.required().start.line,
+            content.location.required().start.column,
+            &content.value,
+            offset,
+          ),
         );
       }
     }
@@ -119,7 +125,12 @@ impl ParserRule for ERBPreferDoEndBlocksRule {
         .as_ref()
         .map(|content| {
           location_matches(
-            &location_from_content_offset(content.location.start.line, content.location.start.column, &content.value, offset),
+            &location_from_content_offset(
+              content.location.required().start.line,
+              content.location.required().start.column,
+              &content.value,
+              offset,
+            ),
             offense,
           )
         })

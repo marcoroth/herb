@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::get_tag_local_name;
 
 use herb::nodes::{AnyNode, HTMLElementNode};
@@ -25,7 +26,7 @@ impl DetailsHasSummaryVisitor {
 impl Visitor for DetailsHasSummaryVisitor {
   fn visit_html_element_node(&mut self, node: &HTMLElementNode) {
     if get_tag_local_name(node).as_deref() == Some("details") && !Self::has_direct_summary_child(node) {
-      self.add_offense("`<details>` element must have a direct `<summary>` child element.", node.location.clone());
+      self.add_offense("`<details>` element must have a direct `<summary>` child element.", node.location.required());
     }
 
     self.walk_html_element_node(node);

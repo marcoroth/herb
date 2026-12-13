@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_attribute_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::utils::tag_utils::{
@@ -43,7 +44,7 @@ impl TurboPermanentNoMisleadingValueVisitor {
 
     let static_value = get_static_attribute_value(attribute);
 
-    let value_location = value_node.location.clone();
+    let value_location = value_node.location.required();
 
     let is_truthy = static_value.map(|value| value.trim().to_lowercase() == "true").unwrap_or(false);
 
@@ -93,7 +94,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
     let matches = attribute
       .value
       .as_ref()
-      .map(|value| location_matches(&value.location, offense))
+      .map(|value| location_matches(value.location.required_ref(), offense))
       .unwrap_or(false);
 
     if !matches {

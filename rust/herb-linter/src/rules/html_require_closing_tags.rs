@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::HTMLOmittedCloseTagNode;
 use herb::Visitor;
 
@@ -19,7 +20,7 @@ impl Visitor for RequireClosingTagsVisitor {
           "Missing explicit closing tag for `<{}>`. Use `</{}>` instead of relying on implicit tag closing.",
           tag_name, tag_name
         ),
-        node.location.clone(),
+        node.location.required(),
       );
     }
   }

@@ -1,4 +1,5 @@
 use crate::herb_disable_comment_utils::HerbDisableRuleName;
+use crate::location::RequiredLocation;
 
 use herb::nodes::HerbDirectiveNode;
 use herb::Location;
@@ -14,6 +15,6 @@ pub fn rule_name_location(node: &HerbDirectiveNode, rule_detail: &HerbDisableRul
   node
     .arguments
     .as_ref()
-    .and_then(|arguments| rule_detail.location(&arguments.location))
-    .unwrap_or_else(|| node.location.clone())
+    .and_then(|arguments| rule_detail.location(arguments.location.required_ref()))
+    .unwrap_or_else(|| node.location.required())
 }

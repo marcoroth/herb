@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value};
 
 use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLAttributeNode, HTMLOpenTagNode};
@@ -129,10 +130,10 @@ impl AriaLevelMustBeValidVisitor {
   fn check_children(&mut self, children: &[AnyNode]) {
     if let Some(aria_level_attribute) = get_attribute_in(children, "aria-level") {
       if let Some(value) = get_static_attribute_value(aria_level_attribute) {
-        self.validate_aria_level(&value, &aria_level_attribute.location);
+        self.validate_aria_level(&value, aria_level_attribute.location.required_ref());
       } else {
         if let Some(validatable) = get_validatable_static_content(aria_level_attribute) {
-          self.validate_aria_level(&validatable, &aria_level_attribute.location);
+          self.validate_aria_level(&validatable, aria_level_attribute.location.required_ref());
         } else if has_erb_output(aria_level_attribute) {
           if let Some((static_part, erb_text)) = get_mixed_content_parts(aria_level_attribute) {
             self.add_offense(
@@ -140,7 +141,7 @@ impl AriaLevelMustBeValidVisitor {
                 "The `aria-level` attribute must be an integer between 1 and 6, got `{}` and the ERB expression `{}`.",
                 static_part, erb_text
               ),
-              aria_level_attribute.location.clone(),
+              aria_level_attribute.location.required(),
             );
           }
         }

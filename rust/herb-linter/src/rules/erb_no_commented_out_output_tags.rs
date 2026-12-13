@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::{ERBCommentNode, ERBContentNode};
 use herb::Visitor;
 
@@ -61,14 +62,14 @@ impl Visitor for CommentedOutOutputTagsVisitor {
   fn visit_erb_comment_node(&mut self, node: &ERBCommentNode) {
     let (tag_opening, content, location) = (node.tag_opening.clone(), node.content.clone(), node.location.clone());
 
-    self.check_comment(tag_opening.as_ref(), content.as_ref(), &location);
+    self.check_comment(tag_opening.as_ref(), content.as_ref(), location.required_ref());
     self.walk_erb_comment_node(node);
   }
 
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
     let (tag_opening, content, location) = (node.tag_opening.clone(), node.content.clone(), node.location.clone());
 
-    self.check_comment(tag_opening.as_ref(), content.as_ref(), &location);
+    self.check_comment(tag_opening.as_ref(), content.as_ref(), location.required_ref());
     self.walk_erb_content_node(node);
   }
 }

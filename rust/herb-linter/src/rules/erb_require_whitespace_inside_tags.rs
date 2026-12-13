@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_erb_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::utils::erb_utils::get_commented_tag_prefix;
@@ -29,7 +30,7 @@ impl RequireWhitespaceInsideTagsVisitor {
         if !after_prefix.is_empty() && !after_prefix.starts_with(char::is_whitespace) {
           self.add_unsafe_offense_with_severity(
             format!("Add whitespace after `<%#{}`. This looks like a temporarily commented ERB tag.", prefix),
-            open_tag.location.clone(),
+            open_tag.location.required(),
             Severity::Info,
           );
         }
@@ -37,13 +38,13 @@ impl RequireWhitespaceInsideTagsVisitor {
 
       None => {
         if !content.starts_with(' ') && !content.starts_with('\n') {
-          self.add_offense(format!("Add whitespace after `{}`.", open_tag.value), open_tag.location.clone());
+          self.add_offense(format!("Add whitespace after `{}`.", open_tag.value), open_tag.location.required());
         }
       }
     }
 
     if !content.ends_with(' ') && !content.ends_with('\n') {
-      self.add_offense(format!("Add whitespace before `{}`.", close_tag.value), close_tag.location.clone());
+      self.add_offense(format!("Add whitespace before `{}`.", close_tag.value), close_tag.location.required());
     }
   }
 
@@ -52,7 +53,7 @@ impl RequireWhitespaceInsideTagsVisitor {
       return;
     }
 
-    self.add_offense(format!("Add whitespace after `{}`.", open_tag.value), open_tag.location.clone());
+    self.add_offense(format!("Add whitespace after `{}`.", open_tag.value), open_tag.location.required());
   }
 
   fn check_close_tag_whitespace(&mut self, close_tag: &Token, content: &str) {
@@ -60,7 +61,7 @@ impl RequireWhitespaceInsideTagsVisitor {
       return;
     }
 
-    self.add_offense(format!("Add whitespace before `{}`.", close_tag.value), close_tag.location.clone());
+    self.add_offense(format!("Add whitespace before `{}`.", close_tag.value), close_tag.location.required());
   }
 }
 
@@ -102,12 +103,12 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
     let after_open = tokens
       .tag_opening
       .as_ref()
-      .map(|token| location_matches(&token.location, offense))
+      .map(|token| location_matches(token.location.required_ref(), offense))
       .unwrap_or(false);
     let before_close = tokens
       .tag_closing
       .as_ref()
-      .map(|token| location_matches(&token.location, offense))
+      .map(|token| location_matches(token.location.required_ref(), offense))
       .unwrap_or(false);
 
     if !after_open && !before_close {

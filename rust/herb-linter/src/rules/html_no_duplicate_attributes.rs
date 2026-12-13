@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::control_flow_tracker::{ControlFlowTracker, ControlFlowType};
@@ -63,7 +64,7 @@ impl NoDuplicateAttributesVisitor {
             "Duplicate attribute `{}`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.",
             identifier
           ),
-          attribute.name.as_ref().unwrap().location.clone(),
+          attribute.name.as_ref().unwrap().location.required(),
         ));
       }
 
@@ -80,7 +81,7 @@ impl NoDuplicateAttributesVisitor {
             "Duplicate attribute `{}` in same loop iteration. Each iteration will produce an element with duplicate attributes. Remove one or merge the values.",
             identifier
           ),
-          attribute.name.as_ref().unwrap().location.clone(),
+          attribute.name.as_ref().unwrap().location.required(),
         ));
       } else if self.tag_attributes.contains(&identifier) {
         self.offenses.push(UnboundOffense::new(
@@ -89,7 +90,7 @@ impl NoDuplicateAttributesVisitor {
             "Duplicate attribute `{}`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.",
             identifier
           ),
-          attribute.name.as_ref().unwrap().location.clone(),
+          attribute.name.as_ref().unwrap().location.required(),
         ));
       } else {
         self.offenses.push(UnboundOffense::new(
@@ -98,7 +99,7 @@ impl NoDuplicateAttributesVisitor {
             "Attribute `{}` inside loop will appear multiple times on this element. Use a dynamic attribute name like `{}-<%= index %>` or move the attribute outside the loop.",
             identifier, identifier
           ),
-          attribute.name.as_ref().unwrap().location.clone(),
+          attribute.name.as_ref().unwrap().location.required(),
         ));
       }
     } else {
@@ -109,7 +110,7 @@ impl NoDuplicateAttributesVisitor {
             "Duplicate attribute `{}` in same branch. This branch will produce an element with duplicate attributes. Remove one or merge the values.",
             identifier
           ),
-          attribute.name.as_ref().unwrap().location.clone(),
+          attribute.name.as_ref().unwrap().location.required(),
         ));
       } else if self.tag_attributes.contains(&identifier) {
         self.offenses.push(UnboundOffense::new(
@@ -118,7 +119,7 @@ impl NoDuplicateAttributesVisitor {
             "Duplicate attribute `{}`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.",
             identifier
           ),
-          attribute.name.as_ref().unwrap().location.clone(),
+          attribute.name.as_ref().unwrap().location.required(),
         ));
       }
 

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::prism_rule_utils::walk_prism;
 use crate::utils::erb_utils::is_output_tag_opening;
 use crate::utils::tag_utils::{get_attribute, get_open_tag, get_static_attribute_value};
@@ -216,7 +217,7 @@ impl ERBNoUnsafeScriptInterpolationVisitor {
     if detector.has_escape_javascript_call {
       self.add_offense(
         "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position.",
-        location.clone(),
+        location.required(),
       );
 
       return;
@@ -224,7 +225,7 @@ impl ERBNoUnsafeScriptInterpolationVisitor {
 
     self.add_offense(
       "Unsafe ERB output in `<script>` tag. Use `.to_json` to safely serialize values into JavaScript.",
-      location.clone(),
+      location.required(),
     );
   }
 }

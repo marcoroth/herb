@@ -1,4 +1,5 @@
 use crate::autofix::{close_tag_for, for_each_element_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::rules::html_data::is_void_element;
@@ -50,7 +51,7 @@ impl Visitor for NoSelfClosingVisitor {
 
         self.add_offense(
           format!("Use `{}` instead of self-closing `<{} />` for HTML compatibility.", instead, tag_name),
-          closing.location.clone(),
+          closing.location.required(),
         );
       }
     }
@@ -72,7 +73,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
     let matches = open_tag
       .tag_closing
       .as_ref()
-      .map(|token| location_matches(&token.location, offense))
+      .map(|token| location_matches(token.location.required_ref(), offense))
       .unwrap_or(false);
 
     if !matches {

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::herb_attributes::{INTO_ATTRIBUTE, NAME_ATTRIBUTE};
@@ -166,7 +167,7 @@ impl Visitor for IntoRequiresCollectionVisitor {
         let dynamic = has_erb_output(&attribute_value_children(attribute));
 
         self.targets.push(IntoTarget {
-          location: attribute.location.clone(),
+          location: attribute.location.required(),
           value: if dynamic {
             None
           } else {

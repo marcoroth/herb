@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::prism_rule_utils::walk_prism;
@@ -57,8 +58,8 @@ fn form_helper_names() -> HashSet<&'static str> {
 fn element_location(node: &HTMLElementNode) -> Location {
   get_open_tag(node)
     .and_then(|open_tag| open_tag.tag_name.as_ref())
-    .map(|token| token.location.clone())
-    .unwrap_or_else(|| node.location.clone())
+    .map(|token| token.location.required())
+    .unwrap_or_else(|| node.location.required())
 }
 
 struct NestedFormVisitor {
@@ -225,7 +226,7 @@ impl Visitor for NestedFormVisitor {
       }
     };
 
-    self.check_nested_helper(helper_name, node.location.clone());
+    self.check_nested_helper(helper_name, node.location.required());
 
     self.form_depth += 1;
     let detached = self.scope.enter_block(node);
@@ -237,7 +238,7 @@ impl Visitor for NestedFormVisitor {
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
     if is_erb_output_node(node) {
       if let Some(helper_name) = self.form_helper_name(node.prism()) {
-        self.check_nested_helper(helper_name, node.location.clone());
+        self.check_nested_helper(helper_name, node.location.required());
       }
     }
 

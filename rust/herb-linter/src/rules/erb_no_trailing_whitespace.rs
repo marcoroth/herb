@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
@@ -44,10 +45,10 @@ impl Visitor for SkipZoneCollector {
           if let Some(ref tag_name) = tag.tag_name {
             if Self::is_skip_tag(&tag_name.value) {
               self.skip_zones.push(SkipZone {
-                start_line: node.location.start.line,
-                start_column: node.location.start.column,
-                end_line: node.location.end.line,
-                end_column: node.location.end.column,
+                start_line: node.location.required().start.line,
+                start_column: node.location.required().start.column,
+                end_line: node.location.required().end.line,
+                end_column: node.location.required().end.column,
               });
 
               return;
@@ -64,10 +65,10 @@ impl Visitor for SkipZoneCollector {
   fn visit_erb_node(&mut self, node: &dyn ERBNode) {
     if let (Some(tag_opening), Some(tag_closing)) = (node.tag_opening(), node.tag_closing()) {
       self.skip_zones.push(SkipZone {
-        start_line: tag_opening.location.start.line,
-        start_column: tag_opening.location.start.column,
-        end_line: tag_closing.location.end.line,
-        end_column: tag_closing.location.end.column,
+        start_line: tag_opening.location.required().start.line,
+        start_column: tag_opening.location.required().start.column,
+        end_line: tag_closing.location.required().end.line,
+        end_column: tag_closing.location.required().end.column,
       });
     }
   }
@@ -212,8 +213,8 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
 
   crate::autofix::walk_nodes_mut(&mut document.children, &mut |node| {
     let (content, location) = match node {
-      AnyNode::HTMLTextNode(text) => (&mut text.content, &text.location),
-      AnyNode::LiteralNode(literal) => (&mut literal.content, &literal.location),
+      AnyNode::HTMLTextNode(text) => (&mut text.content, text.location.required()),
+      AnyNode::LiteralNode(literal) => (&mut literal.content, literal.location.required()),
       _ => return,
     };
 

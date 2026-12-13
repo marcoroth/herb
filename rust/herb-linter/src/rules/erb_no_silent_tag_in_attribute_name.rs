@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::{AnyNode, HTMLAttributeNameNode};
 use herb::Visitor;
 
@@ -29,7 +30,7 @@ impl Visitor for NoSilentTagInAttributeNameVisitor {
                 "Remove silent ERB tag from HTML attribute name. Silent ERB tags (`{}`) do not output content and should not be used in attribute names.",
                 tag_opening.value
               ),
-              erb_location,
+              erb_location.required(),
             );
           }
         }

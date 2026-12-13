@@ -3,12 +3,6 @@ import picomatch from "picomatch"
 
 import { DEFAULT_FRAMEWORK, Location, ParseResult, ParserOptions, semverGreaterThan } from "@herb-tools/core"
 
-/**
- * Matches the option `@herb-tools/config` uses, so a project under a dot
- * directory does not quietly lose every rule exclude.
- */
-const MATCH_OPTIONS = { dot: true } as const
-
 import { IdentityPrinter, IndentPrinter } from "@herb-tools/printer"
 
 import { rules } from "./rules.js"
@@ -424,6 +418,27 @@ export class Linter {
   }
 
   /**
+   * Check whether a rule runs on a file, from its configured path patterns and its default excludes.
+   * Without a config only the default excludes apply, and an absolute file name has no project to be
+   * relative to, so `**` is allowed to cross dot directories in it. On Windows the file name may use
+   * backslashes, which picomatch only accepts as separators when told it runs on Windows.
+   */
+  private isRuleEnabledForFile(rule: Rule, fileName: string): boolean {
+    const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude ?? []
+
+    if (this.config) {
+      const explicitlySelected = !!this.onlyRules || this.allRules
+
+      return this.config.isRuleEnabledForPath(rule.ruleName, fileName, { defaultExclude, explicitlySelected })
+    }
+
+    const dot = /^(?:\/|[A-Za-z]:[\\/])/.test(fileName)
+    const windows = typeof process !== "undefined" && process.platform === "win32"
+
+    return !defaultExclude.some(pattern => picomatch.isMatch(fileName, pattern, { dot, windows }))
+  }
+
+  /**
    * Execute a single rule and return its unbound offenses.
    * Handles rule type checking (Lexer/Parser/Source) and isEnabled checks.
    */
@@ -435,8 +450,6 @@ export class Linter {
     source: string,
     context?: Partial<LintContext>
   ): UnboundLintOffense[] {
-    const ruleName = rule.ruleName
-
     if (!this.onlyRules && !this.allRules && !this.appliesToFramework(rule, context?.framework)) {
       return []
     }
@@ -445,22 +458,8 @@ export class Linter {
       return []
     }
 
-    if (this.config && context?.fileName && !this.onlyRules && !this.allRules) {
-      if (!this.config.isRuleEnabledForPath(ruleName, context.fileName)) {
-        return []
-      }
-    }
-
-    if (context?.fileName && !this.config?.linter?.rules?.[ruleName]?.exclude) {
-      const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude
-
-      if (defaultExclude && defaultExclude.length > 0) {
-        const isExcluded = defaultExclude.some(pattern => picomatch.isMatch(context.fileName!, pattern, MATCH_OPTIONS))
-
-        if (isExcluded) {
-          return []
-        }
-      }
+    if (context?.fileName && !this.isRuleEnabledForFile(rule, context.fileName)) {
+      return []
     }
 
     let isEnabled = true

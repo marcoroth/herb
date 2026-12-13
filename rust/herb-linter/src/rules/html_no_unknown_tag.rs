@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::html_data::FOREIGN_CONTENT_TAGS;
 use crate::rules::html_data::{is_custom_element, is_known_html_element, is_known_mathml_element, is_known_svg_element};
 use crate::utils::tag_utils::{get_open_tag, get_open_tag_name_token, get_tag_local_name};
@@ -56,7 +57,7 @@ impl Visitor for NoUnknownTagVisitor {
           ));
         }
 
-        self.add_offense(message, tag_name_token.location.clone());
+        self.add_offense(message, tag_name_token.location.required());
       }
     }
 

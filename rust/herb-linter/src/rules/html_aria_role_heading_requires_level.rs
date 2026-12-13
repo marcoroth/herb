@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value, is_nil_attribute_value};
 
 use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLOpenTagNode};
@@ -23,7 +24,7 @@ impl AriaRoleHeadingRequiresLevelVisitor {
         if role_value == "heading" && !has_aria_level {
           self.add_offense(
             "Element with `role=\"heading\"` must have an `aria-level` attribute.".to_string(),
-            role_attribute.location.clone(),
+            role_attribute.location.required(),
           );
         }
       }

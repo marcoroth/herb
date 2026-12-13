@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::aria_data::ABSTRACT_ARIA_ROLES;
 use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value};
 
@@ -23,7 +24,7 @@ impl NoAbstractRolesVisitor {
                 "The `role` attribute must not use abstract ARIA role `{}`. Abstract roles are not meant to be used directly.",
                 role_value
               ),
-              role_attribute.location.clone(),
+              role_attribute.location.required(),
             );
           }
         }

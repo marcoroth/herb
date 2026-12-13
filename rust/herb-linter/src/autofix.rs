@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 
 use herb::nodes::*;
@@ -63,7 +64,7 @@ macro_rules! erb_tokens {
       tag_opening: &mut $node.tag_opening,
       content: &mut $node.content,
       tag_closing: &mut $node.tag_closing,
-      location: &$node.location,
+      location: $node.location.required_ref(),
     })
   };
 }
@@ -345,7 +346,7 @@ fn walk_end_node_mut(end_node: &mut Option<Box<herb::nodes::ERBEndNode>>, callba
 fn empty_end_node() -> herb::nodes::ERBEndNode {
   herb::nodes::ERBEndNode {
     node_type: String::new(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     tag_opening: None,
     content: None,
@@ -356,7 +357,7 @@ fn empty_end_node() -> herb::nodes::ERBEndNode {
 fn empty_open_tag() -> HTMLOpenTagNode {
   HTMLOpenTagNode {
     node_type: String::new(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     tag_opening: None,
     tag_name: None,
@@ -369,7 +370,7 @@ fn empty_open_tag() -> HTMLOpenTagNode {
 fn empty_close_tag() -> HTMLCloseTagNode {
   HTMLCloseTagNode {
     node_type: String::new(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     tag_opening: None,
     tag_name: None,
@@ -406,8 +407,8 @@ pub fn close_tag_name(element: &HTMLElementNode) -> Option<&herb::Token> {
 pub fn quote_token() -> herb::Token {
   herb::Token {
     value: "\"".to_string(),
-    range: herb::Range::new(0, 0),
-    location: herb::Location::from(0, 0, 0, 0),
+    range: Some(herb::Range::new(0, 0)),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     token_type: "TOKEN_QUOTE".to_string(),
   }
 }
@@ -415,8 +416,8 @@ pub fn quote_token() -> herb::Token {
 pub fn token(token_type: &str, value: &str) -> herb::Token {
   herb::Token {
     value: value.to_string(),
-    range: herb::Range::new(0, 0),
-    location: herb::Location::from(0, 0, 0, 0),
+    range: Some(herb::Range::new(0, 0)),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     token_type: token_type.to_string(),
   }
 }
@@ -424,7 +425,7 @@ pub fn token(token_type: &str, value: &str) -> herb::Token {
 pub fn close_tag_for(tag_name: &str) -> HTMLCloseTagNode {
   HTMLCloseTagNode {
     node_type: "AST_HTML_CLOSE_TAG_NODE".to_string(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     tag_opening: Some(token("TOKEN_HTML_TAG_START_CLOSE", "</")),
     tag_name: Some(token("TOKEN_IDENTIFIER", tag_name)),
@@ -436,7 +437,7 @@ pub fn close_tag_for(tag_name: &str) -> HTMLCloseTagNode {
 pub fn literal_node(content: &str) -> LiteralNode {
   LiteralNode {
     node_type: "AST_LITERAL_NODE".to_string(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     content: content.to_string(),
   }
@@ -445,7 +446,7 @@ pub fn literal_node(content: &str) -> LiteralNode {
 pub fn whitespace_node(value: &str) -> WhitespaceNode {
   WhitespaceNode {
     node_type: "AST_WHITESPACE_NODE".to_string(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     value: Some(token("TOKEN_WHITESPACE", value)),
   }
@@ -454,7 +455,7 @@ pub fn whitespace_node(value: &str) -> WhitespaceNode {
 pub fn erb_output_node(content: &str, tag_opening: &str, tag_closing: &str) -> ERBContentNode {
   ERBContentNode {
     node_type: "AST_ERB_CONTENT_NODE".to_string(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     tag_opening: Some(token("TOKEN_ERB_START", tag_opening)),
     content: Some(token("TOKEN_ERB_CONTENT", content)),
@@ -561,7 +562,7 @@ fn visit_array_mut(array: &mut Vec<AnyNode>, callback: &mut impl FnMut(&mut Vec<
 pub fn wrapper_element(template: &HTMLElementNode, body: Vec<AnyNode>) -> HTMLElementNode {
   HTMLElementNode {
     node_type: template.node_type.clone(),
-    location: herb::Location::from(0, 0, 0, 0),
+    location: Some(herb::Location::from(0, 0, 0, 0)),
     errors: Vec::new(),
     open_tag: template.open_tag.clone(),
     tag_name: template.tag_name.clone(),

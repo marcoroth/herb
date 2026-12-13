@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::attribute_visitor::{classify_attribute, AttributeKind};
 use crate::utils::tag_utils::get_attributes;
 
@@ -53,8 +54,8 @@ fn format_character_list(characters: &[char]) -> String {
 
 fn attribute_name_location(attribute: &HTMLAttributeNode) -> Location {
   match attribute.name.as_ref() {
-    Some(name) => name.location.clone(),
-    None => attribute.location.clone(),
+    Some(name) => name.location.required(),
+    None => attribute.location.required(),
   }
 }
 

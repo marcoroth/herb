@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_erb_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::utils::erb_utils::{get_commented_tag_prefix, leading_whitespace_length, trailing_whitespace_length};
@@ -52,7 +53,7 @@ impl Visitor for NoExtraWhitespaceInsideTagsVisitor {
     };
 
     let content = &content_token.value;
-    let content_location = &content_token.location;
+    let content_location = &content_token.location.required();
 
     if content.starts_with("  ") && !content.starts_with("  \n") {
       self.add_offense(
@@ -101,7 +102,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
 
   for_each_erb_mut(document, &mut |tokens| {
     let content_location = match tokens.content.as_ref() {
-      Some(content) => content.location.clone(),
+      Some(content) => content.location.required(),
       None => return,
     };
 
@@ -112,7 +113,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
     let at_open_tag = tokens
       .tag_opening
       .as_ref()
-      .map(|token| location_matches(&token.location, offense))
+      .map(|token| location_matches(token.location.required_ref(), offense))
       .unwrap_or(false);
 
     let within_content =

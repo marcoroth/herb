@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 
@@ -380,7 +381,7 @@ impl NoUnusedBlockArgumentVisitor {
       self.offenses.push(UnboundOffense::with_tags(
         self.rule_name,
         format!("Block argument `{name}` is never used. {advice} to show it is intentionally unused."),
-        parameter.location.clone(),
+        parameter.location.required(),
         vec!["unnecessary".to_string()],
       ));
     }

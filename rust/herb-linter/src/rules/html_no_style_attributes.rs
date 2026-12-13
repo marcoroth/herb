@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::get_attribute_name;
 
 use herb::nodes::HTMLAttributeNode;
@@ -19,7 +20,7 @@ impl Visitor for NoStyleAttributesVisitor {
     if get_attribute_name(node).as_deref() == Some("style") {
       self.add_offense(
         "Avoid inline `style` attribute. Use CSS classes or an external stylesheet instead.",
-        node.location.clone(),
+        node.location.required(),
       );
     }
 

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::html_data::RESTRICTED_ATTRIBUTES;
 
 use crate::utils::tag_utils::{get_attribute_name_literal_content, get_static_attribute_value, print_attribute, print_attribute_name};
@@ -142,7 +143,7 @@ impl NoEmptyAttributesVisitor {
               "Data attribute `{}` should not have an empty value. Either provide a meaningful value or use `{}` instead of `{}`.",
               printed_name, printed_name, printed_attribute
             ),
-            attribute.location.clone(),
+            attribute.location.required(),
           );
         }
 
@@ -154,7 +155,7 @@ impl NoEmptyAttributesVisitor {
           "Attribute `{}` must not be empty. Either provide a meaningful value or remove the attribute entirely.",
           printed_name
         ),
-        attribute.location.clone(),
+        attribute.location.required(),
       );
     }
   }

@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use crate::herb_disable_comment_utils::parse_herb_disable_content;
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::didyoumean::didyoumean;
@@ -47,7 +48,9 @@ impl Visitor for ValidRuleNameVisitor {
         None => format!("Unknown rule `{}`.", rule_detail.name),
       };
 
-      let location = rule_detail.location(content_location).unwrap_or_else(|| node.location.clone());
+      let location = rule_detail
+        .location(content_location.required_ref())
+        .unwrap_or_else(|| node.location.required());
 
       self.offenses.push(UnboundOffense::new(self.rule_name, message, location));
     }

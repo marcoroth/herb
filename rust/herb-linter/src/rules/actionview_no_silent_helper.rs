@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_erb_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::rules::action_view_utils::is_action_view_helper_call;
@@ -71,7 +72,7 @@ impl Visitor for ActionViewNoSilentHelperVisitor {
             "Avoid using `{} %>` with `{}`. Use `<%= %>` to ensure the helper's output is rendered.",
             tag_opening, helper_name
           ),
-          node.location.clone(),
+          node.location.required(),
         );
       }
     }

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{has_attribute, tag_name_location};
 
 use herb::nodes::{ERBContentNode, HTMLOpenTagNode};
@@ -104,7 +105,7 @@ impl Visitor for NoAutofocusAttributeVisitor {
       if detector.has_autofocus {
         self.add_offense(
           "Avoid using the `autofocus` option in form helpers. It reduces accessibility by moving users to an element without warning and context.",
-          node.location.clone(),
+          node.location.required(),
         );
       }
     }

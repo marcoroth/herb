@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0012_content_tag with block and a tag on the same line as its end"
+input: "{source: \"<%= content_tag :div do %><%= @name %><% end %><p><%= @after %></p>\\n<span><%= @name %></span>\\n\", locals: {\"@name\": \"Alice\", \"@after\": \"done\"}, options: {action_view_helpers: true}}"
+---
+<div>Alice</div><p>done</p>
+<span>Alice</span>

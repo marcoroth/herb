@@ -1,4 +1,5 @@
 use crate::autofix::location_matches;
+use crate::location::RequiredLocation;
 use crate::offense::{Offense, UnboundOffense};
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::source_slice::collapse_newline_runs;
@@ -45,7 +46,10 @@ impl Rule for ERBPreferExplicitConditionalsRule {
 // a transformed inline conditional carries a zero-width synthesized opening tag
 fn is_synthesized(tag_opening: &Option<Token>) -> bool {
   match tag_opening {
-    Some(token) => token.location.start.line == token.location.end.line && token.location.start.column == token.location.end.column,
+    Some(token) => {
+      token.location.required().start.line == token.location.required().end.line
+        && token.location.required().start.column == token.location.required().end.column
+    }
     None => false,
   }
 }
@@ -69,7 +73,7 @@ impl Visitor for PreferExplicitConditionalsVisitor {
   fn visit_erb_if_node(&mut self, node: &ERBIfNode) {
     if is_synthesized(&node.tag_opening) && node.subsequent.is_none() {
       let suggestion = suggestion_for(AnyNode::ERBIfNode(Box::new(node.clone())));
-      self.report("if", suggestion, node.location.clone());
+      self.report("if", suggestion, node.location.required());
     }
 
     self.walk_erb_if_node(node);
@@ -78,7 +82,7 @@ impl Visitor for PreferExplicitConditionalsVisitor {
   fn visit_erb_unless_node(&mut self, node: &ERBUnlessNode) {
     if is_synthesized(&node.tag_opening) {
       let suggestion = suggestion_for(AnyNode::ERBUnlessNode(Box::new(node.clone())));
-      self.report("unless", suggestion, node.location.clone());
+      self.report("unless", suggestion, node.location.required());
     }
 
     self.walk_erb_unless_node(node);
@@ -106,11 +110,11 @@ impl ParserRule for ERBPreferExplicitConditionalsRule {
       // single-statement body node with it restores the explicit block
       for index in 0..nodes.len() {
         let replacement = match &nodes[index] {
-          AnyNode::ERBContentNode(content) if location_matches(&content.location, offense) => None,
-          AnyNode::ERBIfNode(node) if location_matches(&node.location, offense) && is_synthesized(&node.tag_opening) => {
+          AnyNode::ERBContentNode(content) if location_matches(content.location.required_ref(), offense) => None,
+          AnyNode::ERBIfNode(node) if location_matches(node.location.required_ref(), offense) && is_synthesized(&node.tag_opening) => {
             single_content_body(&node.statements).map(|_| AnyNode::ERBIfNode(node.clone()))
           }
-          AnyNode::ERBUnlessNode(node) if location_matches(&node.location, offense) && is_synthesized(&node.tag_opening) => {
+          AnyNode::ERBUnlessNode(node) if location_matches(node.location.required_ref(), offense) && is_synthesized(&node.tag_opening) => {
             single_content_body(&node.statements).map(|_| AnyNode::ERBUnlessNode(node.clone()))
           }
           _ => None,

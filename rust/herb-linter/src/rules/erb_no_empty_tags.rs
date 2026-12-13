@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::{ERBCommentNode, ERBContentNode};
 use herb::Visitor;
 
@@ -32,14 +33,14 @@ impl Visitor for NoEmptyTagsVisitor {
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
     let (content, tag_closing, location) = (node.content.clone(), node.tag_closing.clone(), node.location.clone());
 
-    self.check_tag(content.as_ref(), tag_closing.as_ref(), &location);
+    self.check_tag(content.as_ref(), tag_closing.as_ref(), location.required_ref());
     self.walk_erb_content_node(node);
   }
 
   fn visit_erb_comment_node(&mut self, node: &ERBCommentNode) {
     let (content, tag_closing, location) = (node.content.clone(), node.tag_closing.clone(), node.location.clone());
 
-    self.check_tag(content.as_ref(), tag_closing.as_ref(), &location);
+    self.check_tag(content.as_ref(), tag_closing.as_ref(), location.required_ref());
     self.walk_erb_comment_node(node);
   }
 }

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::prism_rule_utils::{is_assignment_node, is_control_flow_node, is_side_effect_call, unwrap_modifier_statement};
 use crate::utils::erb_utils::is_output_tag_opening;
 
@@ -49,7 +50,7 @@ impl Visitor for ERBNoSilentStatementVisitor {
         "Avoid using silent ERB tags for statements. Move `{}` to a controller, helper, or presenter.",
         content
       ),
-      node.location.clone(),
+      node.location.required(),
     );
   }
 }

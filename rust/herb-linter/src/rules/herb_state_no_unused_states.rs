@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::derived_state::{is_state_directive_content, mentions_any_state, parse_state_signature, state_signature_of_content};
@@ -142,11 +143,16 @@ impl Visitor for UnusedStatesVisitor {
     for declaration in &parsed {
       let name_offset = signature_offset + declaration.name_offset;
 
-      let start = location_from_content_offset(content_token.location.start.line, content_token.location.start.column, &content, name_offset);
+      let start = location_from_content_offset(
+        content_token.location.required().start.line,
+        content_token.location.required().start.column,
+        &content,
+        name_offset,
+      );
 
       let end = location_from_content_offset(
-        content_token.location.start.line,
-        content_token.location.start.column,
+        content_token.location.required().start.line,
+        content_token.location.required().start.column,
         &content,
         name_offset + declaration.name.len(),
       );

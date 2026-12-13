@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::html_data::is_known_html_element;
@@ -56,7 +57,7 @@ impl Visitor for ComponentRequiresSlotsVisitor {
       let pascal_case = name.chars().next().is_some_and(|first| first.is_ascii_uppercase());
 
       if pascal_case && !is_known_html_element(&name.to_lowercase()) {
-        self.components.push((name, node.location.clone()));
+        self.components.push((name, node.location.required()));
       }
     }
 

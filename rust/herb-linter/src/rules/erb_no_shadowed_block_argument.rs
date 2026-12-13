@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::source_slice::location_from_offset;
@@ -50,7 +51,7 @@ impl NoShadowedBlockArgumentVisitor {
       .filter_map(|parameter| match parameter {
         AnyNode::RubyParameterNode(parameter) => parameter.name.as_ref().map(|name| Binding {
           name: name.value.clone(),
-          location: parameter.location.clone(),
+          location: parameter.location.required(),
         }),
         _ => None,
       })

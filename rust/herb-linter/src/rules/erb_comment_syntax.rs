@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_erb_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use herb::nodes::DocumentNode;
@@ -45,7 +46,7 @@ impl Visitor for CommentSyntaxVisitor {
       )
     };
 
-    self.add_offense(message, node.location.clone());
+    self.add_offense(message, node.location.required());
   }
 }
 

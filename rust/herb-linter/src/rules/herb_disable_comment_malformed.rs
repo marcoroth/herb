@@ -1,4 +1,5 @@
 use crate::herb_disable_comment_utils::parse_herb_disable_content;
+use crate::location::RequiredLocation;
 
 use herb::nodes::HerbDirectiveNode;
 use herb::Visitor;
@@ -28,7 +29,7 @@ impl Visitor for MalformedVisitor {
       if char_after_prefix != b' ' && char_after_prefix != b'\t' && char_after_prefix != b'\n' {
         self.add_offense(
           "`herb:disable` comment is missing a space after `herb:disable`. Add a space before the rule names.",
-          node.location.clone(),
+          node.location.required(),
         );
 
         return;
@@ -56,7 +57,7 @@ impl Visitor for MalformedVisitor {
       "`herb:disable` comment is malformed."
     };
 
-    self.add_offense(message, node.location.clone());
+    self.add_offense(message, node.location.required());
   }
 }
 

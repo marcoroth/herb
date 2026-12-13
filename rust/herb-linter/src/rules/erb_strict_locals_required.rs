@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use crate::autofix::literal_node;
+use crate::location::RequiredLocation;
 use crate::offense::{Offense, UnboundOffense};
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::file_utils::is_partial_file;
@@ -166,7 +167,7 @@ impl ParserRule for ERBStrictLocalsRequiredRule {
       .value
       .children
       .first()
-      .map(|child| child.location().end.clone())
+      .map(|child| child.location().required().end.clone())
       .unwrap_or_else(|| Position::new(0, 0));
 
     vec![UnboundOffense::new(

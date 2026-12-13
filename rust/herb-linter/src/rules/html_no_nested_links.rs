@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::element_stack::ElementStack;
@@ -16,8 +17,8 @@ pub struct HTMLNoNestedLinksRule;
 fn element_location(node: &HTMLElementNode) -> Location {
   get_open_tag(node)
     .and_then(|open_tag| open_tag.tag_name.as_ref())
-    .map(|token| token.location.clone())
-    .unwrap_or_else(|| node.location.clone())
+    .map(|token| token.location.required())
+    .unwrap_or_else(|| node.location.required())
 }
 
 struct NestedLinksVisitor {

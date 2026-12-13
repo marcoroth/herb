@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::tag_utils::{element_has_attribute, get_tag_local_name};
@@ -22,7 +23,7 @@ impl Visitor for ScopedStyleRequireTopLevelVisitor {
       .children
       .iter()
       .map(|child| {
-        let location = child.location();
+        let location = child.location().required();
 
         (location.start.line, location.start.column)
       })
@@ -35,14 +36,14 @@ impl Visitor for ScopedStyleRequireTopLevelVisitor {
     let is_scoped_style = get_tag_local_name(node).as_deref() == Some("style") && element_has_attribute(node, "scoped");
 
     if is_scoped_style {
-      let identity = (node.location.start.line, node.location.start.column);
+      let identity = (node.location.required().start.line, node.location.required().start.column);
 
       if !self.top_level.contains(&identity) {
         if let Some(open_tag) = node.open_tag.as_ref() {
           self.offenses.push(UnboundOffense::new(
             self.rule_name,
             "A `<style scoped>` block styles the whole file it was written in, not the element it is nested in. Move it to the top level of the file, so where it sits reads like what it applies to.",
-            open_tag.location().clone(),
+            open_tag.location().required(),
           ));
         }
       }

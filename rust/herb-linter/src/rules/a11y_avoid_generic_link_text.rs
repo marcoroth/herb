@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_static_body_text, get_tag_local_name, has_element_attribute};
 
 use herb::nodes::HTMLElementNode;
@@ -43,7 +44,7 @@ impl Visitor for AvoidGenericLinkTextVisitor {
               "Avoid using generic link text such as \"{}\". Screen reader users often navigate by links, and generic text like \"Read more\", \"Learn more\", \"Click here\", \"More\", \"Link\", or \"Here\" is not meaningful out of context.",
               text_content.trim()
             ),
-            node.location.clone(),
+            node.location.required(),
           );
         }
       }

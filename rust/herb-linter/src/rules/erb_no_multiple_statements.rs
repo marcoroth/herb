@@ -1,3 +1,5 @@
+use crate::location::RequiredLocation;
+use crate::location::RequiredRange;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::source_slice::location_from_offset;
@@ -150,7 +152,8 @@ impl NoMultipleStatementsVisitor {
       None => return,
     };
 
-    let statements = self.clause_statements_in(content.range.from, content.range.to);
+    let range = content.range.required();
+    let statements = self.clause_statements_in(range.from, range.to);
 
     for statement in statements {
       self.add_statement_offense(
@@ -212,7 +215,7 @@ impl Visitor for NoMultipleStatementsVisitor {
   }
 
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
-    if node.location.start.line != node.location.end.line {
+    if node.location.required().start.line != node.location.required().end.line {
       self.walk_erb_content_node(node);
 
       return;
@@ -227,7 +230,8 @@ impl Visitor for NoMultipleStatementsVisitor {
       }
     };
 
-    let statements = self.shallowest_statements_in(content.range.from, content.range.to);
+    let range = content.range.required();
+    let statements = self.shallowest_statements_in(range.from, range.to);
 
     if statements.len() > 1 {
       for statement in statements.into_iter().skip(1) {

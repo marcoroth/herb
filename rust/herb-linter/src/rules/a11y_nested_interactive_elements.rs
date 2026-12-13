@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::html_data::INTERACTIVE_ELEMENTS;
@@ -74,7 +75,7 @@ impl NestedInteractiveElementsVisitor {
           "Found `<{}>` nested inside of `<{}>`. {} Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls.",
           tag_name, caller, reach
         ),
-        node.location.clone(),
+        node.location.required(),
       )
       .with_chain(chain),
     );
@@ -96,7 +97,7 @@ impl Visitor for NestedInteractiveElementsVisitor {
               "Found `<{}>` nested inside of `<{}>`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls.",
               tag_name, ancestor
             ),
-            node.location.clone(),
+            node.location.required(),
           ));
         } else {
           self.check_rendered_interactive_ancestor(tag_name, node);

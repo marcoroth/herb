@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::derived_state::slots_directive_mode_of;
@@ -41,7 +42,7 @@ impl Visitor for SlotsSingleDirectiveVisitor {
     let content = node.content.as_ref().map(|token| token.value.clone()).unwrap_or_default();
 
     if let Some(mode) = slots_directive_mode_of(&content) {
-      self.directives.push((node.location.clone(), mode));
+      self.directives.push((node.location.required(), mode));
     }
 
     self.walk_erb_comment_node(node);

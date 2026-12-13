@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use crate::location::RequiredLocation;
 use crate::utils::derived_state::{resolve_derived_states, DerivedState};
 
 use herb::nodes::{AnyNode, DocumentNode, ERBBlockNode, HerbStateDirectiveNode};
@@ -110,7 +111,7 @@ impl StateScopeMap {
 
 /// The scope key an ERB block contributes, matching how readers identify it.
 pub fn block_scope(node: &ERBBlockNode) -> Option<(usize, usize)> {
-  Some((node.location.start.line as usize, node.location.start.column as usize))
+  Some((node.location.required().start.line as usize, node.location.required().start.column as usize))
 }
 
 struct StateScopeCollector {

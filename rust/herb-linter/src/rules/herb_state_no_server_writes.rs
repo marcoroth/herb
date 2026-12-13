@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::prism_rule_utils::walk_prism;
@@ -210,14 +211,14 @@ impl Visitor for StateNoServerWritesVisitor {
   fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
     let content = Self::content_of(&node.content);
 
-    self.track_reads(&content, &node.location);
+    self.track_reads(&content, node.location.required_ref());
     self.stack.push(block_scope(node));
     self.walk_erb_block_node(node);
     self.stack.pop();
   }
 
   fn visit_erb_if_node(&mut self, node: &ERBIfNode) {
-    if let Some(index) = self.fold_index(node_identity(&node.location)) {
+    if let Some(index) = self.fold_index(node_identity(node.location.required_ref())) {
       self.order += 1;
       self.fold_orders.insert(index, self.order);
       self.check_fold(index);
@@ -227,28 +228,28 @@ impl Visitor for StateNoServerWritesVisitor {
 
     let content = Self::content_of(&node.content);
 
-    self.track_reads(&content, &node.location);
+    self.track_reads(&content, node.location.required_ref());
     self.walk_erb_if_node(node);
   }
 
   fn visit_erb_unless_node(&mut self, node: &ERBUnlessNode) {
     let content = Self::content_of(&node.content);
 
-    self.track_reads(&content, &node.location);
+    self.track_reads(&content, node.location.required_ref());
     self.walk_erb_unless_node(node);
   }
 
   fn visit_erb_case_node(&mut self, node: &ERBCaseNode) {
     let content = Self::content_of(&node.content);
 
-    self.track_reads(&content, &node.location);
+    self.track_reads(&content, node.location.required_ref());
     self.walk_erb_case_node(node);
   }
 
   fn visit_erb_when_node(&mut self, node: &ERBWhenNode) {
     let content = Self::content_of(&node.content);
 
-    self.track_reads(&content, &node.location);
+    self.track_reads(&content, node.location.required_ref());
     self.walk_erb_when_node(node);
   }
 
@@ -259,7 +260,7 @@ impl Visitor for StateNoServerWritesVisitor {
       return;
     }
 
-    if let Some(index) = self.fold_index(node_identity(&node.location)) {
+    if let Some(index) = self.fold_index(node_identity(node.location.required_ref())) {
       self.order += 1;
       self.fold_orders.insert(index, self.order);
       self.check_fold(index);
@@ -269,7 +270,7 @@ impl Visitor for StateNoServerWritesVisitor {
 
     let content = Self::content_of(&node.content);
 
-    self.track_reads(&content, &node.location);
+    self.track_reads(&content, node.location.required_ref());
 
     let names = self.states.names_in(&self.stack);
 
@@ -296,7 +297,7 @@ impl Visitor for StateNoServerWritesVisitor {
       format!(
         "`{tag} {trimmed} %>` assigns the state `{assigned_name}`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with `{assigned_name} += 1` behind a state condition in a keyed loop, or write it at runtime with `data-herb-set` or `state.set`."
       ),
-      node.location.clone(),
+      node.location.required(),
     ));
   }
 }

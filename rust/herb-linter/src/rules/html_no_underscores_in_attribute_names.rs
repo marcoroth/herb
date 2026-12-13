@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute_name_literal_content, get_attributes, print_attribute_name};
 
 use herb::nodes::HTMLOpenTagNode;
@@ -30,7 +31,7 @@ impl Visitor for NoUnderscoresInAttributeNamesVisitor {
 
         self.add_offense(
           format!("Attribute `{}` should not contain underscores. Use hyphens (-) instead.", printed_name),
-          location,
+          location.required(),
         );
       }
     }

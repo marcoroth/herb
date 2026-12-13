@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::derived_state::is_state_directive_content;
@@ -43,11 +44,11 @@ impl Visitor for StateSingleDeclarationVisitor {
           format!(
             "This scope already declares its states in the `herb:state` directive on line {line}. Merge these states into that signature, so every state of the scope reads from one declaration."
           ),
-          node.location.clone(),
+          node.location.required(),
         ));
       }
 
-      None => self.first_in_scope.push((scope, node.location.start.line)),
+      None => self.first_in_scope.push((scope, node.location.required().start.line)),
     }
 
     self.walk_erb_comment_node(node);

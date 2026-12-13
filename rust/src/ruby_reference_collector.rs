@@ -87,10 +87,8 @@ impl RubyReferenceCollector {
         self.push(Bucket::InstanceVariableWrites, node, Some("name_loc"))
       }
       "InstanceVariableTargetNode" => self.push(Bucket::InstanceVariableWrites, node, None),
-      "CallNode" => {
-        if node.receiver().is_none() && node.field_one("arguments").is_none() && node.field_one("block").is_none() {
-          self.push(Bucket::BareCalls, node, Some("message_loc"));
-        }
+      "CallNode" if node.receiver().is_none() && node.field_one("arguments").is_none() && node.field_one("block").is_none() => {
+        self.push(Bucket::BareCalls, node, Some("message_loc"));
       }
       _ => {}
     }

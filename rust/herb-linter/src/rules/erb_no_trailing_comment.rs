@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 
@@ -63,7 +64,7 @@ struct NoTrailingCommentVisitor<'rule> {
 impl NoTrailingCommentVisitor<'_> {
   fn is_on_trimmed_line(&self, opening: Option<&Token>, closing: Option<&Token>) -> bool {
     let (opening, closing) = match (opening, closing) {
-      (Some(opening), Some(closing)) => (&opening.location, &closing.location),
+      (Some(opening), Some(closing)) => (opening.location.required_ref(), closing.location.required_ref()),
       _ => return false,
     };
 
@@ -128,7 +129,7 @@ impl NoTrailingCommentVisitor<'_> {
     let trimmed = STATEMENT_OPENINGS.contains(&opening_value.as_str()) && self.is_on_trimmed_line(opening, closing);
     let breaks = self.template_engine != Some(TemplateEngine::Herb) && !trimmed;
 
-    let location = Self::comment_location(&content_token.location.start, &content, &comment);
+    let location = Self::comment_location(&content_token.location.required().start, &content, &comment);
 
     let offense = if breaks {
       UnboundOffense::new(self.rule_name, BREAKING_MESSAGE, location)

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::source_slice::collapse_newline_runs;
 use herb::nodes::{ERBElseNode, ERBEndNode, ERBIfNode, ERBUnlessNode};
 use herb::{Token, Visitor};
@@ -40,7 +41,7 @@ impl NoOutputControlFlowVisitor {
       } else {
         format!("Control flow statements like `{keyword}` should not be used with output tags. Use `{suggestion}` instead.")
       },
-      open_tag.location.clone(),
+      open_tag.location.required(),
     );
   }
 
@@ -59,7 +60,7 @@ impl NoOutputControlFlowVisitor {
       format!(
         "Iteration blocks like `{method}` should not be used with output tags, they return the collection instead of the rendered output. Use `{suggestion}` instead."
       ),
-      open_tag.location.clone(),
+      open_tag.location.required(),
     );
   }
 }

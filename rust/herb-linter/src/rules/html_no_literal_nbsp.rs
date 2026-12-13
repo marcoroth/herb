@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::{Offense, UnboundOffense};
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::html_data::RAW_TEXT_ELEMENTS;
@@ -59,7 +60,7 @@ impl Visitor for NoLiteralNBSPVisitor {
 
   fn visit_html_text_node(&mut self, node: &HTMLTextNode) {
     if !self.inside_raw_text_element() {
-      let location = node.location.clone();
+      let location = node.location.required();
       let content = node.content.clone();
 
       self.report_occurrences(&location, &content);
@@ -71,7 +72,7 @@ impl Visitor for NoLiteralNBSPVisitor {
   fn visit_html_attribute_value_node(&mut self, node: &HTMLAttributeValueNode) {
     for child in &node.children {
       if let AnyNode::LiteralNode(literal) = child {
-        let location = literal.location.clone();
+        let location = literal.location.required();
         let content = literal.content.clone();
 
         self.report_occurrences(&location, &content);
@@ -133,8 +134,8 @@ impl ParserRule for HTMLNoLiteralNBSPRule {
       }
 
       let (location, content) = match node {
-        AnyNode::HTMLTextNode(text) => (text.location.clone(), &mut text.content),
-        AnyNode::LiteralNode(literal) => (literal.location.clone(), &mut literal.content),
+        AnyNode::HTMLTextNode(text) => (text.location.required(), &mut text.content),
+        AnyNode::LiteralNode(literal) => (literal.location.required(), &mut literal.content),
         _ => return,
       };
 

@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::herb_disable_comment_utils::parse_herb_disable_content;
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 
@@ -30,7 +31,7 @@ impl<'rule> Visitor for UnnecessaryVisitor<'rule> {
       None => return,
     };
 
-    let line = node.location.start.line;
+    let line = node.location.required().start.line;
     let empty_set = HashSet::new();
     let used_rule_names = self.ignored_offenses_by_line.get(&line).unwrap_or(&empty_set);
 
@@ -46,7 +47,7 @@ impl<'rule> Visitor for UnnecessaryVisitor<'rule> {
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
         "No offenses to disable on this line. Remove the `herb:disable all` comment.",
-        node.location.clone(),
+        node.location.required(),
       ));
 
       return;
@@ -70,7 +71,7 @@ impl<'rule> Visitor for UnnecessaryVisitor<'rule> {
         self.offenses.push(UnboundOffense::new(
           self.rule_name,
           format!("No offenses from `{}` on this line. Remove the `herb:disable` comment.", rule_name),
-          node.location.clone(),
+          node.location.required(),
         ));
 
         return;
@@ -84,7 +85,7 @@ impl<'rule> Visitor for UnnecessaryVisitor<'rule> {
           "No offenses from rules {} on this line. Remove them from the `herb:disable` comment.",
           unnecessary_names.join(", ")
         ),
-        node.location.clone(),
+        node.location.required(),
       ));
 
       return;
@@ -96,7 +97,9 @@ impl<'rule> Visitor for UnnecessaryVisitor<'rule> {
     };
 
     for unnecessary_rule in &unnecessary_rules {
-      let location = unnecessary_rule.location(content_location).unwrap_or_else(|| node.location.clone());
+      let location = unnecessary_rule
+        .location(content_location.required_ref())
+        .unwrap_or_else(|| node.location.required());
 
       self.offenses.push(UnboundOffense::new(
         self.rule_name,

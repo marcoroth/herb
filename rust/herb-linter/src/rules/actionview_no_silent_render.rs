@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::erb_utils::is_output_tag_opening;
 
 use herb::nodes::ERBRenderNode;
@@ -24,7 +25,7 @@ impl Visitor for ActionViewNoSilentRenderVisitor {
           "Avoid using `{} %>` with `render`. Use `<%= %>` to ensure the rendered content is output.",
           tag_opening
         ),
-        node.location.clone(),
+        node.location.required(),
       );
     }
 

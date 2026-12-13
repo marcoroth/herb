@@ -26,6 +26,7 @@ pub mod actionview_no_unnecessary_html_safe;
 pub mod actionview_no_unnecessary_tag_attributes;
 pub mod actionview_no_unused_strict_locals;
 pub mod actionview_no_void_element_content;
+pub mod actionview_no_wildcard_strict_locals;
 pub mod actionview_prefer_collection_render;
 pub mod actionview_prefer_form_with;
 pub mod actionview_prefer_link_to_helper;
@@ -311,6 +312,7 @@ pub fn all_rules() -> Vec<AnyRule> {
     parser_rule!(erb_no_raw_output_in_attribute_value::ERBNoRawOutputInAttributeValueRule),
     parser_rule!(erb_no_unsafe_js_attribute::ERBNoUnsafeJSAttributeRule),
     parser_rule!(actionview_no_unused_strict_locals::ActionViewNoUnusedStrictLocalsRule),
+    parser_rule!(actionview_no_wildcard_strict_locals::ActionViewNoWildcardStrictLocalsRule),
     parser_rule!(actionview_no_void_element_content::ActionViewNoVoidElementContentRule),
     parser_rule!(actionview_no_silent_render::ActionViewNoSilentRenderRule),
     parser_rule!(erb_no_unsafe_raw::ERBNoUnsafeRawRule),

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::html_data::TOKEN_LIST_ATTRIBUTES;
 use herb::nodes::*;
 use herb::union_types::*;
@@ -8,8 +9,8 @@ pub fn tag_name_location(node: &HTMLOpenTagNode) -> Location {
   node
     .tag_name
     .as_ref()
-    .map(|token| token.location.clone())
-    .unwrap_or_else(|| node.location.clone())
+    .map(|token| token.location.required())
+    .unwrap_or_else(|| node.location.required())
 }
 
 pub fn get_tag_name_from_open_tag(node: &HTMLOpenTagNode) -> Option<&str> {
@@ -90,8 +91,8 @@ pub fn element_tag_name_location(element: &HTMLElementNode) -> Location {
   element
     .tag_name
     .as_ref()
-    .map(|token| token.location.clone())
-    .unwrap_or_else(|| element.location.clone())
+    .map(|token| token.location.required())
+    .unwrap_or_else(|| element.location.required())
 }
 
 pub fn has_attribute_value(attribute: &HTMLAttributeNode) -> bool {
@@ -532,10 +533,10 @@ pub fn has_aria_hidden_true(node: &HTMLOpenTagNode) -> bool {
 
 pub fn open_tag_location(element: &HTMLElementNode) -> Location {
   match &element.open_tag {
-    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(node)) => node.location.clone(),
-    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(node)) => node.location.clone(),
-    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLConditionalOpenTagNode(node)) => node.location.clone(),
-    None => element.location.clone(),
+    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(node)) => node.location.required(),
+    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(node)) => node.location.required(),
+    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLConditionalOpenTagNode(node)) => node.location.required(),
+    None => element.location.required(),
   }
 }
 

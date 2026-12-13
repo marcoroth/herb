@@ -1,4 +1,5 @@
 use crate::autofix::literal_node;
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
@@ -29,11 +30,11 @@ impl Visitor for ActionViewStrictLocalsFirstLineVisitor {
       match next {
         AnyNode::HTMLTextNode(text) => {
           if !text.content.starts_with("\n\n") && node.children.get(index + 2).is_some() {
-            self.add_offense("Add a blank line after the strict locals declaration.", location);
+            self.add_offense("Add a blank line after the strict locals declaration.", location.required());
           }
         }
 
-        _ => self.add_offense("Add a blank line after the strict locals declaration.", location),
+        _ => self.add_offense("Add a blank line after the strict locals declaration.", location.required()),
       }
 
       break;
@@ -43,8 +44,8 @@ impl Visitor for ActionViewStrictLocalsFirstLineVisitor {
   }
 
   fn visit_erb_strict_locals_node(&mut self, node: &ERBStrictLocalsNode) {
-    if node.location.start.line != 1 {
-      self.add_offense("Strict locals declaration must be on the first line of the template.", node.location.clone());
+    if node.location.required().start.line != 1 {
+      self.add_offense("Strict locals declaration must be on the first line of the template.", node.location.required());
     }
   }
 }
@@ -90,9 +91,9 @@ impl ParserRule for ActionViewStrictLocalsFirstLineRule {
   fn autofix(&self, offense: &Offense, document: &mut DocumentNode, _context: &LintContext) -> bool {
     let children = &mut document.children;
 
-    let index = children
-      .iter()
-      .position(|child| child.location().start.line == offense.location.start.line && child.location().start.column == offense.location.start.column);
+    let index = children.iter().position(|child| {
+      child.location().required().start.line == offense.location.start.line && child.location().required().start.column == offense.location.start.column
+    });
 
     let index = match index {
       Some(index) => index,

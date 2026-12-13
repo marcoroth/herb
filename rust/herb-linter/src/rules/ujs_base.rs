@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::utils::source_slice::location_from_offset;
 use crate::utils::tag_utils::{filter_html_attribute_nodes, get_attribute_name};
@@ -151,7 +152,7 @@ impl<'rule> UJSAttributeVisitor<'rule> {
     let matching: Vec<herb::Location> = filter_html_attribute_nodes(children)
       .into_iter()
       .filter(|attribute| get_attribute_name(attribute).as_deref() == Some(self.descriptor.attribute))
-      .filter_map(|attribute| attribute.name.as_ref().map(|name| name.location.clone()))
+      .filter_map(|attribute| attribute.name.as_ref().map(|name| name.location.required()))
       .collect();
 
     for location in matching {

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::prism_rule_utils::walk_prism;
@@ -152,7 +153,7 @@ impl<'rule> NoStrictLocalsErrorVisitor<'rule> {
       _ => return,
     };
 
-    self.check_missing_locals(node, &declaration, &partial.value, partial.location.clone());
+    self.check_missing_locals(node, &declaration, &partial.value, partial.location.required());
     self.check_undeclared_locals(node, &declaration, &partial.value);
   }
 
@@ -198,7 +199,7 @@ impl<'rule> NoStrictLocalsErrorVisitor<'rule> {
       .iter()
       .filter_map(|local| local.name.as_ref())
       .filter(|name| !declaration.locals.iter().any(|local| local.name == name.value))
-      .map(|name| (name.value.clone(), name.location.clone()))
+      .map(|name| (name.value.clone(), name.location.required()))
       .collect();
 
     for (name, location) in undeclared {

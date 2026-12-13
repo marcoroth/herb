@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::file_utils::is_partial_file;
@@ -15,7 +16,7 @@ impl Visitor for ActionViewStrictLocalsPartialOnlyVisitor {
   fn visit_erb_strict_locals_node(&mut self, node: &ERBStrictLocalsNode) {
     self.add_offense(
       "Only partials should declare strict locals. Use instance variables in a template, or `content_for` in a layout.",
-      node.location.clone(),
+      node.location.required(),
     );
   }
 }

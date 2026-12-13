@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::file_utils::is_partial_file;
@@ -209,7 +210,7 @@ impl Visitor for UnusedStrictLocalsVisitor {
           "Strict local `{name}` is never used in this partial. {} Remove it from the `locals:` declaration and from the call sites.",
           Self::contract_for(local, name)
         ),
-        local.location.clone(),
+        local.location.required(),
         vec!["unnecessary".to_string()],
       ));
     }

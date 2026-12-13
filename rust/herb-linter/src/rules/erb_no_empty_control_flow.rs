@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 
@@ -33,8 +34,8 @@ impl<'node> ChainLink<'node> {
 
   fn location(&self) -> &'node Location {
     match self {
-      ChainLink::If(node) => &node.location,
-      ChainLink::Else(node) => &node.location,
+      ChainLink::If(node) => node.location.required_ref(),
+      ChainLink::Else(node) => node.location.required_ref(),
     }
   }
 }
@@ -117,7 +118,7 @@ impl ERBNoEmptyControlFlowVisitor {
     if !statements_have_content(&node.statements) {
       let subsequent_location = chain_links(&node.subsequent).first().map(|link| link.location().clone());
 
-      self.add_empty_block_offense_with_end(&node.location.clone(), &node.statements, "if", subsequent_location.as_ref());
+      self.add_empty_block_offense_with_end(node.location.required_ref(), &node.statements, "if", subsequent_location.as_ref());
     }
 
     let links = chain_links(&node.subsequent);
@@ -154,7 +155,7 @@ impl Visitor for ERBNoEmptyControlFlowVisitor {
     self.mark_if_chain_as_processed(node);
 
     if self.is_entire_if_chain_empty(node) {
-      self.add_empty_block_offense(&node.location.clone(), &node.statements, "if");
+      self.add_empty_block_offense(node.location.required_ref(), &node.statements, "if");
     } else {
       self.check_if_chain_parts(node);
     }
@@ -164,7 +165,7 @@ impl Visitor for ERBNoEmptyControlFlowVisitor {
 
   fn visit_erb_else_node(&mut self, node: &ERBElseNode) {
     if !self.processed_else_nodes.contains(&(node as *const ERBElseNode as usize)) {
-      self.add_empty_block_offense(&node.location.clone(), &node.statements, "else");
+      self.add_empty_block_offense(node.location.required_ref(), &node.statements, "else");
     }
 
     self.walk_erb_else_node(node);
@@ -184,17 +185,17 @@ impl Visitor for ERBNoEmptyControlFlowVisitor {
     }
 
     if !unless_has_content && !else_has_content {
-      self.add_empty_block_offense(&node.location.clone(), &node.statements, "unless");
+      self.add_empty_block_offense(node.location.required_ref(), &node.statements, "unless");
     } else {
       if !unless_has_content {
-        let else_location = node.else_clause.as_ref().map(|clause| clause.location.clone());
+        let else_location = node.else_clause.as_ref().map(|clause| clause.location.required());
 
-        self.add_empty_block_offense_with_end(&node.location.clone(), &node.statements, "unless", else_location.as_ref());
+        self.add_empty_block_offense_with_end(node.location.required_ref(), &node.statements, "unless", else_location.as_ref());
       }
 
       if let Some(ref clause) = node.else_clause {
         if !else_has_content {
-          self.add_empty_block_offense(&clause.location.clone(), &clause.statements, "else");
+          self.add_empty_block_offense(clause.location.required_ref(), &clause.statements, "else");
         }
       }
     }
@@ -203,23 +204,23 @@ impl Visitor for ERBNoEmptyControlFlowVisitor {
   }
 
   fn visit_erb_for_node(&mut self, node: &ERBForNode) {
-    self.add_empty_block_offense(&node.location.clone(), &node.statements, "for");
+    self.add_empty_block_offense(node.location.required_ref(), &node.statements, "for");
     self.walk_erb_for_node(node);
   }
 
   fn visit_erb_while_node(&mut self, node: &ERBWhileNode) {
-    self.add_empty_block_offense(&node.location.clone(), &node.statements, "while");
+    self.add_empty_block_offense(node.location.required_ref(), &node.statements, "while");
     self.walk_erb_while_node(node);
   }
 
   fn visit_erb_until_node(&mut self, node: &ERBUntilNode) {
-    self.add_empty_block_offense(&node.location.clone(), &node.statements, "until");
+    self.add_empty_block_offense(node.location.required_ref(), &node.statements, "until");
     self.walk_erb_until_node(node);
   }
 
   fn visit_erb_when_node(&mut self, node: &ERBWhenNode) {
     if node.then_keyword.is_none() {
-      self.add_empty_block_offense(&node.location.clone(), &node.statements, "when");
+      self.add_empty_block_offense(node.location.required_ref(), &node.statements, "when");
     }
 
     self.walk_erb_when_node(node);
@@ -227,29 +228,29 @@ impl Visitor for ERBNoEmptyControlFlowVisitor {
 
   fn visit_erb_in_node(&mut self, node: &ERBInNode) {
     if node.then_keyword.is_none() {
-      self.add_empty_block_offense(&node.location.clone(), &node.statements, "in");
+      self.add_empty_block_offense(node.location.required_ref(), &node.statements, "in");
     }
 
     self.walk_erb_in_node(node);
   }
 
   fn visit_erb_begin_node(&mut self, node: &ERBBeginNode) {
-    self.add_empty_block_offense(&node.location.clone(), &node.statements, "begin");
+    self.add_empty_block_offense(node.location.required_ref(), &node.statements, "begin");
     self.walk_erb_begin_node(node);
   }
 
   fn visit_erb_rescue_node(&mut self, node: &ERBRescueNode) {
-    self.add_empty_block_offense(&node.location.clone(), &node.statements, "rescue");
+    self.add_empty_block_offense(node.location.required_ref(), &node.statements, "rescue");
     self.walk_erb_rescue_node(node);
   }
 
   fn visit_erb_ensure_node(&mut self, node: &ERBEnsureNode) {
-    self.add_empty_block_offense(&node.location.clone(), &node.statements, "ensure");
+    self.add_empty_block_offense(node.location.required_ref(), &node.statements, "ensure");
     self.walk_erb_ensure_node(node);
   }
 
   fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
-    self.add_empty_block_offense(&node.location.clone(), &node.body, "do");
+    self.add_empty_block_offense(node.location.required_ref(), &node.body, "do");
     self.walk_erb_block_node(node);
   }
 }

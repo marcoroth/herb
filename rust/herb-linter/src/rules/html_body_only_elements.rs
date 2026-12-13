@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::html_data::{DOCUMENT_ONLY_TAG_NAMES, HEAD_AND_BODY_TAG_NAMES, HEAD_ONLY_TAG_NAMES, HTML_ONLY_TAG_NAMES};
@@ -46,7 +47,7 @@ impl Visitor for BodyOnlyElementsVisitor {
             UnboundOffense::new(
               self.rule_name,
               format!("Element `<{}>` must be placed inside the `<body>` tag.", tag),
-              node.location.clone(),
+              node.location.required(),
             )
             .with_chain(chain),
           ),
@@ -57,7 +58,7 @@ impl Visitor for BodyOnlyElementsVisitor {
                 "Element `<{}>` must be placed inside the `<body>` tag. At least one call site renders this file inside the `<head>`.",
                 tag
               ),
-              node.location.clone(),
+              node.location.required(),
             )
             .with_chain(chain),
           ),

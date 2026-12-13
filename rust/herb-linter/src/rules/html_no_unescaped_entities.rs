@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
@@ -148,7 +149,12 @@ impl Visitor for HTMLNoUnescapedEntitiesVisitor {
     }
 
     for occurrence in find_unescaped_occurrences(&node.content) {
-      let location = location_from_content_offset(node.location.start.line, node.location.start.column, &node.content, occurrence.offset);
+      let location = location_from_content_offset(
+        node.location.required().start.line,
+        node.location.required().start.column,
+        &node.content,
+        occurrence.offset,
+      );
 
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
@@ -203,7 +209,8 @@ impl ParserRule for HTMLNoUnescapedEntitiesRule {
         _ => return,
       };
 
-      let contains_offense = offense.location.start.line >= text.location.start.line && offense.location.end.line <= text.location.end.line;
+      let contains_offense =
+        offense.location.start.line >= text.location.required().start.line && offense.location.end.line <= text.location.required().end.line;
 
       if !contains_offense {
         return;

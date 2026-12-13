@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_attribute_mut, location_matches, quote_token};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::utils::tag_utils::{get_attribute_name, get_attributes, get_static_attribute_value};
@@ -70,7 +71,7 @@ impl Visitor for AttributeValuesRequireQuotesVisitor {
           "Attribute value should be quoted: `{}=\"{}\"`. Always wrap attribute values in quotes.",
           attribute_name, attribute_value
         ),
-        value_node.location.clone(),
+        value_node.location.required(),
       );
     }
 
@@ -83,7 +84,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
 
   for_each_attribute_mut(document, &mut |attribute| {
     let value = match attribute.value.as_mut() {
-      Some(value) if location_matches(&value.location, offense) => value,
+      Some(value) if location_matches(value.location.required_ref(), offense) => value,
       _ => return,
     };
 

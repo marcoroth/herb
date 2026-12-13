@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::state_scopes::block_scope;
@@ -33,17 +34,17 @@ fn attribute_value_children(attribute: &HTMLAttributeNode) -> Vec<AnyNode> {
 }
 
 fn contains_element(outer: &HTMLElementNode, inner: &HTMLElementNode) -> bool {
-  if identity(&outer.location) == identity(&inner.location) {
+  if identity(outer.location.required_ref()) == identity(inner.location.required_ref()) {
     return false;
   }
 
-  let target = identity(&inner.location);
+  let target = identity(inner.location.required_ref());
 
   outer.body.iter().any(|child| contains_element_node(child, target))
 }
 
 fn contains_element_node(node: &AnyNode, target: Identity) -> bool {
-  if identity(node.location()) == target {
+  if identity(node.location().required_ref()) == target {
     return true;
   }
 
@@ -53,7 +54,7 @@ fn contains_element_node(node: &AnyNode, target: Identity) -> bool {
 /// Whether the node holds ERB anywhere outside the excluded element, which
 /// would mean the two elements do not hold the same slot.
 fn contains_erb_outside(node: &AnyNode, excluded: Identity) -> bool {
-  if identity(node.location()) == excluded {
+  if identity(node.location().required_ref()) == excluded {
     return false;
   }
 
@@ -117,7 +118,7 @@ impl ValidSlotNamesVisitor {
           format!(
             "`{NAME_ATTRIBUTE}` on `<{tag}>` must be a static, non-empty value. Write the name out, since a slot name is an address client code resolves and cannot be computed."
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         ));
 
         return;
@@ -125,7 +126,7 @@ impl ValidSlotNamesVisitor {
     };
 
     self.named.push(NamedElement {
-      attribute_location: attribute.location.clone(),
+      attribute_location: attribute.location.required(),
       element: element.clone(),
       tag,
       name: value,
@@ -181,7 +182,7 @@ impl ValidSlotNamesVisitor {
         continue;
       }
 
-      let inner = identity(&named.element.location);
+      let inner = identity(named.element.location.required_ref());
 
       let outer = self.named.iter().enumerate().find(|(other, candidate)| {
         *other != index

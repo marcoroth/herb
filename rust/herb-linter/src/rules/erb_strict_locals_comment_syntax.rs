@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_erb_mut, location_contains, location_matches, ErbTokensMut};
+use crate::location::RequiredLocation;
 use crate::offense::{Offense, UnboundOffense};
 use crate::rule::{LintContext, ParserRule, Rule};
 
@@ -79,7 +80,7 @@ fn content_location(content: Option<&Token>, fallback: &herb::Location, offset: 
     None => return fallback.clone(),
   };
 
-  let base = content.location.start.clone();
+  let base = content.location.required().start.clone();
 
   let start = crate::utils::source_slice::location_from_content_offset(base.line, base.column, &content.value, offset).start;
   let end = crate::utils::source_slice::location_from_content_offset(base.line, base.column, &content.value, offset + length).start;
@@ -520,7 +521,7 @@ impl StrictLocalsCommentSyntaxVisitor {
     self.offenses.push(UnboundOffense::new(
       self.rule_name,
       "Remove the extra comma from the strict locals parameters.",
-      content_location(node.content.as_ref(), &node.location, ranges[0].start, 1),
+      content_location(node.content.as_ref(), node.location.required_ref(), ranges[0].start, 1),
     ));
 
     true
@@ -540,7 +541,7 @@ impl StrictLocalsCommentSyntaxVisitor {
         self.offenses.push(UnboundOffense::new(
           self.rule_name,
           "Unbalanced parentheses in the strict locals declaration. Add the missing closing `)`.",
-          content_location(node.content.as_ref(), &node.location, parameters.open, 1),
+          content_location(node.content.as_ref(), node.location.required_ref(), parameters.open, 1),
         ));
 
         return true;
@@ -578,7 +579,7 @@ impl StrictLocalsCommentSyntaxVisitor {
           "STRICT_LOCALS_POSITIONAL_ARGUMENT_ERROR" => self.offenses.push(UnboundOffense::new(
             self.rule_name,
             format!("Strict locals only support keyword arguments. Use `{name}:` instead of the positional argument `{name}`."),
-            local.location.clone(),
+            local.location.required(),
           )),
           "STRICT_LOCALS_SPLAT_ARGUMENT_ERROR" => self.offenses.push(
             UnboundOffense::new(
@@ -586,7 +587,7 @@ impl StrictLocalsCommentSyntaxVisitor {
               format!(
                 "Strict locals only support keyword arguments. The splat argument `*{name}` is not supported. Use `**{name}` to accept arbitrary keyword arguments."
               ),
-              local.location.clone(),
+              local.location.required(),
             )
             .not_autofixable(),
           ),
@@ -594,7 +595,7 @@ impl StrictLocalsCommentSyntaxVisitor {
             UnboundOffense::new(
               self.rule_name,
               format!("Strict locals only support keyword arguments. The block argument `&{name}` is not supported."),
-              local.location.clone(),
+              local.location.required(),
             )
             .not_autofixable(),
           ),
@@ -612,7 +613,7 @@ impl Visitor for StrictLocalsCommentSyntaxVisitor {
         UnboundOffense::new(
           self.rule_name,
           "Duplicate strict locals declaration. Rails only uses the first `<%# locals: (...) %>` declaration in a partial.",
-          content_match_location(node.content.as_ref(), &node.location, LOCALS_PREFIX),
+          content_match_location(node.content.as_ref(), node.location.required_ref(), LOCALS_PREFIX),
         )
         .not_autofixable(),
       );
@@ -627,7 +628,7 @@ impl Visitor for StrictLocalsCommentSyntaxVisitor {
         "Missing space after `locals:`. Rails Strict Locals require a space after the colon: `<%# locals: (...) %>`.",
         content_location(
           node.content.as_ref(),
-          &node.location,
+          node.location.required_ref(),
           content.find(LOCALS_PREFIX).map(|offset| offset + LOCALS_PREFIX.len()).unwrap_or(0),
           1,
         ),
@@ -685,7 +686,7 @@ impl Visitor for StrictLocalsCommentSyntaxVisitor {
         self.offenses.push(UnboundOffense::new(
           self.rule_name,
           format!("Use `<%#` instead of `{opening_tag} #` for strict locals comments. Only ERB comment syntax is recognized."),
-          location,
+          location.required(),
         ));
       }
     }
@@ -714,7 +715,7 @@ impl Visitor for StrictLocalsCommentSyntaxVisitor {
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
         "Use `locals:` (plural), not `local:`.",
-        content_match_location(content_token, &node.location, "local:"),
+        content_match_location(content_token, node.location.required_ref(), "local:"),
       ));
 
       return;
@@ -724,7 +725,7 @@ impl Visitor for StrictLocalsCommentSyntaxVisitor {
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
         "Use `locals:` with a colon, not `locals()`. Correct format: `<%# locals: (...) %>`.",
-        content_match_location(content_token, &node.location, "locals"),
+        content_match_location(content_token, node.location.required_ref(), "locals"),
       ));
 
       return;
@@ -734,7 +735,7 @@ impl Visitor for StrictLocalsCommentSyntaxVisitor {
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
         "Use `locals:` with a colon before the parentheses, not `locals (`.",
-        content_match_location(content_token, &node.location, "locals"),
+        content_match_location(content_token, node.location.required_ref(), "locals"),
       ));
     }
   }

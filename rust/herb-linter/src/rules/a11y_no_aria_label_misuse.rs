@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::aria_data::{LABEL_ATTRIBUTES, ROLES_WHICH_CANNOT_BE_NAMED};
 use crate::rules::html_data::{GENERIC_ELEMENTS, NAME_RESTRICTED_ELEMENTS};
 use crate::utils::tag_utils::{get_element_attribute, get_element_static_attribute_value, get_tag_local_name, has_element_attribute};
@@ -37,7 +38,7 @@ impl NoAriaLabelMisuseVisitor {
             "The `{}` attribute must not be used on the `<{}>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.",
             attribute_name, tag_name
           ),
-          location,
+          location.required(),
         );
 
         continue;
@@ -53,7 +54,7 @@ impl NoAriaLabelMisuseVisitor {
             "The `{}` attribute on `<{}>` requires a permitted ARIA `role`. Add a valid `role` attribute (e.g. `role=\"region\"`, `role=\"group\"`, or `role=\"img\"`), or use an interactive element like `<button>` or `<a>` instead.",
             attribute_name, tag_name
           ),
-          location,
+          location.required(),
         );
 
         continue;
@@ -70,7 +71,7 @@ impl NoAriaLabelMisuseVisitor {
             "The `{}` attribute on `<{}>` is not allowed with ARIA role `{}` because that role cannot be named. Change the `role` to one that supports naming, or remove the `{}` attribute.",
             attribute_name, tag_name, role, attribute_name
           ),
-          location,
+          location.required(),
         );
       }
     }

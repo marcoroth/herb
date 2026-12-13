@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::prism_rule_utils::call_arguments;
 
 use herb::nodes::{AnyNode, ERBRenderNode, RubyRenderLocalNode};
@@ -56,7 +57,7 @@ impl NoRenderOptionShadowingVisitor {
         "The local `{}` shadows the `render` option of the same name. Every keyword in the shorthand `render \"partial\", ...` form becomes a local, but the same keyword after `render partial: \"...\"` is a render option instead. Move it into an explicit `locals: {{ {}: ... }}` hash so there is only one way to read it.",
         name.value, name.value
       ),
-      name.location.clone(),
+      name.location.required(),
     );
   }
 }

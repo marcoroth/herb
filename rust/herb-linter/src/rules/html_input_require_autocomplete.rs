@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute, get_static_attribute_value, get_tag_name_from_open_tag, has_attribute};
 
 use herb::nodes::HTMLOpenTagNode;
@@ -55,7 +56,7 @@ impl Visitor for InputRequireAutocompleteVisitor {
           if INPUT_TYPES_REQUIRING_AUTOCOMPLETE.contains(type_value.as_str()) {
             self.add_offense(
               "Add an `autocomplete` attribute to improve form accessibility. Use a specific value (e.g., `autocomplete=\"email\"`), `autocomplete=\"on\"` for defaults, or `autocomplete=\"off\"` to disable.".to_string(),
-              node.location.clone(),
+              node.location.required(),
             );
           }
         }

@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_attribute_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::rules::html_data::is_boolean_attribute;
@@ -99,7 +100,7 @@ impl Visitor for BooleanAttributesNoValueVisitor {
             attribute_name.to_lowercase(),
             printed_attribute
           ),
-          attribute.value.as_ref().unwrap().location.clone(),
+          attribute.value.as_ref().unwrap().location.required(),
         );
       }
     }
@@ -163,7 +164,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
     let matches = attribute
       .value
       .as_ref()
-      .map(|value| location_matches(&value.location, offense))
+      .map(|value| location_matches(value.location.required_ref(), offense))
       .unwrap_or(false);
 
     if matches {

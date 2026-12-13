@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::control_flow_tracker::{ControlFlowTracker, ControlFlowType};
@@ -223,7 +224,9 @@ impl Visitor for IterationParameterCollector {
         declared
       };
 
-      if let Some(offset) = crate::utils::source_slice::offset_of(&self.source, opening.location.start.line, opening.location.start.column) {
+      if let Some(offset) =
+        crate::utils::source_slice::offset_of(&self.source, opening.location.required().start.line, opening.location.required().start.column)
+      {
         self.parameters_by_opening.insert(offset, parameters);
       }
     }
@@ -406,7 +409,7 @@ impl NoDuplicateIdsVisitor {
         return false;
       }
 
-      let location = child.location();
+      let location = child.location().required();
       let source = match self.source.as_ref() {
         Some(source) => source,
         None => return false,
@@ -446,15 +449,15 @@ impl NoDuplicateIdsVisitor {
     let location = attribute.location.clone();
 
     if !self.tracker.is_in_control_flow {
-      self.handle_global_id(&identifier, location, is_dynamic);
+      self.handle_global_id(&identifier, location.required(), is_dynamic);
 
       return;
     }
 
     if self.tracker.current_control_flow_type == Some(ControlFlowType::Loop) {
-      self.handle_loop_id(&identifier, location, is_dynamic, attribute);
+      self.handle_loop_id(&identifier, location.required(), is_dynamic, attribute);
     } else {
-      self.handle_conditional_id(&identifier, location, is_dynamic);
+      self.handle_conditional_id(&identifier, location.required(), is_dynamic);
     }
 
     self.tracker.current_branch_values.insert(identifier);

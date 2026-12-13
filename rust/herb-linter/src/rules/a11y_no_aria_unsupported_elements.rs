@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::element_stack::ElementStack;
@@ -46,7 +47,7 @@ impl Visitor for NoAriaUnsupportedElementsVisitor {
         "The `{}` attribute is not supported on the `<{}>` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive.",
         attribute_name, current_tag_name
       ),
-      node.location.clone(),
+      node.location.required(),
     ));
 
     self.walk_html_attribute_node(node);

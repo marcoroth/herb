@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::action_clauses::{balanced_quotes, clauses, event_spec_problem, names, split_outside_quotes, unquote, Clause};
@@ -75,7 +76,7 @@ impl StateValidActionsVisitor {
     if !balanced_quotes(&value) {
       self.add_offense(
         format!("`{name}=\"{value}\"` has an unbalanced quote. Close the `'`, since separators inside quotes stay literal."),
-        attribute.location.clone(),
+        attribute.location.required(),
       );
 
       return;
@@ -103,14 +104,14 @@ impl StateValidActionsVisitor {
         format!("`{name}` has a clause with nothing after the event. Name the state to write, like `{event}->open`.")
       };
 
-      self.add_offense(message, attribute.location.clone());
+      self.add_offense(message, attribute.location.required());
 
       return;
     }
 
     if let Some(event) = clause.event.as_ref() {
       if let Some(problem) = event_spec_problem(event) {
-        self.add_offense(format!("`{event}` in `{name}` {problem}"), attribute.location.clone());
+        self.add_offense(format!("`{event}` in `{name}` {problem}"), attribute.location.required());
 
         return;
       }
@@ -136,7 +137,7 @@ impl StateValidActionsVisitor {
 
       self.add_offense(
         format!("`{name}` lists several {what}s in one clause. A clause takes one {what}, so separate the clauses with spaces, like `{name}=\"{separated}\"`."),
-        attribute.location.clone(),
+        attribute.location.required(),
       );
 
       return;
@@ -162,7 +163,7 @@ impl StateValidActionsVisitor {
             "`{name}` on `{state_name}` can never work, because `{state_name}` is derived from `{}`. Write the states it reads instead.",
             declaration.default_source
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
 
         continue;
@@ -173,7 +174,7 @@ impl StateValidActionsVisitor {
           format!(
             "`{name}` on `{state_name}` can never work, because `{state_name}` is counted from the template's loop. Write the item states its condition reads instead."
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
 
         continue;
@@ -199,7 +200,7 @@ impl StateValidActionsVisitor {
             state_kind_article(&kind),
             state_kind_article(needs)
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
       }
     }
@@ -218,7 +219,7 @@ impl StateValidActionsVisitor {
           format!(
             "`{trimmed}` in `data-herb-set` is not a `state=value` pair. Write the value to set, like `{trimmed}=true`, or use `data-herb-toggle` to flip a boolean."
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
 
         return;
@@ -239,7 +240,7 @@ impl StateValidActionsVisitor {
           "`{name}={raw}` can never work, because `{name}` is derived from `{}`. Write the states it reads instead.",
           declaration.default_source
         ),
-        attribute.location.clone(),
+        attribute.location.required(),
       );
 
       return;
@@ -248,7 +249,7 @@ impl StateValidActionsVisitor {
     if self.counted.contains(&name) {
       self.add_offense(
         format!("`{name}={raw}` can never work, because `{name}` is counted from the template's loop. Write the item states its condition reads instead."),
-        attribute.location.clone(),
+        attribute.location.required(),
       );
 
       return;
@@ -273,7 +274,7 @@ impl StateValidActionsVisitor {
 
       self.add_offense(
         format!("`{name}={raw}` does not parse as {article}, and `{name}` is declared as one. {advice}."),
-        attribute.location.clone(),
+        attribute.location.required(),
       );
     }
   }
@@ -290,7 +291,7 @@ impl StateValidActionsVisitor {
 
     self.add_offense(
       format!("`{BY_ATTRIBUTE}=\"{value}\"` is not an integer, so the step falls back to 1. Use a whole number, like `{BY_ATTRIBUTE}=\"2\"`."),
-      attribute.location.clone(),
+      attribute.location.required(),
     );
   }
 
@@ -318,7 +319,7 @@ impl StateValidActionsVisitor {
       format!(
         "Nothing in scope here declares the state `{name}`. Declare it with `<%# herb:state ({name}: ...) %>`, or use one of the states in scope.{listing}"
       ),
-      attribute.location.clone(),
+      attribute.location.required(),
     );
 
     None

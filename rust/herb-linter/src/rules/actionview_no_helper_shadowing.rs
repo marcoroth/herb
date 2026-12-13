@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::prism_rule_utils::walk_prism;
@@ -99,7 +100,7 @@ impl NoHelperShadowingVisitor {
     for parameter in parameters {
       if let AnyNode::RubyParameterNode(parameter) = parameter {
         if let Some(name) = parameter.name.as_ref() {
-          self.report(&name.value.clone(), name.location.clone());
+          self.report(&name.value.clone(), name.location.required());
         }
       }
     }

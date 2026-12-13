@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 
@@ -115,7 +116,7 @@ impl Visitor for NoDuplicateYieldVisitor {
     if contains_bare_yield(node.prism()) {
       let location = node.location.clone();
 
-      self.record_yield(&location);
+      self.record_yield(location.required_ref());
     }
   }
 
@@ -140,12 +141,12 @@ impl Visitor for NoDuplicateYieldVisitor {
 
     if is_elsif {
       self.enter_branch();
-      self.check_predicate(&location, prism_node.as_ref());
+      self.check_predicate(location.required_ref(), prism_node.as_ref());
       self.enter_control_flow(false);
       self.walk_erb_if_node(node);
       self.exit_control_flow();
     } else {
-      self.check_predicate(&location, prism_node.as_ref());
+      self.check_predicate(location.required_ref(), prism_node.as_ref());
       self.enter_control_flow(false);
       self.walk_erb_if_node(node);
       self.exit_control_flow();
@@ -156,7 +157,7 @@ impl Visitor for NoDuplicateYieldVisitor {
     let location = node.location.clone();
     let prism_node = node.prism().cloned();
 
-    self.check_predicate(&location, prism_node.as_ref());
+    self.check_predicate(location.required_ref(), prism_node.as_ref());
     self.enter_control_flow(false);
     self.walk_erb_unless_node(node);
     self.exit_control_flow();

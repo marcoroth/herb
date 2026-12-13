@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_node_array_mut, literal_node, trim_whitespace_nodes, wrapper_element};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use herb::nodes::DocumentNode;
 use std::collections::HashSet;
@@ -122,11 +123,11 @@ impl<'rule> ERBNoDuplicateBranchElementsVisitor<'rule> {
       return false;
     }
 
-    let first: String = branches[0].iter().map(|node| self.print(node.location())).collect();
+    let first: String = branches[0].iter().map(|node| self.print(node.location().required_ref())).collect();
 
     branches[1..]
       .iter()
-      .all(|branch| branch.iter().map(|node| self.print(node.location())).collect::<String>() == first)
+      .all(|branch| branch.iter().map(|node| self.print(node.location().required_ref())).collect::<String>() == first)
   }
 
   fn mark_subsequent_if_nodes_as_processed(&mut self, node: &ERBIfNode) {
@@ -222,9 +223,9 @@ impl<'rule> ERBNoDuplicateBranchElementsVisitor<'rule> {
   fn have_identical_bodies(&self, elements: &[&HTMLElementNode]) -> bool {
     match elements.first() {
       Some(first) => {
-        let printed = self.print(&first.location);
+        let printed = self.print(first.location.required_ref());
 
-        elements.iter().all(|element| self.print(&element.location) == printed)
+        elements.iter().all(|element| self.print(element.location.required_ref()) == printed)
       }
       None => true,
     }
@@ -251,8 +252,8 @@ impl<'rule> ERBNoDuplicateBranchElementsVisitor<'rule> {
 
     for element in elements {
       let open_tag_location = match &element.open_tag {
-        Some(open_tag) => open_tag.location().clone(),
-        None => element.location.clone(),
+        Some(open_tag) => open_tag.location().required(),
+        None => element.location.required(),
       };
 
       let printed = self.print(&open_tag_location);
@@ -264,14 +265,14 @@ impl<'rule> ERBNoDuplicateBranchElementsVisitor<'rule> {
             "The `{}` element is duplicated across all branches of this conditional and can be moved outside.",
             printed
           ),
-          element.location.clone(),
+          element.location.required(),
         );
 
         self.offenses.push(if *is_first_offense { offense } else { offense.not_autofixable() });
       } else {
         let tag_name_location = get_open_tag(element)
           .and_then(|open_tag| open_tag.tag_name.as_ref())
-          .map(|token| token.location.clone())
+          .map(|token| token.location.required())
           .unwrap_or(open_tag_location);
 
         let offense = UnboundOffense::with_severity(
@@ -311,17 +312,17 @@ impl<'rule> Visitor for ERBNoDuplicateBranchElementsVisitor<'rule> {
       self.mark_subsequent_if_nodes_as_processed(node);
     }
 
-    self.check_conditional_node(branches, &node.location.clone());
+    self.check_conditional_node(branches, node.location.required_ref());
     self.walk_erb_if_node(node);
   }
 
   fn visit_erb_unless_node(&mut self, node: &ERBUnlessNode) {
-    self.check_conditional_node(collect_branches_from_unless(node), &node.location.clone());
+    self.check_conditional_node(collect_branches_from_unless(node), node.location.required_ref());
     self.walk_erb_unless_node(node);
   }
 
   fn visit_erb_case_node(&mut self, node: &ERBCaseNode) {
-    self.check_conditional_node(collect_branches_from_case(node), &node.location.clone());
+    self.check_conditional_node(collect_branches_from_case(node), node.location.required_ref());
     self.walk_erb_case_node(node);
   }
 }
@@ -452,7 +453,7 @@ fn conditional_covers(node: &AnyNode, offense: &Offense) -> bool {
     return false;
   }
 
-  let location = node.location();
+  let location = node.location().required();
   let start = &offense.location.start;
 
   (location.start.line < start.line || (location.start.line == start.line && location.start.column <= start.column))
@@ -571,7 +572,7 @@ struct HoistState {
 fn bodies_match(elements: &[AnyNode], source: &str) -> bool {
   elements
     .iter()
-    .all(|element| identity_print(source, element.location()) == identity_print(source, elements[0].location()))
+    .all(|element| identity_print(source, element.location().required_ref()) == identity_print(source, elements[0].location().required_ref()))
 }
 
 fn element_body_len(node: &AnyNode) -> usize {
@@ -586,7 +587,7 @@ fn same_location(left: &herb::Location, right: &herb::Location) -> bool {
 }
 
 fn remove_by_location(branch: &mut Vec<AnyNode>, location: &herb::Location) -> bool {
-  let index = match branch.iter().position(|node| same_location(node.location(), location)) {
+  let index = match branch.iter().position(|node| same_location(node.location().required_ref(), location)) {
     Some(index) => index,
     None => return false,
   };
@@ -609,7 +610,9 @@ fn wrap_into(conditional: &mut AnyNode, elements: &[AnyNode]) -> Option<HTMLElem
   let mut branch_arrays = conditional_branches_mut(conditional)?;
 
   for (branch, element) in branch_arrays.iter_mut().zip(elements.iter()) {
-    let index = branch.iter().position(|node| same_location(node.location(), element.location()))?;
+    let index = branch
+      .iter()
+      .position(|node| same_location(node.location().required_ref(), element.location().required_ref()))?;
 
     let body = match element {
       AnyNode::HTMLElementNode(element) => element.body.clone(),
@@ -640,10 +643,12 @@ fn hoist_element(conditional: &mut AnyNode, elements: &[AnyNode], position: Posi
     }
 
     if actual == Position::After && position == Position::Before {
-      let at_end = current
-        .iter()
-        .zip(elements.iter())
-        .all(|(branch, element)| branch.last().map(|last| same_location(last.location(), element.location())).unwrap_or(false));
+      let at_end = current.iter().zip(elements.iter()).all(|(branch, element)| {
+        branch
+          .last()
+          .map(|last| same_location(last.location().required_ref(), element.location().required_ref()))
+          .unwrap_or(false)
+      });
 
       if !at_end {
         return;
@@ -657,7 +662,7 @@ fn hoist_element(conditional: &mut AnyNode, elements: &[AnyNode], position: Posi
       };
 
       for (branch, element) in branch_arrays.iter_mut().zip(elements.iter()) {
-        remove_by_location(branch, element.location());
+        remove_by_location(branch, element.location().required_ref());
       }
     }
 
@@ -698,7 +703,7 @@ fn hoist_element(conditional: &mut AnyNode, elements: &[AnyNode], position: Posi
     && current
       .iter()
       .zip(elements.iter())
-      .all(|(branch, element)| branch.len() == 1 && same_location(branch[0].location(), element.location()));
+      .all(|(branch, element)| branch.len() == 1 && same_location(branch[0].location().required_ref(), element.location().required_ref()));
 
   if !can_wrap {
     if position == Position::Before {
@@ -731,7 +736,7 @@ fn significant_owned(branch: &[AnyNode]) -> Vec<AnyNode> {
 }
 
 fn printed(branch: &[AnyNode], source: &str) -> String {
-  branch.iter().map(|node| identity_print(source, node.location())).collect()
+  branch.iter().map(|node| identity_print(source, node.location().required_ref())).collect()
 }
 
 fn common_counts(significant: &[Vec<AnyNode>]) -> (usize, usize) {

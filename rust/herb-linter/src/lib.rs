@@ -7,6 +7,7 @@ pub mod fixability;
 pub mod herb_disable_comment_utils;
 pub mod linter;
 pub mod linter_ignore;
+pub mod location;
 pub mod offense;
 pub mod parse_cache;
 #[cfg(feature = "cli")]

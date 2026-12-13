@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::state_kinds::{classify_default, state_kind_article};
@@ -94,7 +95,7 @@ impl NoMistypedLocalsVisitor<'_> {
       declared.name
     );
 
-    self.offenses.push(UnboundOffense::new(self.rule_name, message, name_token.location.clone()));
+    self.offenses.push(UnboundOffense::new(self.rule_name, message, name_token.location.required()));
   }
 }
 

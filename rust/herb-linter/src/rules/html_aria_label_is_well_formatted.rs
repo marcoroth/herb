@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value};
 
 use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLOpenTagNode};
@@ -57,7 +58,7 @@ impl AriaLabelIsWellFormattedVisitor {
         {
           self.add_offense(
             "The `aria-label` attribute value text should not contain line breaks. Use concise, single-line descriptions.".to_string(),
-            aria_label_attribute.location.clone(),
+            aria_label_attribute.location.required(),
           );
 
           return;
@@ -66,7 +67,7 @@ impl AriaLabelIsWellFormattedVisitor {
         if looks_like_id(&value) {
           self.add_offense(
             "The `aria-label` attribute value should not be formatted like an ID. Use natural, sentence-case text instead.".to_string(),
-            aria_label_attribute.location.clone(),
+            aria_label_attribute.location.required(),
           );
 
           return;
@@ -75,7 +76,7 @@ impl AriaLabelIsWellFormattedVisitor {
         if value.starts_with(|character: char| character.is_ascii_lowercase()) {
           self.add_offense(
             "The `aria-label` attribute value text should be formatted like visual text. Use sentence case (capitalize the first letter).".to_string(),
-            aria_label_attribute.location.clone(),
+            aria_label_attribute.location.required(),
           );
         }
       }

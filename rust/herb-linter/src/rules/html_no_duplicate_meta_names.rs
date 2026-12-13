@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::control_flow_tracker::{ControlFlowTracker, ControlFlowType};
@@ -41,7 +42,7 @@ impl NoDuplicateMetaNamesVisitor {
       name_value: None,
       http_equiv_value: None,
       media_value: None,
-      location: node.location.clone(),
+      location: node.location.required(),
     };
 
     if let Some(open_tag) = get_open_tag(node) {

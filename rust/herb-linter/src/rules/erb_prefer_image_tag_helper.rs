@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute, get_tag_name_from_open_tag};
 
 use herb::nodes::*;
@@ -167,7 +168,7 @@ impl Visitor for PreferImageTagHelperVisitor {
                   "Prefer `image_tag` helper over manual `<img>` with dynamic ERB expressions. Use `<%= image_tag {}, alt: \"...\" %>` instead.",
                   suggested_expression
                 ),
-                src_attribute.location.clone(),
+                src_attribute.location.required(),
               );
             }
           }

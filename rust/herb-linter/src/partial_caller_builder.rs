@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+use crate::location::RequiredLocation;
 use crate::rules::prism_rule_utils::render_partial_expression;
 use crate::utils::erb_utils::is_output_render;
 use crate::utils::tag_utils::get_tag_local_name;
@@ -100,7 +101,7 @@ impl Visitor for TemplateScanner {
     if is_bare_yield(node) {
       self.yields.push(YieldSite {
         ancestors: self.stack.clone(),
-        location: Some(call_site_location(&node.location)),
+        location: Some(call_site_location(node.location.required_ref())),
       });
     }
 
@@ -191,7 +192,7 @@ pub fn collect_call_sites(partials: &PartialIndex, file: &str, source: &str, cal
       locals: locals_passed_by(&site.node),
       ancestors: site.ancestors.clone(),
       via: Some(CallSiteKind::Render),
-      location: Some(call_site_location(&site.node.location)),
+      location: Some(call_site_location(site.node.location.required_ref())),
     });
   }
 

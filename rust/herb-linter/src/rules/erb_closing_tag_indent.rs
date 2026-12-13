@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::source_slice::substring_from_byte_offset;
@@ -139,7 +140,7 @@ impl ClosingTagIndentVisitor {
           "Put the tag on one line as `{} ... {}`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block.",
           open_tag.value, close_tag.value
         ),
-        close_tag.location.clone(),
+        close_tag.location.required(),
       ));
 
       return;
@@ -156,13 +157,13 @@ impl ClosingTagIndentVisitor {
           "Move `{}` up to the end of the last line of code. The opening `{}` shares its line with code, so a closing tag alone on a line adds a line that carries nothing.",
           close_tag.value, open_tag.value
         ),
-        close_tag.location.clone(),
+        close_tag.location.required(),
       ));
 
       return;
     }
 
-    let expected_indent = open_tag.location.start.column;
+    let expected_indent = open_tag.location.required().start.column;
 
     let trailing_newline = match trailing_newline {
       Some(trailing_newline) => trailing_newline,
@@ -177,7 +178,7 @@ impl ClosingTagIndentVisitor {
             "Move `{}` onto its own line, lined up with the opening `{}`. The opening tag stands on its own line, so a closing tag at the end of the code hides where the tag ends.",
             close_tag.value, open_tag.value
           ),
-          close_tag.location.clone(),
+          close_tag.location.required(),
         ));
 
         return;
@@ -198,7 +199,7 @@ impl ClosingTagIndentVisitor {
         "Indent `{}` to line up with the opening `{}`. Expected {expected_indent} {unit} but found {actual_indent}.",
         close_tag.value, open_tag.value
       ),
-      close_tag.location.clone(),
+      close_tag.location.required(),
     ));
   }
 }

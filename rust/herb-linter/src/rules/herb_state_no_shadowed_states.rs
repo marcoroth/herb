@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::source_slice::location_from_offset;
@@ -38,7 +39,7 @@ impl NoShadowedStatesVisitor {
           .name
           .as_ref()
           .filter(|name| !name.value.is_empty())
-          .map(|name| (name.value.clone(), parameter.location.clone())),
+          .map(|name| (name.value.clone(), parameter.location.required())),
 
         _ => None,
       })

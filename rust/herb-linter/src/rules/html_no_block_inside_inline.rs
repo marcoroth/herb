@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::html_data::{is_block_element, is_inline_element, is_known_html_element};
@@ -79,7 +80,7 @@ impl Visitor for BlockInsideInlineVisitor {
             "{} element `<{}>` cannot be placed inside inline element `<{}>`.",
             element_type, tag_name, parent_inline
           ),
-          tag_name_token.location.clone(),
+          tag_name_token.location.required(),
         ));
       }
     }

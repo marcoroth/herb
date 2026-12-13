@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::HTMLConditionalOpenTagNode;
 use herb::Visitor;
 
@@ -12,7 +13,7 @@ impl Visitor for NoConditionalOpenTagVisitor {
 
     self.add_offense(
       format!("Avoid using ERB conditionals to split the open and closing tag of `<{}>` element.", tag_name),
-      node.location.clone(),
+      node.location.required(),
     );
 
     self.walk_html_conditional_open_tag_node(node);

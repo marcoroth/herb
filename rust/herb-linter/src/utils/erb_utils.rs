@@ -17,7 +17,7 @@ pub fn as_erb_node(node: &AnyNode) -> Option<(&str, &str, &Location)> {
       Some((
         $node.tag_opening.as_ref().map(|token| token.value.as_str()).unwrap_or(""),
         $node.content.as_ref().map(|token| token.value.as_str()).unwrap_or(""),
-        &$node.location,
+        $node.location.as_ref()?,
       ))
     };
   }

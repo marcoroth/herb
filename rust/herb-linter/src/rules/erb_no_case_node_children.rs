@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 
@@ -87,7 +88,7 @@ fn print_node(source_lines: &[&str], node: &AnyNode) -> String {
     AnyNode::ERBCaseNode(erb) => print_erb_node_tokens(&erb.tag_opening, &erb.content, &erb.tag_closing),
     AnyNode::ERBCaseMatchNode(erb) => print_erb_node_tokens(&erb.tag_opening, &erb.content, &erb.tag_closing),
 
-    _ => extract_source_text(source_lines, node.location()),
+    _ => extract_source_text(source_lines, node.location().required_ref()),
   }
 }
 
@@ -143,7 +144,7 @@ impl<'rule> NoCaseNodeChildrenVisitor<'rule> {
             "Do not place `{}` between `{}` and `{}`. Content here is not part of any branch and will not be rendered.",
             child_code, case_code, condition_code
           ),
-          child.location().clone(),
+          child.location().required(),
           vec!["unnecessary".to_string()],
         ));
       }

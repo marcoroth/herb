@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::attribute_visitor::{classify_attribute, AttributeKind};
 use crate::utils::class_grouping::{group_nodes_by_class, split_literals_at_whitespace};
 use crate::utils::tag_utils::get_attributes;
@@ -50,7 +51,7 @@ impl Visitor for ERBNoInterpolatedClassNamesVisitor {
             "Avoid ERB interpolation inside class names: `{}`. Use standalone ERB expressions that output complete class names instead.",
             class_name
           ),
-          value_location.clone(),
+          value_location.required(),
         );
       }
     }

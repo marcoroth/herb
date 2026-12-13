@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::html_data::ALLOWED_SCRIPT_TYPES;
 use crate::utils::tag_utils::{get_attribute, get_static_attribute_value, get_tag_name_from_open_tag};
 
@@ -30,7 +31,7 @@ impl AllowedScriptTypeVisitor {
       Some(attribute) => attribute,
       None => {
         if !ALLOW_BLANK {
-          self.add_offense("`type` attribute required for `<script>` tag.".to_string(), node.location.clone());
+          self.add_offense("`type` attribute required for `<script>` tag.".to_string(), node.location.required());
         }
 
         return;
@@ -40,7 +41,7 @@ impl AllowedScriptTypeVisitor {
     if type_attribute.value.is_none() {
       self.add_offense(
         "Avoid using an empty `type` attribute on the `<script>` tag. Either set a valid type or remove the attribute entirely.".to_string(),
-        type_attribute.location.clone(),
+        type_attribute.location.required(),
       );
 
       return;
@@ -54,7 +55,7 @@ impl AllowedScriptTypeVisitor {
     if type_value.is_empty() {
       self.add_offense(
         "Avoid using an empty `type` attribute on the `<script>` tag. Either set a valid type or remove the attribute entirely.".to_string(),
-        type_attribute.location.clone(),
+        type_attribute.location.required(),
       );
 
       return;
@@ -77,7 +78,7 @@ impl AllowedScriptTypeVisitor {
         "Avoid using `{}` as the `type` attribute for the `<script>` tag. Must be one of: {}{}.",
         type_value, allowed_list, blank_suffix
       ),
-      type_attribute.location.clone(),
+      type_attribute.location.required(),
     );
   }
 }

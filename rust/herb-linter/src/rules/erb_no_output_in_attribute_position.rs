@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::action_view_utils::{is_conditional_tag_attributes_call, is_tag_attributes_call};
 use crate::utils::erb_utils::is_output_tag_opening;
 
@@ -36,7 +37,7 @@ impl Visitor for ERBNoOutputInAttributePositionVisitor {
         if is_conditional_tag_attributes_call(prism_node) {
           self.add_offense(
             "Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.",
-            erb.location.clone(),
+            erb.location.required(),
           );
 
           continue;
@@ -45,7 +46,7 @@ impl Visitor for ERBNoOutputInAttributePositionVisitor {
 
       self.add_offense(
         "Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.",
-        erb.location.clone(),
+        erb.location.required(),
       );
     }
 

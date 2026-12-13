@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::rules::aria_data::ARIA_ATTRIBUTES;
 use crate::utils::tag_utils::get_attribute_name;
 
@@ -36,7 +37,7 @@ impl AriaAttributeMustBeValidVisitor {
             "The attribute `{}` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification.",
             lowercase_name
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
       }
     }

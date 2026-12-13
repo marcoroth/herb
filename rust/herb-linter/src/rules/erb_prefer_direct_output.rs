@@ -1,4 +1,5 @@
 use crate::autofix::{erb_output_node, for_each_node_array_mut, literal_node};
+use crate::location::RequiredLocation;
 use crate::offense::{Offense, UnboundOffense};
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::erb_utils::is_output_tag_opening;
@@ -195,7 +196,7 @@ impl ParserRule for ERBPreferDirectOutputRule {
       }
 
       let index = array.iter().position(|node| match node {
-        AnyNode::ERBContentNode(erb) => contains_position(&erb.location, offense),
+        AnyNode::ERBContentNode(erb) => contains_position(erb.location.required_ref(), offense),
         _ => false,
       });
 
@@ -309,7 +310,7 @@ fn parts_for_offense(source: &str, offense: &Offense, options: herb::ParserOptio
   let mut found = None;
 
   collect_erb(&result.value.children, &mut |erb| {
-    if found.is_some() || !contains_position(&erb.location, offense) {
+    if found.is_some() || !contains_position(erb.location.required_ref(), offense) {
       return;
     }
 

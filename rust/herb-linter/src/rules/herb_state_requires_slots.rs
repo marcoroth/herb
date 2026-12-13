@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::derived_state::{is_state_directive_content, slots_directive_mode_of};
@@ -35,7 +36,7 @@ impl Visitor for StateRequiresSlotsVisitor {
     let content = node.content.as_ref().map(|token| token.value.clone()).unwrap_or_default();
 
     if is_state_directive_content(&content) && self.first_directive.is_none() {
-      self.first_directive = Some(node.location.clone());
+      self.first_directive = Some(node.location.required());
     }
 
     if slots_directive_mode_of(&content).is_some() {

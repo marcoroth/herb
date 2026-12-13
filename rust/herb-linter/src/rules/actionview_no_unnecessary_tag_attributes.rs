@@ -1,4 +1,5 @@
 use crate::autofix::{erb_output_node, for_each_node_array_mut};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use crate::rules::action_view_utils::is_tag_attributes_call;
@@ -61,7 +62,7 @@ impl Visitor for ActionViewNoUnnecessaryTagAttributesVisitor {
               "Avoid using `tag.attributes` to set all attributes on `<{}>`. Use `tag.{}` or add the attributes directly to the `<{}>` tag instead.",
               tag_name, tag_name, tag_name
             ),
-            open_tag.location.clone(),
+            open_tag.location.required(),
             vec!["unnecessary".to_string()],
           ));
         }
@@ -107,7 +108,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
 
     let index = array.iter().position(|node| match node {
       AnyNode::HTMLElementNode(element) => crate::utils::tag_utils::get_open_tag(element)
-        .map(|open_tag| crate::autofix::location_matches(&open_tag.location, offense))
+        .map(|open_tag| crate::autofix::location_matches(open_tag.location.required_ref(), offense))
         .unwrap_or(false),
       _ => false,
     });

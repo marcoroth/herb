@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::counted_folds::collect_counted_folds;
@@ -64,7 +65,7 @@ impl StateValidBindingsVisitor {
           format!(
             "`value` on `<select>` binds the state `{name}`, and HTML has no `value` attribute on a `<select>`. The browser ignores it, so a server-rendered page shows the first option and not the current one. Write the choice with an action, like `data-herb-set=\"{name}=$value\"`, and mark the rendered option with `selected` so a value other than the first option renders selected."
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
 
         continue;
@@ -75,7 +76,7 @@ impl StateValidBindingsVisitor {
           format!(
             "`{attribute_name}` binds the derived state `{name}`, and a binding writes back what the user changes. A derived state cannot be written, so bind one of its sources, or show the value outside a form control."
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
 
         continue;
@@ -86,7 +87,7 @@ impl StateValidBindingsVisitor {
           format!(
             "`{attribute_name}` binds the counted state `{name}`, and a binding writes back what the user changes. A counted state follows its items, so show the value outside a form control."
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
 
         continue;
@@ -101,7 +102,7 @@ impl StateValidBindingsVisitor {
               "`{attribute_name}` binds the {} state `{name}`, and `{attribute_name}` holds a boolean. Declare it as one, like `({name}: false)`, or bind a different state.",
               capitalize(&kind)
             ),
-            attribute.location.clone(),
+            attribute.location.required(),
           );
         }
 
@@ -114,7 +115,7 @@ impl StateValidBindingsVisitor {
             "`value` on `<{tag}>` binds the {} state `{name}`, and a `value` holds text. Declare it as a String, like `({name}: \"\")`.",
             capitalize(&kind)
           ),
-          attribute.location.clone(),
+          attribute.location.required(),
         );
       }
     }
@@ -133,7 +134,7 @@ impl StateValidBindingsVisitor {
         format!(
           "`<textarea>` binds the derived state `{name}`, and a binding writes back what the user changes. A derived state cannot be written, so bind one of its sources, or show the value outside a form control."
         ),
-        node.location.clone(),
+        node.location.required(),
       );
 
       return;
@@ -144,7 +145,7 @@ impl StateValidBindingsVisitor {
         format!(
           "`<textarea>` binds the counted state `{name}`, and a binding writes back what the user changes. A counted state follows its items, so show the value outside a form control."
         ),
-        node.location.clone(),
+        node.location.required(),
       );
 
       return;
@@ -158,7 +159,7 @@ impl StateValidBindingsVisitor {
           "`<textarea>` binds the {} state `{name}`, and a textarea holds text. Declare it as a String, like `({name}: \"\")`.",
           capitalize(&kind)
         ),
-        node.location.clone(),
+        node.location.required(),
       );
     }
   }

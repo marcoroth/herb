@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use crate::herb_disable_comment_utils::parse_herb_disable_content;
+use crate::location::RequiredLocation;
 
 use herb::nodes::HerbDirectiveNode;
 use herb::Visitor;
@@ -36,7 +37,9 @@ impl Visitor for NoDuplicateRulesVisitor {
 
     for (index, rule_detail) in herb_disable.rule_name_details.iter().enumerate() {
       if seen.contains_key(&rule_detail.name) {
-        let location = rule_detail.location(content_location).unwrap_or_else(|| node.location.clone());
+        let location = rule_detail
+          .location(content_location.required_ref())
+          .unwrap_or_else(|| node.location.required());
 
         self.add_offense(
           format!("Duplicate rule `{}` in `herb:disable` comment. Remove the duplicate.", rule_detail.name),

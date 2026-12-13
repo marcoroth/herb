@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::get_tag_local_name;
 
 use herb::nodes::HTMLElementNode;
@@ -26,7 +27,7 @@ impl Visitor for ERBNoJavascriptTagHelperVisitor {
     if get_tag_local_name(node).as_deref() == Some("script") {
       if let Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(open_tag)) = &node.open_tag {
         if node.element_source == javascript_tag_element_source() {
-          self.add_offense("Avoid `javascript_tag`. Use inline `<script>` tags instead.", open_tag.location.clone());
+          self.add_offense("Avoid `javascript_tag`. Use inline `<script>` tags instead.", open_tag.location.required());
         }
       }
     }

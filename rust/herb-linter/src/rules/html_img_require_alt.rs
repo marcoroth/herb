@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{element_tag_name_location, get_element_attribute, get_tag_local_name, has_attribute_value};
 
 use herb::nodes::HTMLElementNode;
@@ -24,7 +25,7 @@ impl Visitor for ImgRequireAltVisitor {
 
         Some(attribute) if !has_attribute_value(attribute) => self.add_offense(
           "The `alt` attribute has no value. Add `alt=\"\"` for decorative images or `alt=\"description\"` for informative images.",
-          attribute.location.clone(),
+          attribute.location.required(),
         ),
 
         Some(_) => {}

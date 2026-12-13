@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{
   element_tag_name_location, get_element_attribute, get_static_attribute_value, get_tag_local_name, has_attribute_value, is_javascript_tag_element,
 };
@@ -67,7 +68,7 @@ impl RequireScriptNonceVisitor {
         Self::helper_name(node),
         nonce_value
       ),
-      location,
+      location.required(),
       Severity::Error,
     );
   }

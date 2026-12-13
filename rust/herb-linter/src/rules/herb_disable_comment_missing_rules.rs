@@ -1,4 +1,5 @@
 use crate::herb_disable_comment_utils::parse_herb_disable_content;
+use crate::location::RequiredLocation;
 
 use herb::nodes::HerbDirectiveNode;
 use herb::Visitor;
@@ -38,7 +39,7 @@ impl Visitor for MissingRulesVisitor {
 
     self.add_offense(
       "`herb:disable` comment is missing rule names. Specify `all` or list specific rules to disable.",
-      node.location.clone(),
+      node.location.required(),
     );
   }
 }

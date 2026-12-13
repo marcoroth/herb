@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute_value, get_element_attribute, get_tag_local_name, has_attribute_value, has_dynamic_attribute_value};
 
 use herb::nodes::HTMLElementNode;
@@ -27,7 +28,7 @@ impl Visitor for NoRedundantImageAltVisitor {
             if !alt_value.is_empty() && is_redundant {
               self.add_offense(
                 "`<img>` `alt` prop should not contain \"image\" or \"picture\" as screen readers already announce the element as an image.",
-                alt_attribute.location.clone(),
+                alt_attribute.location.required(),
               );
             }
           }

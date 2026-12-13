@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::built_in_components::STOOD_IN_COMPONENTS;
@@ -430,7 +431,7 @@ impl StateValidReadsVisitor {
         predicate_advice(&kind, &bare),
         default_example(&declaration, &format!("{bare} == "))
       ),
-      node.location.clone(),
+      node.location.required(),
     );
 
     true
@@ -637,7 +638,7 @@ impl StateValidReadsVisitor {
       format!(
         "`{read}` reads a state inside an interpolated attribute that mixes other dynamic parts. A state write cannot supply the other values. Give the state its own attribute, or its own output outside this one."
       ),
-      node.location.clone(),
+      node.location.required(),
     );
   }
 
@@ -1144,7 +1145,7 @@ impl Visitor for StateValidReadsVisitor {
           .state
           .iter()
           .map(|state| {
-            let location = state.location();
+            let location = state.location().required();
 
             (location.start.line as usize, location.start.column as usize)
           })
@@ -1158,7 +1159,7 @@ impl Visitor for StateValidReadsVisitor {
   }
 
   fn visit_herb_state_declaration_node(&mut self, node: &HerbStateDeclarationNode) {
-    let identity = (node.location.start.line as usize, node.location.start.column as usize);
+    let identity = (node.location.required().start.line as usize, node.location.required().start.column as usize);
 
     if self.render_states.contains(&identity) {
       return;
@@ -1235,7 +1236,7 @@ impl Visitor for StateValidReadsVisitor {
     let name = self.first_mentioned(&expression, &names);
     let message = self.computed_value_offense(&expression, &name);
 
-    self.add_offense(message, node.location.clone());
+    self.add_offense(message, node.location.required());
   }
 
   fn visit_ruby_literal_node(&mut self, node: &RubyLiteralNode) {
@@ -1272,7 +1273,7 @@ impl Visitor for StateValidReadsVisitor {
     let name = self.first_mentioned(&expression, &names);
     let message = self.computed_value_offense(&expression, &name);
 
-    self.add_offense(message, node.location.clone());
+    self.add_offense(message, node.location.required());
   }
 
   fn visit_erb_unless_node(&mut self, node: &ERBUnlessNode) {

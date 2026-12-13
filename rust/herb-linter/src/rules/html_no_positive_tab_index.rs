@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute_name, get_static_attribute_value};
 
 use herb::nodes::HTMLAttributeNode;
@@ -19,7 +20,7 @@ impl Visitor for NoPositiveTabIndexVisitor {
           if tab_index > 0 {
             self.add_offense(
               "Do not use positive `tabindex` values as they are error prone and can severely disrupt navigation experience for keyboard users. Use `tabindex=\"0\"` to make an element focusable or `tabindex=\"-1\"` to remove it from the tab sequence.".to_string(),
-              tabindex_attribute.location.clone(),
+              tabindex_attribute.location.required(),
             );
           }
         }

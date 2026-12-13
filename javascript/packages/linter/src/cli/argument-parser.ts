@@ -68,10 +68,10 @@ export class ArgumentParser {
       --disable-failing             lint the codebase and disable all rules that have offenses in .herb.yml
       -c, --config-file <path>      explicitly specify path to .herb.yml config file
       --force                       force linting even if disabled in .herb.yml
-      --only <rules>                only run the given rules, ignoring the rule configuration in .herb.yml
+      --only <rules>                only run the given rules, even if they are disabled in .herb.yml
                                     accepts a comma-separated list and can be passed multiple times
                                     (e.g., herb-lint --only html-img-require-alt,html-tag-name-lowercase)
-      --all-rules                   run every rule, ignoring the rule configuration in .herb.yml
+      --all-rules                   run every rule, even if it is disabled in .herb.yml
                                     including rules that are disabled, not enabled by default,
                                     or introduced after the version in .herb.yml
       --fix                         automatically fix auto-correctable offenses

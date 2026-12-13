@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::{get_attribute, get_static_attribute_value, get_tag_name_from_open_tag};
 
 use herb::nodes::HTMLOpenTagNode;
@@ -31,7 +32,7 @@ impl Visitor for IframeHasTitleVisitor {
       if !has_valid_title {
         self.add_offense(
           "`<iframe>` elements must have a `title` attribute that describes the content of the frame for screen reader users.".to_string(),
-          node.location.clone(),
+          node.location.required(),
         );
       }
     }

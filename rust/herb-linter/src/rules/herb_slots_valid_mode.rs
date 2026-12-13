@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::source_slice::location_from_content_offset;
@@ -47,14 +48,14 @@ impl SlotsValidModeVisitor {
   fn option_location(node: &ERBCommentNode, remainder_offset: usize, remainder: &str, tokens: &[String]) -> herb::Location {
     let content = match node.content.as_ref() {
       Some(content) => content,
-      None => return node.location.clone(),
+      None => return node.location.required(),
     };
 
     let first = remainder.find(tokens[0].as_str()).unwrap_or(0);
     let last_token = &tokens[tokens.len() - 1];
     let last = remainder.rfind(last_token.as_str()).unwrap_or(0) + last_token.len();
 
-    let base = content.location.start.clone();
+    let base = content.location.required().start.clone();
 
     let start = location_from_content_offset(base.line, base.column, &content.value, remainder_offset + first);
     let end = location_from_content_offset(base.line, base.column, &content.value, remainder_offset + last);

@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use herb::nodes::{AnyNode, ERBCaseMatchNode, ERBCaseNode};
 use herb::Location;
 use herb::Visitor;
@@ -34,12 +35,12 @@ impl ERBNoInlineCaseConditionsVisitor {
 
 impl Visitor for ERBNoInlineCaseConditionsVisitor {
   fn visit_erb_case_node(&mut self, node: &ERBCaseNode) {
-    self.check_conditions(&node.conditions, &node.location, "when");
+    self.check_conditions(&node.conditions, node.location.required_ref(), "when");
     self.walk_erb_case_node(node);
   }
 
   fn visit_erb_case_match_node(&mut self, node: &ERBCaseMatchNode) {
-    self.check_conditions(&node.conditions, &node.location, "in");
+    self.check_conditions(&node.conditions, node.location.required_ref(), "in");
     self.walk_erb_case_match_node(node);
   }
 }

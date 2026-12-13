@@ -11,14 +11,14 @@ fn test_document_with_text_node() {
 
   let text_node = HTMLTextNode {
     node_type: "AST_HTML_TEXT_NODE".to_string(),
-    location: loc,
+    location: Some(loc),
     errors: vec![],
     content: "Hello".to_string(),
   };
 
   let doc_node = DocumentNode {
     node_type: "AST_DOCUMENT_NODE".to_string(),
-    location: Location::new(Position::new(1, 0), Position::new(2, 0)),
+    location: Some(Location::new(Position::new(1, 0), Position::new(2, 0))),
     errors: vec![],
     children: vec![AnyNode::HTMLTextNode(Box::new(text_node))],
     prism_node: None,

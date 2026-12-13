@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::derived_state::bare_read_name;
@@ -41,7 +42,7 @@ impl Visitor for StateNoSilentReadsVisitor {
           format!(
             "`<% {expression} %>` reads the state `{name}` and discards the value, so it renders nothing and changes nothing. Show it with `<%= {name} %>`, or write it from markup with `data-herb-set`."
           ),
-          node.location.clone(),
+          node.location.required(),
           vec!["unnecessary".to_string()],
         ));
       }

@@ -1,4 +1,5 @@
 use crate::autofix::location_matches;
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use herb::nodes::DocumentNode;
@@ -60,13 +61,13 @@ impl HTMLNoSpaceInTagVisitor {
           continue;
         }
 
-        self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.clone());
+        self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.required());
 
         continue;
       }
 
       if content.len() > 1 {
-        self.add_offense(EXTRA_SPACE_SINGLE_SPACE.to_string(), whitespace.location.clone());
+        self.add_offense(EXTRA_SPACE_SINGLE_SPACE.to_string(), whitespace.location.required());
       }
     }
 
@@ -81,11 +82,11 @@ impl HTMLNoSpaceInTagVisitor {
         let last_non_whitespace = node.children.iter().rev().find(|child| !is_whitespace_node(child));
 
         let location_to_report = last_non_whitespace
-          .map(|child| child.location())
-          .or_else(|| node.tag_name.as_ref().map(|token| &token.location))
-          .unwrap_or(&node.location);
+          .map(|child| child.location().required())
+          .or_else(|| node.tag_name.as_ref().map(|token| token.location.required()))
+          .unwrap_or_else(|| node.location.required());
 
-        self.add_offense(NO_SPACE_SINGLE_SPACE.to_string(), location_to_report.clone());
+        self.add_offense(NO_SPACE_SINGLE_SPACE.to_string(), location_to_report);
       }
     }
   }
@@ -117,7 +118,7 @@ impl HTMLNoSpaceInTagVisitor {
       };
 
       if self.has_consecutive_newlines(content, previous_content.as_deref()) {
-        self.add_offense(EXTRA_SPACE_SINGLE_BREAK.to_string(), whitespace.location.clone());
+        self.add_offense(EXTRA_SPACE_SINGLE_BREAK.to_string(), whitespace.location.required());
 
         previous_content = Some(content.to_string());
         continue;
@@ -130,8 +131,8 @@ impl HTMLNoSpaceInTagVisitor {
         if is_line_leading {
           // only the whitespace before the closing bracket has to line up with
           // the tag itself; attributes may hang at any indent
-          if is_last_child && whitespace.location.end.column != node.location.start.column {
-            self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.clone());
+          if is_last_child && whitespace.location.required().end.column != node.location.required().start.column {
+            self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.required());
           }
         } else {
           self.check_inline_whitespace(whitespace, content, is_last_child, self_closing);
@@ -146,19 +147,19 @@ impl HTMLNoSpaceInTagVisitor {
     if is_last_child {
       if self_closing {
         if content != " " {
-          self.add_offense(EXTRA_SPACE_SINGLE_SPACE.to_string(), whitespace.location.clone());
+          self.add_offense(EXTRA_SPACE_SINGLE_SPACE.to_string(), whitespace.location.required());
         }
 
         return;
       }
 
-      self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.clone());
+      self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.required());
 
       return;
     }
 
     if content.len() > 1 {
-      self.add_offense(EXTRA_SPACE_SINGLE_SPACE.to_string(), whitespace.location.clone());
+      self.add_offense(EXTRA_SPACE_SINGLE_SPACE.to_string(), whitespace.location.required());
     }
   }
 
@@ -182,7 +183,7 @@ impl HTMLNoSpaceInTagVisitor {
 
 impl Visitor for HTMLNoSpaceInTagVisitor {
   fn visit_html_open_tag_node(&mut self, node: &HTMLOpenTagNode) {
-    let is_single_line = node.location.start.line == node.location.end.line;
+    let is_single_line = node.location.required().start.line == node.location.required().end.line;
 
     if is_single_line {
       self.check_single_line_tag(node);
@@ -194,7 +195,7 @@ impl Visitor for HTMLNoSpaceInTagVisitor {
   fn visit_html_close_tag_node(&mut self, node: &HTMLCloseTagNode) {
     for child in &node.children {
       if let AnyNode::WhitespaceNode(whitespace) = child {
-        self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.clone());
+        self.add_offense(EXTRA_SPACE_NO_SPACE.to_string(), whitespace.location.required());
       }
     }
   }
@@ -211,20 +212,20 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
       let matches_tag = open_tag
         .tag_name
         .as_ref()
-        .map(|token| location_matches(&token.location, offense))
+        .map(|token| location_matches(token.location.required_ref(), offense))
         .unwrap_or(false)
         || open_tag
           .tag_closing
           .as_ref()
-          .map(|token| location_matches(&token.location, offense))
+          .map(|token| location_matches(token.location.required_ref(), offense))
           .unwrap_or(false)
-        || location_matches(&open_tag.location, offense)
+        || location_matches(open_tag.location.required_ref(), offense)
         || open_tag
           .children
           .iter()
           .rev()
           .find(|child| !matches!(child, AnyNode::WhitespaceNode(_)))
-          .map(|child| location_matches(child.location(), offense))
+          .map(|child| location_matches(child.location().required_ref(), offense))
           .unwrap_or(false);
 
       if matches_tag {
@@ -241,11 +242,11 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
         _ => continue,
       };
 
-      if !location_matches(&whitespace.location, offense) {
+      if !location_matches(whitespace.location.required_ref(), offense) {
         continue;
       }
 
-      let beginning_of_line = whitespace.location.start.column == 0;
+      let beginning_of_line = whitespace.location.required().start.column == 0;
 
       let value = match whitespace.value.as_mut() {
         Some(value) => value,
@@ -277,7 +278,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
         _ => continue,
       };
 
-      if !location_matches(&whitespace.location, offense) {
+      if !location_matches(whitespace.location.required_ref(), offense) {
         continue;
       }
 

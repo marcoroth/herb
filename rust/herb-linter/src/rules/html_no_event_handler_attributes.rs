@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::utils::tag_utils::get_attribute_name;
 
 use herb::nodes::HTMLAttributeNode;
@@ -112,7 +113,7 @@ impl Visitor for NoEventHandlerAttributesVisitor {
           format!(
             "Avoid inline event handler `{attribute_name}`. Use external JavaScript with `addEventListener` instead or an external library like Stimulus."
           ),
-          node.location.clone(),
+          node.location.required(),
         );
       }
     }

@@ -1,4 +1,5 @@
 use crate::autofix::{for_each_attribute_mut, location_matches};
+use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::rule::LintContext;
 use herb::nodes::DocumentNode;
@@ -26,11 +27,11 @@ impl Visitor for AttributeEqualsSpacingVisitor {
 
     if let Some(ref equals) = node.equals {
       if equals.value.starts_with(' ') {
-        self.add_offense("Remove whitespace before `=` in HTML attribute".to_string(), equals.location.clone());
+        self.add_offense("Remove whitespace before `=` in HTML attribute".to_string(), equals.location.required());
       }
 
       if equals.value.ends_with(' ') {
-        self.add_offense("Remove whitespace after `=` in HTML attribute".to_string(), equals.location.clone());
+        self.add_offense("Remove whitespace after `=` in HTML attribute".to_string(), equals.location.required());
       }
     }
 
@@ -43,7 +44,7 @@ fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContex
 
   for_each_attribute_mut(document, &mut |attribute| {
     if let Some(equals) = attribute.equals.as_mut() {
-      if location_matches(&equals.location, offense) {
+      if location_matches(equals.location.required_ref(), offense) {
         equals.value = "=".to_string();
         fixed = true;
       }

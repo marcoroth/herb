@@ -1,3 +1,4 @@
+use crate::location::RequiredLocation;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::rules::html_data::{DOCUMENT_ONLY_TAG_NAMES, HEAD_AND_BODY_TAG_NAMES, HEAD_ONLY_TAG_NAMES, HTML_ONLY_TAG_NAMES};
@@ -26,8 +27,8 @@ fn is_body_only_tag(tag_name: &str) -> bool {
 
 fn open_tag_or_element_location(node: &HTMLElementNode) -> herb::Location {
   crate::utils::tag_utils::get_open_tag(node)
-    .map(|open_tag| open_tag.location.clone())
-    .unwrap_or_else(|| node.location.clone())
+    .map(|open_tag| open_tag.location.required())
+    .unwrap_or_else(|| node.location.required())
 }
 
 fn in_the_body_not_the_head(ancestors: &[String]) -> bool {
