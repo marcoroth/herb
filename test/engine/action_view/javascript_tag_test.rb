@@ -40,6 +40,15 @@ module Engine
         ERB
       end
 
+      test "javascript_tag with an output tag in the block and a tag after it" do
+        assert_optimized_snapshot(<<~ERB, { "@name": "Alice", "@after": "done" })
+          <%= javascript_tag do %>
+            console.log("<%= @name %>");
+          <% end %>
+          <p><%= @after %></p>
+        ERB
+      end
+
       test "javascript_tag with a conditional in the block" do
         assert_optimized_snapshot(<<~ERB)
           <%= javascript_tag do %>
@@ -98,8 +107,8 @@ module Engine
       test "javascript_tag with an each block in the block" do
         assert_optimized_snapshot(<<~ERB, { "@names": ["Alice", "Bob"] })
           <%= javascript_tag do %>
-            <% @names.each do %>
-            count++;
+            <% @names.each do |name| %>
+            console.log("<%= name %>");
             <% end %>
           <% end %>
         ERB
