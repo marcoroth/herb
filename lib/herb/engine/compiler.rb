@@ -192,7 +192,7 @@ module Herb
           add_text("<")
           add_text(tag_name)
 
-          visit_erb_open_tag_children(node.children)
+          visit_erb_open_tag_children(node.children, node.content&.value.to_s)
 
           add_text(uses_self_closing ? " />" : ">")
         else
@@ -218,7 +218,18 @@ module Herb
         add_attributes_splat(node.content)
       end
 
-      def visit_erb_open_tag_children(children)
+      SPLAT_FALLBACK_ATTRIBUTES = {
+        "ActionView::Helpers::UrlHelper#link_to" => ["href"],
+        "ActionView::Helpers::AssetTagHelper#javascript_include_tag" => ["src"],
+      }.freeze
+
+      SPLAT_STRINGIFIED_HELPERS = [
+        "ActionView::Helpers::UrlHelper#link_to",
+        "ActionView::Helpers::AssetTagHelper#javascript_include_tag",
+        "ActionView::Helpers::AssetTagHelper#stylesheet_link_tag"
+      ].freeze
+
+      def visit_erb_open_tag_children(children, call_source = "")
         splats = children.each_index.filter_map { |index|
           splat = attribute_splat(children[index])
           [index, splat] if splat
@@ -226,29 +237,52 @@ module Herb
 
         return visit_all(children) if splats.empty?
 
+        stringify = SPLAT_STRINGIFIED_HELPERS.include?(@current_element_source)
+        fallbacks = SPLAT_FALLBACK_ATTRIBUTES[@current_element_source.to_s] || [] #: Array[String]
+
         locals = splats.transform_values { |(prefix, hash)|
           local = attribute_splat_local
+          hash = "convert_options_to_data_attributes(nil, #{hash})" if prefix.nil? && @current_element_source == "ActionView::Helpers::UrlHelper#link_to"
           add_code("#{local} = #{hash}")
           [local, prefix]
         }
 
         children.each_with_index do |child, index|
           later_splats = locals.select { |splat_index, _| splat_index > index }.values
+          name = static_attribute_name(child)
 
           if locals.key?(index)
             local, prefix = locals[index]
-            later_names = children[(index + 1)..].filter_map { |sibling| static_attribute_name(sibling) }
-            filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)})"
+            later_names = children[(index + 1)..].filter_map { |sibling|
+              sibling_name = static_attribute_name(sibling)
+              [sibling_name, grouped_attribute?(sibling_name, call_source)] if sibling_name && !fallbacks.include?(sibling_name)
+            }
+            filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, stringify: #{stringify})"
 
             add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
-          elsif (name = static_attribute_name(child)) && later_splats.any?
-            add_code("unless ::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(later_splats)})")
+          elsif name && (overriders = name_overriders(index, name, locals, fallbacks)).any?
+            add_code("unless ::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(overriders)}, grouped: #{grouped_attribute?(name, call_source)}, stringify: #{stringify})")
             visit(child)
             add_code("end")
           else
             visit(child)
           end
         end
+      end
+
+      def name_overriders(index, name, locals, fallbacks)
+        return locals.values if fallbacks.include?(name)
+
+        locals.select { |splat_index, _| splat_index > index }.values
+      end
+
+      def grouped_attribute?(name, call_source)
+        return false unless name.start_with?("data-", "aria-")
+
+        dashed = Regexp.escape(name)
+        underscored = Regexp.escape(name.tr("-", "_"))
+
+        !call_source.match?(/["':](?:#{dashed}|#{underscored})["']?\s*(?::|=>)|\b#{underscored}:/)
       end
 
       def add_attributes_splat(content)
@@ -262,8 +296,8 @@ module Herb
 
         content = node.content.to_s
 
-        if (match = content.match(/\Atag\.attributes\((\{\*\*.+\})\)\z/m))
-          [nil, match[1]]
+        if (match = content.match(/\Atag\.attributes\(\{\*\*(.+)\}\)\z/m))
+          [nil, "{**(#{match[1]} || {})}"]
         elsif (match = content.match(/\Atag\.attributes\((data|aria): (.+)\)\z/m))
           [match[1], "{**#{match[2]}}"]
         end

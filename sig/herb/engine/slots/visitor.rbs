@@ -337,6 +337,8 @@ module Herb
 
         def visit_erb_open_tag_node: (untyped node) -> untyped
 
+        def splat_shadowed_attributes: (untyped children) -> untyped
+
         def visit_html_attribute_node: (untyped node) -> untyped
 
         def visit_html_comment_node: (untyped node) -> untyped

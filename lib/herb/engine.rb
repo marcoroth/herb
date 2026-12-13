@@ -204,39 +204,41 @@ module Herb
       string.empty? ? string : raw(" #{string}")
     end
 
-    def self.attribute_overridden?(name, splats)
-      splats.any? { |hash, prefix| splat_defines?(hash, prefix, name) }
+    def self.attribute_overridden?(name, splats, grouped: true, stringify: false)
+      token = [stringify ? ::String : ::Symbol, name]
+
+      splats.any? do |hash, prefix|
+        hash.each_key.any? { |key| splat_key_covers?(splat_key_token(key, prefix, stringify), prefix, token, grouped) }
+      end
     end
 
-    def self.splat_attributes(hash, prefix, names, splats)
+    def self.splat_attributes(hash, prefix, names, splats, stringify: false)
+      kind = stringify ? ::String : ::Symbol
+      later_groups = splats.filter_map { |_other, other_prefix| [kind, other_prefix] if other_prefix }
+
       hash.reject do |key, _value|
-        key_name = splat_key_name(key, prefix)
-        next false unless key_name
+        token = splat_key_token(key, prefix, stringify)
 
-        names.any? { |name| splat_key_covers?(key_name, prefix, name) } || attribute_overridden?(key_name, splats)
+        (prefix.nil? && later_groups.include?(token)) ||
+          names.any? { |name, grouped| splat_key_covers?(token, prefix, [kind, name], grouped) } ||
+          splats.any? { |other, other_prefix|
+            other.each_key.any? { |other_key| splat_key_covers?(splat_key_token(other_key, other_prefix, stringify), other_prefix, token, true) }
+          }
       end
     end
 
-    def self.splat_defines?(hash, prefix, name)
-      hash.each_key.any? do |key|
-        key_name = splat_key_name(key, prefix)
+    def self.splat_key_token(key, prefix, stringify)
+      kind = stringify || !key.is_a?(::Symbol) ? ::String : ::Symbol
+      kind = ::Object unless key.is_a?(::Symbol) || key.is_a?(::String)
 
-        key_name && splat_key_covers?(key_name, prefix, name)
-      end
+      [kind, prefix ? "#{prefix}-#{key.to_s.tr("_", "-")}" : key.to_s]
     end
 
-    def self.splat_key_name(key, prefix)
-      return unless key.is_a?(::Symbol)
+    def self.splat_key_covers?(token, prefix, other, grouped)
+      return true if token == other
+      return false unless grouped && prefix.nil? && token[0] == other[0]
 
-      name = key.to_s.tr("_", "-")
-
-      prefix ? "#{prefix}-#{name}" : name
-    end
-
-    def self.splat_key_covers?(key_name, prefix, name)
-      return true if key_name == name
-
-      prefix.nil? && ["data", "aria"].include?(key_name) && name.start_with?("#{key_name}-")
+      ["data", "aria"].include?(token[1]) && other[1].start_with?("#{token[1]}-")
     end
 
     protected

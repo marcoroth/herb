@@ -316,6 +316,42 @@ module Engine
       test "stylesheet_link_tag with a splat overriding rel" do
         assert_optimized_mismatch_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { rel: "preload" } })
       end
+
+      test "link_to with a splat carrying href" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { href: "/other" } })
+      end
+
+      test "link_to with a string keyed splat overriding an explicit attribute" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", class: "a", **attrs %>', { attrs: { "class" => "b" } })
+      end
+
+      test "link_to with a block and false options" do
+        assert_optimized_snapshot('<%= link_to("/", opts) { "Home" } %>', { opts: false })
+      end
+
+      test "javascript_include_tag with a splat carrying src" do
+        assert_optimized_snapshot('<%= javascript_include_tag "/app.js", **attrs %>', { attrs: { src: "/other.js" } })
+      end
+
+      test "tag.div with two string keyed splats sharing a key" do
+        assert_optimized_snapshot("<%= tag.div(**first, **second) %>", { first: { "id" => "a" }, second: { "id" => "b" } })
+      end
+
+      test "tag.div with splats using an underscored and a dashed key" do
+        assert_optimized_snapshot("<%= tag.div(**first, **second) %>", { first: { foo_bar: "x" }, second: { "foo-bar": "y" } })
+      end
+
+      test "tag.div with a flat data attribute and a data splat" do
+        assert_optimized_snapshot('<%= tag.div("data-controller": "a", **attrs) %>', { attrs: { data: { action: "x" } } })
+      end
+
+      test "tag.div with a data splat and a later flat data attribute" do
+        assert_optimized_snapshot('<%= tag.div(**attrs, "data-controller": "a") %>', { attrs: { data: { action: "x" } } })
+      end
+
+      test "tag.div with a later empty data group replacing a splat data group" do
+        assert_optimized_snapshot("<%= tag.div(**attrs, data: { **extra }) %>", { attrs: { data: { controller: "old" } }, extra: {} })
+      end
     end
   end
 end

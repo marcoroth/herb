@@ -125,9 +125,8 @@ module Engine
         assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { class: "nav", data: { turbo: false } } })
       end
 
-      # TODO: Rails converts `method:` from the splat into `rel="nofollow" data-method`. We render it as a plain attribute.
       test "link_to with a splat carrying method" do
-        assert_optimized_mismatch_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { method: :delete } })
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { method: :delete } })
       end
 
       # TODO: The options passed as a variable next to a block are dropped (#2737).

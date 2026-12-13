@@ -812,12 +812,21 @@ module Herb
 
         def visit_erb_open_tag_node(node)
           @in_open_tag = true
+          @splat_shadowed_attributes = splat_shadowed_attributes(node.children)
           super
+          @splat_shadowed_attributes = nil
           @in_open_tag = false
         end
 
+        def splat_shadowed_attributes(children)
+          last_splat = children.rindex { |child| child.is_a?(Herb::AST::RubyHTMLAttributesSplatNode) }
+          return [] unless last_splat
+
+          children[0...last_splat].grep(Herb::AST::HTMLAttributeNode)
+        end
+
         def visit_html_attribute_node(node)
-          if dynamic?(node)
+          if dynamic?(node) && !@splat_shadowed_attributes&.include?(node)
             record_slot(node, attribute_type_for(node))
             @attribute_open_tags[node] = @current_open_tag
             @interpolated_attributes << node if attribute_type_for(node) == :attribute_interpolation
