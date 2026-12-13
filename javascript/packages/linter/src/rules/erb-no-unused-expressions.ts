@@ -2,8 +2,8 @@ import { ParserRule } from "../types.js"
 import { PrismVisitor, substringFromByteOffset , locationFromByteOffset } from "@herb-tools/core"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { isERBOutputNode, isRubyParameterNode, isPrismNodeType } from "@herb-tools/core"
-import { isAssignmentNode, isAttributeWriteCall, isDebugOutputCall, isSleepCall, isCallOnLocal, SIDE_EFFECT_METHODS } from "../utils/prism-rule-utils.js"
+import { isERBOutputNode, isPrismNodeType } from "@herb-tools/core"
+import { isAssignmentNode, isAttributeWriteCall, isDebugOutputCall, isSleepCall, isCallOnLocal, isSlotSetterCall, blockArgumentNames, SIDE_EFFECT_METHODS } from "../utils/prism-rule-utils.js"
 import { StateScopeMap } from "../utils/state-directives-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -133,7 +133,7 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
 
     const prismNode = node.prismNode
 
-    if (prismNode && this.isSlotSetterCall(prismNode)) {
+    if (prismNode && isSlotSetterCall(prismNode)) {
       this.visitExemptingBlockArguments(node)
     } else {
       this.visitTrackingBlockArguments(node)
@@ -142,30 +142,10 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
     this.scopeStack.pop()
   }
 
-  private isSlotSetterCall(node: PrismNode): boolean {
-    return isPrismNodeType(node, "CallNode") && Boolean(node.receiver) && node.name.startsWith("with_")
-  }
-
-  private blockArgumentNames(node: ERBRenderNode | ERBBlockNode): string[] {
-    const names: string[] = []
-
-    for (const argument of node.block_arguments) {
-      if (isRubyParameterNode(argument)) {
-        const name = argument.name?.value
-
-        if (name) {
-          names.push(name)
-        }
-      }
-    }
-
-    return names
-  }
-
   private visitExemptingBlockArguments(node: ERBRenderNode | ERBBlockNode): void {
     const previousExemptNames = this.exemptLocalNames
     const previousBlockNames = this.blockLocalNames
-    const names = this.blockArgumentNames(node)
+    const names = blockArgumentNames(node)
 
     this.exemptLocalNames = new Set([...previousExemptNames, ...names])
     this.blockLocalNames = new Set([...previousBlockNames, ...names])
@@ -179,7 +159,7 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
   private visitTrackingBlockArguments(node: ERBBlockNode): void {
     const previousBlockNames = this.blockLocalNames
 
-    this.blockLocalNames = new Set([...previousBlockNames, ...this.blockArgumentNames(node)])
+    this.blockLocalNames = new Set([...previousBlockNames, ...blockArgumentNames(node)])
 
     this.visitChildNodes(node)
 

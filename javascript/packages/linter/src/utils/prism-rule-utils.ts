@@ -1,5 +1,5 @@
-import { isPrismNodeType } from "@herb-tools/core"
-import type { PrismNode } from "@herb-tools/core"
+import { isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
+import type { Node, PrismNode } from "@herb-tools/core"
 
 export const BINDING_DEBUGGER_METHODS = new Set(["pry", "irb"])
 export const CONTROL_FLOW_METHODS = new Set(["raise", "throw", "fail"])
@@ -118,6 +118,99 @@ export function isCallOnLocal(node: PrismNode, localNames: Set<string>): boolean
   return false
 }
 
+const RENDER_RECEIVERS = new Set(["helpers", "view_context"])
+
+function isBareIdentifierCall(node: PrismNode): boolean {
+  return isPrismNodeType(node, "CallNode") && !node.receiver && !node.openingLoc && !node.arguments_ && !node.block
+}
+
+/**
+ * Whether `node` is a ViewComponent slot setter call such as `card.with_header`.
+ */
+export function isSlotSetterCall(node: PrismNode): boolean {
+  return isPrismNodeType(node, "CallNode") && Boolean(node.receiver) && node.name.startsWith("with_")
+}
+
+/**
+ * Whether `node` is a `render` call whose block yields a slot builder:
+ * `render`, `helpers.render` or `view_context.render`.
+ */
+export function isSlotBuilderRenderCall(node: PrismNode): boolean {
+  if (!isPrismNodeType(node, "CallNode") || node.name !== "render") return false
+  if (!node.receiver) return true
+
+  const receiver = node.receiver
+
+  return isPrismNodeType(receiver, "CallNode") && isBareIdentifierCall(receiver) && RENDER_RECEIVERS.has(receiver.name)
+}
+
+/**
+ * Whether `node` is called directly on one of `localNames`, as in `card.with_header`
+ * but not `card.child.with_header` or `card().with_header`.
+ */
+export function isDirectCallOnLocal(node: PrismNode, localNames: Set<string>): boolean {
+  const receiver = node.receiver
+
+  if (isPrismNodeType(receiver, "LocalVariableReadNode")) return localNames.has(receiver.name)
+  if (isBareIdentifierCall(receiver)) return localNames.has(receiver.name)
+
+  return false
+}
+
+/**
+ * The names an ERB block binds through its parameters, as in `|card, index|`.
+ */
+export function blockArgumentNames(node: { block_arguments: Node[] }): string[] {
+  const names: string[] = []
+
+  for (const argument of node.block_arguments) {
+    if (!isRubyParameterNode(argument)) continue
+
+    const name = argument.name?.value
+    if (name) names.push(name)
+  }
+
+  return names
+}
+
+/**
+ * The block-local variables of a block call, as in `|item; card|`.
+ */
+export function blockLocalVariableNames(node: PrismNode | null | undefined): string[] {
+  const locals = node?.block?.parameters?.locals ?? []
+
+  return locals.map((local: PrismNode) => local?.name).filter((name: unknown): name is string => typeof name === "string")
+}
+
+/**
+ * The names a `for` loop binds, as in `for card in cards` or `for key, value in hash`.
+ */
+export function forLoopIndexNames(node: PrismNode | null | undefined): string[] {
+  if (!node || !isPrismNodeType(node, "ForNode") || !node.index) return []
+
+  const targets = isPrismNodeType(node.index, "MultiTargetNode") ? (node.index.lefts ?? []) : [node.index]
+
+  return targets.map((target: PrismNode) => target?.name).filter((name: unknown): name is string => typeof name === "string")
+}
+
+/**
+ * The local variable names an assignment statement writes, as in `card = ...` or `card, other = ...`.
+ */
+export function assignedLocalNames(node: PrismNode): string[] {
+  if (isPrismNodeType(node, "MultiWriteNode")) {
+    const rest = isPrismNodeType(node.rest, "SplatNode") ? node.rest.expression : null
+
+    return [...(node.lefts ?? []), rest, ...(node.rights ?? [])]
+      .filter((target: PrismNode) => isPrismNodeType(target, "LocalVariableTargetNode"))
+      .map((target: PrismNode) => target.name)
+  }
+
+  const type: string = node?.constructor?.name ?? ""
+
+  if (type.startsWith("LocalVariable") && type.endsWith("WriteNode")) return [node.name]
+
+  return []
+}
 
 export function isStaticPartialPath(node: PrismNode): boolean {
   if (isStringLiteral(node)) return true

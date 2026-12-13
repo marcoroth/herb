@@ -209,6 +209,71 @@ describe("ERBNoSilentStatementRule", () => {
     `)
   })
 
+  test("should not report for slot setters on a slot setter block argument", () => {
+    expectNoOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% card.with_header do |header| %>
+          <% header.with_title("Title") %>
+        <% end %>
+      <% end %>
+    `)
+  })
+
+  test.each(["helpers.render", "view_context.render"])("should not report for slot setters on a %s block argument", call => {
+    expectNoOffenses(dedent`
+      <%= ${call} CardComponent.new do |card| %>
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test.each([
+    ["a local assignment", "<% card = build_card %>"],
+    ["a multiple assignment", "<% card, other = build_cards %>"],
+  ])("should report after the render block argument is reassigned by %s", (_description, assignment) => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        ${assignment}
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test("should report when a for loop shadows the render block argument", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 4 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% for card in cards %>
+          <% card.with_header { "Header" } %>
+        <% end %>
+      <% end %>
+    `)
+  })
+
+  test("should report when a block-local variable shadows the render block argument", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 4 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% items.each do |item; card| %>
+          <% card.with_header { "Header" } %>
+        <% end %>
+      <% end %>
+    `)
+  })
+
   test("should report for method calls", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `some_method` to a controller, helper, or presenter.',
