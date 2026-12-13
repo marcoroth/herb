@@ -1,0 +1,6 @@
+---
+source: "Engine::EngineErubiCompatTest#test_0057_keeps the indentation before a CDATA end after a statement tag"
+input: "{source: \"<div><![CDATA[\\n  <% x = 1 %>]]></div>\", locals: {}, options: {}}"
+---
+<div><![CDATA[
+  ]]></div>

@@ -83,6 +83,10 @@ module Engine
           <% end %>
         ERB
       end
+
+      test "content_tag with a CDATA section in the block" do
+        assert_optimized_snapshot("<%= content_tag :div do %><![CDATA[\n  <% x = 1 %>]]><% end %>")
+      end
     end
   end
 end

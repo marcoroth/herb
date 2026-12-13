@@ -468,5 +468,12 @@ module Engine
       assert_compiled_snapshot(template)
       assert_evaluated_snapshot(template, { a: true }, enforce_erubi_equality: true)
     end
+
+    test "keeps the indentation before a CDATA end after a statement tag" do
+      template = "<div><![CDATA[\n  <% x = 1 %>]]></div>"
+
+      assert_compiled_snapshot(template)
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
   end
 end
