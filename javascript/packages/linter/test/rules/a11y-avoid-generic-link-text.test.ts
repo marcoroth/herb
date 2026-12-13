@@ -26,6 +26,13 @@ describe("a11y-avoid-generic-link-text", () => {
     expectNoOffenses(`<a ${attribute} href="/pricing">Learn more</a>`)
   })
 
+  test.each([
+    'aria-label="Learn more 关于价格"',
+    'aria-label="Learn more о ценах"',
+  ])("passes for link with non-Latin descriptive %s", (attribute) => {
+    expectNoOffenses(`<a ${attribute} href="/pricing">Learn more</a>`)
+  })
+
   test("fails for link with mismatched aria-label", () => {
     expectWarning('The `aria-label` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.')
 
@@ -37,6 +44,7 @@ describe("a11y-avoid-generic-link-text", () => {
     ["LinkedIn profile", "Link"],
     ["Baltimore office", "More"],
     ["Spread more joy", "Read more"],
+    ["Linkö profile", "Link"],
   ])("fails for aria-label %j that only contains %j inside another word", (label, text) => {
     expectWarning(`The \`aria-label\` of a link with generic text such as "${text}" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.`)
 

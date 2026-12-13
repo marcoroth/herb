@@ -15,7 +15,7 @@ const BANNED_GENERIC_TEXT = [
 ]
 
 function stripText(text: string): string {
-  return text.toLowerCase().replace(/\W+/g, " ").trim()
+  return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]+/gu, " ").trim()
 }
 
 function isBannedText(text: string): boolean {
