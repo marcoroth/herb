@@ -51,7 +51,7 @@ $(OBJ_DIR):
 	mkdir -p $(OBJ_DIR)/prism
 
 $(CFLAGS_STAMP): FORCE | $(OBJ_DIR)
-	@echo '$(subst ','\'',$(CFLAGS))' | cmp -s - $@ || echo '$(subst ','\'',$(CFLAGS))' > $@
+	@printf '%s\n' '$(subst ','\'',$(CFLAGS))' | cmp -s - $@ || printf '%s\n' '$(subst ','\'',$(CFLAGS))' > $@
 
 $(OBJ_DIR)/herb/%.o: ../src/%.c $(CFLAGS_STAMP) | $(OBJ_DIR)
 	@mkdir -p $(@D)

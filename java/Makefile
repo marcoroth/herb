@@ -91,7 +91,7 @@ $(JNI_LIB): $(JNI_OBJECTS) $(HERB_OBJECTS)
 	@echo "Built JNI library: $(JNI_LIB)"
 
 $(CFLAGS_STAMP): FORCE
-	@echo '$(subst ','\'',$(CFLAGS) $(INCLUDES))' | cmp -s - $@ || echo '$(subst ','\'',$(CFLAGS) $(INCLUDES))' > $@
+	@printf '%s\n' '$(subst ','\'',$(CFLAGS) $(INCLUDES))' | cmp -s - $@ || printf '%s\n' '$(subst ','\'',$(CFLAGS) $(INCLUDES))' > $@
 
 %.o: %.c $(CFLAGS_STAMP)
 	$(CC) $(CFLAGS) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
