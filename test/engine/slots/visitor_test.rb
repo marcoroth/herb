@@ -516,6 +516,53 @@ module Engine
       test "keeps an expression in a lowered helper's attribute an attribute slot" do
         assert_slots_snapshot(%(<%= link_to "Static", @path, title: @title %>))
       end
+
+      test "gives a tag.attributes value that may be nil its own attribute slot" do
+        template = %(<%# herb:slots %>\n<html <%= tag.attributes("data-theme": theme) %>></html>)
+        visitor = assert_slots_snapshot(template)
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+
+        assert_equal([[:attribute, "data-theme", "theme"]], visitor.slots.map { |slot| [slot.type, slot.attribute, slot.expression] })
+        assert_snapshot_matches(engine.src, "visitor_test-tag-attributes-nil")
+      end
+
+      test "keeps literal attributes static beside a tag.attributes hash built at render time" do
+        template = %(<%# herb:slots %>\n<table <%= tag.attributes(id: "people", class: kind, data: table_data) %>></table>)
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+
+        assert_slots_snapshot(template)
+        assert_snapshot_matches(engine.src, "visitor_test-tag-attributes-data")
+      end
+
+      test "gives each dynamic nested data value its own attribute slot" do
+        template = %(<%# herb:slots %>\n<table <%= tag.attributes(data: { people_list: layout, sortable: "true" }) %>></table>)
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+
+        assert_slots_snapshot(template)
+        assert_snapshot_matches(engine.src, "visitor_test-tag-attributes-nested-data")
+      end
+
+      test "reads a state through a tag.attributes value that may be nil" do
+        template = %(<%# herb:slots client %><%# herb:state (theme: "dark") %><section <%= tag.attributes("data-theme": theme) %>>x</section>)
+        visitor = slots_for(template)
+
+        assert_equal({ "theme" => [0] }, visitor.manifest["states"]["reads"])
+      end
+
+      test "expands tag.attributes when every value is a literal" do
+        template = %(<%# herb:slots %>\n<div <%= tag.attributes(id: "x", aria: { label: "Search" }) %>><%= @a %></div>)
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+
+        assert_slots_snapshot(template)
+        assert_snapshot_matches(engine.src, "visitor_test-tag-attributes-literal")
+      end
+
+      test "turns a dynamic boolean in tag.attributes into a boolean_attribute slot" do
+        template = %(<%# herb:slots %>\n<button <%= tag.attributes(id: "go", disabled: busy) %>>Go</button>)
+        visitor = assert_slots_snapshot(template)
+
+        assert_equal([[:boolean_attribute, "disabled"]], visitor.slots.map { |slot| [slot.type, slot.attribute] })
+      end
     end
   end
 end

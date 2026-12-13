@@ -35,4 +35,12 @@ hb_array_T* extract_html_attributes_from_call_node(
   hb_allocator_T* allocator
 );
 
+hb_array_T* extract_tag_attributes_from_call_node(
+  pm_call_node_t* call_node,
+  const uint8_t* source,
+  const source_offsets_T* source_offsets,
+  size_t erb_content_offset,
+  hb_allocator_T* allocator
+);
+
 #endif
