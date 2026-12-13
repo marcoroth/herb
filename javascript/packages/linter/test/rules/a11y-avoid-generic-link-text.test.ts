@@ -147,6 +147,18 @@ describe("a11y-avoid-generic-link-text", () => {
   })
 
   test.each([
+    '<a href="/pricing">Learn more<script type="application/json">{"topic":"pricing"}</script></a>',
+    '<a href="/pricing">Learn more<script><%= topic.to_json %></script></a>',
+    '<a href="/pricing">Learn more<style>.pricing { color: red }</style></a>',
+    '<a href="/pricing">Learn more<template> about pricing</template></a>',
+    '<a href="/pricing">Learn more<%= javascript_tag "track(\'pricing\')" %></a>',
+  ])("fails for generic text followed by non-rendered content %j", (source) => {
+    expectWarning('Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+    assertOffenses(source)
+  })
+
+  test.each([
     '<a href="/pricing">Learn more<span aria-hidden="false"> about pricing</span></a>',
     '<a href="/pricing">Learn more<%= tag.span " about pricing", hidden: false %></a>',
   ])("passes for generic text followed by visible text %j", (source) => {

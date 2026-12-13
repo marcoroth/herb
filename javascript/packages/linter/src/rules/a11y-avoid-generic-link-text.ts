@@ -14,6 +14,8 @@ const BANNED_GENERIC_TEXT = [
   "here",
 ]
 
+const NON_RENDERED_ELEMENTS = new Set(["script", "style", "template"])
+
 function stripText(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]+/gu, " ").trim()
 }
@@ -53,6 +55,7 @@ function hasDynamicText(nodes: Node[]): boolean {
 }
 
 function isHiddenElement(node: HTMLElementNode): boolean {
+  if (NON_RENDERED_ELEMENTS.has(getTagLocalName(node))) return true
   if (getAttribute(node, "hidden")) return true
 
   return getStaticAttributeValue(node, "aria-hidden")?.trim().toLowerCase() === "true"
