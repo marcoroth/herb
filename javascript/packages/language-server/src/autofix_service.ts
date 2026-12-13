@@ -46,7 +46,11 @@ export class AutofixService {
   async autofix(document: TextDocument): Promise<TextEdit[]> {
     try {
       const text = document.getText()
+      const version = document.version
       const context = await this.lintContextFor(document.uri)
+
+      if (document.version !== version) return []
+
       const lintResult = this.linter.lint(text, context)
       const offensesToFix = lintResult.offenses
 
