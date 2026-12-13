@@ -52,6 +52,7 @@ module Herb
 
         attr_accessor :bufvar #: String
         attr_reader :markers #: Markers
+        attr_reader :mode #: Symbol
         attr_reader :slots #: Array[Slot]
         attr_reader :states #: StateCompiler
         attr_reader :document #: untyped

@@ -768,6 +768,20 @@ describe("@herb-tools/linter", () => {
       expect(linter.onlyRules).toEqual(["html-tag-name-lowercase"])
       expect(result.offenses.map(offense => offense.rule)).toEqual(["html-tag-name-lowercase", "html-tag-name-lowercase"])
     })
+
+    test("Linter.from() keeps the configured rule excludes of the requested rules", () => {
+      const config = Config.fromObject({
+        linter: {
+          enabled: true,
+          rules: { "html-tag-name-lowercase": { enabled: false, exclude: ["app/views/legacy/**/*"] } }
+        }
+      })
+
+      const linter = Linter.from(Herb, config, undefined, { only: ["html-tag-name-lowercase"] })
+
+      expect(linter.lint("<DIV></DIV>", { fileName: "app/views/legacy/old.html.erb" }).offenses).toHaveLength(0)
+      expect(linter.lint("<DIV></DIV>", { fileName: "app/views/home/index.html.erb" }).offenses).toHaveLength(2)
+    })
   })
 
   describe("`all` rule filtering", () => {
@@ -850,7 +864,7 @@ describe("@herb-tools/linter", () => {
       expect(result.offenses.map(offense => offense.rule)).toContain("html-tag-name-lowercase")
     })
 
-    test("Linter.from() ignores rule-level path patterns", () => {
+    test("Linter.from() keeps rule-level path patterns", () => {
       const config = Config.fromObject({
         linter: {
           enabled: true,
@@ -864,7 +878,7 @@ describe("@herb-tools/linter", () => {
       const linter = Linter.from(Herb, config, undefined, { all: true })
       const result = linter.lint("<DIV></DIV>", { fileName: "template.html.erb" })
 
-      expect(result.offenses.map(offense => offense.rule)).toContain("html-tag-name-lowercase")
+      expect(result.offenses.map(offense => offense.rule)).not.toContain("html-tag-name-lowercase")
     })
   })
 

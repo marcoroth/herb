@@ -55,7 +55,7 @@ module Herb
       end
 
       #: (*untyped) -> String
-      def to_json(*)
+      def to_json(*_args)
         JSON.generate(to_hash)
       end
 
