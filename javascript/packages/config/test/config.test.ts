@@ -1,7 +1,7 @@
 import dedent from "dedent"
 import { describe, test, expect, beforeEach, afterEach } from "vitest"
 import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs"
-import { join } from "path"
+import { join, sep } from "path"
 import { tmpdir } from "os"
 
 import { Config, resolveSeverity } from "../src/config.js"
@@ -804,6 +804,104 @@ describe("@herb-tools/config", () => {
       const config = Config.fromObject(configOptions, { projectPath: testDir })
 
       expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb")).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches default excludes against the project-relative path", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({}, { projectPath })
+      const options = { defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "user_mailer", "welcome.html.erb"), options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/user_mailer/welcome.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "home", "index.html.erb"), options)).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches absolute paths written with forward slashes", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({}, { projectPath })
+      const filePath = join(projectPath, "app", "views", "user_mailer", "welcome.html.erb").split(sep).join("/")
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", filePath, { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(false)
+    })
+
+    test("isRuleEnabledForPath ignores default excludes above the project path", () => {
+      const projectPath = join(tmpdir(), "views", "billing_mailer", "project")
+      const config = Config.fromObject({}, { projectPath })
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "home", "index.html.erb"), { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches default excludes across dot directories for paths outside the project", () => {
+      const config = Config.fromObject({}, { projectPath: join(tmpdir(), "project") })
+      const filePath = join(tmpdir(), ".dotted", "other", "app", "views", "user_mailer", "welcome.html.erb")
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", filePath, { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(false)
+    })
+
+    test("isRuleEnabledForPath skips default excludes when the rule configures its own exclude", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-no-self-closing": {
+              exclude: ["app/views/legacy/**/*"]
+            }
+          }
+        }
+      }, { projectPath })
+      const options = { defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "user_mailer", "welcome.html.erb"), options)).toBe(true)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "legacy", "old.html.erb"), options)).toBe(false)
+    })
+
+    test("isRuleEnabledForPath runs an explicitly selected rule whatever its enabled state", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-tag-name-lowercase": {
+              enabled: false
+            }
+          }
+        }
+      }, { projectPath: testDir })
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb")).toBe(false)
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb", { explicitlySelected: true })).toBe(true)
+    })
+
+    test("isRuleEnabledForPath keeps the path patterns of an explicitly selected rule", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-tag-name-lowercase": {
+              enabled: false,
+              exclude: ["app/views/legacy/**/*"]
+            },
+            "html-no-self-closing": {
+              enabled: false,
+              only: ["app/views/**/*"]
+            }
+          }
+        }
+      }, { projectPath: testDir })
+      const options = { explicitlySelected: true, defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/legacy/old.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "lib/templates/email.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/user_mailer/welcome.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/home/index.html.erb", options)).toBe(true)
+    })
+
+    test("isRuleEnabledForPath skips linter excludes for an explicitly selected rule", () => {
+      const config = Config.fromObject({
+        linter: {
+          exclude: ["app/views/generated/**/*"]
+        }
+      }, { projectPath: testDir })
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/generated/page.html.erb")).toBe(false)
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/generated/page.html.erb", { explicitlySelected: true })).toBe(true)
     })
 
     test("isRuleEnabledForPath returns true when path matches rule-specific only", () => {

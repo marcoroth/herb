@@ -2186,7 +2186,7 @@ module Herb
           statics = @statics
           return unless statics
 
-          markup = Statics.new(@standing).markup([element.open_tag, *element.body, element.close_tag].compact)
+          markup = Statics.new(@standing.except(element)).markup([element])
           return unless markup
 
           statics[@markers.item_statics_key(slot_index)] = "#{@markers.branch(slot_index, Markers::ITEM_STATICS)}#{@markers.foreign(markup, namespace)}"
