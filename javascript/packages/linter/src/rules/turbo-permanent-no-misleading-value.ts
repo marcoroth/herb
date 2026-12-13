@@ -52,7 +52,7 @@ class TurboPermanentNoMisleadingValueVisitor extends AttributeVisitorMixin<Turbo
     if (value === "true" || value === "") return
 
     this.addOffense(
-      `Attribute \`data-turbo-permanent\` has a misleading value. \`${IdentityPrinter.print(attributeNode)}\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so use \`turbo_permanent: true\` instead, or \`turbo_permanent: nil\` to omit the attribute.`,
+      `Attribute \`data-turbo-permanent\` has a misleading value. \`${IdentityPrinter.print(attributeNode)}\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute.`,
       attributeNode.value!.location
     )
   }

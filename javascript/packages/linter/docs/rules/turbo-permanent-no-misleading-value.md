@@ -8,7 +8,7 @@ Ensure that `data-turbo-permanent` is used correctly on HTML elements. The `data
 
 ## Rationale
 
-`data-turbo-permanent` is active whenever the attribute is present, so `data-turbo-permanent="false"` behaves the same as `data-turbo-permanent` or `data-turbo-permanent="true"`. Allowing values is misleading and should be disallowed to avoid confusion.
+`data-turbo-permanent` is active whenever the attribute is present, so `data-turbo-permanent="false"` behaves the same as `data-turbo-permanent` or `data-turbo-permanent="true"`. On plain HTML elements, allowing values is misleading and should be disallowed to avoid confusion. Action View tag helpers can't render the bare attribute, so they follow the narrower check described below.
 
 ## Examples
 
@@ -28,20 +28,20 @@ Ensure that `data-turbo-permanent` is used correctly on HTML elements. The `data
 
 ## Action View tag helpers
 
-Tag helpers such as `tag.div` and `content_tag` always render a value for `data-*` keys: `data: { turbo_permanent: true }` renders `data-turbo-permanent="true"`, and no helper option renders the bare attribute. On tag helpers the rule therefore accepts `true` and `""`, and only reports values that read as if the element were not permanent.
+Tag helpers such as `tag.div` and `content_tag` always render a value for `data-*` keys. `data: { turbo_permanent: true }` renders `data-turbo-permanent="true"`, and no helper option renders the bare attribute. On tag helpers the rule therefore accepts `true` and `""`, and reports every other value, because any other value still makes the element permanent.
 
 ### ✅ Good
 
 ```erb
 <%= tag.div id: "cart-counter", data: { turbo_permanent: true } do %>1 item<% end %>
-<%= tag.div id: "cart-counter", data: { turbo_permanent: nil } do %>1 item<% end %>
+<%= tag.div id: "flash-messages", data: { turbo_permanent: nil } do %>Saved<% end %>
 ```
 
 ### 🚫 Bad
 
 ```erb
 <%= tag.div id: "cart-counter", data: { turbo_permanent: false } do %>1 item<% end %>
-<%= tag.div id: "cart-counter", data: { turbo_permanent: "false" } do %>1 item<% end %>
+<%= tag.div id: "flash-messages", data: { turbo_permanent: "false" } do %>Saved<% end %>
 ```
 
 ## References
