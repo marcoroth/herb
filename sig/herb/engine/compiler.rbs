@@ -11,8 +11,6 @@ module Herb
 
       RAW_TEXT_ELEMENTS: Array[String]
 
-      JAVASCRIPT_TAG_SOURCE: String
-
       attr_reader tokens: untyped
 
       def initialize: (untyped engine, ?untyped options) -> untyped
@@ -38,9 +36,6 @@ module Herb
 
       # : (untyped, Array[untyped]) -> void
       def close_helper_block: (untyped, Array[untyped]) -> void
-
-      # : (untyped) -> void
-      def visit_generated_cdata_children: (untyped) -> void
 
       def visit_html_conditional_element_node: (untyped node) -> untyped
 
@@ -72,9 +67,6 @@ module Herb
       def visit_html_text_node: (untyped node) -> untyped
 
       def visit_literal_node: (untyped node) -> untyped
-
-      # : (String) -> void
-      def add_source_text: (String) -> void
 
       def visit_whitespace_node: (untyped node) -> untyped
 

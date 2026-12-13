@@ -25,9 +25,10 @@ options: {action_view_helpers: true}
     │   │       │   └── @ HTMLTextNode (location: (1:0)-(1:38))
     │   │       │       └── content: "alert('Hello')"
     │   │       │
-    │   │       └── tag_closing: "
+    │   │       ├── tag_closing: "
     │   │       //]]>
     │   │       " (location: (1:0)-(1:38))
+    │   │       └── synthetic: true
     │   │
     │   ├── close_tag:
     │   │   └── @ HTMLVirtualCloseTagNode (location: (1:38)-(1:38))

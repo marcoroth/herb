@@ -27,9 +27,10 @@ options: {action_view_helpers: true}
     │   │       │   └── @ LiteralNode (location: (1:24)-(3:0))
     │   │       │       └── content: "\n  if (n<o) console.log(\"hello\")\n"
     │   │       │
-    │   │       └── tag_closing: "
+    │   │       ├── tag_closing: "
     │   │       //]]>
     │   │       " (location: (1:0)-(3:9))
+    │   │       └── synthetic: true
     │   │
     │   ├── close_tag:
     │   │   └── @ ERBEndNode (location: (3:0)-(3:9))

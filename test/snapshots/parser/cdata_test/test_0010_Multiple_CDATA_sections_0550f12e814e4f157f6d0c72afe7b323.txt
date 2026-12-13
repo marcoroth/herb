@@ -10,7 +10,8 @@ input: "<![CDATA[First]]><![CDATA[Second]]>"
     │   │   └── @ LiteralNode (location: (1:9)-(1:14))
     │   │       └── content: "First"
     │   │
-    │   └── tag_closing: "]]>" (location: (1:14)-(1:17))
+    │   ├── tag_closing: "]]>" (location: (1:14)-(1:17))
+    │   └── synthetic: false
     │
     └── @ CDATANode (location: (1:17)-(1:35))
         ├── tag_opening: "<![CDATA[" (location: (1:17)-(1:26))
@@ -18,4 +19,5 @@ input: "<![CDATA[First]]><![CDATA[Second]]>"
         │   └── @ LiteralNode (location: (1:26)-(1:32))
         │       └── content: "Second"
         │
-        └── tag_closing: "]]>" (location: (1:32)-(1:35))
+        ├── tag_closing: "]]>" (location: (1:32)-(1:35))
+        └── synthetic: false

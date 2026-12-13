@@ -9,7 +9,6 @@ module Herb
       EXPRESSION_TOKEN_TYPES = [:expr, :expr_escaped, :expr_block, :expr_block_escaped].freeze #: Array[Symbol]
       HORIZONTAL_SPACE = [" ", "\t"].freeze #: Array[String]
       RAW_TEXT_ELEMENTS = ["script", "style"].freeze #: Array[String]
-      JAVASCRIPT_TAG_SOURCE = "ActionView::Helpers::JavaScriptHelper#javascript_tag".freeze #: String
 
       attr_reader :tokens
 
@@ -31,7 +30,6 @@ module Herb
         @pending_trim_newline_index = nil #: Integer?
         @pending_trim_owns_next_whitespace = false
         @pending_span_extra_index = nil #: Integer?
-        @generated_cdata_depth = 0
         @line_start_token_index = nil #: Integer?
         @pending_leading_whitespace = nil
         @pending_leading_whitespace_insert_index = 0
@@ -121,11 +119,7 @@ module Herb
         add_text(cdata.tag_opening.value, generated: true) if cdata
         @trim_next_whitespace = true if right_trim?(node.open_tag)
 
-        if cdata
-          visit_generated_cdata_children(cdata)
-        else
-          visit_all(node.body)
-        end
+        visit_all(cdata ? cdata.children : node.body)
 
         closing = [[:text, "</#{tag_name}>", current_context]]
         closing.unshift([:text, cdata.tag_closing.value, current_context, :generated]) if cdata
@@ -135,10 +129,11 @@ module Herb
 
       #: (untyped) -> untyped
       def generated_cdata(node)
-        return unless node.element_source == JAVASCRIPT_TAG_SOURCE
         return unless node.body.length == 1
 
-        node.body.first if node.body.first.is_a?(Herb::AST::CDATANode)
+        child = node.body.first
+
+        child if child.is_a?(Herb::AST::CDATANode) && child.synthetic
       end
 
       #: (untyped, Array[untyped]) -> void
@@ -151,14 +146,6 @@ module Herb
 
         @pending_trim_newline_index += closing.length if @pending_trim_newline_index && @pending_trim_newline_index >= index
         @trim_next_whitespace = true if right_trim?(close_tag)
-      end
-
-      #: (untyped) -> void
-      def visit_generated_cdata_children(node)
-        @generated_cdata_depth += 1
-        visit_all(node.children)
-      ensure
-        @generated_cdata_depth -= 1
       end
 
       def visit_html_conditional_element_node(node)
@@ -275,18 +262,11 @@ module Herb
       end
 
       def visit_html_text_node(node)
-        add_source_text(node.content)
+        add_text(node.content)
       end
 
       def visit_literal_node(node)
-        add_source_text(node.content)
-      end
-
-      #: (String) -> void
-      def add_source_text(content)
-        content = content.gsub("]]>", "]]]]><![CDATA[>") if @generated_cdata_depth.positive?
-
-        add_text(content)
+        add_text(node.content)
       end
 
       def visit_whitespace_node(node)
@@ -319,17 +299,9 @@ module Herb
       end
 
       def visit_cdata_node(node)
-        generated = @current_element_source == JAVASCRIPT_TAG_SOURCE
-
-        add_text(node.tag_opening.value, generated: generated)
-
-        if generated
-          visit_generated_cdata_children(node)
-        else
-          visit_all(node.children)
-        end
-
-        add_text(node.tag_closing.value, generated: generated)
+        add_text(node.tag_opening.value, generated: node.synthetic)
+        visit_all(node.children)
+        add_text(node.tag_closing.value, generated: node.synthetic)
       end
 
       def visit_erb_content_node(node)

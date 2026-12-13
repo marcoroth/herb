@@ -215,5 +215,17 @@ module Analyze::ActionView::JavaScriptHelper
         <% end %>
       HTML
     end
+
+    test "javascript_tag escapes a CDATA end in the block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %>
+          var marker = "]]>";
+        <% end %>
+      HTML
+    end
+
+    test "javascript_tag with an empty block" do
+      assert_parsed_snapshot("<%= javascript_tag do %><% end %>", action_view_helpers: true)
+    end
   end
 end

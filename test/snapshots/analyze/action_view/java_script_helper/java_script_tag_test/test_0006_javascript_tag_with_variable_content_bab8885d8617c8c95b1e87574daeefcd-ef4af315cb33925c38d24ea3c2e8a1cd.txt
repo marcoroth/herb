@@ -25,9 +25,10 @@ options: {action_view_helpers: true}
     │   │       │   └── @ RubyLiteralNode (location: (1:0)-(1:32))
     │   │       │       └── content: "js_content"
     │   │       │
-    │   │       └── tag_closing: "
+    │   │       ├── tag_closing: "
     │   │       //]]>
     │   │       " (location: (1:0)-(1:32))
+    │   │       └── synthetic: true
     │   │
     │   ├── close_tag:
     │   │   └── @ HTMLVirtualCloseTagNode (location: (1:32)-(1:32))
