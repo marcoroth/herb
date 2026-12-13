@@ -63,7 +63,7 @@ $(OBJ_DIR)/%.o: %.cpp $(CFLAGS_STAMP) | $(OBJ_DIR)
 
 $(OBJ_DIR)/prism/%.o: $(PRISM_PATH)/src/%.c $(CFLAGS_STAMP) | $(OBJ_DIR)
 	@mkdir -p $(@D)
-	emcc -c $< -o $@ $(CFLAGS) $(DEPFLAGS)
+	emcc -c $< -o $@ $(CFLAGS)
 
 $(BROWSER_WASM_OUTPUT): $(ALL_OBJECTS)
 	mkdir -p $(BROWSER_BUILD_DIR)
@@ -84,6 +84,6 @@ clean_browser:
 clean_node:
 	rm -rf $(NODE_BUILD_DIR)
 
--include $(ALL_OBJECTS:.o=.d)
+-include $(C_OBJECTS:.o=.d) $(CPP_OBJECTS:.o=.d)
 
 .PHONY: all clean FORCE
