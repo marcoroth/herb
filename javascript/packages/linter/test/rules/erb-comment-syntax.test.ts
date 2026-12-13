@@ -47,6 +47,14 @@ describe("ERBCommentSyntax", () => {
     `)
   })
 
+  test("shouldn't flag escaped ERB tags since they output literal text", () => {
+    expectNoOffenses(dedent`
+      <%% # shown as text %>
+      <%% # shown as text
+        x = 1 %>
+    `)
+  })
+
   test("when the ERB comment syntax is incorrect", () => {
     expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
 

@@ -28,7 +28,7 @@ becomes
 <% name = user.name %>
 ```
 
-The split only happens when the tag is alone on its line and has no trim markers (`<%-`, `-%>` or `=%>`), since splitting a tag that shares its line with other content would add a newline to the rendered output. Those tags, tags that mix further comment lines into the code, tags where the code starts with a `=begin` block comment, and `herb:disable` directives followed by code are still reported but have to be fixed by hand. Moving a `herb:disable` directive onto its own line would stop it from covering the code that follows it.
+The split only happens when the tag is alone on its line and has no trim markers (`<%-`, `-%>` or `=%>`), since splitting a tag that shares its line with other content would add a newline to the rendered output. Those tags, tags that mix further comment lines into the code, tags where the code starts with a `=begin` block comment or `__END__`, and `herb:disable` directives followed by code are still reported but have to be fixed by hand. Moving a `herb:disable` directive onto its own line would stop it from covering the code that follows it.
 
 The split assumes the template is compiled with trimming turned on, which is the default in Rails, Erubi and `Herb::Engine`. With trimming turned off, the newline between the two tags is rendered as part of the output.
 

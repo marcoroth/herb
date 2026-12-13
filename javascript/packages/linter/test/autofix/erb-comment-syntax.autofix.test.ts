@@ -513,4 +513,34 @@ describe("erb-comment-syntax autofix", () => {
     expect(result.fixed).toHaveLength(1)
     expect(result.unfixed).toHaveLength(0)
   })
+
+  test("does not fix a tag with code that starts with __END__", () => {
+    const input = dedent`
+      <% # set up the name
+      __END__
+      ignored %>
+    `
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not touch escaped ERB tags", () => {
+    const input = dedent`
+      <%% # shown as text %>
+      <%% # shown as text
+        x = 1 %>
+    `
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(0)
+  })
 })

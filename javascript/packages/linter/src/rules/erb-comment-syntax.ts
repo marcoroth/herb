@@ -26,6 +26,8 @@ function linesAfterComment(content: string): string[] {
 
 class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixContext> {
   visitERBContentNode(node: ERBContentNode): void {
+    if (node.tag_opening?.value.startsWith("<%%")) return
+
     const content = node.content?.value || ""
 
     if (content.match(/^ +#/)) {
@@ -128,6 +130,7 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
     const code = rest.replace(/^[ \t]+/, "")
 
     if (/^=begin(\s|$)/.test(code)) return null
+    if (/^__END__\r?(\n|$)/.test(code)) return null
 
     const separator = /^\r?\n/.test(code) ? "" : " "
 
