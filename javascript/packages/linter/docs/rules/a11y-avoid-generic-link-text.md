@@ -10,7 +10,7 @@ Avoid setting generic link text like "Click here", "Read more", and "Learn more"
 
 Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. Links should clearly describe their destination.
 
-A static `aria-label` only exempts a link when it contains the visible text, ignoring case, punctuation, and extra whitespace. This preserves the visible label in the accessible name, as required by WCAG 2.5.3 (Label in Name). Links with `aria-labelledby` or a dynamic `aria-label` are skipped because their accessible names cannot be checked statically. These checks also apply to Action View `link_to` helpers.
+A static `aria-label` only exempts a link when it contains the visible text as whole words, ignoring case, punctuation, and extra whitespace, and when the label is not generic itself. This preserves the visible label in the accessible name, as required by WCAG 2.5.3 (Label in Name). Text inside nested elements counts as visible text, character references such as `&nbsp;` in HTML markup are decoded before comparing, and an empty `aria-label` or `aria-labelledby` counts as missing. Links with a non-empty `aria-labelledby` or a dynamic `aria-label` are skipped because their accessible names cannot be checked statically. These checks also apply to Action View `link_to` helpers.
 
 ## Banned generic text
 
@@ -41,10 +41,26 @@ A static `aria-label` only exempts a link when it contains the visible text, ign
 <a aria-labelledby="desc" href="github.com/about">Learn more</a>
 ```
 
+```erb
+<a href="/pricing">Read more<span class="sr-only"> about pricing</span></a>
+```
+
 ### 🚫 Bad
 
 ```erb
 <a href="/guide" aria-label="Documentation">Learn more</a>
+```
+
+```erb
+<a href="/contact" aria-label="Where to find us">Here</a>
+```
+
+```erb
+<a href="/guide" aria-label="Learn more">Learn more</a>
+```
+
+```erb
+<a href="/guide"><span>Learn more</span></a>
 ```
 
 ```erb

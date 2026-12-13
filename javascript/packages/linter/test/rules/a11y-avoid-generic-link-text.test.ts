@@ -17,10 +17,45 @@ describe("a11y-avoid-generic-link-text", () => {
     expectNoOffenses('<a aria-label="GitHub: LEARN MORE!" href="github.com/about">  Learn more  </a>')
   })
 
-  test.each(["Documentation", ""])("fails for link with mismatched aria-label %j", (label) => {
+  test.each([
+    'aria-label="Learn&nbsp;more about pricing"',
+    'aria-label="Learn&#x20;more about pricing"',
+    'aria-label="Learn&#32;more about pricing"',
+  ])("passes for link with %s", (attribute) => {
+    expectNoOffenses(`<a ${attribute} href="/pricing">Learn more</a>`)
+  })
+
+  test("fails for link with mismatched aria-label", () => {
+    expectWarning('The `aria-label` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.')
+
+    assertOffenses('<a href="/guide" aria-label="Documentation">Learn more</a>')
+  })
+
+  test.each([
+    ["Where to find us", "Here"],
+    ["LinkedIn profile", "Link"],
+    ["Baltimore office", "More"],
+    ["Spread more joy", "Read more"],
+  ])("fails for aria-label %j that only contains %j inside another word", (label, text) => {
+    expectWarning(`The \`aria-label\` of a link with generic text such as "${text}" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.`)
+
+    assertOffenses(`<a href="/guide" aria-label="${label}">${text}</a>`)
+  })
+
+  test.each(['aria-label=""', 'aria-label="   "', 'aria-label="&nbsp;"', "aria-label"])("fails for link with empty %s", (attribute) => {
     expectWarning('Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
 
-    assertOffenses(`<a href="/guide" aria-label="${label}">Learn more</a>`)
+    assertOffenses(`<a href="/guide" ${attribute}>Learn more</a>`)
+  })
+
+  test.each([
+    ["Learn more", "Learn more"],
+    ["Click here!", "Click here"],
+    ["Read more", "More"],
+  ])("fails for generic aria-label %j on link with %j", (label, text) => {
+    expectWarning(`Avoid using generic link text such as "${text}". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.`)
+
+    assertOffenses(`<a href="/guide" aria-label="${label}">${text}</a>`)
   })
 
   test("passes for link with dynamic aria-label", () => {
@@ -35,8 +70,44 @@ describe("a11y-avoid-generic-link-text", () => {
     expectNoOffenses('<a aria-labelledby="desc" href="github.com/about">Learn more</a>')
   })
 
+  test("passes for link with dynamic aria-labelledby", () => {
+    expectNoOffenses('<a aria-labelledby="<%= description_id %>" href="github.com/about">Learn more</a>')
+  })
+
+  test.each(['aria-labelledby=""', 'aria-labelledby="  "', "aria-labelledby"])("fails for link with empty %s", (attribute) => {
+    expectWarning('Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+    assertOffenses(`<a href="/guide" ${attribute}>Learn more</a>`)
+  })
+
   test("passes for link with ERB content", () => {
     expectNoOffenses('<a href="github.com/about"><%= link_text %></a>')
+  })
+
+  test("passes for link with ERB content inside a nested element", () => {
+    expectNoOffenses('<a href="github.com/about"><span><%= link_text %></span></a>')
+  })
+
+  test("passes for generic text completed by a nested element", () => {
+    expectNoOffenses('<a href="/pricing">Read more<span class="sr-only"> about pricing</span></a>')
+  })
+
+  test("fails for generic text inside a nested element", () => {
+    expectWarning('Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+    assertOffenses('<a href="/guide"><span>Learn more</span></a>')
+  })
+
+  test("fails for generic text inside a nested element with mismatched aria-label", () => {
+    expectWarning('The `aria-label` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.')
+
+    assertOffenses('<a href="/guide" aria-label="Documentation"><span>Learn more</span></a>')
+  })
+
+  test("fails for generic text written with character references", () => {
+    expectWarning('Avoid using generic link text such as "Learn&nbsp;more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+    assertOffenses('<a href="/guide">Learn&nbsp;more</a>')
   })
 
   test("passes for link with no text", () => {
@@ -128,9 +199,21 @@ describe("a11y-avoid-generic-link-text", () => {
     ["string key", (value: string) => `"aria-label": ${value}`],
   ] as const)("link_to with %s", (_name, attribute) => {
     test("fails for a mismatched static aria-label", () => {
-      expectWarning('Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+      expectWarning('The `aria-label` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.')
 
       assertOffenses(`<%= link_to "Learn more", root_path, ${attribute('"Documentation"')} %>`)
+    })
+
+    test("fails for a static aria-label that is itself generic", () => {
+      expectWarning('Avoid using generic link text such as "Click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+      assertOffenses(`<%= link_to "Click here", root_path, ${attribute('"Click here"')} %>`)
+    })
+
+    test("does not decode character references in a static aria-label", () => {
+      expectWarning('The `aria-label` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.')
+
+      assertOffenses(`<%= link_to "Learn more", root_path, ${attribute('"Learn&nbsp;more about pricing"')} %>`)
     })
 
     test("passes for a static aria-label containing the visible text", () => {
