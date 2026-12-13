@@ -7,7 +7,12 @@ options: {render_nodes: true}
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)
     ├── @ ERBRenderNode (location: (1:0)-(1:61))
-    │   ├── errors: (1 error)
+    │   ├── errors: (2 errors)
+    │   │   ├── @ RenderDuplicateKeywordError (location: (1:0)-(1:61))
+    │   │   │   ├── message: "`title:` is passed to `render` more than once. Only the last value, `@heading`, is used, so remove the others."
+    │   │   │   ├── keyword: "title"
+    │   │   │   └── value: "@heading"
+    │   │   │
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:61))
     │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { title: @heading }` instead. Outside `locals:`, these keyword arguments are ignored."
     │   │       ├── keywords: "title"

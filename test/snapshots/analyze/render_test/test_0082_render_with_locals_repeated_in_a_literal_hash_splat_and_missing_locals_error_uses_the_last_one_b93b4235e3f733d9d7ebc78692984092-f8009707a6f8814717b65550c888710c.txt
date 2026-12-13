@@ -7,7 +7,12 @@ options: {render_nodes: true}
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)
     ├── @ ERBRenderNode (location: (1:0)-(1:106))
-    │   ├── errors: (1 error)
+    │   ├── errors: (2 errors)
+    │   │   ├── @ RenderDuplicateKeywordError (location: (1:0)-(1:106))
+    │   │   │   ├── message: "`locals:` is passed to `render` more than once. Only the last value, `{ body: @body }`, is used, so remove the others."
+    │   │   │   ├── keyword: "locals"
+    │   │   │   └── value: "{ body: @body }"
+    │   │   │
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:106))
     │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { body: @body, title: @title }` instead. Outside `locals:`, these keyword arguments are ignored."
     │   │       ├── keywords: "title"

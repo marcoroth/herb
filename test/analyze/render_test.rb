@@ -488,7 +488,7 @@ module Analyze
       HTML
     end
 
-    test "render with a partial keyword repeated in a literal hash splat uses the last one" do
+    test "render with a partial keyword repeated in a literal hash splat and duplicate keyword error uses the last one" do
       assert_parsed_snapshot(<<~HTML, render_nodes: true)
         <%= render partial: "card", **{ partial: "tile" } %>
       HTML
@@ -515,6 +515,24 @@ module Analyze
     test "render with a render keyword repeated in a literal hash splat and missing locals error keeps the last one" do
       assert_parsed_snapshot(<<~HTML, render_nodes: true)
         <%= render partial: "card", collection: @cards, **{ collection: @tiles }, title: @title %>
+      HTML
+    end
+
+    test "render with a keyword passed three times and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", partial: "tile", partial: "badge" %>
+      HTML
+    end
+
+    test "render with a local repeated inside locals and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: @title, **{ title: @heading } } %>
+      HTML
+    end
+
+    test "render with a shorthand keyword repeated and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", title: @title, title: %>
       HTML
     end
   end

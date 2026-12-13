@@ -7,7 +7,12 @@ options: {render_nodes: true}
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)
     ├── @ ERBRenderNode (location: (1:0)-(1:90))
-    │   ├── errors: (1 error)
+    │   ├── errors: (2 errors)
+    │   │   ├── @ RenderDuplicateKeywordError (location: (1:0)-(1:90))
+    │   │   │   ├── message: "`collection:` is passed to `render` more than once. Only the last value, `@tiles`, is used, so remove the others."
+    │   │   │   ├── keyword: "collection"
+    │   │   │   └── value: "@tiles"
+    │   │   │
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:90))
     │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { title: @title }, collection: @tiles` instead. Outside `locals:`, these keyword arguments are ignored."
     │   │       ├── keywords: "title"

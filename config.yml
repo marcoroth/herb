@@ -519,6 +519,20 @@ errors:
         - name: "dynamic_argument"
           type: "string"
 
+    - name: "RenderDuplicateKeywordError"
+      message:
+        template: "`%s:` is passed to `render` more than once. Only the last value, `%s`, is used, so remove the others."
+        arguments:
+          - "keyword"
+          - "value"
+
+      fields:
+        - name: "keyword"
+          type: "string"
+
+        - name: "value"
+          type: "string"
+
     - name: "RenderNoArgumentsError"
       message:
         template: "No arguments passed to `render`. It needs a partial name, a keyword argument like `partial:`, `template:`, or `layout:`, or a renderable object."

@@ -7,6 +7,12 @@ options: {render_nodes: true}
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)
     ├── @ ERBRenderNode (location: (1:0)-(1:58))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderDuplicateKeywordError (location: (1:0)-(1:58))
+    │   │       ├── message: "`title:` is passed to `render` more than once. Only the last value, `@heading`, is used, so remove the others."
+    │   │       ├── keyword: "title"
+    │   │       └── value: "@heading"
+    │   │
     │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
     │   ├── content: " render "card", title: @title, **{ title: @heading } " (location: (1:3)-(1:56))
     │   ├── tag_closing: "%>" (location: (1:56)-(1:58))
