@@ -8,7 +8,8 @@ module Herb
   # different `prism` gem in its bundle cannot read it. For that case the native extension also
   # hands over the buffer and options it gave Prism, plus the node's id, type and byte range.
   # Parsing the same buffer with the same options again gives the same tree, and the node is
-  # picked out of it:
+  # picked out of it. The tree is loaded against the template, so locations and slices match the
+  # nodes `Prism.load` returns:
   #
   #   1. by `node_id`, when both Prisms share an AST version, since Prism promises identical
   #      node ids for identical source and options within one AST version
@@ -36,7 +37,7 @@ module Herb
     def self.load(source, blob)
       return Prism.load(source, blob).value if serialization_compatible?
 
-      reparsed(blob) || raise(VersionMismatchError, mismatch_message)
+      reparsed(source, blob) || raise(VersionMismatchError, mismatch_message)
     end
 
     #: () -> bool
@@ -49,12 +50,12 @@ module Herb
       Prism.const_defined?(:AST_VERSION) && Herb.prism_ast_version == Prism::AST_VERSION
     end
 
-    #: (String) -> untyped
-    def self.reparsed(blob)
+    #: (String, String) -> untyped
+    def self.reparsed(template, blob)
       reference = reference_for(blob)
       return nil unless reference
 
-      index = index_for(reference.source)
+      index = index_for(template, reference.source)
       return nil unless index
 
       found_by_id(index, reference) || index.by_range.fetch([reference.start_offset, reference.length], []).find { |node| node.type == reference.type }
@@ -83,15 +84,17 @@ module Herb
       )
     end
 
-    #: (Hash[Symbol, untyped]) -> Index?
-    def self.index_for(source)
-      source.fetch(:index) { source[:index] = build_index(source) }
+    #: (String, Hash[Symbol, untyped]) -> Index?
+    def self.index_for(template, source)
+      source.fetch(:index) { source[:index] = build_index(template, source) }
     end
 
-    #: (Hash[Symbol, untyped]) -> Index?
-    def self.build_index(source)
-      result = parse(source)
-      return nil unless result
+    #: (String, Hash[Symbol, untyped]) -> Index?
+    def self.build_index(template, source)
+      serialized = dump(source)
+      return nil unless serialized
+
+      result = Prism.load(template, serialized)
 
       result.source.replace_offsets(source[:line_offsets]) if result.source.respond_to?(:replace_offsets)
 
@@ -116,18 +119,18 @@ module Herb
       Index.new(by_id: by_id, by_range: by_range)
     end
 
-    #: (Hash[Symbol, untyped]) -> untyped
-    def self.parse(source)
+    #: (Hash[Symbol, untyped]) -> String?
+    def self.dump(source)
       options = { line: source[:start_line], partial_script: source[:partial_script] } #: Hash[Symbol, untyped]
       options[:version] = source[:version] if source[:version]
 
       begin
-        Prism.parse(source[:buffer], **options)
+        Prism.dump(source[:buffer], **options)
       rescue ArgumentError
         options.delete(:version)
 
         begin
-          Prism.parse(source[:buffer], **options)
+          Prism.dump(source[:buffer], **options)
         rescue ArgumentError
           nil
         end
@@ -143,6 +146,6 @@ module Herb
         "by re-parsing its source. Use prism #{Herb.prism_version}, or another release with AST version #{Herb.prism_ast_version}."
     end
 
-    private_class_method :reparsed, :found_by_id, :reference_for, :index_for, :build_index, :index_nodes, :parse, :mismatch_message
+    private_class_method :reparsed, :found_by_id, :reference_for, :index_for, :build_index, :index_nodes, :dump, :mismatch_message
   end
 end

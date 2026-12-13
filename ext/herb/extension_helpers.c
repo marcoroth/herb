@@ -142,7 +142,7 @@ VALUE create_lex_result(hb_array_T* tokens, VALUE source) {
 typedef struct {
   const pm_parser_t* parser;
   const uint8_t* start;
-  VALUE source;
+  long root_index;
 } prism_source_cache_entry_T;
 
 static prism_source_cache_entry_T prism_source_cache[HERB_PRISM_SOURCE_CACHE_CAPACITY];
@@ -161,7 +161,7 @@ static VALUE rb_prism_source_for_parser(const pm_parser_t* parser, const parser_
 
   for (size_t index = 0; index < prism_source_cache_size; index++) {
     if (prism_source_cache[index].parser == parser && prism_source_cache[index].start == start) {
-      return prism_source_cache[index].source;
+      return rb_ary_entry(prism_source_cache_roots, prism_source_cache[index].root_index);
     }
   }
 
@@ -190,11 +190,12 @@ static VALUE rb_prism_source_for_parser(const pm_parser_t* parser, const parser_
     rb_gc_register_mark_object(prism_source_cache_roots);
   }
 
+  long root_index = RARRAY_LEN(prism_source_cache_roots);
   rb_ary_push(prism_source_cache_roots, source);
 
   if (prism_source_cache_size < HERB_PRISM_SOURCE_CACHE_CAPACITY) {
     prism_source_cache[prism_source_cache_size++] =
-      (prism_source_cache_entry_T) { .parser = parser, .start = start, .source = source };
+      (prism_source_cache_entry_T) { .parser = parser, .start = start, .root_index = root_index };
   }
 
   return source;

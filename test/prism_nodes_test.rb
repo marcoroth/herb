@@ -57,6 +57,36 @@ class PrismNodesTest < Minitest::Spec
     assert_equal [1, 1, 2, 5, 5, 5, 1, 3, 3], lines
   end
 
+  MULTIBYTE_TEMPLATE = <<~ERB
+    <p>é</p><%= foo %>
+    <div title="ü"><% if bar %>ä<%= baz %>ö<% end %></div>
+  ERB
+
+  def locations(nodes)
+    nodes.flat_map do |root|
+      queue = [root]
+      found = []
+
+      until queue.empty?
+        node = queue.shift
+        found << [node.type, node.slice, node.location.start_character_column, node.location.end_character_column]
+        queue.concat(node.compact_child_nodes)
+      end
+
+      found
+    end
+  end
+
+  test "reparsed nodes slice and count columns in the template" do
+    expected = locations(prism_nodes(MULTIBYTE_TEMPLATE).map { |node| Prism.load(node.source, node.prism_node).value })
+
+    actual = Herb::PrismNodes.stub(:serialization_compatible?, false) do
+      locations(prism_nodes(MULTIBYTE_TEMPLATE).map(&:deserialized_prism_node))
+    end
+
+    assert_equal expected, actual
+  end
+
   test "raises a version mismatch error when the node has no reference" do
     blob = String.new(prism_nodes("<%= foo %>").last.prism_node)
 

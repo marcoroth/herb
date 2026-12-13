@@ -8,7 +8,8 @@ module Herb
   # different `prism` gem in its bundle cannot read it. For that case the native extension also
   # hands over the buffer and options it gave Prism, plus the node's id, type and byte range.
   # Parsing the same buffer with the same options again gives the same tree, and the node is
-  # picked out of it:
+  # picked out of it. The tree is loaded against the template, so locations and slices match the
+  # nodes `Prism.load` returns:
   #
   #   1. by `node_id`, when both Prisms share an AST version, since Prism promises identical
   #      node ids for identical source and options within one AST version
@@ -60,8 +61,8 @@ module Herb
     # : () -> bool
     def self.ast_compatible?: () -> bool
 
-    # : (String) -> untyped
-    def self.reparsed: (String) -> untyped
+    # : (String, String) -> untyped
+    def self.reparsed: (String, String) -> untyped
 
     # : (Index, Reference) -> untyped
     def self.found_by_id: (Index, Reference) -> untyped
@@ -69,17 +70,17 @@ module Herb
     # : (String) -> Reference?
     def self.reference_for: (String) -> Reference?
 
-    # : (Hash[Symbol, untyped]) -> Index?
-    def self.index_for: (Hash[Symbol, untyped]) -> Index?
+    # : (String, Hash[Symbol, untyped]) -> Index?
+    def self.index_for: (String, Hash[Symbol, untyped]) -> Index?
 
-    # : (Hash[Symbol, untyped]) -> Index?
-    def self.build_index: (Hash[Symbol, untyped]) -> Index?
+    # : (String, Hash[Symbol, untyped]) -> Index?
+    def self.build_index: (String, Hash[Symbol, untyped]) -> Index?
 
     # : (untyped) -> Index
     def self.index_nodes: (untyped) -> Index
 
-    # : (Hash[Symbol, untyped]) -> untyped
-    def self.parse: (Hash[Symbol, untyped]) -> untyped
+    # : (Hash[Symbol, untyped]) -> String?
+    def self.dump: (Hash[Symbol, untyped]) -> String?
 
     # : () -> String
     def self.mismatch_message: () -> String
