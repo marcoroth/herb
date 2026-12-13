@@ -4,22 +4,29 @@ roles:
   valid:
     - alert
     - alertdialog
+    - application
     - article
     - banner
+    - blockquote
     - button
+    - caption
     - cell
     - checkbox
+    - code
     - columnheader
     - combobox
     - complementary
     - contentinfo
     - definition
+    - deletion
     - dialog
     - directory
     - document
+    - emphasis
     - feed
     - figure
     - form
+    - generic
     - graphics-document
     - graphics-object
     - graphics-symbol
@@ -28,6 +35,7 @@ roles:
     - group
     - heading
     - img
+    - insertion
     - link
     - list
     - listbox
@@ -41,10 +49,12 @@ roles:
     - menuitem
     - menuitemcheckbox
     - menuitemradio
+    - meter
     - navigation
     - none
     - note
     - option
+    - paragraph
     - presentation
     - progressbar
     - radio
@@ -60,6 +70,9 @@ roles:
     - slider
     - spinbutton
     - status
+    - strong
+    - subscript
+    - superscript
     - switch
     - tab
     - table
@@ -67,14 +80,13 @@ roles:
     - tabpanel
     - term
     - textbox
+    - time
     - timer
     - toolbar
     - tooltip
     - tree
     - treegrid
     - treeitem
-
-  # Roles whose accessible name must come from their content.
   cannot_be_named:
     - caption
     - code

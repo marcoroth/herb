@@ -17,6 +17,7 @@ fn variant_rank() -> usize {
 pub struct StrictLocal {
   pub name: String,
   pub required: bool,
+  pub default_source: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -51,6 +52,51 @@ pub fn template_rank(file: &str) -> usize {
     .iter()
     .position(|extension| *extension == &base[dot..])
     .unwrap_or_else(variant_rank)
+}
+
+const VARIANT_SEPARATOR: char = '+';
+
+fn template_basename(file: &str) -> &str {
+  let separated = file.rfind(['/', '\\']);
+
+  match separated {
+    Some(index) => &file[index + 1..],
+    None => file,
+  }
+}
+
+/// The Action View variant a template file is written for, as in
+/// `_item.html+phone.erb`.
+pub fn template_variant(file: &str) -> Option<String> {
+  let base = template_basename(file);
+  let start = base.find(VARIANT_SEPARATOR)?;
+  let rest = &base[start + 1..];
+
+  let variant = match rest.find('.') {
+    Some(end) => &rest[..end],
+    None => rest,
+  };
+
+  if variant.is_empty() {
+    None
+  } else {
+    Some(variant.to_string())
+  }
+}
+
+fn without_variant(file: &str, variant: &str) -> String {
+  template_basename(file).replace(&format!("{VARIANT_SEPARATOR}{variant}"), "")
+}
+
+fn outranks_variant(candidate: &str, incumbent: &str, variant: &str) -> bool {
+  let candidate_rank = template_rank(&without_variant(candidate, variant));
+  let incumbent_rank = template_rank(&without_variant(incumbent, variant));
+
+  if candidate_rank != incumbent_rank {
+    return candidate_rank < incumbent_rank;
+  }
+
+  candidate < incumbent
 }
 
 pub fn outranks_template(candidate: &str, incumbent: &str) -> bool {
@@ -111,6 +157,7 @@ pub fn declaration_from_document(document: &DocumentNode, file: &str) -> Partial
         declaration.locals.push(StrictLocal {
           name: name.value.clone(),
           required: local.required,
+          default_source: local.default_value.as_ref().map(|value| value.content.clone()),
         });
       }
     }
@@ -125,11 +172,33 @@ pub struct PartialIndex {
   declarations: HashMap<String, PartialDeclaration>,
   files: PartialPaths,
   by_file: HashMap<String, PartialDeclaration>,
+  /// Per partial name, the declaration of each Action View variant of it.
+  variants: HashMap<String, HashMap<String, PartialDeclaration>>,
 }
 
 impl PartialIndex {
   pub fn from_serialized(data: SerializedPartialIndex) -> Self {
     Self::new(data.view_root, data.partials)
+  }
+
+  /// Builds an index with the per-variant declarations the other bindings
+  /// serialize alongside the base ones.
+  pub fn with_variants(
+    view_root: String,
+    declarations: HashMap<String, PartialDeclaration>,
+    variants: HashMap<String, HashMap<String, PartialDeclaration>>,
+  ) -> Self {
+    let mut index = Self::new(view_root, declarations);
+
+    for (name, by_variant) in variants {
+      let entry = index.variants.entry(name).or_default();
+
+      for (variant, declaration) in by_variant {
+        entry.insert(variant, declaration);
+      }
+    }
+
+    index
   }
 
   pub fn new(view_root: String, declarations: HashMap<String, PartialDeclaration>) -> Self {
@@ -141,18 +210,62 @@ impl PartialIndex {
       by_file.insert(declaration.file.clone(), declaration.clone());
     }
 
-    Self {
+    let mut index = Self {
       view_root,
       declarations,
       files,
       by_file,
+      variants: HashMap::new(),
+    };
+
+    let seeded: Vec<(String, PartialDeclaration)> = index
+      .declarations
+      .iter()
+      .map(|(name, declaration)| (name.clone(), declaration.clone()))
+      .collect();
+
+    for (name, declaration) in seeded {
+      index.update_variant(&name, &declaration);
     }
+
+    index
   }
 
   pub fn lookup(&self, partial_name: &str, source_file: Option<&str>) -> Option<&PartialDeclaration> {
     let file = resolve_partial(partial_name, source_file.unwrap_or(""), &self.files, &self.view_root)?;
+    let declaration = self.by_file.get(&file);
 
-    self.by_file.get(&file)
+    let variant = match source_file.and_then(template_variant) {
+      Some(variant) => variant,
+      None => return declaration,
+    };
+
+    let matching = partial_name_for_file(&file, &self.view_root)
+      .and_then(|name| self.variants.get(&name))
+      .and_then(|by_variant| by_variant.get(&variant));
+
+    matching.or(declaration)
+  }
+
+  /// Records the declaration under its own variant, so a caller of the same
+  /// variant resolves to it instead of the base template.
+  fn update_variant(&mut self, name: &str, declaration: &PartialDeclaration) -> bool {
+    let variant = match template_variant(&declaration.file) {
+      Some(variant) => variant,
+      None => return false,
+    };
+
+    let by_variant = self.variants.entry(name.to_string()).or_default();
+
+    if let Some(existing) = by_variant.get(&variant) {
+      if existing.file != declaration.file && !outranks_variant(&declaration.file, &existing.file, &variant) {
+        return false;
+      }
+    }
+
+    by_variant.insert(variant, declaration.clone());
+
+    true
   }
 
   pub fn update(&mut self, declaration: PartialDeclaration) -> Option<String> {

@@ -1,0 +1,96 @@
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
+/// Tag names Herb renders as built-in components, which are written in
+/// PascalCase on purpose.
+pub static BUILT_IN_COMPONENT_NAMES: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+  [
+<%- slots_components.map(&:name).sort.each do |name| -%>
+    "<%= name %>",
+<%- end -%>
+  ]
+  .into_iter()
+  .collect()
+});
+
+pub fn is_built_in_component(tag_name: &str) -> bool {
+  BUILT_IN_COMPONENT_NAMES.contains(tag_name)
+}
+
+/// The components that stand in content for a `Fallback`, so a read inside one
+/// of them is server-rendered rather than client-resolved.
+pub static STOOD_IN_COMPONENTS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+  [
+<%- (slots_components.find { |component| component.name == "Fallback" }&.parents || []).each do |name| -%>
+    "<%= name %>",
+<%- end -%>
+  ]
+  .into_iter()
+  .collect()
+});
+
+/// An attribute a built-in component takes, as `config/slots/components.yml`
+/// declares it.
+pub struct ComponentAttribute {
+  pub name: &'static str,
+  pub kind: &'static str,
+}
+
+pub struct ComponentDefinition {
+  pub name: &'static str,
+  pub deferred: bool,
+  pub attributes: &'static [ComponentAttribute],
+}
+
+pub static COMPONENT_DEFINITIONS: &[ComponentDefinition] = &[
+<%- slots_components.each do |component| -%>
+  ComponentDefinition {
+    name: "<%= component.name %>",
+    deferred: <%= component.deferred? ? "true" : "false" %>,
+    attributes: &[
+<%- (component.attributes || []).each do |attribute| -%>
+      ComponentAttribute {
+        name: "<%= attribute.name %>",
+        kind: "<%= attribute.type %>",
+      },
+<%- end -%>
+    ],
+  },
+<%- end -%>
+];
+
+pub fn component_definition(name: &str) -> Option<&'static ComponentDefinition> {
+  COMPONENT_DEFINITIONS.iter().find(|definition| definition.name == name)
+}
+
+pub fn component_attribute(component: &str, attribute_name: &str) -> Option<&'static ComponentAttribute> {
+  component_definition(component)?
+    .attributes
+    .iter()
+    .find(|attribute| attribute.name == attribute_name)
+}
+
+pub fn is_deferred_component(name: &str) -> bool {
+  component_definition(name).is_some_and(|definition| definition.deferred)
+}
+
+/// Whether the tag is spelled like a component, which is PascalCase with at
+/// least one lowercase letter.
+pub fn is_component_tag_name(tag_name: &str) -> bool {
+  let mut characters = tag_name.chars();
+
+  let first = match characters.next() {
+    Some(first) => first,
+    None => return false,
+  };
+
+  if !first.is_ascii_uppercase() {
+    return false;
+  }
+
+  if !tag_name.chars().all(|character| character.is_ascii_alphanumeric()) {
+    return false;
+  }
+
+  tag_name.chars().any(|character| character.is_ascii_lowercase())
+}

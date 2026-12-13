@@ -77,11 +77,19 @@ impl RequireScriptNonceVisitor {
       return;
     }
 
+    if get_element_attribute(node, "src").is_some() {
+      return;
+    }
+
     match get_element_attribute(node, "nonce") {
       Some(nonce_attribute) if has_attribute_value(nonce_attribute) => self.check_literal_nonce_on_tag_helper(node, nonce_attribute),
 
       _ => self.add_offense(
-        "Missing a `nonce` attribute on `<script>` tag. Use `request.content_security_policy_nonce`.",
+        if self.framework == Some(herb_config::Framework::ActionView) {
+          "Missing a `nonce` attribute on `<script>` tag. Use `request.content_security_policy_nonce`."
+        } else {
+          "Missing a `nonce` attribute on `<script>` tag. Use a dynamically generated nonce."
+        },
         element_tag_name_location(node),
       ),
     }

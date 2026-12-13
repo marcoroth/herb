@@ -42,6 +42,8 @@ pub struct ERBNoUnusedExpressionsRule;
 struct UnusedExpressionCollector<'node> {
   expressions: Vec<&'node PrismNode>,
   block_local_names: Vec<String>,
+  slot_builder_names: Vec<String>,
+  state_names: Vec<String>,
 }
 
 impl<'node> UnusedExpressionCollector<'node> {
@@ -54,12 +56,64 @@ impl<'node> UnusedExpressionCollector<'node> {
       return;
     }
 
-    if node.node_type.ends_with("WriteNode") {
+    if node.node_type.ends_with("WriteNode") || Self::is_attribute_write_call(node) {
       return;
     }
 
     if self.is_unused_expression(node) {
       self.expressions.push(node);
+    }
+  }
+
+  /// A bare read of a declared `herb:state`, with or without a `?` predicate
+  /// spelling, is the template observing state rather than a dead expression.
+  fn is_state_read(&self, node: &PrismNode) -> bool {
+    if self.state_names.is_empty() || node.receiver().is_some() || node.has_block {
+      return false;
+    }
+
+    let has_arguments = node.field_one("arguments").is_some_and(|arguments| !arguments.field("arguments").is_empty());
+
+    if has_arguments {
+      return false;
+    }
+
+    let spelled = match node.name.as_deref() {
+      Some(spelled) => spelled,
+      None => return false,
+    };
+
+    let name = spelled.strip_suffix('?').unwrap_or(spelled);
+
+    self.state_names.iter().any(|state| state == name)
+  }
+
+  /// A `with_*` call on a block-local is a slot setter on a component builder,
+  /// so its discarded return value is expected.
+  fn is_slot_setter_on_block_local(&self, node: &PrismNode) -> bool {
+    if self.slot_builder_names.is_empty() || node.receiver().is_none() {
+      return false;
+    }
+
+    if !node.name.as_deref().is_some_and(|name| name.starts_with("with_")) {
+      return false;
+    }
+
+    is_call_on_local(node, &self.slot_builder_names)
+  }
+
+  /// An attribute write such as `record.name = value` is a setter call, so its
+  /// discarded return value is not a sign of a useless expression.
+  fn is_attribute_write_call(node: &PrismNode) -> bool {
+    const COMPARISON_METHODS: &[&str] = &["==", "===", "!=", "<=", ">=", "<=>", "=~"];
+
+    if !node.is("CallNode") || node.receiver().is_none() {
+      return false;
+    }
+
+    match node.name.as_deref() {
+      Some(name) => name.ends_with('=') && !COMPARISON_METHODS.contains(&name),
+      None => false,
     }
   }
 
@@ -80,6 +134,14 @@ impl<'node> UnusedExpressionCollector<'node> {
         return false;
       }
 
+      if self.is_state_read(node) {
+        return false;
+      }
+
+      if self.is_slot_setter_on_block_local(node) {
+        return false;
+      }
+
       return true;
     }
 
@@ -92,19 +154,40 @@ struct ERBNoUnusedExpressionsVisitor<'rule> {
   offenses: Vec<UnboundOffense>,
   source: &'rule str,
   exempt_local_names: Vec<String>,
+  block_local_names: Vec<String>,
+  states: crate::utils::state_scopes::StateScopeMap,
+  scope_stack: Vec<Option<(usize, usize)>>,
 }
 
 impl<'rule> ERBNoUnusedExpressionsVisitor<'rule> {
-  fn collect_block_arguments(&mut self, block_arguments: &[AnyNode]) -> Vec<String> {
-    let previous = self.exempt_local_names.clone();
+  fn block_argument_names(block_arguments: &[AnyNode]) -> Vec<String> {
+    block_arguments
+      .iter()
+      .filter_map(|argument| match argument {
+        AnyNode::RubyParameterNode(parameter) => parameter.name.as_ref().map(|name| name.value.clone()),
+        _ => None,
+      })
+      .collect()
+  }
 
-    for argument in block_arguments {
-      if let AnyNode::RubyParameterNode(parameter) = argument {
-        if let Some(ref name) = parameter.name {
-          self.exempt_local_names.push(name.value.clone());
-        }
-      }
-    }
+  /// Block arguments of a slot-setter block are exempt outright, and also
+  /// tracked as slot builders.
+  fn collect_block_arguments(&mut self, block_arguments: &[AnyNode]) -> (Vec<String>, Vec<String>) {
+    let previous = (self.exempt_local_names.clone(), self.block_local_names.clone());
+    let names = Self::block_argument_names(block_arguments);
+
+    self.exempt_local_names.extend(names.clone());
+    self.block_local_names.extend(names);
+
+    previous
+  }
+
+  /// Block arguments of any other block are only tracked, so a `with_*` call on
+  /// them is still recognised as a slot setter.
+  fn track_block_arguments(&mut self, block_arguments: &[AnyNode]) -> Vec<String> {
+    let previous = self.block_local_names.clone();
+
+    self.block_local_names.extend(Self::block_argument_names(block_arguments));
 
     previous
   }
@@ -116,27 +199,37 @@ fn is_slot_setter_call(node: &PrismNodeRef) -> bool {
 
 impl<'rule> Visitor for ERBNoUnusedExpressionsVisitor<'rule> {
   fn visit_erb_render_node(&mut self, node: &ERBRenderNode) {
-    let previous = self.collect_block_arguments(&node.block_arguments);
+    let (previous_exempt, previous_block) = self.collect_block_arguments(&node.block_arguments);
 
     self.walk_erb_render_node(node);
 
-    self.exempt_local_names = previous;
+    self.exempt_local_names = previous_exempt;
+    self.block_local_names = previous_block;
   }
 
   fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
+    self.scope_stack.push(crate::utils::state_scopes::block_scope(node));
+
     let is_slot_setter = node.prism().map(is_slot_setter_call).unwrap_or(false);
 
     if !is_slot_setter {
+      let previous_block = self.track_block_arguments(&node.block_arguments);
+
       self.walk_erb_block_node(node);
+
+      self.block_local_names = previous_block;
+      self.scope_stack.pop();
 
       return;
     }
 
-    let previous = self.collect_block_arguments(&node.block_arguments);
+    let (previous_exempt, previous_block) = self.collect_block_arguments(&node.block_arguments);
 
     self.walk_erb_block_node(node);
 
-    self.exempt_local_names = previous;
+    self.exempt_local_names = previous_exempt;
+    self.block_local_names = previous_block;
+    self.scope_stack.pop();
   }
 
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
@@ -158,6 +251,8 @@ impl<'rule> Visitor for ERBNoUnusedExpressionsVisitor<'rule> {
     let mut collector = UnusedExpressionCollector {
       expressions: Vec::new(),
       block_local_names: self.exempt_local_names.clone(),
+      slot_builder_names: self.block_local_names.clone(),
+      state_names: self.states.names_in(&self.scope_stack),
     };
 
     collector.visit(prism_node);
@@ -201,6 +296,7 @@ impl Rule for ERBNoUnusedExpressionsRule {
     herb::ParserOptions {
       prism_nodes: true,
       render_nodes: true,
+      herb_directives: true,
       ..crate::rule::default_linter_parser_options()
     }
   }
@@ -215,6 +311,9 @@ impl ParserRule for ERBNoUnusedExpressionsRule {
       offenses: Vec::new(),
       source,
       exempt_local_names: Vec::new(),
+      block_local_names: Vec::new(),
+      states: crate::utils::state_scopes::StateScopeMap::collect(&result.value),
+      scope_stack: vec![None],
     };
 
     visitor.visit_document_node(&result.value);

@@ -99,3 +99,17 @@ pub fn is_known_mathml_element(tag_name: &str) -> bool {
 pub fn is_custom_element(tag_name: &str) -> bool {
   tag_name.contains('-')
 }
+
+pub static HTML_DEPRECATED_ELEMENTS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+  [
+<%- html_elements.select(&:deprecated?).map(&:name).sort.each do |name| -%>
+    "<%= name %>",
+<%- end -%>
+  ]
+  .into_iter()
+  .collect()
+});
+
+pub fn is_deprecated_element(tag_name: &str) -> bool {
+  HTML_DEPRECATED_ELEMENTS.contains(tag_name.to_lowercase().as_str())
+}

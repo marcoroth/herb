@@ -16,9 +16,73 @@ struct PreferDirectOutputVisitor<'rule> {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
   source: &'rule str,
+  attribute_value: Option<AttributeValueContext>,
+}
+
+/// The quoting of the attribute value an output tag sits in, which decides
+/// whether its text can be inlined.
+#[derive(Clone)]
+struct AttributeValueContext {
+  quoted: bool,
+  open_quote: Option<String>,
+}
+
+/// Mirrors the rewriter's `isSafeToInline`: inlining must not introduce markup
+/// or break out of the surrounding attribute quoting.
+fn is_safe_to_inline(parts: &[ReplacementPart], attribute_value: Option<&AttributeValueContext>) -> bool {
+  if let Some(attribute_value) = attribute_value {
+    if !attribute_value.quoted {
+      return false;
+    }
+  }
+
+  let quote = attribute_value.and_then(|attribute_value| attribute_value.open_quote.clone());
+
+  parts.iter().all(|part| match part {
+    ReplacementPart::Expression(_) => true,
+
+    ReplacementPart::Text(content) => {
+      if content.contains('<') || content.contains('&') {
+        return false;
+      }
+
+      match quote.as_deref() {
+        Some(quote) if !quote.is_empty() && content.contains(quote) => false,
+        _ => true,
+      }
+    }
+  })
+}
+
+/// Renders the replacement the way it would be written in the template.
+fn format_replacement(node: &ERBContentNode, parts: &[ReplacementPart]) -> String {
+  let tag_opening = node.tag_opening.as_ref().map(|token| token.value.as_str()).unwrap_or("<%=");
+  let tag_closing = node.tag_closing.as_ref().map(|token| token.value.as_str()).unwrap_or("%>");
+
+  parts
+    .iter()
+    .map(|part| match part {
+      ReplacementPart::Text(content) => content.clone(),
+      ReplacementPart::Expression(expression) => format!("{tag_opening} {} {tag_closing}", expression.trim()),
+    })
+    .collect::<Vec<String>>()
+    .join("")
 }
 
 impl<'rule> Visitor for PreferDirectOutputVisitor<'rule> {
+  fn visit_html_attribute_value_node(&mut self, node: &herb::nodes::HTMLAttributeValueNode) {
+    let previous = self.attribute_value.take();
+
+    self.attribute_value = Some(AttributeValueContext {
+      quoted: node.quoted,
+      open_quote: node.open_quote.as_ref().map(|token| token.value.clone()),
+    });
+
+    self.walk_html_attribute_value_node(node);
+
+    self.attribute_value = previous;
+  }
+
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
     let tag_opening = node.tag_opening.as_ref().map(|token| token.value.as_str()).unwrap_or("");
 
@@ -38,22 +102,37 @@ impl<'rule> Visitor for PreferDirectOutputVisitor<'rule> {
     let content = node.content.as_ref().map(|token| token.value.trim()).unwrap_or("");
     let location = location_from_offset(self.source, prism_node.start_offset, prism_node.end_offset);
 
+    let parts = replacement_parts(prism_node, self.source);
+
+    if let Some(parts) = parts.as_ref() {
+      if !is_safe_to_inline(parts, self.attribute_value.as_ref()) {
+        return;
+      }
+    }
+
+    let replacement = parts.as_ref().map(|parts| format_replacement(node, parts));
+
     if prism_node.is("StringNode") {
+      let recommendation = match replacement.as_deref() {
+        None => "Write the text directly without wrapping it in an ERB output tag.".to_string(),
+        Some("") => "Remove the empty output tag instead.".to_string(),
+        Some(replacement) => format!("Use `{replacement}` instead."),
+      };
+
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
-        format!(
-          "Avoid outputting string literal `{}`. Write the text directly without wrapping it in an ERB output tag.",
-          content
-        ),
+        format!("Avoid outputting string literal `{content}`. {recommendation}"),
         location,
       ));
     } else if prism_node.is("InterpolatedStringNode") {
+      let recommendation = match replacement.as_deref() {
+        None => "Use separate `<%= %>` tags for each dynamic value instead.".to_string(),
+        Some(replacement) => format!("Use `{replacement}` instead."),
+      };
+
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
-        format!(
-          "Avoid outputting interpolated string `{}`. Use separate `<%= %>` tags for each dynamic value instead.",
-          content
-        ),
+        format!("Avoid outputting interpolated string `{content}`. {recommendation}"),
         location,
       ));
     } else {
@@ -158,6 +237,7 @@ impl ParserRule for ERBPreferDirectOutputRule {
       rule_name: self.name(),
       offenses: Vec::new(),
       source,
+      attribute_value: None,
     };
 
     visitor.visit_document_node(&result.value);

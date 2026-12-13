@@ -17,7 +17,7 @@ define_parser_rule!(
   parser_options: { action_view_helpers: true },
   autocorrectable: true,
   autofix: autofix,
-  introduced_in: "unreleased"
+  introduced_in: "0.11.0"
 );
 
 impl TurboPermanentNoMisleadingValueVisitor {

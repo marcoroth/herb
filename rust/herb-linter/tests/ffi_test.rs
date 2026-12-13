@@ -24,9 +24,10 @@ fn test_ffi_herb_lint() {
 #[test]
 fn test_ffi_herb_lint_clean() {
   let source = CString::new("<div>hello</div>").unwrap();
+  let config = CString::new(r#"{"framework":"ruby"}"#).unwrap();
 
   unsafe {
-    let result = herb_linter::ffi::herb_lint(source.as_ptr(), std::ptr::null(), std::ptr::null());
+    let result = herb_linter::ffi::herb_lint(source.as_ptr(), config.as_ptr(), std::ptr::null());
     assert!(!result.is_null());
 
     let lint_result = &*result;
@@ -68,7 +69,7 @@ fn test_ffi_herb_lint_with_config() {
 #[test]
 fn test_ffi_rule_count() {
   let count = herb_linter::ffi::herb_lint_rule_count();
-  assert_eq!(count, 130);
+  assert_eq!(count, 169);
 }
 
 #[test]
@@ -76,7 +77,7 @@ fn test_ffi_rule_names() {
   unsafe {
     let mut count: usize = 0;
     let names = herb_linter::ffi::herb_lint_rule_names(&mut count);
-    assert_eq!(count, 130);
+    assert_eq!(count, 169);
     assert!(!names.is_null());
 
     let name_strings: Vec<String> = (0..count)

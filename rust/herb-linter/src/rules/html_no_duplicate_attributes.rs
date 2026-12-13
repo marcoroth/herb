@@ -20,9 +20,23 @@ struct NoDuplicateAttributesVisitor {
 }
 
 impl NoDuplicateAttributesVisitor {
-  fn reset_attribute_sets(&mut self) {
-    self.tag_attributes = HashSet::new();
-    self.tracker.reset_values();
+  fn new(rule_name: &'static str) -> Self {
+    Self {
+      rule_name,
+      offenses: Vec::new(),
+      tag_attributes: HashSet::new(),
+      tracker: ControlFlowTracker::new(),
+    }
+  }
+
+  /// Each open tag is checked on its own, so ERB control flow outside the tag
+  /// does not make the tag's own attributes look repeated.
+  fn check_open_tag(&mut self, children: &[AnyNode]) {
+    let mut visitor = Self::new(self.rule_name);
+
+    visitor.visit_all(children);
+
+    self.offenses.append(&mut visitor.offenses);
   }
 
   fn handle_exit_control_flow(&mut self) {
@@ -117,13 +131,15 @@ impl NoDuplicateAttributesVisitor {
 
 impl Visitor for NoDuplicateAttributesVisitor {
   fn visit_html_open_tag_node(&mut self, node: &HTMLOpenTagNode) {
-    self.reset_attribute_sets();
-    self.walk_html_open_tag_node(node);
+    let children = node.children.clone();
+
+    self.check_open_tag(&children);
   }
 
   fn visit_erb_open_tag_node(&mut self, node: &ERBOpenTagNode) {
-    self.reset_attribute_sets();
-    self.walk_erb_open_tag_node(node);
+    let children = node.children.clone();
+
+    self.check_open_tag(&children);
   }
 
   fn visit_html_attribute_node(&mut self, node: &HTMLAttributeNode) {
@@ -156,12 +172,7 @@ impl Rule for HTMLNoDuplicateAttributesRule {
 
 impl ParserRule for HTMLNoDuplicateAttributesRule {
   fn check(&self, result: &ParseResult, _context: &LintContext) -> Vec<UnboundOffense> {
-    let mut visitor = NoDuplicateAttributesVisitor {
-      rule_name: self.name(),
-      offenses: Vec::new(),
-      tag_attributes: HashSet::new(),
-      tracker: ControlFlowTracker::new(),
-    };
+    let mut visitor = NoDuplicateAttributesVisitor::new(self.name());
 
     visitor.visit_document_node(&result.value);
 

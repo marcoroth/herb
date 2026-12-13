@@ -4,7 +4,10 @@ use herb_linter::rule::LintContext;
 
 fn lint(source: &str) -> herb_linter::offense::LintResult {
   let linter = Linter::default();
-  let context = LintContext::default();
+  let context = LintContext {
+    framework: Some(herb_config::Framework::Ruby),
+    ..Default::default()
+  };
   linter.lint(source, &context)
 }
 
@@ -12,6 +15,7 @@ fn lint_with_file(source: &str, file_name: &str) -> herb_linter::offense::LintRe
   let linter = Linter::default();
   let context = LintContext {
     file_name: Some(file_name.to_string()),
+    framework: Some(herb_config::Framework::Ruby),
     ..Default::default()
   };
   linter.lint(source, &context)
@@ -168,7 +172,7 @@ fn test_trailing_newline_no_file_name() {
 #[test]
 fn test_linter_rule_count() {
   let linter = Linter::default();
-  assert_eq!(linter.rule_count(), 109);
+  assert_eq!(linter.rule_count(), 148);
 }
 
 #[test]

@@ -11,6 +11,10 @@ impl Rule for ActionViewNoVoidElementContentRule {
     "actionview-no-void-element-content"
   }
 
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
+  }
+
   fn introduced_in(&self) -> Option<&'static str> {
     Some("0.9.3")
   }

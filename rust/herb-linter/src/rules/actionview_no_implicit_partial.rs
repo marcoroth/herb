@@ -17,8 +17,12 @@ impl Rule for ActionViewNoImplicitPartialRule {
     "actionview-no-implicit-partial"
   }
 
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
+  }
+
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {
@@ -80,7 +84,7 @@ impl<'rule> NoImplicitPartialVisitor<'rule> {
     self.offenses.push(UnboundOffense::new(
       self.rule_name,
       format!(
-        "Rails derives the partial from `to_partial_path`{object} when the template renders, so the template this renders is not named in this `<%= render %>` call. Name it explicitly, with `object:` for a single record or `collection:` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them."
+        "Rails derives the partial from `to_partial_path`{object} when the template renders, so the template this renders is not named in this `<%= render %>` call. Name it explicitly with `<%= render partial: \"...\", object: @post %>` for a single record or `<%= render partial: \"...\", collection: @posts %>` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them."
       ),
       location_from_offset(self.source, expression.node.start_offset, expression.node.end_offset),
     ));

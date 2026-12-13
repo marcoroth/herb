@@ -139,6 +139,9 @@ pub struct HerbConfigOptions {
   pub framework: Option<Framework>,
 
   #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub template_engine: Option<TemplateEngine>,
+
+  #[serde(default, skip_serializing_if = "Option::is_none")]
   pub files: Option<FilesConfig>,
 
   #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -9,10 +9,14 @@ pub mod a11y_no_redundant_image_alt;
 pub mod a11y_no_visually_hidden_interactive_elements;
 pub mod a11y_svg_has_accessible_text;
 pub mod action_view_utils;
+pub mod actionview_no_content_argument_with_block;
+pub mod actionview_no_duplicate_yield;
 pub mod actionview_no_dynamic_partial_path;
 pub mod actionview_no_helper_shadowing;
 pub mod actionview_no_implicit_partial;
 pub mod actionview_no_implicit_polymorphic_url;
+pub mod actionview_no_local_assigns;
+pub mod actionview_no_mistyped_locals;
 pub mod actionview_no_redundant_local_assigns;
 pub mod actionview_no_render_option_shadowing;
 pub mod actionview_no_silent_helper;
@@ -23,12 +27,19 @@ pub mod actionview_no_unnecessary_tag_attributes;
 pub mod actionview_no_unused_strict_locals;
 pub mod actionview_no_void_element_content;
 pub mod actionview_prefer_collection_render;
+pub mod actionview_prefer_form_with;
+pub mod actionview_prefer_link_to_helper;
+pub mod actionview_prefer_pluralize_helper;
 pub mod actionview_prefer_qualified_partial_path;
 pub mod actionview_strict_locals_first_line;
 pub mod actionview_strict_locals_partial_only;
 pub mod aria_data;
+pub mod built_in_components;
+pub mod erb_closing_tag_indent;
 pub mod erb_comment_syntax;
+pub mod erb_no_byte_order_mark;
 pub mod erb_no_case_node_children;
+pub mod erb_no_class_definitions;
 pub mod erb_no_commented_out_output_tags;
 pub mod erb_no_conditional_html_element;
 pub mod erb_no_conditional_open_tag;
@@ -42,16 +53,21 @@ pub mod erb_no_inline_case_conditions;
 pub mod erb_no_instance_variables_in_partials;
 pub mod erb_no_interpolated_class_names;
 pub mod erb_no_javascript_tag_helper;
+pub mod erb_no_method_definitions;
+pub mod erb_no_module_definitions;
+pub mod erb_no_multiple_statements;
 pub mod erb_no_output_control_flow;
 pub mod erb_no_output_in_attribute_name;
 pub mod erb_no_output_in_attribute_position;
 pub mod erb_no_raw_output_in_attribute_value;
+pub mod erb_no_return;
 pub mod erb_no_shadowed_block_argument;
 pub mod erb_no_silent_statement;
 pub mod erb_no_silent_tag_in_attribute_name;
 pub mod erb_no_sleep;
 pub mod erb_no_statement_in_script;
 pub mod erb_no_then_in_control_flow;
+pub mod erb_no_trailing_comment;
 pub mod erb_no_trailing_whitespace;
 pub mod erb_no_unsafe_js_attribute;
 pub mod erb_no_unsafe_raw;
@@ -65,12 +81,15 @@ pub mod erb_prefer_do_end_blocks;
 pub mod erb_prefer_each_over_map;
 pub mod erb_prefer_explicit_conditionals;
 pub mod erb_prefer_image_tag_helper;
+pub mod erb_require_template_format;
 pub mod erb_require_trailing_newline;
 pub mod erb_require_whitespace_inside_tags;
 pub mod erb_right_trim;
 pub mod erb_strict_locals_comment_syntax;
 pub mod erb_strict_locals_required;
 pub mod file_utils;
+pub mod herb_component_requires_slots;
+pub mod herb_config_framework_option;
 pub mod herb_disable_comment_base;
 pub mod herb_disable_comment_malformed;
 pub mod herb_disable_comment_missing_rules;
@@ -78,6 +97,24 @@ pub mod herb_disable_comment_no_duplicate_rules;
 pub mod herb_disable_comment_no_redundant_all;
 pub mod herb_disable_comment_unnecessary;
 pub mod herb_disable_comment_valid_rule_name;
+pub mod herb_into_requires_collection;
+pub mod herb_scoped_style_require_top_level;
+pub mod herb_scoped_style_single_declaration;
+pub mod herb_slots_single_directive;
+pub mod herb_slots_valid_components;
+pub mod herb_slots_valid_mode;
+pub mod herb_state_directive_syntax;
+pub mod herb_state_no_server_writes;
+pub mod herb_state_no_shadowed_states;
+pub mod herb_state_no_silent_reads;
+pub mod herb_state_no_unused_states;
+pub mod herb_state_requires_slots;
+pub mod herb_state_single_declaration;
+pub mod herb_state_valid_actions;
+pub mod herb_state_valid_bindings;
+pub mod herb_state_valid_declaration;
+pub mod herb_state_valid_reads;
+pub mod herb_valid_slot_names;
 pub mod html_allowed_script_type;
 pub mod html_anchor_require_href;
 pub mod html_aria_attribute_must_be_valid;
@@ -87,6 +124,7 @@ pub mod html_aria_role_heading_requires_level;
 pub mod html_aria_role_must_be_valid;
 pub mod html_attribute_double_quotes;
 pub mod html_attribute_equals_spacing;
+pub mod html_attribute_name_valid_characters;
 pub mod html_attribute_values_require_quotes;
 pub mod html_avoid_both_disabled_and_aria_disabled;
 pub mod html_body_only_elements;
@@ -109,8 +147,10 @@ pub mod html_no_empty_attributes;
 pub mod html_no_empty_headings;
 pub mod html_no_event_handler_attributes;
 pub mod html_no_inline_script_elements;
+pub mod html_no_literal_nbsp;
 pub mod html_no_nested_forms;
 pub mod html_no_nested_links;
+pub mod html_no_obsolete_tags;
 pub mod html_no_positive_tab_index;
 pub mod html_no_self_closing;
 pub mod html_no_space_in_tag;
@@ -208,6 +248,45 @@ pub fn all_rules() -> Vec<AnyRule> {
     parser_rule!(svg_no_deprecated_tags::SVGNoDeprecatedTagsRule),
     source_rule!(erb_no_extra_newline::ERBNoExtraNewlineRule),
     source_rule!(erb_require_trailing_newline::ERBRequireTrailingNewlineRule),
+    source_rule!(erb_no_byte_order_mark::ERBNoByteOrderMarkRule),
+    parser_rule!(actionview_prefer_form_with::ActionViewPreferFormWithRule),
+    parser_rule!(erb_no_return::ERBNoReturnRule),
+    parser_rule!(html_no_literal_nbsp::HTMLNoLiteralNBSPRule),
+    parser_rule!(html_attribute_name_valid_characters::HTMLAttributeNameValidCharactersRule),
+    parser_rule!(actionview_no_content_argument_with_block::ActionViewNoContentArgumentWithBlockRule),
+    parser_rule!(actionview_no_duplicate_yield::ActionViewNoDuplicateYieldRule),
+    parser_rule!(html_no_obsolete_tags::HTMLNoObsoleteTagsRule),
+    parser_rule!(actionview_no_mistyped_locals::ActionViewNoMistypedLocalsRule),
+    parser_rule!(actionview_prefer_pluralize_helper::ActionViewPreferPluralizeHelperRule),
+    parser_rule!(erb_no_multiple_statements::ERBNoMultipleStatementsRule),
+    parser_rule!(erb_closing_tag_indent::ERBClosingTagIndentRule),
+    parser_rule!(actionview_no_local_assigns::ActionViewNoLocalAssignsRule),
+    parser_rule!(erb_no_trailing_comment::ERBNoTrailingCommentRule),
+    parser_rule!(herb_config_framework_option::HerbConfigFrameworkOptionRule),
+    parser_rule!(actionview_prefer_link_to_helper::ActionViewPreferLinkToHelperRule),
+    parser_rule!(herb_state_directive_syntax::HerbStateDirectiveSyntaxRule),
+    parser_rule!(herb_state_valid_declaration::HerbStateValidDeclarationRule),
+    parser_rule!(herb_state_requires_slots::HerbStateRequiresSlotsRule),
+    parser_rule!(herb_state_single_declaration::HerbStateSingleDeclarationRule),
+    parser_rule!(herb_state_no_silent_reads::HerbStateNoSilentReadsRule),
+    parser_rule!(herb_state_no_shadowed_states::HerbStateNoShadowedStatesRule),
+    parser_rule!(herb_state_no_unused_states::HerbStateNoUnusedStatesRule),
+    parser_rule!(herb_state_no_server_writes::HerbStateNoServerWritesRule),
+    parser_rule!(herb_state_valid_actions::HerbStateValidActionsRule),
+    parser_rule!(herb_state_valid_reads::HerbStateValidReadsRule),
+    parser_rule!(herb_state_valid_bindings::HerbStateValidBindingsRule),
+    parser_rule!(herb_slots_single_directive::HerbSlotsSingleDirectiveRule),
+    parser_rule!(herb_slots_valid_mode::HerbSlotsValidModeRule),
+    parser_rule!(herb_component_requires_slots::HerbComponentRequiresSlotsRule),
+    parser_rule!(herb_into_requires_collection::HerbIntoRequiresCollectionRule),
+    parser_rule!(herb_valid_slot_names::HerbValidSlotNamesRule),
+    parser_rule!(herb_slots_valid_components::HerbSlotsValidComponentsRule),
+    parser_rule!(herb_scoped_style_require_top_level::HerbScopedStyleRequireTopLevelRule),
+    parser_rule!(herb_scoped_style_single_declaration::HerbScopedStyleSingleDeclarationRule),
+    parser_rule!(erb_no_class_definitions::ERBNoClassDefinitionsRule),
+    parser_rule!(erb_no_module_definitions::ERBNoModuleDefinitionsRule),
+    parser_rule!(erb_no_method_definitions::ERBNoMethodDefinitionsRule),
+    source_rule!(erb_require_template_format::ERBRequireTemplateFormatRule),
     parser_rule!(erb_strict_locals_required::ERBStrictLocalsRequiredRule),
     parser_rule!(herb_disable_comment_malformed::HerbDisableCommentMalformedRule),
     parser_rule!(herb_disable_comment_missing_rules::HerbDisableCommentMissingRulesRule),

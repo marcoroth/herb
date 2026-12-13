@@ -82,6 +82,7 @@ impl Config {
   pub fn options(&self) -> HerbConfigOptions {
     HerbConfigOptions {
       framework: self.config.framework,
+      template_engine: self.config.template_engine,
       files: self.config.files.clone(),
       parser: self.config.parser.clone(),
       engine: None,

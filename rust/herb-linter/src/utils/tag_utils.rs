@@ -115,6 +115,32 @@ pub fn get_attribute_in<'node>(children: &'node [AnyNode], attribute_name: &str)
   })
 }
 
+const NESTED_ATTRIBUTE_VALUE_PREFIX: &str = "::Herb::Engine.nested_attribute_value(";
+
+/// Whether a tag-helper attribute was written with a `nil` value, which Action
+/// View omits from the rendered tag, so the attribute counts as absent.
+pub fn is_nil_attribute_value(attribute: &HTMLAttributeNode) -> bool {
+  let value = match attribute.value.as_ref() {
+    Some(value) if value.children.len() == 1 => value,
+    _ => return false,
+  };
+
+  let content = match &value.children[0] {
+    AnyNode::RubyLiteralNode(literal) => literal.content.trim(),
+    _ => return false,
+  };
+
+  let content = match content.strip_prefix(NESTED_ATTRIBUTE_VALUE_PREFIX) {
+    Some(inner) => match inner.strip_suffix(')') {
+      Some(inner) => inner.trim(),
+      None => content,
+    },
+    None => content,
+  };
+
+  content == "nil"
+}
+
 pub fn has_attribute_in(children: &[AnyNode], attribute_name: &str) -> bool {
   get_attribute_in(children, attribute_name).is_some()
 }
@@ -595,4 +621,105 @@ pub fn is_keyboard_focusable_open_tag(open_tag: &HTMLOpenTagNode) -> bool {
     Some(tag_name) => is_keyboard_focusable(&tag_name, &get_attributes(open_tag)),
     None => false,
   }
+}
+
+/// The literal text of an attribute value, ignoring ERB parts, matching
+/// `getStaticAttributeValueContent`.
+pub fn get_static_attribute_value_content(attribute: &HTMLAttributeNode) -> Option<String> {
+  let value_node = attribute.value.as_ref()?;
+
+  let literals: Vec<String> = value_node
+    .children
+    .iter()
+    .filter_map(|child| match child {
+      AnyNode::LiteralNode(literal) => Some(literal.content.clone()),
+      _ => None,
+    })
+    .collect();
+
+  if literals.is_empty() {
+    return None;
+  }
+
+  Some(literals.join(""))
+}
+
+/// The `body`, `children` and `statements` of a node, which is the child set
+/// the slot rules walk.
+pub fn container_children(node: &AnyNode) -> Vec<AnyNode> {
+  match node {
+    AnyNode::DocumentNode(node) => node.children.clone(),
+    AnyNode::HTMLOpenTagNode(node) => node.children.clone(),
+    AnyNode::HTMLCloseTagNode(node) => node.children.clone(),
+    AnyNode::HTMLElementNode(node) => node.body.clone(),
+    AnyNode::HTMLConditionalElementNode(node) => node.body.clone(),
+    AnyNode::HTMLAttributeValueNode(node) => node.children.clone(),
+    AnyNode::HTMLAttributeNameNode(node) => node.children.clone(),
+    AnyNode::ERBOpenTagNode(node) => node.children.clone(),
+    AnyNode::HTMLCommentNode(node) => node.children.clone(),
+    AnyNode::HTMLDoctypeNode(node) => node.children.clone(),
+    AnyNode::XMLDeclarationNode(node) => node.children.clone(),
+    AnyNode::XMLProcessingInstructionNode(node) => node.children.clone(),
+    AnyNode::CDATANode(node) => node.children.clone(),
+    AnyNode::ERBElseNode(node) => node.statements.clone(),
+    AnyNode::ERBIfNode(node) => node.statements.clone(),
+    AnyNode::ERBBlockNode(node) => node.body.clone(),
+    AnyNode::ERBIterationBlockNode(node) => node.body.clone(),
+    AnyNode::ERBWhenNode(node) => node.statements.clone(),
+    AnyNode::ERBCaseNode(node) => node.children.clone(),
+    AnyNode::ERBCaseMatchNode(node) => node.children.clone(),
+    AnyNode::ERBWhileNode(node) => node.statements.clone(),
+    AnyNode::ERBUntilNode(node) => node.statements.clone(),
+    AnyNode::ERBForNode(node) => node.statements.clone(),
+    AnyNode::ERBRescueNode(node) => node.statements.clone(),
+    AnyNode::ERBEnsureNode(node) => node.statements.clone(),
+    AnyNode::ERBBeginNode(node) => node.statements.clone(),
+    AnyNode::ERBUnlessNode(node) => node.statements.clone(),
+    AnyNode::ERBRenderNode(node) => node.body.clone(),
+    AnyNode::ERBInNode(node) => node.statements.clone(),
+
+    _ => Vec::new(),
+  }
+}
+
+/// The container children plus the open tag and attribute value, which the
+/// slot-name rule walks to find ERB.
+pub fn container_children_with_tags(node: &AnyNode) -> Vec<AnyNode> {
+  let mut children = container_children(node);
+
+  match node {
+    AnyNode::HTMLElementNode(element) => {
+      if let Some(open_tag) = element.open_tag.as_ref() {
+        children.push(open_tag_as_any(open_tag));
+      }
+    }
+
+    AnyNode::HTMLAttributeNode(attribute) => {
+      if let Some(value) = attribute.value.as_ref() {
+        children.push(AnyNode::HTMLAttributeValueNode(value.clone()));
+      }
+    }
+
+    _ => {}
+  }
+
+  children
+}
+
+fn open_tag_as_any(open_tag: &ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode) -> AnyNode {
+  match open_tag {
+    ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(node) => AnyNode::HTMLOpenTagNode(node.clone()),
+    ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(node) => AnyNode::ERBOpenTagNode(node.clone()),
+
+    ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLConditionalOpenTagNode(node) => AnyNode::HTMLConditionalOpenTagNode(node.clone()),
+  }
+}
+
+/// Whether an element's open tag carries the named attribute.
+pub fn element_has_attribute(element: &HTMLElementNode, attribute_name: &str) -> bool {
+  get_open_tag_children(element).iter().any(|child| match child {
+    AnyNode::HTMLAttributeNode(attribute) => get_attribute_name(attribute).is_some_and(|name| name.eq_ignore_ascii_case(attribute_name)),
+
+    _ => false,
+  })
 }

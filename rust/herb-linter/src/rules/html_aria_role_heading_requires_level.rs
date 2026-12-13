@@ -1,4 +1,4 @@
-use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value, has_attribute_in};
+use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value, is_nil_attribute_value};
 
 use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLOpenTagNode};
 use herb::Visitor;
@@ -17,7 +17,10 @@ impl AriaRoleHeadingRequiresLevelVisitor {
   fn check_children(&mut self, children: &[AnyNode]) {
     if let Some(role_attribute) = get_attribute_in(children, "role") {
       if let Some(role_value) = get_static_attribute_value(role_attribute) {
-        if role_value == "heading" && !has_attribute_in(children, "aria-level") {
+        let aria_level = get_attribute_in(children, "aria-level");
+        let has_aria_level = aria_level.is_some_and(|attribute| !is_nil_attribute_value(attribute));
+
+        if role_value == "heading" && !has_aria_level {
           self.add_offense(
             "Element with `role=\"heading\"` must have an `aria-level` attribute.".to_string(),
             role_attribute.location.clone(),

@@ -177,6 +177,29 @@ pub struct RubyParseResult {
 }
 
 impl RubyParseResult {
+  /// The prism serialization of this parse, in the same format the other
+  /// bindings deserialize.
+  pub fn serialize(&self) -> Vec<u8> {
+    unsafe {
+      let buffer = crate::ffi::pm_buffer_new();
+
+      crate::ffi::pm_serialize((*self.pointer).parser, (*self.pointer).root, buffer);
+
+      let value = crate::ffi::pm_buffer_value(buffer);
+      let length = crate::ffi::pm_buffer_length(buffer);
+
+      let bytes = if !value.is_null() && length > 0 {
+        std::slice::from_raw_parts(value as *const u8, length).to_vec()
+      } else {
+        Vec::new()
+      };
+
+      crate::ffi::pm_buffer_free(buffer);
+
+      bytes
+    }
+  }
+
   pub fn prettyprint(&self) -> String {
     unsafe {
       let buffer = crate::ffi::pm_buffer_new();

@@ -1,4 +1,4 @@
-use herb::nodes::ERBContentNode;
+use herb::nodes::{ERBCommentNode, ERBContentNode};
 use herb::Visitor;
 
 rule_visitor!(CommentedOutOutputTagsVisitor);
@@ -27,9 +27,9 @@ fn commented_out_output_tag(value: &str) -> Option<(String, String)> {
   Some((format!("{leading}{equals}"), equals))
 }
 
-impl Visitor for CommentedOutOutputTagsVisitor {
-  fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
-    let opening = match node.tag_opening.as_ref() {
+impl CommentedOutOutputTagsVisitor {
+  fn check_comment(&mut self, tag_opening: Option<&herb::Token>, content: Option<&herb::Token>, location: &herb::Location) {
+    let opening = match tag_opening {
       Some(token) => &token.value,
       None => return,
     };
@@ -38,7 +38,7 @@ impl Visitor for CommentedOutOutputTagsVisitor {
       return;
     }
 
-    let value = match node.content.as_ref() {
+    let value = match content {
       Some(token) => &token.value,
       None => return,
     };
@@ -51,8 +51,24 @@ impl Visitor for CommentedOutOutputTagsVisitor {
     self.offenses.push(crate::offense::UnboundOffense::with_tags(
       self.rule_name,
       format!("`<%#{matched}` looks like a temporarily commented ERB output tag. Remove it, or restore it to `<%{equals}` if it's still needed."),
-      node.location.clone(),
+      location.clone(),
       vec!["unnecessary".to_string()],
     ));
+  }
+}
+
+impl Visitor for CommentedOutOutputTagsVisitor {
+  fn visit_erb_comment_node(&mut self, node: &ERBCommentNode) {
+    let (tag_opening, content, location) = (node.tag_opening.clone(), node.content.clone(), node.location.clone());
+
+    self.check_comment(tag_opening.as_ref(), content.as_ref(), &location);
+    self.walk_erb_comment_node(node);
+  }
+
+  fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
+    let (tag_opening, content, location) = (node.tag_opening.clone(), node.content.clone(), node.location.clone());
+
+    self.check_comment(tag_opening.as_ref(), content.as_ref(), &location);
+    self.walk_erb_content_node(node);
   }
 }

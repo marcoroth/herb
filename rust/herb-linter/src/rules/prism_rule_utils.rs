@@ -180,7 +180,7 @@ fn named_partial_argument(arguments: &[PrismNode]) -> Option<&PrismNode> {
 }
 
 pub fn is_static_partial_path(node: &PrismNode) -> bool {
-  if node.is("StringNode") {
+  if is_string_literal(node) {
     return true;
   }
 
@@ -189,6 +189,22 @@ pub fn is_static_partial_path(node: &PrismNode) -> bool {
   }
 
   false
+}
+
+/// Adjacent string literals concatenate at parse time, so an interpolated
+/// string whose every part is itself a literal is still a static name.
+fn is_string_literal(node: &PrismNode) -> bool {
+  if node.is("StringNode") {
+    return true;
+  }
+
+  if !node.is("InterpolatedStringNode") {
+    return false;
+  }
+
+  let parts = node.field("parts");
+
+  !parts.is_empty() && parts.iter().all(is_string_literal)
 }
 
 fn branches_of(node: &PrismNode) -> Vec<Option<&PrismNode>> {

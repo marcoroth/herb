@@ -23,7 +23,7 @@ impl ERBNoInlineCaseConditionsVisitor {
     if has_inline_condition {
       self.add_offense(
         format!(
-          "A `case` statement with `{}` conditions in a single ERB tag cannot be reliably parsed, compiled, and formatted. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% {} y %>`).",
+          "A `case` statement and its first `{}` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% {} y %>`).",
           condition_type, condition_type
         ),
         location.clone(),

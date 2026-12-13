@@ -17,8 +17,12 @@ impl Rule for ActionViewNoUnnecessaryHTMLSafeRule {
     "actionview-no-unnecessary-html-safe"
   }
 
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
+  }
+
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {

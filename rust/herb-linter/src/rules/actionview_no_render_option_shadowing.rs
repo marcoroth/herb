@@ -10,7 +10,8 @@ define_parser_rule!(
   Info,
   NoRenderOptionShadowingVisitor,
   parser_options: { render_nodes: true, prism_nodes: true },
-  introduced_in: "unreleased"
+  introduced_in: "0.11.0",
+  frameworks: [ActionView]
 );
 
 const RENDER_OPTIONS: &[&str] = &[

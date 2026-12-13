@@ -22,6 +22,7 @@ pub struct HerbDisableComment {
 }
 
 const HERB_DISABLE_PREFIX: &str = "herb:disable";
+pub const HERB_DISABLE_DIRECTIVE_KEY: &str = "disable";
 
 pub fn parse_herb_disable_content(content: &str) -> Option<HerbDisableComment> {
   let trimmed = content.trim();
@@ -188,4 +189,45 @@ mod tests {
   fn test_parse_line_not_herb_disable() {
     assert!(parse_herb_disable_line("<%# some comment %>").is_none());
   }
+}
+
+/// Parses the argument list of a `<%# herb:disable ... %>` directive node. The
+/// rule-name offsets are relative to the argument token, not to the comment.
+pub fn parse_herb_disable_directive(node: &herb::nodes::HerbDirectiveNode) -> Option<HerbDisableComment> {
+  if node.key.as_ref()?.value != HERB_DISABLE_DIRECTIVE_KEY {
+    return None;
+  }
+
+  let rules_string = node.arguments.as_ref()?.value.clone();
+
+  if rules_string.is_empty() {
+    return None;
+  }
+
+  let rule_names: Vec<String> = rules_string.split(',').map(|name| name.trim().to_string()).collect();
+
+  if rule_names.is_empty() || rule_names.iter().any(|name| name.is_empty()) {
+    return None;
+  }
+
+  let mut rule_name_details = Vec::new();
+  let mut current_offset = 0;
+
+  for rule_name in &rule_names {
+    let rule_offset = rules_string[current_offset..].find(rule_name.as_str())? + current_offset;
+
+    rule_name_details.push(HerbDisableRuleName {
+      name: rule_name.clone(),
+      offset: rule_offset,
+      length: rule_name.len(),
+    });
+
+    current_offset = rule_offset + rule_name.len();
+  }
+
+  Some(HerbDisableComment {
+    rule_names,
+    rule_name_details,
+    rules_string,
+  })
 }

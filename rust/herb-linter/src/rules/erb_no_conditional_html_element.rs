@@ -16,13 +16,21 @@ impl Visitor for NoConditionalHTMLElementVisitor {
 
     let condition = if node.condition.is_empty() { "condition" } else { &node.condition };
 
-    let message = format!(
-      "Avoid opening and closing `<{tag_name}>` tags in separate conditional blocks with the same condition. \
-This pattern is difficult to read and maintain. Consider using a `capture` block instead:\n\n\
+    let suggestion = if self.framework == Some(herb_config::Framework::ActionView) {
+      format!(
+        "Consider using a `capture` block instead:\n\n\
 <% content = capture do %>\n  \
 ... your content here ...\n\
 <% end %>\n\n\
 <%= {condition} ? content_tag(:{tag_name}, content) : content %>"
+      )
+    } else {
+      "Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.".to_string()
+    };
+
+    let message = format!(
+      "Avoid opening and closing `<{tag_name}>` tags in separate conditional blocks with the same condition. \
+This pattern is difficult to read and maintain. {suggestion}"
     );
 
     self.add_offense(message, node.location.clone());

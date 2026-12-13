@@ -45,3 +45,28 @@ pub const RUBY_KEYWORDS: &[&str] = &[
 pub fn is_ruby_keyword(name: &str) -> bool {
   RUBY_KEYWORDS.contains(&name)
 }
+
+pub const RUBY_INTROSPECTION_METHODS: &[&str] = &[
+  "__id__",
+  "__send__",
+  "class",
+  "clone",
+  "dup",
+  "freeze",
+  "frozen",
+  "inspect",
+  "method",
+  "object_id",
+  "public_send",
+  "send",
+  "tap",
+  "then",
+  "to_s",
+  "try",
+  "try!",
+  "yield_self",
+];
+
+pub fn is_ruby_introspection_method(name: &str) -> bool {
+  RUBY_INTROSPECTION_METHODS.contains(&name) || name.ends_with('?') || name.ends_with('!')
+}

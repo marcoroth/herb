@@ -5,7 +5,7 @@ use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 use crate::utils::didyoumean::didyoumean;
 
-use herb::nodes::ERBContentNode;
+use herb::nodes::HerbDirectiveNode;
 use herb::ParseResult;
 use herb::Visitor;
 use herb_config::{Severity, SeverityConfig};
@@ -20,7 +20,7 @@ struct ValidRuleNameVisitor {
 }
 
 impl Visitor for ValidRuleNameVisitor {
-  fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
+  fn visit_herb_directive_node(&mut self, node: &HerbDirectiveNode) {
     let content = match crate::rules::herb_disable_comment_base::herb_disable_comment_content(node) {
       Some(content) => content,
       None => return,
@@ -57,6 +57,13 @@ impl Visitor for ValidRuleNameVisitor {
 impl Rule for HerbDisableCommentValidRuleNameRule {
   fn name(&self) -> &'static str {
     "herb-disable-comment-valid-rule-name"
+  }
+
+  fn parser_options(&self) -> herb::ParserOptions {
+    herb::ParserOptions {
+      herb_directives: true,
+      ..crate::rule::default_linter_parser_options()
+    }
   }
 
   fn introduced_in(&self) -> Option<&'static str> {

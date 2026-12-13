@@ -32,6 +32,19 @@ struct TagNameLowercaseVisitor {
   scope: RenderedScope,
 }
 
+/// A PascalCase tag that is not a known HTML element is a component tag, which
+/// keeps its casing on purpose.
+fn is_component_tag_name(tag_name: &str) -> bool {
+  if crate::rules::built_in_components::is_built_in_component(tag_name) {
+    return true;
+  }
+
+  let starts_uppercase = tag_name.chars().next().is_some_and(|character| character.is_ascii_uppercase());
+  let has_lowercase = tag_name.chars().any(|character| character.is_ascii_lowercase());
+
+  starts_uppercase && has_lowercase && !crate::rules::html_data::is_known_html_element(&tag_name.to_lowercase())
+}
+
 impl TagNameLowercaseVisitor {
   fn add_offense(&mut self, message: impl Into<String>, location: herb::Location) {
     self.offenses.push(UnboundOffense::new(self.rule_name, message, location));
@@ -46,6 +59,10 @@ impl TagNameLowercaseVisitor {
 
   fn check_open_tag(&mut self, node: &HTMLOpenTagNode) {
     if let Some(tag_name) = get_tag_name_from_open_tag(node) {
+      if is_component_tag_name(tag_name) {
+        return;
+      }
+
       let lowercase = tag_name.to_lowercase();
       if tag_name != lowercase {
         let location = tag_name_location(node);
@@ -61,6 +78,11 @@ impl TagNameLowercaseVisitor {
   fn check_close_tag(&mut self, node: &HTMLCloseTagNode) {
     if let Some(token) = &node.tag_name {
       let tag_name = &token.value;
+
+      if is_component_tag_name(tag_name) {
+        return;
+      }
+
       let lowercase = tag_name.to_lowercase();
 
       if tag_name.as_str() != lowercase {

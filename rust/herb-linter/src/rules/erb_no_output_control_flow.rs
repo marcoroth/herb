@@ -35,7 +35,11 @@ impl NoOutputControlFlowVisitor {
     };
 
     self.add_offense(
-      format!("Control flow statements like `{keyword}` should not be used with output tags. Use `{suggestion}` instead."),
+      if keyword == "end" {
+        format!("`end` should not be used with an output tag. Use `{suggestion}` instead.")
+      } else {
+        format!("Control flow statements like `{keyword}` should not be used with output tags. Use `{suggestion}` instead.")
+      },
       open_tag.location.clone(),
     );
   }

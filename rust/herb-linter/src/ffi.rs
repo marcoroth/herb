@@ -13,6 +13,8 @@ use herb_config::{Config, HerbConfigOptions};
 struct SerializedStrictLocal {
   name: String,
   required: bool,
+  #[serde(default, rename = "defaultSource")]
+  default_source: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
@@ -37,10 +39,47 @@ struct SerializedPartialDeclaration {
 struct SerializedPartialIndex {
   view_root: String,
   partials: std::collections::HashMap<String, SerializedPartialDeclaration>,
+  #[serde(default)]
+  variants: std::collections::HashMap<String, std::collections::HashMap<String, SerializedPartialDeclaration>>,
+}
+
+fn declaration_from(declaration: SerializedPartialDeclaration) -> PartialDeclaration {
+  PartialDeclaration {
+    file: declaration.file,
+    has_declaration: declaration.has_declaration,
+    has_keyword_rest: declaration.has_keyword_rest,
+    locals: declaration
+      .locals
+      .into_iter()
+      .map(|local| StrictLocal {
+        name: local.name,
+        required: local.required,
+        default_source: local.default_source,
+      })
+      .collect(),
+    location: declaration.location.map(|location| herb::action_view_partial_callers::CallSiteLocation {
+      line: location.line,
+      column: location.column,
+    }),
+  }
 }
 
 fn partial_index_from(value: serde_json::Value) -> Option<PartialIndex> {
   let serialized: SerializedPartialIndex = serde_json::from_value(value).ok()?;
+
+  let variants = serialized
+    .variants
+    .into_iter()
+    .map(|(name, by_variant)| {
+      (
+        name,
+        by_variant
+          .into_iter()
+          .map(|(variant, declaration)| (variant, declaration_from(declaration)))
+          .collect(),
+      )
+    })
+    .collect();
 
   let partials = serialized
     .partials
@@ -58,6 +97,7 @@ fn partial_index_from(value: serde_json::Value) -> Option<PartialIndex> {
             .map(|local| StrictLocal {
               name: local.name,
               required: local.required,
+              default_source: local.default_source,
             })
             .collect(),
           location: declaration.location.map(|location| herb::action_view_partial_callers::CallSiteLocation {
@@ -69,7 +109,7 @@ fn partial_index_from(value: serde_json::Value) -> Option<PartialIndex> {
     })
     .collect();
 
-  Some(PartialIndex::new(serialized.view_root, partials))
+  Some(PartialIndex::with_variants(serialized.view_root, partials, variants))
 }
 
 #[derive(serde::Deserialize)]
@@ -241,13 +281,17 @@ pub unsafe extern "C" fn herb_lint(source: *const c_char, config_json: *const c_
   };
 
   let indent_width = config.formatter().and_then(|formatter| formatter.indent_width);
+  let indent_style = config.formatter().and_then(|formatter| formatter.indent_style);
 
   let framework = config.config.framework;
+  let template_engine = config.config.template_engine;
   let linter = Linter::new(config);
   let context = LintContext {
     file_name: file_name_string,
     indent_width,
+    indent_style,
     framework,
+    template_engine,
     partials: backend.partials,
     partial_callers: backend.partial_callers,
     project_path: backend.project_path,
@@ -310,13 +354,17 @@ pub unsafe extern "C" fn herb_autofix(
   };
 
   let indent_width = config.formatter().and_then(|formatter| formatter.indent_width);
+  let indent_style = config.formatter().and_then(|formatter| formatter.indent_style);
 
   let framework = config.config.framework;
+  let template_engine = config.config.template_engine;
   let linter = Linter::new(config);
   let context = LintContext {
     file_name: file_name_string,
     indent_width,
+    indent_style,
     framework,
+    template_engine,
     partials: backend.partials,
     partial_callers: backend.partial_callers,
     project_path: backend.project_path,

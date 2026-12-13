@@ -1,6 +1,6 @@
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
-use crate::rules::html_data::{is_block_element, is_inline_element};
+use crate::rules::html_data::{is_block_element, is_inline_element, is_known_html_element};
 
 use herb::nodes::*;
 use herb::union_types::*;
@@ -10,10 +10,14 @@ use herb_config::{Severity, SeverityConfig};
 
 pub struct HTMLNoBlockInsideInlineRule;
 
+/// Inside `<svg>` these elements switch back to HTML content rules.
+const SVG_HTML_INTEGRATION_POINTS: &[&str] = &["foreignobject", "desc", "title"];
+
 struct BlockInsideInlineVisitor {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
   inline_stack: Vec<String>,
+  inside_svg: bool,
 }
 
 impl Visitor for BlockInsideInlineVisitor {
@@ -34,9 +38,35 @@ impl Visitor for BlockInsideInlineVisitor {
       }
     };
 
+    // SVG content follows its own content model, so the HTML inline/block
+    // nesting rules do not apply inside it
+    if self.inside_svg {
+      if SVG_HTML_INTEGRATION_POINTS.contains(&tag_name.as_str()) {
+        self.inside_svg = false;
+        self.walk_html_element_node(node);
+        self.inside_svg = true;
+      } else {
+        self.walk_html_element_node(node);
+      }
+
+      return;
+    }
+
+    if tag_name == "svg" {
+      let saved_stack = std::mem::take(&mut self.inline_stack);
+      let was_inside_svg = self.inside_svg;
+
+      self.inside_svg = true;
+      self.walk_html_element_node(node);
+      self.inside_svg = was_inside_svg;
+      self.inline_stack = saved_stack;
+
+      return;
+    }
+
     let is_inline = is_inline_element(&tag_name);
     let is_block = is_block_element(&tag_name);
-    let is_unknown = !is_inline && !is_block;
+    let is_unknown = !is_known_html_element(&tag_name);
 
     if (is_block || is_unknown) && !self.inline_stack.is_empty() {
       let parent_inline = self.inline_stack.last().unwrap().clone();
@@ -91,6 +121,7 @@ impl ParserRule for HTMLNoBlockInsideInlineRule {
       rule_name: self.name(),
       offenses: Vec::new(),
       inline_stack: Vec::new(),
+      inside_svg: false,
     };
 
     visitor.visit_document_node(&result.value);

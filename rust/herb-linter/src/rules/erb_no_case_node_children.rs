@@ -95,6 +95,7 @@ fn is_allowed_content(node: &AnyNode) -> bool {
   match node {
     AnyNode::WhitespaceNode(_) => true,
     AnyNode::HTMLCommentNode(_) => true,
+    AnyNode::ERBCommentNode(_) => true,
     AnyNode::ERBContentNode(erb) => {
       if let Some(ref tag_opening) = erb.tag_opening {
         if tag_opening.value == "<%#" {

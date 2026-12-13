@@ -27,8 +27,12 @@ impl Rule for ActionViewNoHelperShadowingRule {
     "actionview-no-helper-shadowing"
   }
 
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
+  }
+
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {
@@ -48,7 +52,12 @@ fn helper_names(only_supported: bool) -> HashSet<&'static str> {
   let mut names = HashSet::new();
 
   for entry in herb::action_view_helpers::entries() {
-    let include = if only_supported { entry.supported } else { entry.visibility == "public" };
+    let include = if only_supported {
+      entry.supported
+    } else {
+      // only helpers called on the view itself can be shadowed by a local
+      entry.receiver == "view" && entry.visibility == "public"
+    };
 
     if !include {
       continue;

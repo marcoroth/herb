@@ -1,7 +1,10 @@
+use crate::autofix::{for_each_erb_mut, location_matches};
+use crate::offense::Offense;
+use crate::rule::LintContext;
 use crate::rules::action_view_utils::is_action_view_helper_call;
 use crate::utils::erb_utils::is_output_tag_opening;
 
-use herb::nodes::ERBContentNode;
+use herb::nodes::{DocumentNode, ERBContentNode};
 use herb::Visitor;
 
 rule_visitor!(ActionViewNoSilentHelperVisitor);
@@ -11,8 +14,36 @@ define_parser_rule!(
   Error,
   ActionViewNoSilentHelperVisitor,
   parser_options: { action_view_helpers: true, prism_nodes: true },
-  introduced_in: "0.9.0"
+  autofix: autofix,
+  introduced_in: "0.9.0",
+  frameworks: [ActionView]
 );
+
+/// Turns the silent tag into an output tag, so the helper's return value is
+/// rendered.
+fn autofix(offense: &Offense, document: &mut DocumentNode, _context: &LintContext) -> bool {
+  let mut fixed = false;
+
+  for_each_erb_mut(document, &mut |tokens| {
+    if fixed || !location_matches(tokens.location, offense) {
+      return;
+    }
+
+    let opening = match tokens.tag_opening.as_mut() {
+      Some(opening) => opening,
+      None => return,
+    };
+
+    if opening.value == "<%=" {
+      return;
+    }
+
+    opening.value = "<%=".to_string();
+    fixed = true;
+  });
+
+  fixed
+}
 
 impl Visitor for ActionViewNoSilentHelperVisitor {
   fn visit_erb_content_node(&mut self, node: &ERBContentNode) {

@@ -1,15 +1,16 @@
 use crate::herb_disable_comment_utils::parse_herb_disable_content;
 
-use herb::nodes::ERBContentNode;
+use herb::nodes::HerbDirectiveNode;
 use herb::Visitor;
 
 rule_visitor!(MalformedVisitor);
 define_parser_rule!(HerbDisableCommentMalformedRule, "herb-disable-comment-malformed", Error, MalformedVisitor,
+  parser_options: { herb_directives: true },
   introduced_in: "0.8.0"
 );
 
 impl Visitor for MalformedVisitor {
-  fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
+  fn visit_herb_directive_node(&mut self, node: &HerbDirectiveNode) {
     let content = match crate::rules::herb_disable_comment_base::herb_disable_comment_content(node) {
       Some(content) => content,
       None => return,

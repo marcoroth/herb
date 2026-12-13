@@ -8,7 +8,7 @@ define_parser_rule!(
   Error,
   PreferEachOverMapVisitor,
   parser_options: { iteration_nodes: true },
-  introduced_in: "unreleased"
+  introduced_in: "0.11.0"
 );
 
 const VALUE_RETURNING_METHODS: &[&str] = &["map", "flat_map", "select", "filter", "reject", "filter_map"];

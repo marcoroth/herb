@@ -11,7 +11,7 @@ define_parser_rule!(
   NoEventHandlerAttributesVisitor,
   enabled: false,
   parser_options: { action_view_helpers: true },
-  introduced_in: "unreleased"
+  introduced_in: "0.11.0"
 );
 
 const HTML_EVENT_ATTRIBUTES: &[&str] = &[

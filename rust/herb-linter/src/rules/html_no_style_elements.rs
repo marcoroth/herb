@@ -1,6 +1,6 @@
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
-use crate::utils::tag_utils::{get_tag_local_name, open_tag_location};
+use crate::utils::tag_utils::{get_tag_local_name, has_attribute, open_tag_location};
 
 use herb::nodes::HTMLElementNode;
 use herb::ParseResult;
@@ -15,7 +15,7 @@ impl Rule for HTMLNoStyleElementsRule {
   }
 
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_enabled(&self) -> bool {
@@ -43,16 +43,22 @@ struct NoStyleElementsVisitor {
 impl NoStyleElementsVisitor {
   fn suggestion(&self) -> &'static str {
     if self.framework == Some(Framework::ActionView) {
-      return "Extract the CSS into a separate `.css` file and include it with `stylesheet_link_tag`.";
+      return "If the styles belong to this file, mark the block `<style scoped>`. Otherwise extract the CSS into a separate `.css` file and include it with `stylesheet_link_tag`.";
     }
 
-    "Extract the CSS into a separate `.css` file and deliver it through your framework's asset pipeline."
+    "If the styles belong to this file, mark the block `<style scoped>`. Otherwise extract the CSS into a separate `.css` file and deliver it through your framework's asset pipeline."
   }
 }
 
 impl Visitor for NoStyleElementsVisitor {
   fn visit_html_element_node(&mut self, node: &HTMLElementNode) {
-    if get_tag_local_name(node).as_deref() == Some("style") {
+    let is_scoped = match node.open_tag.as_ref() {
+      Some(herb::union_types::ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(open_tag)) => has_attribute(open_tag, "scoped"),
+
+      _ => false,
+    };
+
+    if get_tag_local_name(node).as_deref() == Some("style") && !is_scoped {
       self.offenses.push(UnboundOffense::new(
         self.rule_name,
         format!("Avoid inline `<style>` tags. {}", self.suggestion()),

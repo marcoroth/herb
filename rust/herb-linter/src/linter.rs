@@ -59,6 +59,12 @@ impl Linter {
     Self::new(Config::default())
   }
 
+  /// Names of the enabled rules that report once per run, so a caller can keep
+  /// only their first offense across every file.
+  pub fn rules_reporting_once_per_run(&self) -> Vec<&'static str> {
+    self.rules.iter().filter(|rule| rule.reports_once_per_run()).map(|rule| rule.name()).collect()
+  }
+
   pub fn rule_count(&self) -> usize {
     self.enabled_rules().count()
   }
@@ -178,6 +184,10 @@ impl Linter {
         continue;
       }
 
+      if !self.applies_to_framework(rule, lint_context.framework) {
+        continue;
+      }
+
       let options = rule.parser_options();
 
       let parse_result = match parse_cache.get(&options) {
@@ -214,6 +224,10 @@ impl Linter {
 
     for rule in self.enabled_rules() {
       if rule.name() != UNNECESSARY_RULE_NAME {
+        continue;
+      }
+
+      if !self.applies_to_framework(rule, lint_context.framework) {
         continue;
       }
 
@@ -487,14 +501,36 @@ impl Linter {
     self.config.default_rule_enabled().unwrap_or_else(|| rule.default_enabled())
   }
 
+  /// Whether a rule applies to the framework the template is linted as.
+  ///
+  /// `--only` and `--all-rules` skip this the way they skip the path filters,
+  /// since asking for a rule by name answers whether it should run.
+  fn applies_to_framework(&self, rule: &AnyRule, framework: Option<herb_config::Framework>) -> bool {
+    if self.only.is_some() || self.all_rules {
+      return true;
+    }
+
+    let configured = self.config.get_rule_config(rule.name()).and_then(|config| config.frameworks.clone());
+
+    let frameworks = match configured {
+      Some(frameworks) => frameworks,
+      None => match rule.frameworks() {
+        Some(frameworks) => frameworks.to_vec(),
+        None => return true,
+      },
+    };
+
+    frameworks.contains(&framework.unwrap_or(herb_config::Framework::Ruby))
+  }
+
   fn is_gated_by_version(&self, rule: &AnyRule) -> bool {
     let config_version = match self.config.config_version.as_deref() {
       Some(version) => version,
       None => return false,
     };
 
-    match rule.introduced_in() {
-      Some(introduced_in) => crate::semver::semver_greater_than(introduced_in, config_version),
+    match rule.default_enabled_in().or_else(|| rule.introduced_in()) {
+      Some(gate_version) => crate::semver::semver_greater_than(gate_version, config_version),
       None => false,
     }
   }

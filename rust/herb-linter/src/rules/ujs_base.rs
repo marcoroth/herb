@@ -29,11 +29,11 @@ impl UJSAttributeDescriptor {
   fn attribute_message(&self) -> String {
     match &self.replacement {
       None => format!(
-        "Avoid the deprecated `@rails/ujs` attribute `{}`. Turbo handles links and form submissions by default, so it can be removed.",
+        "`{}` is a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo.",
         self.attribute
       ),
       Some(replacement) => format!(
-        "Avoid the deprecated `@rails/ujs` attribute `{}`. Use `{}` instead.",
+        "`{}` is a deprecated `@rails/ujs` attribute. Use `{}` instead, which only works once the app has migrated from `@rails/ujs` to Turbo.",
         self.attribute, replacement.attribute
       ),
     }
@@ -42,12 +42,12 @@ impl UJSAttributeDescriptor {
   fn option_message(&self) -> String {
     match &self.replacement {
       None => format!(
-        "Avoid the deprecated `@rails/ujs` option, which renders `{}`. Turbo handles links and form submissions by default, so it can be removed.",
+        "This option renders `{}`, a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo.",
         self.attribute
       ),
       Some(replacement) => format!(
-        "Avoid the deprecated `@rails/ujs` option, which renders `{}`. Use `{}` instead.",
-        self.attribute, replacement.option
+        "This option renders `{}`, a deprecated `@rails/ujs` attribute. Use `{}` instead, which renders `{}` and only works once the app has migrated from `@rails/ujs` to Turbo.",
+        self.attribute, replacement.option, replacement.attribute
       ),
     }
   }

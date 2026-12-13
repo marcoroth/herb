@@ -18,7 +18,7 @@ impl Rule for ERBPreferDoEndBlocksRule {
   }
 
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {

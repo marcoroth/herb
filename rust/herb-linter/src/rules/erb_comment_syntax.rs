@@ -23,6 +23,14 @@ impl Visitor for CommentSyntaxVisitor {
       return;
     }
 
+    // a strict locals declaration written this way is reported by
+    // `erb-strict-locals-comment-syntax`, which explains the Rails behaviour
+    if crate::rules::erb_strict_locals_comment_syntax::extract_ruby_comment_content(content)
+      .is_some_and(crate::rules::erb_strict_locals_comment_syntax::looks_like_locals_declaration)
+    {
+      return;
+    }
+
     let opening_tag = node.tag_opening.as_ref().map(|token| token.value.as_str()).unwrap_or("<%");
 
     let message = if content.contains("herb:disable") {

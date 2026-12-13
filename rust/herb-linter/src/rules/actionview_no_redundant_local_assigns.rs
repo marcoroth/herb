@@ -14,10 +14,10 @@ use herb_config::{Severity, SeverityConfig};
 
 const KEYWORD_KIND: &str = "keyword";
 const KEYWORD_REST_KIND: &str = "keyword_rest";
-const LOCAL_ASSIGNS: &str = "local_assigns";
+pub(crate) const LOCAL_ASSIGNS: &str = "local_assigns";
 
 const VALUE_LOOKUPS: &[&str] = &["[]", "fetch", "dig"];
-const PRESENCE_LOOKUPS: &[&str] = &["key?", "has_key?", "include?", "member?"];
+pub(crate) const PRESENCE_LOOKUPS: &[&str] = &["key?", "has_key?", "include?", "member?"];
 
 pub struct ActionViewNoRedundantLocalAssignsRule;
 
@@ -26,8 +26,12 @@ impl Rule for ActionViewNoRedundantLocalAssignsRule {
     "actionview-no-redundant-local-assigns"
   }
 
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
+  }
+
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {
@@ -46,17 +50,17 @@ impl Rule for ActionViewNoRedundantLocalAssignsRule {
   }
 }
 
-struct Lookup {
-  name: String,
-  method: String,
-  presence: bool,
-  extra_arguments: bool,
-  start_offset: usize,
-  end_offset: usize,
+pub(crate) struct Lookup {
+  pub(crate) name: String,
+  pub(crate) method: String,
+  pub(crate) presence: bool,
+  pub(crate) extra_arguments: bool,
+  pub(crate) start_offset: usize,
+  pub(crate) end_offset: usize,
 }
 
 impl Lookup {
-  fn source(&self) -> String {
+  pub(crate) fn source(&self) -> String {
     let argument = if self.extra_arguments {
       format!(":{}, ...", self.name)
     } else {
@@ -72,10 +76,10 @@ impl Lookup {
 }
 
 #[derive(Default)]
-struct StrictLocalsCollector {
-  has_declaration: bool,
-  has_keyword_rest: bool,
-  locals: HashMap<String, bool>,
+pub(crate) struct StrictLocalsCollector {
+  pub(crate) has_declaration: bool,
+  pub(crate) has_keyword_rest: bool,
+  pub(crate) locals: HashMap<String, bool>,
 }
 
 impl Visitor for StrictLocalsCollector {
@@ -106,11 +110,11 @@ impl Visitor for StrictLocalsCollector {
   }
 }
 
-fn is_local_assigns_read(node: Option<&PrismNode>) -> bool {
+pub(crate) fn is_local_assigns_read(node: Option<&PrismNode>) -> bool {
   node.is_some_and(|node| node.is("CallNode") && node.receiver().is_none() && node.name.as_deref() == Some(LOCAL_ASSIGNS))
 }
 
-fn lookup_for(node: &PrismNode) -> Option<Lookup> {
+pub(crate) fn lookup_for(node: &PrismNode) -> Option<Lookup> {
   let method = node.name.as_deref()?;
   let presence = PRESENCE_LOOKUPS.contains(&method);
 
@@ -226,4 +230,19 @@ impl ParserRule for ActionViewNoRedundantLocalAssignsRule {
 
     offenses
   }
+}
+
+pub(crate) fn is_redundant_local_assigns_lookup(lookup: &Lookup, declaration: &StrictLocalsCollector) -> bool {
+  match declaration.locals.get(&lookup.name) {
+    Some(required) => *required,
+    None => !declaration.has_keyword_rest,
+  }
+}
+
+pub(crate) fn strict_locals_declaration_of(document: &herb::nodes::DocumentNode) -> StrictLocalsCollector {
+  let mut collector = StrictLocalsCollector::default();
+
+  collector.visit_document_node(document);
+
+  collector
 }

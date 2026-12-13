@@ -19,7 +19,8 @@ define_parser_rule!(
   parser_options: { prism_nodes: true },
   autocorrectable: true,
   autofix: autofix,
-  introduced_in: "0.9.3"
+  introduced_in: "0.9.3",
+  frameworks: [ActionView]
 );
 
 fn has_only_tag_attributes_children(open_tag: &HTMLOpenTagNode) -> bool {

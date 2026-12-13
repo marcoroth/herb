@@ -55,7 +55,11 @@ fn read_node_body(
     <%- when "uint8" -%>
       buffer.read_byte();
     <%- when "uint32" -%>
+      <%- if field.name == "depth" -%>
+      node.depth = Some(buffer.read_var_int() as u32);
+      <%- else -%>
       buffer.read_var_int();
+      <%- end -%>
     <%- when "integer" -%>
       buffer.read_integer();
     <%- when "double" -%>

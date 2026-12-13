@@ -1,0 +1,111 @@
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+/// A `herb:state` predicate spelling, as `config/state/predicates.yml` declares it.
+pub struct StatePredicate {
+  pub comparand: Option<&'static str>,
+  pub operator: Option<&'static str>,
+  /// The state kinds the predicate answers for; `None` means every kind.
+  pub kinds: Option<&'static [&'static str]>,
+  pub only: &'static str,
+  pub rewrite: Option<&'static str>,
+}
+
+/// A `herb:state` transform spelling, as `config/state/transforms.yml` declares it.
+pub struct StateTransform {
+  pub operation: &'static str,
+  pub kinds: Option<&'static [&'static str]>,
+  pub returns: &'static str,
+  pub only: &'static str,
+}
+
+/// Predicate spellings in declaration order, which the advice messages list in.
+pub static STATE_PREDICATE_NAMES: &[&str] = &[
+<%- state_predicates.each do |predicate| -%>
+  "<%= predicate.name %>",
+<%- end -%>
+];
+
+/// Transform spellings in declaration order.
+pub static STATE_TRANSFORM_NAMES: &[&str] = &[
+<%- state_transforms.each do |transform| -%>
+  "<%= transform.name %>",
+<%- end -%>
+];
+
+pub static STATE_PREDICATES: LazyLock<HashMap<&'static str, StatePredicate>> = LazyLock::new(|| {
+  [
+<%- state_predicates.each do |predicate| -%>
+    (
+      "<%= predicate.name %>",
+      StatePredicate {
+        comparand: <%= predicate.comparand ? "Some(#{predicate.comparand.inspect})" : "None" %>,
+        operator: <%= predicate.operator ? "Some(#{predicate.operator.inspect})" : "None" %>,
+        kinds: <%= predicate.kinds ? "Some(&[#{predicate.kinds.map { |kind| "\"#{kind}\"" }.join(", ")}])" : "None" %>,
+        only: <%= predicate.only.inspect %>,
+        rewrite: <%= predicate.rewrite ? "Some(#{predicate.rewrite.inspect})" : "None" %>,
+      },
+    ),
+<%- end -%>
+  ]
+  .into_iter()
+  .collect()
+});
+
+pub static STATE_TRANSFORMS: LazyLock<HashMap<&'static str, StateTransform>> = LazyLock::new(|| {
+  [
+<%- state_transforms.each do |transform| -%>
+    (
+      "<%= transform.name %>",
+      StateTransform {
+        operation: <%= transform.operation.inspect %>,
+        kinds: <%= transform.kinds ? "Some(&[#{transform.kinds.map { |kind| "\"#{kind}\"" }.join(", ")}])" : "None" %>,
+        returns: <%= transform.returns.inspect %>,
+        only: <%= transform.only.inspect %>,
+      },
+    ),
+<%- end -%>
+  ]
+  .into_iter()
+  .collect()
+});
+
+pub static MIRRORED_COMPARISONS: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
+  [
+<%- state_operators.select(&:mirrored).each do |operator| -%>
+    ("<%= operator.operator %>", "<%= operator.mirrored %>"),
+<%- end -%>
+  ]
+  .into_iter()
+  .collect()
+});
+
+pub static NEGATED_COMPARISONS: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
+  [
+<%- state_operators.select(&:negated).each do |operator| -%>
+    ("<%= operator.operator %>", "<%= operator.negated %>"),
+<%- end -%>
+  ]
+  .into_iter()
+  .collect()
+});
+
+/// Comparison operators in the order the grammar must try them, longest first,
+/// so `<=` is not read as `<`.
+pub static COMPARISON_OPERATORS: &[&str] = &[<%= state_operators.map(&:operator).sort_by { |operator| -operator.length }.map { |operator| "\"#{operator}\"" }.join(", ") %>];
+
+/// Whether the predicate answers for a state of the given kind.
+pub fn predicate_answers(predicate: &str, kind: &str) -> bool {
+  match STATE_PREDICATES.get(predicate) {
+    Some(spec) => spec.kinds.is_none_or(|kinds| kinds.contains(&kind)),
+    None => false,
+  }
+}
+
+/// Whether the transform applies to a state of the given kind.
+pub fn transform_applies(transform: &str, kind: &str) -> bool {
+  match STATE_TRANSFORMS.get(transform) {
+    Some(spec) => spec.kinds.is_none_or(|kinds| kinds.contains(&kind)),
+    None => false,
+  }
+}

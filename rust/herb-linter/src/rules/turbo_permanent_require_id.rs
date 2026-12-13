@@ -1,4 +1,4 @@
-use crate::utils::tag_utils::get_attribute_in;
+use crate::utils::tag_utils::{get_attribute_in, is_nil_attribute_value};
 
 use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLOpenTagNode};
 use herb::Visitor;
@@ -12,7 +12,9 @@ define_parser_rule!(TurboPermanentRequireIdRule, "turbo-permanent-require-id", E
 impl TurboPermanentRequireIdVisitor {
   fn check_children(&mut self, children: &[AnyNode]) {
     if let Some(turbo_permanent_attribute) = get_attribute_in(children, "data-turbo-permanent") {
-      if get_attribute_in(children, "id").is_none() {
+      let id_attribute = get_attribute_in(children, "id");
+
+      if !id_attribute.is_some_and(|attribute| !is_nil_attribute_value(attribute)) {
         self.add_offense(
           "Elements with `data-turbo-permanent` must have an `id` attribute. Without an `id`, Turbo can't track the element across page changes and the permanent behavior won't work as expected.",
           turbo_permanent_attribute.location.clone(),

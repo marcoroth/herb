@@ -27,16 +27,10 @@ impl Visitor for StrictLocalsFinder {
   }
 }
 
-#[derive(Default)]
-struct BodyLocals {
-  names: Vec<String>,
-  uses_local_assigns: bool,
-}
-
-fn locals_used_in_body(document: &DocumentNode) -> BodyLocals {
+fn locals_used_in_body(document: &DocumentNode) -> Vec<String> {
   let program = match document.prism() {
     Some(program) => program,
-    None => return BodyLocals::default(),
+    None => return Vec::new(),
   };
 
   let mut collector = RubyReferenceCollector::default();
@@ -45,12 +39,9 @@ fn locals_used_in_body(document: &DocumentNode) -> BodyLocals {
 
   let bound: HashSet<&str> = collector.local_bindings.iter().map(|binding| binding.name.as_str()).collect();
   let mut names: Vec<String> = Vec::new();
-  let mut uses_local_assigns = false;
 
   for call in &collector.bare_calls {
     if call.name == LOCAL_ASSIGNS {
-      uses_local_assigns = true;
-
       continue;
     }
 
@@ -69,7 +60,7 @@ fn locals_used_in_body(document: &DocumentNode) -> BodyLocals {
     names.push(call.name.clone());
   }
 
-  BodyLocals { names, uses_local_assigns }
+  names
 }
 
 fn merge_locals(from_call_sites: Vec<StrictLocal>, from_body: &[String]) -> Vec<StrictLocal> {
@@ -83,6 +74,7 @@ fn merge_locals(from_call_sites: Vec<StrictLocal>, from_body: &[String]) -> Vec<
     locals.push(StrictLocal {
       name: name.clone(),
       required: false,
+      default_source: None,
     });
   }
 
@@ -108,20 +100,23 @@ fn declaration_for(document: &DocumentNode, context: &LintContext) -> String {
   let body = locals_used_in_body(document);
   let signature = signature_for(context);
 
-  let locals = merge_locals(signature.as_ref().map(|signature| signature.locals.clone()).unwrap_or_default(), &body.names);
+  let locals = merge_locals(signature.as_ref().map(|signature| signature.locals.clone()).unwrap_or_default(), &body);
   let call_site_count = signature.as_ref().map(|signature| signature.call_site_count).unwrap_or(0);
-  let keyword_rest = signature.as_ref().map(|signature| signature.keyword_rest).unwrap_or(true) || body.uses_local_assigns;
 
   strict_locals_declaration(&InferredSignature {
     locals,
     call_site_count,
-    keyword_rest,
+    keyword_rest: false,
   })
 }
 
 impl Rule for ERBStrictLocalsRequiredRule {
   fn name(&self) -> &'static str {
     "erb-strict-locals-required"
+  }
+
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
   }
 
   fn introduced_in(&self) -> Option<&'static str> {

@@ -30,8 +30,12 @@ impl Rule for ActionViewNoImplicitPolymorphicURLRule {
     "actionview-no-implicit-polymorphic-url"
   }
 
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
+  }
+
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {
@@ -139,6 +143,10 @@ fn is_model_reader_call(node: &PrismNode) -> bool {
     None => return false,
   };
 
+  if name == "to_s" || name == "to_str" {
+    return false;
+  }
+
   if !is_identifier(name) || is_url_like_name(name) {
     return false;
   }
@@ -150,7 +158,7 @@ fn route_parts(node: &PrismNode) -> Vec<&PrismNode> {
   node.field("elements").iter().filter(|element| !element.is("NilNode")).collect()
 }
 
-fn route_call_for_array(elements: &[&PrismNode]) -> Option<String> {
+fn route_call_for_array(elements: &[&PrismNode], source: &str) -> Option<String> {
   let mut segments = Vec::new();
   let mut route_arguments = Vec::new();
 
@@ -160,10 +168,27 @@ fn route_call_for_array(elements: &[&PrismNode]) -> Option<String> {
       continue;
     }
 
-    let name = variable_name(element)?;
+    if let Some(name) = variable_name(element) {
+      segments.push(name.strip_prefix('@').unwrap_or(&name).to_string());
+      route_arguments.push(name);
 
-    segments.push(name.strip_prefix('@').unwrap_or(&name).to_string());
-    route_arguments.push(name);
+      continue;
+    }
+
+    if is_model_reader_call(element) {
+      let name = element.name.clone()?;
+
+      segments.push(name);
+      route_arguments.push(crate::utils::source_slice::substring_from_byte_offset(
+        source,
+        element.start_offset,
+        element.end_offset - element.start_offset,
+      ));
+
+      continue;
+    }
+
+    return None;
   }
 
   Some(route_call(&format!("{}_path", segments.join("_")), &route_arguments))
@@ -240,17 +265,21 @@ impl ParserRule for ActionViewNoImplicitPolymorphicURLRule {
             start_offset: argument.start_offset,
             end_offset: argument.end_offset,
             helper_name,
-            route_call: if parts.is_empty() { None } else { route_call_for_array(&parts) },
+            route_call: if parts.is_empty() { None } else { route_call_for_array(&parts, &source) },
             routable: !parts.is_empty(),
           });
         }
 
         if is_model_reader_call(argument) {
+          let reader = crate::utils::source_slice::substring_from_byte_offset(&source, argument.start_offset, argument.end_offset - argument.start_offset);
+
+          let route_call = argument.name.as_deref().map(|name| route_call(&format!("{name}_path"), &[reader]));
+
           urls.push(ImplicitUrl {
             start_offset: argument.start_offset,
             end_offset: argument.end_offset,
             helper_name,
-            route_call: None,
+            route_call,
             routable: true,
           });
         }

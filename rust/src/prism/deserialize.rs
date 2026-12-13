@@ -21,7 +21,7 @@ const _: () = assert!(
 include!("generated_deserialize.rs");
 
 pub fn deserialize(bytes: &[u8], source: &str) -> Option<PrismNode> {
-  let (mut buffer, pool) = skip_header(SerializationBuffer::new(source.as_bytes(), bytes))?;
+  let (mut buffer, pool, comments) = skip_header(SerializationBuffer::new(source.as_bytes(), bytes))?;
   let mut stack: Vec<Option<PrismNode>> = Vec::new();
 
   while buffer.position() < pool {
@@ -41,10 +41,14 @@ pub fn deserialize(bytes: &[u8], source: &str) -> Option<PrismNode> {
     return None;
   }
 
-  stack.pop().flatten()
+  let mut root = stack.pop().flatten()?;
+
+  root.comments = comments;
+
+  Some(root)
 }
 
-fn skip_header(mut buffer: SerializationBuffer<'_>) -> Option<(SerializationBuffer<'_>, usize)> {
+fn skip_header(mut buffer: SerializationBuffer<'_>) -> Option<(SerializationBuffer<'_>, usize, Vec<(u32, usize, usize)>)> {
   if buffer.read_bytes(5) != b"PRISM" {
     return None;
   }
@@ -68,10 +72,14 @@ fn skip_header(mut buffer: SerializationBuffer<'_>) -> Option<(SerializationBuff
     buffer.read_var_int();
   }
 
-  let comments = buffer.read_var_int();
-  for _ in 0..comments {
-    buffer.read_var_int();
-    buffer.read_location();
+  let comment_total = buffer.read_var_int();
+  let mut comments: Vec<(u32, usize, usize)> = Vec::with_capacity(comment_total);
+
+  for _ in 0..comment_total {
+    let comment_type = buffer.read_var_int() as u32;
+    let (start, length) = buffer.read_location();
+
+    comments.push((comment_type, start, start + length));
   }
 
   let attached_nodes = buffer.read_var_int();
@@ -109,7 +117,7 @@ fn skip_header(mut buffer: SerializationBuffer<'_>) -> Option<(SerializationBuff
   let pool = buffer.read_uint32() as usize;
   buffer.read_var_int();
 
-  Some((buffer, pool))
+  Some((buffer, pool, comments))
 }
 
 fn read_node(buffer: &mut SerializationBuffer, type_id: u8, pool: usize, stack: &mut Vec<Option<PrismNode>>) -> PrismNode {
@@ -127,6 +135,8 @@ fn read_node(buffer: &mut SerializationBuffer, type_id: u8, pool: usize, stack: 
     key: None,
     unescaped: None,
     has_block: false,
+    depth: None,
+    comments: Vec::new(),
     children: Vec::new(),
     field_spans: Vec::new(),
     location_spans: Vec::new(),
@@ -219,7 +229,7 @@ fn prettyprint_record(record: PrismRecord, buffer: &mut SerializationBuffer, poo
 
 /// pm_prettyprint
 pub fn prettyprint(bytes: &[u8], source: &str) -> Option<String> {
-  let (mut buffer, pool) = skip_header(SerializationBuffer::new(source.as_bytes(), bytes))?;
+  let (mut buffer, pool, _) = skip_header(SerializationBuffer::new(source.as_bytes(), bytes))?;
   let root = index_records(&mut buffer, pool)?;
 
   let newlines = newline_offsets(source);

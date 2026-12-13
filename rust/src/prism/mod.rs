@@ -20,6 +20,12 @@ pub struct PrismNode {
   pub key: Option<Box<PrismNode>>,
   pub unescaped: Option<String>,
   pub has_block: bool,
+  /// Scope depth for local variable reads and writes, as prism records it.
+  pub depth: Option<u32>,
+  /// The Ruby comments prism recorded for the source this node was deserialized
+  /// from, as `(type, start offset, end offset)`. Only set on the root node of a
+  /// deserialized blob.
+  pub comments: Vec<(u32, usize, usize)>,
   pub children: Vec<PrismNode>,
   /// `(field name, start, end)` spans into `children`, so the node-typed fields
   /// prism declares in `config.yml` stay addressable by name after flattening

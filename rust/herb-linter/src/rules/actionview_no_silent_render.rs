@@ -10,7 +10,8 @@ define_parser_rule!(
   Error,
   ActionViewNoSilentRenderVisitor,
   parser_options: { render_nodes: true },
-  introduced_in: "0.9.1"
+  introduced_in: "0.9.1",
+  frameworks: [ActionView]
 );
 
 impl Visitor for ActionViewNoSilentRenderVisitor {

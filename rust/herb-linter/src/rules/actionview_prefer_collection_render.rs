@@ -8,7 +8,8 @@ define_parser_rule!(
   Error,
   PreferCollectionRenderVisitor,
   parser_options: { iteration_nodes: true, render_nodes: true },
-  introduced_in: "unreleased"
+  introduced_in: "0.11.0",
+  frameworks: [ActionView]
 );
 
 fn single_block_argument_name(node: &ERBIterationBlockNode) -> Option<&str> {
@@ -23,7 +24,10 @@ fn single_block_argument_name(node: &ERBIterationBlockNode) -> Option<&str> {
 }
 
 fn single_render_node_in_body(node: &ERBIterationBlockNode) -> Option<&ERBRenderNode> {
-  let mut body = node.body.iter().filter(|child| !is_whitespace_only_text(child));
+  let mut body = node
+    .body
+    .iter()
+    .filter(|child| !is_whitespace_only_text(child) && !matches!(child, AnyNode::ERBCommentNode(_)));
 
   let child = body.next()?;
 
@@ -58,6 +62,31 @@ fn collection_local_name_for(partial: &str) -> &str {
   name.strip_prefix('_').unwrap_or(name)
 }
 
+/// Escapes a backslash, a double quote, and a `#` that opens an interpolation,
+/// so the suggested double-quoted partial path reads back as written.
+fn quote_partial(partial: &str) -> String {
+  let mut quoted = String::with_capacity(partial.len());
+  let mut characters = partial.chars().peekable();
+
+  while let Some(character) = characters.next() {
+    match character {
+      '\\' | '"' => {
+        quoted.push('\\');
+        quoted.push(character);
+      }
+
+      '#' if matches!(characters.peek(), Some('{') | Some('@') | Some('$')) => {
+        quoted.push('\\');
+        quoted.push('#');
+      }
+
+      _ => quoted.push(character),
+    }
+  }
+
+  quoted
+}
+
 fn collection_render_for(render: &ERBRenderNode, receiver: &str, block_argument: &str) -> Option<String> {
   let keywords = render.keywords.as_ref()?;
 
@@ -81,13 +110,21 @@ fn collection_render_for(render: &ERBRenderNode, receiver: &str, block_argument:
   }
 
   let local_name = local.name.as_ref().map(|token| token.value.as_str())?;
+
+  if partial.starts_with(['"', '\'', '%']) || partial.starts_with("<<") {
+    return None;
+  }
+
   let as_name = if local_name == collection_local_name_for(partial) {
     String::new()
   } else {
     format!(", as: :{local_name}")
   };
 
-  Some(format!("<%= render partial: \"{partial}\", collection: {receiver}{as_name} %>"))
+  Some(format!(
+    "<%= render partial: \"{}\", collection: {receiver}{as_name} %>",
+    quote_partial(partial)
+  ))
 }
 
 impl Visitor for PreferCollectionRenderVisitor {

@@ -21,7 +21,9 @@ pub struct LintContext {
   pub ignore_disable_comments: bool,
   pub source: String,
   pub indent_width: Option<usize>,
+  pub indent_style: Option<herb_config::IndentStyle>,
   pub framework: Option<herb_config::Framework>,
+  pub template_engine: Option<herb_config::TemplateEngine>,
   pub partials: Option<std::sync::Arc<herb::action_view_partial_index::PartialIndex>>,
   pub partial_callers: Option<std::sync::Arc<herb::action_view_partial_callers::PartialCallerIndex>>,
   pub project_path: Option<String>,
@@ -35,8 +37,22 @@ pub trait Rule: Send + Sync {
     None
   }
 
+  /// The release that started enabling the rule by default, for a rule that
+  /// shipped disabled. The version gate uses this in preference to
+  /// `introduced_in`, so pinning an older version keeps the rule off.
+  fn default_enabled_in(&self) -> Option<&'static str> {
+    None
+  }
+
   fn default_enabled(&self) -> bool {
     true
+  }
+
+  /// The frameworks the rule applies to. A rule that names none applies
+  /// everywhere, and one that names some stays quiet until a project lints as
+  /// one of them.
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    None
   }
 
   fn default_exclude(&self) -> &[&str] {
@@ -45,6 +61,10 @@ pub trait Rule: Send + Sync {
 
   fn parser_options(&self) -> ParserOptions {
     default_linter_parser_options()
+  }
+
+  fn reports_once_per_run(&self) -> bool {
+    false
   }
 
   fn consumes_parser_errors(&self) -> bool {
@@ -129,6 +149,27 @@ impl Rule for AnyRule {
     match self {
       AnyRule::Parser(rule) => rule.introduced_in(),
       AnyRule::Source(rule) => rule.introduced_in(),
+    }
+  }
+
+  fn default_enabled_in(&self) -> Option<&'static str> {
+    match self {
+      AnyRule::Parser(rule) => rule.default_enabled_in(),
+      AnyRule::Source(rule) => rule.default_enabled_in(),
+    }
+  }
+
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    match self {
+      AnyRule::Parser(rule) => rule.frameworks(),
+      AnyRule::Source(rule) => rule.frameworks(),
+    }
+  }
+
+  fn reports_once_per_run(&self) -> bool {
+    match self {
+      AnyRule::Parser(rule) => rule.reports_once_per_run(),
+      AnyRule::Source(rule) => rule.reports_once_per_run(),
     }
   }
 

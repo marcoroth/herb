@@ -2,7 +2,6 @@ use crate::autofix::literal_node;
 use crate::offense::Offense;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
-use crate::rules::file_utils::is_partial_file;
 
 use herb::nodes::{AnyNode, DocumentNode, ERBStrictLocalsNode};
 use herb::ParseResult;
@@ -45,7 +44,7 @@ impl Visitor for ActionViewStrictLocalsFirstLineVisitor {
 
   fn visit_erb_strict_locals_node(&mut self, node: &ERBStrictLocalsNode) {
     if node.location.start.line != 1 {
-      self.add_offense("Strict locals declaration must be on the first line of the partial.", node.location.clone());
+      self.add_offense("Strict locals declaration must be on the first line of the template.", node.location.clone());
     }
   }
 }
@@ -61,6 +60,10 @@ impl Rule for ActionViewStrictLocalsFirstLineRule {
 
   fn name(&self) -> &'static str {
     "actionview-strict-locals-first-line"
+  }
+
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
   }
 
   fn introduced_in(&self) -> Option<&'static str> {
@@ -129,13 +132,7 @@ impl ParserRule for ActionViewStrictLocalsFirstLineRule {
     true
   }
 
-  fn check(&self, result: &ParseResult, context: &LintContext) -> Vec<UnboundOffense> {
-    let is_partial = context.file_name.as_deref().map(is_partial_file).unwrap_or(false);
-
-    if !is_partial {
-      return Vec::new();
-    }
-
+  fn check(&self, result: &ParseResult, _context: &LintContext) -> Vec<UnboundOffense> {
     let mut visitor = ActionViewStrictLocalsFirstLineVisitor::new(<Self as Rule>::name(self));
 
     visitor.visit_document_node(&result.value);

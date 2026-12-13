@@ -4,7 +4,7 @@ use crate::herb_disable_comment_utils::parse_herb_disable_content;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
 
-use herb::nodes::ERBContentNode;
+use herb::nodes::HerbDirectiveNode;
 use herb::ParseResult;
 use herb::Visitor;
 use herb_config::{Severity, SeverityConfig};
@@ -19,7 +19,7 @@ struct UnnecessaryVisitor<'rule> {
 }
 
 impl<'rule> Visitor for UnnecessaryVisitor<'rule> {
-  fn visit_erb_content_node(&mut self, node: &ERBContentNode) {
+  fn visit_herb_directive_node(&mut self, node: &HerbDirectiveNode) {
     let content = match crate::rules::herb_disable_comment_base::herb_disable_comment_content(node) {
       Some(content) => content,
       None => return,
@@ -113,6 +113,13 @@ impl<'rule> Visitor for UnnecessaryVisitor<'rule> {
 impl Rule for HerbDisableCommentUnnecessaryRule {
   fn name(&self) -> &'static str {
     "herb-disable-comment-unnecessary"
+  }
+
+  fn parser_options(&self) -> herb::ParserOptions {
+    herb::ParserOptions {
+      herb_directives: true,
+      ..crate::rule::default_linter_parser_options()
+    }
   }
 
   fn introduced_in(&self) -> Option<&'static str> {

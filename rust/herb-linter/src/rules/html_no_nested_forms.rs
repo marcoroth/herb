@@ -23,7 +23,7 @@ impl Rule for HTMLNoNestedFormsRule {
   }
 
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {
@@ -76,11 +76,21 @@ impl NestedFormVisitor {
   }
 
   fn form_helper_name(&self, prism_node: Option<&PrismNode>) -> Option<&'static str> {
+    self.form_helper_name_ignoring(prism_node, None)
+  }
+
+  /// The ERB block's own `BlockNode` is skipped, so a form helper written inside
+  /// the block body is not read as the outer call being one.
+  fn form_helper_name_ignoring(&self, prism_node: Option<&PrismNode>, ignored_block: Option<(usize, usize)>) -> Option<&'static str> {
     let prism_node = prism_node?;
     let mut found = None;
 
     walk_prism(prism_node, &mut |node| {
       if found.is_some() {
+        return false;
+      }
+
+      if node.is("BlockNode") && ignored_block == Some((node.start_offset, node.end_offset)) {
         return false;
       }
 
@@ -194,7 +204,13 @@ impl Visitor for NestedFormVisitor {
 
   fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
     let helper_name = if is_erb_output_node_block(node) {
-      self.form_helper_name(node.prism())
+      let ignored_block = node
+        .prism()
+        .and_then(|prism| prism.field_one("block"))
+        .filter(|block| block.is("BlockNode"))
+        .map(|block| (block.start_offset, block.end_offset));
+
+      self.form_helper_name_ignoring(node.prism(), ignored_block)
     } else {
       None
     };

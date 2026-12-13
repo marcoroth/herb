@@ -330,7 +330,7 @@ pub(crate) fn lint_files(
     a.offense.location.start.column.cmp(&b.offense.location.start.column)
   });
 
-  ProcessingResult {
+  let mut result = ProcessingResult {
     files: files.to_vec(),
     all_offenses,
     total_errors,
@@ -347,7 +347,11 @@ pub(crate) fn lint_files(
     unsafe_autofixable_count,
     rules_skipped_by_version,
     rule_offenses,
-  }
+  };
+
+  collapse_once_per_run_offenses(&mut result, &linter);
+
+  result
 }
 
 pub(crate) fn meets_severity_threshold(severity: &Severity, level: &FailLevel) -> bool {
@@ -441,6 +445,69 @@ pub(crate) fn print_fix_diff(file_path: &str, before: &str, after: &str) {
 
     if let Some(new_line) = new_line {
       println!("  {}", added(new_line));
+    }
+  }
+}
+
+/// Rules that report once per run keep only their first offense across every
+/// file, so a project-wide advisory is not repeated for each template.
+fn collapse_once_per_run_offenses(result: &mut ProcessingResult, linter: &Linter) {
+  let once_per_run: Vec<String> = linter.rules_reporting_once_per_run().into_iter().map(String::from).collect();
+
+  if once_per_run.is_empty() {
+    return;
+  }
+
+  let mut seen: Vec<String> = Vec::new();
+  let mut dropped: Vec<ProcessedFile> = Vec::new();
+  let mut kept: Vec<ProcessedFile> = Vec::new();
+
+  for processed in std::mem::take(&mut result.all_offenses) {
+    let rule = processed.offense.rule.clone();
+
+    if !once_per_run.contains(&rule) || !seen.contains(&rule) {
+      if once_per_run.contains(&rule) {
+        seen.push(rule);
+      }
+
+      kept.push(processed);
+    } else {
+      dropped.push(processed);
+    }
+  }
+
+  result.all_offenses = kept;
+
+  if dropped.is_empty() {
+    return;
+  }
+
+  let remaining_files: Vec<String> = result.all_offenses.iter().map(|processed| processed.filename.clone()).collect();
+
+  for processed in &dropped {
+    match processed.offense.severity {
+      herb_config::Severity::Error => result.total_errors = result.total_errors.saturating_sub(1),
+      herb_config::Severity::Warning => result.total_warnings = result.total_warnings.saturating_sub(1),
+      herb_config::Severity::Info => result.total_info = result.total_info.saturating_sub(1),
+      herb_config::Severity::Hint => result.total_hints = result.total_hints.saturating_sub(1),
+    }
+
+    if let Some(index) = result.rule_offenses.iter().position(|(rule, _)| *rule == processed.offense.rule) {
+      let stats = &mut result.rule_offenses[index].1;
+
+      stats.count = stats.count.saturating_sub(1);
+      stats.files.remove(&processed.filename);
+    }
+  }
+
+  let mut dropped_files: Vec<String> = dropped.into_iter().map(|processed| processed.filename).collect();
+
+  dropped_files.sort();
+  dropped_files.dedup();
+
+  for filename in dropped_files {
+    if !remaining_files.contains(&filename) {
+      result.files_with_offenses = result.files_with_offenses.saturating_sub(1);
     }
   }
 }

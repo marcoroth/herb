@@ -46,6 +46,41 @@ impl<'node> LiteralCollector<'node> {
       return;
     }
 
+    // a predicate is tested, not discarded, so only the branches are visited
+    if node.is("IfNode") || node.is("UnlessNode") {
+      for statement in node.field("statements") {
+        self.visit(statement);
+      }
+
+      for subsequent in node.field("subsequent") {
+        self.visit(subsequent);
+      }
+
+      for clause in node.field("else_clause") {
+        self.visit(clause);
+      }
+
+      return;
+    }
+
+    if node.is("WhileNode") || node.is("UntilNode") {
+      for statement in node.field("statements") {
+        self.visit(statement);
+      }
+
+      return;
+    }
+
+    // a pattern match tests its value against the pattern, so only the value
+    // side can hold a discarded literal
+    if node.is("MatchRequiredNode") || node.is("MatchPredicateNode") {
+      for value in node.field("value") {
+        self.visit(value);
+      }
+
+      return;
+    }
+
     // the case operand and the `when` values are matched against, not discarded
     if node.is("CaseNode") || node.is("CaseMatchNode") {
       for condition in node.field("conditions") {

@@ -110,3 +110,18 @@ pub fn collapse_newline_runs(value: &str) -> String {
 
   result
 }
+
+/// The text a Prism byte offset and length point at, converted from UTF-8 byte
+/// offsets to a string slice.
+pub fn substring_from_byte_offset(source: &str, start_offset: usize, length: usize) -> String {
+  let end = start_offset + length;
+
+  if start_offset > source.len() || end > source.len() {
+    return String::new();
+  }
+
+  match source.get(start_offset..end) {
+    Some(slice) => slice.to_string(),
+    None => String::new(),
+  }
+}

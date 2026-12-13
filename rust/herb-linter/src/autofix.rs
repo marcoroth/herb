@@ -71,6 +71,7 @@ macro_rules! erb_tokens {
 fn erb_tokens_mut(node: &mut AnyNode) -> Option<ErbTokensMut<'_>> {
   match node {
     AnyNode::ERBContentNode(node) => erb_tokens!(node),
+    AnyNode::ERBCommentNode(node) => erb_tokens!(node),
     AnyNode::ERBOpenTagNode(node) => erb_tokens!(node),
     AnyNode::ERBEndNode(node) => erb_tokens!(node),
     AnyNode::ERBElseNode(node) => erb_tokens!(node),

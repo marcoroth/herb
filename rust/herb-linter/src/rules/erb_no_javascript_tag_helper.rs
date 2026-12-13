@@ -11,7 +11,8 @@ define_parser_rule!(
   Warning,
   ERBNoJavascriptTagHelperVisitor,
   parser_options: { action_view_helpers: true },
-  introduced_in: "0.9.0"
+  introduced_in: "0.9.0",
+  frameworks: [ActionView]
 );
 
 fn javascript_tag_element_source() -> &'static str {

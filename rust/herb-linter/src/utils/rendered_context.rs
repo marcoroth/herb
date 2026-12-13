@@ -58,6 +58,12 @@ impl RenderedScope {
     }
   }
 
+  /// Whether the walk is currently inside a block whose content is captured
+  /// rather than rendered in place.
+  pub fn is_inside_detached_block(&self) -> bool {
+    self.detached_block_depth > 0
+  }
+
   fn rendered_context(&self, stack: &ElementStack) -> PartialContext {
     if stack.inside_any(&["html", "head", "body"]) {
       return PartialContext {

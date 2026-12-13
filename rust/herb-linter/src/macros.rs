@@ -16,6 +16,8 @@ macro_rules! rule_visitor {
     struct $name {
       rule_name: &'static str,
       offenses: Vec<$crate::offense::UnboundOffense>,
+      #[allow(dead_code)]
+      framework: Option<herb_config::Framework>,
     }
 
     impl $name {
@@ -23,6 +25,7 @@ macro_rules! rule_visitor {
         Self {
           rule_name,
           offenses: Vec::new(),
+          framework: None,
         }
       }
 
@@ -56,7 +59,9 @@ macro_rules! define_parser_rule {
    $(, unsafe_autocorrectable: $unsafe_autocorrectable:expr)?
    $(, reindent_after_autofix: $reindent:expr)?
    $(, autofix: $autofix:path)?
-   $(, introduced_in: $introduced_in:expr)?) => {
+   $(, introduced_in: $introduced_in:expr)?
+   $(, default_enabled_in: $default_enabled_in:expr)?
+   $(, frameworks: [$($framework:ident),* $(,)?])?) => {
     pub struct $rule;
 
     impl $crate::rule::Rule for $rule {
@@ -71,6 +76,18 @@ macro_rules! define_parser_rule {
       $(
         fn introduced_in(&self) -> Option<&'static str> {
           Some($introduced_in)
+        }
+      )?
+
+      $(
+        fn default_enabled_in(&self) -> Option<&'static str> {
+          Some($default_enabled_in)
+        }
+      )?
+
+      $(
+        fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+          Some(&[$(herb_config::Framework::$framework),*])
         }
       )?
 
@@ -126,9 +143,10 @@ macro_rules! define_parser_rule {
       fn check(
         &self,
         result: &herb::ParseResult,
-        _context: &$crate::rule::LintContext,
+        context: &$crate::rule::LintContext,
       ) -> Vec<$crate::offense::UnboundOffense> {
         let mut visitor = $visitor::new(<Self as $crate::rule::Rule>::name(self));
+        visitor.framework = context.framework;
         visitor.visit_document_node(&result.value);
         visitor.offenses
       }
@@ -229,7 +247,9 @@ macro_rules! define_source_rule {
    $(, autocorrectable: $autocorrectable:expr)?
    $(, unsafe_autocorrectable: $unsafe_autocorrectable:expr)?
    $(, reindent_after_autofix: $reindent:expr)?
-   $(, introduced_in: $introduced_in:expr)?) => {
+   $(, introduced_in: $introduced_in:expr)?
+   $(, default_enabled_in: $default_enabled_in:expr)?
+   $(, frameworks: [$($framework:ident),* $(,)?])?) => {
     pub struct $rule;
 
     impl $crate::rule::Rule for $rule {
@@ -244,6 +264,18 @@ macro_rules! define_source_rule {
       $(
         fn introduced_in(&self) -> Option<&'static str> {
           Some($introduced_in)
+        }
+      )?
+
+      $(
+        fn default_enabled_in(&self) -> Option<&'static str> {
+          Some($default_enabled_in)
+        }
+      )?
+
+      $(
+        fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+          Some(&[$(herb_config::Framework::$framework),*])
         }
       )?
 

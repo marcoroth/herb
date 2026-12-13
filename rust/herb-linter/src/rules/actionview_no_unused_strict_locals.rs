@@ -23,8 +23,12 @@ impl Rule for ActionViewNoUnusedStrictLocalsRule {
     "actionview-no-unused-strict-locals"
   }
 
+  fn frameworks(&self) -> Option<&'static [herb_config::Framework]> {
+    Some(&[herb_config::Framework::ActionView])
+  }
+
   fn introduced_in(&self) -> Option<&'static str> {
-    Some("unreleased")
+    Some("0.11.0")
   }
 
   fn default_severity(&self) -> SeverityConfig {
@@ -38,6 +42,7 @@ impl Rule for ActionViewNoUnusedStrictLocalsRule {
     herb::ParserOptions {
       strict_locals: true,
       prism_program: true,
+      herb_directives: true,
       ..crate::rule::default_linter_parser_options()
     }
   }
@@ -148,9 +153,16 @@ struct UnusedStrictLocalsVisitor {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
   references: HashSet<String>,
+  state_defaults: Vec<String>,
 }
 
 impl UnusedStrictLocalsVisitor {
+  /// A strict local named as the default of a `herb:state` declaration is read
+  /// by the engine, so it is in use even if the template never renders it.
+  fn is_used_in_state_default(&self, name: &str) -> bool {
+    self.state_defaults.iter().any(|source| references_name(source, name))
+  }
+
   fn is_used_in_default_value(node: &ERBStrictLocalsNode, name: &str) -> bool {
     node.locals.iter().any(|local| match local {
       AnyNode::RubyParameterNode(local) => {
@@ -186,7 +198,8 @@ impl Visitor for UnusedStrictLocalsVisitor {
         None => continue,
       };
 
-      if name.starts_with(IGNORED_PREFIX) || self.references.contains(name) || Self::is_used_in_default_value(node, name) {
+      if name.starts_with(IGNORED_PREFIX) || self.references.contains(name) || Self::is_used_in_default_value(node, name) || self.is_used_in_state_default(name)
+      {
         continue;
       }
 
@@ -226,10 +239,18 @@ impl ParserRule for ActionViewNoUnusedStrictLocalsRule {
       return Vec::new();
     }
 
+    let state_defaults = crate::utils::state_scopes::StateScopeMap::collect(&result.value)
+      .all_declarations()
+      .into_iter()
+      .map(|declaration| declaration.default_source)
+      .filter(|source| !source.is_empty())
+      .collect();
+
     let mut visitor = UnusedStrictLocalsVisitor {
       rule_name: self.name(),
       offenses: Vec::new(),
       references: references.names,
+      state_defaults,
     };
 
     visitor.visit_document_node(&result.value);

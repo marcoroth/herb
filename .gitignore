@@ -150,7 +150,9 @@ lib/herb/html/elements.rb
 lib/herb/parser_options.rb
 lib/herb/visitor.rb
 rust/herb-linter/src/rules/aria_data.rs
+rust/herb-linter/src/rules/built_in_components.rs
 rust/herb-linter/src/utils/html_character_references.rs
+rust/herb-linter/src/utils/state_tables.rs
 rust/herb-linter/src/rules/html_data.rs
 rust/herb-printer/src/printer_visitor.rs
 rust/src/action_view_helpers.rs
