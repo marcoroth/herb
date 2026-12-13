@@ -4,5 +4,5 @@ input: "{source: \"<%= link_to @profile do %>\\n  <strong><%= @profile.name %></
 ---
 _buf = ::String.new; _buf << '<a href="'.freeze; _buf << ::Herb::Engine.attr((url_for(@profile))); _buf << '">
   <strong>'.freeze; _buf << (@profile.name).to_s; _buf << '</strong> -- <span>Check it out!</span>
-</a>'.freeze;
+</a>'.freeze;  
 _buf.to_s

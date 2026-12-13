@@ -117,6 +117,58 @@ module Engine
       test "javascript_tag with a nested content_tag :style block" do
         assert_optimized_snapshot("<%= javascript_tag do %><%= content_tag :style do %>body {}<% end %><% end %>")
       end
+
+      test "javascript_tag with a right trim on the opening tag" do
+        assert_optimized_snapshot(<<~ERB)
+          <%= javascript_tag do -%>
+            run();
+          <% end -%>
+          after
+        ERB
+      end
+
+      test "javascript_tag with right trims on the opening tag and a conditional" do
+        assert_optimized_snapshot(<<~ERB, { "@enabled": true })
+          <%= javascript_tag do -%>
+            <% if @enabled -%>
+            run();
+            <% end -%>
+          <% end -%>
+          after
+        ERB
+      end
+
+      test "javascript_tag with an indented end on its own line" do
+        assert_optimized_snapshot(<<~ERB)
+          <div>
+            <%= javascript_tag do %>
+              run();
+            <% end %>
+          </div>
+        ERB
+      end
+
+      test "javascript_tag inside a conditional" do
+        assert_optimized_snapshot(<<~ERB, { "@enabled": true })
+          <% if @enabled %>
+          <%= javascript_tag do %>
+          run();
+          <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "javascript_tag with an empty block on one line" do
+        assert_optimized_snapshot("<%= javascript_tag do %><% end %>\nafter\n")
+      end
+
+      test "javascript_tag with a CDATA end in the block" do
+        assert_optimized_snapshot(<<~ERB)
+          <%= javascript_tag do %>
+            var marker = "]]>";
+          <% end %>
+        ERB
+      end
     end
   end
 end

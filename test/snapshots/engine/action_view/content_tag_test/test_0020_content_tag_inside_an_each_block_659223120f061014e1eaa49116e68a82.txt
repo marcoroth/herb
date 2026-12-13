@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0020_content_tag inside an each block"
+input: "{source: \"<% @items.each do |item| %>\\n  <%= content_tag :li do %>\\n    <%= item %>\\n  <% end %>\\n<% end %>\\n\", locals: {\"@items\": [\"a\", \"b\"]}, options: {action_view_helpers: true}}"
+---
+  <li>
+    a
+</li>  <li>
+    b
+</li>

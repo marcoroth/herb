@@ -8,3 +8,4 @@ input: "{source: \"<%= content_tag :style do %>\\n  <% if @dark %>\\n  body { ba
   else 
  "<style>\n  body { background: white; }\n</style>".freeze;
   end 
+

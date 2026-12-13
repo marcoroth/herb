@@ -5,5 +5,5 @@ input: "{source: \"<h1><%= title %></h1>\\n<%= tag.div class: \\\"content\\\" do
 _buf = ::String.new; _buf << '<h1>'.freeze; _buf << (title).to_s; _buf << '</h1>
 <div class="content">
   <p>'.freeze; _buf << (body).to_s; _buf << '</p>
-</div>'.freeze;
+</div>'.freeze;  
 _buf.to_s

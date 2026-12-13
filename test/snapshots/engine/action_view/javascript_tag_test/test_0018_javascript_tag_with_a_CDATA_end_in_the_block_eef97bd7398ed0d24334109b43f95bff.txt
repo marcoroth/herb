@@ -1,0 +1,11 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0018_javascript_tag with a CDATA end in the block"
+input: "{source: \"<%= javascript_tag do %>\\n  var marker = \\\"]]>\\\";\\n<% end %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script>
+//<![CDATA[
+
+  var marker = "]]]]><![CDATA[>";
+
+//]]>
+</script>

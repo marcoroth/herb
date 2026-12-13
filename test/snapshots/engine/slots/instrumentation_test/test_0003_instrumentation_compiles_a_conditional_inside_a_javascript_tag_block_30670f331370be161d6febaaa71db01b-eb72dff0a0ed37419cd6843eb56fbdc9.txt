@@ -11,8 +11,9 @@ options: {visitors: "slots server, instrumentation"}
 ---
 _buf = ::String.new; _herb_occurrence = ((@_herb_region_occurrences ||= ::Hash.new(0))["app/views/test.html.erb"] += 1) - 1 ; _buf << '<!--herb-region:app/views/test.html.erb:e3b0c442:'.freeze; _buf << (_herb_occurrence).to_s; _buf << '-->'.freeze; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin; _buf << '<script>'.freeze; _buf << ::Herb::Engine.raw("\n//<![CDATA[\n".freeze); _buf << '
   var a = 1
-'.freeze;   ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 3, 2, nil, end_line: 5, end_column: 11) ; if @admin; _buf << '  var b = 2
+'.freeze;   ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 3, 2, nil, end_line: 5, end_column: 11) ; if @admin 
+ _buf << '  var b = 2
 '.freeze;   end 
- ::Herb::Engine::Runtime::Session.leave ; _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>'.freeze;
- ensure; ::Herb::Engine::Runtime::Session.leave_render; end; _buf << '<!--/herb-region:app/views/test.html.erb-->'.freeze;
+ ::Herb::Engine::Runtime::Session.leave ; _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>'.freeze;  
+ ensure; ::Herb::Engine::Runtime::Session.leave_render; end ; _buf << '<!--/herb-region:app/views/test.html.erb-->'.freeze;
 _buf.to_s

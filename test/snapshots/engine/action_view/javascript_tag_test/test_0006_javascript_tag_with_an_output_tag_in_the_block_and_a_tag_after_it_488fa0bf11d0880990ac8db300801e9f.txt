@@ -4,7 +4,7 @@ input: "{source: \"<%= javascript_tag do %>\\n  console.log(\\\"<%= @name %>\\\"
 ---
 _buf = ::String.new; _buf << '<script>'.freeze; _buf << ::Herb::Engine.raw("\n//<![CDATA[\n".freeze); _buf << '
   console.log("'.freeze; _buf << ::Herb::Engine.js((@name)); _buf << '");
-'.freeze; _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>'.freeze;
+'.freeze; _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>'.freeze;  
  _buf << '<p>'.freeze; _buf << (@after).to_s; _buf << '</p>
 '.freeze;
 _buf.to_s

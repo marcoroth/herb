@@ -1,0 +1,11 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0017_javascript_tag with an empty block on one line"
+input: "{source: \"<%= javascript_tag do %><% end %>\\nafter\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script>
+//<![CDATA[
+
+//]]>
+</script>
+after
+'.freeze

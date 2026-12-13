@@ -1,0 +1,12 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0015_javascript_tag with an indented end on its own line"
+input: "{source: \"<div>\\n  <%= javascript_tag do %>\\n    run();\\n  <% end %>\\n</div>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>
+  <script>
+//<![CDATA[
+
+    run();
+
+//]]>
+</script></div>

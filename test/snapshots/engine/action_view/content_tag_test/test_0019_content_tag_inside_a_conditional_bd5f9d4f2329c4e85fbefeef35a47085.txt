@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0019_content_tag inside a conditional"
+input: "{source: \"<% if @visible %>\\n<%= content_tag :p do %>\\ncontent\\n<% end %>\\n<% end %>\\n\", locals: {\"@visible\": true}, options: {action_view_helpers: true}}"
+---
+<p>
+content
+</p>

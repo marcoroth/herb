@@ -4,5 +4,5 @@ input: "{source: \"<%= javascript_tag nonce: true do %>\\n  alert('Hello')\\n<% 
 ---
 _buf = ::String.new; _buf << '<script nonce="'.freeze; _buf << ::Herb::Engine.attr((content_security_policy_nonce)); _buf << '">'.freeze; _buf << ::Herb::Engine.raw("\n//<![CDATA[\n".freeze); _buf << '
   alert(\'Hello\')
-'.freeze; _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>'.freeze;
+'.freeze; _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>'.freeze;  
 _buf.to_s

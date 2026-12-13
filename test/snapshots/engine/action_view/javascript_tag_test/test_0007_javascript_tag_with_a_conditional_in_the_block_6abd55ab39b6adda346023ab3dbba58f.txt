@@ -13,3 +13,4 @@ input: "{source: \"<%= javascript_tag do %>\\n  var a = 1\\n  <% if true %>\\n  
   end 
 
 
+

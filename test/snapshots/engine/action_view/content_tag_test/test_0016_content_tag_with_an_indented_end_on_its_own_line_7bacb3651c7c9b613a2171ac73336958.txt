@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0016_content_tag with an indented end on its own line"
+input: "{source: \"<div>\\n  <%= content_tag :p do %>\\n    content\\n  <% end %>\\n</div>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div>
+  <p>
+    content
+</p></div>
+'.freeze

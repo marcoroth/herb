@@ -1,0 +1,11 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0018_javascript_tag with a CDATA end in the block"
+input: "{source: \"<%= javascript_tag do %>\\n  var marker = \\\"]]>\\\";\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script>
+//<![CDATA[
+
+  var marker = "]]]]><![CDATA[>";
+
+//]]>
+</script>'.freeze

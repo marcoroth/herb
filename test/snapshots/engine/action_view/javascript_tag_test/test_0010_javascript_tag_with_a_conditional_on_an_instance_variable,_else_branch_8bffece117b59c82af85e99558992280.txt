@@ -14,3 +14,4 @@ input: "{source: \"<%= javascript_tag do %>\\n  <% if @production %>\\n  window.
   end 
 
 
+
