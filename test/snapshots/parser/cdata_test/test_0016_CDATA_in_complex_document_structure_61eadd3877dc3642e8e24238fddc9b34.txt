@@ -135,7 +135,8 @@ input: |2-
     │   │   │   │   │   │       │       ├── parsed: true
     │   │   │   │   │   │       │       └── valid: true
     │   │   │   │   │   │       │
-    │   │   │   │   │   │       └── tag_closing: "]]>" (location: (15:47)-(15:50))
+    │   │   │   │   │   │       ├── tag_closing: "]]>" (location: (15:47)-(15:50))
+    │   │   │   │   │   │       └── synthetic: false
     │   │   │   │   │   │
     │   │   │   │   │   ├── close_tag:
     │   │   │   │   │   │   └── @ HTMLCloseTagNode (location: (15:50)-(15:56))

@@ -82,6 +82,76 @@ module Engine
           { frame_id: "modal", title: "Saved" }
         )
       end
+
+      test "content_tag :style with a conditional in the block" do
+        assert_optimized_snapshot(<<~ERB, { "@dark": true })
+          <%= content_tag :style do %>
+            <% if @dark %>
+            body { background: black; }
+            <% else %>
+            body { background: white; }
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "content_tag with a CDATA section in the block" do
+        assert_optimized_snapshot("<%= content_tag :div do %><![CDATA[\n  <% x = 1 %>]]><% end %>")
+      end
+
+      test "content_tag with a right trim on the opening tag" do
+        assert_optimized_snapshot(<<~ERB)
+          <%= content_tag :div do -%>
+            content
+          <% end -%>
+          after
+        ERB
+      end
+
+      test "content_tag with an indented end on its own line" do
+        assert_optimized_snapshot(<<~ERB)
+          <div>
+            <%= content_tag :p do %>
+              content
+            <% end %>
+          </div>
+        ERB
+      end
+
+      test "content_tag with an end followed by text on its line" do
+        assert_optimized_snapshot(<<~ERB)
+          <%= content_tag :p do %>
+            content
+            <% end %> after
+        ERB
+      end
+
+      test "content_tag with an end after content on its line" do
+        assert_optimized_snapshot(<<~ERB)
+          <%= content_tag :p do %>content<% end %>
+          after
+        ERB
+      end
+
+      test "content_tag inside a conditional" do
+        assert_optimized_snapshot(<<~ERB, { "@visible": true })
+          <% if @visible %>
+          <%= content_tag :p do %>
+          content
+          <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "content_tag inside an each block" do
+        assert_optimized_snapshot(<<~ERB, { "@items": ["a", "b"] })
+          <% @items.each do |item| %>
+            <%= content_tag :li do %>
+              <%= item %>
+            <% end %>
+          <% end %>
+        ERB
+      end
     end
   end
 end

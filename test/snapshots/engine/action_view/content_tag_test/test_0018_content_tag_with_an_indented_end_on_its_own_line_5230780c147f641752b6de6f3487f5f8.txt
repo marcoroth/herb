@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0018_content_tag with an indented end on its own line"
+input: "{source: \"<div>\\n  <%= content_tag :p do %>\\n    content\\n  <% end %>\\n</div>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>
+  <p>
+    content
+</p></div>

@@ -1,0 +1,13 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0015_javascript_tag with an indented end on its own line"
+input: "{source: \"<div>\\n  <%= javascript_tag do %>\\n    run();\\n  <% end %>\\n</div>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div>
+  <script>
+//<![CDATA[
+
+    run();
+
+//]]>
+</script></div>
+'.freeze

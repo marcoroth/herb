@@ -1,0 +1,7 @@
+---
+source: "Engine::EngineErubiCompatTest#test_0057_keeps the indentation before a CDATA end after a statement tag"
+input: "{source: \"<div><![CDATA[\\n  <% x = 1 %>]]></div>\", options: {}}"
+---
+_buf = ::String.new; _buf << '<div><![CDATA[
+  '.freeze;   x = 1 ; _buf << ']]></div>'.freeze;
+_buf.to_s

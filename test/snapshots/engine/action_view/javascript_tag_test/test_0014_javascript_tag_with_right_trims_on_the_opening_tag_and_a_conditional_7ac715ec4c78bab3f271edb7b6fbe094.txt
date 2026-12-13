@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0014_javascript_tag with right trims on the opening tag and a conditional"
+input: "{source: \"<%= javascript_tag do -%>\\n  <% if @enabled -%>\\n  run();\\n  <% end -%>\\n<% end -%>\\nafter\\n\", locals: {\"@enabled\": true}, options: {action_view_helpers: true}}"
+---
+<script>
+//<![CDATA[
+  run();
+
+//]]>
+</script>after

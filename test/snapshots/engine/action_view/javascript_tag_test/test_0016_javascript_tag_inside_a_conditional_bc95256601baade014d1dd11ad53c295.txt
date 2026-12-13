@@ -1,0 +1,13 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0016_javascript_tag inside a conditional"
+input: "{source: \"<% if @enabled %>\\n<%= javascript_tag do %>\\nrun();\\n<% end %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@enabled\": true}}}"
+---
+if @enabled 
+ "<script>\n//<![CDATA[\n\nrun();\n\n//]]>\n</script>".freeze;
+
+
+
+
+
+
+ else "".freeze;end 

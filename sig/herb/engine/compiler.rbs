@@ -25,6 +25,18 @@ module Herb
 
       def visit_html_element_node: (untyped node) -> untyped
 
+      # : (untyped) -> bool
+      def helper_block?: (untyped) -> bool
+
+      # : (untyped, String) -> void
+      def visit_helper_block: (untyped, String) -> void
+
+      # : (untyped) -> untyped
+      def generated_cdata: (untyped) -> untyped
+
+      # : (untyped, Array[untyped]) -> void
+      def close_helper_block: (untyped, Array[untyped]) -> void
+
       def visit_html_conditional_element_node: (untyped node) -> untyped
 
       def visit_html_open_tag_node: (untyped node) -> untyped
@@ -135,15 +147,6 @@ module Herb
 
       def process_erb_tag: (untyped node, ?skip_comment_check: untyped) -> untyped
 
-      # : () -> void
-      def pad_trimmed_close_tag_newline!: () -> void
-
-      # : (bool) -> void
-      def settle_close_tag_padding!: (bool) -> void
-
-      # : (Integer) -> void
-      def drop_unused_close_tag_padding!: (Integer) -> void
-
       # : (untyped, ?extra: Integer) -> void
       def keep_span_line_count: (untyped, ?extra: Integer) -> void
 
@@ -192,7 +195,10 @@ module Herb
 
       def at_line_start?: () -> untyped
 
-      def preceding_token_ends_with_newline?: () -> untyped
+      # : (Integer) -> Integer
+      def last_source_token_index: (Integer) -> Integer
+
+      def preceding_token_ends_with_newline?: (?untyped index) -> untyped
 
       def left_trim?: (untyped node) -> untyped
 
@@ -213,6 +219,9 @@ module Herb
       def extract_and_remove_leading_space!: () -> untyped
 
       def apply_trim: (untyped node, untyped code) -> untyped
+
+      # : (String, untyped) -> Array[untyped]
+      def code_token: (String, untyped) -> Array[untyped]
 
       def continues_into_next_node?: (untyped node) -> untyped
 

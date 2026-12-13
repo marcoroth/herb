@@ -1,0 +1,11 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0013_javascript_tag with a right trim on the opening tag"
+input: "{source: \"<%= javascript_tag do -%>\\n  run();\\n<% end -%>\\nafter\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script>
+//<![CDATA[
+  run();
+
+//]]>
+</script>after
+'.freeze
