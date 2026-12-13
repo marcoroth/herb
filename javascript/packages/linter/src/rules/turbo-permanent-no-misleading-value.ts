@@ -9,6 +9,7 @@ import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } fro
 import type { HTMLAttributeNode, HTMLOpenTagNode, ERBOpenTagNode, ParseResult, ParserOptions } from "@herb-tools/core"
 
 const FALSE_LIKE_VALUES = new Set(["false", "0", "no", "off"])
+const ZERO_INTEGER_LITERAL = /^[+-]?0[bodx]?[0_]*$/i
 
 interface TurboPermanentAutofixContext extends BaseAutofixContext {
   node: Mutable<HTMLAttributeNode>
@@ -51,7 +52,9 @@ class TurboPermanentNoMisleadingValueVisitor extends AttributeVisitorMixin<Turbo
   }
 
   private checkTagHelperValue(value: string, attributeNode: HTMLAttributeNode): void {
-    if (!FALSE_LIKE_VALUES.has(value)) return
+    const isZeroInteger = !attributeNode.value?.open_quote && ZERO_INTEGER_LITERAL.test(value)
+
+    if (!FALSE_LIKE_VALUES.has(value) && !isZeroInteger) return
 
     this.addOffense(
       `Attribute \`data-turbo-permanent\` has a misleading value. \`${IdentityPrinter.print(attributeNode)}\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute.`,

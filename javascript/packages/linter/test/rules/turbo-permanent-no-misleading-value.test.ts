@@ -69,6 +69,14 @@ describe("turbo-permanent-no-misleading-value", () => {
       expectNoOffenses('<%= tag.div id: "cart", data: { turbo_permanent: 1 } %>')
     })
 
+    test("passes with `turbo_permanent: 0x10`, which renders `16`", () => {
+      expectNoOffenses('<%= tag.div id: "cart", data: { turbo_permanent: 0x10 } %>')
+    })
+
+    test("passes with `turbo_permanent: \"0x0\"`, which renders as written", () => {
+      expectNoOffenses('<%= tag.div id: "cart", data: { turbo_permanent: "0x0" } %>')
+    })
+
     test("passes with an arbitrary value, which doesn't read as off", () => {
       expectNoOffenses('<%= tag.div id: "cart", data: { turbo_permanent: "foo" } %>')
     })
@@ -129,6 +137,30 @@ describe("turbo-permanent-no-misleading-value", () => {
       expectError('Attribute `data-turbo-permanent` has a misleading value. `data-turbo-permanent: "0"` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass `true` to keep the element permanent, or `nil` to omit the attribute.')
 
       assertOffenses('<%= tag.div id: "cart", data: { turbo_permanent: 0 } %>')
+    })
+
+    test("fails with `turbo_permanent: 0x0`, which renders `0`", () => {
+      expectError('Attribute `data-turbo-permanent` has a misleading value. `data-turbo-permanent: "0x0"` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass `true` to keep the element permanent, or `nil` to omit the attribute.')
+
+      assertOffenses('<%= tag.div id: "cart", data: { turbo_permanent: 0x0 } %>')
+    })
+
+    test("fails with `turbo_permanent: 00`, which renders `0`", () => {
+      expectError('Attribute `data-turbo-permanent` has a misleading value. `data-turbo-permanent: "00"` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass `true` to keep the element permanent, or `nil` to omit the attribute.')
+
+      assertOffenses('<%= tag.div id: "cart", data: { turbo_permanent: 00 } %>')
+    })
+
+    test("fails with `turbo_permanent: -0`, which renders `0`", () => {
+      expectError('Attribute `data-turbo-permanent` has a misleading value. `data-turbo-permanent: "-0"` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass `true` to keep the element permanent, or `nil` to omit the attribute.')
+
+      assertOffenses('<%= tag.div id: "cart", data: { turbo_permanent: -0 } %>')
+    })
+
+    test("fails with `turbo_permanent: 0b0`, which renders `0`", () => {
+      expectError('Attribute `data-turbo-permanent` has a misleading value. `data-turbo-permanent: "0b0"` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass `true` to keep the element permanent, or `nil` to omit the attribute.')
+
+      assertOffenses('<%= tag.div id: "cart", data: { turbo_permanent: 0b0 } %>')
     })
 
     test("fails with `turbo_permanent: \"no\"`", () => {
