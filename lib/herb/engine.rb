@@ -204,6 +204,41 @@ module Herb
       string.empty? ? string : raw(" #{string}")
     end
 
+    def self.attribute_overridden?(name, splats)
+      splats.any? { |hash, prefix| splat_defines?(hash, prefix, name) }
+    end
+
+    def self.splat_attributes(hash, prefix, names, splats)
+      hash.reject do |key, _value|
+        key_name = splat_key_name(key, prefix)
+        next false unless key_name
+
+        names.any? { |name| splat_key_covers?(key_name, prefix, name) } || attribute_overridden?(key_name, splats)
+      end
+    end
+
+    def self.splat_defines?(hash, prefix, name)
+      hash.each_key.any? do |key|
+        key_name = splat_key_name(key, prefix)
+
+        key_name && splat_key_covers?(key_name, prefix, name)
+      end
+    end
+
+    def self.splat_key_name(key, prefix)
+      return unless key.is_a?(::Symbol)
+
+      name = key.to_s.tr("_", "-")
+
+      prefix ? "#{prefix}-#{name}" : name
+    end
+
+    def self.splat_key_covers?(key_name, prefix, name)
+      return true if key_name == name
+
+      prefix.nil? && ["data", "aria"].include?(key_name) && name.start_with?("#{key_name}-")
+    end
+
     protected
 
     #: () -> untyped

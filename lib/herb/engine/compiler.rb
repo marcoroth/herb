@@ -192,9 +192,7 @@ module Herb
           add_text("<")
           add_text(tag_name)
 
-          node.children.each do |child|
-            visit(child)
-          end
+          visit_erb_open_tag_children(node.children)
 
           add_text(uses_self_closing ? " />" : ">")
         else
@@ -217,9 +215,79 @@ module Herb
       end
 
       def visit_ruby_html_attributes_splat_node(node)
+        add_attributes_splat(node.content)
+      end
+
+      def visit_erb_open_tag_children(children)
+        splats = children.each_index.filter_map { |index|
+          splat = attribute_splat(children[index])
+          [index, splat] if splat
+        }.to_h
+
+        return visit_all(children) if splats.empty?
+
+        locals = splats.transform_values { |(prefix, hash)|
+          local = attribute_splat_local
+          add_code("#{local} = #{hash}")
+          [local, prefix]
+        }
+
+        children.each_with_index do |child, index|
+          later_splats = locals.select { |splat_index, _| splat_index > index }.values
+
+          if locals.key?(index)
+            local, prefix = locals[index]
+            later_names = children[(index + 1)..].filter_map { |sibling| static_attribute_name(sibling) }
+            filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)})"
+
+            add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
+          elsif (name = static_attribute_name(child)) && later_splats.any?
+            add_code("unless ::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(later_splats)})")
+            visit(child)
+            add_code("end")
+          else
+            visit(child)
+          end
+        end
+      end
+
+      def add_attributes_splat(content)
         push_context(nil)
-        add_expression(preceded_by_whitespace? ? node.content : "::Herb::Engine.spaced_attributes(#{node.content})")
+        add_expression(preceded_by_whitespace? ? content : "::Herb::Engine.spaced_attributes(#{content})")
         pop_context
+      end
+
+      def attribute_splat(node)
+        return unless node.is_a?(Herb::AST::RubyHTMLAttributesSplatNode)
+
+        content = node.content.to_s
+
+        if (match = content.match(/\Atag\.attributes\((\{\*\*.+\})\)\z/m))
+          [nil, match[1]]
+        elsif (match = content.match(/\Atag\.attributes\((data|aria): (.+)\)\z/m))
+          [match[1], "{**#{match[2]}}"]
+        end
+      end
+
+      def static_attribute_name(node)
+        return unless node.is_a?(Herb::AST::HTMLAttributeNode)
+
+        parts = node.name&.children || []
+        return unless parts.any? && parts.all?(Herb::AST::LiteralNode)
+
+        parts.map(&:content).join
+      end
+
+      def splat_pairs(splats)
+        "[#{splats.map { |local, prefix| "[#{local}, #{prefix.inspect}]" }.join(", ")}]"
+      end
+
+      def attribute_splat_local
+        source = @source_lines&.join || ""
+        @attribute_splat_count = (@attribute_splat_count || 0) + 1
+        @attribute_splat_count += 1 while source.include?("_herb_attributes_#{@attribute_splat_count}")
+
+        "_herb_attributes_#{@attribute_splat_count}"
       end
 
       def visit_html_close_tag_node(node)

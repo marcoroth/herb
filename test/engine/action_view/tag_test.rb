@@ -256,14 +256,65 @@ module Engine
         assert_optimized_snapshot('<%= tag.img(src: "/logo.png", **attrs) %>', { attrs: { alt: "Logo" } })
       end
 
-      # TODO: Rails lets the splat override `id`. We render both, and the browser keeps the first.
       test "tag.div with a splat overriding an explicit attribute" do
-        assert_optimized_mismatch_snapshot('<%= tag.div(id: "a", **attrs) %>', { attrs: { id: "b" } })
+        assert_optimized_snapshot('<%= tag.div(id: "a", **attrs) %>', { attrs: { id: "b" } })
       end
 
-      # TODO: Rails lets the splat override `data-controller`. We render both, and the browser keeps the first.
       test "tag.div with a data splat overriding an explicit data key" do
-        assert_optimized_mismatch_snapshot('<%= tag.div(data: { controller: "a", **extra }) %>', { extra: { controller: "b" } })
+        assert_optimized_snapshot('<%= tag.div(data: { controller: "a", **extra }) %>', { extra: { controller: "b" } })
+      end
+
+      # TODO: Rails keeps the overridden key where the splat first defined it. We render it last.
+      test "tag.div with an explicit attribute overriding a splat" do
+        assert_optimized_mismatch_snapshot('<%= tag.div(**attrs, id: "a") %>', { attrs: { id: "b", title: "t" } })
+      end
+
+      # TODO: Rails keeps the overridden key where the splat first defined it. We render it last.
+      test "tag.div with a later splat overriding an earlier one" do
+        assert_optimized_mismatch_snapshot("<%= tag.div(**first, **second) %>", { first: { id: "a", title: "t" }, second: { id: "b" } })
+      end
+
+      test "tag.div with a nil splat value removing an explicit attribute" do
+        assert_optimized_snapshot('<%= tag.div(id: "a", class: "c", **attrs) %>', { attrs: { id: nil } })
+      end
+
+      test "tag.div with a string keyed splat overriding an explicit attribute" do
+        assert_optimized_snapshot('<%= tag.div(id: "a", **attrs) %>', { attrs: { "id" => "b" } })
+      end
+
+      test "tag.div with a splat replacing explicit data attributes" do
+        assert_optimized_snapshot('<%= tag.div(data: { controller: "a", action: "click" }, **attrs) %>', { attrs: { data: { target: "t" } } })
+      end
+
+      # TODO: Rails keeps the overridden key where the splat first defined it. We render it last.
+      test "tag.div with an explicit data key overriding a data splat" do
+        assert_optimized_mismatch_snapshot('<%= tag.div(data: { **extra, controller: "a" }) %>', { extra: { controller: "b", action: "click" } })
+      end
+
+      test "tag.div with a splat that overrides nothing" do
+        assert_optimized_snapshot('<%= tag.div(id: "a", **attrs) %>', { attrs: { title: "t" } })
+      end
+
+      test "tag.div with a dynamic attribute overridden by a splat" do
+        assert_optimized_snapshot("<%= tag.div(id: name, **attrs) %>", { name: "a", attrs: { id: "b" } })
+      end
+
+      test "content_tag with a splat overriding an explicit attribute" do
+        assert_optimized_snapshot('<%= content_tag(:div, "x", class: "a", **attrs) %>', { attrs: { class: "b" } })
+      end
+
+      test "link_to with a splat overriding an explicit attribute" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", class: "a", **attrs %>', { attrs: { class: "b" } })
+      end
+
+      # TODO: Rails keeps the overridden key where the helper first defined it. We render it last.
+      test "image_tag with a splat carrying src" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { src: "/other.png", alt: "Logo" } })
+      end
+
+      # TODO: Rails keeps the overridden key where the helper first defined it. We render it last.
+      test "stylesheet_link_tag with a splat overriding rel" do
+        assert_optimized_mismatch_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { rel: "preload" } })
       end
     end
   end

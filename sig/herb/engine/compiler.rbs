@@ -50,6 +50,18 @@ module Herb
 
       def visit_ruby_html_attributes_splat_node: (untyped node) -> untyped
 
+      def visit_erb_open_tag_children: (untyped children) -> untyped
+
+      def add_attributes_splat: (untyped content) -> untyped
+
+      def attribute_splat: (untyped node) -> untyped
+
+      def static_attribute_name: (untyped node) -> untyped
+
+      def splat_pairs: (untyped splats) -> untyped
+
+      def attribute_splat_local: () -> untyped
+
       def visit_html_close_tag_node: (untyped node) -> untyped
 
       def visit_html_omitted_close_tag_node: (untyped node) -> untyped

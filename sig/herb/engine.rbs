@@ -48,6 +48,16 @@ module Herb
 
     def self.spaced_attributes: (untyped value) -> untyped
 
+    def self.attribute_overridden?: (untyped name, untyped splats) -> untyped
+
+    def self.splat_attributes: (untyped hash, untyped prefix, untyped names, untyped splats) -> untyped
+
+    def self.splat_defines?: (untyped hash, untyped prefix, untyped name) -> untyped
+
+    def self.splat_key_name: (untyped key, untyped prefix) -> untyped
+
+    def self.splat_key_covers?: (untyped key_name, untyped prefix, untyped name) -> untyped
+
     # : () -> untyped
     def compiler_class: () -> untyped
 
