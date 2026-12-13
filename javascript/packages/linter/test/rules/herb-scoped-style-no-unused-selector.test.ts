@@ -4,7 +4,7 @@ import { describe, test } from "vitest"
 import { HerbScopedStyleNoUnusedSelectorRule } from "../../src/rules/herb-scoped-style-no-unused-selector.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbScopedStyleNoUnusedSelectorRule)
+const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbScopedStyleNoUnusedSelectorRule, { javascriptOnly: true })
 
 describe("herb-scoped-style-no-unused-selector", () => {
   test("passes when the selector's class is used in the file", () => {

@@ -43,6 +43,13 @@ interface LinterTestHelpers {
 export interface LinterTestOptions {
   configOverride?: Record<string, any>
   herb?: HerbBackend
+  /**
+   * Set for a rule that has no Rust implementation, which skips the Rust
+   * backend and the comparison against it. Only a rule whose dependencies the
+   * Rust linter cannot yet express qualifies, and the rule's own
+   * documentation should say so.
+   */
+  javascriptOnly?: boolean
 }
 
 /**
@@ -81,7 +88,7 @@ export interface LinterTestOptions {
  * ```
  */
 export function createLinterTest(rules: RuleClass | RuleClass[], configOverrideOrOptions?: Record<string, any> | LinterTestOptions): LinterTestHelpers {
-  const isOptionsObject = configOverrideOrOptions && ("herb" in configOverrideOrOptions || "configOverride" in configOverrideOrOptions)
+  const isOptionsObject = configOverrideOrOptions && ("herb" in configOverrideOrOptions || "configOverride" in configOverrideOrOptions || "javascriptOnly" in configOverrideOrOptions)
   const options: LinterTestOptions = isOptionsObject ? configOverrideOrOptions as LinterTestOptions : { configOverride: configOverrideOrOptions as Record<string, any> | undefined }
 
   const testHerb = options.herb ?? Herb
@@ -98,6 +105,7 @@ export function createLinterTest(rules: RuleClass | RuleClass[], configOverrideO
   const ruleParserOptions = ruleInstance instanceof ParserRule ? ruleInstance.parserOptions : {}
   const parseCache = new ParseCache(Herb)
   const ruleConfigOverride = options.configOverride
+  const javascriptOnly = options.javascriptOnly ?? false
   const declaredFrameworks = ruleInstance.defaultConfig?.frameworks
   const wantsActionViewHelpers = ruleParserOptions.action_view_helpers === true
   const defaultFramework = declaredFrameworks?.[0] ?? (wantsActionViewHelpers ? "actionview" : undefined)
@@ -227,8 +235,10 @@ export function createLinterTest(rules: RuleClass | RuleClass[], configOverrideO
     const jsPrimaryOffenses = javascriptResult.offenses.filter(offense => offense.rule === ruleName)
     expect(jsPrimaryOffenses).toHaveLength(0)
 
-    const rustResult = lintWithMode(html, config, "rust", context)
-    compareBackendResults(javascriptResult, rustResult, "JavaScript", "Rust", ruleName, html)
+    if (!javascriptOnly) {
+      const rustResult = lintWithMode(html, config, "rust", context)
+      compareBackendResults(javascriptResult, rustResult, "JavaScript", "Rust", ruleName, html)
+    }
   }
 
   const normalizeLocation = (location?: LocationInput): ExpectedLocation | undefined => {
@@ -328,8 +338,10 @@ export function createLinterTest(rules: RuleClass | RuleClass[], configOverrideO
     matchOffenses(expectedInfos, actualInfos, "info")
     matchOffenses(expectedHints, actualHints, "hint")
 
-    const rustResult = lintWithMode(html, config, "rust", context)
-    compareBackendResults(javascriptResult, rustResult, "JavaScript", "Rust", ruleName, html)
+    if (!javascriptOnly) {
+      const rustResult = lintWithMode(html, config, "rust", context)
+      compareBackendResults(javascriptResult, rustResult, "JavaScript", "Rust", ruleName, html)
+    }
 
     expectedWarnings.length = 0
     expectedErrors.length = 0

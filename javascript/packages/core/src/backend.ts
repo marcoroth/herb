@@ -1,7 +1,6 @@
 import type { SerializedParseResult } from "./parse-result.js"
 import type { SerializedLexResult } from "./lex-result.js"
 import type { SerializedAutofixResult, SerializedLintResult } from "./lint-result.js"
-import type { ParseOptions } from "./parser-options.js"
 import type { LexOptions, ParseOptions } from "./parser-options.js"
 import type { ExtractRubyOptions } from "./extract-ruby-options.js"
 import type { DiffOptions, DiffResult } from "./diff-result.js"

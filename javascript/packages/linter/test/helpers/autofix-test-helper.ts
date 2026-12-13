@@ -3,7 +3,7 @@ import { expect } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
 import { Linter } from "../../src/linter.js"
 
-import type { RuleClass } from "../../src/types.js"
+import type { RuleClass, Framework } from "../../src/types.js"
 
 export interface AutofixExpectation {
   fixed?: number
@@ -11,6 +11,7 @@ export interface AutofixExpectation {
   includeUnsafe?: boolean
   fileName?: string
   indentWidth?: number
+  framework?: Framework
 }
 
 /**
@@ -26,14 +27,29 @@ export function autofix(
   const ruleClasses = Array.isArray(rules) ? rules : [rules]
   const includeUnsafe = expectation.includeUnsafe ?? false
 
+  const defaultFramework = (() => {
+    for (const ruleClass of ruleClasses) {
+      const instance = new ruleClass() as any
+      const declared = instance.defaultConfig?.frameworks
+
+      if (declared?.[0]) return declared[0] as Framework
+      if (instance.parserOptions?.action_view_helpers === true) return "actionview" as Framework
+    }
+
+    return undefined
+  })()
+
   const run = (mode: "javascript" | "rust") => {
     const linter = new Linter(Herb, ruleClasses)
     linter.backendMode = mode
 
-    const context =
-      expectation.fileName !== undefined || expectation.indentWidth !== undefined
-        ? { ...(expectation.fileName !== undefined && { fileName: expectation.fileName }), ...(expectation.indentWidth !== undefined && { indentWidth: expectation.indentWidth }) }
-        : undefined
+    const entries = {
+      ...(expectation.fileName !== undefined && { fileName: expectation.fileName }),
+      ...(expectation.indentWidth !== undefined && { indentWidth: expectation.indentWidth }),
+      ...((expectation.framework ?? defaultFramework) !== undefined && { framework: expectation.framework ?? defaultFramework }),
+    }
+
+    const context = Object.keys(entries).length > 0 ? entries : undefined
 
     return linter.autofix(input, context, undefined, { includeUnsafe })
   }

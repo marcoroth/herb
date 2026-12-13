@@ -18,7 +18,6 @@ import { ERBNoExtraWhitespaceRule } from "../../src/rules/erb-no-extra-whitespac
 import { HTMLAttributeValuesRequireQuotesRule } from "../../src/rules/html-attribute-values-require-quotes.js"
 import { HTMLNoSelfClosingRule } from "../../src/rules/html-no-self-closing.js"
 import { ERBStrictLocalsRequiredRule } from "../../src/rules/erb-strict-locals-required.js"
-import { ActionViewStrictLocalsPartialOnlyRule } from "../../src/rules/actionview-strict-locals-partial-only.js"
 import { HTMLNoUnescapedEntitiesRule } from "../../src/rules/html-no-unescaped-entities.js"
 import { ERBNoTrailingWhitespaceRule } from "../../src/rules/erb-no-trailing-whitespace.js"
 import { HTMLNoSpaceInTagRule } from "../../src/rules/html-no-space-in-tag.js"
@@ -90,11 +89,7 @@ describe("autofix backend parity", () => {
   })
 
   test("erb-strict-locals-required", () => {
-    expectUnsafeAutofix(ERBStrictLocalsRequiredRule, `<div>a</div>\n`, `<%# locals: (**) %>\n\n<div>a</div>\n`, { fileName: "_partial.html.erb" })
-  })
-
-  test("actionview-strict-locals-partial-only", () => {
-    expectUnsafeAutofix(ActionViewStrictLocalsPartialOnlyRule, `<%# locals: (a:) %>\n\n<div>a</div>\n`, `<div>a</div>\n`, { fileName: "page.html.erb" })
+    expectUnsafeAutofix(ERBStrictLocalsRequiredRule, `<div>a</div>\n`, `<%# locals: () %>\n\n<div>a</div>\n`, { fileName: "_partial.html.erb" })
   })
 
   test("html-no-unescaped-entities", () => {

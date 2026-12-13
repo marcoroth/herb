@@ -45,6 +45,10 @@ An interpolated value is read for the part the rule can see and no more. In `cla
 <div class="card">Hi</div>
 ```
 
+## Backend support
+
+This rule runs on the JavaScript linter only. It reads the `<style>` block with a CSS parser, which the Rust linter has no equivalent for yet, so a project linting through the Rust backend does not get this rule.
+
 ## References
 
 - [Language reference: Scoped styles](https://herb-tools.dev/language/scoped-styles)

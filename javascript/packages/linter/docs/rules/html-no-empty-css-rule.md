@@ -30,6 +30,10 @@ The rule points at the empty selector wherever it sits, in a plain `<style>` blo
 </style>
 ```
 
+## Backend support
+
+This rule runs on the JavaScript linter only. It reads the `<style>` block with a CSS parser, which the Rust linter has no equivalent for yet, so a project linting through the Rust backend does not get this rule.
+
 ## References
 
 - [MDN: CSS syntax](https://developer.mozilla.org/en-US/docs/Web/CSS/Syntax)

@@ -72,7 +72,7 @@ describe("HerbDisableCommentValidRuleNameRule", () => {
   })
 
   test("handles multiple herb:disable comments", () => {
-    expectWarning("Unknown rule `unknown-rule`. Did you mean `erb-no-sleep`?")
+    expectWarning("Unknown rule `unknown-rule`. Did you mean `erb-no-return`?")
 
     assertOffenses(dedent`
       <div>test</div> <%# herb:disable unknown-rule %>

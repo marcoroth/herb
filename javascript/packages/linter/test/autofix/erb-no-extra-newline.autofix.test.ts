@@ -3,6 +3,7 @@ import dedent from "dedent"
 import { describe, test, expect, beforeAll } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
+import { Linter } from "../../src/linter.js"
 import { createAutofixTest } from "../helpers/autofix-test-helper.js"
 
 import { ERBNoExtraNewLineRule } from "../../src/rules/erb-no-extra-newline.js"

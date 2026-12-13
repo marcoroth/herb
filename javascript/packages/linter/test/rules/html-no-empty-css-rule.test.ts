@@ -4,7 +4,7 @@ import { describe, test } from "vitest"
 import { HTMLNoEmptyCSSRuleRule } from "../../src/rules/html-no-empty-css-rule.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoEmptyCSSRuleRule)
+const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoEmptyCSSRuleRule, { javascriptOnly: true })
 
 describe("html-no-empty-css-rule", () => {
   test("passes when every rule has declarations", () => {

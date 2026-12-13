@@ -1,4 +1,3 @@
-import { Location } from "@herb-tools/core"
 import { BackendLintResult } from "@herb-tools/core"
 import picomatch from "picomatch"
 
@@ -27,8 +26,9 @@ import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
 import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
 
-import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift } from "./types.js"
-import type { DocumentNode, LexResult, HerbBackend, BackendLintOffense, SerializedPartialCallerIndex, SerializedPartialIndex } from "@herb-tools/core"
+import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, TemplateEngine, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift } from "./types.js"
+import type { DocumentNode, LexResult, HerbBackend, BackendLintOffense } from "@herb-tools/core"
+import type { SerializedPartialIndex, SerializedRenderGraph } from "@herb-tools/analysis"
 import type { Environment } from "@herb-tools/config"
 import type { RuleConfig, Config } from "@herb-tools/config"
 
@@ -83,15 +83,6 @@ export interface FilterRulesResult {
   notEnabledByDefault: number
 }
 
-/**
- * A leading byte-order mark is stripped from `node.source` but still counted in
- * the Prism byte offsets, so slicing the Ruby out lands three bytes late and
- * node names come back mangled. Dropping it keeps both backends on the same
- * input.
- */
-function stripByteOrderMark(source: string): string {
-  return source.charCodeAt(0) === 0xfeff ? source.slice(1) : source
-}
 export interface FilterRulesOptions {
   only?: string[]
   all?: boolean
@@ -662,8 +653,6 @@ export class Linter {
       return this.lintElement(source, context)
     }
 
-    source = stripByteOrderMark(source)
-
     if (this.backendMode === "rust") {
       return this.lintWithBackend(source, context)
     }
@@ -703,17 +692,18 @@ export class Linter {
    * needs the same `HerbConfigOptions` this linter was built with, with the rule
    * selection folded into `linter.rules`.
    */
-  protected backendConfigJSON(indentWidth?: number, framework?: Framework, partials?: SerializedPartialIndex, partialCallers?: SerializedPartialCallerIndex, projectPath?: string): string {
+  protected backendConfigJSON(indentWidth?: number, framework?: Framework, partials?: SerializedPartialIndex, partialCallers?: SerializedRenderGraph, projectPath?: string, templateEngine?: TemplateEngine, indentStyle?: "space" | "tab"): string {
     const formatter = this.config?.formatter ?? {}
 
     return JSON.stringify({
       ...(this.config?.options ?? {}),
       ...(framework !== undefined && { framework }),
+      ...(templateEngine !== undefined && { template_engine: templateEngine }),
       ...(partials !== undefined && { partials }),
       ...(partialCallers !== undefined && { partialCallers }),
       ...(projectPath !== undefined && { projectPath }),
       ...(this.config?.configVersion !== undefined && { version: this.config.configVersion }),
-      formatter: indentWidth !== undefined ? { ...formatter, indentWidth } : formatter,
+      formatter: { ...formatter, ...(indentWidth !== undefined && { indentWidth }), ...(indentStyle !== undefined && { indentStyle }) },
       linter: {
         ...(this.config?.linter ?? {}),
         rules: this.backendRuleConfig(),
@@ -728,7 +718,7 @@ export class Linter {
    * @param includeUnsafe - Whether to apply fixes marked as unsafe
    */
   protected autofixWithBackend(source: string, context?: Partial<LintContext>, includeUnsafe: boolean = false): AutofixResult {
-    const configJson = this.backendConfigJSON(context?.indentWidth ?? this.config?.formatter?.indentWidth, undefined, context?.partials?.toJSON(), context?.partialCallers?.toJSON(), context?.projectPath)
+    const configJson = this.backendConfigJSON(context?.indentWidth ?? this.config?.formatter?.indentWidth, context?.framework ?? this.config?.framework, context?.partials?.toJSON(), context?.partialCallers?.toJSON(), context?.projectPath, context?.templateEngine ?? this.config?.templateEngine, context?.indentStyle ?? this.config?.formatter?.indentStyle)
 
     const result = this.herb.autofix(source, configJson, context?.fileName ?? undefined, includeUnsafe)
 
@@ -756,7 +746,7 @@ export class Linter {
    * @param context - Optional context for linting
    */
   protected lintWithBackend(source: string, context?: Partial<LintContext>): LintResult {
-    const configJson = this.backendConfigJSON(undefined, context?.framework ?? this.config?.framework, context?.partials?.toJSON(), context?.partialCallers?.toJSON(), context?.projectPath)
+    const configJson = this.backendConfigJSON(undefined, context?.framework ?? this.config?.framework, context?.partials?.toJSON(), context?.partialCallers?.toJSON(), context?.projectPath, context?.templateEngine ?? this.config?.templateEngine, context?.indentStyle ?? this.config?.formatter?.indentStyle)
 
     const fileName = context?.fileName ?? undefined
 
@@ -1161,10 +1151,6 @@ export class Linter {
       herb: context?.herb ?? this.herb
     }
 
-    const byteOrderMark = source.charCodeAt(0) === 0xfeff ? "\ufeff" : ""
-
-    source = stripByteOrderMark(source)
-
     const lintResult = offensesToFix ? { offenses: offensesToFix } : this.lint(source, context)
 
     const parserOffenses: LintOffense[] = []
@@ -1306,7 +1292,7 @@ export class Linter {
     }
 
     return {
-      source: byteOrderMark + currentSource,
+      source: currentSource,
       fixed,
       unfixed
     }

@@ -14,8 +14,7 @@
   "module": "./dist/herb-core.esm.js",
   "types": "./dist/types/index.d.ts",
   "scripts": {
-    "download-html-entities": "node scripts/download-html-entities.mjs",
-    "build": "yarn download-html-entities && yarn clean && tsc --emitDeclarationOnly && rolldown -c",
+    "build": "yarn clean && tsc --emitDeclarationOnly && rolldown -c",
     "dev": "rolldown -c -w",
     "clean": "rimraf dist",
     "test": "vitest run",

@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeAll } from "vitest"
 import dedent from "dedent"
 import { Herb } from "@herb-tools/node-wasm"
+import { Linter } from "../../src/linter.js"
 import { createAutofixTest } from "../helpers/autofix-test-helper.js"
 import { ERBCommentSyntax } from "../../src/rules/erb-comment-syntax.js"
 

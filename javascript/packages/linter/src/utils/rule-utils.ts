@@ -5,17 +5,13 @@ import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElem
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import {
-  HTML_INLINE_ELEMENTS,
-  HTML_BLOCK_ELEMENTS,
-  HTML_VOID_ELEMENTS,
-  HTML_KNOWN_ELEMENTS,
   DOCUMENT_ONLY_TAG_NAMES,
   HTML_ONLY_TAG_NAMES,
   HEAD_ONLY_TAG_NAMES,
   HEAD_AND_BODY_TAG_NAMES,
   MATHML_KNOWN_ELEMENTS,
   SVG_KNOWN_ELEMENTS,
-} from "./html-data.js"
+} from "../rules/html-data.js"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
 import { staticAncestorAttributes } from "@herb-tools/analysis"
@@ -487,9 +483,6 @@ export const HTML_BLOCK_ELEMENTS = new Set([
   "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "noscript",
   "ol", "p", "pre", "section", "table", "tfoot", "ul", "video"
 ])
-
-export * from "../rules/html-data.js"
-export * from "../rules/aria-data.js"
 
 export { HTML_BOOLEAN_ATTRIBUTES, isBooleanAttribute } from "@herb-tools/core"
 export { HTML_INLINE_ELEMENTS, isInlineElement } from "@herb-tools/core"
