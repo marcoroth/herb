@@ -240,7 +240,7 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
   }
 
   hb_array_T open_stack;
-  hb_array_init(&open_stack, sizeof(conditional_open_tag_T), 8, allocator);
+  hb_array_init(&open_stack, sizeof(conditional_open_tag_T), 0, allocator);
 
   for (size_t node_index = 0; node_index < hb_array_size(nodes); node_index++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, node_index);
@@ -270,7 +270,7 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
   }
 
   hb_array_T consumed_indices;
-  hb_array_init(&consumed_indices, sizeof(size_t), 8, allocator);
+  hb_array_init(&consumed_indices, sizeof(size_t), 0, allocator);
 
   for (size_t node_index = 0; node_index < hb_array_size(nodes); node_index++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, node_index);

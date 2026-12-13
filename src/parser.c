@@ -1912,7 +1912,7 @@ static void parser_build_elements_in_range(
 ) {
   bool strict = options ? options->strict : false;
   hb_array_T close_tag_names;
-  hb_array_init(&close_tag_names, sizeof(hb_string_T), 16, allocator);
+  hb_array_init(&close_tag_names, sizeof(hb_string_T), 0, allocator);
   collect_close_tag_names(nodes, from, to, &close_tag_names);
 
   for (size_t index = from; index < to; index++) {

@@ -338,7 +338,7 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
   if (!nodes || hb_array_size(nodes) == 0) { return; }
 
   hb_array_T consumed_indices;
-  hb_array_init(&consumed_indices, sizeof(size_t), 8, allocator);
+  hb_array_init(&consumed_indices, sizeof(size_t), 0, allocator);
 
   for (size_t i = 0; i < hb_array_size(nodes); i++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
