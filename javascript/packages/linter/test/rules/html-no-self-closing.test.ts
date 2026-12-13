@@ -9,6 +9,18 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoSelfClosingRule)
 
+function withPlatform(platform: NodeJS.Platform, callback: () => void) {
+  const descriptor = Object.getOwnPropertyDescriptor(process, "platform")!
+
+  Object.defineProperty(process, "platform", { ...descriptor, value: platform })
+
+  try {
+    callback()
+  } finally {
+    Object.defineProperty(process, "platform", descriptor)
+  }
+}
+
 describe("html-no-self-closing", () => {
   test("passes for standard HTML tags", () => {
     expectNoOffenses(`
@@ -207,6 +219,43 @@ describe("html-no-self-closing", () => {
 
       const result2 = linter.lint(source, { fileName: join(projectPath, "app", "views", "user_mailer", "welcome.html.erb") })
       expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
+    })
+
+    test("excludes ActionMailer view files given with a leading ./ without a config", () => {
+      const linter = new Linter(Herb, [HTMLNoSelfClosingRule])
+      const source = '<br />'
+
+      const result1 = linter.lint(source, { fileName: "./app/views/home/index.html.erb" })
+      expect(result1.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(true)
+
+      const result2 = linter.lint(source, { fileName: "./app/views/user_mailer/welcome.html.erb" })
+      expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
+    })
+
+    test("excludes ActionMailer view files given as Windows UNC paths under a dot directory without a config", () => {
+      withPlatform("win32", () => {
+        const linter = new Linter(Herb, [HTMLNoSelfClosingRule])
+        const source = '<br />'
+
+        const result1 = linter.lint(source, { fileName: "\\\\server\\share\\.project\\app\\views\\home\\index.html.erb" })
+        expect(result1.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(true)
+
+        const result2 = linter.lint(source, { fileName: "\\\\server\\share\\.project\\app\\views\\user_mailer\\welcome.html.erb" })
+        expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
+      })
+    })
+
+    test("excludes ActionMailer view files given with a leading .\\ on Windows without a config", () => {
+      withPlatform("win32", () => {
+        const linter = new Linter(Herb, [HTMLNoSelfClosingRule])
+        const source = '<br />'
+
+        const result1 = linter.lint(source, { fileName: ".\\app\\views\\home\\index.html.erb" })
+        expect(result1.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(true)
+
+        const result2 = linter.lint(source, { fileName: ".\\app\\views\\user_mailer\\welcome.html.erb" })
+        expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
+      })
     })
 
     test("excludes ActionMailer view files when the rule is selected with only", () => {
