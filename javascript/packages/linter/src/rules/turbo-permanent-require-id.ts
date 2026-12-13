@@ -19,7 +19,7 @@ class TurboPermanentRequireIdVisitor extends BaseRuleVisitor {
   private checkTurboPermanent(node: HTMLOpenTagNode | ERBOpenTagNode): void {
     const turboPermanentAttribute = getAttribute(node, "data-turbo-permanent")
 
-    if (!turboPermanentAttribute) {
+    if (!turboPermanentAttribute || isNilAttributeValue(turboPermanentAttribute)) {
       return
     }
 

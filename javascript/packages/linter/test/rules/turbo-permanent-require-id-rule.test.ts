@@ -65,6 +65,14 @@ describe("turbo-permanent-require-id", () => {
       expectNoOffenses('<%= tag.div class: "counter" %>')
     })
 
+    test("passes for a nil `turbo_permanent`, which ActionView omits entirely", () => {
+      expectNoOffenses('<%= tag.div data: { turbo_permanent: nil } do %>Saved<% end %>')
+    })
+
+    test("passes for a nil dasherized string key, which ActionView omits entirely", () => {
+      expectNoOffenses('<%= tag.div "data-turbo-permanent": nil %>')
+    })
+
     test("fails for tag.div with data-turbo-permanent and no id", () => {
       expectError(MESSAGE)
 
