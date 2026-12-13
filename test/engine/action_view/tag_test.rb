@@ -306,6 +306,58 @@ module Engine
       test "tag.div with interpolated nil data attribute" do
         assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "#{nil}" } %>')
       end
+
+      test "tag.div with class from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: css_class %>', { css_class: nil })
+      end
+
+      test "tag.div with class from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: css_class %>', { css_class: false })
+      end
+
+      test "tag.div with class from an empty string local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: css_class %>', { css_class: "" })
+      end
+
+      test "tag.div with class from a nil instance variable" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: @css_class %>', { "@css_class": nil })
+      end
+
+      test "tag.div with class from a nil local and a block" do
+        assert_optimized_snapshot("<%= tag.div class: css_class do %>Saved<% end %>", { css_class: nil })
+      end
+
+      test "tag.div with data attribute from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", data: { turbo_permanent: permanent } %>', { permanent: nil })
+      end
+
+      test "tag.div with data attribute from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", data: { turbo_permanent: permanent } %>', { permanent: false })
+      end
+
+      test "tag.div with data attribute from an empty string local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", data: { turbo_permanent: permanent } %>', { permanent: "" })
+      end
+
+      test "tag.div with aria attribute from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", aria: { expanded: expanded } %>', { expanded: nil })
+      end
+
+      test "tag.div with aria attribute from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", aria: { expanded: expanded } %>', { expanded: false })
+      end
+
+      test "tag.div with dasherized string key from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", "data-turbo-permanent": permanent %>', { permanent: nil })
+      end
+
+      test "tag.div with dasherized string key from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", "data-turbo-permanent": permanent %>', { permanent: false })
+      end
+
+      test "tag.div with dasherized string key from an empty string local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", "data-turbo-permanent": permanent %>', { permanent: "" })
+      end
     end
   end
 end

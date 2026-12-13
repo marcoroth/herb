@@ -90,6 +90,30 @@ module Engine
       test "content_tag with nil class" do
         assert_optimized_snapshot('<%= content_tag :div, "1 item", class: nil %>')
       end
+
+      test "content_tag with class from a nil local" do
+        assert_optimized_snapshot('<%= content_tag :div, "1 item", class: css_class %>', { css_class: nil })
+      end
+
+      test "content_tag with class from a false local" do
+        assert_optimized_snapshot('<%= content_tag :div, "1 item", class: css_class %>', { css_class: false })
+      end
+
+      test "content_tag with class from an empty string local" do
+        assert_optimized_snapshot('<%= content_tag :div, "1 item", class: css_class %>', { css_class: "" })
+      end
+
+      test "content_tag with data attribute from a nil local" do
+        assert_optimized_snapshot('<%= content_tag :div, "1 item", id: "cart", data: { turbo_permanent: permanent } %>', { permanent: nil })
+      end
+
+      test "content_tag with dasherized string key from a nil local" do
+        assert_optimized_snapshot('<%= content_tag :div, "1 item", id: "cart", "data-turbo-permanent": permanent %>', { permanent: nil })
+      end
+
+      test "content_tag with class from a nil local and a block" do
+        assert_optimized_snapshot("<%= content_tag :div, class: css_class do %>1 item<% end %>", { css_class: nil })
+      end
     end
   end
 end

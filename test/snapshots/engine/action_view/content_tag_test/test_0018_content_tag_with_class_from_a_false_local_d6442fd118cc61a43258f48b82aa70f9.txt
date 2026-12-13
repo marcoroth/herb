@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0018_content_tag with class from a false local"
+input: "{source: \"<%= content_tag :div, \\\"1 item\\\", class: css_class %>\", locals: {css_class: false}, options: {action_view_helpers: true}}"
+---
+<div class="false">1 item</div>

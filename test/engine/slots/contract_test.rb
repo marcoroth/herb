@@ -165,6 +165,11 @@ module Engine
           { items: ["a", "b"] },
           { items: ["b", "c"] }
         ],
+        "a helper attribute that becomes nil" => [
+          %(<%= tag.div "Cart", class: @c, data: { turbo_permanent: @p } %>),
+          { c: "on", p: true },
+          { c: nil, p: nil }
+        ],
         "nothing dynamic at all" => [
           %(<p>static</p>),
           {},
