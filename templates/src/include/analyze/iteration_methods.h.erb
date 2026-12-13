@@ -1,0 +1,13 @@
+#ifndef HERB_ITERATION_METHODS_H
+#define HERB_ITERATION_METHODS_H
+
+<%- iteration_nodes = parser_options.fields.find { |field| field.name == "iteration_nodes" } -%>
+// Whether a method repeats its block once per element. Iteration isn't statically decidable, so this is
+// an allowlist: it deliberately excludes builder blocks like `form_with` that also take a block.
+static const char* ITERATION_METHODS[] = {
+<%- iteration_nodes.trigger_texts.each do |method| -%>
+  "<%= method %>",
+<%- end -%>
+};
+
+#endif

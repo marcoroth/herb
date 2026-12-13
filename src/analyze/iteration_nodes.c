@@ -2,6 +2,7 @@
 #include "../include/analyze/action_view/tag_helper_node_builders.h"
 #include "../include/analyze/action_view/tag_helpers.h"
 #include "../include/analyze/analyze.h"
+#include "../include/analyze/iteration_methods.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
@@ -85,29 +86,6 @@ static hb_array_T* extract_call_arguments(
 
   return arguments;
 }
-
-// Whether a method repeats its block once per element. Iteration isn't statically decidable, so this is
-// an allowlist: it deliberately excludes builder blocks like `form_with` that also take a block.
-static const char* ITERATION_METHODS[] = {
-  "each",
-  "each_with_index",
-  "each_with_object",
-  "each_slice",
-  "each_cons",
-  "each_pair",
-  "each_entry",
-  "times",
-  "upto",
-  "downto",
-  "step",
-  "map",
-  "flat_map",
-  "select",
-  "filter",
-  "reject",
-  "filter_map",
-  "cycle",
-};
 
 static const char* ARGUMENTLESS_ITERATION_METHODS[] = {
   "times", "each_pair", "map", "flat_map", "select", "filter", "reject", "filter_map",
