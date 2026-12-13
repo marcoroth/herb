@@ -710,7 +710,7 @@ parser_options:
       default: false
       description: "Whether dot-notation component tags (e.g. Dialog.Button) are parsed as HTML elements."
       triggers:
-        pattern: '</?[^\s<>%/]*\.'
+        pattern: "</?[^\\s<>%/]*\\."
 
     - name: "erb_openers"
       type: "string_array"
@@ -826,7 +826,7 @@ parser_options:
       default: false
       description: "Whether postfix conditional transformation was enabled during parsing."
       triggers:
-        pattern: '\b(?:if|unless)\b|\?'
+        pattern: "\\b(?:if|unless)\\b|\\?"
 
   internal_fields:
     - name: "deadline_ms"
