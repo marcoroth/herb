@@ -4,7 +4,7 @@
 #include "../include/analyze/analyze.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/lib/hb_allocator.h"
-#include "../include/lib/hb_array.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
 #include "../include/prism/prism_helpers.h"
 #include "../include/visitor.h"
@@ -44,14 +44,14 @@ static token_T* create_token_from_prism_location(
  *
  * Returns an empty array for argument-less calls like `each`.
  */
-static hb_array_T* extract_call_arguments(
+static hb_narray_T* extract_call_arguments(
   const pm_call_node_t* call,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  hb_array_T* arguments = hb_array_init(0, allocator);
+  hb_narray_T* arguments = hb_narray_pointer_new(0, allocator);
 
   if (call->arguments == NULL) { return arguments; }
 
@@ -76,10 +76,15 @@ static hb_array_T* extract_call_arguments(
       end = source_offsets_position_at(source_offsets, total_end);
     }
 
-    AST_RUBY_LITERAL_NODE_T* literal =
-      ast_ruby_literal_node_init(hb_string_from_c_string(value), start, end, hb_array_init(0, allocator), allocator);
+    AST_RUBY_LITERAL_NODE_T* literal = ast_ruby_literal_node_init(
+      hb_string_from_c_string(value),
+      start,
+      end,
+      hb_narray_pointer_new(0, allocator),
+      allocator
+    );
 
-    hb_array_append(arguments, literal);
+    hb_narray_pointer_append(arguments, literal);
     hb_allocator_dealloc(allocator, value);
   }
 
@@ -262,7 +267,7 @@ static AST_ERB_ITERATION_BLOCK_NODE_T* try_transform_block_node(
     allocator
   );
 
-  hb_array_T* arguments =
+  hb_narray_T* arguments =
     extract_call_arguments(iteration_call, context->source_offsets, erb_content_offset, erb_content_source, allocator);
 
   pm_block_node_t* block = (pm_block_node_t*) iteration_call->block;
@@ -276,7 +281,7 @@ static AST_ERB_ITERATION_BLOCK_NODE_T* try_transform_block_node(
     allocator
   );
 
-  hb_array_T* iteration_errors = block_node->base.errors;
+  hb_narray_T* iteration_errors = block_node->base.errors;
   block_node->base.errors = NULL;
 
   AST_ERB_ITERATION_BLOCK_NODE_T* iteration_block_node = ast_erb_iteration_block_node_init(
@@ -318,11 +323,11 @@ static void free_transformed_block_node(AST_ERB_BLOCK_NODE_T* block_node, hb_all
   ast_node_free((AST_NODE_T*) block_node, allocator);
 }
 
-static void transform_iteration_nodes_in_array(hb_array_T* array, analyze_ruby_context_T* context) {
+static void transform_iteration_nodes_in_array(hb_narray_T* array, analyze_ruby_context_T* context) {
   if (!array) { return; }
 
-  for (size_t index = 0; index < hb_array_size(array); index++) {
-    AST_NODE_T* child = hb_array_get(array, index);
+  for (size_t index = 0; index < hb_narray_size(array); index++) {
+    AST_NODE_T* child = hb_narray_pointer_get(array, index);
     if (!child) { continue; }
     if (child->type != AST_ERB_BLOCK_NODE) { continue; }
 
@@ -330,7 +335,7 @@ static void transform_iteration_nodes_in_array(hb_array_T* array, analyze_ruby_c
       try_transform_block_node((AST_ERB_BLOCK_NODE_T*) child, context);
 
     if (iteration_block_node) {
-      hb_array_set(array, index, iteration_block_node);
+      hb_narray_pointer_set(array, index, iteration_block_node);
       free_transformed_block_node((AST_ERB_BLOCK_NODE_T*) child, context->allocator);
     }
   }

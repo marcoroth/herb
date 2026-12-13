@@ -2,7 +2,7 @@
 #define TAG_HELPER_HANDLER_H
 
 #include "../../lib/hb_allocator.h"
-#include "../../lib/hb_array.h"
+#include "../../lib/hb_narray.h"
 #include "../../lib/hb_string.h"
 #include "../../location/source_offsets.h"
 #include <prism.h>
@@ -11,7 +11,7 @@
 typedef struct {
   char* tag_name;
   pm_call_node_t* call_node;
-  hb_array_T* attributes;
+  hb_narray_T* attributes;
   char* content;
   bool content_is_ruby_expression;
   bool has_block;
@@ -24,7 +24,7 @@ typedef struct {
   bool (*detect)(pm_call_node_t* call_node, pm_parser_t* parser);
   char* (*extract_tag_name)(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator);
   char* (*extract_content)(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator);
-  hb_array_T* (*extract_attributes)(
+  hb_narray_T* (*extract_attributes)(
     pm_call_node_t* call_node,
     const uint8_t* source,
     const source_offsets_T* source_offsets,

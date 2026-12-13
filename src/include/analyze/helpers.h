@@ -7,7 +7,7 @@
 #include "../ast/ast_node.h"
 #include "../ast/ast_nodes.h"
 #include "../lib/hb_allocator.h"
-#include "../lib/hb_array.h"
+#include "../lib/hb_narray.h"
 #include "../location/source_offsets.h"
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
@@ -49,7 +49,7 @@ void search_unexpected_keyword_errors(analyzed_ruby_T* analyzed);
 
 void check_erb_node_for_missing_end(const AST_NODE_T* node, hb_allocator_T* allocator, const parser_options_T* options);
 
-hb_array_T* extract_parameters_from_prism(
+hb_narray_T* extract_parameters_from_prism(
   pm_parameters_node_t* parameters,
   pm_parser_t* parser,
   const source_offsets_T* source_offsets,
@@ -67,7 +67,7 @@ typedef enum {
 } static_output_node_type_T;
 
 bool append_static_output_node(
-  hb_array_T* statements,
+  hb_narray_T* statements,
   const pm_statements_node_t* body,
   const analyzed_ruby_T* analyzed,
   position_T content_start,
@@ -75,10 +75,10 @@ bool append_static_output_node(
   hb_allocator_T* allocator
 );
 
-hb_array_T* extract_block_arguments_from_erb_node(
+hb_narray_T* extract_block_arguments_from_erb_node(
   const AST_ERB_CONTENT_NODE_T* erb_node,
   const source_offsets_T* source_offsets,
-  hb_array_T** errors,
+  hb_narray_T** errors,
   hb_allocator_T* allocator
 );
 

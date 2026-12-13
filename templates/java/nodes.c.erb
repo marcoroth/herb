@@ -5,12 +5,12 @@
 #include "../../src/include/ast/ast_node.h"
 #include "../../src/include/ast/ast_nodes.h"
 #include "../../src/include/location/location.h"
-#include "../../src/include/lib/hb_array.h"
+#include "../../src/include/lib/hb_narray.h"
 
 #include <stdlib.h>
 
 jobject NodeFromCStruct(JNIEnv* env, AST_NODE_T* node, const parser_options_T* options);
-jobject NodesArrayFromCArray(JNIEnv* env, hb_array_T* array, const parser_options_T* options);
+jobject NodesArrayFromCArray(JNIEnv* env, hb_narray_T* array, const parser_options_T* options);
 
 <%- nodes.each do |node| -%>
 jobject <%= node.name %>FromCStruct(JNIEnv* env, <%= node.struct_type %>* <%= node.human %>, const parser_options_T* options) {
@@ -90,7 +90,7 @@ jobject NodeFromCStruct(JNIEnv* env, AST_NODE_T* node, const parser_options_T* o
   }
 }
 
-jobject NodesArrayFromCArray(JNIEnv* env, hb_array_T* array, const parser_options_T* options) {
+jobject NodesArrayFromCArray(JNIEnv* env, hb_narray_T* array, const parser_options_T* options) {
   jclass arrayListClass = (*env)->FindClass(env, "java/util/ArrayList");
   jmethodID arrayListConstructor = (*env)->GetMethodID(env, arrayListClass, "<init>", "(I)V");
   jmethodID addMethod = (*env)->GetMethodID(env, arrayListClass, "add", "(Ljava/lang/Object;)Z");
@@ -99,10 +99,10 @@ jobject NodesArrayFromCArray(JNIEnv* env, hb_array_T* array, const parser_option
     return (*env)->NewObject(env, arrayListClass, arrayListConstructor, 0);
   }
 
-  jobject javaList = (*env)->NewObject(env, arrayListClass, arrayListConstructor, (jint) hb_array_size(array));
+  jobject javaList = (*env)->NewObject(env, arrayListClass, arrayListConstructor, (jint) hb_narray_size(array));
 
-  for (size_t i = 0; i < hb_array_size(array); i++) {
-    AST_NODE_T* child_node = (AST_NODE_T*) hb_array_get(array, i);
+  for (size_t i = 0; i < hb_narray_size(array); i++) {
+    AST_NODE_T* child_node = (AST_NODE_T*) hb_narray_pointer_get(array, i);
 
     if (child_node) {
       jobject nodeObj = NodeFromCStruct(env, child_node, options);

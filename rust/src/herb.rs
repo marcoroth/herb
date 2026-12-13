@@ -47,7 +47,7 @@ pub fn lex(source: &str) -> Result<LexResult, String> {
     let mut tokens = Vec::with_capacity(array_size);
 
     for index in 0..array_size {
-      let token_pointer = *(crate::ffi::hb_narray_get(c_tokens, index) as *const *const token_T);
+      let token_pointer = crate::ffi::hb_narray_pointer_get(c_tokens, index) as *const token_T;
 
       if !token_pointer.is_null() {
         tokens.push(token_from_c(token_pointer));

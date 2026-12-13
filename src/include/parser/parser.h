@@ -4,7 +4,6 @@
 #include "../ast/ast_node.h"
 #include "../lexer/lexer.h"
 #include "../lib/hb_allocator.h"
-#include "../lib/hb_array.h"
 #include "../lib/hb_clock.h"
 #include "../lib/hb_narray.h"
 #include "parser_options.h"
@@ -20,7 +19,7 @@ typedef enum {
 typedef enum { PARSER_STATE_DATA, PARSER_STATE_FOREIGN_CONTENT } parser_state_T;
 
 typedef struct MATCH_TAGS_CONTEXT_STRUCT {
-  hb_array_T* errors;
+  hb_narray_T* errors;
   const parser_options_T* options;
   hb_allocator_T* allocator;
 } match_tags_context_T;
@@ -84,8 +83,8 @@ void herb_parser_match_html_tags_post_analyze(
 void herb_parser_deinit(parser_T* parser);
 
 void match_tags_in_node_array(
-  hb_array_T* nodes,
-  hb_array_T* errors,
+  hb_narray_T* nodes,
+  hb_narray_T* errors,
   const parser_options_T* options,
   hb_allocator_T* allocator
 );

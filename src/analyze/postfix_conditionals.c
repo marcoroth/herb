@@ -6,7 +6,7 @@
 #include "../include/analyze/ternary_conditionals.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/lib/hb_allocator.h"
-#include "../include/lib/hb_array.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
 #include "../include/prism/herb_prism_node.h"
 #include "../include/prism/prism_helpers.h"
@@ -165,7 +165,7 @@ static pm_if_node_t* find_nested_ternary(pm_node_t* conditional_node) {
 }
 
 static bool append_body_statement(
-  hb_array_T* statements,
+  hb_narray_T* statements,
   pm_node_t* conditional_node,
   AST_ERB_CONTENT_NODE_T* erb_node,
   static_output_node_type_T static_node_type,
@@ -207,13 +207,13 @@ static bool append_body_statement(
     HERB_PRISM_NODE_EMPTY,
     erb_node->base.location.start,
     erb_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_narray_pointer_new(0, allocator),
     allocator
   );
 
   if (!body_erb_node) { return false; }
 
-  hb_array_append(statements, (AST_NODE_T*) body_erb_node);
+  hb_narray_pointer_append(statements, (AST_NODE_T*) body_erb_node);
 
   return true;
 }
@@ -234,7 +234,7 @@ static AST_NODE_T* transform_conditional(
   position_T start = erb_node->base.location.start;
   position_T end = erb_node->base.location.end;
 
-  hb_array_T* statements = hb_array_init(1, allocator);
+  hb_narray_T* statements = hb_narray_pointer_new(1, allocator);
 
   pm_if_node_t* nested_ternary = find_nested_ternary(conditional_node);
 
@@ -242,7 +242,7 @@ static AST_NODE_T* transform_conditional(
     nested_ternary ? transform_ternary_expression(erb_node, nested_ternary, static_node_type, allocator) : NULL;
 
   if (ternary_replacement) {
-    hb_array_append(statements, ternary_replacement);
+    hb_narray_pointer_append(statements, ternary_replacement);
   } else if (!append_body_statement(statements, conditional_node, erb_node, static_node_type, allocator)) {
     return NULL;
   }
@@ -268,8 +268,15 @@ static AST_NODE_T* transform_conditional(
   token_T* end_content = create_synthetic_token(allocator, " end ", TOKEN_ERB_CONTENT, end, end);
   token_T* end_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
 
-  AST_ERB_END_NODE_T* end_node =
-    ast_erb_end_node_init(end_opening, end_content, end_closing, end, end, hb_array_init(0, allocator), allocator);
+  AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
+    end_opening,
+    end_content,
+    end_closing,
+    end,
+    end,
+    hb_narray_pointer_new(0, allocator),
+    allocator
+  );
 
   herb_prism_node_T empty_prism_node = HERB_PRISM_NODE_EMPTY;
 
@@ -285,7 +292,7 @@ static AST_NODE_T* transform_conditional(
       end_node,
       start,
       end,
-      hb_array_init(0, allocator),
+      hb_narray_pointer_new(0, allocator),
       allocator
     );
   } else {
@@ -300,21 +307,21 @@ static AST_NODE_T* transform_conditional(
       end_node,
       start,
       end,
-      hb_array_init(0, allocator),
+      hb_narray_pointer_new(0, allocator),
       allocator
     );
   }
 }
 
 static void transform_conditional_array(
-  hb_array_T* array,
+  hb_narray_T* array,
   analyze_ruby_context_T* context,
   static_output_node_type_T static_node_type
 ) {
   if (!array || !context) { return; }
 
-  for (size_t i = 0; i < hb_array_size(array); i++) {
-    AST_NODE_T* child = hb_array_get(array, i);
+  for (size_t i = 0; i < hb_narray_size(array); i++) {
+    AST_NODE_T* child = hb_narray_pointer_get(array, i);
     if (!child) { continue; }
     if (child->type != AST_ERB_CONTENT_NODE) { continue; }
 
@@ -327,7 +334,7 @@ static void transform_conditional_array(
 
     AST_NODE_T* replacement = transform_conditional(erb_node, conditional_node, static_node_type, context->allocator);
     if (replacement) {
-      hb_array_set(array, i, replacement);
+      hb_narray_pointer_set(array, i, replacement);
       ast_node_free(child, context->allocator);
     }
   }

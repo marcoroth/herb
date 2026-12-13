@@ -6,8 +6,8 @@
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
 #include "../include/lib/hb_allocator.h"
-#include "../include/lib/hb_array.h"
 #include "../include/lib/hb_buffer.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
 #include "../include/lib/string.h"
 #include "../include/util/util.h"
@@ -101,7 +101,7 @@ static pm_parameters_node_t* find_parameters_node(pm_node_t* root) {
   return def_node->parameters;
 }
 
-static hb_array_T* extract_strict_locals(
+static hb_narray_T* extract_strict_locals(
   pm_parameters_node_t* params,
   pm_parser_t* parser,
   const source_offsets_T* source_offsets,
@@ -109,21 +109,21 @@ static hb_array_T* extract_strict_locals(
   const char* content_bytes,
   const char* params_open,
   const uint8_t* synthetic_start,
-  hb_array_T* errors,
+  hb_narray_T* errors,
   hb_allocator_T* allocator,
   const parser_options_T* parser_options
 ) {
-  if (!params) { return hb_array_init(0, allocator); }
+  if (!params) { return hb_narray_pointer_new(0, allocator); }
 
   size_t params_in_content = (size_t) (params_open - content_bytes);
   size_t prefix_length = strlen(SYNTHETIC_PREFIX);
   size_t source_base_offset = erb_content_byte_offset + params_in_content - prefix_length;
 
-  hb_array_T* locals =
+  hb_narray_T* locals =
     extract_parameters_from_prism(params, parser, source_offsets, source_base_offset, synthetic_start, allocator);
 
-  for (size_t index = 0; index < hb_array_size(locals); index++) {
-    AST_RUBY_PARAMETER_NODE_T* local = hb_array_get(locals, index);
+  for (size_t index = 0; index < hb_narray_size(locals); index++) {
+    AST_RUBY_PARAMETER_NODE_T* local = hb_narray_pointer_get(locals, index);
     if (!local) { continue; }
 
     position_T start = local->base.location.start;
@@ -152,8 +152,8 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
   const char* params_open = find_params_open(content_bytes);
 
   if (!params_open) {
-    hb_array_T* locals = hb_array_init(0, allocator);
-    hb_array_T* errors = hb_array_init(0, allocator);
+    hb_narray_T* locals = hb_narray_pointer_new(0, allocator);
+    hb_narray_T* errors = hb_narray_pointer_new(0, allocator);
 
     const char* after_prefix = content_bytes;
     while (is_whitespace(*after_prefix)) {
@@ -226,7 +226,7 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
 
   pm_parameters_node_t* params_node = find_parameters_node(root);
   size_t erb_content_byte_offset = source_offsets_offset_at(source_offsets, erb_node->content->location.start);
-  hb_array_T* errors = hb_array_init(0, allocator);
+  hb_narray_T* errors = hb_narray_pointer_new(0, allocator);
 
   size_t params_in_content = (size_t) (params_open - content_bytes);
   size_t prefix_length = strlen(SYNTHETIC_PREFIX);
@@ -249,13 +249,13 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
     RUBY_PARSE_ERROR_T* parse_error =
       ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator);
 
-    hb_array_append(errors, parse_error);
+    hb_narray_pointer_append(errors, parse_error);
   }
 
-  hb_array_T* locals;
+  hb_narray_T* locals;
 
-  if (hb_array_size(errors) > 0) {
-    locals = hb_array_init(0, allocator);
+  if (hb_narray_size(errors) > 0) {
+    locals = hb_narray_pointer_new(0, allocator);
   } else {
     locals = extract_strict_locals(
       params_node,
@@ -289,11 +289,11 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
   );
 }
 
-static void transform_strict_locals_in_array(hb_array_T* array, analyze_ruby_context_T* context) {
+static void transform_strict_locals_in_array(hb_narray_T* array, analyze_ruby_context_T* context) {
   if (!array) { return; }
 
-  for (size_t index = 0; index < hb_array_size(array); index++) {
-    AST_NODE_T* child = hb_array_get(array, index);
+  for (size_t index = 0; index < hb_narray_size(array); index++) {
+    AST_NODE_T* child = hb_narray_pointer_get(array, index);
     if (!child || child->type != AST_ERB_COMMENT_NODE) { continue; }
 
     AST_ERB_COMMENT_NODE_T* erb_node = (AST_ERB_COMMENT_NODE_T*) child;
@@ -316,7 +316,7 @@ static void transform_strict_locals_in_array(hb_array_T* array, analyze_ruby_con
     }
 
     context->found_strict_locals = true;
-    hb_array_set(array, index, strict_locals_node);
+    hb_narray_pointer_set(array, index, strict_locals_node);
 
     ast_node_free(child, context->allocator);
   }

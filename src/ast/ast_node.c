@@ -20,7 +20,7 @@ void ast_node_init(
   const ast_node_type_T type,
   position_T start,
   position_T end,
-  hb_array_T* errors,
+  hb_narray_T* errors,
   hb_allocator_T* allocator
 ) {
   if (!node) { return; }

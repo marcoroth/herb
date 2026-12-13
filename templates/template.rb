@@ -122,7 +122,7 @@ module Herb
       end
 
       def c_type
-        "hb_array_T*"
+        "hb_narray_T*"
       end
 
       def c_item_type

@@ -3,7 +3,7 @@
 #include "../include/ast/ast_nodes.h"
 #include "../include/lexer/token_struct.h"
 #include "../include/lib/hb_allocator.h"
-#include "../include/lib/hb_array.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
 #include "../include/location/location.h"
 #include "../include/location/position.h"
@@ -92,7 +92,7 @@ location_T* compute_then_keyword(
 
 typedef struct {
   AST_ERB_CONTENT_NODE_T* erb;
-  hb_array_T* children;
+  hb_narray_T* children;
   AST_NODE_T* subsequent;
   AST_ERB_END_NODE_T* end_node;
   token_T* tag_opening;
@@ -101,7 +101,7 @@ typedef struct {
   location_T* then_keyword;
   position_T start_position;
   position_T end_position;
-  hb_array_T* errors;
+  hb_narray_T* errors;
   control_type_t control_type;
   hb_allocator_T* allocator;
 } control_builder_context_T;
@@ -146,7 +146,7 @@ static control_builder_fn lookup_control_builder(control_type_t type) {
 
 AST_NODE_T* create_control_node(
   AST_ERB_CONTENT_NODE_T* erb_node,
-  hb_array_T* children,
+  hb_narray_T* children,
   AST_NODE_T* subsequent,
   AST_ERB_END_NODE_T* end_node,
   control_type_t control_type,
@@ -170,8 +170,8 @@ AST_NODE_T* create_control_node(
 
   if (context.end_node) {
     context.end_position = context.end_node->base.location.end;
-  } else if (hb_array_size(context.children) > 0) {
-    AST_NODE_T* last_child = hb_array_last(context.children);
+  } else if (hb_narray_size(context.children) > 0) {
+    AST_NODE_T* last_child = hb_narray_pointer_last(context.children);
     context.end_position = last_child->location.end;
   } else if (context.subsequent) {
     context.end_position = context.subsequent->location.end;
@@ -350,7 +350,7 @@ static AST_NODE_T* build_block_node(control_builder_context_T* context) {
     token_copy(context->tag_closing, context->allocator),
     HERB_PRISM_NODE_EMPTY,
     context->children,
-    hb_array_init(0, context->allocator),
+    hb_narray_pointer_new(0, context->allocator),
     NULL,
     NULL,
     NULL,

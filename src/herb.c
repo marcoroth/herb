@@ -5,7 +5,7 @@
 #include "include/lexer/lexer.h"
 #include "include/lexer/token.h"
 #include "include/lib/hb_allocator.h"
-#include "include/lib/hb_array.h"
+#include "include/lib/hb_narray.h"
 #include "include/parser/parser.h"
 #include "include/prism_version.h"
 #include "include/version.h"
@@ -33,10 +33,10 @@ HERB_EXPORTED_FUNCTION hb_narray_T* herb_lex_with_options(
   token_T* token = NULL;
 
   while ((token = lexer_next_token(&lexer))->type != TOKEN_EOF) {
-    hb_narray_append(tokens, &token);
+    hb_narray_pointer_append(tokens, token);
   }
 
-  hb_narray_append(tokens, &token);
+  hb_narray_pointer_append(tokens, token);
 
   return tokens;
 }
@@ -48,7 +48,7 @@ HERB_EXPORTED_FUNCTION hb_narray_T* herb_lex(const char* source, hb_allocator_T*
 static bool herb_count_node_errors(const AST_NODE_T* node, void* data) {
   if (node == NULL) { return false; }
 
-  if (node->errors != NULL) { *((uint32_t*) data) += (uint32_t) hb_array_size(node->errors); }
+  if (node->errors != NULL) { *((uint32_t*) data) += (uint32_t) hb_narray_size(node->errors); }
 
   return true;
 }
@@ -129,7 +129,7 @@ HERB_EXPORTED_FUNCTION void herb_free_tokens(hb_narray_T** tokens, hb_allocator_
   if (!tokens || !*tokens) { return; }
 
   for (size_t i = 0; i < hb_narray_size(*tokens); i++) {
-    token_T* token = *(token_T**) hb_narray_get(*tokens, i);
+    token_T* token = hb_narray_pointer_get(*tokens, i);
     if (token) { token_free(token, allocator); }
   }
 

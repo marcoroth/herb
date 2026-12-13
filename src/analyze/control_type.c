@@ -4,7 +4,7 @@
 #include "../include/analyze/helpers.h"
 #include "../include/ast/ast_node.h"
 #include "../include/errors.h"
-#include "../include/lib/hb_array.h"
+#include "../include/lib/hb_narray.h"
 
 #include "../include/prism/prism_helpers.h"
 
@@ -192,8 +192,8 @@ static bool erb_content_is_unterminated(const AST_ERB_CONTENT_NODE_T* erb_node) 
   if (erb_node->tag_closing != NULL) { return false; }
   if (erb_node->base.errors == NULL) { return false; }
 
-  for (size_t index = 0; index < hb_array_size(erb_node->base.errors); index++) {
-    const ERROR_T* error = hb_array_get(erb_node->base.errors, index);
+  for (size_t index = 0; index < hb_narray_size(erb_node->base.errors); index++) {
+    const ERROR_T* error = hb_narray_pointer_get(erb_node->base.errors, index);
 
     if (error && error->type == UNCLOSED_ERB_TAG_ERROR) { return true; }
   }

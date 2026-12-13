@@ -9,7 +9,7 @@
 #include "../include/analyze/helpers.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/lexer/token.h"
-#include "../include/lib/hb_array.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/string.h"
 #include "../include/location/source_offsets.h"
 #include "../include/prism/prism_helpers.h"
@@ -574,7 +574,7 @@ static token_T* create_parameter_name_token(
 }
 
 static void append_parameter(
-  hb_array_T* result,
+  hb_narray_T* result,
   token_T* name_token,
   AST_RUBY_LITERAL_NODE_T* default_value,
   const char* kind,
@@ -583,7 +583,7 @@ static void append_parameter(
   position_T end,
   hb_allocator_T* allocator
 ) {
-  hb_array_append(
+  hb_narray_pointer_append(
     result,
     ast_ruby_parameter_node_init(
       name_token,
@@ -592,14 +592,14 @@ static void append_parameter(
       required,
       start,
       end,
-      hb_array_init(0, allocator),
+      hb_narray_pointer_new(0, allocator),
       allocator
     )
   );
 }
 
 static void append_required_positional(
-  hb_array_T* result,
+  hb_narray_T* result,
   pm_node_t* node,
   pm_parser_t* parser,
   const source_offsets_T* source_offsets,
@@ -609,7 +609,7 @@ static void append_required_positional(
 );
 
 static void append_multi_target_parameters(
-  hb_array_T* result,
+  hb_narray_T* result,
   pm_multi_target_node_t* multi_target,
   pm_parser_t* parser,
   const source_offsets_T* source_offsets,
@@ -671,7 +671,7 @@ static void append_multi_target_parameters(
 }
 
 static void append_required_positional(
-  hb_array_T* result,
+  hb_narray_T* result,
   pm_node_t* node,
   pm_parser_t* parser,
   const source_offsets_T* source_offsets,
@@ -715,7 +715,7 @@ static void append_required_positional(
   hb_allocator_dealloc(allocator, name);
 }
 
-hb_array_T* extract_parameters_from_prism(
+hb_narray_T* extract_parameters_from_prism(
   pm_parameters_node_t* parameters,
   pm_parser_t* parser,
   const source_offsets_T* source_offsets,
@@ -723,14 +723,14 @@ hb_array_T* extract_parameters_from_prism(
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
 ) {
-  if (!parameters) { return hb_array_init(0, allocator); }
+  if (!parameters) { return hb_narray_pointer_new(0, allocator); }
 
   size_t count = parameters->requireds.size + parameters->optionals.size + parameters->keywords.size;
   if (parameters->rest) { count++; }
   if (parameters->keyword_rest) { count++; }
   if (parameters->block) { count++; }
 
-  hb_array_T* result = hb_array_init(count, allocator);
+  hb_narray_T* result = hb_narray_pointer_new(count, allocator);
 
   // Required positional: |item|, including destructured |(key, value)|
   for (size_t index = 0; index < parameters->requireds.size; index++) {
@@ -780,7 +780,7 @@ hb_array_T* extract_parameters_from_prism(
         hb_string_from_c_string(value_string),
         value_start,
         value_end,
-        hb_array_init(0, allocator),
+        hb_narray_pointer_new(0, allocator),
         allocator
       );
       hb_allocator_dealloc(allocator, value_string);
@@ -895,7 +895,7 @@ hb_array_T* extract_parameters_from_prism(
           hb_string_from_c_string(value_string),
           value_start,
           value_end,
-          hb_array_init(0, allocator),
+          hb_narray_pointer_new(0, allocator),
           allocator
         );
 
@@ -1012,19 +1012,21 @@ hb_array_T* extract_parameters_from_prism(
   return result;
 }
 
-hb_array_T* extract_block_arguments_from_erb_node(
+hb_narray_T* extract_block_arguments_from_erb_node(
   const AST_ERB_CONTENT_NODE_T* erb_node,
   const source_offsets_T* source_offsets,
-  hb_array_T** errors,
+  hb_narray_T** errors,
   hb_allocator_T* allocator
 ) {
-  if (!erb_node || !erb_node->analyzed_ruby || !erb_node->analyzed_ruby->parsed) { return hb_array_init(0, allocator); }
+  if (!erb_node || !erb_node->analyzed_ruby || !erb_node->analyzed_ruby->parsed) {
+    return hb_narray_pointer_new(0, allocator);
+  }
 
   pm_parser_t* parser = erb_node->analyzed_ruby->parser;
   pm_block_node_t* block_node = find_first_block_node(erb_node->analyzed_ruby->root);
 
-  if (!block_node || !block_node->parameters) { return hb_array_init(0, allocator); }
-  if (block_node->parameters->type != PM_BLOCK_PARAMETERS_NODE) { return hb_array_init(0, allocator); }
+  if (!block_node || !block_node->parameters) { return hb_narray_pointer_new(0, allocator); }
+  if (block_node->parameters->type != PM_BLOCK_PARAMETERS_NODE) { return hb_narray_pointer_new(0, allocator); }
 
   pm_block_parameters_node_t* block_parameters = (pm_block_parameters_node_t*) block_node->parameters;
   size_t erb_content_offset = 0;
@@ -1051,7 +1053,7 @@ hb_array_T* extract_block_arguments_from_erb_node(
       RUBY_PARSE_ERROR_T* parse_error =
         ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator);
 
-      hb_array_append_lazy(errors, parse_error, allocator);
+      hb_narray_pointer_append_lazy(errors, parse_error, allocator);
     }
   }
 
@@ -1150,19 +1152,19 @@ static AST_NODE_T* create_static_output_node(
     case STATIC_OUTPUT_NODE_HTML_TEXT:
       return (
         AST_NODE_T*
-      ) ast_html_text_node_init(content, start_position, end_position, hb_array_init(0, allocator), allocator);
+      ) ast_html_text_node_init(content, start_position, end_position, hb_narray_pointer_new(0, allocator), allocator);
 
     case STATIC_OUTPUT_NODE_LITERAL:
       return (
         AST_NODE_T*
-      ) ast_literal_node_init(content, start_position, end_position, hb_array_init(0, allocator), allocator);
+      ) ast_literal_node_init(content, start_position, end_position, hb_narray_pointer_new(0, allocator), allocator);
 
     default: return NULL;
   }
 }
 
 bool append_static_output_node(
-  hb_array_T* statements,
+  hb_narray_T* statements,
   const pm_statements_node_t* body,
   const analyzed_ruby_T* analyzed,
   position_T content_start,
@@ -1195,7 +1197,7 @@ bool append_static_output_node(
 
   if (!node) { return false; }
 
-  hb_array_append(statements, node);
+  hb_narray_pointer_append(statements, node);
 
   return true;
 }

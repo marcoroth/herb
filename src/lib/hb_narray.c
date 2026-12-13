@@ -155,3 +155,37 @@ size_t hb_narray_size(const hb_narray_T* array) {
 
   return array->size;
 }
+
+void* hb_narray_pointer_get(const hb_narray_T* array, size_t index) {
+  if (!array || index >= array->size) { return NULL; }
+
+  assert(array->item_size == sizeof(void*));
+
+  return *(void**) hb_narray_memory_position(array, index);
+}
+
+void* hb_narray_pointer_first(const hb_narray_T* array) {
+  return hb_narray_pointer_get(array, 0);
+}
+
+void* hb_narray_pointer_last(const hb_narray_T* array) {
+  if (!array || array->size == 0) { return NULL; }
+
+  return hb_narray_pointer_get(array, array->size - 1);
+}
+
+bool hb_narray_pointer_append(hb_narray_T* array, void* item) {
+  assert(array->item_size == sizeof(void*));
+
+  return hb_narray_append(array, &item);
+}
+
+bool hb_narray_pointer_append_lazy(hb_narray_T** array, void* item, hb_allocator_T* allocator) {
+  return hb_narray_append_lazy(array, sizeof(void*), &item, allocator);
+}
+
+void hb_narray_pointer_set(hb_narray_T* array, size_t index, void* item) {
+  assert(array->item_size == sizeof(void*));
+
+  hb_narray_set(array, index, &item);
+}

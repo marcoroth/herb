@@ -2,7 +2,6 @@
 #include "include/lexer/lexer.h"
 #include "include/lexer/token.h"
 #include "include/lib/hb_allocator.h"
-#include "include/lib/hb_array.h"
 #include "include/lib/hb_buffer.h"
 #include "include/lib/hb_narray.h"
 #include "include/lib/hb_string.h"
@@ -407,7 +406,7 @@ void herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_all
   hb_narray_T* tokens = herb_lex(source, allocator);
 
   for (size_t i = 0; i < hb_narray_size(tokens); i++) {
-    const token_T* token = *(token_T**) hb_narray_get(tokens, i);
+    const token_T* token = hb_narray_pointer_get(tokens, i);
 
     switch (token->type) {
       case TOKEN_ERB_START:

@@ -7,8 +7,8 @@
 #include "../include/errors.h"
 #include "../include/lexer/token.h"
 #include "../include/lib/hb_allocator.h"
-#include "../include/lib/hb_array.h"
 #include "../include/lib/hb_buffer.h"
+#include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
 #include "../include/lib/string.h"
 #include "../include/util/util.h"
@@ -178,7 +178,7 @@ static AST_RUBY_LITERAL_NODE_T* create_default_value_node(
     hb_string_from_c_string(source),
     content_position(content, start),
     content_position(content, end),
-    hb_array_init(0, allocator),
+    hb_narray_pointer_new(0, allocator),
     allocator
   );
 
@@ -188,11 +188,11 @@ static AST_RUBY_LITERAL_NODE_T* create_default_value_node(
 }
 
 static void append_state_declaration(
-  hb_array_T* states,
+  hb_narray_T* states,
   const directive_content_T* content,
   const synthetic_mapping_T* mapping,
   const pm_node_t* keyword,
-  hb_array_T** errors,
+  hb_narray_T** errors,
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
@@ -237,18 +237,18 @@ static void append_state_declaration(
     herb_directive_kind_for_prism_node(value),
     content_position(content, declaration_start),
     content_position(content, declaration_end),
-    hb_array_init(0, allocator),
+    hb_narray_pointer_new(0, allocator),
     allocator
   );
 
-  hb_array_append(states, declaration);
+  hb_narray_pointer_append(states, declaration);
 }
 
 static void append_invalid_parameter_error(
   const directive_content_T* content,
   const synthetic_mapping_T* mapping,
   const pm_node_t* parameter,
-  hb_array_T** errors,
+  hb_narray_T** errors,
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
@@ -267,17 +267,17 @@ static void append_invalid_parameter_error(
   );
 }
 
-static hb_array_T* extract_state_declarations(
+static hb_narray_T* extract_state_declarations(
   const pm_parameters_node_t* parameters,
   const directive_content_T* content,
   const synthetic_mapping_T* mapping,
-  hb_array_T** errors,
+  hb_narray_T** errors,
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
-  if (!parameters) { return hb_array_init(0, allocator); }
+  if (!parameters) { return hb_narray_pointer_new(0, allocator); }
 
-  hb_array_T* states = hb_array_init(parameters->keywords.size, allocator);
+  hb_narray_T* states = hb_narray_pointer_new(parameters->keywords.size, allocator);
 
   for (size_t index = 0; index < parameters->requireds.size; index++) {
     append_invalid_parameter_error(content, mapping, parameters->requireds.nodes[index], errors, allocator, options);
@@ -446,7 +446,7 @@ static void report_non_canonical(
   const directive_key_T* key,
   const size_t signature_start,
   const size_t signature_end,
-  hb_array_T** errors,
+  hb_narray_T** errors,
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
@@ -507,7 +507,7 @@ static AST_NODE_T* create_herb_state_directive_node(
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
-  hb_array_T* errors = hb_array_init(0, allocator);
+  hb_narray_T* errors = hb_narray_pointer_new(0, allocator);
   size_t after_key = skip_whitespace(content, key->key_end);
 
   if (after_key >= content->length || content->bytes[after_key] != '(') {
@@ -528,7 +528,7 @@ static AST_NODE_T* create_herb_state_directive_node(
       token_copy(erb_node->tag_closing, allocator),
       content_token(content, key->key_start, key->key_end, TOKEN_IDENTIFIER, allocator),
       NULL,
-      hb_array_init(0, allocator),
+      hb_narray_pointer_new(0, allocator),
       erb_node->base.location.start,
       erb_node->base.location.end,
       errors,
@@ -581,12 +581,15 @@ static AST_NODE_T* create_herb_state_directive_node(
     position_T error_end =
       content_position(content, synthetic_to_content_offset(&mapping, herb_prism_location_end(error->location)));
 
-    hb_array_append(errors, ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator));
+    hb_narray_pointer_append(
+      errors,
+      ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator)
+    );
   }
 
-  hb_array_T* states =
+  hb_narray_T* states =
     parsed ? extract_state_declarations(find_parameters_node(root), content, &mapping, &errors, allocator, options)
-           : hb_array_init(0, allocator);
+           : hb_narray_pointer_new(0, allocator);
 
   pm_parser_free(parser);
   pm_arena_free(arena);
@@ -627,18 +630,18 @@ static AST_NODE_T* create_herb_directive_node(
     arguments,
     erb_node->base.location.start,
     erb_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_narray_pointer_new(0, allocator),
     allocator
   );
 }
 
-static void transform_herb_directives_in_array(hb_array_T* array, analyze_ruby_context_T* context) {
+static void transform_herb_directives_in_array(hb_narray_T* array, analyze_ruby_context_T* context) {
   if (!array) { return; }
 
   AST_NODE_T* first_state_directive = NULL;
 
-  for (size_t index = 0; index < hb_array_size(array); index++) {
-    AST_NODE_T* child = hb_array_get(array, index);
+  for (size_t index = 0; index < hb_narray_size(array); index++) {
+    AST_NODE_T* child = hb_narray_pointer_get(array, index);
     if (!child || child->type != AST_ERB_COMMENT_NODE) { continue; }
 
     AST_ERB_COMMENT_NODE_T* erb_node = (AST_ERB_COMMENT_NODE_T*) child;
@@ -680,7 +683,7 @@ static void transform_herb_directives_in_array(hb_array_T* array, analyze_ruby_c
 
     if (!directive_node) { continue; }
 
-    hb_array_set(array, index, directive_node);
+    hb_narray_pointer_set(array, index, directive_node);
 
     ast_node_free(child, context->allocator);
   }

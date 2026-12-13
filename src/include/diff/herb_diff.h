@@ -7,7 +7,6 @@
 
 #include "../ast/ast_nodes.h"
 #include "../lib/hb_allocator.h"
-#include "../lib/hb_array.h"
 #include "../lib/hb_narray.h"
 #include "herb_hash.h"
 #include "herb_hash_map.h"
@@ -87,8 +86,8 @@ void herb_diff_node(
 );
 
 void herb_diff_children(
-  const hb_array_T* old_children,
-  const hb_array_T* new_children,
+  const hb_narray_T* old_children,
+  const hb_narray_T* new_children,
   herb_diff_path_T parent_path,
   const herb_hash_map_T* old_hashes,
   const herb_hash_map_T* new_hashes,
@@ -97,8 +96,8 @@ void herb_diff_children(
 );
 
 void herb_diff_attributes(
-  const hb_array_T* old_attributes,
-  const hb_array_T* new_attributes,
+  const hb_narray_T* old_attributes,
+  const hb_narray_T* new_attributes,
   herb_diff_path_T parent_path,
   const herb_hash_map_T* old_hashes,
   const herb_hash_map_T* new_hashes,
@@ -115,7 +114,7 @@ void herb_diff_emit_operation(
   uint32_t new_index
 );
 
-const hb_array_T* herb_diff_get_node_children(const AST_NODE_T* node);
+const hb_narray_T* herb_diff_get_node_children(const AST_NODE_T* node);
 
 const AST_NODE_T* herb_diff_find_child_by_hash(
   const AST_NODE_T* parent,

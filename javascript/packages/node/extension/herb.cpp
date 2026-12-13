@@ -7,7 +7,7 @@ extern "C" {
 #include "../extension/libherb/include/location/range.h"
 #include "../extension/libherb/include/lexer/token.h"
 #include "../extension/libherb/include/lib/hb_allocator.h"
-#include "../extension/libherb/include/lib/hb_array.h"
+#include "../extension/libherb/include/lib/hb_narray.h"
 #include "../extension/libherb/include/lib/hb_buffer.h"
 }
 

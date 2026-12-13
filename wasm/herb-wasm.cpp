@@ -13,7 +13,7 @@
 
 extern "C" {
 #include "../src/include/lib/hb_allocator.h"
-#include "../src/include/lib/hb_array.h"
+#include "../src/include/lib/hb_narray.h"
 #include "../src/include/ast/ast_node.h"
 #include "../src/include/ast/ast_nodes.h"
 #include "../src/include/ast/ast_pretty_print.h"

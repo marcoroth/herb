@@ -141,7 +141,7 @@ napi_value CreateLexResult(napi_env env, hb_narray_T* tokens, napi_value source)
 
   if (tokens) {
     for (size_t i = 0; i < hb_narray_size(tokens); i++) {
-      token_T* token = *(token_T**)hb_narray_get(tokens, i);
+      token_T* token = (token_T*) hb_narray_pointer_get(tokens, i);
 
       if (token) {
         napi_value token_obj = CreateToken(env, token, &HERB_DEFAULT_PARSER_OPTIONS);

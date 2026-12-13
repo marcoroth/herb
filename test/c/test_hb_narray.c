@@ -295,20 +295,18 @@ TEST(test_hb_narray_append_lazy)
   hb_narray_T* array = NULL;
 
   uint64_t first = 42, second = 99;
-  uint64_t* first_pointer = &first;
-  uint64_t* second_pointer = &second;
 
-  ck_assert(hb_narray_pointer_append_lazy(&array, &first_pointer, &allocator));
+  ck_assert(hb_narray_pointer_append_lazy(&array, &first, &allocator));
   ck_assert_ptr_nonnull(array);
   ck_assert_int_eq(array->item_size, sizeof(void *));
   ck_assert_int_eq(hb_narray_size(array), 1);
-  ck_assert_ptr_eq(*(uint64_t **)hb_narray_get(array, 0), &first);
+  ck_assert_ptr_eq(hb_narray_pointer_get(array, 0), &first);
 
   hb_narray_T* allocated = array;
-  ck_assert(hb_narray_pointer_append_lazy(&array, &second_pointer, &allocator));
+  ck_assert(hb_narray_pointer_append_lazy(&array, &second, &allocator));
   ck_assert_ptr_eq(array, allocated);
   ck_assert_int_eq(hb_narray_size(array), 2);
-  ck_assert_ptr_eq(*(uint64_t **)hb_narray_get(array, 1), &second);
+  ck_assert_ptr_eq(hb_narray_pointer_get(array, 1), &second);
 
   hb_narray_free(&array);
 
@@ -348,14 +346,11 @@ TEST(test_hb_narray_pointer_set_null)
   hb_narray_pointer_init(&array, 2, &allocator);
 
   uint64_t number = 7;
-  uint64_t* pointer = &number;
-  hb_narray_append(&array, &pointer);
-
-  void* null_pointer = NULL;
-  hb_narray_set(&array, 0, &null_pointer);
+  hb_narray_pointer_append(&array, &number);
+  hb_narray_pointer_set(&array, 0, NULL);
 
   ck_assert_int_eq(array.size, 1);
-  ck_assert_ptr_null(*(void **)hb_narray_get(&array, 0));
+  ck_assert_ptr_null(hb_narray_pointer_get(&array, 0));
 
   hb_narray_deinit(&array);
 END
@@ -402,6 +397,55 @@ TEST(test_hb_narray_replace_contents)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_hb_narray_pointer_append_and_get)
+  hb_narray_T array;
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_MALLOC);
+
+  hb_narray_pointer_init(&array, 0, &allocator);
+
+  uint64_t first = 1, second = 2, third = 3;
+
+  ck_assert(hb_narray_pointer_append(&array, &first));
+  ck_assert(hb_narray_pointer_append(&array, &second));
+  ck_assert(hb_narray_pointer_append(&array, &third));
+
+  ck_assert_int_eq(array.size, 3);
+  ck_assert_ptr_eq(hb_narray_pointer_get(&array, 0), &first);
+  ck_assert_ptr_eq(hb_narray_pointer_get(&array, 1), &second);
+  ck_assert_ptr_eq(hb_narray_pointer_get(&array, 2), &third);
+  ck_assert_ptr_null(hb_narray_pointer_get(&array, 3));
+  ck_assert_ptr_null(hb_narray_pointer_get(NULL, 0));
+
+  hb_narray_deinit(&array);
+END
+
+TEST(test_hb_narray_pointer_first_last)
+  hb_narray_T array;
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_MALLOC);
+
+  hb_narray_pointer_init(&array, 2, &allocator);
+
+  ck_assert_ptr_null(hb_narray_pointer_first(&array));
+  ck_assert_ptr_null(hb_narray_pointer_last(&array));
+  ck_assert_ptr_null(hb_narray_pointer_first(NULL));
+  ck_assert_ptr_null(hb_narray_pointer_last(NULL));
+
+  uint64_t first = 1, second = 2;
+  hb_narray_pointer_append(&array, &first);
+
+  ck_assert_ptr_eq(hb_narray_pointer_first(&array), &first);
+  ck_assert_ptr_eq(hb_narray_pointer_last(&array), &first);
+
+  hb_narray_pointer_append(&array, &second);
+
+  ck_assert_ptr_eq(hb_narray_pointer_first(&array), &first);
+  ck_assert_ptr_eq(hb_narray_pointer_last(&array), &second);
+
+  hb_narray_deinit(&array);
+END
+
 TCase *hb_narray_tests(void) {
   TCase *buffer = tcase_create("Herb (New) Array");
 
@@ -422,6 +466,8 @@ TCase *hb_narray_tests(void) {
   tcase_add_test(buffer, test_hb_narray_set);
   tcase_add_test(buffer, test_hb_narray_pointer_set_null);
   tcase_add_test(buffer, test_hb_narray_replace_contents);
+  tcase_add_test(buffer, test_hb_narray_pointer_append_and_get);
+  tcase_add_test(buffer, test_hb_narray_pointer_first_last);
 
   return buffer;
 }

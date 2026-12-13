@@ -3,8 +3,8 @@
 
 #include "../ast/ast_nodes.h"
 #include "../lib/hb_allocator.h"
-#include "../lib/hb_array.h"
 #include "../lib/hb_buffer.h"
+#include "../lib/hb_narray.h"
 #include "../location/source_offsets.h"
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
@@ -50,8 +50,8 @@ void herb_analyze_parse_tree(
   hb_allocator_T* allocator
 );
 
-hb_array_T* get_node_children_array(const AST_NODE_T* node);
-hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby_context_T* context);
+hb_narray_T* get_node_children_array(const AST_NODE_T* node);
+hb_narray_T* rewrite_node_array(AST_NODE_T* node, hb_narray_T* array, analyze_ruby_context_T* context);
 bool transform_erb_nodes(const AST_NODE_T* node, void* data);
 
 #endif

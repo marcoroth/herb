@@ -95,7 +95,7 @@ val CreateLexResult(hb_narray_T* tokens, const std::string& source) {
 
   if (tokens) {
     for (size_t i = 0; i < hb_narray_size(tokens); i++) {
-      token_T* token = *(token_T**)hb_narray_get(tokens, i);
+      token_T* token = (token_T*) hb_narray_pointer_get(tokens, i);
       if (token) {
         tokensArray.call<void>("push", CreateToken(token, &HERB_DEFAULT_PARSER_OPTIONS));
       }

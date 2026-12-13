@@ -2,7 +2,7 @@
 #define HERB_ANALYZE_TAG_HELPERS_H
 
 #include "../../ast/ast_nodes.h"
-#include "../../lib/hb_array.h"
+#include "../../lib/hb_narray.h"
 #include "../../location/position.h"
 #include "../analyze.h"
 #include "tag_helper_handler.h"

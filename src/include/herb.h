@@ -5,7 +5,6 @@
 #include "diff/herb_diff.h"
 #include "extract.h"
 #include "lib/hb_allocator.h"
-#include "lib/hb_array.h"
 #include "lib/hb_buffer.h"
 #include "lib/hb_narray.h"
 #include "macros.h"

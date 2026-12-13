@@ -8,7 +8,6 @@
 #include "../include/errors.h"
 #include "../include/lexer/token.h"
 #include "../include/lib/hb_allocator.h"
-#include "../include/lib/hb_array.h"
 #include "../include/lib/hb_buffer.h"
 #include "../include/lib/hb_narray.h"
 #include "../include/lib/hb_string.h"
@@ -371,7 +370,7 @@ static bool extract_assoc_parts(
     hb_string_from_c_string(value),
     value_start,
     value_end,
-    hb_array_init(0, allocator),
+    hb_narray_pointer_new(0, allocator),
     allocator
   );
 
@@ -382,7 +381,7 @@ static bool extract_assoc_parts(
 }
 
 static void append_local_from_assoc(
-  hb_array_T* locals,
+  hb_narray_T* locals,
   pm_assoc_node_t* assoc,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -411,21 +410,21 @@ static void append_local_from_assoc(
     value_node,
     start,
     value_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_narray_pointer_new(0, allocator),
     allocator
   );
 
-  hb_array_append(locals, local_node);
+  hb_narray_pointer_append(locals, local_node);
 }
 
-static hb_array_T* extract_locals_from_hash(
+static hb_narray_T* extract_locals_from_hash(
   pm_hash_node_t* hash,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  hb_array_T* locals = hb_array_init(hash->elements.size, allocator);
+  hb_narray_T* locals = hb_narray_pointer_new(hash->elements.size, allocator);
 
   for (size_t index = 0; index < hash->elements.size; index++) {
     pm_node_t* element = hash->elements.nodes[index];
@@ -501,7 +500,7 @@ static pm_assoc_node_t* find_state_assoc(
 }
 
 static void append_unusable_state_entry(
-  hb_array_T* entries,
+  hb_narray_T* entries,
   pm_node_t* element,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -534,7 +533,7 @@ static void append_unusable_state_entry(
     end = source_offsets_position_at(source_offsets, erb_content_offset + end_offset);
   }
 
-  hb_array_append(
+  hb_narray_pointer_append(
     entries,
     ast_herb_state_declaration_node_init(
       name_token,
@@ -542,7 +541,7 @@ static void append_unusable_state_entry(
       herb_directive_kind_for_prism_node(NULL),
       start,
       end,
-      hb_array_init(0, allocator),
+      hb_narray_pointer_new(0, allocator),
       allocator
     )
   );
@@ -550,17 +549,17 @@ static void append_unusable_state_entry(
   hb_allocator_dealloc(allocator, name);
 }
 
-static hb_array_T* extract_state_entries(
+static hb_narray_T* extract_state_entries(
   pm_assoc_node_t* state_assoc,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  if (!state_assoc) { return hb_array_init(0, allocator); }
+  if (!state_assoc) { return hb_narray_pointer_new(0, allocator); }
 
   pm_hash_node_t* hash = (pm_hash_node_t*) state_assoc->value;
-  hb_array_T* entries = hb_array_init(hash->elements.size, allocator);
+  hb_narray_T* entries = hb_narray_pointer_new(hash->elements.size, allocator);
 
   for (size_t index = 0; index < hash->elements.size; index++) {
     pm_node_t* element = hash->elements.nodes[index];
@@ -597,11 +596,11 @@ static hb_array_T* extract_state_entries(
       herb_directive_kind_for_prism_node(value),
       start,
       value_node->base.location.end,
-      hb_array_init(0, allocator),
+      hb_narray_pointer_new(0, allocator),
       allocator
     );
 
-    hb_array_append(entries, entry);
+    hb_narray_pointer_append(entries, entry);
   }
 
   return entries;
@@ -627,8 +626,8 @@ static location_T* prism_node_location(
 }
 
 typedef struct {
-  hb_array_T* block_body;
-  hb_array_T* block_arguments;
+  hb_narray_T* block_body;
+  hb_narray_T* block_arguments;
   AST_ERB_RESCUE_NODE_T* rescue_clause;
   AST_ERB_ELSE_NODE_T* else_clause;
   AST_ERB_ENSURE_NODE_T* ensure_clause;
@@ -669,12 +668,12 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   token_T* content_type = NULL;
 
   pm_assoc_node_t* state_assoc = find_state_assoc(keyword_hash, allocator, options);
-  hb_array_T* state =
+  hb_narray_T* state =
     extract_state_entries(state_assoc, source_offsets, erb_content_offset, erb_content_source, allocator);
   location_T* state_location =
     prism_node_location((pm_node_t*) state_assoc, source_offsets, erb_content_offset, erb_content_source, allocator);
 
-  hb_array_T* locals = NULL;
+  hb_narray_T* locals = NULL;
   bool has_keyword_partial = false;
   bool has_positional_partial = false;
 
@@ -732,7 +731,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         locals =
           extract_locals_from_hash(locals_hash, source_offsets, erb_content_offset, erb_content_source, allocator);
       } else {
-        locals = hb_array_init(keyword_hash->elements.size, allocator);
+        locals = hb_narray_pointer_new(keyword_hash->elements.size, allocator);
 
         for (size_t index = 0; index < keyword_hash->elements.size; index++) {
           pm_node_t* element = keyword_hash->elements.nodes[index];
@@ -797,9 +796,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
   }
 
-  if (!locals) { locals = hb_array_init(0, allocator); }
+  if (!locals) { locals = hb_narray_pointer_new(0, allocator); }
 
-  hb_array_T* errors = NULL;
+  hb_narray_T* errors = NULL;
 
   if (!has_keyword_partial && partial && keyword_hash) {
     keyword_result_T locals_keyword = find_keyword_value(erb_content_source, keyword_hash, "locals", allocator);
@@ -824,7 +823,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
   }
 
-  if (has_keyword_partial && partial && keyword_hash && hb_array_size(locals) == 0) {
+  if (has_keyword_partial && partial && keyword_hash && hb_narray_size(locals) == 0) {
     hb_narray_T stray_assocs;
     hb_narray_T kept_elements;
     hb_narray_pointer_init(&stray_assocs, keyword_hash->elements.size, allocator);
@@ -833,7 +832,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     for (size_t index = 0; index < keyword_hash->elements.size; index++) {
       pm_node_t* element = keyword_hash->elements.nodes[index];
       if (element->type == PM_ASSOC_SPLAT_NODE || element == (pm_node_t*) state_assoc) {
-        hb_narray_append(&kept_elements, &element);
+        hb_narray_pointer_append(&kept_elements, element);
         continue;
       }
 
@@ -854,9 +853,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       }
 
       if (!is_known) {
-        hb_narray_append(&stray_assocs, &assoc);
+        hb_narray_pointer_append(&stray_assocs, assoc);
       } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
-        hb_narray_append(&kept_elements, &element);
+        hb_narray_pointer_append(&kept_elements, element);
       }
 
       hb_allocator_dealloc(allocator, key);
@@ -878,7 +877,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       hb_buffer_append(&suggestion_buffer, ", locals: { ");
 
       for (size_t index = 0; index < hb_narray_size(&stray_assocs); index++) {
-        pm_assoc_node_t* assoc = *(pm_assoc_node_t**) hb_narray_get(&stray_assocs, index);
+        pm_assoc_node_t* assoc = hb_narray_pointer_get(&stray_assocs, index);
         char* key = extract_string_value(assoc->key, allocator);
 
         if (index > 0) {
@@ -899,7 +898,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       hb_buffer_append(&suggestion_buffer, " }");
 
       for (size_t index = 0; index < hb_narray_size(&kept_elements); index++) {
-        pm_node_t* element = *(pm_node_t**) hb_narray_get(&kept_elements, index);
+        pm_node_t* element = hb_narray_pointer_get(&kept_elements, index);
 
         hb_buffer_append(&suggestion_buffer, ", ");
         hb_buffer_append_with_length(
@@ -1028,8 +1027,8 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
   herb_prism_node_T prism_node = erb_node->prism_node;
 
-  hb_array_T* render_block_body = block_fields ? block_fields->block_body : NULL;
-  hb_array_T* render_block_arguments = block_fields ? block_fields->block_arguments : NULL;
+  hb_narray_T* render_block_body = block_fields ? block_fields->block_body : NULL;
+  hb_narray_T* render_block_arguments = block_fields ? block_fields->block_arguments : NULL;
 
   AST_ERB_RESCUE_NODE_T* render_rescue_clause = block_fields ? block_fields->rescue_clause : NULL;
   AST_ERB_ELSE_NODE_T* render_else_clause = block_fields ? block_fields->else_clause : NULL;
@@ -1045,7 +1044,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       if (inline_block->parameters && inline_block->parameters->type == PM_BLOCK_PARAMETERS_NODE) {
         pm_block_parameters_node_t* block_parameters = (pm_block_parameters_node_t*) inline_block->parameters;
 
-        hb_array_free(&render_block_arguments);
+        hb_narray_free(&render_block_arguments);
 
         render_block_arguments = extract_parameters_from_prism(
           block_parameters->parameters,
@@ -1078,14 +1077,14 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
           hb_string_from_c_string(body_source),
           body_start,
           body_end,
-          hb_array_init(0, allocator),
+          hb_narray_pointer_new(0, allocator),
           allocator
         );
 
-        hb_array_free(&render_block_body);
+        hb_narray_free(&render_block_body);
 
-        render_block_body = hb_array_init(1, allocator);
-        hb_array_append(render_block_body, body_node);
+        render_block_body = hb_narray_pointer_new(1, allocator);
+        hb_narray_pointer_append(render_block_body, body_node);
 
         hb_allocator_dealloc(allocator, body_source);
       }
@@ -1115,12 +1114,12 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     state_location,
     erb_node->base.location.start,
     erb_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_narray_pointer_new(0, allocator),
     allocator
   );
 
-  if (!render_block_body) { render_block_body = hb_array_init(0, allocator); }
-  if (!render_block_arguments) { render_block_arguments = hb_array_init(0, allocator); }
+  if (!render_block_body) { render_block_body = hb_narray_pointer_new(0, allocator); }
+  if (!render_block_arguments) { render_block_arguments = hb_narray_pointer_new(0, allocator); }
 
   return ast_erb_render_node_init(
     token_copy(erb_node->tag_opening, allocator),
@@ -1268,11 +1267,11 @@ static void release_replaced_node(AST_NODE_T* child, AST_ERB_RENDER_NODE_T* rend
   ast_node_free(child, allocator);
 }
 
-static void transform_render_nodes_in_array(hb_array_T* array, analyze_ruby_context_T* context) {
+static void transform_render_nodes_in_array(hb_narray_T* array, analyze_ruby_context_T* context) {
   if (!array) { return; }
 
-  for (size_t index = 0; index < hb_array_size(array); index++) {
-    AST_NODE_T* child = hb_array_get(array, index);
+  for (size_t index = 0; index < hb_narray_size(array); index++) {
+    AST_NODE_T* child = hb_narray_pointer_get(array, index);
     if (!child) { continue; }
 
     AST_ERB_RENDER_NODE_T* render_node = NULL;
@@ -1284,7 +1283,7 @@ static void transform_render_nodes_in_array(hb_array_T* array, analyze_ruby_cont
     }
 
     if (render_node) {
-      hb_array_set(array, index, render_node);
+      hb_narray_pointer_set(array, index, render_node);
       release_replaced_node(child, render_node, context->allocator);
     }
   }

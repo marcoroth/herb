@@ -125,7 +125,7 @@ VALUE create_lex_result(hb_narray_T* tokens, VALUE source) {
   VALUE errors = rb_ary_new();
 
   for (size_t i = 0; i < hb_narray_size(tokens); i++) {
-    token_T* token = *(token_T**) hb_narray_get(tokens, i);
+    token_T* token = hb_narray_pointer_get(tokens, i);
     if (token != NULL) { rb_ary_push(value, rb_token_from_c_struct(token, &HERB_DEFAULT_PARSER_OPTIONS)); }
   }
 
