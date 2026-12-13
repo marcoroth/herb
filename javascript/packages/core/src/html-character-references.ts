@@ -10,12 +10,12 @@ export interface HTMLCharacterReference {
 export const HTML_NAMED_CHARACTER_REFERENCES: Record<string, HTMLCharacterReference> = entities
 
 /**
- * Pattern that matches HTML character references: named (`&amp;`), decimal (`&#60;`), and hexadecimal (`&#x3C;`).
+ * Pattern that matches HTML character references: named (`&amp;`), decimal (`&#60;`), and hexadecimal (`&#x3C;` or `&#X3C;`).
  * Uses capturing groups: group 1 = hex digits, group 2 = decimal digits, group 3 = named reference name.
  *
  * @see https://html.spec.whatwg.org/multipage/syntax.html#character-references
  */
-export const CHARACTER_REFERENCE_PATTERN = /&(?:#x([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z][a-zA-Z0-9]*));/g
+export const CHARACTER_REFERENCE_PATTERN = /&(?:#[xX]([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z][a-zA-Z0-9]*));/g
 
 export function isNamedCharacterReference(name: string): boolean {
   return name in HTML_NAMED_CHARACTER_REFERENCES
