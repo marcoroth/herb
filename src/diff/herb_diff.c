@@ -47,7 +47,7 @@ static void emit_operation(
     .new_index = new_index,
   };
 
-  hb_narray_append(&result->operations, &operation);
+  hb_array_append(&result->operations, &operation);
 }
 
 herb_diff_result_T* herb_diff(
@@ -57,7 +57,7 @@ herb_diff_result_T* herb_diff(
   hb_allocator_T* allocator
 ) {
   herb_diff_result_T* result = (herb_diff_result_T*) hb_allocator_alloc(allocator, sizeof(herb_diff_result_T));
-  hb_narray_init(&result->operations, sizeof(herb_diff_operation_T), 16, allocator);
+  hb_array_init(&result->operations, sizeof(herb_diff_operation_T), 16, allocator);
   result->allocator = allocator;
   result->trees_identical = false;
   result->options = (options != NULL) ? *options : HERB_DEFAULT_DIFF_OPTIONS;
@@ -88,7 +88,7 @@ herb_diff_result_T* herb_diff(
     result
   );
 
-  result->trees_identical = hb_narray_size(&result->operations) == 0;
+  result->trees_identical = hb_array_size(&result->operations) == 0;
 
   return result;
 }
@@ -96,13 +96,13 @@ herb_diff_result_T* herb_diff(
 size_t herb_diff_operation_count(const herb_diff_result_T* result) {
   if (result == NULL) { return 0; }
 
-  return hb_narray_size(&result->operations);
+  return hb_array_size(&result->operations);
 }
 
 const herb_diff_operation_T* herb_diff_operation_at(const herb_diff_result_T* result, const size_t index) {
-  if (result == NULL || index >= hb_narray_size(&result->operations)) { return NULL; }
+  if (result == NULL || index >= hb_array_size(&result->operations)) { return NULL; }
 
-  return (const herb_diff_operation_T*) hb_narray_get(&result->operations, index);
+  return (const herb_diff_operation_T*) hb_array_get(&result->operations, index);
 }
 
 bool herb_diff_trees_identical(const herb_diff_result_T* result) {

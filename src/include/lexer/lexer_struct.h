@@ -2,7 +2,7 @@
 #define HERB_LEXER_STRUCT_H
 
 #include "../lib/hb_allocator.h"
-#include "../lib/hb_narray.h"
+#include "../lib/hb_array.h"
 #include "../lib/hb_string.h"
 #include "erb_openers.h"
 
@@ -17,7 +17,7 @@ typedef enum {
 } lexer_state_T;
 
 typedef struct LEXER_ERB_TOKENS_STRUCT {
-  hb_narray_T tokens;
+  hb_array_T tokens;
   uint32_t recorded_until;
   bool complete;
 } lexer_erb_tokens_T;

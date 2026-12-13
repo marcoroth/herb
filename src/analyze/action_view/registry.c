@@ -44,7 +44,7 @@ void tag_helper_info_free(tag_helper_info_T** info) {
 
   if ((*info)->tag_name) { hb_allocator_dealloc(allocator, (*info)->tag_name); }
   if ((*info)->content) { hb_allocator_dealloc(allocator, (*info)->content); }
-  if ((*info)->attributes) { hb_narray_free(&(*info)->attributes); }
+  if ((*info)->attributes) { hb_array_free(&(*info)->attributes); }
 
   hb_allocator_dealloc(allocator, *info);
 

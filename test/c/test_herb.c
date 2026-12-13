@@ -57,7 +57,7 @@ TEST(test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag)
   hb_allocator_T allocator = hb_allocator_with_malloc();
 
   AST_DOCUMENT_NODE_T* document = herb_parse("<Dialog.<%= name %>></Dialog>", &options, &allocator);
-  AST_HTML_ELEMENT_NODE_T* element = hb_narray_pointer_get(document->children, 0);
+  AST_HTML_ELEMENT_NODE_T* element = hb_array_pointer_get(document->children, 0);
   AST_HTML_OPEN_TAG_NODE_T* open_tag = (AST_HTML_OPEN_TAG_NODE_T*) element->open_tag;
 
   ck_assert_int_eq(open_tag->tag_name->value.length, 6);
@@ -72,10 +72,10 @@ TEST(test_herb_reports_a_missing_value_for_an_erb_attribute_name)
   hb_allocator_T allocator = hb_allocator_with_malloc();
 
   AST_DOCUMENT_NODE_T* document = herb_parse("<div <%= x %>=></div>", &options, &allocator);
-  AST_HTML_ELEMENT_NODE_T* element = hb_narray_pointer_get(document->children, 0);
+  AST_HTML_ELEMENT_NODE_T* element = hb_array_pointer_get(document->children, 0);
   AST_HTML_OPEN_TAG_NODE_T* open_tag = (AST_HTML_OPEN_TAG_NODE_T*) element->open_tag;
-  AST_HTML_ATTRIBUTE_NODE_T* attribute = hb_narray_pointer_get(open_tag->children, 0);
-  ERROR_T* error = hb_narray_pointer_get(attribute->value->base.errors, 0);
+  AST_HTML_ATTRIBUTE_NODE_T* attribute = hb_array_pointer_get(open_tag->children, 0);
+  ERROR_T* error = hb_array_pointer_get(attribute->value->base.errors, 0);
 
   hb_string_T expected = hb_string("Attribute `unknown` at (1:13) is missing a value after the equals sign.");
 

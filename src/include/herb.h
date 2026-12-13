@@ -5,8 +5,8 @@
 #include "diff/herb_diff.h"
 #include "extract.h"
 #include "lib/hb_allocator.h"
+#include "lib/hb_array.h"
 #include "lib/hb_buffer.h"
-#include "lib/hb_narray.h"
 #include "macros.h"
 #include "parser/parser.h"
 
@@ -18,9 +18,9 @@
 extern "C" {
 #endif
 
-HERB_EXPORTED_FUNCTION hb_narray_T* herb_lex(const char* source, hb_allocator_T* allocator);
+HERB_EXPORTED_FUNCTION hb_array_T* herb_lex(const char* source, hb_allocator_T* allocator);
 
-HERB_EXPORTED_FUNCTION hb_narray_T* herb_lex_with_options(
+HERB_EXPORTED_FUNCTION hb_array_T* herb_lex_with_options(
   const char* source,
   const parser_options_T* options,
   hb_allocator_T* allocator
@@ -44,7 +44,7 @@ typedef struct {
 
 HERB_EXPORTED_FUNCTION herb_ruby_parse_result_T* herb_parse_ruby(const char* source, size_t length);
 HERB_EXPORTED_FUNCTION void herb_free_ruby_parse_result(herb_ruby_parse_result_T* result);
-HERB_EXPORTED_FUNCTION void herb_free_tokens(hb_narray_T** tokens, hb_allocator_T* allocator);
+HERB_EXPORTED_FUNCTION void herb_free_tokens(hb_array_T** tokens, hb_allocator_T* allocator);
 
 #ifdef __cplusplus
 }

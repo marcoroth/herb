@@ -12,7 +12,7 @@ void ast_node_init(
   ast_node_type_T type,
   position_T start,
   position_T end,
-  hb_narray_T* errors,
+  hb_array_T* errors,
   hb_allocator_T* allocator
 );
 void ast_node_free(AST_NODE_T* node, hb_allocator_T* allocator);

@@ -1,7 +1,7 @@
 #ifndef HERB_ANALYZED_RUBY_H
 #define HERB_ANALYZED_RUBY_H
 
-#include "../lib/hb_narray.h"
+#include "../lib/hb_array.h"
 #include "../lib/hb_string.h"
 #include "../parser/parser_options.h"
 

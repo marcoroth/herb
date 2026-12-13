@@ -1,4 +1,4 @@
-use crate::bindings::{hb_buffer_T, hb_narray_T, token_T, AST_NODE_T};
+use crate::bindings::{hb_array_T, hb_buffer_T, token_T, AST_NODE_T};
 use crate::convert::token_from_c;
 use crate::{LexResult, ParseResult};
 use std::ffi::{CStr, CString};
@@ -43,11 +43,11 @@ pub fn lex(source: &str) -> Result<LexResult, String> {
       return Err("Failed to lex source".to_string());
     }
 
-    let array_size = crate::ffi::hb_narray_size(c_tokens);
+    let array_size = crate::ffi::hb_array_size(c_tokens);
     let mut tokens = Vec::with_capacity(array_size);
 
     for index in 0..array_size {
-      let token_pointer = crate::ffi::hb_narray_pointer_get(c_tokens, index) as *const token_T;
+      let token_pointer = crate::ffi::hb_array_pointer_get(c_tokens, index) as *const token_T;
 
       if !token_pointer.is_null() {
         tokens.push(token_from_c(token_pointer));
@@ -55,7 +55,7 @@ pub fn lex(source: &str) -> Result<LexResult, String> {
     }
 
     let mut c_tokens_pointer = c_tokens;
-    crate::ffi::herb_free_tokens(&mut c_tokens_pointer as *mut *mut hb_narray_T, &mut allocator);
+    crate::ffi::herb_free_tokens(&mut c_tokens_pointer as *mut *mut hb_array_T, &mut allocator);
     crate::ffi::hb_allocator_destroy(&mut allocator);
 
     Ok(LexResult::new(tokens))

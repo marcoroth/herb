@@ -2,8 +2,8 @@
 #include "include/lexer/lexer.h"
 #include "include/lexer/token.h"
 #include "include/lib/hb_allocator.h"
+#include "include/lib/hb_array.h"
 #include "include/lib/hb_buffer.h"
-#include "include/lib/hb_narray.h"
 #include "include/lib/hb_string.h"
 #include "include/lib/string.h"
 #include "include/util/util.h"
@@ -73,7 +73,7 @@ typedef struct {
   bool need_newline;
   bool keep_comment_tags;
   bool tag_allows_comment;
-  hb_narray_T* tag_ranges;
+  hb_array_T* tag_ranges;
   uint32_t tag_start;
 } extract_ruby_state_T;
 
@@ -240,7 +240,7 @@ static void extract_ruby_token(
     case TOKEN_ERB_END: {
       if (state->tag_ranges) {
         herb_extract_tag_range_T tag_range = { .from = state->tag_start, .to = token->range.from };
-        hb_narray_push(state->tag_ranges, &tag_range);
+        hb_array_push(state->tag_ranges, &tag_range);
       }
 
       bool was_comment = state->is_comment_tag;
@@ -279,7 +279,7 @@ static void extract_ruby_to_buffer(
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
   bool keep_comment_tags,
-  hb_narray_T* tag_ranges,
+  hb_array_T* tag_ranges,
   hb_allocator_T* allocator
 ) {
   extract_ruby_state_T state = {
@@ -335,11 +335,11 @@ static void extract_ruby_to_buffer(
 
 static void extract_ruby_from_erb_tokens(
   const char* source,
-  const hb_narray_T* erb_tokens,
+  const hb_array_T* erb_tokens,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
   bool keep_comment_tags,
-  hb_narray_T* tag_ranges
+  hb_array_T* tag_ranges
 ) {
   extract_ruby_state_T state = {
     .options = options ? *options : HERB_EXTRACT_RUBY_DEFAULT_OPTIONS,
@@ -354,12 +354,12 @@ static void extract_ruby_from_erb_tokens(
   };
 
   hb_string_T source_string = source ? hb_string(source) : HB_STRING_EMPTY;
-  size_t token_count = hb_narray_size(erb_tokens);
+  size_t token_count = hb_array_size(erb_tokens);
   uint32_t cursor = 0;
 
   for (size_t index = 0; index < token_count; index++) {
-    const token_T* token = hb_narray_get(erb_tokens, index);
-    const token_T* next = index + 1 < token_count ? hb_narray_get(erb_tokens, index + 1) : NULL;
+    const token_T* token = hb_array_get(erb_tokens, index);
+    const token_T* next = index + 1 < token_count ? hb_array_get(erb_tokens, index + 1) : NULL;
 
     if (token->range.from > cursor) { extract_ruby_data(&state, source_string.data, cursor, token->range.from); }
 
@@ -372,7 +372,7 @@ static void extract_ruby_from_erb_tokens(
 
 void herb_extract_ruby_from_erb_tokens(
   const char* source,
-  const hb_narray_T* erb_tokens,
+  const hb_array_T* erb_tokens,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options
 ) {
@@ -392,7 +392,7 @@ void herb_extract_ruby_for_prism_program(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
-  hb_narray_T* tag_ranges,
+  hb_array_T* tag_ranges,
   hb_allocator_T* allocator
 ) {
   extract_ruby_to_buffer(source, output, options, true, tag_ranges, allocator);
@@ -403,10 +403,10 @@ void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_all
 }
 
 void herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
-  hb_narray_T* tokens = herb_lex(source, allocator);
+  hb_array_T* tokens = herb_lex(source, allocator);
 
-  for (size_t i = 0; i < hb_narray_size(tokens); i++) {
-    const token_T* token = hb_narray_pointer_get(tokens, i);
+  for (size_t i = 0; i < hb_array_size(tokens); i++) {
+    const token_T* token = hb_array_pointer_get(tokens, i);
 
     switch (token->type) {
       case TOKEN_ERB_START:

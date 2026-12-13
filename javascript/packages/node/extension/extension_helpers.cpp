@@ -10,7 +10,7 @@ extern "C" {
 #include "../extension/libherb/include/location/position.h"
 #include "../extension/libherb/include/location/range.h"
 #include "../extension/libherb/include/lexer/token.h"
-#include "../extension/libherb/include/lib/hb_narray.h"
+#include "../extension/libherb/include/lib/hb_array.h"
 #include "../extension/libherb/include/lib/hb_buffer.h"
 #include "../extension/libherb/include/lib/hb_string.h"
 }
@@ -131,7 +131,7 @@ napi_value CreateToken(napi_env env, token_T* token, const parser_options_T* opt
   return result;
 }
 
-napi_value CreateLexResult(napi_env env, hb_narray_T* tokens, napi_value source) {
+napi_value CreateLexResult(napi_env env, hb_array_T* tokens, napi_value source) {
   napi_value result, tokens_array, errors_array, warnings_array;
 
   napi_create_object(env, &result);
@@ -140,8 +140,8 @@ napi_value CreateLexResult(napi_env env, hb_narray_T* tokens, napi_value source)
   napi_create_array(env, &warnings_array);
 
   if (tokens) {
-    for (size_t i = 0; i < hb_narray_size(tokens); i++) {
-      token_T* token = (token_T*) hb_narray_pointer_get(tokens, i);
+    for (size_t i = 0; i < hb_array_size(tokens); i++) {
+      token_T* token = (token_T*) hb_array_pointer_get(tokens, i);
 
       if (token) {
         napi_value token_obj = CreateToken(env, token, &HERB_DEFAULT_PARSER_OPTIONS);

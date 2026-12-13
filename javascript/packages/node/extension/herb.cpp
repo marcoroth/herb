@@ -7,7 +7,7 @@ extern "C" {
 #include "../extension/libherb/include/location/range.h"
 #include "../extension/libherb/include/lexer/token.h"
 #include "../extension/libherb/include/lib/hb_allocator.h"
-#include "../extension/libherb/include/lib/hb_narray.h"
+#include "../extension/libherb/include/lib/hb_array.h"
 #include "../extension/libherb/include/lib/hb_buffer.h"
 }
 
@@ -124,7 +124,7 @@ napi_value Herb_lex(napi_env env, napi_callback_info info) {
     return nullptr;
   }
 
-  hb_narray_T* tokens = herb_lex_with_options(string, &parser_options, &allocator);
+  hb_array_T* tokens = herb_lex_with_options(string, &parser_options, &allocator);
   napi_value result = CreateLexResult(env, tokens, args[0]);
 
   herb_free_tokens(&tokens, &allocator);

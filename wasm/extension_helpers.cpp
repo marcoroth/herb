@@ -8,7 +8,7 @@
 #include "nodes.h"
 
 extern "C" {
-#include "../src/include/lib/hb_narray.h"
+#include "../src/include/lib/hb_array.h"
 #include "../src/include/ast/ast_node.h"
 #include "../src/include/ast/ast_nodes.h"
 #include "../src/include/ast/pretty_print.h"
@@ -84,7 +84,7 @@ val CreateToken(token_T* token, const parser_options_T* options) {
   return result;
 }
 
-val CreateLexResult(hb_narray_T* tokens, const std::string& source) {
+val CreateLexResult(hb_array_T* tokens, const std::string& source) {
   val Object = val::global("Object");
   val Array = val::global("Array");
 
@@ -94,8 +94,8 @@ val CreateLexResult(hb_narray_T* tokens, const std::string& source) {
   val warningsArray = Array.new_();
 
   if (tokens) {
-    for (size_t i = 0; i < hb_narray_size(tokens); i++) {
-      token_T* token = (token_T*) hb_narray_pointer_get(tokens, i);
+    for (size_t i = 0; i < hb_array_size(tokens); i++) {
+      token_T* token = (token_T*) hb_array_pointer_get(tokens, i);
       if (token) {
         tokensArray.call<void>("push", CreateToken(token, &HERB_DEFAULT_PARSER_OPTIONS));
       }

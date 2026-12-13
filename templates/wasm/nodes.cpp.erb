@@ -9,12 +9,12 @@
 #include "../src/include/herb.h"
 #include "../src/include/location/location.h"
 #include "../src/include/lexer/token.h"
-#include "../src/include/lib/hb_narray.h"
+#include "../src/include/lib/hb_array.h"
 
 using namespace emscripten;
 
 val NodeFromCStruct(AST_NODE_T* node, const parser_options_T* options);
-val NodesArrayFromCArray(hb_narray_T* array, const parser_options_T* options);
+val NodesArrayFromCArray(hb_array_T* array, const parser_options_T* options);
 
 <%- nodes.each do |node| -%>
 val <%= node.name %>FromCStruct(<%= node.struct_type %>* <%= node.human %>, const parser_options_T* options) {
@@ -95,13 +95,13 @@ val NodeFromCStruct(AST_NODE_T* node, const parser_options_T* options) {
   }
 }
 
-val NodesArrayFromCArray(hb_narray_T* array, const parser_options_T* options) {
+val NodesArrayFromCArray(hb_array_T* array, const parser_options_T* options) {
   if (!array) return val::null();
 
   val jsArray = val::array();
 
-  for (size_t i = 0; i < hb_narray_size(array); i++) {
-    AST_NODE_T* child_node = (AST_NODE_T*) hb_narray_pointer_get(array, i);
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
 
     if (child_node) {
       jsArray.call<void>("push", NodeFromCStruct(child_node, options));

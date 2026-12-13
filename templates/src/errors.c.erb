@@ -6,7 +6,7 @@
 #include "include/lexer/token.h"
 #include "include/util/util.h"
 #include "include/lib/hb_allocator.h"
-#include "include/lib/hb_narray.h"
+#include "include/lib/hb_array.h"
 #include "include/lib/hb_string.h"
 
 #include <stdio.h>
@@ -91,10 +91,10 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   return <%= error.human %>;
 }
 
-void append_<%= error.human %>(<%= (arguments + ["hb_narray_T** errors", "const struct PARSER_OPTIONS_STRUCT* options"]).join(", ") %>) {
+void append_<%= error.human %>(<%= (arguments + ["hb_array_T** errors", "const struct PARSER_OPTIONS_STRUCT* options"]).join(", ") %>) {
   if (parser_options_errors_exceeded(options)) { return; }
 
-  hb_narray_pointer_append_lazy(errors, <%= error.human %>_init(<%= arguments.map { |argument| argument.split(" ").last.strip }.join(", ") %>), allocator);
+  hb_array_pointer_append_lazy(errors, <%= error.human %>_init(<%= arguments.map { |argument| argument.split(" ").last.strip }.join(", ") %>), allocator);
 
   parser_options_increment_error_count(options);
 }
@@ -167,7 +167,7 @@ void error_free(ERROR_T* error, hb_allocator_T* allocator) {
 #ifndef HERB_EXCLUDE_PRETTYPRINT
 
 void error_pretty_print_array(
-  const char* name, hb_narray_T* array, const size_t indent, const size_t relative_indent, const bool last_property,
+  const char* name, hb_array_T* array, const size_t indent, const size_t relative_indent, const bool last_property,
   hb_buffer_T* buffer
 ) {
   if (array == NULL) {
@@ -176,7 +176,7 @@ void error_pretty_print_array(
     return;
   }
 
-  if (hb_narray_size(array) == 0) {
+  if (hb_array_size(array) == 0) {
     pretty_print_property(hb_string(name), hb_string("[]"), indent, relative_indent, last_property, buffer);
 
     return;
@@ -187,17 +187,17 @@ void error_pretty_print_array(
   hb_buffer_append(buffer, "(");
 
   char count[16];
-  sprintf(count, "%zu", hb_narray_size(array));
+  sprintf(count, "%zu", hb_array_size(array));
   hb_buffer_append(buffer, count);
   hb_buffer_append(buffer, ")\n");
 
   if (indent < 20) {
-    for (size_t i = 0; i < hb_narray_size(array); i++) {
-      ERROR_T* child = hb_narray_pointer_get(array, i);
+    for (size_t i = 0; i < hb_array_size(array); i++) {
+      ERROR_T* child = hb_array_pointer_get(array, i);
       pretty_print_indent(buffer, indent);
       pretty_print_indent(buffer, relative_indent + 1);
 
-      if (i == hb_narray_size(array) - 1) {
+      if (i == hb_array_size(array) - 1) {
         hb_buffer_append(buffer, "└── ");
       } else {
         hb_buffer_append(buffer, "├── ");
@@ -205,7 +205,7 @@ void error_pretty_print_array(
 
       error_pretty_print(child, indent + 1, relative_indent + 1, buffer);
 
-      if (i != hb_narray_size(array) - 1) { pretty_print_newline(indent + 1, relative_indent, buffer); }
+      if (i != hb_array_size(array) - 1) { pretty_print_newline(indent + 1, relative_indent, buffer); }
     }
   }
 }

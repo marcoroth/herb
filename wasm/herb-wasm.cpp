@@ -13,7 +13,7 @@
 
 extern "C" {
 #include "../src/include/lib/hb_allocator.h"
-#include "../src/include/lib/hb_narray.h"
+#include "../src/include/lib/hb_array.h"
 #include "../src/include/ast/ast_node.h"
 #include "../src/include/ast/ast_nodes.h"
 #include "../src/include/ast/ast_pretty_print.h"
@@ -79,7 +79,7 @@ val Herb_lex(const std::string& source, val options) {
     ApplyERBOpeners(parser_options, openers, opener_storage);
   }
 
-  hb_narray_T* tokens = herb_lex_with_options(source.c_str(), &parser_options, &allocator);
+  hb_array_T* tokens = herb_lex_with_options(source.c_str(), &parser_options, &allocator);
 
   val result = CreateLexResult(tokens, source);
 

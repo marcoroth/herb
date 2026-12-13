@@ -1,6 +1,6 @@
 #include "../include/diff/herb_diff.h"
 
-const hb_narray_T* herb_diff_get_node_children(const AST_NODE_T* node) {
+const hb_array_T* herb_diff_get_node_children(const AST_NODE_T* node) {
   if (node == NULL) { return NULL; }
 
   switch (node->type) {
@@ -22,13 +22,13 @@ const AST_NODE_T* herb_diff_find_child_by_hash(
   const herb_hash_T target_hash,
   const herb_hash_map_T* hash_map
 ) {
-  const hb_narray_T* children = herb_diff_get_node_children(parent);
+  const hb_array_T* children = herb_diff_get_node_children(parent);
   if (children == NULL) { return NULL; }
 
-  const size_t count = hb_narray_size(children);
+  const size_t count = hb_array_size(children);
 
   for (size_t index = 0; index < count; index++) {
-    const AST_NODE_T* child = (const AST_NODE_T*) hb_narray_pointer_get(children, index);
+    const AST_NODE_T* child = (const AST_NODE_T*) hb_array_pointer_get(children, index);
     herb_hash_T child_hash = herb_hash_map_get(hash_map, child);
 
     if (child_hash == target_hash) { return child; }
