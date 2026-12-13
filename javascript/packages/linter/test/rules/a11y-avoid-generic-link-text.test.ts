@@ -20,6 +20,7 @@ describe("a11y-avoid-generic-link-text", () => {
   test.each([
     'aria-label="Learn&nbsp;more about pricing"',
     'aria-label="Learn&#x20;more about pricing"',
+    'aria-label="Learn&#X20;more about pricing"',
     'aria-label="Learn&#32;more about pricing"',
   ])("passes for link with %s", (attribute) => {
     expectNoOffenses(`<a ${attribute} href="/pricing">Learn more</a>`)
@@ -108,6 +109,40 @@ describe("a11y-avoid-generic-link-text", () => {
     expectWarning('Avoid using generic link text such as "Learn&nbsp;more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
 
     assertOffenses('<a href="/guide">Learn&nbsp;more</a>')
+  })
+
+  test.each([
+    '<a href="/pricing">Learn more<% if show_topic %> about pricing<% end %></a>',
+    '<a href="/pricing"><span>Learn more</span><% if show_topic %> about pricing<% end %></a>',
+    '<a href="/pricing">Learn more<% topics.each do |topic| %> about <%= topic %><% end %></a>',
+  ])("passes for link with ERB control flow in its text %j", (source) => {
+    expectNoOffenses(source)
+  })
+
+  test("fails for generic text next to an ERB comment", () => {
+    expectWarning('Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+    assertOffenses('<a href="/guide">Learn more<%# TODO: name the guide %></a>')
+  })
+
+  test.each([
+    '<a href="/pricing">Learn more<span hidden> about pricing</span></a>',
+    '<a href="/pricing">Learn more<span hidden="until-found"> about pricing</span></a>',
+    '<a href="/pricing">Learn more<span aria-hidden="true"> about pricing</span></a>',
+    '<a href="/pricing">Learn more<span aria-hidden="TRUE"> about pricing</span></a>',
+    '<a href="/pricing">Learn more<span hidden><%= topic %></span></a>',
+    '<a href="/pricing">Learn more<%= tag.span " about pricing", hidden: true %></a>',
+  ])("fails for generic text followed by hidden text %j", (source) => {
+    expectWarning('Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+    assertOffenses(source)
+  })
+
+  test.each([
+    '<a href="/pricing">Learn more<span aria-hidden="false"> about pricing</span></a>',
+    '<a href="/pricing">Learn more<%= tag.span " about pricing", hidden: false %></a>',
+  ])("passes for generic text followed by visible text %j", (source) => {
+    expectNoOffenses(source)
   })
 
   test("passes for link with no text", () => {
@@ -237,5 +272,21 @@ describe("a11y-avoid-generic-link-text", () => {
 
   test("passes for link_to block form with descriptive text", () => {
     expectNoOffenses('<%= link_to root_path do %>Read more about GitHub<% end %>')
+  })
+
+  test.each([
+    '<%= link_to "Learn&nbsp;more", root_path %>',
+    '<a href="/guide"><%= tag.span "Learn&nbsp;more" %></a>',
+  ])("does not decode character references in a Ruby string %j", (source) => {
+    expectNoOffenses(source)
+  })
+
+  test.each([
+    '<%= link_to root_path do %>Learn&nbsp;more<% end %>',
+    '<a href="/guide"><%= content_tag :span do %>Learn&nbsp;more<% end %></a>',
+  ])("decodes character references in a block body %j", (source) => {
+    expectWarning('Avoid using generic link text such as "Learn&nbsp;more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context.')
+
+    assertOffenses(source)
   })
 })

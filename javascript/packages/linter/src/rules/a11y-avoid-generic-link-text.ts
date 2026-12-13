@@ -1,5 +1,5 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { CHARACTER_REFERENCE_PATTERN, getAttribute, getNamedCharacterReference, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, getAttribute, getNamedCharacterReference, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -28,7 +28,7 @@ function containsText(label: string, text: string): boolean {
 
 function decodeCodePoint(codePoint: number): string {
   if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-    return "�"
+    return String.fromCodePoint(0xfffd)
   }
 
   return String.fromCodePoint(codePoint)
@@ -43,24 +43,45 @@ function decodeCharacterReferences(text: string): string {
   })
 }
 
-function getStaticTextContent(nodes: Node[]): string | null {
-  if (hasDynamicOutput(nodes)) return null
+interface LinkText {
+  source: string
+  text: string
+}
 
-  let text = ""
+function hasDynamicText(nodes: Node[]): boolean {
+  return hasDynamicOutput(nodes) || nodes.some(node => isERBNode(node) && !isERBContentNode(node) && !isERBCommentNode(node))
+}
+
+function isHiddenElement(node: HTMLElementNode): boolean {
+  if (getAttribute(node, "hidden")) return true
+
+  return getStaticAttributeValue(node, "aria-hidden")?.trim().toLowerCase() === "true"
+}
+
+function decodesTextContent(node: HTMLElementNode): boolean {
+  return !isERBOpenTagNode(node.open_tag) || isERBEndNode(node.close_tag)
+}
+
+function getStaticLinkText(nodes: Node[], decode: boolean): LinkText | null {
+  if (hasDynamicText(nodes)) return null
+
+  const linkText: LinkText = { source: "", text: "" }
 
   for (const node of nodes) {
     if (isHTMLTextNode(node) || isLiteralNode(node)) {
-      text += node.content
-    } else if (isHTMLElementNode(node)) {
-      const elementText = getStaticTextContent(node.body)
+      linkText.source += node.content
+      linkText.text += decode ? decodeCharacterReferences(node.content) : node.content
+    } else if (isHTMLElementNode(node) && !isHiddenElement(node)) {
+      const elementText = getStaticLinkText(node.body, decodesTextContent(node))
 
       if (elementText === null) return null
 
-      text += elementText
+      linkText.source += elementText.source
+      linkText.text += elementText.text
     }
   }
 
-  return text
+  return linkText
 }
 
 function getAriaAttributeValue(node: HTMLElementNode, attributeName: string): string | null | undefined {
@@ -81,15 +102,9 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
   private checkLinkElement(node: HTMLElementNode): void {
     if (getTagLocalName(node) !== "a") return
 
-    const sourceText = getStaticTextContent(node.body)
+    const linkText = getStaticLinkText(node.body, decodesTextContent(node))
 
-    if (sourceText === null) return
-
-    const isMarkup = !isERBOpenTagNode(node.open_tag)
-    const decode = (value: string) => isMarkup ? decodeCharacterReferences(value) : value
-    const text = decode(sourceText)
-
-    if (!isBannedText(text)) return
+    if (!linkText || !isBannedText(linkText.text)) return
 
     const labelledBy = getAriaAttributeValue(node, "aria-labelledby")
 
@@ -99,18 +114,19 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
 
     if (sourceLabel === null) return
 
-    const label = sourceLabel === undefined ? "" : decode(sourceLabel)
+    const decodesAttributes = !isERBOpenTagNode(node.open_tag)
+    const label = decodesAttributes ? decodeCharacterReferences(sourceLabel ?? "") : sourceLabel ?? ""
 
     if (label.trim()) {
-      if (!containsText(label, text)) {
-        this.addOffense(this.labelMismatchMessage(sourceText.trim()), node.location)
+      if (!containsText(label, linkText.text)) {
+        this.addOffense(this.labelMismatchMessage(linkText.source.trim()), node.location)
         return
       }
 
       if (!isBannedText(label)) return
     }
 
-    this.addOffense(this.genericTextMessage(sourceText.trim()), node.location)
+    this.addOffense(this.genericTextMessage(linkText.source.trim()), node.location)
   }
 
   private genericTextMessage(text: string): string {
