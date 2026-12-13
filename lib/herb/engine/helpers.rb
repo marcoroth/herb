@@ -10,7 +10,11 @@ module Herb
       def self.nil_attribute?(node)
         return false unless node.is_a?(Herb::AST::HTMLAttributeNode)
 
-        children = node.value&.children || []
+        value = node.value
+
+        return false unless value && value.open_quote.nil?
+
+        children = value.children || []
 
         return false unless children.length == 1
 

@@ -298,6 +298,14 @@ module Engine
       test "tag.div with nil dasherized string key" do
         assert_optimized_snapshot('<%= tag.div "data-turbo-permanent": nil %>')
       end
+
+      test "tag.div with interpolated nil class" do
+        assert_optimized_snapshot('<%= tag.div class: "#{nil}" %>')
+      end
+
+      test "tag.div with interpolated nil data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "#{nil}" } %>')
+      end
     end
   end
 end
