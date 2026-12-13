@@ -12,18 +12,38 @@ interface ERBCommentSyntaxAutofixContext extends BaseAutofixContext {
   node: Mutable<ERBContentNode>
 }
 
+function linesAfterComment(content: string): string[] {
+  const newlineIndex = content.indexOf("\n")
+
+  if (newlineIndex === -1) return []
+
+  return content
+    .substring(newlineIndex + 1)
+    .split("\n")
+    .map(line => line.trim())
+    .filter(line => line !== "")
+}
+
 class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixContext> {
   visitERBContentNode(node: ERBContentNode): void {
     const content = node.content?.value || ""
 
     if (content.match(/^ +#/)) {
-      const rubyComment = extractRubyCommentContent(content)
+      const rubyComment = extractRubyCommentContent(content.split("\n")[0])
 
       if (rubyComment && looksLikeLocalsDeclaration(rubyComment)) return
 
       const openingTag = node.tag_opening?.value
 
-      if (content.includes("herb:disable")) {
+      const hasCode = linesAfterComment(content).some(line => !line.startsWith("#"))
+
+      if (hasCode) {
+        this.addOffense(
+          `Move the comment in \`${openingTag} #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment.`,
+          node.location,
+          { node },
+        )
+      } else if (content.includes("herb:disable")) {
         this.addOffense(
           `Use \`<%#\` instead of \`${openingTag} #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`).`,
           node.location,
@@ -74,9 +94,7 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
 
     if (!match) return null
 
-    const newlineIndex = content.indexOf("\n")
-    const rest = newlineIndex === -1 ? "" : content.substring(newlineIndex + 1)
-    const restLines = rest.split("\n").map(line => line.trim()).filter(line => line !== "")
+    const restLines = linesAfterComment(content)
 
     if (restLines.every(line => line.startsWith("#"))) {
       node.tag_opening.value = "<%#"
@@ -86,6 +104,7 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
     }
 
     if (restLines.some(line => line.startsWith("#"))) return null
+    if (content.includes("herb:disable")) return null
 
     const erbNode = node as unknown as ERBContentNode
     const opening = node.tag_opening.value
@@ -101,6 +120,8 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
 
     if (!parent) return null
 
+    const newlineIndex = content.indexOf("\n")
+    const rest = content.substring(newlineIndex + 1)
     const firstLine = content.substring(match[0].length, newlineIndex)
     const lineBreak = firstLine.endsWith("\r") ? "\r\n" : "\n"
     const comment = firstLine.trimEnd()

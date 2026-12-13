@@ -480,4 +480,32 @@ describe("erb-comment-syntax autofix", () => {
     expect(result.fixed).toHaveLength(0)
     expect(result.unfixed).toHaveLength(1)
   })
+
+  test("does not fix a tag with code that follows a herb:disable comment", () => {
+    const input = dedent`
+      <% # herb:disable erb-no-output-control-flow
+        name = user.name %>
+    `
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not touch a strict locals comment followed by code", () => {
+    const input = dedent`
+      <% # locals: (user:)
+        name = user.name %>
+    `
+
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(0)
+  })
 })

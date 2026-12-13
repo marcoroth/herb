@@ -38,6 +38,13 @@ describe("ERBCommentSyntax", () => {
     `)
   })
 
+  test("shouldn't flag strict locals declaration followed by code", () => {
+    expectNoOffenses(dedent`
+      <% # locals: (user:)
+        name = user.name %>
+    `)
+  })
+
   test("when the ERB comment syntax is incorrect", () => {
     expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
 
@@ -121,8 +128,8 @@ describe("ERBCommentSyntax", () => {
   })
 
   test("when code follows the comment in a tag alone on its line", () => {
-    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
-    expectError("Use `<%#` instead of `<%= #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+    expectError("Move the comment in `<%= #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
 
     assertOffenses(dedent`
       <% # set up the name
@@ -133,7 +140,7 @@ describe("ERBCommentSyntax", () => {
   })
 
   test("when code follows the comment in a tag that shares its line", () => {
-    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
 
     assertOffenses(dedent`
       <p>Hi <% # set up the name
@@ -142,8 +149,8 @@ describe("ERBCommentSyntax", () => {
   })
 
   test("when code follows the comment in a tag with trim markers", () => {
-    expectError("Use `<%#` instead of `<%- #`. Ruby comments immediately after ERB tags can cause parsing issues.")
-    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+    expectError("Move the comment in `<%- #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
 
     assertOffenses(dedent`
       <%- # set up the name
@@ -154,7 +161,7 @@ describe("ERBCommentSyntax", () => {
   })
 
   test("when a comment line is mixed into the code", () => {
-    expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
 
     assertOffenses(dedent`
       <% # set up the name
@@ -162,6 +169,15 @@ describe("ERBCommentSyntax", () => {
         # and the title
         title = user.title
       %>
+    `)
+  })
+
+  test("when code follows a herb:disable comment", () => {
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
+      <% # herb:disable erb-no-output-control-flow
+        name = user.name %>
     `)
   })
 })
