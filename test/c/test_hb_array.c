@@ -243,6 +243,40 @@ TEST(test_hb_array_init_zero_capacity)
   hb_allocator_destroy(&allocator);
 END
 
+static void* failing_alloc(hb_allocator_T* self, size_t size) {
+  return NULL;
+}
+
+static void* failing_realloc(hb_allocator_T* self, void* pointer, size_t old_size, size_t new_size) {
+  return NULL;
+}
+
+TEST(test_hb_array_init_failure_leaves_empty_array)
+  hb_array_T array;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  allocator.alloc = failing_alloc;
+
+  ck_assert(!hb_array_init(&array, sizeof(uint64_t), 4, &allocator));
+  ck_assert_int_eq(array.capacity, 0);
+  ck_assert_int_eq(array.size, 0);
+  ck_assert_ptr_null(array.items);
+
+  allocator.realloc = failing_realloc;
+
+  uint64_t number = 42;
+  ck_assert(!hb_array_append(&array, &number));
+  ck_assert_int_eq(array.size, 0);
+  ck_assert_ptr_null(array.items);
+
+  allocator = hb_allocator_with_malloc();
+
+  ck_assert(hb_array_append(&array, &number));
+  ck_assert_int_eq(array.size, 1);
+  ck_assert_int_eq(*(uint64_t *)hb_array_get(&array, 0), 42);
+
+  hb_array_deinit(&array);
+END
+
 TEST(test_hb_array_new_and_free)
   hb_allocator_T allocator = hb_allocator_with_tracking();
 
@@ -459,6 +493,7 @@ TCase *hb_array_tests(void) {
   tcase_add_test(array, test_hb_array_init_returns_bool);
   tcase_add_test(array, test_hb_array_append_returns_bool);
   tcase_add_test(array, test_hb_array_init_zero_capacity);
+  tcase_add_test(array, test_hb_array_init_failure_leaves_empty_array);
   tcase_add_test(array, test_hb_array_new_and_free);
   tcase_add_test(array, test_hb_array_pointer_new);
   tcase_add_test(array, test_hb_array_free_null);

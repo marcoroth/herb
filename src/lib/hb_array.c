@@ -17,7 +17,10 @@ bool hb_array_init(hb_array_T* array, size_t item_size, size_t initial_capacity,
 
   array->items = hb_allocator_alloc(array->allocator, array->capacity * array->item_size);
 
-  if (!array->items) { return false; }
+  if (!array->items) {
+    array->capacity = 0;
+    return false;
+  }
 
   return true;
 }
