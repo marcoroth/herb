@@ -9,7 +9,7 @@ import { hostOf } from "../markup/anchors"
 import type { Slots } from "../slots/slots"
 import type { State } from "../state/state"
 import type { StateValues } from "../state/types"
-import type { Collected, Item, Payload, Region, Slot } from "../types"
+import type { Collected, Item, Payload, Placement, Region, Slot } from "../types"
 import type { HeaderMap, MutationFields, MutationRequest, MutationResult, MutationStatus, MutationTarget, MutationTransport, OutboxOptions, Sending, SubmitOptions } from "./types"
 
 export class Outbox {
@@ -181,8 +181,8 @@ export class Outbox {
       return null
     }
 
-    const named = placements.find(({ region }) => this.slots.slot(region.file, name, region.occurrence))
-    const region = (named ?? placements[0]).region
+    const slotIn = ({ region }: Placement) => this.slots.slot(region.file, name, region.occurrence)
+    const { region } = placements.find((placement) => slotIn(placement)?.type === "collection") ?? placements.find(slotIn) ?? placements[0]
     const collection = this.slots.slot(region.file, name, region.occurrence)
 
     if (collection?.type === "collection") {

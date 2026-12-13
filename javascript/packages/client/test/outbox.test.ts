@@ -809,6 +809,52 @@ describe("which submitted forms the outbox sends", () => {
     outbox.unobserve()
   })
 
+  test("a partial with a slot of the same name still sends into the enclosing collection", async () => {
+    const PARTIAL = "app/views/messages/_composer.html.erb"
+
+    const composer =
+      `<!--herb-region:${PARTIAL}:eeeeeeee:0-->` +
+      `<strong data-herb-name="messages" data-herb-slot="0:child">1 message</strong>` +
+      `<form action="/messages" method="post" data-herb-into="messages"><input name="message[body]" value="from the form"></form>` +
+      `<!--/herb-region:${PARTIAL}-->`
+
+    const manifests = `<template data-herb-manifests>${JSON.stringify({
+      [`${FILE}:aaaaaaaa`]: NAME_MANIFEST,
+      [`${PARTIAL}:eeeeeeee`]: { file: PARTIAL, identifier: PARTIAL, version: "eeeeeeee", names: { messages: 0 }, parts: {}, states: null },
+    })}</template>`
+
+    document.body.innerHTML = PAGE.replace("</ul>", `</ul>${composer}`).replace(MANIFEST_TAG, manifests)
+
+    const nestedSlots = new Slots()
+    nestedSlots.scan(document.body)
+
+    const nestedState = new State(nestedSlots, {})
+    nestedState.adopt()
+
+    const requests: MutationRequest[] = []
+    const outbox = new Outbox(nestedSlots, nestedState, {
+      transport: (request) => {
+        requests.push(request)
+
+        return Promise.resolve(confirmPayload("message_9", "from the server"))
+      },
+    })
+
+    outbox.observe(document)
+
+    const event = submit(document.querySelector("form")!)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(entries).toEqual([])
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(requests.map((request) => [request.method, request.url])).toEqual([["POST", "/messages"]])
+    expect([...document.querySelectorAll("ul > li")].map((row) => row.id)).toEqual(["message_1", "message_9"])
+
+    outbox.unobserve()
+  })
+
   test("an empty data-herb-into leaves the submit to the browser", () => {
     const outbox = build(() => Promise.reject(new Error("must not be called")))
 
