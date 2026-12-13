@@ -29,7 +29,7 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
     const content = node.content?.value || ""
 
     if (content.match(/^ +#/)) {
-      const rubyComment = extractRubyCommentContent(content.split("\n")[0])
+      const rubyComment = extractRubyCommentContent(content)
 
       if (rubyComment && looksLikeLocalsDeclaration(rubyComment)) return
 

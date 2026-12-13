@@ -495,17 +495,22 @@ describe("erb-comment-syntax autofix", () => {
     expect(result.unfixed).toHaveLength(1)
   })
 
-  test("does not touch a strict locals comment followed by code", () => {
+  test("splits a strict locals declaration followed by code", () => {
     const input = dedent`
       <% # locals: (user:)
         name = user.name %>
     `
 
+    const expected = dedent`
+      <%# locals: (user:) %>
+      <% name = user.name %>
+    `
+
     const linter = new Linter(Herb, [ERBCommentSyntax])
     const result = linter.autofix(input)
 
-    expect(result.source).toBe(input)
-    expect(result.fixed).toHaveLength(0)
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
     expect(result.unfixed).toHaveLength(0)
   })
 })

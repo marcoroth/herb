@@ -38,8 +38,10 @@ describe("ERBCommentSyntax", () => {
     `)
   })
 
-  test("shouldn't flag strict locals declaration followed by code", () => {
-    expectNoOffenses(dedent`
+  test("when code follows a strict locals declaration", () => {
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
       <% # locals: (user:)
         name = user.name %>
     `)
