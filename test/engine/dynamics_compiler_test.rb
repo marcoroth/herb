@@ -47,8 +47,8 @@ module Engine
     PARTIAL_VERSION = Herb::Engine::Slots::DynamicsCompiler.new("<b><%= @inner %></b>").slot_visitor.version
     CARD_PAYLOAD = { template: "app/views/card.html.erb", version: PARTIAL_VERSION, occurrence: 0, slots: { 0 => "inner" } }.freeze
 
-    def payload(source, **assigns)
-      compiled = Herb::Engine::Slots::DynamicsCompiler.new(source, filename: "app/views/test.html.erb").src
+    def payload(source, slot_visitor: nil, **assigns)
+      compiled = Herb::Engine::Slots::DynamicsCompiler.new(source, **{ filename: "app/views/test.html.erb", slot_visitor: slot_visitor }.compact).src
 
       View.new(**assigns).instance_eval(compiled)
     end
@@ -65,8 +65,8 @@ module Engine
       view.instance_eval(compiled)
     end
 
-    def dynamics(source, **assigns)
-      payload(source, **assigns)[:slots]
+    def dynamics(source, slot_visitor: nil, **assigns)
+      payload(source, slot_visitor: slot_visitor, **assigns)[:slots]
     end
 
     class RenderingView < View
@@ -544,6 +544,32 @@ module Engine
 
       test "a client-mode payload sends no statics, since the page parks them" do
         entry = dynamics(parity("client"), on: false).fetch(0)
+
+        refute entry.key?(:statics)
+      end
+
+      test "a payload takes server mode from the slot visitor when the template has no directive" do
+        undirected = parity("server").lines.drop(1).join
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :server, mark: false)
+
+        entry = dynamics(undirected, slot_visitor: visitor, on: true, watts: 60).fetch(0)
+
+        assert_equal dynamics(parity("server"), on: true, watts: 60).fetch(0).fetch(:statics), entry.fetch(:statics)
+      end
+
+      test "a payload takes server mode for a keyed collection from the slot visitor when the template has no directive" do
+        rows = %(<ul><% @people.each do |person| %><%# herb:key person[:id] %><li><%= person[:name] %></li><% end %></ul>)
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :server, mark: false)
+
+        entry = dynamics(rows, slot_visitor: visitor, people: [{ id: 1, name: "Marco" }]).fetch(0)
+
+        assert_equal dynamics("<%# herb:slots server %>\n#{rows}", people: [{ id: 1, name: "Marco" }]).fetch(0).fetch(:statics), entry.fetch(:statics)
+      end
+
+      test "a payload takes client mode from the slot visitor over a server directive" do
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :client, mark: false)
+
+        entry = dynamics(parity("server"), slot_visitor: visitor, on: false).fetch(0)
 
         refute entry.key?(:statics)
       end

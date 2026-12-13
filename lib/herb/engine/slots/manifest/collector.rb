@@ -28,8 +28,8 @@ module Herb
         #
         class Collector < Engine::Collector
           #: (?identifier: untyped?, ?project_path: (String | Pathname)?, **untyped) -> void
-          def initialize(identifier: nil, **)
-            super(**)
+          def initialize(identifier: nil, **options)
+            super(**options)
 
             @identifier = identifier
             @manifests = {} #: Hash[String, Hash[String, untyped]]
@@ -59,8 +59,8 @@ module Herb
             @manifests.empty?
           end
 
-          #: () -> String
-          def to_json(*)
+          #: (*untyped) -> String
+          def to_json(*_args)
             JSON.generate(@manifests, script_safe: true)
           end
 

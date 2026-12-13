@@ -2,6 +2,7 @@
 #define HERB_LEXER_STRUCT_H
 
 #include "../lib/hb_allocator.h"
+#include "../lib/hb_narray.h"
 #include "../lib/hb_string.h"
 #include "erb_openers.h"
 
@@ -14,6 +15,12 @@ typedef enum {
   STATE_ERB_CONTENT,
   STATE_ERB_CLOSE,
 } lexer_state_T;
+
+typedef struct LEXER_ERB_TOKENS_STRUCT {
+  hb_narray_T tokens;
+  uint32_t recorded_until;
+  bool complete;
+} lexer_erb_tokens_T;
 
 typedef struct LEXER_STRUCT {
   hb_allocator_T* allocator;
@@ -35,6 +42,7 @@ typedef struct LEXER_STRUCT {
   uint32_t stall_counter;
   uint32_t last_position;
   bool stalled;
+  lexer_erb_tokens_T* erb_tokens;
 } lexer_T;
 
 #endif

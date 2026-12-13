@@ -135,12 +135,21 @@ module Herb
 
       def process_erb_tag: (untyped node, ?skip_comment_check: untyped) -> untyped
 
+      # : () -> void
+      def pad_trimmed_close_tag_newline!: () -> void
+
+      # : (bool) -> void
+      def settle_close_tag_padding!: (bool) -> void
+
+      # : (Integer) -> void
+      def drop_unused_close_tag_padding!: (Integer) -> void
+
       # : (untyped, ?extra: Integer) -> void
       def keep_span_line_count: (untyped, ?extra: Integer) -> void
 
       def keep_line_count: (untyped node, ?extra: untyped, ?at: untyped, ?absorbed: untyped, ?raw: untyped) -> untyped
 
-      def add_text: (untyped text) -> untyped
+      def add_text: (untyped text, ?generated: untyped) -> untyped
 
       def add_code: (untyped code) -> untyped
 

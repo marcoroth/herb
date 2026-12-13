@@ -57,7 +57,7 @@ typedef struct {
 } tag_helper_parse_context_T;
 
 typedef struct {
-  tag_helper_scope_T* scope;
+  extracted_ruby_T* scope;
   hb_array_T* constants;
   size_t from;
   size_t to;
@@ -98,15 +98,15 @@ static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void
 }
 
 static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
-  if (!context || !context->tag_helper_scope || !context->tag_helper_scope->root) { return NULL; }
+  if (!context || !context->extracted_ruby || !context->extracted_ruby->root) { return NULL; }
   if (to <= from) { return NULL; }
 
-  local_read_search_T search = { .scope = context->tag_helper_scope,
+  local_read_search_T search = { .scope = context->extracted_ruby,
                                  .constants = hb_array_init(4, context->allocator),
                                  .from = from,
                                  .to = to };
 
-  pm_visit_node(context->tag_helper_scope->root, search_local_variable_reads, &search);
+  pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
 
   size_t locals_count = hb_array_size(search.constants);
   pm_options_t* options = NULL;
@@ -190,6 +190,17 @@ static const pm_node_t* sole_top_level_expression(const pm_node_t* root) {
   if (!statements || statements->body.size != 1) { return NULL; }
 
   return statements->body.nodes[0];
+}
+
+static bool may_call_tag_helper(hb_string_T content) {
+  const tag_helper_handler_T* const* handlers = get_tag_helper_handlers();
+  size_t handlers_count = get_tag_helper_handlers_count();
+
+  for (size_t index = 0; index < handlers_count; index++) {
+    if (hb_string_contains(content, hb_string(handlers[index]->name))) { return true; }
+  }
+
+  return false;
 }
 
 static tag_helper_parse_context_T* parse_tag_helper_content(
@@ -1823,7 +1834,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
 
       token_T* block_content = block_node->content;
 
-      if (block_content && !hb_string_is_empty(block_content->value)) {
+      if (block_content && !hb_string_is_empty(block_content->value) && may_call_tag_helper(block_content->value)) {
         char* block_string = hb_string_to_c_string_using_malloc(block_content->value);
         size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, block_content->location.start);
 
@@ -1855,7 +1866,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
 
       token_T* erb_content = erb_node->content;
 
-      if (erb_content && !hb_string_is_empty(erb_content->value)) {
+      if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
         char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
         size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 
@@ -1958,7 +1969,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
           AST_ERB_CONTENT_NODE_T* erb_node = (AST_ERB_CONTENT_NODE_T*) name_child;
           token_T* erb_content = erb_node->content;
 
-          if (erb_content && !hb_string_is_empty(erb_content->value)) {
+          if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
             char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
             size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 

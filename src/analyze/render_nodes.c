@@ -1183,6 +1183,7 @@ static AST_ERB_RENDER_NODE_T* try_transform_block_node(
 ) {
   if (!block_node->content || hb_string_is_empty(block_node->content->value)) { return NULL; }
   if (token_is_escaped_erb_tag_opening(block_node->tag_opening)) { return NULL; }
+  if (!hb_string_contains(block_node->content->value, hb_string("render"))) { return NULL; }
 
   const char* ruby_source = block_node->content->value.data;
   size_t ruby_length = block_node->content->value.length;
