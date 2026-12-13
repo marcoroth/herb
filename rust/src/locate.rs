@@ -53,9 +53,7 @@ impl<'a> LocateResult<'a> {
 }
 
 fn contains(node: &dyn Node, position: Position) -> bool {
-  let location = node.location();
-
-  !location.is_empty() && location.contains(position)
+  node.location().is_some_and(|location| !location.is_empty() && location.contains(position))
 }
 
 fn union(first: Option<Location>, second: Location) -> Location {
@@ -74,7 +72,7 @@ fn extent(node: &dyn Node, extents: &mut HashMap<*const (), Option<Location>>) -
 
   extents.insert(key, None);
 
-  let own = if node.location().is_empty() { None } else { Some(*node.location()) };
+  let own = node.location().filter(|location| !location.is_empty()).copied();
 
   let found = node
     .child_nodes()

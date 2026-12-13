@@ -156,7 +156,11 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
 
     let shared_source: std::sync::Arc<str> = std::sync::Arc::from(source);
 
-    let document_node = crate::ast::convert_document_node(ast as *const std::ffi::c_void, &shared_source).ok_or_else(|| {
+    let document_node = crate::ast::convert_document_node(
+      ast as *const std::ffi::c_void,
+      &crate::ast::ConvertContext::new(&shared_source, options.track_locations),
+    )
+    .ok_or_else(|| {
       crate::ffi::ast_node_free(ast as *mut crate::bindings::AST_NODE_T, &mut allocator);
       crate::ffi::hb_allocator_destroy(&mut allocator);
       "Failed to convert AST".to_string()
@@ -463,13 +467,19 @@ pub fn diff_with_options(old_source: &str, new_source: &str, options: &DiffOptio
       }
 
       let old_node = if !operation_ref.old_node.is_null() {
-        crate::ast::nodes::convert_node(operation_ref.old_node as *const std::ffi::c_void, &shared_old_source)
+        crate::ast::nodes::convert_node(
+          operation_ref.old_node as *const std::ffi::c_void,
+          &crate::ast::ConvertContext::new(&shared_old_source, true),
+        )
       } else {
         None
       };
 
       let new_node = if !operation_ref.new_node.is_null() {
-        crate::ast::nodes::convert_node(operation_ref.new_node as *const std::ffi::c_void, &shared_new_source)
+        crate::ast::nodes::convert_node(
+          operation_ref.new_node as *const std::ffi::c_void,
+          &crate::ast::ConvertContext::new(&shared_new_source, true),
+        )
       } else {
         None
       };

@@ -324,7 +324,7 @@ fn collect_affected(node: &AnyNode, source: &str, aliases: &mut Vec<String>, pat
         node_path: path.clone(),
         kind: kind.to_string(),
         expression: expressions.first().cloned(),
-        location: Some(format!("{}:{}", location.start.line, location.start.column)),
+        location: location.map(|location| format!("{}:{}", location.start.line, location.start.column)),
       });
     }
   }
@@ -487,7 +487,7 @@ fn collect_attributes(element: &herb::nodes::HTMLElementNode, aliases: &[String]
         node_path: path.to_vec(),
         kind: "attribute_value".to_string(),
         expression: Some(trimmed.to_string()),
-        location: Some(format!("{}:{}", location.start.line, location.start.column)),
+        location: location.map(|location| format!("{}:{}", location.start.line, location.start.column)),
       });
     }
   }

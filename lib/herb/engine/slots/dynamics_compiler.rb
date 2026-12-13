@@ -565,6 +565,11 @@ module Herb
           @withheld = {} #: Hash[Integer, bool]
           @input = input
           @filename = properties[:filename]
+          @server_mode = if properties[:slot_visitor]
+                           properties[:slot_visitor].mode == :server
+                         else
+                           input.is_a?(String) && Visitor.directive_mode(input) == :server
+                         end
           @slot_visitor = properties[:slot_visitor] || Visitor.new(mode: :server, mark: false)
           @slot_visitor.state_overrides!
           visitors = [*properties[:visitors], @slot_visitor]
@@ -594,8 +599,8 @@ module Herb
         end
 
         #: (Symbol, *untyped) -> void
-        def add_scope(kind, *)
-          send(:"scope_#{kind}", *)
+        def add_scope(kind, *args)
+          send(:"scope_#{kind}", *args)
         end
 
         #: (String, Symbol?, Integer?, bool, ?nested: bool) -> void
@@ -735,7 +740,7 @@ module Herb
 
         #: () -> bool
         def server_mode?
-          @input.is_a?(String) && Visitor.directive_mode(@input) == :server
+          @server_mode
         end
 
         #: (Integer, Integer) -> bool
