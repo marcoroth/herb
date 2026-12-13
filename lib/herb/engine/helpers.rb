@@ -4,6 +4,29 @@
 module Herb
   class Engine
     module Helpers
+      NESTED_ATTRIBUTE_VALUE_PREFIX = "::Herb::Engine.nested_attribute_value(" #: String
+
+      #: (untyped) -> bool
+      def self.nil_attribute?(node)
+        return false unless node.is_a?(Herb::AST::HTMLAttributeNode)
+
+        children = node.value&.children
+
+        return false unless children&.length == 1
+
+        literal = children.first
+
+        return false unless literal.is_a?(Herb::AST::RubyLiteralNode)
+
+        content = literal.content.strip
+
+        if content.start_with?(NESTED_ATTRIBUTE_VALUE_PREFIX) && content.end_with?(")")
+          content = content.delete_prefix(NESTED_ATTRIBUTE_VALUE_PREFIX).delete_suffix(")").strip
+        end
+
+        content == "nil"
+      end
+
       #: (String) -> bool
       def self.comment?(code)
         stripped = code.rstrip
