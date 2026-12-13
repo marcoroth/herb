@@ -481,6 +481,17 @@ export class Config {
   }
 
   /**
+   * Build the picomatch options for a normalized path.
+   * A path that stayed absolute lies outside both the project and the working directory, so there are no
+   * folders above a project to keep out of the match, and `**` is allowed to cross dot directories.
+   * @param normalizedPath - A path returned by normalizeFilePath
+   * @returns The options to match the path with
+   */
+  private static matchOptions(normalizedPath: string): picomatch.PicomatchOptions {
+    return { dot: path.posix.isAbsolute(normalizedPath) || /^[A-Za-z]:\//.test(normalizedPath) }
+  }
+
+  /**
    * Check if a file path is excluded by glob patterns.
    * @param filePath - The file path to check
    * @param excludePatterns - Array of glob patterns to check against
@@ -503,13 +514,14 @@ export class Config {
    * @returns true if the path stays excluded
    */
   private static isRelativePathExcluded(relativePath: string, excludePatterns: string[], includePatterns?: string[]): boolean {
-    const matchingExcludes = excludePatterns.filter(pattern => picomatch.isMatch(relativePath, pattern))
+    const options = Config.matchOptions(relativePath)
+    const matchingExcludes = excludePatterns.filter(pattern => picomatch.isMatch(relativePath, pattern, options))
 
     if (matchingExcludes.length === 0) {
       return false
     }
 
-    const matchingIncludes = (includePatterns || []).filter(pattern => picomatch.isMatch(relativePath, pattern))
+    const matchingIncludes = (includePatterns || []).filter(pattern => picomatch.isMatch(relativePath, pattern, options))
 
     if (matchingIncludes.length === 0) {
       return true
@@ -576,7 +588,9 @@ export class Config {
     }
 
     const normalized = this.normalizeFilePath(filePath)
-    return includePatterns.some(pattern => picomatch.isMatch(normalized, pattern))
+    const options = Config.matchOptions(normalized)
+
+    return includePatterns.some(pattern => picomatch.isMatch(normalized, pattern, options))
   }
 
   /**
@@ -639,32 +653,42 @@ export class Config {
 
   /**
    * Check if a specific rule is enabled for a specific file path.
-   * Respects rule.enabled, rule.include, rule.only, and rule.exclude patterns.
+   * Respects rule.enabled, rule.include, rule.only, rule.exclude and the rule's default exclude patterns.
    *
    * Pattern precedence:
    * - If rule.only or rule.include matches the path: bypasses parent excludes (linter.exclude, files.exclude, defaults)
    * - If no rule.only/include patterns or path doesn't match: respects all parent excludes
    * - rule.exclude is always applied regardless of 'only' or 'include'
+   * - The rule's default exclude patterns apply unless rule.exclude is configured, which replaces them
+   *
+   * A rule selected explicitly, such as with `--only` or `--all-rules`, runs whatever its enabled state
+   * and skips the parent excludes, which already decided which files are linted. Its own path patterns
+   * and default excludes still decide which of those files it runs on.
    *
    * @param ruleName - The name of the rule to check
-   * @param filePath - The file path to check
+   * @param filePath - The file path to check, absolute or relative to the project
+   * @param options - The rule's default exclude patterns, and whether the rule was selected explicitly
    * @returns true if the rule is enabled for this path
    */
-  public isRuleEnabledForPath(ruleName: string, filePath: string): boolean {
-    if (!this.isLinterEnabled) {
-      return false
-    }
+  public isRuleEnabledForPath(ruleName: string, filePath: string, options: { defaultExclude?: string[], explicitlySelected?: boolean } = {}): boolean {
+    const { defaultExclude = [], explicitlySelected = false } = options
 
-    if (this.isRuleDisabled(ruleName)) {
-      return false
+    if (!explicitlySelected) {
+      if (!this.isLinterEnabled) {
+        return false
+      }
+
+      if (this.isRuleDisabled(ruleName)) {
+        return false
+      }
     }
 
     const ruleConfig = this.config.linter?.rules?.[ruleName]
     const ruleOnlyPatterns = ruleConfig?.only || []
     const ruleIncludePatterns = ruleConfig?.include || []
-    const ruleExcludePatterns = ruleConfig?.exclude || []
+    const ruleExcludePatterns = ruleConfig?.exclude ?? defaultExclude
 
-    let bypassParentExcludes = false
+    let bypassParentExcludes = explicitlySelected
 
     if (ruleOnlyPatterns.length > 0) {
       if (this.isPathIncluded(filePath, ruleOnlyPatterns)) {
@@ -687,22 +711,6 @@ export class Config {
     }
 
     return !this.isPathExcluded(filePath, ruleExcludePatterns)
-  }
-
-  /**
-   * Check if a file path is excluded by a rule's built-in default exclude patterns.
-   * A configured rule.exclude replaces the defaults, so they no longer apply once one is set.
-   * @param ruleName - The name of the rule to check
-   * @param filePath - The file path to check, absolute or relative to the project
-   * @param defaultExclude - The rule's default exclude patterns
-   * @returns true if the path matches a default exclude pattern that still applies
-   */
-  public isRuleDefaultExcluded(ruleName: string, filePath: string, defaultExclude: string[]): boolean {
-    if (this.config.linter?.rules?.[ruleName]?.exclude) {
-      return false
-    }
-
-    return this.isPathExcluded(filePath, defaultExclude)
   }
 
   /**

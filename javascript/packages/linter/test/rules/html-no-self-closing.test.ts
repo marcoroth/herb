@@ -197,6 +197,37 @@ describe("html-no-self-closing", () => {
       expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
     })
 
+    test("excludes ActionMailer view files given as absolute paths under a dot directory without a config", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const linter = new Linter(Herb, [HTMLNoSelfClosingRule])
+      const source = '<br />'
+
+      const result1 = linter.lint(source, { fileName: join(projectPath, "app", "views", "home", "index.html.erb") })
+      expect(result1.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(true)
+
+      const result2 = linter.lint(source, { fileName: join(projectPath, "app", "views", "user_mailer", "welcome.html.erb") })
+      expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
+    })
+
+    test("excludes ActionMailer view files when the rule is selected with only", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-no-self-closing": { enabled: false }
+          }
+        }
+      })
+
+      const linter = Linter.from(Herb, config, undefined, { only: ["html-no-self-closing"] })
+      const source = '<br />'
+
+      const result1 = linter.lint(source, { fileName: "app/views/home/index.html.erb" })
+      expect(result1.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(true)
+
+      const result2 = linter.lint(source, { fileName: "app/views/user_mailer/welcome.html.erb" })
+      expect(result2.offenses.some(offense => offense.rule === "html-no-self-closing")).toBe(false)
+    })
+
     test("can override default exclusion pattern if needed", () => {
       const config = Config.fromObject({
         linter: {
