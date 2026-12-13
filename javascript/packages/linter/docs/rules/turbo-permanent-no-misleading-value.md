@@ -28,7 +28,7 @@ Ensure that `data-turbo-permanent` is used correctly on HTML elements. The `data
 
 ## Action View tag helpers
 
-Tag helpers such as `tag.div` and `content_tag` always render a value for `data-*` keys. `data: { turbo_permanent: true }` renders `data-turbo-permanent="true"`, and no helper option renders the bare attribute. On tag helpers the rule therefore accepts `true` and `""`, and reports every other value, because any other value still makes the element permanent.
+Tag helpers such as `tag.div` and `content_tag` always render a value for `data-*` keys. `data: { turbo_permanent: true }` renders `data-turbo-permanent="true"`, and no helper option renders the bare attribute. On tag helpers the rule therefore only reports values that read as off, such as `false`, `"false"`, `0`, `"no"` and `"off"`, because they still make the element permanent.
 
 ### ✅ Good
 
