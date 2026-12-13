@@ -52,6 +52,7 @@ module Herb
 
         attr_accessor :bufvar #: String
         attr_reader :markers #: Markers
+        attr_reader :mode #: Symbol
         attr_reader :slots #: Array[Slot]
         attr_reader :states #: StateCompiler
         attr_reader :document #: untyped
@@ -66,6 +67,8 @@ module Herb
         COVERED = "@_herb_covered" #: String
         OCCURRENCES = "@_herb_region_occurrences" #: String
         OCCURRENCE = "_herb_occurrence" #: String
+        VALUES_OCCURRENCE = "__herb_occurrence" #: String
+        POSITION = "__herb_position" #: String
         NAME_ATTRIBUTE = "data-herb-name" #: String
         KEY_ATTRIBUTE = "herb-key" #: String
 
@@ -109,6 +112,15 @@ module Herb
 
           #: () -> bool
           def interpolated? = Types.interpolated?(type)
+
+          #: () -> bool
+          def positional? = type == :collection && key_expression.nil?
+
+          #: () -> String
+          def position_variable = "#{POSITION}#{index}"
+
+          #: () -> String?
+          def item_key = positional? ? "#{position_variable} += 1" : key_expression
         end
 
         #: (String) -> bool
@@ -684,6 +696,7 @@ module Herb
 
           @static_markup = Statics.new(@standing, @element_anchored).markup(node.children) if @capture_static_markup
 
+          hold_trailing_newline(node) if client?
           wrap_region(node)
           append_statics(node)
           deliver_manifest(node)
@@ -1182,6 +1195,33 @@ module Herb
 
         def text_node(content)
           Herb::AST::HTMLTextNode.build(content: content.dup)
+        end
+
+        def raw_text_node(text)
+          erb_code_node("#{@bufvar} << ::Herb::Engine.raw(#{text.gsub("\r\n", "\n").inspect})")
+        end
+
+        #: (Herb::AST::DocumentNode) -> void
+        def hold_trailing_newline(document_node)
+          last = document_node.children.last
+          return unless last.is_a?(Herb::AST::HTMLTextNode)
+
+          content = last.content.to_s
+          newline = content[/(?:\r?\n)+\z/]
+          return unless newline
+
+          trimmed = content.delete_suffix(newline)
+          previous = document_node.children[-2]
+
+          return if trimmed.match?(/\A[ \t]*\z/) && erb_node?(previous) && !erb_output?(erb_opening(previous))
+
+          if trimmed.empty?
+            document_node.children.pop
+          else
+            document_node.children[-1] = text_node(trimmed)
+          end
+
+          document_node.children.push(erb_code_node("#{@bufvar} << #{newline.gsub("\r\n", "\n").inspect}.freeze"))
         end
 
         def erb_code_node(code)
@@ -1886,6 +1926,8 @@ module Herb
               wrap_items(child, slot_index, namespace)
               mark_branches(child, slot_index, namespace)
 
+              index += insert_position_counter(array, index, slot_index)
+
               if slot_index && slot_index != anchored
                 if @slots[slot_index].type == :keyed
                   park_keyed(slot_index, child, namespace)
@@ -1968,25 +2010,26 @@ module Herb
 
           return if entries.empty?
 
-          seen = entries.map { |key, _| "#{COVERED}[#{covered_key(key).inspect}]" }.join(" && ")
+          references = entries.map { |key, _| "#{COVERED}[#{covered_key(key).inspect}]" }
 
           nodes = [
-            erb_code_node("unless #{seen}"),
+            erb_code_node("unless #{references.join(" && ")}"),
             text_node(@markers.statics_open(identifier, version))
           ] #: Array[Herb::AST::Node]
 
-          entries.each do |key, parked|
-            reference = "#{COVERED}[#{covered_key(key).inspect}]"
+          guarded = entries.size > 1
 
-            nodes.push(erb_code_node("unless #{reference}"))
+          entries.zip(references).each do |(_, parked), reference|
+            nodes.push(erb_code_node("unless #{reference}")) if guarded
 
             if parked.is_a?(String)
-              nodes.push(text_node(parked))
+              nodes.push(raw_text_node(parked))
             else
               nodes.concat(parked)
             end
 
-            nodes.push(erb_code_node("#{reference} = true"), erb_code_node("end"))
+            nodes.push(erb_code_node("#{reference} = true"))
+            nodes.push(erb_code_node("end")) if guarded
           end
 
           nodes.push(text_node(@markers.statics_close), erb_code_node("end"))
@@ -2072,12 +2115,23 @@ module Herb
           bodies
         end
 
+        #: (Array[untyped], Integer, Integer?) -> Integer
+        def insert_position_counter(array, index, slot_index)
+          slot = slot_index ? @slots[slot_index] : nil
+
+          return 0 unless slot&.positional?
+
+          array.insert(index, erb_code_node("#{slot.position_variable} = -1"))
+
+          1
+        end
+
         #: (Herb::AST::Node, Integer?, ?Symbol) -> void
         def wrap_items(node, slot_index, namespace = :html)
           return unless slot_index
 
           slot = @slots[slot_index]
-          return unless slot.type == :collection && slot.key_expression
+          return unless slot.type == :collection
 
           BRANCH_BODY_PROPERTIES.each do |property|
             next unless node.respond_to?(property)
@@ -2090,13 +2144,18 @@ module Herb
 
             body.unshift(
               text_node(@markers.item_open_prefix(slot_index)),
-              erb_code_node("#{@bufvar} << ::Herb::Engine.raw((#{slot.key_expression}).to_s)"),
-              text_node(@markers.item_open_suffix)
+              erb_code_node("#{@bufvar} << ::Herb::Engine.raw((#{slot.item_key}).to_s)"),
+              text_node(@markers.item_open_suffix),
+              erb_code_node("begin")
             )
 
             body.insert(3, erb_code_node(%(#{COVERED}[#{covered_key(key).inspect}] = true))) if parked && client?
 
-            body.push(text_node(@markers.item_close(slot_index)))
+            body.push(
+              erb_code_node("ensure"),
+              text_node(@markers.item_close(slot_index)),
+              erb_code_node("end")
+            )
           end
         end
 

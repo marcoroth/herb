@@ -34,15 +34,7 @@ static void diff_element_node(
   }
 
   if (old_element->open_tag != NULL && new_element->open_tag != NULL) {
-    herb_hash_T old_open_hash = herb_hash_map_get(old_hashes, old_element->open_tag);
-    herb_hash_T new_open_hash = herb_hash_map_get(new_hashes, new_element->open_tag);
-
-    if (old_open_hash != new_open_hash) {
-      const AST_HTML_OPEN_TAG_NODE_T* old_open_tag = (const AST_HTML_OPEN_TAG_NODE_T*) old_element->open_tag;
-      const AST_HTML_OPEN_TAG_NODE_T* new_open_tag = (const AST_HTML_OPEN_TAG_NODE_T*) new_element->open_tag;
-
-      herb_diff_attributes(old_open_tag->children, new_open_tag->children, path, old_hashes, new_hashes, result);
-    }
+    herb_diff_node(old_element->open_tag, new_element->open_tag, path, old_hashes, new_hashes, preserve_whitespace, result);
   }
 
   if (old_element->body != NULL && new_element->body != NULL) {

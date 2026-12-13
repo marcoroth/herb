@@ -1,0 +1,52 @@
+---
+source: "Parser::AttributesTest#test_0163_ERB output tag as attribute name with equals and no value"
+input: "<div <%= x %>=></div>"
+---
+@ DocumentNode (location: (1:0)-(1:21))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:21))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:15))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "div" (location: (1:1)-(1:4))
+        │       ├── tag_closing: ">" (location: (1:14)-(1:15))
+        │       ├── children: (1 item)
+        │       │   └── @ HTMLAttributeNode (location: (1:5)-(1:14))
+        │       │       ├── name:
+        │       │       │   └── @ HTMLAttributeNameNode (location: (1:5)-(1:13))
+        │       │       │       └── children: (1 item)
+        │       │       │           └── @ ERBContentNode (location: (1:5)-(1:13))
+        │       │       │               ├── tag_opening: "<%=" (location: (1:5)-(1:8))
+        │       │       │               ├── content: " x " (location: (1:8)-(1:11))
+        │       │       │               ├── tag_closing: "%>" (location: (1:11)-(1:13))
+        │       │       │               ├── parsed: true
+        │       │       │               └── valid: true
+        │       │       │
+        │       │       │
+        │       │       ├── equals: "=" (location: (1:13)-(1:14))
+        │       │       └── value:
+        │       │           └── @ HTMLAttributeValueNode (location: (1:14)-(1:14))
+        │       │               ├── errors: (1 error)
+        │       │               │   └── @ MissingAttributeValueError (location: (1:13)-(1:14))
+        │       │               │       ├── message: "Attribute `unknown` at (1:13) is missing a value after the equals sign."
+        │       │               │       └── attribute_name: "unknown"
+        │       │               │
+        │       │               ├── open_quote: ∅
+        │       │               ├── children: []
+        │       │               ├── close_quote: ∅
+        │       │               └── quoted: false
+        │       │
+        │       │
+        │       └── is_void: false
+        │
+        ├── tag_name: "div" (location: (1:1)-(1:4))
+        ├── body: []
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:15)-(1:21))
+        │       ├── tag_opening: "</" (location: (1:15)-(1:17))
+        │       ├── tag_name: "div" (location: (1:17)-(1:20))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:20)-(1:21))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

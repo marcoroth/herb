@@ -53,6 +53,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private built: Built | null = null
   private wrote = false
   private leaving = new Set<Item>()
+  private unsaved = new WeakSet<Item>()
   private delegates = new Set<SlotsDelegate>()
   private elements: ElementObserver | null = null
   private unobserve: (() => void) | null = null
@@ -826,6 +827,18 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   isLeaving(item: Item): boolean {
     return this.leaving.has(item)
+  }
+
+  markUnsaved(item: Item): void {
+    this.unsaved.add(item)
+  }
+
+  markSaved(item: Item): void {
+    this.unsaved.delete(item)
+  }
+
+  isUnsaved(item: Item): boolean {
+    return this.unsaved.has(item)
   }
 
   itemsInOrder(slot: Slot): Item[] {

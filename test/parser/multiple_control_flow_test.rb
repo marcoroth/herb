@@ -489,5 +489,49 @@ module Parser
         end %>
       ERB
     end
+
+    test "in after case and when in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case variable when "a" %>
+          A
+        <% in "b" %>
+          B
+        <% end %>
+      ERB
+    end
+
+    test "when after case in pattern in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case value in 1 %>
+          A
+        <% when 2 %>
+          B
+        <% end %>
+      ERB
+    end
+
+    test "else after case and when in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case variable when "a" %>
+          A
+        <% else %>
+          B
+        <% end %>
+      ERB
+    end
+
+    test "if/else inside case and when in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case variable when "a" %>
+          <% if condition %>
+            A
+          <% else %>
+            B
+          <% end %>
+        <% when "c" %>
+          C
+        <% end %>
+      ERB
+    end
   end
 end

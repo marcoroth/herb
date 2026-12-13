@@ -4,6 +4,7 @@ import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath }
 
 import { existsSync, statSync } from "fs"
 import { resolve, relative } from "path"
+import { setFlagsFromString } from "node:v8"
 import { colorize } from "@herb-tools/highlighter"
 import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
 
@@ -25,6 +26,7 @@ import type { RuleClass } from "./types.js"
 export * from "./cli/index.js"
 
 const NOT_FAILING_TIP_THRESHOLD = 10
+const WASM_SIGILL_WORKAROUND_FLAG = "--no-wasm-generic-wrapper"
 
 export class CLI {
   protected argumentParser = new ArgumentParser()
@@ -129,6 +131,8 @@ export class CLI {
       ignore: filesConfig.exclude || []
     })
 
+    files.sort()
+
     if (explicitFile && files.length === 0) {
       if (!force) {
         this.exitWithInfo(`⚠️  File ${explicitFile} is excluded by configuration patterns. Use --force to lint it anyway.`, formatOption)
@@ -216,6 +220,8 @@ export class CLI {
   }
 
   async run() {
+    setFlagsFromString(WASM_SIGILL_WORKAROUND_FLAG)
+
     await Herb.load()
 
     const startTime = Date.now()
@@ -654,7 +660,7 @@ export class CLI {
       const shouldFail = DIAGNOSTIC_SEVERITIES.some(severity => counts[severity] > 0 && meetsSeverityThreshold(severity, effectiveFailLevel))
 
       if (shouldFail) {
-        process.exit(1)
+        process.exitCode = 1
       }
 
     } catch (error) {

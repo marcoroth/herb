@@ -8,6 +8,11 @@ on:
     types: [opened, synchronize, reopened, closed]
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish the VS Code extension for, for example v0.11.3
+        required: true
 
 permissions:
   actions: read
@@ -21,11 +26,13 @@ jobs:
       NX_NO_CLOUD: "true"
       # NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
 
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.tag }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v7
@@ -34,12 +41,14 @@ jobs:
           cache: "yarn"
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
+        timeout-minutes: 5
         run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Setup Emscripten
@@ -72,12 +81,12 @@ jobs:
 
       - name: Build tailwind-class-sorter package
         env:
-          RELEASE_BUILD: ${{ github.event_name == 'release' && 'true' || 'false' }}
+          RELEASE_BUILD: ${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && 'true' || 'false' }}
         run: yarn nx build @herb-tools/tailwind-class-sorter
 
       - name: Run `build` for all NX packages
         env:
-          RELEASE_BUILD: ${{ github.event_name == 'release' && 'true' || 'false' }}
+          RELEASE_BUILD: ${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && 'true' || 'false' }}
           GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
           GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: yarn build
@@ -290,14 +299,17 @@ jobs:
 
   publish-vscode:
     name: Publish VSCode extension
-    if: github.event_name == 'release' && github.repository_owner == 'marcoroth'
+    if: (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && github.repository_owner == 'marcoroth'
     needs: main
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
 
       - uses: actions/setup-node@v7
         with:
@@ -309,9 +321,7 @@ jobs:
           name: vscode-extension
 
       - name: Publish to VS Code Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx @vscode/vsce publish --packagePath herb-lsp.vsix
+        run: npx @vscode/vsce@4.1.1 publish --oidc --packagePath herb-lsp.vsix
 
       - name: Publish to Open VSX Registry
         env:
