@@ -272,6 +272,14 @@ module Engine
 
         assert_equal [:conditional, :child, :child], visitor.slots.map(&:type)
       end
+
+      test "writes hash rocket tag helper attributes with an equals sign in a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= tag.div "Open", "data-turbo-frame" => "modal", :class => "panel", :title => @title %><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false, "@title" => "Saved" },
+          options
+        )
+      end
     end
   end
 end

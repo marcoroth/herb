@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0020_link_to with hash rocket attributes"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", \\\"data-turbo-frame\\\" => \\\"_top\\\", :class => \\\"nav\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a data-turbo-frame="_top" class="nav" href="/">Home</a>'.freeze
