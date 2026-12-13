@@ -1,5 +1,5 @@
 import { BaseRuleVisitor, isNilAttributeValue } from "../utils/rule-utils.js"
-import { getAttribute } from "@herb-tools/core"
+import { getAttribute, getAttributeName, getAttributes } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -17,9 +17,11 @@ class TurboPermanentRequireIdVisitor extends BaseRuleVisitor {
   }
 
   private checkTurboPermanent(node: HTMLOpenTagNode | ERBOpenTagNode): void {
-    const turboPermanentAttribute = getAttribute(node, "data-turbo-permanent")
+    const turboPermanentAttribute = getAttributes(node).find(attribute =>
+      getAttributeName(attribute) === "data-turbo-permanent" && !isNilAttributeValue(attribute)
+    )
 
-    if (!turboPermanentAttribute || isNilAttributeValue(turboPermanentAttribute)) {
+    if (!turboPermanentAttribute) {
       return
     }
 

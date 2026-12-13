@@ -73,6 +73,16 @@ describe("turbo-permanent-require-id", () => {
       expectNoOffenses('<%= tag.div "data-turbo-permanent": nil %>')
     })
 
+    test("passes when every `data-turbo-permanent` is nil", () => {
+      expectNoOffenses('<%= tag.div data: { turbo_permanent: nil }, "data-turbo-permanent": nil %>')
+    })
+
+    test("fails when a nil `turbo_permanent` comes before a dasherized string key set to `true`", () => {
+      expectError(MESSAGE)
+
+      assertOffenses('<%= tag.div data: { turbo_permanent: nil }, "data-turbo-permanent": true %>')
+    })
+
     test("fails for tag.div with data-turbo-permanent and no id", () => {
       expectError(MESSAGE)
 
