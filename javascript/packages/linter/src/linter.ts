@@ -380,7 +380,8 @@ export class Linter {
   /**
    * Check whether a rule runs on a file, from its configured path patterns and its default excludes.
    * Without a config only the default excludes apply, and an absolute file name has no project to be
-   * relative to, so `**` is allowed to cross dot directories in it.
+   * relative to, so `**` is allowed to cross dot directories in it. On Windows the file name may use
+   * backslashes, which picomatch only accepts as separators when told it runs on Windows.
    */
   private isRuleEnabledForFile(rule: Rule, fileName: string): boolean {
     const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude ?? []
@@ -392,8 +393,9 @@ export class Linter {
     }
 
     const dot = /^(?:\/|[A-Za-z]:[\\/])/.test(fileName)
+    const windows = typeof process !== "undefined" && process.platform === "win32"
 
-    return !defaultExclude.some(pattern => picomatch.isMatch(fileName, pattern, { dot }))
+    return !defaultExclude.some(pattern => picomatch.isMatch(fileName, pattern, { dot, windows }))
   }
 
   /**
