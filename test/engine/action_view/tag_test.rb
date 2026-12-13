@@ -235,6 +235,42 @@ module Engine
       test "tag.div with boolean attribute shorthand" do
         assert_optimized_mismatch_snapshot("<%= tag.div(hidden:) %>", { hidden: true })
       end
+
+      test "tag.div with hash rocket string key attribute" do
+        assert_optimized_snapshot('<%= tag.div "Content", "data-turbo-frame" => "modal" %>')
+      end
+
+      test "tag.div with hash rocket symbol key attribute" do
+        assert_optimized_snapshot('<%= tag.div "Content", :class => "content" %>')
+      end
+
+      test "tag.div with hash rocket string key and dynamic value" do
+        assert_optimized_snapshot(
+          '<%= tag.div "Content", "data-turbo-frame" => frame_id %>',
+          { frame_id: "modal" }
+        )
+      end
+
+      test "tag.div with hash rocket symbol key and dynamic value" do
+        assert_optimized_snapshot(
+          '<%= tag.div "Content", :title => title %>',
+          { title: "Saved" }
+        )
+      end
+
+      test "tag.div with hash rocket keys in a data hash" do
+        assert_optimized_snapshot(
+          '<%= tag.div "Content", data: { "turbo-frame" => "modal", :controller => controller_name } %>',
+          { controller_name: "dialog" }
+        )
+      end
+
+      test "tag.div with block and hash rocket attributes" do
+        assert_optimized_snapshot(
+          '<%= tag.div "data-turbo-frame" => "modal", :title => title do %>Content<% end %>',
+          { title: "Saved" }
+        )
+      end
     end
   end
 end

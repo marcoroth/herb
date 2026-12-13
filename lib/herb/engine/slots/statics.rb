@@ -167,7 +167,8 @@ module Herb
 
           return unless node.value
 
-          emit(node.equals&.value&.include?("=") ? node.equals.value : "=")
+          equals = node.equals&.value
+          emit(equals&.strip == "=" ? equals : "=")
           write(node.value)
         end
 
