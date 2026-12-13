@@ -52,14 +52,23 @@ class TurboPermanentNoMisleadingValueVisitor extends AttributeVisitorMixin<Turbo
   }
 
   private checkTagHelperValue(value: string, attributeNode: HTMLAttributeNode): void {
-    const isZeroInteger = !attributeNode.value?.open_quote && ZERO_INTEGER_LITERAL.test(value)
-
-    if (!FALSE_LIKE_VALUES.has(value) && !isZeroInteger) return
+    if (!FALSE_LIKE_VALUES.has(value) && !this.isZeroIntegerLiteral(value, attributeNode)) return
 
     this.addOffense(
       `Attribute \`data-turbo-permanent\` has a misleading value. \`${IdentityPrinter.print(attributeNode)}\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute.`,
       attributeNode.value!.location
     )
+  }
+
+  private isZeroIntegerLiteral(value: string, attributeNode: HTMLAttributeNode): boolean {
+    const valueNode = attributeNode.value
+
+    if (!valueNode || valueNode.open_quote) return false
+
+    const { start, end } = valueNode.location
+    const spansOnlyTheValue = start.line === end.line && end.column - start.column === value.length
+
+    return spansOnlyTheValue && ZERO_INTEGER_LITERAL.test(value)
   }
 }
 

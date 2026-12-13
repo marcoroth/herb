@@ -77,6 +77,10 @@ describe("turbo-permanent-no-misleading-value", () => {
       expectNoOffenses('<%= tag.div id: "cart", data: { turbo_permanent: "0x0" } %>')
     })
 
+    test("passes with an array value joined to `0x0`, which renders as written", () => {
+      expectNoOffenses('<%= tag.div id: "cart", "data-turbo-permanent": ["0x0"] %>')
+    })
+
     test("passes with an arbitrary value, which doesn't read as off", () => {
       expectNoOffenses('<%= tag.div id: "cart", data: { turbo_permanent: "foo" } %>')
     })
