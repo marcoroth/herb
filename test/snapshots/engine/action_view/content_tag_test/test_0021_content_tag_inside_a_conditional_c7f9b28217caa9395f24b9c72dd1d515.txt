@@ -1,5 +1,5 @@
 ---
-source: "Engine::ActionView::ContentTagTest#test_0019_content_tag inside a conditional"
+source: "Engine::ActionView::ContentTagTest#test_0021_content_tag inside a conditional"
 input: "{source: \"<% if @visible %>\\n<%= content_tag :p do %>\\ncontent\\n<% end %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@visible\": true}}}"
 ---
 if @visible 

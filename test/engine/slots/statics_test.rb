@@ -224,6 +224,62 @@ module Engine
       test "does not wrap a branch inside an HTML integration point of MathML" do
         assert_evaluated_snapshot(%(<math><mtext><% if @a %><b>x</b><% end %></mtext></math>), { "@a" => false }, options)
       end
+
+      test "closes a block tag helper inside a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= tag.div id: "a" do %>Open<% end %><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false },
+          options
+        )
+      end
+
+      test "closes a block content_tag inside a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= content_tag :section, id: "a" do %>Open<% end %><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false },
+          options
+        )
+      end
+
+      test "closes a block tag helper before the sibling that follows it in a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= tag.div id: "a" do %>Open<% end %><p>After</p><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false },
+          options
+        )
+      end
+
+      test "closes a block tag helper in a collection's item template" do
+        assert_evaluated_snapshot("<ul><% @items.each do |item| %><%= tag.li do %><%= item %><% end %><% end %></ul>", { "@items" => [] }, options)
+      end
+
+      test "closes a keyed block tag helper" do
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :client)
+
+        Herb::Engine.new(%(<%# herb:slots %>\n<div><%= tag.section "herb-key": @id do %><b><%= @name %></b><% end %></div>), visitors: [visitor], filename: "app/views/test.html.erb")
+
+        assert_equal({ "0:item" => %(<!--herb-branch:0:item--><section><b data-herb-slot="1:child"></b></section>) }, visitor.statics)
+      end
+
+      test "keeps a conditional whose branches differ only in where a block tag helper closes" do
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :client)
+
+        Herb::Engine.new(
+          "<div><% if @a %><%= tag.b do %><%= @x %><% end %>!<% else %><%= tag.b do %><%= @x %>!<% end %><% end %></div>",
+          visitors: [visitor],
+          filename: "app/views/test.html.erb"
+        )
+
+        assert_equal [:conditional, :child, :child], visitor.slots.map(&:type)
+      end
+
+      test "writes hash rocket tag helper attributes with an equals sign in a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= tag.div "Open", "data-turbo-frame" => "modal", :class => "panel", :title => @title %><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false, "@title" => "Saved" },
+          options
+        )
+      end
     end
   end
 end

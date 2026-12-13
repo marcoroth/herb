@@ -1,5 +1,5 @@
 ---
-source: "Engine::ActionView::ContentTagTest#test_0015_content_tag with a right trim on the opening tag"
+source: "Engine::ActionView::ContentTagTest#test_0017_content_tag with a right trim on the opening tag"
 input: "{source: \"<%= content_tag :div do -%>\\n  content\\n<% end -%>\\nafter\\n\", locals: {}, options: {action_view_helpers: true}}"
 ---
 <div>  content

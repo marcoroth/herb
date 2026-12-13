@@ -1,5 +1,5 @@
 ---
-source: "Engine::ActionView::ContentTagTest#test_0020_content_tag inside an each block"
+source: "Engine::ActionView::ContentTagTest#test_0022_content_tag inside an each block"
 input: "{source: \"<% @items.each do |item| %>\\n  <%= content_tag :li do %>\\n    <%= item %>\\n  <% end %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@items\": [\"a\", \"b\"]}}}"
 ---
 _buf = ::String.new; @items.each do |item| 
