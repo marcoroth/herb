@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0119_tag.div with escape false in a splat"
+input: "{source: \"<%= tag.div(name, **attrs) %>\", locals: {name: \"<b>bold</b>\", attrs: {escape: false, title: \"<i>\"}}, options: {action_view_helpers: true}}"
+---
+<div title="<i>"><b>bold</b></div>

@@ -191,3 +191,23 @@ describe("reshapeRegion", () => {
     expect(document.querySelector("p")?.textContent).toBe("Marco")
   })
 })
+
+describe("reshaping an element whose attributes a slot spells out", () => {
+  test("keeps the slot's attributes while patching the static content", () => {
+    document.body.innerHTML = `<!--herb-region:${FILE}:${VERSION}:0--><p id="a" title="t" data-herb-slot="0:attributes">before</p><!--/herb-region:${FILE}-->`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    const element = document.querySelector("p")!
+
+    const reshaped = reshapeRegion(slots, region(), {
+      version: VERSION,
+      staticMarkup: `<p data-herb-slot="0:attributes">after</p>`,
+    })
+
+    expect(reshaped).toBe(true)
+    expect(document.querySelector("p")).toBe(element)
+    expect(element.outerHTML).toBe(`<p id="a" title="t" data-herb-slot="0:attributes">after</p>`)
+  })
+})

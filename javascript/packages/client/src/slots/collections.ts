@@ -1,7 +1,8 @@
 import { ITEM_STATICS } from "../markup/markers"
 
 import { buildSubtree } from "./build"
-import { connected, markers, outerRange } from "../markup/anchors"
+import { connected, markers, nodesIn, outerRange } from "../markup/anchors"
+import { copyAttributeOwnership } from "../markup/attributes"
 import { attributeNames, blankSeeds, blankSlots } from "../markup/fragments"
 import { itemMarker, itemStaticsKey, parseMarker } from "../markup/markers"
 
@@ -144,7 +145,11 @@ export class Collections {
   private rowFragment(item: Item): DocumentFragment {
     const fragment = document.createRange().createContextualFragment("")
 
-    fragment.append(outerRange(item).cloneContents())
+    const range = outerRange(item)
+    const contents = range.cloneContents()
+
+    copyAttributeOwnership(nodesIn(range), [...contents.childNodes])
+    fragment.append(contents)
 
     blankSlots(fragment)
     blankSeeds(fragment)
@@ -175,6 +180,10 @@ export class Collections {
       resolve: this.partsResolver(slot),
       prepare: (copy) => this.prepareItem(copy, slot, key),
     })
+
+    if (!added) {
+      return
+    }
 
     this.delegate.scan(added, { region: slot.region, slot, item: slot.item })
 
@@ -252,7 +261,11 @@ export class Collections {
 
   private dropItem(slot: Slot, item: Item): void {
     this.journal.record(slot, () => {
-      const fragment = outerRange(item).cloneContents()
+      const range = outerRange(item)
+      const fragment = range.cloneContents()
+
+      copyAttributeOwnership(nodesIn(range), [...fragment.childNodes])
+
       const following = this.itemsInDocumentOrder(slot)
       const nextKey = following[following.indexOf(item) + 1]?.key ?? null
 
@@ -268,6 +281,9 @@ export class Collections {
         }
 
         const copy = fragment.cloneNode(true) as DocumentFragment
+
+        copyAttributeOwnership([...fragment.childNodes], [...copy.childNodes])
+
         const added = [...copy.childNodes]
 
         target.parentNode?.insertBefore(copy, target)

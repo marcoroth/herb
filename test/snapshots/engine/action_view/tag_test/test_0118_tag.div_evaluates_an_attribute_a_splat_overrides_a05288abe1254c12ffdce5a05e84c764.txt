@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0118_tag.div evaluates an attribute a splat overrides"
+input: "{source: \"<% log = [] %><%= tag.div(id: (log << \\\"id\\\"; \\\"a\\\"), **attrs) do %>x<% end %><%= log.join(\\\" \\\") %>\", locals: {attrs: {id: \"b\"}}, options: {action_view_helpers: true}}"
+---
+<div id="b">x</div>id

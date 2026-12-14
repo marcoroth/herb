@@ -596,6 +596,90 @@ module Herb
       def tree_inspect: (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
     end
 
+    # : type serialized_ruby_helper_options_node = {
+    # |  content: String?,
+    # |  options: Array[Herb::AST::RubyHelperOptionNode]?,
+    # | }
+    class RubyHelperOptionsNode < Node
+      include Colors
+
+      attr_reader content: String?
+
+      attr_reader options: Array[Herb::AST::RubyHelperOptionNode]?
+
+      # : (String, Location, Array[Herb::Errors::Error], String?, Array[Herb::AST::RubyHelperOptionNode]?) -> void
+      def initialize: (String, Location, Array[Herb::Errors::Error], String?, Array[Herb::AST::RubyHelperOptionNode]?) -> void
+
+      # : () -> String
+      def self.type: () -> String
+
+      # : (?content: String?, ?options: Array[Herb::AST::RubyHelperOptionNode]?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> RubyHelperOptionsNode
+      def self.build: (?content: String?, ?options: Array[Herb::AST::RubyHelperOptionNode]?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> RubyHelperOptionsNode
+
+      # : () -> serialized_ruby_helper_options_node
+      def to_hash: () -> serialized_ruby_helper_options_node
+
+      # : (Visitor) -> void
+      def accept: (Visitor) -> void
+
+      # : () -> Array[Herb::AST::Node?]
+      def child_nodes: () -> Array[Herb::AST::Node?]
+
+      # : () -> Array[Herb::AST::Node]
+      def compact_child_nodes: () -> Array[Herb::AST::Node]
+
+      # : () -> String
+      def inspect: () -> String
+
+      # : (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
+      def tree_inspect: (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
+    end
+
+    # : type serialized_ruby_helper_option_node = {
+    # |  role: String?,
+    # |  key: String?,
+    # |  key_type: String?,
+    # |  value: String?,
+    # | }
+    class RubyHelperOptionNode < Node
+      include Colors
+
+      attr_reader role: String?
+
+      attr_reader key: String?
+
+      attr_reader key_type: String?
+
+      attr_reader value: String?
+
+      # : (String, Location, Array[Herb::Errors::Error], String?, String?, String?, String?) -> void
+      def initialize: (String, Location, Array[Herb::Errors::Error], String?, String?, String?, String?) -> void
+
+      # : () -> String
+      def self.type: () -> String
+
+      # : (?role: String?, ?key: String?, ?key_type: String?, ?value: String?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> RubyHelperOptionNode
+      def self.build: (?role: String?, ?key: String?, ?key_type: String?, ?value: String?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> RubyHelperOptionNode
+
+      # : () -> serialized_ruby_helper_option_node
+      def to_hash: () -> serialized_ruby_helper_option_node
+
+      # : (Visitor) -> void
+      def accept: (Visitor) -> void
+
+      # : () -> Array[Herb::AST::Node?]
+      def child_nodes: () -> Array[Herb::AST::Node?]
+
+      # : () -> Array[Herb::AST::Node]
+      def compact_child_nodes: () -> Array[Herb::AST::Node]
+
+      # : () -> String
+      def inspect: () -> String
+
+      # : (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
+      def tree_inspect: (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
+    end
+
     # : type serialized_erb_open_tag_node = {
     # |  tag_opening: Herb::Token?,
     # |  content: Herb::Token?,

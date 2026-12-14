@@ -124,9 +124,7 @@ export class Statics {
 
     const copy = parked.cloneNode(true) as DocumentFragment
 
-    fillSlots(copy, dynamics, false, parts)
-
-    return copy
+    return fillSlots(copy, dynamics, false, parts) ? copy : null
   }
 
   blanked(fragment: DocumentFragment): DocumentFragment {

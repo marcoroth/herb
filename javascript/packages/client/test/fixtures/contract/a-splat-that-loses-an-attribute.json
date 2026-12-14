@@ -1,0 +1,48 @@
+{
+  "file": "app/views/contract/a-splat-that-loses-an-attribute.html.erb",
+  "template": "<%= tag.div(id: @name, **@attrs) do %>x<% end %>",
+  "rendered": "<!--herb-region:app/views/contract/a-splat-that-loses-an-attribute.html.erb:996aa63a:0--><div id=\"a\" title=\"t\" data-controller=\"menu\" data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/a-splat-that-loses-an-attribute.html.erb-->",
+  "client": "<!--herb-region:app/views/contract/a-splat-that-loses-an-attribute.html.erb:996aa63a:0--><div id=\"a\" title=\"t\" data-controller=\"menu\" data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/a-splat-that-loses-an-attribute.html.erb-->",
+  "values": {
+    "template": "app/views/contract/a-splat-that-loses-an-attribute.html.erb",
+    "version": "996aa63a",
+    "occurrence": 0,
+    "slots": {
+      "0": " id=\"a\""
+    }
+  },
+  "expected": "<!--herb-region:app/views/contract/a-splat-that-loses-an-attribute.html.erb:996aa63a:0--><div id=\"a\" data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/a-splat-that-loses-an-attribute.html.erb-->",
+  "schema": {
+    "file": "app/views/contract/a-splat-that-loses-an-attribute.html.erb",
+    "identifier": "app/views/contract/a-splat-that-loses-an-attribute.html.erb",
+    "version": "996aa63a",
+    "slots": [
+      {
+        "index": 0,
+        "type": "attributes",
+        "node_path": [
+          0
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "file": "app/views/contract/a-splat-that-loses-an-attribute.html.erb",
+    "identifier": "app/views/contract/a-splat-that-loses-an-attribute.html.erb",
+    "version": "996aa63a",
+    "names": {},
+    "parts": {},
+    "bindings": {},
+    "states": null
+  },
+  "dependencies": {
+    "state": {
+      "@attrs": [],
+      "@name": []
+    },
+    "params": {
+      "attrs": "@attrs",
+      "name": "@name"
+    }
+  }
+}

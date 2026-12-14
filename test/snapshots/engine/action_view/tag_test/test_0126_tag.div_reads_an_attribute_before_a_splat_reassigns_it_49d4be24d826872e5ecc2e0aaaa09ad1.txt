@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0126_tag.div reads an attribute before a splat reassigns it"
+input: "{source: \"<% name = \\\"a\\\" %><%= tag.div(id: name, **(name = \\\"b\\\"; attrs)) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {title: \"t\"}}}}"
+---
+_buf = ::String.new; name = "a" ; _buf << '<div'.freeze; _herb_attributes_1 = {:id => (name), **((name = "b"; attrs))}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '></div>'.freeze;
+_buf.to_s

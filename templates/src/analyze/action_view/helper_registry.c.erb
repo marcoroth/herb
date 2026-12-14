@@ -74,6 +74,7 @@ static const helper_registry_entry_T registry_entries[HELPER_COUNT] = {
     .documentation_url = "<%= helper.documentation_url %>",
     .implicit_attribute = <%= helper.implicit_attribute? ? "&#{helper.safe_name}_implicit_attribute" : "NULL" %>,
     .content = <%= helper.content? ? "&#{helper.safe_name}_content" : "NULL" %>,
+    .splat_merge = <%= helper.splat&.merge ? "true" : "false" %>,
     .arguments = <%= helper.arguments.any? ? "#{helper.safe_name}_arguments" : "NULL" %>,
     .arguments_count = <%= helper.arguments.size %>,
     .options = <%= helper.options.any? ? "#{helper.safe_name}_options" : "NULL" %>,

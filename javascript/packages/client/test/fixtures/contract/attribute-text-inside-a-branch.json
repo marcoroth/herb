@@ -1,0 +1,70 @@
+{
+  "file": "app/views/contract/attribute-text-inside-a-branch.html.erb",
+  "template": "<% if @on %><%= tag.p(id: @i, **@attrs) do %>x<% end %><% else %><b <%= @attributes %>>y</b><% end %>",
+  "rendered": "<!--herb-region:app/views/contract/attribute-text-inside-a-branch.html.erb:2831c5e9:0--><!--herb-slot:0:conditional--><!--herb-branch:0:0--><p id=\"a\" title=\"t\" data-herb-slot=\"1:attributes\">x</p><!--/herb-slot:0--><!--/herb-region:app/views/contract/attribute-text-inside-a-branch.html.erb-->",
+  "client": "<!--herb-region:app/views/contract/attribute-text-inside-a-branch.html.erb:2831c5e9:0--><!--herb-slot:0:conditional--><!--herb-branch:0:0--><p id=\"a\" title=\"t\" data-herb-slot=\"1:attributes\">x</p><!--/herb-slot:0--><!--/herb-region:app/views/contract/attribute-text-inside-a-branch.html.erb--><template data-herb-region=\"app/views/contract/attribute-text-inside-a-branch.html.erb:2831c5e9\"><!--herb-branch:0:0--><p data-herb-slot=\"1:attributes\">x</p><!--herb-branch:0:1--><b data-herb-slot=\"2:attributes\">y</b></template>",
+  "values": {
+    "template": "app/views/contract/attribute-text-inside-a-branch.html.erb",
+    "version": "2831c5e9",
+    "occurrence": 0,
+    "slots": {
+      "0": {
+        "branch": 1,
+        "slots": {
+          "2": "title=\"u\""
+        }
+      }
+    }
+  },
+  "expected": "<!--herb-region:app/views/contract/attribute-text-inside-a-branch.html.erb:2831c5e9:0--><!--herb-slot:0:conditional--><!--herb-branch:0:1--><b title=\"u\" data-herb-slot=\"2:attributes\">y</b><!--/herb-slot:0--><!--/herb-region:app/views/contract/attribute-text-inside-a-branch.html.erb-->",
+  "schema": {
+    "file": "app/views/contract/attribute-text-inside-a-branch.html.erb",
+    "identifier": "app/views/contract/attribute-text-inside-a-branch.html.erb",
+    "version": "2831c5e9",
+    "slots": [
+      {
+        "index": 0,
+        "type": "conditional",
+        "node_path": [
+          0
+        ]
+      },
+      {
+        "index": 1,
+        "type": "attributes",
+        "node_path": [
+          0,
+          0
+        ]
+      },
+      {
+        "index": 2,
+        "type": "attributes",
+        "node_path": [
+          0
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "file": "app/views/contract/attribute-text-inside-a-branch.html.erb",
+    "identifier": "app/views/contract/attribute-text-inside-a-branch.html.erb",
+    "version": "2831c5e9",
+    "names": {},
+    "parts": {},
+    "bindings": {},
+    "states": null
+  },
+  "dependencies": {
+    "state": {
+      "@attrs": [],
+      "@i": [],
+      "@on": []
+    },
+    "params": {
+      "attrs": "@attrs",
+      "i": "@i",
+      "on": "@on"
+    }
+  }
+}

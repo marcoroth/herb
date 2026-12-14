@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0126_tag.div reads an attribute before a splat reassigns it"
+input: "{source: \"<% name = \\\"a\\\" %><%= tag.div(id: name, **(name = \\\"b\\\"; attrs)) %>\", locals: {attrs: {title: \"t\"}}, options: {action_view_helpers: true}}"
+---
+<div id="a" title="t"></div>

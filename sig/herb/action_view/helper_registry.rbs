@@ -576,12 +576,14 @@ module Herb
     end
 
     class HelperSplat
-      attr_reader key_type: Symbol?
+      attr_reader merge: bool
 
       attr_reader options_transform: String?
 
-      # : (Symbol?, String?) -> void
-      def initialize: (Symbol?, String?) -> void
+      attr_reader escape_option: String?
+
+      # : (bool, String?, String?) -> void
+      def initialize: (bool, String?, String?) -> void
     end
 
     class HelperContent

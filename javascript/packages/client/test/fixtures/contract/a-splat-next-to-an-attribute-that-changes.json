@@ -1,0 +1,48 @@
+{
+  "file": "app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb",
+  "template": "<%= tag.div(id: @name, **@attrs) do %>x<% end %>",
+  "rendered": "<!--herb-region:app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb:996aa63a:0--><div id=\"a\" title=\"a &quot;quoted&quot; &amp; &lt;tag&gt;\" hidden=\"hidden\" data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb-->",
+  "client": "<!--herb-region:app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb:996aa63a:0--><div id=\"a\" title=\"a &quot;quoted&quot; &amp; &lt;tag&gt;\" hidden=\"hidden\" data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb-->",
+  "values": {
+    "template": "app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb",
+    "version": "996aa63a",
+    "occurrence": 0,
+    "slots": {
+      "0": " id=\"c\" title=\"a &quot;quoted&quot; &amp; &lt;tag&gt;\" hidden=\"hidden\""
+    }
+  },
+  "expected": "<!--herb-region:app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb:996aa63a:0--><div id=\"c\" title=\"a &quot;quoted&quot; &amp; &lt;tag&gt;\" hidden=\"hidden\" data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb-->",
+  "schema": {
+    "file": "app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb",
+    "identifier": "app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb",
+    "version": "996aa63a",
+    "slots": [
+      {
+        "index": 0,
+        "type": "attributes",
+        "node_path": [
+          0
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "file": "app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb",
+    "identifier": "app/views/contract/a-splat-next-to-an-attribute-that-changes.html.erb",
+    "version": "996aa63a",
+    "names": {},
+    "parts": {},
+    "bindings": {},
+    "states": null
+  },
+  "dependencies": {
+    "state": {
+      "@attrs": [],
+      "@name": []
+    },
+    "params": {
+      "attrs": "@attrs",
+      "name": "@name"
+    }
+  }
+}

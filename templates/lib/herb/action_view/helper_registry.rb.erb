@@ -97,13 +97,15 @@ module Herb
     end
 
     class HelperSplat
-      attr_reader :key_type #: Symbol?
+      attr_reader :merge #: bool
       attr_reader :options_transform #: String?
+      attr_reader :escape_option #: String?
 
-      #: (Symbol?, String?) -> void
-      def initialize(key_type, options_transform)
-        @key_type = key_type
+      #: (bool, String?, String?) -> void
+      def initialize(merge, options_transform, escape_option)
+        @merge = merge
         @options_transform = options_transform
+        @escape_option = escape_option
       end
     end
 
@@ -261,8 +263,9 @@ module Herb
       <%- end -%>
       <%- if helper.splat -%>
         splat: HelperSplat.new(
-          <%= helper.splat.key_type ? ":#{helper.splat.key_type}" : "nil" %>,
-          <%= helper.splat.options_transform ? helper.splat.options_transform.inspect : "nil" %>
+          <%= helper.splat.merge %>,
+          <%= helper.splat.options_transform ? helper.splat.options_transform.inspect : "nil" %>,
+          <%= helper.splat.escape_option ? helper.splat.escape_option.inspect : "nil" %>
         ),
       <%- else -%>
         splat: nil,

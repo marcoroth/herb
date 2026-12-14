@@ -17,6 +17,9 @@ content:
   skip_if_hash: true
   positional_arguments_with_block: 1
 
+splat:
+  merge: true
+
 description: |-
   Returns an HTML block tag of type name surrounding the content. Add HTML attributes by passing an attributes hash to options. Instead of passing the content as an argument, you can also use a block. This is legacy syntax; see the `tag` method for the modern equivalent.
 

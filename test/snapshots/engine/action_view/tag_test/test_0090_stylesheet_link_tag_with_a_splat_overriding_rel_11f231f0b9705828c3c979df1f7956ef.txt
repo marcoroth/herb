@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0090_stylesheet_link_tag with a splat overriding rel"
+input: "{source: \"<%= stylesheet_link_tag \\\"/app.css\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {rel: \"preload\"}}}}"
+---
+_buf = ::String.new; _buf << (stylesheet_link_tag "/app.css", **attrs).to_s;
+_buf.to_s

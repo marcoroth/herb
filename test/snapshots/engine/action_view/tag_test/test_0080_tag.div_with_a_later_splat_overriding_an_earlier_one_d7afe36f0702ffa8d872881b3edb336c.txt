@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0080_tag.div with a later splat overriding an earlier one"
+input: "{source: \"<%= tag.div(**first, **second) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {first: {id: \"a\", title: \"t\"}, second: {id: \"b\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(first), **(second)}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '></div>'.freeze;
+_buf.to_s

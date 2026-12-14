@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0036_link_to with a computed name and a splat evaluates the name first"
+input: "{source: \"<% calls = [] %><%= link_to (calls << :name; \\\"Home\\\"), \\\"/\\\", **(calls << :attrs; attrs) %><%= calls.join(\\\",\\\") %>\", locals: {attrs: {class: \"nav\"}}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/">Home</a>name,attrs

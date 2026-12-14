@@ -387,14 +387,12 @@ module Engine
         assert_optimized_snapshot('<%= tag.div(data: { controller: "a", **extra }) %>', { extra: { controller: "b" } })
       end
 
-      # TODO: Rails keeps the overridden key where the splat first defined it. We render it last.
       test "tag.div with an explicit attribute overriding a splat" do
-        assert_optimized_mismatch_snapshot('<%= tag.div(**attrs, id: "a") %>', { attrs: { id: "b", title: "t" } })
+        assert_optimized_snapshot('<%= tag.div(**attrs, id: "a") %>', { attrs: { id: "b", title: "t" } })
       end
 
-      # TODO: Rails keeps the overridden key where the splat first defined it. We render it last.
       test "tag.div with a later splat overriding an earlier one" do
-        assert_optimized_mismatch_snapshot("<%= tag.div(**first, **second) %>", { first: { id: "a", title: "t" }, second: { id: "b" } })
+        assert_optimized_snapshot("<%= tag.div(**first, **second) %>", { first: { id: "a", title: "t" }, second: { id: "b" } })
       end
 
       test "tag.div with a nil splat value removing an explicit attribute" do
@@ -409,9 +407,8 @@ module Engine
         assert_optimized_snapshot('<%= tag.div(data: { controller: "a", action: "click" }, **attrs) %>', { attrs: { data: { target: "t" } } })
       end
 
-      # TODO: Rails keeps the overridden key where the splat first defined it. We render it last.
       test "tag.div with an explicit data key overriding a data splat" do
-        assert_optimized_mismatch_snapshot('<%= tag.div(data: { **extra, controller: "a" }) %>', { extra: { controller: "b", action: "click" } })
+        assert_optimized_snapshot('<%= tag.div(data: { **extra, controller: "a" }) %>', { extra: { controller: "b", action: "click" } })
       end
 
       test "tag.div with a splat that overrides nothing" do
@@ -430,14 +427,12 @@ module Engine
         assert_optimized_snapshot('<%= link_to "Home", "/", class: "a", **attrs %>', { attrs: { class: "b" } })
       end
 
-      # TODO: Rails keeps the overridden key where the helper first defined it. We render it last.
       test "image_tag with a splat carrying src" do
-        assert_optimized_mismatch_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { src: "/other.png", alt: "Logo" } })
+        assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { src: "/other.png", alt: "Logo" } })
       end
 
-      # TODO: Rails keeps the overridden key where the helper first defined it. We render it last.
       test "stylesheet_link_tag with a splat overriding rel" do
-        assert_optimized_mismatch_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { rel: "preload" } })
+        assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { rel: "preload" } })
       end
 
       test "link_to with a splat carrying href" do
@@ -538,6 +533,75 @@ module Engine
 
       test "link_to with a class from a nil local and a splat" do
         assert_optimized_snapshot('<%= link_to "Home", "/", class: css_class, **attrs %>', { attrs: { id: "b" }, css_class: nil })
+      end
+
+      test "tag.div with data splats using an underscored and a dashed key" do
+        assert_optimized_snapshot("<%= tag.div(data: { **first, **second }) %>", { first: { foo_bar: "x" }, second: { "foo-bar": "y" } })
+      end
+
+      test "tag.div evaluates attributes and splats in source order" do
+        assert_optimized_snapshot(
+          '<% log = [] %><%= tag.div((log << "content"; "x"), id: (log << "id"; "a"), **(log << "splat"; attrs), class: (log << "class"; "c")) %><%= log.join(" ") %>',
+          { attrs: { id: "b", title: "t" } }
+        )
+      end
+
+      test "tag.div evaluates an attribute a splat overrides" do
+        assert_optimized_snapshot(
+          '<% log = [] %><%= tag.div(id: (log << "id"; "a"), **attrs) do %>x<% end %><%= log.join(" ") %>',
+          { attrs: { id: "b" } }
+        )
+      end
+
+      test "tag.div with escape false in a splat" do
+        assert_optimized_snapshot("<%= tag.div(name, **attrs) %>", { name: "<b>bold</b>", attrs: { escape: false, title: "<i>" } })
+      end
+
+      test "tag.div with content and a splat escapes the content" do
+        assert_optimized_snapshot("<%= tag.div(name, **attrs) %>", { name: "<b>bold</b>", attrs: { title: "<i>" } })
+      end
+
+      test "content_tag with escape false in a splat" do
+        assert_optimized_snapshot("<%= content_tag(:div, name, **attrs) %>", { name: "<b>bold</b>", attrs: { escape: false } })
+      end
+
+      test "link_to with escape false in a splat" do
+        assert_optimized_snapshot('<%= link_to name, "/", **attrs %>', { name: "<b>Home</b>", attrs: { escape: false } })
+      end
+
+      test "turbo_frame_tag with escape false in a splat" do
+        assert_optimized_snapshot('<%= turbo_frame_tag "tray", **attrs do %>x<% end %>', { attrs: { escape: false, title: "a > b" } })
+      end
+
+      test "link_to with a later splat clearing href" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **first, **second %>', { first: { href: "/o" }, second: { href: nil } })
+      end
+
+      test "link_to with an explicit rel and a splat carrying method" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", rel: "external", **attrs %>', { attrs: { method: :delete } })
+      end
+
+      test "tag.div reads an attribute before a splat reassigns it" do
+        assert_optimized_snapshot('<% name = "a" %><%= tag.div(id: name, **(name = "b"; attrs)) %>', { attrs: { title: "t" } })
+      end
+
+      test "tag.input with a symbol keyed splat and a later string keyed false attribute" do
+        assert_optimized_snapshot('<%= tag.input(**attrs, "disabled" => false) %>', { attrs: { disabled: true } })
+      end
+
+      test "tag.div with a nested call using a flat data key and a splat" do
+        assert_optimized_snapshot(
+          '<%= tag.div(title: {}.merge("data-controller": "u").values.first, data: { controller: "old" }, **attrs) %>',
+          { attrs: { data: { action: "new" } } }
+        )
+      end
+
+      test "tag.div with a splat and a later empty data hash" do
+        assert_optimized_snapshot("<%= tag.div(**attrs, data: {}) %>", { attrs: { data: { controller: "old" } } })
+      end
+
+      test "tag.div with a splat and a heredoc value keeps the helper call" do
+        assert_optimized_snapshot("<%= tag.div(**attrs, title: <<~TITLE)\nhi\nTITLE\n%>", { attrs: { id: "a" } })
       end
     end
   end

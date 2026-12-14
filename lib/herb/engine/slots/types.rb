@@ -11,9 +11,9 @@ module Herb
       module Types
         STRUCTURAL = [:conditional, :collection, :keyed, :block].freeze #: Array[Symbol]
         ATTRIBUTE_VALUES = [:attribute, :attribute_interpolation].freeze #: Array[Symbol]
-        ELEMENT_ANCHORED = [*ATTRIBUTE_VALUES, :boolean_attribute, :element, :raw_text, :raw_text_interpolation].freeze #: Array[Symbol]
+        ELEMENT_ANCHORED = [*ATTRIBUTE_VALUES, :boolean_attribute, :attributes, :element, :raw_text, :raw_text_interpolation].freeze #: Array[Symbol]
         NAMEABLE = [:child, :collection, :keyed, :conditional, :block].freeze #: Array[Symbol]
-        VALUED = [:child, :attribute, :attribute_interpolation, :element, :raw_text, :raw_text_interpolation].freeze #: Array[Symbol]
+        VALUED = [:child, :attribute, :attribute_interpolation, :attributes, :element, :raw_text, :raw_text_interpolation].freeze #: Array[Symbol]
         INTERPOLATED = [:attribute_interpolation, :raw_text_interpolation].freeze #: Array[Symbol]
 
         #: (Symbol) -> bool

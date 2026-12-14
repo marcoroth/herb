@@ -124,7 +124,7 @@ Values alone cannot do everything, and the report is the difference. `applied` c
 - `branch` means the conditional took a branch whose markup the page never had and nothing was parked for it. Ask the server for that subtree.
 - `block` means a helper built the markup around the slot and its own output no longer matches what the page has. The interior of a block is written from the slots inside it, so a helper whose wrapper depends on state, as in `form_with(model: @record)`, has a value nothing on the page can write. Ask the server for that subtree.
 - `items` means the collection had no item to copy a new one from, and `keys` lists the ones it could not build. Removing and moving need no markup, and an item the page has never had is built from one it has, because every item of a collection is the same shape by construction. A collection that rendered nothing has no item to copy, which is why a template in client mode parks one for exactly that case. Emptying a collection on the page reaches the same state, so the last item out leaves its shape behind, and this is only reached when neither exists.
-- `partial-attribute` means the slot is a word interpolated into an attribute, as in `class="card <%= state %>"`. A marker says which attribute a slot is and not which stretch of it, so writing the value would drop what the template wrote around it, and refusing is the only honest answer.
+- `partial-attribute` means the slot is a word interpolated into an attribute, as in `class="card <%= state %>"`. A marker says which attribute a slot is and not which stretch of it, so writing the value would drop what the template wrote around it, and refusing is the only honest answer. The same reason covers a slot inside an open tag that is only a piece of an attribute, such as a computed attribute name.
 - `no-slot` means the payload named an index the page has no marker for, which is usually a region that was only partly scanned.
 
 A branch the server parked is built for you, so a template in client mode toggles a conditional with no round trip. That is the same `materialize` path, taken for you.
@@ -486,7 +486,7 @@ A slot that is the whole content of one element is marked on the element instead
 <td class="name" data-herb-slot="0:child">Marco</td>
 ```
 
-Slots that cannot take comments at all are named on the element with their type. That covers attributes, whole-element expressions, and the content of `<title>` and `<textarea>`. One element can carry several, written as a space-separated list, so `~=` finds a slot without parsing the attribute:
+Slots that cannot take comments at all are named on the element with their type. That covers attributes, text that spells out attributes, and the content of `<title>` and `<textarea>`. One element can carry several, written as a space-separated list, so `~=` finds a slot without parsing the attribute:
 
 ```html
 <li id="1" data-herb-slot="1:attribute:id 2:child">Marco</li>
@@ -495,6 +495,14 @@ Slots that cannot take comments at all are named on the element with their type.
 ```javascript
 document.querySelectorAll('[data-herb-slot~="2:child"]')
 ```
+
+A slot that spells out attributes, as `<div <%= attributes %>>` and `tag.div(id: id, **options)` do, has the type `attributes` and owns every attribute the server rendered in that open tag:
+
+```html
+<div class="card" id="1" title="One" data-herb-slot="0:attributes">Marco</div>
+```
+
+The marker is the last attribute the server writes, so an attribute found behind it was added in the browser and is left alone. An update adds, changes and removes the rest on the element that is already there. Attribute text that shares its open tag with other attributes, as in `<div class="card" <%= attributes %>>`, cannot tell which attributes it owns, so it stays server-rendered and the compiler reports `herb-slots-attributes`.
 
 Comments are kept where an element cannot carry the slot: mid-text, spanning siblings, or anywhere the slot might render nothing. An untaken conditional still leaves an empty pair, so the position stays addressable:
 

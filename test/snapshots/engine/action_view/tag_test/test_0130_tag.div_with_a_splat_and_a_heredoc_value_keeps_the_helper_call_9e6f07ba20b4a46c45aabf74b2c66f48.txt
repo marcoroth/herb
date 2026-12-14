@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TagTest#test_0130_tag.div with a splat and a heredoc value keeps the helper call"
+input: "{source: \"<%= tag.div(**attrs, title: <<~TITLE)\\nhi\\nTITLE\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {id: \"a\"}}}}"
+---
+_buf = ::String.new; _buf << (tag.div(**attrs, title: <<~TITLE)
+hi
+TITLE
+).to_s;
+_buf.to_s

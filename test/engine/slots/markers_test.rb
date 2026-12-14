@@ -579,6 +579,14 @@ module Engine
           options
         )
       end
+
+      test "gives attribute text alone in its open tag an attributes slot" do
+        assert_evaluated_snapshot(%(<div <%= @a %>>x</div>), { "@a" => %(class="card" title="t") }, options)
+      end
+
+      test "keeps attribute text that shares its open tag as an element slot" do
+        assert_evaluated_snapshot(%(<div class="card" <%= @a %> id="<%= @i %>">x</div>), { "@a" => %(title="t"), "@i" => "1" }, options)
+      end
     end
   end
 end

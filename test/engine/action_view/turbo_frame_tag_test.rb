@@ -50,9 +50,24 @@ module Engine
         assert_optimized_snapshot('<%= turbo_frame_tag "tray", data: { controller: "frame" } do %>Content<% end %>')
       end
 
-      # TODO: Attribute ordering (src before id vs after)
       test "turbo_frame_tag with a splat" do
-        assert_optimized_mismatch_snapshot('<%= turbo_frame_tag "tray", **attrs do %>x<% end %>', { attrs: { src: "/tray", loading: "lazy" } })
+        assert_optimized_snapshot('<%= turbo_frame_tag "tray", **attrs do %>x<% end %>', { attrs: { src: "/tray", loading: "lazy" } })
+      end
+
+      test "turbo_frame_tag with a splat carrying a src hash" do
+        assert_optimized_snapshot('<%= turbo_frame_tag "tray", **attrs do %>x<% end %>', { attrs: { src: { controller: "trays", action: "show" } } })
+      end
+
+      test "turbo_frame_tag with only a splat" do
+        assert_optimized_snapshot("<%= turbo_frame_tag(**attrs) do %>x<% end %>", { attrs: { loading: "lazy" } })
+      end
+
+      test "turbo_frame_tag with a splat keeps the template's locals" do
+        assert_optimized_snapshot('<% src = "/keep" %><%= turbo_frame_tag "tray", **attrs do %>x<% end %><%= src %>', { attrs: { src: "/tray" } })
+      end
+
+      test "turbo_frame_tag with a braced hash id and a splat" do
+        assert_optimized_snapshot("<%= turbo_frame_tag({ a: 1 }, **attrs) do %>x<% end %>", { attrs: { loading: "lazy" } })
       end
     end
   end

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0007_javascript_include_tag with a splat carrying nonce true"
+input: "{source: \"<%= javascript_include_tag \\\"/app.js\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {nonce: true}}}}"
+---
+_buf = ::String.new; _buf << (javascript_include_tag "/app.js", **attrs).to_s;
+_buf.to_s

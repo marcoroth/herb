@@ -45,7 +45,7 @@ function capturable(slot: Slot): boolean {
     return false
   }
 
-  return slot.attribute !== null || slot.anchor.kind !== "element"
+  return slot.attribute !== null || slot.type === "attributes" || slot.anchor.kind !== "element"
 }
 
 function capturedMarkup(runtime: Runtime, slot: Slot): string {
@@ -64,7 +64,11 @@ function captureValues(runtime: Runtime, region: Region): Map<number, { attribut
       continue
     }
 
-    const value = slot.attribute ? runtime.slots.currentText(slot) : capturedMarkup(runtime, slot)
+    const value = slot.type === "attributes" ? runtime.slots.attributesValue(slot) : slot.attribute ? runtime.slots.currentText(slot) : capturedMarkup(runtime, slot)
+
+    if (value === null) {
+      continue
+    }
 
     values.set(index, { attribute: slot.attribute, value })
   }

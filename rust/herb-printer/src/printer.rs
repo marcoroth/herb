@@ -301,6 +301,24 @@ pub trait Printer: Visitor + Default {
     self.write(&content);
   }
 
+  fn emit_ruby_helper_options(&mut self, node: &RubyHelperOptionsNode) {
+    let content = node.content.clone();
+
+    self.write(&content);
+  }
+
+  fn emit_ruby_helper_option(&mut self, node: &RubyHelperOptionNode) {
+    let text = match node.role.as_str() {
+      "splat" => format!("**{}", node.value),
+      "keyword" if node.key_type == "symbol" && ruby_label(&node.key) => format!("{}: {}", node.key, node.value),
+      "keyword" if node.key_type == "symbol" => format!("{}: {}", ruby_string(&node.key), node.value),
+      "keyword" => format!("{} => {}", ruby_string(&node.key), node.value),
+      _ => node.value.clone(),
+    };
+
+    self.write(&text);
+  }
+
   fn emit_html_comment(&mut self, node: &HTMLCommentNode) {
     let start = node.comment_start.clone();
     let end = node.comment_end.clone();
@@ -632,5 +650,33 @@ fn is_position_after(position: &Position, other: &Position, inclusive: bool) -> 
     position.column >= other.column
   } else {
     position.column > other.column
+  }
+}
+
+fn ruby_string(value: &str) -> String {
+  format!("'{}'", value.replace('\\', "\\\\").replace('\'', "\\'"))
+}
+
+fn ruby_label(key: &str) -> bool {
+  let name = key.strip_suffix(['?', '!']).unwrap_or(key);
+  let mut characters = name.chars();
+
+  matches!(characters.next(), Some(first) if first.is_ascii_alphabetic() || first == '_')
+    && characters.all(|character| character.is_ascii_alphanumeric() || character == '_')
+}
+
+#[cfg(test)]
+mod tests {
+  use super::{ruby_label, ruby_string};
+
+  #[test]
+  fn ruby_hash_keys() {
+    assert!(ruby_label("id"));
+    assert!(ruby_label("open?"));
+    assert!(!ruby_label("data-foo"));
+    assert!(!ruby_label("1st"));
+    assert_eq!(ruby_string("data-foo"), "'data-foo'");
+    assert_eq!(ruby_string("#{name}'s"), "'#{name}\\'s'");
+    assert_eq!(ruby_string("a\\b"), "'a\\\\b'");
   }
 }

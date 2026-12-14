@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0034_link_to with a splat runs an inline block after its arguments"
+input: "{source: \"<% destination = nil %><%= link_to((destination = \\\"/posts\\\"), **attrs) { destination.upcase } %>\", locals: {attrs: {class: \"nav\"}}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/posts">/POSTS</a>

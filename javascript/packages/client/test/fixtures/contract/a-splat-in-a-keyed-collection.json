@@ -1,0 +1,81 @@
+{
+  "file": "app/views/contract/a-splat-in-a-keyed-collection.html.erb",
+  "template": "<% @items.each do |r| %><%# herb:key r %><%= tag.li(title: r, **@attrs) do %><%= r %><% end %><% end %>",
+  "rendered": "<!--herb-region:app/views/contract/a-splat-in-a-keyed-collection.html.erb:8e1cda85:0--><!--herb-slot:0:collection--><!--herb-item:0:a--><li title=\"a\" lang=\"en\" data-herb-slot=\"1:attributes 2:child\">a</li><!--/herb-item:0--><!--herb-item:0:b--><li title=\"b\" lang=\"en\" data-herb-slot=\"1:attributes 2:child\">b</li><!--/herb-item:0--><!--/herb-slot:0--><!--/herb-region:app/views/contract/a-splat-in-a-keyed-collection.html.erb-->",
+  "client": "<!--herb-region:app/views/contract/a-splat-in-a-keyed-collection.html.erb:8e1cda85:0--><!--herb-slot:0:collection--><!--herb-item:0:a--><li title=\"a\" lang=\"en\" data-herb-slot=\"1:attributes 2:child\">a</li><!--/herb-item:0--><!--herb-item:0:b--><li title=\"b\" lang=\"en\" data-herb-slot=\"1:attributes 2:child\">b</li><!--/herb-item:0--><!--/herb-slot:0--><!--/herb-region:app/views/contract/a-splat-in-a-keyed-collection.html.erb-->",
+  "values": {
+    "template": "app/views/contract/a-splat-in-a-keyed-collection.html.erb",
+    "version": "8e1cda85",
+    "occurrence": 0,
+    "slots": {
+      "0": {
+        "items": {
+          "b": {
+            "1": " title=\"b\" hidden=\"hidden\"",
+            "2": "b"
+          },
+          "c": {
+            "1": " title=\"c\" hidden=\"hidden\"",
+            "2": "c"
+          }
+        },
+        "order": [
+          "b",
+          "c"
+        ]
+      }
+    }
+  },
+  "expected": "<!--herb-region:app/views/contract/a-splat-in-a-keyed-collection.html.erb:8e1cda85:0--><!--herb-slot:0:collection--><!--herb-item:0:b--><li title=\"b\" hidden=\"hidden\" data-herb-slot=\"1:attributes 2:child\">b</li><!--/herb-item:0--><!--herb-item:0:c--><li title=\"c\" hidden=\"hidden\" data-herb-slot=\"1:attributes 2:child\">c</li><!--/herb-item:0--><!--/herb-slot:0--><!--/herb-region:app/views/contract/a-splat-in-a-keyed-collection.html.erb-->",
+  "schema": {
+    "file": "app/views/contract/a-splat-in-a-keyed-collection.html.erb",
+    "identifier": "app/views/contract/a-splat-in-a-keyed-collection.html.erb",
+    "version": "8e1cda85",
+    "slots": [
+      {
+        "index": 0,
+        "type": "collection",
+        "node_path": [
+          0
+        ],
+        "key_source": "directive"
+      },
+      {
+        "index": 1,
+        "type": "attributes",
+        "node_path": [
+          0,
+          1
+        ]
+      },
+      {
+        "index": 2,
+        "type": "child",
+        "node_path": [
+          0,
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "file": "app/views/contract/a-splat-in-a-keyed-collection.html.erb",
+    "identifier": "app/views/contract/a-splat-in-a-keyed-collection.html.erb",
+    "version": "8e1cda85",
+    "names": {},
+    "parts": {},
+    "bindings": {},
+    "states": null
+  },
+  "dependencies": {
+    "state": {
+      "@attrs": [],
+      "@items": []
+    },
+    "params": {
+      "attrs": "@attrs",
+      "items": "@items"
+    }
+  }
+}

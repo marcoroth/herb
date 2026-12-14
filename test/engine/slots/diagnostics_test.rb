@@ -465,6 +465,55 @@ module Engine
         end
       end
 
+      test "attribute text sharing its open tag warns once and keeps the slot an element slot" do
+        diagnostics, src = report(%(<div class="card" <%= extra %> <%= more %>>x</div>))
+
+        assert_equal([[:warning, "herb-slots-attributes"]], diagnostics.map { |diagnostic| [diagnostic.severity, diagnostic.code] })
+        assert_equal "`<%= extra %>` shares the `<div>` open tag with other attributes. The client cannot tell which attributes the expression writes, so they stay server-rendered and never update.", diagnostics.first.message
+        assert_equal "Make `<%= extra %>` the only thing in the open tag, for example by passing the other attributes to the same `tag.attributes` or helper call.", diagnostics.first.suggestion
+        assert_equal ["0:element 1:element"], src.scan(/data-herb-slot=\\?"([^"\\]*)/).flatten
+      end
+
+      test "an ERB comment and a silent tag do not share the open tag with attribute text" do
+        diagnostics, src = report(%(<div <%# note %><% x = 1 %><%= extra %>>x</div>))
+
+        assert_equal [], diagnostics
+        assert_equal ["0:attributes"], src.scan(/data-herb-slot=\\?"([^"\\]*)/).flatten
+      end
+
+      test "attribute text shares its open tag with an attribute in the same branch" do
+        diagnostics, src = report(%(<div <% if on %>class="card" <%= extra %><% end %>>x</div>))
+
+        assert_equal(["herb-slots-attributes"], diagnostics.map(&:code))
+        assert_equal ["0:element 1:element"], src.scan(/data-herb-slot=\\?"([^"\\]*)/).flatten
+      end
+
+      test "attribute text shares its open tag with an attribute in another branch" do
+        diagnostics, src = report(%(<div <% if on %><%= extra %><% else %>class="card"<% end %>>x</div>))
+
+        assert_equal(["herb-slots-attributes"], diagnostics.map(&:code))
+        assert_equal ["0:element 1:element"], src.scan(/data-herb-slot=\\?"([^"\\]*)/).flatten
+      end
+
+      test "attribute text in two branches of one open tag shares it" do
+        diagnostics, src = report(%(<div <% if on %><%= first %><% else %><%= second %><% end %>>x</div>))
+
+        assert_equal(["herb-slots-attributes"], diagnostics.map(&:code))
+        assert_equal ["0:element 1:element 2:element"], src.scan(/data-herb-slot=\\?"([^"\\]*)/).flatten
+      end
+
+      test "attribute text in a rescue clause shares its open tag with the body" do
+        diagnostics, = report(%(<div <% begin %>class="card"<% rescue %><%= extra %><% end %>>x</div>))
+
+        assert_equal(["herb-slots-attributes"], diagnostics.map(&:code))
+      end
+
+      test "attribute text alone in its open tag stays silent" do
+        diagnostics, = report(%(<div <%= extra %>>x</div><%= tag.p(id: name, **extra) do %>y<% end %>))
+
+        assert_equal [], diagnostics
+      end
+
       test "a listener writing a different state does not excuse the control" do
         diagnostics, = report(<<~ERB)
           <%# herb:state (filter: "all", unread: 0) %>

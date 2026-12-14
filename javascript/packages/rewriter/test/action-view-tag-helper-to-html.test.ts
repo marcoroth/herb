@@ -229,12 +229,18 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       `
 
       const expected = dedent`
-        <div class="content" <%= tag.attributes({**attributes}) %>>
+        <div <%= tag.attributes({class: "content", **attributes}) %>>
           Content
         </div>
       `
 
       expect(transform(input)).toBe(expected)
+    })
+
+    test("tag.div with splat attributes and a heredoc value stays a helper call", () => {
+      const input = "<%= tag.div(**attributes, title: <<~TITLE)\nhi\nTITLE\n%>"
+
+      expect(transform(input)).toBe(input)
     })
 
     test("tag.h3 with variable content argument and attributes", () => {
@@ -397,7 +403,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       `
 
       const expected = dedent`
-        <div data-controller="one" <%= tag.attributes(data: attributes) %>>
+        <div <%= tag.attributes({data: { controller: "one", **attributes }}) %>>
           Content
         </div>
       `
@@ -413,7 +419,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       `
 
       const expected = dedent`
-        <div aria-label="one" <%= tag.attributes(aria: attributes) %>>
+        <div <%= tag.attributes({aria: { label: "one", **attributes }}) %>>
           Content
         </div>
       `
@@ -580,13 +586,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
         <% end %>
       `
 
-      const expected = dedent`
-        <turbo-frame <%= tag.attributes({**attributes}) %> id="tray">
-          Content
-        </turbo-frame>
-      `
-
-      expect(transform(input)).toBe(expected)
+      expect(transform(input)).toBe(input)
     })
   })
 
@@ -872,9 +872,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     })
 
     test("image_tag with splat attributes", () => {
-      expect(transform('<%= image_tag "icon.png", **attributes %>')).toBe(
-        '<img <%= tag.attributes({**attributes}) %> src="<%= image_path("icon.png") %>" />'
-      )
+      expect(transform('<%= image_tag "icon.png", **attributes %>')).toBe('<%= image_tag "icon.png", **attributes %>')
     })
 
     test("image_tag with skip_pipeline forwards to image_path", () => {
@@ -1021,9 +1019,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     })
 
     test("stylesheet_link_tag with splat attributes", () => {
-      expect(transform('<%= stylesheet_link_tag "application", **attributes %>')).toBe(
-        '<link rel="stylesheet" href="<%= stylesheet_path("application") %>" <%= tag.attributes({**attributes}) %> />'
-      )
+      expect(transform('<%= stylesheet_link_tag "application", **attributes %>')).toBe('<%= stylesheet_link_tag "application", **attributes %>')
     })
 
     test("stylesheet_link_tag with multiple sources and media", () => {

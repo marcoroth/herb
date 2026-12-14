@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0037_link_to with a heredoc URL and options in a variable keeps the helper call"
+input: "{source: \"<%= link_to(<<~URL, opts) { \\\"Home\\\" }\\n/posts\\nURL\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {opts: {class: \"card\"}}}}"
+---
+_buf = ::String.new; _buf << (link_to(<<~URL, opts) { "Home" }
+/posts
+URL
+).to_s;
+_buf.to_s

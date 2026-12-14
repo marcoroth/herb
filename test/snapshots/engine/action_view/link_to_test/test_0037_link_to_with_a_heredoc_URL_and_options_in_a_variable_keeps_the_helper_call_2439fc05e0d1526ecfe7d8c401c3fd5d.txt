@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0037_link_to with a heredoc URL and options in a variable keeps the helper call"
+input: "{source: \"<%= link_to(<<~URL, opts) { \\\"Home\\\" }\\n/posts\\nURL\\n%>\", locals: {opts: {class: \"card\"}}, options: {action_view_helpers: true}}"
+---
+<a class="card" href="/posts
+">Home</a>

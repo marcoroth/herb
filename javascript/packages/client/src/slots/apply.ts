@@ -1,5 +1,5 @@
 import { attributeValue } from "../markup/fragments"
-import { itemStaticsKey } from "../markup/markers"
+import { ATTRIBUTES_SLOT_TYPE, itemStaticsKey } from "../markup/markers"
 import { report as reportDiagnostic } from "../shared/report"
 
 import type { Slots } from "./slots"
@@ -190,6 +190,16 @@ function applyLeaf(slots: Slots, payload: Payload, slot: Slot, index: number, va
 
         return
       }
+    } else if (slot.type === "element") {
+      defer(report, payload, index, "partial-attribute")
+
+      return
+    } else if (slot.type === ATTRIBUTES_SLOT_TYPE) {
+      if (Array.isArray(written) || !slots.setAttributes(slot, written)) {
+        defer(report, payload, index, "partial-attribute")
+
+        return
+      }
     } else {
       if (Array.isArray(written)) {
         defer(report, payload, index, "partial-attribute")
@@ -204,6 +214,12 @@ function applyLeaf(slots: Slots, payload: Payload, slot: Slot, index: number, va
   }
 
 function applyAbsent(slots: Slots, payload: Payload, slot: Slot, index: number, report: ApplyReport): void {
+    if (slot.type === ATTRIBUTES_SLOT_TYPE) {
+      applyLeaf(slots, payload, slot, index, "", report)
+
+      return
+    }
+
     if (slots.holds(slot, null)) {
       return
     }

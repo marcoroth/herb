@@ -1,4 +1,4 @@
-import { anchorEntries, anchorKind, markers, parseMarker, parseStaticsKey, regionOpenMarker } from "@herb-tools/client"
+import { attributesOwnedBySlots, anchorEntries, anchorKind, markers, parseMarker, parseStaticsKey, regionOpenMarker } from "@herb-tools/client"
 
 import type { Region, Slot, Slots } from "@herb-tools/client"
 
@@ -337,6 +337,12 @@ function pairElements(a: Element, b: Element, mutations: Mutation[], holder: Hol
   for (const entry of entries) {
     if (entry.attribute && (entry.type === "attribute" || entry.type === "boolean_attribute" || entry.type === "attribute_interpolation")) {
       owned.add(entry.attribute)
+    }
+  }
+
+  for (const element of [a, b]) {
+    for (const name of attributesOwnedBySlots(element)) {
+      owned.add(name)
     }
   }
 

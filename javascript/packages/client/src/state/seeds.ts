@@ -202,7 +202,7 @@ export class Seeds {
           continue
         }
 
-        if (INTERPOLATED_SLOT_TYPES.includes(slot.type)) {
+        if (INTERPOLATED_SLOT_TYPES.includes(slot.type) || slot.type === "attributes" || slot.type === "element") {
           continue
         }
 

@@ -30,10 +30,13 @@ import { ElementObserver } from "../shared/element-observer"
 import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
-import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
+import { ATTRIBUTES_SLOT_TYPE, ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
+import { escapeHTML } from "../markup/escape"
+import { attributesHold, attributesText, commitAttributes, copyAttributeOwnership, planAttributes, writable } from "../markup/attributes"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
-import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, nodesIn, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 
+import type { AttributesChange } from "../markup/attributes"
 import type { StateManifest } from "../state/types"
 import type { BindingEntry, TemplateManifest } from "./manifests"
 import type { ElementObserverDelegate } from "../shared/element-observer"
@@ -135,6 +138,32 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   rangeOf(target: Slot | Item): Range {
     return "anchor" in target ? rangeOfAnchor(target.anchor) : innerRange(target)
+  }
+
+  private ownershipOf(target: Slot | Item): Node[] {
+    const range = this.rangeOf(target)
+    const contents = range.cloneContents()
+
+    copyAttributeOwnership(nodesIn(range), [...contents.childNodes])
+
+    return [...contents.childNodes]
+  }
+
+  private restoring(target: Slot | Item, owners: Node[], write: () => void): void {
+    const range = this.rangeOf(target)
+    const parent = range.startContainer
+    const before = range.startOffset === 0 ? null : parent.childNodes[range.startOffset - 1]
+    const after = parent.childNodes[range.endOffset] ?? null
+
+    write()
+
+    const nodes: Node[] = []
+
+    for (let node = before ? before.nextSibling : parent.firstChild; node && node !== after; node = node.nextSibling) {
+      nodes.push(node)
+    }
+
+    copyAttributeOwnership(owners, nodes)
   }
 
   descendantsOf(slot: Slot): Slot[] {
@@ -306,10 +335,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private swapBranch(slot: Slot, branch: number | null, dynamics: SlotValues): boolean {
     this.journal.record(slot, () => {
       const before = this.current(slot)
+      const owners = this.ownershipOf(slot)
       const previous = slot.branch
 
       return (live) => {
-        this.update(live, before)
+        this.restoring(live, owners, () => this.update(live, before))
 
         live.branch = previous
       }
@@ -347,9 +377,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     if (captured) {
       const copy = captured.cloneNode(true) as DocumentFragment
 
-      fillSlots(copy, { ...(slot.shown?.get(branch) ?? {}), ...dynamics }, false, (index) => this.manifests.partsForFile(slot.region.file, index))
+      copyAttributeOwnership([...captured.childNodes], [...copy.childNodes])
 
-      return copy
+      const filled = fillSlots(copy, { ...(slot.shown?.get(branch) ?? {}), ...dynamics }, false, (index) => this.manifests.partsForFile(slot.region.file, index))
+
+      return filled ? copy : null
     }
 
     return this.materialize(slot.region.file, branchKey(slot.index, branch), { ...(slot.shown?.get(branch) ?? {}), ...dynamics })
@@ -396,10 +428,18 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   currentText(slot: Slot): string {
+    if (slot.type === ATTRIBUTES_SLOT_TYPE) {
+      return this.current(slot)
+    }
+
     return this.attributeValue(slot) ?? currentText(slot.anchor)
   }
 
   setText(slot: Slot, text: SlotValue): boolean {
+    if (slot.type === ATTRIBUTES_SLOT_TYPE) {
+      return !Array.isArray(text) && this.setAttributes(slot, escapeHTML(text))
+    }
+
     if (slot.anchor.kind === "element") {
       return false
     }
@@ -426,9 +466,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     this.journal.record(slot, () => {
       const before = this.current(slot)
+      const owners = this.ownershipOf(slot)
 
       return (live) => {
-        this.update(live, before)
+        this.restoring(live, owners, () => this.update(live, before))
       }
     })
 
@@ -460,6 +501,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private current(slot: Slot): string {
+    const element = elementOf(slot.anchor)
+
+    if (element && slot.type === ATTRIBUTES_SLOT_TYPE) {
+      return attributesText(element)
+    }
+
     return currentHTML(slot.anchor)
   }
 
@@ -497,6 +544,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
 
     const element = elementOf(slot.anchor)
+
+    if (element && slot.type === ATTRIBUTES_SLOT_TYPE) {
+      return attributesHold(element, slot.index, value ?? "")
+    }
 
     if (element && slot.attribute) {
       return element.getAttribute(slot.attribute) === value
@@ -562,15 +613,22 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   update(slot: Slot, html: string): ScanResult {
+    if (slot.type === ATTRIBUTES_SLOT_TYPE) {
+      this.setAttributes(slot, html)
+
+      return { regions: [], slots: [] }
+    }
+
     if (this.current(slot) === html) {
       return { regions: [], slots: [] }
     }
 
     this.journal.record(slot, () => {
       const before = this.current(slot)
+      const owners = this.ownershipOf(slot)
 
       return (live) => {
-        this.update(live, before)
+        this.restoring(live, owners, () => this.update(live, before))
       }
     })
 
@@ -612,9 +670,16 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     this.journal.record(slot, () => {
       const before = htmlOf(this.rangeOf(item))
+      const owners = this.ownershipOf(item)
 
       return (live) => {
-        this.updateItem(live, key, before)
+        const made = live.items.get(key)
+
+        if (made) {
+          this.restoring(made, owners, () => this.updateItem(live, key, before))
+        } else {
+          this.updateItem(live, key, before)
+        }
       }
     })
 
@@ -681,6 +746,58 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return true
   }
 
+  attributesValue(slot: Slot): string | null {
+    const element = elementOf(slot.anchor)
+
+    if (!element || slot.type !== ATTRIBUTES_SLOT_TYPE || !writable(element)) {
+      return null
+    }
+
+    return attributesText(element)
+  }
+
+  setAttributes(slot: Slot, text: string): boolean {
+    const element = elementOf(slot.anchor)
+
+    if (!element || slot.type !== ATTRIBUTES_SLOT_TYPE || !writable(element)) {
+      return false
+    }
+
+    const change = planAttributes(element, slot.index, text)
+
+    if (!change) {
+      return false
+    }
+
+    this.writeAttributes(slot, change)
+
+    return true
+  }
+
+  private writeAttributes(slot: Slot, change: AttributesChange): void {
+    const element = elementOf(slot.anchor)
+
+    if (!element) {
+      return
+    }
+
+    const undo = commitAttributes(element, change)
+
+    if (!undo) {
+      return
+    }
+
+    const wrote = change.put.length > 0 || change.removed.length > 0
+
+    if (wrote || change.next !== change.previous) {
+      this.journal.record(slot, () => (live) => this.writeAttributes(live, undo))
+    }
+
+    if (wrote) {
+      this.announce(slot, "attribute", (delegate) => delegate.attributeWritten?.(slot))
+    }
+  }
+
   setBooleanAttribute(slot: Slot, present: boolean, name = slot.attribute): boolean {
     const element = elementOf(slot.anchor)
 
@@ -728,10 +845,14 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    const contents = this.rangeOf(slot).cloneContents()
+    const range = this.rangeOf(slot)
+    const contents = range.cloneContents()
     const captured = slot.captured ?? new Map<number, DocumentFragment>()
+    const copy = contents.cloneNode(true) as DocumentFragment
 
-    captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
+    copyAttributeOwnership(nodesIn(range), [...contents.childNodes])
+    copyAttributeOwnership([...contents.childNodes], [...copy.childNodes])
+    captured.set(slot.branch, copy)
     slot.captured = captured
 
     this.remember(slot, slot.branch, valuesIn(contents))
@@ -890,6 +1011,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     this.journal.record(slot, () => {
       const before = this.current(slot)
+      const owners = this.ownershipOf(slot)
       const previous = slot.key
 
       return (live) => {
@@ -901,7 +1023,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
         live.key = previous
 
-        this.update(live, before)
+        this.restoring(live, owners, () => this.update(live, before))
       }
     })
 
@@ -945,13 +1067,17 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     const fragment = document.createRange().createContextualFragment("")
 
-    fragment.append(this.rangeOf(slot).cloneContents())
+    const range = this.rangeOf(slot)
+    const contents = range.cloneContents()
+
+    copyAttributeOwnership(nodesIn(range), [...contents.childNodes])
+    fragment.append(contents)
 
     blankSlots(fragment)
     blankSeeds(fragment)
-    fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
+    const filled = fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
 
-    return fragment
+    return filled ? fragment : null
   }
 
   invalidateStale(region: Region, stale: Set<number>): void {
@@ -1056,3 +1182,4 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.collections.rekeyItem(slot, from, to)
   }
 }
+

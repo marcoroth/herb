@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0121_content_tag with escape false in a splat"
+input: "{source: \"<%= content_tag(:div, name, **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"<b>bold</b>\", attrs: {escape: false}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_content_1 = (name); _herb_attributes_2 = {**(attrs)}; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_2, true)).to_s; _buf << '>'.freeze; _buf << (::Herb::Engine.helper_content(_herb_content_1, true)).to_s; _buf << '</div>'.freeze;
+_buf.to_s

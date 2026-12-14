@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0012_image_tag evaluates its source before a splat"
+input: "{source: \"<% log = [] %><%= image_tag (log << \\\"source\\\"; \\\"/logo.png\\\"), alt: (log << \\\"alt\\\"; \\\"Logo\\\"), **(log << \\\"splat\\\"; attrs) %><%= log.join(\\\" \\\") %>\", locals: {attrs: {alt: \"Other\"}}, options: {action_view_helpers: true}}"
+---
+<img alt="Other" src="/logo.png" />source alt splat

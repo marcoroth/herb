@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0016_stylesheet_link_tag with a splat carrying host"
+input: "{source: \"<%= stylesheet_link_tag \\\"app\\\", **attrs %>\", locals: {attrs: {host: \"cdn.example.com\", media: \"print\"}}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="//cdn.example.com/stylesheets/app.css" media="print" />

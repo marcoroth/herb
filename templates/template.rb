@@ -598,11 +598,12 @@ module Herb
     end
 
     class HelperSplat
-      attr_reader :key_type, :options_transform
+      attr_reader :merge, :options_transform, :escape_option
 
       def initialize(config)
-        @key_type = config.fetch("key_type", nil)
+        @merge = config.fetch("merge", false)
         @options_transform = config.fetch("options_transform", nil)
+        @escape_option = config.fetch("escape_option", nil)
       end
     end
 

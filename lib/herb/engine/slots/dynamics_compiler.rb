@@ -216,6 +216,16 @@ module Herb
           end
 
           #: (untyped) -> void
+          def add_helper_options(node)
+            previous = @current_node
+            @current_node = node
+
+            super
+          ensure
+            @current_node = previous
+          end
+
+          #: (untyped) -> void
           def visit_ruby_literal_node(node)
             previous = @current_node
             @current_node = node

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0117_tag.div evaluates attributes and splats in source order"
+input: "{source: \"<% log = [] %><%= tag.div((log << \\\"content\\\"; \\\"x\\\"), id: (log << \\\"id\\\"; \\\"a\\\"), **(log << \\\"splat\\\"; attrs), class: (log << \\\"class\\\"; \\\"c\\\")) %><%= log.join(\\\" \\\") %>\", locals: {attrs: {id: \"b\", title: \"t\"}}, options: {action_view_helpers: true}}"
+---
+<div id="b" title="t" class="c">x</div>content id splat class

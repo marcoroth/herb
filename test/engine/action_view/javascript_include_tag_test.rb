@@ -30,9 +30,23 @@ module Engine
         assert_optimized_mismatch_snapshot('<%= javascript_include_tag "application", data: { turbo_track: "reload" } %>')
       end
 
-      # TODO: Attribute ordering (splat attributes before src vs after)
       test "javascript_include_tag with a splat" do
-        assert_optimized_mismatch_snapshot('<%= javascript_include_tag "/app.js", **attrs %>', { attrs: { defer: true, nonce: "abc" } })
+        assert_optimized_snapshot('<%= javascript_include_tag "/app.js", **attrs %>', { attrs: { defer: true, nonce: "abc" } })
+      end
+
+      test "javascript_include_tag with a splat carrying nonce true" do
+        assert_optimized_snapshot('<%= javascript_include_tag "/app.js", **attrs %>', { attrs: { nonce: true } })
+      end
+
+      test "javascript_include_tag with a splat carrying host" do
+        assert_optimized_snapshot('<%= javascript_include_tag "app", **attrs %>', { attrs: { host: "cdn.example.com", defer: true } })
+      end
+
+      test "javascript_include_tag with several sources evaluates a splat once" do
+        assert_optimized_snapshot(
+          '<% count = 0 %><%= javascript_include_tag "/a.js", "/b.js", **attrs.merge(title: (count += 1).to_s) %>',
+          { attrs: { nonce: true, defer: true } }
+        )
       end
     end
   end

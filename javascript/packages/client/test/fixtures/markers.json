@@ -5,7 +5,7 @@
     "collection": "<!--herb-slot:5:collection-->"
   },
   "slot_close": "<!--/herb-slot:3-->",
-  "element_anchors": "6:attribute:class 7:child 8:boolean_attribute:muted",
+  "element_anchors": "6:attribute:class 7:child 8:boolean_attribute:muted 9:attributes",
   "branch": "<!--herb-branch:4:1-->",
   "item_open": "<!--herb-item:5:a&b-->",
   "item_close": "<!--/herb-item:5-->",

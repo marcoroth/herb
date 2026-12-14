@@ -265,6 +265,13 @@ rules:
             - positional_arguments_with_block
 
       - sort_keys:
+          selector: "splat"
+          order:
+            - merge
+            - options_transform
+            - escape_option
+
+      - sort_keys:
           selector: "arguments[]"
           order:
             - name

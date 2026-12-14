@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0130_tag.div with a splat and a heredoc value keeps the helper call"
+input: "{source: \"<%= tag.div(**attrs, title: <<~TITLE)\\nhi\\nTITLE\\n%>\", locals: {attrs: {id: \"a\"}}, options: {action_view_helpers: true}}"
+---
+<div id="a" title="hi
+"></div>

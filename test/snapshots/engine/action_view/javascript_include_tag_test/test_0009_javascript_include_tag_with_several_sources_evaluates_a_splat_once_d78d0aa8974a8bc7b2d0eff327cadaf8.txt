@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0009_javascript_include_tag with several sources evaluates a splat once"
+input: "{source: \"<% count = 0 %><%= javascript_include_tag \\\"/a.js\\\", \\\"/b.js\\\", **attrs.merge(title: (count += 1).to_s) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {nonce: true, defer: true}}}}"
+---
+_buf = ::String.new; count = 0 ; _buf << (javascript_include_tag "/a.js", "/b.js", **attrs.merge(title: (count += 1).to_s)).to_s;
+_buf.to_s

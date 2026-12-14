@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0010_turbo_frame_tag with a splat carrying a src hash"
+input: "{source: \"<%= turbo_frame_tag \\\"tray\\\", **attrs do %>x<% end %>\", locals: {attrs: {src: {controller: \"trays\", action: \"show\"}}}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="tray" src="/trays/show">x</turbo-frame>

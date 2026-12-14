@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0084_tag.div with an explicit data key overriding a data splat"
+input: "{source: \"<%= tag.div(data: { **extra, controller: \\\"a\\\" }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {extra: {controller: \"b\", action: \"click\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {:data => ({ **extra, controller: "a" })}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '></div>'.freeze;
+_buf.to_s

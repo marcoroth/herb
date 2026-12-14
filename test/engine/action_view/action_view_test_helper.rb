@@ -99,9 +99,16 @@ module Engine
       def url_for(options = {})
         case options
         when String then options
-        when Symbol, Hash then super
+        when Hash then "/#{options.values.join("/")}"
+        when Symbol then super
         else options.to_s
         end
+      end
+    end
+
+    module ContentSecurityPolicyNonce
+      def content_security_policy_nonce
+        "herb-nonce"
       end
     end
 
@@ -111,6 +118,7 @@ module Engine
         view = ::ActionView::Base.with_empty_template_cache.new(lookup_context, {}, nil)
         view.class.include(Turbo::FramesHelper) if defined?(Turbo::FramesHelper)
         view.class.include(SimpleUrlFor)
+        view.class.include(ContentSecurityPolicyNonce)
         view
       end
     end
@@ -123,6 +131,7 @@ module Engine
       view = ::ActionView::Base.with_empty_template_cache.new(lookup_context, assigns, nil)
       view.class.include(Turbo::FramesHelper) if defined?(Turbo::FramesHelper)
       view.class.include(SimpleUrlFor)
+      view.class.include(ContentSecurityPolicyNonce)
 
       handler = ::ActionView::Template::Handlers::ERB.new
       action_view_template = ::ActionView::Template.new(template, "(eval)", handler, locals: local_names, format: :html)

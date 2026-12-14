@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0012_image_tag evaluates its source before a splat"
+input: "{source: \"<% log = [] %><%= image_tag (log << \\\"source\\\"; \\\"/logo.png\\\"), alt: (log << \\\"alt\\\"; \\\"Logo\\\"), **(log << \\\"splat\\\"; attrs) %><%= log.join(\\\" \\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {alt: \"Other\"}}}}"
+---
+_buf = ::String.new; log = [] ; _buf << (image_tag (log << "source"; "/logo.png"), alt: (log << "alt"; "Logo"), **(log << "splat"; attrs)).to_s; _buf << (log.join(" ")).to_s;
+_buf.to_s

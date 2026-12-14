@@ -1,0 +1,5 @@
+---
+source: "Engine::Slots::MarkersTest#test_0073_gives attribute text alone in its open tag an attributes slot"
+input: "{source: \"<div <%= @a %>>x</div>\", locals: {\"@a\" => \"class=\\\"card\\\" title=\\\"t\\\"\"}, options: {visitors: [#<Herb::Engine::Slots::Visitor server>], filename: \"app/views/test.html.erb\"}}"
+---
+<!--herb-region:app/views/test.html.erb:996aa63a:0--><div class="card" title="t" data-herb-slot="0:attributes">x</div><!--/herb-region:app/views/test.html.erb-->

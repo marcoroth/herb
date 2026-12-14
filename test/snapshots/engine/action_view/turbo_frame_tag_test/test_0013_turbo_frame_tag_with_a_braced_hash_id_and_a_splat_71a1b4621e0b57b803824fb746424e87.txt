@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0013_turbo_frame_tag with a braced hash id and a splat"
+input: "{source: \"<%= turbo_frame_tag({ a: 1 }, **attrs) do %>x<% end %>\", locals: {attrs: {loading: \"lazy\"}}, options: {action_view_helpers: true}}"
+---
+<turbo-frame loading="lazy" id="{a: 1}">x</turbo-frame>

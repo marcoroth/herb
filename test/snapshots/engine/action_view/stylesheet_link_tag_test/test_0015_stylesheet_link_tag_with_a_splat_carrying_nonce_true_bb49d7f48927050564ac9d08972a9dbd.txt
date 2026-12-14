@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0015_stylesheet_link_tag with a splat carrying nonce true"
+input: "{source: \"<%= stylesheet_link_tag \\\"/app.css\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {nonce: true}}}}"
+---
+_buf = ::String.new; _buf << (stylesheet_link_tag "/app.css", **attrs).to_s;
+_buf.to_s

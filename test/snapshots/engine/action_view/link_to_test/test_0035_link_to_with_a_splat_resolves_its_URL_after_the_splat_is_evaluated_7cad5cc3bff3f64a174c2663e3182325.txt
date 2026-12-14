@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0035_link_to with a splat resolves its URL after the splat is evaluated"
+input: "{source: \"<% target = { controller: \\\"posts\\\" } %><%= link_to \\\"Edit\\\", target, **(target[:action] = \\\"edit\\\"; attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {class: \"nav\"}}}}"
+---
+_buf = ::String.new; target = { controller: "posts" } ; _buf << '<a'.freeze; _herb_argument_1 = (target); _herb_attributes_2 = {**((target[:action] = "edit"; attrs))}; _herb_attributes_2 = convert_options_to_data_attributes(nil, _herb_attributes_2); _herb_attributes_2["href"] ||= url_for(_herb_argument_1); _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_2, true)).to_s; _buf << '>Edit</a>'.freeze;
+_buf.to_s
