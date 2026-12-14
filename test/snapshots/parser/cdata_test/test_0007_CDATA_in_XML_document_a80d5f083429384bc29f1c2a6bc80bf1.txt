@@ -50,7 +50,8 @@ input: |2-
     │   │   │   │       │   └── @ LiteralNode (location: (3:17)-(3:31))
     │   │   │   │       │       └── content: "Some data here"
     │   │   │   │       │
-    │   │   │   │       └── tag_closing: "]]>" (location: (3:31)-(3:34))
+    │   │   │   │       ├── tag_closing: "]]>" (location: (3:31)-(3:34))
+    │   │   │   │       └── synthetic: false
     │   │   │   │
     │   │   │   ├── close_tag:
     │   │   │   │   └── @ HTMLCloseTagNode (location: (3:34)-(3:41))

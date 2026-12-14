@@ -10,4 +10,5 @@ input: "<![CDATA[   ]]>"
         │   └── @ LiteralNode (location: (1:9)-(1:12))
         │       └── content: "   "
         │
-        └── tag_closing: "]]>" (location: (1:12)-(1:15))
+        ├── tag_closing: "]]>" (location: (1:12)-(1:15))
+        └── synthetic: false

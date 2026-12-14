@@ -266,7 +266,7 @@ module Herb
       end
 
       def visit_cdata_node(node)
-        generated = @current_element_source == "ActionView::Helpers::JavaScriptHelper#javascript_tag"
+        generated = node.synthetic
 
         @trim_next_whitespace = false if generated
         add_text(node.tag_opening.value, generated: generated)

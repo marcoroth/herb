@@ -453,6 +453,7 @@ AST_CDATA_NODE_T* create_javascript_cdata_node(
     cdata_opening,
     children,
     cdata_closing,
+    true,
     start,
     end,
     hb_array_init(0, allocator),

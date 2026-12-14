@@ -10,7 +10,8 @@ input: "<![CDATA[Content with ]]]]><![CDATA[> inside]]>"
     │   │   └── @ LiteralNode (location: (1:9)-(1:24))
     │   │       └── content: "Content with ]]"
     │   │
-    │   └── tag_closing: "]]>" (location: (1:24)-(1:27))
+    │   ├── tag_closing: "]]>" (location: (1:24)-(1:27))
+    │   └── synthetic: false
     │
     └── @ CDATANode (location: (1:27)-(1:47))
         ├── tag_opening: "<![CDATA[" (location: (1:27)-(1:36))
@@ -18,4 +19,5 @@ input: "<![CDATA[Content with ]]]]><![CDATA[> inside]]>"
         │   └── @ LiteralNode (location: (1:36)-(1:44))
         │       └── content: "> inside"
         │
-        └── tag_closing: "]]>" (location: (1:44)-(1:47))
+        ├── tag_closing: "]]>" (location: (1:44)-(1:47))
+        └── synthetic: false

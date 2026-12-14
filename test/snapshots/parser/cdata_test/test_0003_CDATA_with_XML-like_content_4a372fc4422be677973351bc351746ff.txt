@@ -10,4 +10,5 @@ input: "<![CDATA[<sender>John Smith</sender>]]>"
         │   └── @ LiteralNode (location: (1:9)-(1:36))
         │       └── content: "<sender>John Smith</sender>"
         │
-        └── tag_closing: "]]>" (location: (1:36)-(1:39))
+        ├── tag_closing: "]]>" (location: (1:36)-(1:39))
+        └── synthetic: false

@@ -47,9 +47,10 @@ options: {action_view_helpers: true}
     │   │       │   └── @ LiteralNode (location: (1:52)-(3:0))
     │   │       │       └── content: "\n  console.log('Hello')\n"
     │   │       │
-    │   │       └── tag_closing: "
+    │   │       ├── tag_closing: "
     │   │       //]]>
     │   │       " (location: (1:0)-(3:9))
+    │   │       └── synthetic: true
     │   │
     │   ├── close_tag:
     │   │   └── @ ERBEndNode (location: (3:0)-(3:9))
