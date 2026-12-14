@@ -16,21 +16,21 @@
 static token_T* create_token_from_prism_location(
   pm_location_t location,
   token_type_T type,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
   if (!herb_prism_location_assigned(location)) { return NULL; }
-  if (!source || !erb_content_source) { return NULL; }
+  if (!source_offsets || !erb_content_source) { return NULL; }
 
   char* value = hb_allocator_strndup(allocator, (const char*) (erb_content_source + location.start), location.length);
 
   size_t total_start = erb_content_offset + location.start;
   size_t total_end = erb_content_offset + herb_prism_location_end(location);
 
-  position_T start = byte_offset_to_position(source, total_start);
-  position_T end = byte_offset_to_position(source, total_end);
+  position_T start = source_offsets_position_at(source_offsets, total_start);
+  position_T end = source_offsets_position_at(source_offsets, total_end);
 
   token_T* token = create_synthetic_token(allocator, value, type, start, end);
 
@@ -46,7 +46,7 @@ static token_T* create_token_from_prism_location(
  */
 static hb_array_T* extract_call_arguments(
   const pm_call_node_t* call,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
@@ -68,12 +68,12 @@ static hb_array_T* extract_call_arguments(
     position_T start = { .line = 1, .column = 1 };
     position_T end = { .line = 1, .column = 1 };
 
-    if (source && erb_content_source) {
+    if (source_offsets && erb_content_source) {
       size_t total_start = erb_content_offset + argument->location.start;
       size_t total_end = erb_content_offset + herb_prism_location_end(argument->location);
 
-      start = byte_offset_to_position(source, total_start);
-      end = byte_offset_to_position(source, total_end);
+      start = source_offsets_position_at(source_offsets, total_start);
+      end = source_offsets_position_at(source_offsets, total_end);
     }
 
     AST_RUBY_LITERAL_NODE_T* literal =
@@ -231,18 +231,14 @@ static AST_ERB_ITERATION_BLOCK_NODE_T* try_transform_block_node(
     return NULL;
   }
 
-  size_t erb_content_offset = 0;
-
-  if (context->source) {
-    erb_content_offset = calculate_byte_offset_from_position(context->source, block_node->content->location.start);
-  }
+  size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, block_node->content->location.start);
 
   const uint8_t* erb_content_source = pm_parser_start(parser);
 
   token_T* receiver = create_token_from_prism_location(
     iteration_call->receiver->location,
     TOKEN_ERB_CONTENT,
-    context->source,
+    context->source_offsets,
     erb_content_offset,
     erb_content_source,
     allocator
@@ -251,7 +247,7 @@ static AST_ERB_ITERATION_BLOCK_NODE_T* try_transform_block_node(
   token_T* call_operator = create_token_from_prism_location(
     iteration_call->call_operator_loc,
     TOKEN_IDENTIFIER,
-    context->source,
+    context->source_offsets,
     erb_content_offset,
     erb_content_source,
     allocator
@@ -260,21 +256,21 @@ static AST_ERB_ITERATION_BLOCK_NODE_T* try_transform_block_node(
   token_T* message = create_token_from_prism_location(
     iteration_call->message_loc,
     TOKEN_IDENTIFIER,
-    context->source,
+    context->source_offsets,
     erb_content_offset,
     erb_content_source,
     allocator
   );
 
   hb_array_T* arguments =
-    extract_call_arguments(iteration_call, context->source, erb_content_offset, erb_content_source, allocator);
+    extract_call_arguments(iteration_call, context->source_offsets, erb_content_offset, erb_content_source, allocator);
 
   pm_block_node_t* block = (pm_block_node_t*) iteration_call->block;
 
   token_T* block_opening = create_token_from_prism_location(
     block->opening_loc,
     TOKEN_IDENTIFIER,
-    context->source,
+    context->source_offsets,
     erb_content_offset,
     erb_content_source,
     allocator

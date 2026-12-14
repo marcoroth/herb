@@ -67,9 +67,13 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
     if (!node.tag_opening) return null
     if (!node.content) return null
 
+    const content = node.content.value
+    const [, ...followingLines] = content.split("\n")
+
+    if (followingLines.some(line => line.trim() !== "")) return null
+
     node.tag_opening.value = "<%#"
 
-    const content = node.content.value
     const match = content.match(/^ +(#)/)
 
     if (match) {

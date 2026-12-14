@@ -39,7 +39,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   error_init(&<%= error.human %>->base, <%= error.type %>, start, end);
 
   <%- if error.message_arguments.any? -%>
-  const char* message_template = "<%= error.message_template %>";
+  const char* message_template = "<%= error.message_template.gsub(/[\\"]/) { |character| "\\#{character}" } %>";
 
   <%- error.message_arguments.each_with_index do |argument, i| -%>
   <%- if error.message_template.scan(/%(?:zu|llu|lf|ld|[sdulf])/)[i] == "%s" -%>
@@ -69,7 +69,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   <%- end -%>
   <%= error.human %>->base.message = hb_string_copy(hb_string(message), allocator);
   <%- else -%>
-  <%= error.human %>->base.message = hb_string_copy(hb_string("<%= error.message_template %>"), allocator);
+  <%= error.human %>->base.message = hb_string_copy(hb_string("<%= error.message_template.gsub(/[\\"]/) { |character| "\\#{character}" } %>"), allocator);
   <%- end -%>
 
   <%- error.fields.each do |field| -%>

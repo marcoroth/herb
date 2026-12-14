@@ -1,0 +1,12 @@
+---
+source: "Engine::Slots::CoveredGuardsTest#test_0007_parks a row template whose markup keeps the source's newlines, whatever line its code sits on"
+input: |2-
+<ul>
+  <% @items.each do |item| %>
+    <li><%= item %></li>
+  <% end %>
+</ul>
+---
+<!--herb-branch:0:item--><!--herb-item:0:-->
+    <li data-herb-slot="1:child"></li>
+  <!--/herb-item:0-->

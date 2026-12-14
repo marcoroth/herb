@@ -516,6 +516,10 @@ module Engine
       test "keeps an expression in a lowered helper's attribute an attribute slot" do
         assert_slots_snapshot(%(<%= link_to "Static", @path, title: @title %>))
       end
+
+      test "gives a lowered helper's nil attribute no slot" do
+        assert_slots_snapshot(%(<%= link_to "Static", "/p", class: nil, title: @title %>))
+      end
     end
   end
 end
