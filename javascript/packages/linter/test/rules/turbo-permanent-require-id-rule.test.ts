@@ -83,6 +83,18 @@ describe("turbo-permanent-require-id", () => {
       assertOffenses('<%= tag.div data: { turbo_permanent: nil }, "data-turbo-permanent": true %>')
     })
 
+    test("fails for an interpolated nil `turbo_permanent`, which renders an empty attribute", () => {
+      expectError(MESSAGE)
+
+      assertOffenses('<%= tag.div data: { turbo_permanent: "#{nil}" } %>')
+    })
+
+    test("fails for an interpolated nil dasherized string key, which renders an empty attribute", () => {
+      expectError(MESSAGE)
+
+      assertOffenses('<%= tag.div "data-turbo-permanent": "#{nil}" %>')
+    })
+
     test("fails for tag.div with data-turbo-permanent and no id", () => {
       expectError(MESSAGE)
 
