@@ -3,6 +3,11 @@
 module Herb
   class Engine
     module Helpers
+      NESTED_ATTRIBUTE_VALUE_PREFIX: String
+
+      # : (untyped) -> bool
+      def self.nil_attribute?: (untyped) -> bool
+
       # : (String) -> bool
       def self.comment?: (String) -> bool
 

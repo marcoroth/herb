@@ -195,9 +195,8 @@ module Engine
         )
       end
 
-      # TODO: Rails omits attributes with nil values entirely — we render class=""
       test "tag.div with nil class" do
-        assert_optimized_mismatch_snapshot("<%= tag.div class: nil %>")
+        assert_optimized_snapshot("<%= tag.div class: nil %>")
       end
 
       test "tag.div with empty string class" do
@@ -270,6 +269,42 @@ module Engine
           '<%= tag.div "data-turbo-frame" => "modal", :title => title do %>Content<% end %>',
           { title: "Saved" }
         )
+      end
+
+      test "tag.div with true data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: true } %>")
+      end
+
+      test "tag.div with false data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: false } %>")
+      end
+
+      test "tag.div with string false data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "false" } %>')
+      end
+
+      test "tag.div with empty string data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "" } %>')
+      end
+
+      test "tag.div with nil data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: nil } %>")
+      end
+
+      test "tag.div with nil aria attribute" do
+        assert_optimized_snapshot("<%= tag.div aria: { level: nil } %>")
+      end
+
+      test "tag.div with nil dasherized string key" do
+        assert_optimized_snapshot('<%= tag.div "data-turbo-permanent": nil %>')
+      end
+
+      test "tag.div with interpolated nil class" do
+        assert_optimized_snapshot('<%= tag.div class: "#{nil}" %>')
+      end
+
+      test "tag.div with interpolated nil data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "#{nil}" } %>')
       end
     end
   end

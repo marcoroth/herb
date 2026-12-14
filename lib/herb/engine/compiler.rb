@@ -193,6 +193,8 @@ module Herb
           add_text(tag_name)
 
           node.children.each do |child|
+            next if Helpers.nil_attribute?(child)
+
             visit(child)
           end
 

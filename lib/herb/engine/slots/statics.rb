@@ -92,7 +92,7 @@ module Herb
 
             @anchored[node]&.each { |annotation| write_placeholder(annotation) }
 
-            write_all(node.children)
+            write_all(node.children.reject { |child| Herb::Engine::Helpers.nil_attribute?(child) })
             emit(">")
           when Herb::AST::HTMLOpenTagNode
             emit(node.tag_opening&.value || "<")

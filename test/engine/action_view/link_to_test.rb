@@ -131,6 +131,10 @@ module Engine
           { frame_id: "_top", title: "Go home" }
         )
       end
+
+      test "link_to with nil data attribute" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", id: "cart", data: { turbo_permanent: nil } %>')
+      end
     end
   end
 end
