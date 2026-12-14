@@ -27,15 +27,14 @@ export function getNamedCharacterReference(name: string): HTMLCharacterReference
 
 /**
  * Checks if a string is a valid HTML character reference.
- * Supports named (`&amp;`), decimal (`&#60;`), and hexadecimal (`&#x3C;`) references.
+ * Supports named (`&amp;`), decimal (`&#60;`), and hexadecimal (`&#x3C;` or `&#X3C;`) references.
  *
  * @see https://html.spec.whatwg.org/multipage/syntax.html#character-references
  */
 export function isValidCharacterReference(text: string): boolean {
   if (!text.startsWith("&") || !text.endsWith(";")) return false
 
-  if (text.startsWith("&#x")) return /^&#x[0-9a-fA-F]+;$/.test(text)
-  if (text.startsWith("&#")) return /^&#[0-9]+;$/.test(text)
+  if (text.startsWith("&#")) return /^&#(?:[xX][0-9a-fA-F]+|[0-9]+);$/.test(text)
 
   return isNamedCharacterReference(text.slice(1, -1))
 }
