@@ -82,6 +82,14 @@ module Engine
           { frame_id: "modal", title: "Saved" }
         )
       end
+
+      test "content_tag with nil data attribute" do
+        assert_optimized_snapshot('<%= content_tag :div, "1 item", id: "cart", data: { turbo_permanent: nil } %>')
+      end
+
+      test "content_tag with nil class" do
+        assert_optimized_snapshot('<%= content_tag :div, "1 item", class: nil %>')
+      end
     end
   end
 end

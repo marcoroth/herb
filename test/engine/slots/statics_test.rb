@@ -280,6 +280,10 @@ module Engine
           options
         )
       end
+
+      test "leaves a helper attribute set to nil out of a parked branch" do
+        assert_evaluated_snapshot(%(<div><% if @open %><%= tag.div id: "a", class: nil, data: { turbo_permanent: nil } do %>Open<% end %><% else %><p>Closed</p><% end %></div>), { "@open" => false }, options)
+      end
     end
   end
 end
