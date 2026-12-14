@@ -140,7 +140,7 @@ export class ActionViewNoLocalAssignsRule extends ParserRule {
     }
 
     if (local && read.kind === "presence") {
-      return `\`${code}\` checks whether a caller passed strict local \`${read.name}\`, which the declaration cannot express. Check \`${read.name}\` itself when an omitted \`${read.name}\` and one passed as \`nil\` can be treated the same, or ${KEEP_WITH_DISABLE} if the template needs to tell them apart.`
+      return `\`${code}\` checks whether a caller passed strict local \`${read.name}\`, which the declaration cannot express. Check \`!${read.name}.nil?\` instead when an omitted \`${read.name}\` and one passed as \`nil\` can be treated the same, or ${KEEP_WITH_DISABLE} if the template needs to tell them apart.`
     }
 
     if (local) {

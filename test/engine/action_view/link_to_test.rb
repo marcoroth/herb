@@ -121,6 +121,17 @@ module Engine
         )
       end
 
+      test "link_to with hash rocket attributes" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", "data-turbo-frame" => "_top", :class => "nav" %>')
+      end
+
+      test "link_to with hash rocket attributes and dynamic values" do
+        assert_optimized_snapshot(
+          '<%= link_to "Home", "/", "data-turbo-frame" => frame_id, :title => title %>',
+          { frame_id: "_top", title: "Go home" }
+        )
+      end
+
       test "link_to with a splat" do
         assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { class: "nav", data: { turbo: false } } })
       end

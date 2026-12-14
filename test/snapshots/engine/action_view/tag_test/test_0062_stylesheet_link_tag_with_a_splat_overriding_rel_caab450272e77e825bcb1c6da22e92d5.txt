@@ -1,6 +1,0 @@
----
-source: "Engine::ActionView::TagTest#test_0062_stylesheet_link_tag with a splat overriding rel"
-input: "{source: \"<%= stylesheet_link_tag \\\"/app.css\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
----
-_buf = ::String.new; _buf << '<link'.freeze; _herb_attributes_1 = {**(attrs || {})}; unless ::Herb::Engine.attribute_overridden?("rel", [[_herb_attributes_1, nil]], grouped: false, stringify: true); _buf << ' rel="stylesheet"'.freeze; end; unless ::Herb::Engine.attribute_overridden?("href", [[_herb_attributes_1, nil]], grouped: false, stringify: true); _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("/app.css"))); _buf << '"'.freeze; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], stringify: true)))).to_s; _buf << ' />'.freeze;
-_buf.to_s

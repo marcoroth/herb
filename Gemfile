@@ -4,7 +4,7 @@ source "https://rubygems.org"
 
 gemspec
 
-gem "prism", github: "ruby/prism", tag: "v2.2.0"
+gem "prism", github: "ruby/prism", tag: "v2.3.0"
 
 gem "actionview", "~> 8.1", require: "action_view"
 gem "benchmark"

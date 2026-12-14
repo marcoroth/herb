@@ -72,6 +72,17 @@ module Engine
         ERB
       end
 
+      test "content_tag with hash rocket attributes" do
+        assert_optimized_snapshot('<%= content_tag :div, "Content", "data-turbo-frame" => "modal", :class => "content" %>')
+      end
+
+      test "content_tag with hash rocket attributes and dynamic values" do
+        assert_optimized_snapshot(
+          '<%= content_tag :div, "Content", "data-turbo-frame" => frame_id, :title => title %>',
+          { frame_id: "modal", title: "Saved" }
+        )
+      end
+
       test "content_tag with a block and a splat" do
         assert_optimized_snapshot(
           "<%= content_tag(:div, **attrs) do %>x<% end %>",

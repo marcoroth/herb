@@ -137,8 +137,8 @@ module Herb
 
         return unless node.value
 
-        has_equals = node.equals.value&.include?("=")
-        add_text(has_equals ? node.equals.value : "=")
+        equals = node.equals.value
+        add_text(equals&.strip == "=" ? equals : "=")
 
         visit(node.value)
       end

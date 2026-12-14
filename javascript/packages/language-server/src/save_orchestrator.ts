@@ -1,4 +1,4 @@
-import { Connection, TextEdit, TextDocumentSaveReason } from "vscode-languageserver/node"
+import { CancellationToken, Connection, TextEdit, TextDocumentSaveReason } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
 
 import { Projects } from "./projects"
@@ -8,13 +8,14 @@ export class SaveOrchestrator {
   private projects: Projects
 
   /**
-   * Tracks documents that were recently autofixed via applyFixesAndFormatting
-   * (triggered by onDocumentFormatting). When editor.formatOnSave is enabled,
-   * onDocumentFormatting fires BEFORE willSaveWaitUntil. If applyFixesAndFormatting
-   * already applied autofix, applyFixes must skip to avoid conflicting edits
-   * (since this.documents hasn't been updated between the two events).
+   * Tracks the document version that applyFixesAndFormatting (triggered by
+   * onDocumentFormatting) last autofixed. When editor.formatOnSave is enabled,
+   * onDocumentFormatting fires BEFORE willSaveWaitUntil for the same version.
+   * applyFixes then skips that version, because the formatting request already
+   * returned its fixes, or found none, and a second lint would either produce
+   * conflicting edits or repeat the work for nothing.
    */
-  private recentlyAutofixedViaFormatting = new Set<string>()
+  private autofixedVersions = new Map<string, number>()
 
   constructor(connection: Connection, projects: Projects) {
     this.connection = connection
@@ -26,7 +27,7 @@ export class SaveOrchestrator {
    * save would only be able to suppress a later, unrelated autofix.
    */
   forget(uri: string) {
-    this.recentlyAutofixedViaFormatting.delete(uri)
+    this.autofixedVersions.delete(uri)
   }
 
   /**
@@ -45,7 +46,8 @@ export class SaveOrchestrator {
 
     if (!fixOnSave) return []
 
-    if (this.recentlyAutofixedViaFormatting.delete(document.uri)) {
+    if (this.autofixedVersions.get(document.uri) === document.version) {
+      this.autofixedVersions.delete(document.uri)
       this.connection.console.log(`[DocumentSave] applyFixes skipping: already autofixed via formatting`)
       return []
     }
@@ -57,7 +59,7 @@ export class SaveOrchestrator {
    * Apply autofix and formatting.
    * Called by onDocumentFormatting (manual format or editor.formatOnSave)
    */
-  async applyFixesAndFormatting(document: TextDocument, reason: TextDocumentSaveReason): Promise<TextEdit[]> {
+  async applyFixesAndFormatting(document: TextDocument, reason: TextDocumentSaveReason, token?: CancellationToken): Promise<TextEdit[]> {
     const project = await this.projects.ensure(document.uri)
 
     if (!project) return []
@@ -68,14 +70,18 @@ export class SaveOrchestrator {
 
     this.connection.console.log(`[DocumentSave] applyFixesAndFormatting fixOnSave=${fixOnSave}, formatterEnabled=${formatterEnabled}`)
 
+    if (token?.isCancellationRequested) return []
+
     let autofixEdits: TextEdit[] = []
 
     if (fixOnSave) {
+      const checkedVersion = document.version
+
       autofixEdits = await project.autofixService.autofix(document)
 
-      if (autofixEdits.length > 0) {
-        this.recentlyAutofixedViaFormatting.add(document.uri)
-      }
+      if (token?.isCancellationRequested) return []
+
+      this.autofixedVersions.set(document.uri, checkedVersion)
     }
 
     if (!formatterEnabled) return autofixEdits
