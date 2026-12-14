@@ -138,6 +138,52 @@ module Engine
       assert_equal "RenderDynamic", diagnostics.first.code
     end
 
+    test "warns for a render call with an interpolated partial string" do
+      diagnostics = render_diagnostics('<%= render "posts/#{kind}", post: post %>')
+
+      assert_equal 1, diagnostics.length
+      assert_equal :warning, diagnostics.first.severity
+      assert_equal "RenderDynamic", diagnostics.first.code
+    end
+
+    test "warns for a render call with an interpolated partial keyword" do
+      diagnostics = render_diagnostics('<%= render partial: "posts/#{kind}", locals: { post: post } %>')
+
+      assert_equal 1, diagnostics.length
+      assert_equal :warning, diagnostics.first.severity
+      assert_equal "RenderDynamic", diagnostics.first.code
+    end
+
+    test "warns for a render call interpolating an instance variable without braces" do
+      diagnostics = render_diagnostics('<%= render "posts/#@kind", post: post %>')
+
+      assert_equal 1, diagnostics.length
+      assert_equal :warning, diagnostics.first.severity
+      assert_equal "RenderDynamic", diagnostics.first.code
+    end
+
+    test "warns for an interpolated partial string after a single quoted adjacent literal" do
+      diagnostics = render_diagnostics(%q(<%= render 'posts/' "#{kind}", post: post %>))
+
+      assert_equal 1, diagnostics.length
+      assert_equal :warning, diagnostics.first.severity
+      assert_equal "RenderDynamic", diagnostics.first.code
+    end
+
+    test "resolves a single quoted partial string as a literal path" do
+      diagnostics = render_diagnostics("<%= render 'posts/\#{kind}' %>")
+
+      assert_equal 1, diagnostics.length
+      assert_equal :error, diagnostics.first.severity
+      assert_equal "RenderUnresolved", diagnostics.first.code
+    end
+
+    test "no diagnostics for adjacent partial string literals that resolve" do
+      diagnostics = render_diagnostics('<%= render "posts/" "card" %>')
+
+      assert_empty diagnostics
+    end
+
     test "no diagnostics for keyword partial that exists" do
       diagnostics = render_diagnostics('<%= render partial: "shared/header" %>')
 

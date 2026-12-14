@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0017_link_to in the true branch of a ternary when the condition is false"
+input: "{source: \"<%= @condition ? link_to(\\\"Open\\\", \\\"/open\\\") : \\\"Closed\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@condition\": false}}}"
+---
+if @condition ; "<a href=\"/open\">Open</a>".freeze;else; "Closed".freeze;end;

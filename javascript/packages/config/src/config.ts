@@ -94,6 +94,7 @@ export type FilesConfig = {
 
 export type ParserConfig = {
   erb_openers?: string[]
+  ruby_version?: string
 }
 
 import { resolveSeverity, ALL_RULES_KEY } from "./config-schema.js"
@@ -250,14 +251,23 @@ export class Config {
     return this.config.framework
   }
 
+  get templateEngine() {
+    return this.config.template_engine
+  }
+
   get parser() {
     return this.config.parser
   }
 
   get parserOptions(): ParseOptions {
+    const options: ParseOptions = {}
     const erbOpeners = this.config.parser?.erb_openers
+    const rubyVersion = this.config.parser?.ruby_version
 
-    return erbOpeners ? { erb_openers: erbOpeners } : {}
+    if (erbOpeners) options.erb_openers = erbOpeners
+    if (rubyVersion) options.ruby_version = rubyVersion
+
+    return options
   }
 
   get linter() {
@@ -407,6 +417,8 @@ export class Config {
       ignore: prunable
     })
 
+    files.sort()
+
     if (prunable.length === excludePatterns.length) {
       return files
     }
@@ -437,27 +449,54 @@ export class Config {
   }
 
   /**
+   * Resolve a file path to the project-relative form that include and exclude patterns are matched against.
+   * @param filePath - An absolute path, or a path relative to the project
+   * @returns The path with forward slashes, relative to the project path or the working directory when it lies inside one
+   */
+  private normalizeFilePath(filePath: string): string {
+    const posixPath = Config.toPosixPath(filePath)
+
+    if (path.isAbsolute(filePath)) {
+      for (const baseDir of [this.projectPath, process.cwd()]) {
+        const prefix = Config.toPosixPath(baseDir) + "/"
+
+        if (posixPath.startsWith(prefix)) {
+          return posixPath.slice(prefix.length)
+        }
+      }
+
+      return posixPath
+    }
+
+    return posixPath.replace(/^(?:\.\/)+/, "")
+  }
+
+  /**
+   * Convert a path to forward slashes, so paths built by Node and paths returned by glob compare equal on Windows.
+   * @param filePath - The path to convert
+   * @returns The path with platform separators replaced by forward slashes
+   */
+  private static toPosixPath(filePath: string): string {
+    return filePath.split(path.sep).join(path.posix.sep)
+  }
+
+  /**
+   * Build the picomatch options for a normalized path.
+   * A path that stayed absolute lies outside both the project and the working directory, so there are no
+   * folders above a project to keep out of the match, and `**` is allowed to cross dot directories.
+   * @param normalizedPath - A path returned by normalizeFilePath
+   * @returns The options to match the path with
+   */
+  private static matchOptions(normalizedPath: string): picomatch.PicomatchOptions {
+    return { dot: path.posix.isAbsolute(normalizedPath) || /^[A-Za-z]:\//.test(normalizedPath) }
+  }
+
+  /**
    * Check if a file path is excluded by glob patterns.
    * @param filePath - The file path to check
    * @param excludePatterns - Array of glob patterns to check against
    * @returns true if the path matches any exclude pattern
    */
-  private normalizeFilePath(filePath: string): string {
-    if (path.isAbsolute(filePath)) {
-      for (const baseDir of [this.projectPath, process.cwd()]) {
-        const prefix = baseDir + path.sep
-
-        if (filePath.startsWith(prefix)) {
-          return filePath.slice(prefix.length)
-        }
-      }
-
-      return filePath
-    }
-
-    return filePath.replace(/^(?:\.\/)+/, "")
-  }
-
   private isPathExcluded(filePath: string, excludePatterns?: string[], includePatterns?: string[]): boolean {
     if (!excludePatterns || excludePatterns.length === 0) {
       return false
@@ -475,13 +514,14 @@ export class Config {
    * @returns true if the path stays excluded
    */
   private static isRelativePathExcluded(relativePath: string, excludePatterns: string[], includePatterns?: string[]): boolean {
-    const matchingExcludes = excludePatterns.filter(pattern => picomatch.isMatch(relativePath, pattern))
+    const options = Config.matchOptions(relativePath)
+    const matchingExcludes = excludePatterns.filter(pattern => picomatch.isMatch(relativePath, pattern, options))
 
     if (matchingExcludes.length === 0) {
       return false
     }
 
-    const matchingIncludes = (includePatterns || []).filter(pattern => picomatch.isMatch(relativePath, pattern))
+    const matchingIncludes = (includePatterns || []).filter(pattern => picomatch.isMatch(relativePath, pattern, options))
 
     if (matchingIncludes.length === 0) {
       return true
@@ -548,7 +588,9 @@ export class Config {
     }
 
     const normalized = this.normalizeFilePath(filePath)
-    return includePatterns.some(pattern => picomatch.isMatch(normalized, pattern))
+    const options = Config.matchOptions(normalized)
+
+    return includePatterns.some(pattern => picomatch.isMatch(normalized, pattern, options))
   }
 
   /**
@@ -611,32 +653,42 @@ export class Config {
 
   /**
    * Check if a specific rule is enabled for a specific file path.
-   * Respects rule.enabled, rule.include, rule.only, and rule.exclude patterns.
+   * Respects rule.enabled, rule.include, rule.only, rule.exclude and the rule's default exclude patterns.
    *
    * Pattern precedence:
    * - If rule.only or rule.include matches the path: bypasses parent excludes (linter.exclude, files.exclude, defaults)
    * - If no rule.only/include patterns or path doesn't match: respects all parent excludes
    * - rule.exclude is always applied regardless of 'only' or 'include'
+   * - The rule's default exclude patterns apply unless rule.exclude is configured, which replaces them
+   *
+   * A rule selected explicitly, such as with `--only` or `--all-rules`, runs whatever its enabled state
+   * and skips the parent excludes, which already decided which files are linted. Its own path patterns
+   * and default excludes still decide which of those files it runs on.
    *
    * @param ruleName - The name of the rule to check
-   * @param filePath - The file path to check
+   * @param filePath - The file path to check, absolute or relative to the project
+   * @param options - The rule's default exclude patterns, and whether the rule was selected explicitly
    * @returns true if the rule is enabled for this path
    */
-  public isRuleEnabledForPath(ruleName: string, filePath: string): boolean {
-    if (!this.isLinterEnabled) {
-      return false
-    }
+  public isRuleEnabledForPath(ruleName: string, filePath: string, options: { defaultExclude?: string[], explicitlySelected?: boolean } = {}): boolean {
+    const { defaultExclude = [], explicitlySelected = false } = options
 
-    if (this.isRuleDisabled(ruleName)) {
-      return false
+    if (!explicitlySelected) {
+      if (!this.isLinterEnabled) {
+        return false
+      }
+
+      if (this.isRuleDisabled(ruleName)) {
+        return false
+      }
     }
 
     const ruleConfig = this.config.linter?.rules?.[ruleName]
     const ruleOnlyPatterns = ruleConfig?.only || []
     const ruleIncludePatterns = ruleConfig?.include || []
-    const ruleExcludePatterns = ruleConfig?.exclude || []
+    const ruleExcludePatterns = ruleConfig?.exclude ?? defaultExclude
 
-    let bypassParentExcludes = false
+    let bypassParentExcludes = explicitlySelected
 
     if (ruleOnlyPatterns.length > 0) {
       if (this.isPathIncluded(filePath, ruleOnlyPatterns)) {

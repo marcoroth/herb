@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0021_link_to with hash rocket attributes and dynamic values"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", \\\"data-turbo-frame\\\" => frame_id, :title => title %>\", locals: {frame_id: \"_top\", title: \"Go home\"}, options: {action_view_helpers: true}}"
+---
+<a data-turbo-frame="_top" title="Go home" href="/">Home</a>

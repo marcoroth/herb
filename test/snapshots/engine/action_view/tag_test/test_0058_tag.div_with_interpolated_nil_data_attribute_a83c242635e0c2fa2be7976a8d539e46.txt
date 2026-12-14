@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0058_tag.div with interpolated nil data attribute"
+input: "{source: \"<%= tag.div data: { turbo_permanent: \\\"\\\#{nil}\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div data-turbo-permanent=""></div>

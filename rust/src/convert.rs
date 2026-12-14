@@ -49,7 +49,7 @@ pub unsafe fn token_from_c(token_ptr: *const token_T) -> Token {
   Token {
     token_type,
     value,
-    range: token.range.into(),
-    location: token.location.into(),
+    range: Some(token.range.into()),
+    location: Some(token.location.into()),
   }
 }

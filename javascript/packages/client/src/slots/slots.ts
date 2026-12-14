@@ -31,7 +31,7 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 
 import type { StateManifest } from "../state/types"
@@ -53,6 +53,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private built: Built | null = null
   private wrote = false
   private leaving = new Set<Item>()
+  private unsaved = new WeakSet<Item>()
   private delegates = new Set<SlotsDelegate>()
   private elements: ElementObserver | null = null
   private unobserve: (() => void) | null = null
@@ -121,7 +122,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
       template.innerHTML = markup
 
-      this.statics.push(identity, key, template.content)
+      this.statics.push(identity, key, unwrapForeign(template.content))
       parked += 1
     }
 
@@ -379,10 +380,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private rewrite(range: Range, source: DocumentFragment, context: ScanContext): ScanResult {
-    const added = [...source.childNodes]
+    const adopted = adoptedInto(source, range.startContainer)
+    const added = [...adopted.childNodes]
 
     range.deleteContents()
-    range.insertNode(source)
+    range.insertNode(adopted)
 
     return this.scan(added, context)
   }
@@ -825,6 +827,18 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   isLeaving(item: Item): boolean {
     return this.leaving.has(item)
+  }
+
+  markUnsaved(item: Item): void {
+    this.unsaved.add(item)
+  }
+
+  markSaved(item: Item): void {
+    this.unsaved.delete(item)
+  }
+
+  isUnsaved(item: Item): boolean {
+    return this.unsaved.has(item)
   }
 
   itemsInOrder(slot: Slot): Item[] {
