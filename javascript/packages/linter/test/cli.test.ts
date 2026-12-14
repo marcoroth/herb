@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process"
+import { writeFileSync } from "node:fs"
+import { join, resolve } from "node:path"
+
 import { describe, test, expect, beforeAll, afterAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
 import dedent from "dedent"
@@ -67,6 +71,30 @@ describe("CLI Output Formatting", () => {
   function firstOffense(output: string): string {
     return output.split("\u23AF".repeat(10))[0].trim()
   }
+
+  test("lints Action View helpers using the project config", () => {
+    const cwd = outputDirectory()
+    const rule = "a11y-avoid-generic-link-text"
+
+    writeFileSync(join(cwd, ".herb.yml"), dedent`
+      framework: actionview
+      linter:
+        rules:
+          all:
+            enabled: false
+          ${rule}:
+            enabled: true
+    ` + "\n")
+    writeFileSync(join(cwd, "guide.html.erb"), '<%= link_to "Learn more", "/guide" %>\n')
+
+    const { status, stdout, stderr, error } = spawnSync(process.execPath, [
+      resolve("bin/herb-lint"), "--json", "--no-timing", "--fail-level", "warning",
+    ], { cwd, encoding: "utf-8" })
+
+    expect(error).toBeUndefined()
+    expect(status, stderr).toBe(1)
+    expect(JSON.parse(stdout).offenses).toMatchObject([{ code: rule, severity: "warning" }])
+  })
 
   test("writes complete large JSON reports to piped stdout", () => {
     const { openSync, closeSync, readFileSync, writeFileSync } = require("fs")
