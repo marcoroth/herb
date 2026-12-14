@@ -420,6 +420,10 @@ module Engine
       test "tag.input with a literal false boolean attribute between two splats" do
         assert_optimized_snapshot("<%= tag.input(**first, disabled: false, **second) %>", { first: { disabled: true }, second: { disabled: true } })
       end
+
+      test "stylesheet_link_tag with a splat carrying href" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { href: "/other.css" } })
+      end
     end
   end
 end

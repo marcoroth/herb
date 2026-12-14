@@ -218,22 +218,6 @@ module Herb
         add_attributes_splat(node.content)
       end
 
-      SPLAT_FALLBACK_ATTRIBUTES = {
-        "ActionView::Helpers::UrlHelper#link_to" => ["href"],
-        "ActionView::Helpers::AssetTagHelper#javascript_include_tag" => ["src"],
-      }.freeze
-
-      SPLAT_DEFAULTED_HELPERS = [
-        "ActionView::Helpers::UrlHelper#link_to"
-      ].freeze
-
-      SPLAT_KEY_NORMALIZATION = {
-        "ActionView::Helpers::UrlHelper#link_to" => :string,
-        "ActionView::Helpers::AssetTagHelper#javascript_include_tag" => :string,
-        "ActionView::Helpers::AssetTagHelper#stylesheet_link_tag" => :string,
-        "ActionView::Helpers::AssetTagHelper#image_tag" => :symbol,
-      }.freeze
-
       def visit_erb_open_tag_children(children, call_source = "")
         splats = children.each_index.filter_map { |index|
           splat = attribute_splat(children[index])
@@ -242,16 +226,20 @@ module Herb
 
         return visit_all(children) if splats.empty?
 
-        keys = SPLAT_KEY_NORMALIZATION[@current_element_source.to_s]
-        fallbacks = SPLAT_FALLBACK_ATTRIBUTES[@current_element_source.to_s] || [] #: Array[String]
-        defaulted = SPLAT_DEFAULTED_HELPERS.include?(@current_element_source)
+        helper = splat_helper
+        keys = helper&.splat&.key_type
+        transform = helper&.splat&.options_transform
+        implicit = helper&.implicit_attribute
+        override = implicit&.splat_override
+        fallbacks = override && implicit ? [implicit.name] : [] #: Array[String]
+        defaulted = override == :truthy
         flat_keys, false_keys = attribute_keywords(call_source)
         top_level_splats = splats.keys.select { |splat_index| splats[splat_index][0].nil? }
         guards = {} #: Hash[String, String]
 
         locals = splats.transform_values { |(prefix, hash)|
           local = attribute_splat_local
-          hash = "convert_options_to_data_attributes(nil, #{hash})" if prefix.nil? && @current_element_source == "ActionView::Helpers::UrlHelper#link_to"
+          hash = format(transform, options: hash) if prefix.nil? && transform
           add_code("#{local} = #{hash}")
           [local, prefix]
         }
@@ -283,6 +271,14 @@ module Herb
             visit(child)
           end
         end
+      end
+
+      def splat_helper
+        return unless @current_element_source
+
+        require_relative "../action_view/helper_registry"
+
+        Herb::ActionView::HelperRegistry.find_by_source(@current_element_source)
       end
 
       def name_overriders(index, name, locals, fallbacks)

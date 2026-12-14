@@ -50,13 +50,9 @@ module Herb
 
       def visit_ruby_html_attributes_splat_node: (untyped node) -> untyped
 
-      SPLAT_FALLBACK_ATTRIBUTES: untyped
-
-      SPLAT_DEFAULTED_HELPERS: untyped
-
-      SPLAT_KEY_NORMALIZATION: untyped
-
       def visit_erb_open_tag_children: (untyped children, ?untyped call_source) -> untyped
+
+      def splat_helper: () -> untyped
 
       def name_overriders: (untyped index, untyped name, untyped locals, untyped fallbacks) -> untyped
 
