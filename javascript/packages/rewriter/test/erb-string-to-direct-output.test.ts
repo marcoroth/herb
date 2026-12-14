@@ -2,7 +2,7 @@ import { describe, test, expect, beforeAll } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
 import { IdentityPrinter } from "@herb-tools/printer"
-import { ERBStringToDirectOutputRewriter } from "@herb-tools/rewriter"
+import { ERBStringToDirectOutputRewriter } from "../src/index.js"
 
 import type { Node } from "@herb-tools/core"
 
