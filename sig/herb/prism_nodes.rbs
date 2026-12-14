@@ -16,6 +16,11 @@ module Herb
   #   2. by byte range and node type otherwise
   #
   # When neither finds the node, `load` raises `VersionMismatchError` and names both versions.
+  #
+  # `load_result` returns the whole `Prism::ParseResult` for the program of a `DocumentNode`, the
+  # same as `Prism.load`, so callers can read its comments. A tag's serialization only carries
+  # the comments inside that tag, which a re-parse of the whole buffer cannot reproduce, so
+  # `load_result` raises `ArgumentError` for those and `load` stays the method for tag nodes.
   module PrismNodes
     class VersionMismatchError < StandardError
     end
@@ -55,6 +60,9 @@ module Herb
     # : (String, String) -> untyped
     def self.load: (String, String) -> untyped
 
+    # : (String, String) -> untyped
+    def self.load_result: (String, String) -> untyped
+
     # : () -> bool
     def self.serialization_compatible?: () -> bool
 
@@ -72,6 +80,9 @@ module Herb
 
     # : (String, Hash[Symbol, untyped]) -> Index?
     def self.index_for: (String, Hash[Symbol, untyped]) -> Index?
+
+    # : (String, Hash[Symbol, untyped]) -> untyped
+    def self.result_for: (String, Hash[Symbol, untyped]) -> untyped
 
     # : (String, Hash[Symbol, untyped]) -> Index?
     def self.build_index: (String, Hash[Symbol, untyped]) -> Index?

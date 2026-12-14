@@ -87,6 +87,71 @@ class PrismNodesTest < Minitest::Spec
     assert_equal expected, actual
   end
 
+  def program_result(template, reparse:)
+    blob = Herb.parse(template, prism_program: true).value.prism_node
+
+    Herb::PrismNodes.stub(:serialization_compatible?, !reparse) do
+      summarize(Herb::PrismNodes.load_result(template, blob))
+    end
+  end
+
+  def summarize(result)
+    {
+      comments: result.comments.map { |comment| [comment.slice, comment.location.start_line, comment.location.start_column] },
+      statements: result.value.statements.body.map { |node| [node.slice, node.location.start_line] },
+    }
+  end
+
+  test "load_result returns trailing comments and statements from a reparse" do
+    template = "<% foo # trailing %><%= bar %>"
+
+    assert_equal(
+      { comments: [["# trailing ", 1, 7]], statements: [["foo", 1], ["bar", 1]] },
+      program_result(template, reparse: true)
+    )
+    assert_equal program_result(template, reparse: false), program_result(template, reparse: true)
+  end
+
+  test "load_result returns comment-only tags from a reparse" do
+    template = "<% # first %><%- # second -%><%= 6 * 7 %>"
+
+    assert_equal(
+      { comments: [["# first ", 1, 3], ["# second ", 1, 17]], statements: [["6 * 7", 1]] },
+      program_result(template, reparse: true)
+    )
+    assert_equal program_result(template, reparse: false), program_result(template, reparse: true)
+  end
+
+  test "load_result keeps template lines from a reparse" do
+    template = "<% a # one %><% b %>\n<% c %>\n<%= d %>"
+
+    assert_equal(
+      { comments: [["# one ", 1, 5]], statements: [["a", 1], ["b", 1], ["c", 2], ["d", 3]] },
+      program_result(template, reparse: true)
+    )
+    assert_equal program_result(template, reparse: false), program_result(template, reparse: true)
+  end
+
+  test "load_result raises for the prism_node of a tag" do
+    blob = prism_nodes("<% foo %>").last.prism_node
+
+    [true, false].each do |compatible|
+      error = Herb::PrismNodes.stub(:serialization_compatible?, compatible) do
+        assert_raises(ArgumentError) { Herb::PrismNodes.load_result("<% foo %>", blob) }
+      end
+
+      assert_equal "load_result takes the prism_node of a DocumentNode, use load for call_node", error.message
+    end
+  end
+
+  test "load_result raises a version mismatch error when the program has no reference" do
+    blob = String.new(Herb.parse("<%= foo %>", prism_program: true).value.prism_node)
+
+    Herb::PrismNodes.stub(:serialization_compatible?, false) do
+      assert_raises(Herb::PrismNodes::VersionMismatchError) { Herb::PrismNodes.load_result("<%= foo %>", blob) }
+    end
+  end
+
   test "raises a version mismatch error when the node has no reference" do
     blob = String.new(prism_nodes("<%= foo %>").last.prism_node)
 

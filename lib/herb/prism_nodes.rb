@@ -17,6 +17,11 @@ module Herb
   #
   # When neither finds the node, `load` raises `VersionMismatchError` and names both versions.
   #
+  # `load_result` returns the whole `Prism::ParseResult` for the program of a `DocumentNode`, the
+  # same as `Prism.load`, so callers can read its comments. A tag's serialization only carries
+  # the comments inside that tag, which a re-parse of the whole buffer cannot reproduce, so
+  # `load_result` raises `ArgumentError` for those and `load` stays the method for tag nodes.
+  #
   module PrismNodes
     class VersionMismatchError < StandardError; end
 
@@ -38,6 +43,17 @@ module Herb
       return Prism.load(source, blob).value if serialization_compatible?
 
       reparsed(source, blob) || raise(VersionMismatchError, mismatch_message)
+    end
+
+    #: (String, String) -> untyped
+    def self.load_result(source, blob)
+      reference = reference_for(blob)
+
+      raise ArgumentError, "load_result takes the prism_node of a DocumentNode, use load for #{reference.type}" if reference && reference.type != :program_node
+
+      return Prism.load(source, blob) if serialization_compatible?
+
+      (reference && result_for(source, reference.source)) || raise(VersionMismatchError, mismatch_message)
     end
 
     #: () -> bool
@@ -89,16 +105,22 @@ module Herb
       source.fetch(:index) { source[:index] = build_index(template, source) }
     end
 
+    #: (String, Hash[Symbol, untyped]) -> untyped
+    def self.result_for(template, source)
+      source.fetch(:result) do
+        serialized = dump(source)
+        next source[:result] = nil unless serialized
+
+        result = Prism.load(template, serialized)
+        result.source.replace_offsets(source[:line_offsets]) if result.source.respond_to?(:replace_offsets)
+
+        source[:result] = result
+      end
+    end
+
     #: (String, Hash[Symbol, untyped]) -> Index?
     def self.build_index(template, source)
-      serialized = dump(source)
-      return nil unless serialized
-
-      result = Prism.load(template, serialized)
-
-      result.source.replace_offsets(source[:line_offsets]) if result.source.respond_to?(:replace_offsets)
-
-      index_nodes(result.value)
+      result_for(template, source)&.then { |result| index_nodes(result.value) }
     end
 
     #: (untyped) -> Index
@@ -146,6 +168,6 @@ module Herb
         "by re-parsing its source. Use prism #{Herb.prism_version}, or another release with AST version #{Herb.prism_ast_version}."
     end
 
-    private_class_method :reparsed, :found_by_id, :reference_for, :index_for, :build_index, :index_nodes, :dump, :mismatch_message
+    private_class_method :reparsed, :found_by_id, :reference_for, :index_for, :result_for, :build_index, :index_nodes, :dump, :mismatch_message
   end
 end
