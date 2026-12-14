@@ -60,6 +60,16 @@ module Herb
         unavailable(__method__)
       end
 
+      #: () -> String
+      def prism_version
+        unavailable(__method__)
+      end
+
+      #: () -> Integer
+      def prism_ast_version
+        unavailable(__method__)
+      end
+
       private
 
       #: (Symbol?) -> bot
