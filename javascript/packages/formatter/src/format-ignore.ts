@@ -47,6 +47,7 @@ export function getPreservedBodyTags(element: HTMLElementNode): { open: Token, c
   const close = element.close_tag.tag_opening
 
   if (!open?.range || !close?.range) return null
+  if (open.range.from >= open.range.to || close.range.from >= close.range.to || open.range.to >= close.range.from) return null
 
   const first = element.body.find(child => !isPureWhitespaceNode(child))
 

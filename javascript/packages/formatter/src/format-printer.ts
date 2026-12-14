@@ -447,9 +447,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   }
 
   /**
-   * Track a boundary node's multiline status by comparing line count before/after rendering.
+   * Track a boundary node's multiline status without counting embedded newlines as output entries.
    */
-  private trackBoundary(node: Node, callback: () => void): void {
+  private trackBoundary(node: Node, callback: () => void, hasEmbeddedNewline = false): void {
     const startLineCount = this.stringLineCount
 
     if (!this.capturingNodes && hasERBProperty(node, "end_node") && node.tag_closing?.value === "-%>" &&
@@ -462,7 +462,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     const endLineCount = this.stringLineCount
 
-    this.nodeIsMultiline.set(node, (endLineCount - startLineCount) > 1)
+    this.nodeIsMultiline.set(node, hasEmbeddedNewline || (endLineCount - startLineCount) > 1)
   }
 
   /**
@@ -677,6 +677,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.elementStack.push(node)
     this.elementFormattingAnalysis.set(node, this.analyzeElementFormatting(node))
 
+    const preserved = this.preservedBody(node)
+
     this.trackBoundary(node, () => {
       if (this.inlineMode && node.is_void && this.indentLevel === 0) {
         const openTag = this.capture(() => this.visit(node.open_tag)).join('')
@@ -685,8 +687,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
 
       this.visit(node.open_tag)
-
-      const preserved = this.preservedBody(node)
 
       if (preserved !== null) {
         this.pushToLastLine(preserved)
@@ -697,7 +697,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       if (node.close_tag) {
         this.visit(node.close_tag)
       }
-    })
+    }, preserved?.includes("\n"))
 
     this.elementStack.pop()
   }

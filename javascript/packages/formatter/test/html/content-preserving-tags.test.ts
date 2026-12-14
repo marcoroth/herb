@@ -37,6 +37,13 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     expect(formatter.format(result)).toEqual(result)
   })
 
+  test("adds sibling spacing after a multiline preserved body", () => {
+    const element = "<div><%# herb:formatter ignore:content %>\nA\nB\n</div>"
+    const sibling = "<p>Other</p>"
+
+    expect(formatter.format(`${element}\n${sibling}`)).toEqual(`${element}\n\n${sibling}`)
+  })
+
   test("preserves pre tag content with whitespace", () => {
     const source = dedent`
       <pre>
