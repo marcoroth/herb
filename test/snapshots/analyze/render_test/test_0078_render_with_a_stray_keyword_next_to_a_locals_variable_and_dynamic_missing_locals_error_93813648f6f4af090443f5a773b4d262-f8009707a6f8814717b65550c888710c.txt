@@ -9,7 +9,7 @@ options: {render_nodes: true}
     ├── @ ERBRenderNode (location: (1:0)-(1:65))
     │   ├── errors: (1 error)
     │   │   └── @ RenderDynamicMissingLocalsError (location: (1:0)-(1:65))
-    │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Outside `locals:`, these keyword arguments are ignored. The full `render` call depends on `card_locals`, which is only known at runtime."
+    │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Outside `locals:`, these keyword arguments are ignored. The full `render` call can't be suggested because of `card_locals`."
     │   │       ├── keywords: "title"
     │   │       └── dynamic_argument: "card_locals"
     │   │

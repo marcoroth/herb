@@ -535,5 +535,41 @@ module Analyze
         <%= render "card", title: @title, title: %>
       HTML
     end
+
+    test "render with a keyword repeated before a keyword splat and no duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", title: @title, title: @heading, **options %>
+      HTML
+    end
+
+    test "render with a computed key next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render **{ partial: "card", lookup_key() => side_effect() }, title: @title %>
+      HTML
+    end
+
+    test "render with a stray keyword already in locals and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: "original" }, title: "new" %>
+      HTML
+    end
+
+    test "render with a heredoc in locals next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: <<~TEXT }, subtitle: @subtitle
+        hello
+        TEXT
+        %>
+      HTML
+    end
+
+    test "render with a heredoc stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", subtitle: <<~TEXT
+        hello
+        TEXT
+        %>
+      HTML
+    end
   end
 end

@@ -507,7 +507,7 @@ errors:
 
     - name: "RenderDynamicMissingLocalsError"
       message:
-        template: "Move `%s` into `locals: { ... }` when using `partial:`. Outside `locals:`, these keyword arguments are ignored. The full `render` call depends on `%s`, which is only known at runtime."
+        template: "Move `%s` into `locals: { ... }` when using `partial:`. Outside `locals:`, these keyword arguments are ignored. The full `render` call can't be suggested because of `%s`."
         arguments:
           - "keywords"
           - "dynamic_argument"
