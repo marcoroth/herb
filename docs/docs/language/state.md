@@ -214,7 +214,7 @@ A transform may be printed on its own or compared against a literal or another s
 
 A state changes in three ways, all on the client.
 
-The first is an [action attribute](/language/actions) such as `data-herb-toggle`. The second is a form control bound to the state, where `value`, `checked` or `selected` reads it. The third is the [client runtime](/projects/client), from your own JavaScript.
+The first is an [action attribute](/language/actions) such as `data-herb-toggle`. The second is a form control bound to the state, where `value`, `checked` or `selected` reads it. The third is the [client runtime](/projects/client), from your own JavaScript. The server can also send a new value to a page it already rendered, as [From the server](#from-the-server) shows.
 
 A bound control writes the state as the user types or clicks, and every other read of the state follows. `checked` and `selected` bind a Boolean state. `value` and the content of a `<textarea>` bind a String state, or an Integer for numeric inputs.
 
@@ -258,6 +258,63 @@ The one assignment allowed is a count. An increment behind a state condition ins
 :::
 
 The total is an Integer state declared at the top of the template. It is counted exactly once, and read only after the loop, where the count is complete.
+
+### From the server
+
+The server can still change a state after the page has rendered, by sending a `herb_state` [Turbo Stream](https://turbo.hotwired.dev/handbook/streams). The stream sets the named states in the template around each of its targets and leaves every other state alone, so one broadcast to every reader of a page updates what they share while what each of them did stays theirs.
+
+A `herb_state` stream takes a `target` id or a `targets` CSS selector, and a `values` attribute that holds a JSON object of state names and values. Each value is a string, a number, a boolean or `null`, and the client escapes it the same way the template would have.
+
+The action is opt-in, so that the client does not depend on Turbo. Register it once, next to the import of Turbo:
+
+::: code-group
+```javascript [app/javascript/application.js]
+import "@hotwired/turbo-rails"
+import { StreamActions } from "@hotwired/turbo"
+import { registerStreamActions } from "@herb-tools/client/turbo"
+
+registerStreamActions(StreamActions)
+```
+:::
+
+Called without an argument, `registerStreamActions()` uses `window.Turbo.StreamActions` and returns `false` when Turbo is not on the page.
+
+In this partial the like count is shared by everyone looking at the post, and whether the current reader liked it is their own:
+
+::: code-group
+```erb [app/views/posts/_reactions.html.erb]
+<%# locals: (post:, likes:) %>
+<%# herb:slots client %>
+<%# herb:state (count: likes, liked: false) %>
+
+<div id="<%= dom_id(post, :reactions) %>" class="reactions">
+  <button data-herb-toggle="liked"><% if liked %>Liked<% else %>Like<% end %></button>
+  <span><%= count %> likes</span>
+</div>
+```
+
+```erb [app/views/posts/show.html.erb]
+<%= turbo_stream_from @post %>
+<%= render "posts/reactions", post: @post, likes: @post.likes_count %>
+```
+
+```ruby [app/models/post.rb]
+class Post < ApplicationRecord
+  has_many :likes
+
+  after_update_commit do
+    Turbo::StreamsChannel.broadcast_action_to self,
+      action: :herb_state,
+      target: ActionView::RecordIdentifier.dom_id(self, :reactions),
+      attributes: { values: { count: likes_count }.to_json }
+  end
+end
+```
+:::
+
+Each reader's `count` follows the broadcast, and the `liked` they toggled stays as it was. A `targets` selector such as `.reactions` updates every rendering of the partial on the page in one stream.
+
+The stream does nothing until the client runtime has started. A name the template does not declare, a target outside any template, or `values` that are not a JSON object of state values is reported to the [dev tools](/projects/dev-tools) and writes nothing.
 
 ## Compile errors
 

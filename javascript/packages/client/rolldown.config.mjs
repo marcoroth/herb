@@ -3,6 +3,7 @@ export default [
     input: {
       "herb-client": "src/index.ts",
       "herb-client-stimulus": "src/stimulus.ts",
+      "herb-client-turbo": "src/turbo.ts",
       "herb-client-directives": "src/directives.ts",
     },
     output: {

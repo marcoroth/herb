@@ -221,6 +221,21 @@ export default class extends Controller {
 
 `useState` assigns `this.state`, `this.outbox` and `this.slots`, and dispatches `<name>Changed` for whichever states the controller defines a method for.
 
+The `/turbo` entry adds a `herb_state` Turbo Stream action, so the server can set state after the page rendered. Pass it Turbo's `StreamActions`, or call it without an argument to use `window.Turbo.StreamActions`:
+
+```typescript
+import { StreamActions } from "@hotwired/turbo"
+import { registerStreamActions } from "@herb-tools/client/turbo"
+
+registerStreamActions(StreamActions)
+```
+
+```html
+<turbo-stream action="herb_state" targets=".reactions" values='{"count":3}'></turbo-stream>
+```
+
+The stream calls `setState` with its `values`, scoped to each of its targets, and leaves the states it does not name alone. [State](https://herb-tools.dev/language/state#from-the-server) shows a broadcast that updates a shared count while each reader's own state stays local.
+
 ## Actions in markup
 
 A button that only writes a state does not need a controller. The `data-herb-set`, `data-herb-toggle`, `data-herb-increment`, `data-herb-decrement`, `data-herb-reset` and `data-herb-action` attributes cover the typed operations, and the runtime's action layer runs them.
@@ -323,7 +338,7 @@ The runtime declines quietly in production, and every decline carries a diagnost
 
 ## Entry points
 
-The root export is the runtime. `/stimulus` holds the controller wiring and imports nothing from Stimulus, so the root stays framework-free. `/directives` is the static grammar of the directives and action attributes, consumed by the linter and the language service, and never loaded by an application.
+The root export is the runtime. `/stimulus` holds the controller wiring and imports nothing from Stimulus, and `/turbo` holds the Turbo Stream action and imports nothing from Turbo, so the root stays framework-free. `/directives` is the static grammar of the directives and action attributes, consumed by the linter and the language service, and never loaded by an application.
 
 ## Deciding what to update
 
