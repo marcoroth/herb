@@ -98,6 +98,8 @@ jobs:
 
       - name: Run Prism gem compatibility tests
         run: |-
+          gem install minitest --version 6.1.0 --no-document
+
           for version in 1.5.1 1.9.0 2.1.0 2.2.0; do
             gem install prism --version "$version" --no-document
             PRISM_VERSION="$version" ruby test/prism_gem_compatibility_test.rb
