@@ -571,5 +571,17 @@ module Analyze
         %>
       HTML
     end
+
+    test "render with a keyword splat inside locals next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello", **card_locals }, title: "new" %>
+      HTML
+    end
+
+    test "render with a computed key inside locals next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { lookup_key() => @value }, title: "new" %>
+      HTML
+    end
   end
 end

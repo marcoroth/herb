@@ -965,6 +965,23 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       pm_hash_node_t* locals_hash = (pm_hash_node_t*) locals_assoc->value;
       existing_local_elements = hb_array_init(locals_hash->elements.size, allocator);
       append_keyword_elements(&locals_hash->elements, existing_local_elements);
+
+      for (size_t index = 0; !dynamic_argument && index < hb_array_size(existing_local_elements); index++) {
+        pm_node_t* element = hb_array_get(existing_local_elements, index);
+
+        if (element->type == PM_ASSOC_SPLAT_NODE) {
+          dynamic_argument = element;
+        } else if (element->type == PM_ASSOC_NODE) {
+          pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
+          char* key = extract_string_value(assoc->key, allocator);
+
+          if (key) {
+            hb_allocator_dealloc(allocator, key);
+          } else {
+            dynamic_argument = assoc->key;
+          }
+        }
+      }
     }
 
     for (size_t index = 0; index < hb_array_size(keyword_elements); index++) {
