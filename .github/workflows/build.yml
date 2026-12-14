@@ -96,6 +96,13 @@ jobs:
       - name: Run Ruby Tests
         run: bundle exec rake test:all
 
+      - name: Run Prism gem compatibility tests
+        run: |-
+          for version in 1.5.1 1.9.0 2.1.0 2.2.0; do
+            gem install prism --version "$version" --no-document
+            PRISM_VERSION="$version" ruby test/prism_gem_compatibility_test.rb
+          done
+
       - name: Run C tests
         run: ./run_herb_tests
 
