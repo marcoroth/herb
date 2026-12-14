@@ -461,6 +461,9 @@ module Herb
         # : (untyped) -> untyped
         def convert_helper_boolean_attribute: (untyped) -> untyped
 
+        # : (untyped) -> String?
+        def if_predicate_source: (untyped) -> String?
+
         # : (untyped, untyped, Integer, untyped, Integer) -> void
         def record_named_element: (untyped, untyped, Integer, untyped, Integer) -> void
 

@@ -1544,7 +1544,9 @@ module Herb
           name = attribute_name_for(attribute)
           return nil unless name && Herb::HTML::Util.boolean_attribute?(name)
 
-          condition = @states.condition_expression(node)
+          condition = if_predicate_source(node)
+          return nil unless condition
+
           replacement = erb_output_node(%[("#{attribute_spacing(children, position)}#{name}" if #{condition})])
 
           children[position] = replacement
@@ -1560,6 +1562,16 @@ module Herb
           @attribute_open_tags[replacement] = open_tag
 
           replacement
+        end
+
+        #: (untyped) -> String?
+        def if_predicate_source(node)
+          result = Prism.parse("#{node.content&.value}\nend")
+          return nil unless result.success?
+
+          statement = result.value.statements.body.first
+
+          statement.predicate.slice if statement.is_a?(Prism::IfNode)
         end
 
         #: (untyped, untyped, Integer, untyped, Integer) -> void
