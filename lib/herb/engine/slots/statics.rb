@@ -83,7 +83,7 @@ module Herb
           when Herb::AST::HTMLElementNode
             write(node.open_tag)
             write_all(node.body)
-            write(node.close_tag) if node.close_tag
+            write_close_tag(node)
           when Herb::AST::ERBOpenTagNode
             raise Unprintable unless node.tag_name
 
@@ -141,6 +141,18 @@ module Herb
           nodes.each { |node| write(node) }
         end
 
+        #: (untyped) -> void
+        def write_close_tag(element)
+          case element.close_tag
+          when nil
+            nil
+          when Herb::AST::ERBEndNode
+            emit("</#{element.tag_name.value}>")
+          else
+            write(element.close_tag)
+          end
+        end
+
         #: (untyped, untyped, untyped) -> void
         def write_wrapped(opening, children, closing)
           emit(opening&.value)
@@ -155,7 +167,8 @@ module Herb
 
           return unless node.value
 
-          emit(node.equals&.value&.include?("=") ? node.equals.value : "=")
+          equals = node.equals&.value
+          emit(equals&.strip == "=" ? equals : "=")
           write(node.value)
         end
 

@@ -16,17 +16,17 @@ module Herb
   module Backend
     module Unavailable
       #: (String, **untyped) -> Herb::ParseResult
-      def parse(_source, **)
+      def parse(_source, **_options)
         unavailable(__method__)
       end
 
       #: (String, **untyped) -> Herb::LexResult
-      def lex(_source, **)
+      def lex(_source, **_options)
         unavailable(__method__)
       end
 
       #: (String, **untyped) -> String
-      def extract_ruby(_source, **)
+      def extract_ruby(_source, **_options)
         unavailable(__method__)
       end
 
@@ -36,12 +36,12 @@ module Herb
       end
 
       #: (String, String, **untyped) -> Herb::Diff::Result
-      def diff(_old_source, _new_source, **)
+      def diff(_old_source, _new_source, **_options)
         unavailable(__method__)
       end
 
       #: (**untyped) -> untyped
-      def arena_stats(**)
+      def arena_stats(**_options)
         unavailable(__method__)
       end
 

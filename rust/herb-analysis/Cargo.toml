@@ -25,8 +25,8 @@ colored = { version = "3", optional = true }
 herb = { path = "..", version = "0.11.3" }
 herb-config = { path = "../herb-config", version = "0.11.3" }
 rubydex = "=0.4.4"
-ruby-prism = "=2.2.0"
-ruby-prism-sys = "=2.2.0"
+ruby-prism = "=2.3.0"
+ruby-prism-sys = "=2.3.0"
 
 [dev-dependencies]
 insta = "1.40"

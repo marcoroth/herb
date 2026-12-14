@@ -862,6 +862,28 @@ describe("HoverProvider", () => {
           Range.create(0, 5, 0, 11)
         )
       })
+
+      it("shows hover for &#X3C;", () => {
+        expect(hoverValue("<div>&#X3C;</div>", 0, 6)).toMatchInlineSnapshot(`
+          "## \`<\`
+
+          **Hexadecimal numeric character reference**
+
+          | | |
+          |---|---|
+          | Character | \`<\` |
+          | Codepoint | U+003C |
+          | Reference | \`&#X3C;\` |
+
+          [HTML spec: Character references](https://html.spec.whatwg.org/multipage/syntax.html#character-references)"
+        `)
+      })
+    })
+
+    describe("out-of-range numeric character references", () => {
+      it.each(["&#X110000;", "&#x110000;", "&#1114112;"])("returns no hover for %s", (reference) => {
+        expect(getHover(`<div>${reference}</div>`, 0, 6)).toBeNull()
+      })
     })
 
     describe("in attribute values", () => {

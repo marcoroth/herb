@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0013_content_tag with hash rocket attributes"
+input: "{source: \"<%= content_tag :div, \\\"Content\\\", \\\"data-turbo-frame\\\" => \\\"modal\\\", :class => \\\"content\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div data-turbo-frame="modal" class="content">Content</div>'.freeze
