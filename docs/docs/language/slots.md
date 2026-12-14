@@ -2,6 +2,10 @@
 
 A slot is a place in the rendered page that holds something dynamic, such as an expression, a conditional, a collection or an attribute. A template compiled with slots marks each one in its output, so the browser can find it again and update only that part.
 
+::: info What this needs
+Slots mark the output, and the [client runtime](/projects/client) is what reads the markers in the browser. In a Rails app, [ReActionView](https://reactionview.dev)'s [`config.slots`](https://reactionview.dev/reference/configuration#slots) compiles every template with slots and `import "reactionview"` loads the client runtime. Its [Server and Client Rendering](https://reactionview.dev/guides/rendering-modes) guide explains how to choose a mode. [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
+:::
+
 [State](/language/state), [actions](/language/actions), [keyed collections](/language/keys) and [components](/language/components) all need slots.
 
 ## `herb:slots`

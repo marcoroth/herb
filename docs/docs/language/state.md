@@ -2,6 +2,10 @@
 
 State is data the browser owns. A template declares it, the server renders it with its default, and from then on the client changes it and updates every part of the page that reads it, without a request.
 
+::: info What this needs
+A template that declares state has to be compiled with [slots](/language/slots), and the page has to load the [client runtime](/projects/client). In a Rails app, [ReActionView](https://reactionview.dev) provides both through `config.slots` and `import "reactionview"`, and its [State and Actions](https://reactionview.dev/guides/state) guide builds a page with them. [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
+:::
+
 ::: code-group
 ```erb [app/views/menus/_menu.html.erb]
 <%# herb:slots client %>
@@ -22,7 +26,7 @@ Declares the states a template or a collection row owns.
 
 The signature has the same shape as a [strict locals](/language/strict-locals) signature. Every state is a keyword with a default, and the default decides its [kind](#kinds).
 
-**A template that declares state has to be compiled with slots.** Add a [`herb:slots`](/language/slots) directive, or turn slots on for the whole application in ReActionView.
+**A template that declares state has to be compiled with slots.** Add a [`herb:slots`](/language/slots) directive, or turn slots on for the whole application with ReActionView's [`config.slots`](https://reactionview.dev/reference/configuration#slots).
 
 Each scope declares all of its states in one directive, written on one line. Put one space after `<%#`, one space before the signature and one space before `%>`, and leave out trim markers. A state name is unique in its scope, and it may not also be the name of a strict local.
 

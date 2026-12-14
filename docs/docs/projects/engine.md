@@ -623,18 +623,18 @@ Instrumentation is experimental as it instruments every ERB tag.
 
 ## ReActionView Integration
 
-[ReActionView](https://github.com/marcoroth/reactionview) registers `Herb::Engine` as the template handler for `.html.erb` and `.html.herb` files in Rails. It runs the validators with `fatal: false` in development, so problems reach the browser instead of raising and the page still renders.
+[ReActionView](https://reactionview.dev) registers `Herb::Engine` as the template handler for `.html.erb` and `.html.herb` files in Rails. It runs the validators with `fatal: false` in development, so problems reach the browser instead of raising and the page still renders. Its [Validation Overlays](https://reactionview.dev/guides/validation-overlays) guide shows what that looks like, and [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
 
 Validator settings from `.herb.yml` are respected automatically, with no ReActionView-specific configuration needed.
 
-ReActionView also lets you run transform visitors on every template it compiles, through `config.transform_visitors`:
+ReActionView also lets you run transform visitors on every template it compiles, through `config.engine.visitors`:
 
 ```ruby [config/initializers/reactionview.rb]
 require "herb/engine/visitors/auto_close_omitted_tags_visitor"
 
 ReActionView.configure do |config|
-  config.transform_visitors = [
-    Herb::Engine::AutoCloseOmittedTagsVisitor.new
-  ]
+  config.engine.visitors.use(Herb::Engine::AutoCloseOmittedTagsVisitor.new)
 end
 ```
+
+[Compile visitors](https://reactionview.dev/reference/configuration#compile-visitors) covers placing a visitor against a built-in one. The older `config.transform_visitors` still works and warns that it is deprecated.

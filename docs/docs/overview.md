@@ -28,7 +28,7 @@ The Herb parser is written in C and reads HTML and ERB in one pass, handing the 
 
 `Herb::Engine` compiles that tree to Ruby, the way Erubi compiles ERB, and a template renders the same under both. With [slots](/language/slots) on, the engine also marks the dynamic parts of the output, and the [client runtime](/projects/client) uses those marks to update a part of the page without replacing the rest.
 
-With the Rails 8.2 framework defaults, Rails renders HTML templates with `Herb::Engine`, so a Rails app gets the parsing and the escaping without installing anything. [ReActionView](https://reactionview.dev) is what makes those templates reactive, and what puts the error overlays and the dev tools on the page.
+With the Rails 8.2 framework defaults, Rails renders HTML templates with `Herb::Engine`, so a Rails app gets the parsing and the escaping without installing anything. [ReActionView](https://reactionview.dev) is what makes those templates reactive, and what puts the error overlays and the dev tools on the page. [Herb and ReActionView](/herb-and-reactionview) explains where one project ends and the other begins.
 
 ## Goals
 
@@ -46,4 +46,4 @@ The [SF Ruby 2025 keynote](https://www.rubyevents.org/talks/keynote-herb-to-reac
 
 ## Where to go next
 
-[Installation](/installation) sets up the gem, the linter, the formatter and your editor. [Language](/language/) is the reference for everything Herb reads in a template. For a guided start in a Rails app, begin with [ReActionView](https://reactionview.dev/overview).
+[Installation](/installation) sets up the gem, the linter, the formatter and your editor. [Language](/language/) is the reference for everything Herb reads in a template. For a guided start in a Rails app, begin with [ReActionView](https://reactionview.dev/overview), and read [Herb and ReActionView](/herb-and-reactionview) to see which site covers what.

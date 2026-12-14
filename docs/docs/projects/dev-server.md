@@ -13,6 +13,8 @@ herb dev [directory] [--port 8592]
 
 The server starts watching all template files in the directory, diffs changes using the Herb diff engine, and broadcasts updates to connected clients.
 
+In a Rails app you do not start it yourself. With `config.slots` on in development, [ReActionView](https://reactionview.dev) starts the dev server inside your Rails server, as its [Development Tools](https://reactionview.dev/guides/development-tools#the-dev-server) guide describes.
+
 ## How It Works
 
 1. **File watching**: monitors all `.html.erb`, `.html.herb`, and other template files for changes
