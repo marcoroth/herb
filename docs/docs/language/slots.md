@@ -19,7 +19,7 @@ Compiles the template with slots, and says who renders a branch that did not ren
 | `server`        | The client asks the server for its markup when it is needed                                           |
 | `client`        | Is sent with the page and built by the client, with no request, when its condition reads a state     |
 
-In `client` mode, a branch whose condition reads no [state](/language/state) behaves as in `server` mode. See [What `client` mode sends](#what-client-mode-sends).
+In `client` mode, a branch behaves as in `server` mode when its condition reads no [state](/language/state). See [What `client` mode sends](#what-client-mode-sends).
 
 `<%# herb:slots %>` with no mode is `server`.
 
@@ -61,9 +61,9 @@ The markers are comments and `data-` attributes, so the page renders the same wi
 
 ## What `client` mode sends
 
-A parked branch is part of the page, so anyone who loads the page can read its markup, whatever the state says. Only a branch whose condition reads a [state](/language/state) is parked, since that is the only branch the client can choose without the server.
+A parked branch is part of the page, so anyone who loads the page can read its markup, whatever the state says. Only a branch with a condition that reads a [state](/language/state) is parked, since the client needs the server to choose any other branch.
 
-A branch whose condition reads no state stays with the server. With `admin` false, this sends no trace of the link:
+A branch with a condition that reads no state stays with the server. With `admin` false, this sends no trace of the link:
 
 ```erb
 <%# herb:slots client %>
@@ -84,6 +84,27 @@ The same holds for everything inside such a branch. A state's branch nested in i
     <button>Edit</button>
   <% end %>
 <% end %>
+```
+
+To let the client show a branch the server would otherwise decide, seed a state from the server's value. The state starts out as `unread`, the client can change it later, and its branch is parked like the branch of any other state, so every page that renders this template carries the list.
+
+```erb
+<%# herb:slots client %>
+<%# locals: (unread:) %>
+<%# herb:state (expanded: unread) %>
+<% if expanded %>
+  <ul class="notifications">...</ul>
+<% end %>
+```
+
+With `unread` false, the list still reaches the page in the `<template>`:
+
+```html
+<!--herb-region:app/views/users/_notifications.html.erb:810f6d2d:0-->
+<!--herb-seeds:{"expanded":false}--><!--herb-slot:0:conditional--><!--/herb-slot:0-->
+<!--/herb-region:app/views/users/_notifications.html.erb--><template data-herb-region="app/views/users/_notifications.html.erb:810f6d2d"><!--herb-branch:0:0-->
+  <ul class="notifications">...</ul>
+</template>
 ```
 
 ::: warning
