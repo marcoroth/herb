@@ -223,11 +223,16 @@ module Herb
         "ActionView::Helpers::AssetTagHelper#javascript_include_tag" => ["src"],
       }.freeze
 
-      SPLAT_STRINGIFIED_HELPERS = [
-        "ActionView::Helpers::UrlHelper#link_to",
-        "ActionView::Helpers::AssetTagHelper#javascript_include_tag",
-        "ActionView::Helpers::AssetTagHelper#stylesheet_link_tag"
+      SPLAT_DEFAULTED_HELPERS = [
+        "ActionView::Helpers::UrlHelper#link_to"
       ].freeze
+
+      SPLAT_KEY_NORMALIZATION = {
+        "ActionView::Helpers::UrlHelper#link_to" => :string,
+        "ActionView::Helpers::AssetTagHelper#javascript_include_tag" => :string,
+        "ActionView::Helpers::AssetTagHelper#stylesheet_link_tag" => :string,
+        "ActionView::Helpers::AssetTagHelper#image_tag" => :symbol,
+      }.freeze
 
       def visit_erb_open_tag_children(children, call_source = "")
         splats = children.each_index.filter_map { |index|
@@ -237,8 +242,11 @@ module Herb
 
         return visit_all(children) if splats.empty?
 
-        stringify = SPLAT_STRINGIFIED_HELPERS.include?(@current_element_source)
+        keys = SPLAT_KEY_NORMALIZATION[@current_element_source.to_s]
         fallbacks = SPLAT_FALLBACK_ATTRIBUTES[@current_element_source.to_s] || [] #: Array[String]
+        defaulted = SPLAT_DEFAULTED_HELPERS.include?(@current_element_source)
+        flat_keys = flat_attribute_keys(call_source)
+        guards = {} #: Hash[String, String]
 
         locals = splats.transform_values { |(prefix, hash)|
           local = attribute_splat_local
@@ -251,17 +259,22 @@ module Herb
           later_splats = locals.select { |splat_index, _| splat_index > index }.values
           name = static_attribute_name(child)
 
-          if locals.key?(index)
+          if name == "data-herb-slot" && guards.any? && (anchors = static_attribute_value(child))
+            add_slot_anchors(anchors, guards)
+          elsif locals.key?(index)
             local, prefix = locals[index]
             later_names = children[(index + 1)..].filter_map { |sibling|
               sibling_name = static_attribute_name(sibling)
-              [sibling_name, grouped_attribute?(sibling_name, call_source)] if sibling_name && !fallbacks.include?(sibling_name)
+              [sibling_name, grouped_attribute?(sibling_name, flat_keys)] if sibling_name && !fallbacks.include?(sibling_name)
             }
-            filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, stringify: #{stringify})"
+            later_names.concat(fallbacks.map { |fallback| [fallback, false, true] }) if defaulted && prefix.nil?
+            filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, keys: #{keys.inspect})"
 
             add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
           elsif name && (overriders = name_overriders(index, name, locals, fallbacks)).any?
-            add_code("unless ::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(overriders)}, grouped: #{grouped_attribute?(name, call_source)}, stringify: #{stringify})")
+            truthy = defaulted && fallbacks.include?(name)
+            guards[name] = "::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(overriders)}, grouped: #{grouped_attribute?(name, flat_keys)}, keys: #{keys.inspect}, truthy: #{truthy})"
+            add_code("unless #{guards[name]}")
             visit(child)
             add_code("end")
           else
@@ -276,13 +289,56 @@ module Herb
         locals.select { |splat_index, _| splat_index > index }.values
       end
 
-      def grouped_attribute?(name, call_source)
+      def grouped_attribute?(name, flat_keys)
         return false unless name.start_with?("data-", "aria-")
 
-        dashed = Regexp.escape(name)
-        underscored = Regexp.escape(name.tr("-", "_"))
+        !flat_keys.include?(name) && !flat_keys.include?(name.tr("-", "_"))
+      end
 
-        !call_source.match?(/["':](?:#{dashed}|#{underscored})["']?\s*(?::|=>)|\b#{underscored}:/)
+      def flat_attribute_keys(call_source)
+        require "prism"
+
+        keys = [] #: Array[String]
+        queue = [Prism.parse(call_source).value] #: Array[Prism::Node]
+
+        while (node = queue.shift)
+          if node.is_a?(Prism::CallNode)
+            node.arguments&.arguments&.each do |argument|
+              next unless argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
+
+              argument.elements.each do |element|
+                next unless element.is_a?(Prism::AssocNode)
+
+                key = element.key
+                keys << key.unescaped if key.is_a?(Prism::SymbolNode) || key.is_a?(Prism::StringNode)
+              end
+            end
+          end
+
+          queue.concat(node.compact_child_nodes)
+        end
+
+        keys
+      end
+
+      def add_slot_anchors(anchors, guards)
+        parts = anchors.split.map { |anchor|
+          guard = guards[anchor.split(":", 3)[2].to_s]
+          guard ? "(#{anchor.inspect} unless #{guard})" : anchor.inspect
+        }
+
+        space = preceded_by_whitespace? ? "" : " "
+
+        push_context(nil)
+        add_expression("[#{parts.join(", ")}].compact.then { |anchors| anchors.empty? ? \"\" : %(#{space}data-herb-slot=\"\#{anchors.join(\" \")}\") }")
+        pop_context
+      end
+
+      def static_attribute_value(node)
+        parts = node.value&.children || []
+        return unless node.value&.quoted && parts.any? && parts.all?(Herb::AST::LiteralNode)
+
+        parts.map(&:content).join
       end
 
       def add_attributes_splat(content)
@@ -304,6 +360,11 @@ module Herb
       end
 
       def static_attribute_name(node)
+        if node.is_a?(Herb::AST::ERBIfNode) && node.subsequent.nil?
+          statements = node.statements.grep_v(Herb::AST::WhitespaceNode)
+          return static_attribute_name(statements.first) if statements.one?
+        end
+
         return unless node.is_a?(Herb::AST::HTMLAttributeNode)
 
         parts = node.name&.children || []

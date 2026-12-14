@@ -388,6 +388,30 @@ module Engine
       test "tag.div with a later empty data group replacing a splat data group" do
         assert_optimized_snapshot("<%= tag.div(**attrs, data: { **extra }) %>", { attrs: { data: { controller: "old" } }, extra: {} })
       end
+
+      test "link_to with a splat carrying a nil href" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { href: nil } })
+      end
+
+      test "link_to with a splat carrying a false href" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { href: false } })
+      end
+
+      test "image_tag with a string-keyed splat carrying src" do
+        assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { "src" => "/other.png" } })
+      end
+
+      test "tag.div with a flat data key splat and a later data splat" do
+        assert_optimized_snapshot("<%= tag.div(**first, **second) %>", { first: { "data-controller": "a" }, second: { data: { action: "x" } } })
+      end
+
+      test "tag.input with a splat and a later conditional boolean attribute" do
+        assert_optimized_snapshot("<%= tag.input(**attrs, disabled: flag) %>", { attrs: { disabled: true }, flag: false })
+      end
+
+      test "tag.div with an attribute value that looks like a flat data key" do
+        assert_optimized_snapshot('<%= tag.div(title: "data-controller:", data: { controller: "a" }, **attrs) %>', { attrs: { data: { action: "b" } } })
+      end
     end
   end
 end

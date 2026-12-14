@@ -157,6 +157,13 @@ module Engine
 
         assert_snapshot_matches(action_view_eval(engine.src, { name: "a", attrs: { class: "override", id: "b" } }), "tag_attributes_test-slots-splat-override")
       end
+
+      test "tag.div with a splat that does not override an explicit attribute with slots on" do
+        template = %(<%# herb:slots %>\n<%= tag.div(class: "card", id: name, **attrs) do %>x<% end %>)
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+
+        assert_snapshot_matches(action_view_eval(engine.src, { name: "a", attrs: { class: "override" } }), "tag_attributes_test-slots-splat-no-override")
+      end
     end
   end
 end
