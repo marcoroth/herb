@@ -238,7 +238,7 @@ module Engine
     end
 
     test "carries the scope into the markup a client rebuilds a branch from" do
-      source = %(<style scoped>.b { color: red; }</style><div><% if @admin %><b>Admin</b><% else %><i>Guest</i><% end %></div><%= render "posts/plain" %>)
+      source = %(<%# herb:state (admin: false) %><style scoped>.b { color: red; }</style><div><% if admin %><b>Admin</b><% else %><i>Guest</i><% end %></div><%= render "posts/plain" %>)
 
       assert_compiled_snapshot(
         source,

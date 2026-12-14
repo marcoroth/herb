@@ -1,0 +1,5 @@
+---
+source: "Engine::Slots::StaticsTest#test_0045_withholds a row template inside a branch on a local when that branch did not render"
+input: "{source: \"<% if @owner %><ul><% @items.each do |item| %><li><a href=\\\"/items/<%= item %>/edit\\\">Edit</a></li><% end %></ul><% end %>\", locals: {\"@owner\" => false, \"@items\" => []}, options: {visitors: [#<Herb::Engine::Slots::Visitor client>], filename: \"app/views/test.html.erb\"}}"
+---
+<!--herb-region:app/views/test.html.erb:93627d8a:0--><!--herb-slot:0:conditional--><!--/herb-slot:0--><!--/herb-region:app/views/test.html.erb-->

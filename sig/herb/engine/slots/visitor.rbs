@@ -51,6 +51,8 @@ module Herb
 
         MODES: Array[Symbol]
 
+        PARKING_TYPES: Array[Symbol]
+
         DELIVERIES: Array[Symbol]
 
         COVERED: String
@@ -200,6 +202,15 @@ module Herb
 
         # : () -> Hash[Integer, Hash[Symbol, untyped]]
         def deferred_entries: () -> Hash[Integer, Hash[Symbol, untyped]]
+
+        # : (Integer) -> bool
+        def server_decided?: (Integer) -> bool
+
+        # : (Integer) -> bool
+        def client_parkable?: (Integer) -> bool
+
+        # : () -> Hash[Integer, Array[[Integer, Integer]]]
+        def server_guards: () -> Hash[Integer, Array[[ Integer, Integer ]]]
 
         # : (Integer) -> Array[Array[Integer]]
         def slots_by_branch: (Integer) -> Array[Array[Integer]]
@@ -557,6 +568,15 @@ module Herb
 
         # : (untyped, Integer?, ?Symbol) -> void
         def mark_branches: (untyped, Integer?, ?Symbol) -> void
+
+        # : (Array[Integer]?) -> bool
+        def parks_within?: (Array[Integer]?) -> bool
+
+        # : (Integer, Integer) -> String
+        def rendered_key: (Integer, Integer) -> String
+
+        # : (String) -> Array[String]
+        def rendered_guards: (String) -> Array[String]
 
         # : (String, String, Array[untyped], Symbol) -> void
         def park_branch: (String, String, Array[untyped], Symbol) -> void

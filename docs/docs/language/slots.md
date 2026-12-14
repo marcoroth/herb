@@ -14,10 +14,12 @@ Compiles the template with slots, and says who renders a branch that did not ren
 <%# herb:slots client %>
 ```
 
-| Mode            | A branch that did not render                                   |
-|-----------------|----------------------------------------------------------------|
-| `server`        | The client asks the server for its markup when it is needed    |
-| `client`        | Is sent with the page and built by the client, with no request |
+| Mode            | A branch that did not render                                                                          |
+|-----------------|-------------------------------------------------------------------------------------------------------|
+| `server`        | The client asks the server for its markup when it is needed                                           |
+| `client`        | Is sent with the page and built by the client, with no request, when its condition reads a state     |
+
+In `client` mode, a branch whose condition reads no [state](/language/state) behaves as in `server` mode. See [What `client` mode sends](#what-client-mode-sends).
 
 `<%# herb:slots %>` with no mode is `server`.
 
@@ -30,31 +32,63 @@ In a Rails app, ReActionView's `config.slots` sets the mode for templates withou
 ::: code-group
 ```erb [app/views/users/_greeting.html.erb]
 <%# herb:slots client %>
+<%# herb:state (open: false) %>
 <p>Hello <%= name %></p>
-<% if admin %>
-  <a href="/admin">Admin</a>
+<% if open %>
+  <p>Welcome back!</p>
 <% end %>
 ```
 :::
 
-With `name` set to `"Marco"` and `admin` false, this renders:
+With `name` set to `"Marco"`, this renders:
 
 ```html
-<!--herb-region:app/views/users/_greeting.html.erb:498628c5:0-->
+<!--herb-region:app/views/users/_greeting.html.erb:8065b81f:0-->
 <p>Hello <!--herb-slot:0-->Marco<!--/herb-slot:0--></p>
 <!--herb-slot:1:conditional--><!--/herb-slot:1-->
-<!--/herb-region:app/views/users/_greeting.html.erb--><template data-herb-region="app/views/users/_greeting.html.erb:498628c5"><!--herb-branch:1:0-->
-  <a href="/admin">Admin</a>
+<!--/herb-region:app/views/users/_greeting.html.erb--><template data-herb-region="app/views/users/_greeting.html.erb:8065b81f"><!--herb-branch:1:0-->
+  <p>Welcome back!</p>
 </template>
 ```
 
 The region comments mark where one rendering of the template starts and ends. Each slot is a pair of comments, or a `data-herb-slot` attribute when the slot is the whole content of an element or an attribute value. The conditional that did not render leaves an empty pair, so its place stays addressable.
 
-In `client` mode, the branch that did not render is parked in a `<template>`, and the client removes it from the document once it has read it.
+In `client` mode, the branch that did not render is parked in a `<template>`, since its condition reads the state `open` and the client can show it on its own. The client removes the `<template>` from the document once it has read it.
 
 In `server` mode the output is the same without the `<template>`.
 
 The markers are comments and `data-` attributes, so the page renders the same with or without the [client runtime](/projects/client). The marker format may change between releases.
+
+## What `client` mode sends
+
+A parked branch is part of the page, so anyone who loads the page can read its markup, whatever the state says. Only a branch whose condition reads a [state](/language/state) is parked, since that is the only branch the client can choose without the server.
+
+A branch whose condition reads no state stays with the server. With `admin` false, this sends no trace of the link:
+
+```erb
+<%# herb:slots client %>
+<% if admin %>
+  <a href="/admin">Admin</a>
+<% end %>
+```
+
+The same holds for everything inside such a branch. A state's branch nested in it is parked only on a page where the server rendered the outer branch, so in the example below only the comment's author receives the edit form.
+
+```erb
+<%# herb:slots client %>
+<%# herb:state (editing: false) %>
+<% if comment.user == current_user %>
+  <% if editing %>
+    <form action="/comments/1" method="post"><textarea name="body"></textarea></form>
+  <% else %>
+    <button>Edit</button>
+  <% end %>
+<% end %>
+```
+
+::: warning
+A state is a value the client can change, so never use one to decide who may see markup. Keep that check in a condition the server decides, like `comment.user == current_user`, and use a state only for what a user may toggle once they can see it.
+:::
 
 ## Compile errors
 

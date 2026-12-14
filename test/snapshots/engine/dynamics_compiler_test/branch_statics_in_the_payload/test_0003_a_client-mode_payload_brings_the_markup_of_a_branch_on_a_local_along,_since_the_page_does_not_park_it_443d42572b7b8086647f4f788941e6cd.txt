@@ -1,0 +1,6 @@
+---
+source: "Engine::DynamicsCompilerTest::branch statics in the payload#test_0003_a client-mode payload brings the markup of a branch on a local along, since the page does not park it"
+input: "dynamics_compiler_test-client-local"
+---
+<!--herb-branch:0:1-->
+  <i>dark</i>

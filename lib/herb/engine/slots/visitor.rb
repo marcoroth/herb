@@ -63,6 +63,7 @@ module Herb
         SLOTS_DIRECTIVE = /<%#-?\s*herb:slots\b(?<mode>[^%]*?)-?%>/ #: Regexp
         MODE_OPTION = /\b(server|client)\b/ #: Regexp
         MODES = [:server, :client].freeze #: Array[Symbol]
+        PARKING_TYPES = [:conditional, :collection, :keyed].freeze #: Array[Symbol]
         DELIVERIES = [:inline, :hoist, :none].freeze #: Array[Symbol]
         COVERED = "@_herb_covered" #: String
         OCCURRENCES = "@_herb_region_occurrences" #: String
@@ -221,6 +222,8 @@ module Herb
           @exposed_fallbacks = [] #: Array[untyped]
           @deferred_nodes = deferred_nodes.compare_by_identity
           @assignment_nodes = assignment_nodes.compare_by_identity
+          @server_decided = nil #: Set[Integer]?
+          @server_guards = nil #: Hash[Integer, Array[[Integer, Integer]]]?
         end
 
         #: () -> bool
@@ -345,6 +348,43 @@ module Herb
           end
 
           entries
+        end
+
+        #: (Integer) -> bool
+        def server_decided?(index)
+          @server_decided ||= begin
+            steered = @states.state_conditional_entries
+
+            @slots.each_index.select { |candidate|
+              node = @slot_nodes[candidate]
+
+              @slots[candidate].type == :conditional && !fragment?(node) && !@deferred_nodes.key?(node) && !steered.key?(candidate)
+            }.to_set
+          end
+
+          @server_decided.include?(index)
+        end
+
+        #: (Integer) -> bool
+        def client_parkable?(index)
+          !server_decided?(index) && !server_guards.key?(index)
+        end
+
+        #: () -> Hash[Integer, Array[[Integer, Integer]]]
+        def server_guards
+          @server_guards ||= begin
+            guards = {} #: Hash[Integer, Array[[Integer, Integer]]]
+
+            @slots.each_index do |index|
+              next unless server_decided?(index)
+
+              slots_by_branch(index).each_with_index do |inside, branch|
+                inside.each { |nested| (guards[nested] ||= []) << [index, branch] }
+              end
+            end
+
+            guards
+          end
         end
 
         #: (Integer) -> Array[Array[Integer]]
@@ -1978,13 +2018,33 @@ module Herb
           return unless slot_index
           return unless @slots[slot_index].type == :conditional
 
+          guarding = client? && server_decided?(slot_index) ? slots_by_branch(slot_index) : [] #: Array[Array[Integer]]
+
           branch_bodies(node).each_with_index do |body, branch_index|
             marker = @markers.branch(slot_index, branch_index)
 
             park_branch(@markers.statics_key(slot_index, branch_index), marker, body, namespace)
 
+            body.unshift(erb_code_node("(#{COVERED} ||= {})[#{rendered_key(slot_index, branch_index).inspect}] = true")) if parks_within?(guarding[branch_index])
             body.unshift(text_node(marker))
           end
+        end
+
+        #: (Array[Integer]?) -> bool
+        def parks_within?(indexes)
+          Array(indexes).any? { |index| PARKING_TYPES.include?(@slots[index].type) }
+        end
+
+        #: (Integer, Integer) -> String
+        def rendered_key(slot_index, branch_index)
+          "rendered:#{identifier}:#{@markers.statics_key(slot_index, branch_index)}"
+        end
+
+        #: (String) -> Array[String]
+        def rendered_guards(key)
+          guards = server_guards[key.split(":").first.to_i] || [] #: Array[[Integer, Integer]]
+
+          guards.map { |slot_index, branch_index| "#{COVERED}[#{rendered_key(slot_index, branch_index).inspect}]" }
         end
 
         #: (String, String, Array[untyped], Symbol) -> void
@@ -2006,23 +2066,28 @@ module Herb
           entries = (statics || {}).sort_by { |key, _| key.split(":").map(&:to_i) } #: Array[[String, (String | Array[untyped])]]
 
           withheld = deferred_entries.keys.to_set { |index| "#{index}:0" }
-          entries.reject! { |key, _| withheld.include?(key) }
+          entries.reject! { |key, _| withheld.include?(key) || server_decided?(key.split(":").first.to_i) }
 
           entries.concat(fallback_statics_entries)
 
           return if entries.empty?
 
           references = entries.map { |key, _| "#{COVERED}[#{covered_key(key).inspect}]" }
+          gates = entries.map { |key, _| rendered_guards(key) }
+          gated = gates.any?(&:any?)
+          conditions = references.each_with_index.map { |reference, position| ["!#{reference}", *gates.fetch(position)].join(" && ") }
 
           nodes = [
-            erb_code_node("unless #{references.join(" && ")}"),
+            erb_code_node(gated ? "if #{conditions.join(" || ")}" : "unless #{references.join(" && ")}"),
             text_node(@markers.statics_open(identifier, version))
           ] #: Array[Herb::AST::Node]
 
           guarded = entries.size > 1
 
-          entries.zip(references).each do |(_, parked), reference|
-            nodes.push(erb_code_node("unless #{reference}")) if guarded
+          entries.each_with_index do |(_, parked), position|
+            reference = references.fetch(position)
+
+            nodes.push(erb_code_node(gates.fetch(position).any? ? "if #{conditions.fetch(position)}" : "unless #{reference}")) if guarded
 
             if parked.is_a?(String)
               nodes.push(raw_text_node(parked))

@@ -570,6 +570,11 @@ module Herb
                          else
                            input.is_a?(String) && Visitor.directive_mode(input) == :server
                          end
+          @client_mode = if properties[:slot_visitor]
+                           properties[:slot_visitor].mode == :client
+                         else
+                           input.is_a?(String) && Visitor.directive_mode(input) == :client
+                         end
           @slot_visitor = properties[:slot_visitor] || Visitor.new(mode: :server, mark: false)
           @slot_visitor.state_overrides!
           visitors = [*properties[:visitors], @slot_visitor]
@@ -733,7 +738,7 @@ module Herb
 
         #: (Integer, Integer) -> String?
         def payload_statics(index, branch)
-          return nil unless server_mode? || withheld?(index, branch)
+          return nil unless server_mode? || withheld?(index, branch) || (@client_mode && !@slot_visitor.client_parkable?(index))
 
           branch_statics["#{index}:#{branch}"]
         end
@@ -750,7 +755,7 @@ module Herb
 
         #: (Integer) -> String?
         def item_statics(index)
-          return nil unless server_mode? || @scopes.any? { |scope| @withheld[scope] }
+          return nil unless server_mode? || @scopes.any? { |scope| @withheld[scope] } || (@client_mode && !@slot_visitor.client_parkable?(index))
 
           branch_statics["#{index}:#{Markers::ITEM_STATICS}"]
         end

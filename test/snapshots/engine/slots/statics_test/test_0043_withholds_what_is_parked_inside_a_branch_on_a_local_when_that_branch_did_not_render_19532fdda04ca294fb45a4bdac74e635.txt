@@ -1,0 +1,5 @@
+---
+source: "Engine::Slots::StaticsTest#test_0043_withholds what is parked inside a branch on a local when that branch did not render"
+input: "{source: \"<%# herb:state (open: false) %><% if @owner %><a href=\\\"/edit\\\">Edit</a><% if open %><form action=\\\"/moderate\\\"></form><% end %><% end %>\", locals: {\"@owner\" => false}, options: {visitors: [#<Herb::Engine::Slots::Visitor client>], filename: \"app/views/test.html.erb\"}}"
+---
+<!--herb-region:app/views/test.html.erb:9a15ec2f:0--><!--herb-slot:0:conditional--><!--/herb-slot:0--><!--/herb-region:app/views/test.html.erb-->
