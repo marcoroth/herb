@@ -488,10 +488,10 @@ static VALUE rb_create_diff_operation(const herb_diff_operation_T* operation) {
   }
 
   VALUE old_node = operation->old_node != NULL
-                   ? rb_node_from_c_struct((AST_NODE_T*) operation->old_node, &HERB_DEFAULT_PARSER_OPTIONS)
+                   ? rb_node_from_c_struct((AST_NODE_T*) operation->old_node, &HERB_DEFAULT_PARSER_OPTIONS, Qnil)
                    : Qnil;
   VALUE new_node = operation->new_node != NULL
-                   ? rb_node_from_c_struct((AST_NODE_T*) operation->new_node, &HERB_DEFAULT_PARSER_OPTIONS)
+                   ? rb_node_from_c_struct((AST_NODE_T*) operation->new_node, &HERB_DEFAULT_PARSER_OPTIONS, Qnil)
                    : Qnil;
 
   return rb_funcall(

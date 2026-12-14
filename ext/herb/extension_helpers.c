@@ -137,9 +137,11 @@ VALUE create_lex_result(hb_array_T* tokens, VALUE source) {
   return rb_class_new_instance(4, args, cLexResult);
 }
 
-static VALUE prism_sources = Qnil;
-
-static VALUE rb_prism_source_for_parser(const pm_parser_t* parser, const parser_options_T* options) {
+static VALUE rb_prism_source_for_parser(
+  const pm_parser_t* parser,
+  const parser_options_T* options,
+  VALUE prism_sources
+) {
   VALUE key = ULL2NUM((uintptr_t) parser);
 
   if (!NIL_P(prism_sources)) {
@@ -175,25 +177,12 @@ static VALUE rb_prism_source_for_parser(const pm_parser_t* parser, const parser_
   return source;
 }
 
-typedef struct {
-  AST_NODE_T* root;
-  const parser_options_T* options;
-  VALUE previous_sources;
-} node_conversion_T;
-
-static VALUE rb_convert_node(VALUE argument) {
-  node_conversion_T* conversion = (node_conversion_T*) argument;
-
-  return rb_node_from_c_struct(conversion->root, conversion->options);
-}
-
-static VALUE rb_restore_prism_sources(VALUE argument) {
-  prism_sources = ((node_conversion_T*) argument)->previous_sources;
-
-  return Qnil;
-}
-
-void rb_prism_node_attach_reference(VALUE blob, herb_prism_node_T prism_node, const parser_options_T* options) {
+void rb_prism_node_attach_reference(
+  VALUE blob,
+  herb_prism_node_T prism_node,
+  const parser_options_T* options,
+  VALUE prism_sources
+) {
   if (prism_node.node == NULL || prism_node.parser == NULL) { return; }
 
   const pm_node_t* node = prism_node.node;
@@ -202,17 +191,13 @@ void rb_prism_node_attach_reference(VALUE blob, herb_prism_node_T prism_node, co
   rb_ivar_set(blob, rb_intern("@prism_node_type"), rb_utf8_str_new_cstr(pm_node_type(node->type)));
   rb_ivar_set(blob, rb_intern("@prism_start_offset"), UINT2NUM(node->location.start));
   rb_ivar_set(blob, rb_intern("@prism_length"), UINT2NUM(node->location.length));
-  rb_ivar_set(blob, rb_intern("@prism_source"), rb_prism_source_for_parser(prism_node.parser, options));
+  rb_ivar_set(blob, rb_intern("@prism_source"), rb_prism_source_for_parser(prism_node.parser, options, prism_sources));
 }
 
 VALUE create_parse_result(AST_DOCUMENT_NODE_T* root, VALUE source, const parser_options_T* options) {
-  VALUE sources = rb_hash_new();
-  node_conversion_T conversion = { .root = (AST_NODE_T*) root, .options = options, .previous_sources = prism_sources };
-  prism_sources = sources;
-
-  VALUE value = rb_ensure(rb_convert_node, (VALUE) &conversion, rb_restore_prism_sources, (VALUE) &conversion);
-
-  RB_GC_GUARD(sources);
+  VALUE prism_sources = rb_hash_new();
+  VALUE value = rb_node_from_c_struct((AST_NODE_T*) root, options, prism_sources);
+  RB_GC_GUARD(prism_sources);
 
   VALUE warnings = rb_ary_new();
   VALUE errors = rb_ary_new();
