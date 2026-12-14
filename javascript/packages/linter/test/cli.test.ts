@@ -1618,7 +1618,7 @@ describe("CLI Output Formatting", () => {
       }
     })
 
-    test("ignores rule-level exclude patterns from .herb.yml", () => {
+    test("keeps rule-level exclude patterns from .herb.yml", () => {
       try {
         writeFileSync(configPath, dedent`
           framework: ruby
@@ -1635,8 +1635,8 @@ describe("CLI Output Formatting", () => {
 
         const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--only", "html-tag-name-lowercase")
 
-        expect(output).toContain("html-tag-name-lowercase")
-        expect(exitCode).toBe(1)
+        expect(output).not.toContain("html-tag-name-lowercase")
+        expect(exitCode).toBe(0)
       } finally {
         try { unlinkSync(configPath) } catch {}
       }
@@ -1955,7 +1955,7 @@ describe("CLI Output Formatting", () => {
       }
     })
 
-    test("ignores rule-level exclude patterns from .herb.yml", () => {
+    test("keeps rule-level exclude patterns from .herb.yml", () => {
       try {
         writeFileSync(configPath, dedent`
           framework: ruby
@@ -1970,10 +1970,9 @@ describe("CLI Output Formatting", () => {
         const withoutAllRules = runLinter("test-file-with-errors.html.erb", "--simple")
         expect(withoutAllRules.output).not.toContain("html-tag-name-lowercase")
 
-        const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--all-rules")
+        const { output } = runLinter("test-file-with-errors.html.erb", "--simple", "--all-rules")
 
-        expect(output).toContain("html-tag-name-lowercase")
-        expect(exitCode).toBe(1)
+        expect(output).not.toContain("html-tag-name-lowercase")
       } finally {
         try { unlinkSync(configPath) } catch {}
       }

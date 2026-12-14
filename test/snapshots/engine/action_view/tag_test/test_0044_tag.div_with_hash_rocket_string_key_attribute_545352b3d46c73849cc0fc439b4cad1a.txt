@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0044_tag.div with hash rocket string key attribute"
+input: "{source: \"<%= tag.div \\\"Content\\\", \\\"data-turbo-frame\\\" => \\\"modal\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div data-turbo-frame="modal">Content</div>'.freeze

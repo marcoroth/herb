@@ -79,6 +79,7 @@ void lexer_init(lexer_T* lexer, const char* source, hb_allocator_T* allocator) {
   lexer->stalled = false;
   lexer->in_erb_comment = false;
   lexer->malformed_erb_close_length = 0;
+  lexer->erb_tokens = NULL;
 }
 
 token_T* lexer_error(lexer_T* lexer, const char* message) {

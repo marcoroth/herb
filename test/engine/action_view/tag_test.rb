@@ -195,9 +195,8 @@ module Engine
         )
       end
 
-      # TODO: Rails omits attributes with nil values entirely — we render class=""
       test "tag.div with nil class" do
-        assert_optimized_mismatch_snapshot("<%= tag.div class: nil %>")
+        assert_optimized_snapshot("<%= tag.div class: nil %>")
       end
 
       test "tag.div with empty string class" do
@@ -234,6 +233,78 @@ module Engine
       # TODO: Rails renders `hidden="hidden"`. We render `hidden` (boolean attribute without value).
       test "tag.div with boolean attribute shorthand" do
         assert_optimized_mismatch_snapshot("<%= tag.div(hidden:) %>", { hidden: true })
+      end
+
+      test "tag.div with hash rocket string key attribute" do
+        assert_optimized_snapshot('<%= tag.div "Content", "data-turbo-frame" => "modal" %>')
+      end
+
+      test "tag.div with hash rocket symbol key attribute" do
+        assert_optimized_snapshot('<%= tag.div "Content", :class => "content" %>')
+      end
+
+      test "tag.div with hash rocket string key and dynamic value" do
+        assert_optimized_snapshot(
+          '<%= tag.div "Content", "data-turbo-frame" => frame_id %>',
+          { frame_id: "modal" }
+        )
+      end
+
+      test "tag.div with hash rocket symbol key and dynamic value" do
+        assert_optimized_snapshot(
+          '<%= tag.div "Content", :title => title %>',
+          { title: "Saved" }
+        )
+      end
+
+      test "tag.div with hash rocket keys in a data hash" do
+        assert_optimized_snapshot(
+          '<%= tag.div "Content", data: { "turbo-frame" => "modal", :controller => controller_name } %>',
+          { controller_name: "dialog" }
+        )
+      end
+
+      test "tag.div with block and hash rocket attributes" do
+        assert_optimized_snapshot(
+          '<%= tag.div "data-turbo-frame" => "modal", :title => title do %>Content<% end %>',
+          { title: "Saved" }
+        )
+      end
+
+      test "tag.div with true data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: true } %>")
+      end
+
+      test "tag.div with false data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: false } %>")
+      end
+
+      test "tag.div with string false data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "false" } %>')
+      end
+
+      test "tag.div with empty string data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "" } %>')
+      end
+
+      test "tag.div with nil data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: nil } %>")
+      end
+
+      test "tag.div with nil aria attribute" do
+        assert_optimized_snapshot("<%= tag.div aria: { level: nil } %>")
+      end
+
+      test "tag.div with nil dasherized string key" do
+        assert_optimized_snapshot('<%= tag.div "data-turbo-permanent": nil %>')
+      end
+
+      test "tag.div with interpolated nil class" do
+        assert_optimized_snapshot('<%= tag.div class: "#{nil}" %>')
+      end
+
+      test "tag.div with interpolated nil data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "#{nil}" } %>')
       end
     end
   end

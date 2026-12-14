@@ -33,7 +33,7 @@ typedef struct {
   const char* bytes;
   size_t length;
   size_t base_offset;
-  const char* source;
+  const source_offsets_T* source_offsets;
 } directive_content_T;
 
 typedef struct {
@@ -47,7 +47,7 @@ static bool is_key_character(const char character) {
 }
 
 static position_T content_position(const directive_content_T* content, const size_t offset) {
-  return byte_offset_to_position(content->source, content->base_offset + offset);
+  return source_offsets_position_at(content->source_offsets, content->base_offset + offset);
 }
 
 static size_t skip_whitespace(const directive_content_T* content, size_t offset) {
@@ -648,8 +648,8 @@ static void transform_herb_directives_in_array(hb_array_T* array, analyze_ruby_c
     directive_content_T content = {
       .bytes = erb_node->content->value.data,
       .length = (size_t) erb_node->content->value.length,
-      .base_offset = calculate_byte_offset_from_position(context->source, erb_node->content->location.start),
-      .source = context->source,
+      .base_offset = source_offsets_offset_at(context->source_offsets, erb_node->content->location.start),
+      .source_offsets = context->source_offsets,
     };
 
     directive_key_T key;
