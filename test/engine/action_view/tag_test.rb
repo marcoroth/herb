@@ -412,6 +412,14 @@ module Engine
       test "tag.div with an attribute value that looks like a flat data key" do
         assert_optimized_snapshot('<%= tag.div(title: "data-controller:", data: { controller: "a" }, **attrs) %>', { attrs: { data: { action: "b" } } })
       end
+
+      test "tag.input with a splat and a later literal false boolean attribute" do
+        assert_optimized_snapshot("<%= tag.input(**attrs, disabled: false) %>", { attrs: { disabled: true } })
+      end
+
+      test "tag.input with a literal false boolean attribute between two splats" do
+        assert_optimized_snapshot("<%= tag.input(**first, disabled: false, **second) %>", { first: { disabled: true }, second: { disabled: true } })
+      end
     end
   end
 end

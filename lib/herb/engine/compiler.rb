@@ -245,7 +245,8 @@ module Herb
         keys = SPLAT_KEY_NORMALIZATION[@current_element_source.to_s]
         fallbacks = SPLAT_FALLBACK_ATTRIBUTES[@current_element_source.to_s] || [] #: Array[String]
         defaulted = SPLAT_DEFAULTED_HELPERS.include?(@current_element_source)
-        flat_keys = flat_attribute_keys(call_source)
+        flat_keys, false_keys = attribute_keywords(call_source)
+        top_level_splats = splats.keys.select { |splat_index| splats[splat_index][0].nil? }
         guards = {} #: Hash[String, String]
 
         locals = splats.transform_values { |(prefix, hash)|
@@ -268,6 +269,7 @@ module Herb
               [sibling_name, grouped_attribute?(sibling_name, flat_keys)] if sibling_name && !fallbacks.include?(sibling_name)
             }
             later_names.concat(fallbacks.map { |fallback| [fallback, false, true] }) if defaulted && prefix.nil?
+            later_names.concat(false_keys[top_level_splats.index(index) || -1].to_a.map { |key| [key, false] }) if prefix.nil? && false_keys.length == top_level_splats.length
             filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, keys: #{keys.inspect})"
 
             add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
@@ -295,30 +297,41 @@ module Herb
         !flat_keys.include?(name) && !flat_keys.include?(name.tr("-", "_"))
       end
 
-      def flat_attribute_keys(call_source)
+      def attribute_keywords(call_source)
         require "prism"
 
-        keys = [] #: Array[String]
+        flat_keys = [] #: Array[String]
+        false_keys = nil #: Array[Array[String]]?
         queue = [Prism.parse(call_source).value] #: Array[Prism::Node]
 
         while (node = queue.shift)
           if node.is_a?(Prism::CallNode)
+            groups = [] #: Array[Array[String]]
+
             node.arguments&.arguments&.each do |argument|
               next unless argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
 
               argument.elements.each do |element|
-                next unless element.is_a?(Prism::AssocNode)
-
-                key = element.key
-                keys << key.unescaped if key.is_a?(Prism::SymbolNode) || key.is_a?(Prism::StringNode)
+                if element.is_a?(Prism::AssocSplatNode)
+                  groups << []
+                elsif element.is_a?(Prism::AssocNode) && (key = literal_key(element.key))
+                  flat_keys << key
+                  groups.each { |group| group << key } if element.value.is_a?(Prism::FalseNode)
+                end
               end
             end
+
+            false_keys ||= groups if groups.any?
           end
 
           queue.concat(node.compact_child_nodes)
         end
 
-        keys
+        [flat_keys, false_keys || []]
+      end
+
+      def literal_key(node)
+        node.unescaped if node.is_a?(Prism::SymbolNode) || node.is_a?(Prism::StringNode)
       end
 
       def add_slot_anchors(anchors, guards)

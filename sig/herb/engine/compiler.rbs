@@ -62,7 +62,9 @@ module Herb
 
       def grouped_attribute?: (untyped name, untyped flat_keys) -> untyped
 
-      def flat_attribute_keys: (untyped call_source) -> untyped
+      def attribute_keywords: (untyped call_source) -> untyped
+
+      def literal_key: (untyped node) -> untyped
 
       def add_slot_anchors: (untyped anchors, untyped guards) -> untyped
 
