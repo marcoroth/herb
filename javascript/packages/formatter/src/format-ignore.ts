@@ -4,7 +4,7 @@ import type { Node, ERBNode, HTMLElementNode, Token } from "@herb-tools/core"
 
 const HERB_FORMATTER_PREFIX = "herb:formatter"
 const HERB_FORMATTER_IGNORE_PREFIX = `${HERB_FORMATTER_PREFIX} ignore`
-export const PRESERVE_CONTENT_DIRECTIVE = `${HERB_FORMATTER_PREFIX} preserve-content`
+export const IGNORE_CONTENT_DIRECTIVE = `${HERB_FORMATTER_IGNORE_PREFIX}:content`
 
 /**
  * Check if an ERB content node is a herb:formatter ignore comment
@@ -50,7 +50,7 @@ export function getPreservedBodyTags(element: HTMLElementNode): { open: Token, c
 
   const first = element.body.find(child => !isPureWhitespaceNode(child))
 
-  if (!first || !isERBCommentNode(first) || first.content?.value.trim() !== PRESERVE_CONTENT_DIRECTIVE) return null
+  if (!first || !isERBCommentNode(first) || first.content?.value.trim() !== IGNORE_CONTENT_DIRECTIVE) return null
 
   return { open, close }
 }

@@ -289,10 +289,10 @@ The `<%# herb:formatter ignore %>` directive must be an exact match. Extra text
 
 ### Preserving an Element's Contents
 
-When a script reads an element's text verbatim (for example, to copy it to the clipboard), put `<%# herb:formatter preserve-content %>` first inside an element with explicit opening and closing HTML tags:
+When a script reads an element's text verbatim (for example, to copy it to the clipboard), put `<%# herb:formatter ignore:content %>` first inside an element with explicit opening and closing HTML tags:
 
 ```erb
-<div hidden><%# herb:formatter preserve-content %>
+<div hidden><%# herb:formatter ignore:content %>
 1. Name: <%= name %>
 2. Status: <%= status %>
 </div>

@@ -4,7 +4,7 @@ import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
 import { resolveFormatOptions } from "./options.js"
-import { hasFormatterIgnoreDirective, PRESERVE_CONTENT_DIRECTIVE, restorePreservedBodyLines } from "./format-ignore.js"
+import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, restorePreservedBodyLines } from "./format-ignore.js"
 
 import type { Config } from "@herb-tools/config"
 import type { RewriteContext } from "@herb-tools/rewriter"
@@ -160,7 +160,7 @@ export class Formatter {
     if (resolvedOptions.indentStyle === "tab") {
       const withTabs = convertIndentation(formatted, resolvedOptions.indentWidth, "tab")
 
-      formatted = withTabs !== formatted && formatted.includes(PRESERVE_CONTENT_DIRECTIVE)
+      formatted = withTabs !== formatted && formatted.includes(IGNORE_CONTENT_DIRECTIVE)
         ? restorePreservedBodyLines(this.parse(formatted).value, formatted, withTabs)
         : withTabs
     }
