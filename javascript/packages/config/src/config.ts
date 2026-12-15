@@ -23,6 +23,9 @@ const DEFAULT_VERSION = packageJson.version
 const PARSED_DEFAULTS = parse(defaultsYaml) as Omit<HerbConfig, 'version'>
 
 const GLOB_CHARACTERS = /[*?[\]{}]/
+const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
+const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
+const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
 
 /**
  * The preferences an editor owns rather than the project. Whether the linter
@@ -605,6 +608,73 @@ export class Config {
     const filesConfig = this.getFilesConfigForTool(tool)
 
     return this.isPathIncluded(filePath, filesConfig.include)
+  }
+
+  /**
+   * Check if a tool should process a file, based on whether its format is known to be markup.
+   *
+   * The default file patterns define the HTML formats, and XML is accepted as well. They are matched
+   * against the file name, so the directory a file lives in makes no difference. Any other file,
+   * such as `message.text.erb` or `template.erb`, needs a pattern that singles it out. The path
+   * itself or `**\/*.text.erb` does, while a broad `**\/*.erb` matches whatever the format is and
+   * opts nothing in.
+   * @param filePath - The file path to check
+   * @param tool - The tool to check ('linter' or 'formatter')
+   * @param requestedPatterns - Additional paths or glob patterns that can opt a file in, such as CLI arguments.
+   *   They are matched against `filePath` as given, so both need to be absolute or relative to the same directory.
+   * @returns true if the file is a known markup template or is singled out by a pattern
+   */
+  public isTemplateFormatIncludedForTool(filePath: string, tool: 'linter' | 'formatter', requestedPatterns: string[] = []): boolean {
+    const normalized = this.normalizeFilePath(filePath)
+    const markupPatterns = [...Config.getDefaultFilePatterns(), ...XML_TEMPLATE_PATTERNS]
+
+    if (picomatch.isMatch(path.posix.basename(normalized), markupPatterns, { dot: true, nocase: true })) return true
+
+    const includePatterns = this.getFilesConfigForTool(tool).include || []
+    const requestedPath = Config.toPosixPath(filePath).replace(/^(?:\.\/)+/, "")
+
+    return (
+      includePatterns.some(pattern => this.isSingledOutByInclude(filePath, pattern)) ||
+      requestedPatterns.some(pattern => Config.isSingledOutBy(requestedPath, pattern.replace(/^(?:\.\/)+/, "")))
+    )
+  }
+
+  /**
+   * Check if an include pattern singles out a file, see {@link isSingledOutBy}.
+   * An absolute pattern is compared with the absolute path. A relative one is compared with the path relative
+   * to the project and to the working directory, so `../shared/*.text.erb` can reach outside of either. A file
+   * outside of both is compared by its absolute path as well, because `**` doesn't match `..`.
+   * @param filePath - An absolute path, or a path relative to the project
+   * @param pattern - The include pattern to test
+   * @returns true if the pattern singles out the file
+   */
+  private isSingledOutByInclude(filePath: string, pattern: string): boolean {
+    const absolutePath = path.resolve(this.projectPath, filePath)
+
+    if (path.isAbsolute(pattern)) {
+      return Config.isSingledOutBy(Config.toPosixPath(absolutePath), Config.toPosixPath(pattern))
+    }
+
+    const relativePaths = [this.projectPath, process.cwd()].map(root => Config.toPosixPath(path.relative(root, absolutePath)))
+    const candidates = [this.normalizeFilePath(absolutePath), ...relativePaths]
+
+    return candidates.some(candidate => Config.isSingledOutBy(candidate, this.normalizeFilePath(pattern)))
+  }
+
+  /**
+   * Check if a pattern matches a path because of the format in its name, or because it is the path itself.
+   * A pattern that still matches once the format is swapped for an unknown one doesn't care about the format.
+   * @param filePath - The file path to check
+   * @param pattern - The path or glob pattern to test, relative to the same directory as the file path
+   * @returns true if the pattern singles out the path
+   */
+  private static isSingledOutBy(filePath: string, pattern: string): boolean {
+    if (pattern === filePath) return true
+
+    const options = Config.matchOptions(filePath)
+    const withUnknownFormat = filePath.replace(TEMPLATE_FORMAT, `${UNKNOWN_TEMPLATE_FORMAT}$1`)
+
+    return picomatch.isMatch(filePath, pattern, options) && !picomatch.isMatch(withUnknownFormat, pattern, options)
   }
 
   /**

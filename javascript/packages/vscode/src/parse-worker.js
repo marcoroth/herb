@@ -99,7 +99,9 @@ const { Config } = require('@herb-tools/config');
     }
 
     let formatterIssues = false;
-    if (parseErrors === 0 && formatterEnabled) {
+    const formatIncluded = projectConfig?.isTemplateFormatIncludedForTool(file, 'formatter') ?? true;
+
+    if (parseErrors === 0 && formatterEnabled && formatIncluded) {
       try {
         const formatter = new Formatter(Herb, {
           indentWidth: formatterIndentWidth,
@@ -139,6 +141,7 @@ const { Config } = require('@herb-tools/config');
       linterDisabled: !linterEnabled,
       formatterIssues,
       formatterDisabled: !formatterEnabled,
+      formatterSkipped: formatterEnabled && !formatIncluded,
       timedOut,
       version: Herb.version
     };

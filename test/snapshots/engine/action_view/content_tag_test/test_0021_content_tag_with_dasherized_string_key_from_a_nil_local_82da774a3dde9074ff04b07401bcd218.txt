@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0021_content_tag with dasherized string key from a nil local"
+input: "{source: \"<%= content_tag :div, \\\"1 item\\\", id: \\\"cart\\\", \\\"data-turbo-permanent\\\": permanent %>\", locals: {permanent: nil}, options: {action_view_helpers: true}}"
+---
+<div id="cart">1 item</div>
