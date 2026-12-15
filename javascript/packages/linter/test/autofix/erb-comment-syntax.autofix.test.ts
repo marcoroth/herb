@@ -543,4 +543,38 @@ describe("erb-comment-syntax autofix", () => {
     expect(result.fixed).toHaveLength(0)
     expect(result.unfixed).toHaveLength(0)
   })
+
+  test.each([
+    ["text", "a <% # comment %> b", "a <%# comment %> b"],
+    ["an element", "<p><% # comment %></p>", "<p><%# comment %></p>"],
+    ["another ERB tag", "<% # comment %><% first\n second %>", "<%# comment %><% first\n second %>"],
+    ["text after a multi-line comment", "a <% # one\n # two %> b", "a <%# one\n # two %> b"],
+    ["a herb:disable comment", "<% # herb:disable all %><DIV></DIV>", "<%# herb:disable all %><DIV></DIV>"],
+  ])("only fixes a comment followed by %s with unsafe fixes enabled", (_name, input, expected) => {
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const safe = linter.autofix(input)
+
+    expect(safe.source).toBe(input)
+    expect(safe.fixed).toHaveLength(0)
+    expect(safe.unfixed).toHaveLength(1)
+
+    const unsafe = linter.autofix(input, undefined, undefined, { includeUnsafe: true })
+
+    expect(unsafe.source).toBe(expected)
+    expect(unsafe.fixed).toHaveLength(1)
+    expect(unsafe.unfixed).toHaveLength(0)
+  })
+
+  test.each([
+    ["nothing follows on its line", "a <% # comment %>\nb", "a <%# comment %>\nb"],
+    ["only whitespace follows on its line", "<% # comment %>  \r\nb", "<%# comment %>  \r\nb"],
+    ["the closing tag is on its own line", "a <% # comment\n%> b", "a <%# comment\n%> b"],
+  ])("fixes a comment without unsafe fixes when %s", (_name, input, expected) => {
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
 })

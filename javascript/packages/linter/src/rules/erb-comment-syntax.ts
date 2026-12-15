@@ -24,7 +24,21 @@ function linesAfterComment(content: string): string[] {
     .filter(line => line !== "")
 }
 
+function textAfterOnSameLine(source: string, node: ERBContentNode): string {
+  const { line, column } = node.location.end
+
+  return Array.from(source.split("\n")[line - 1] ?? "").slice(column).join("")
+}
+
 class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixContext> {
+  private readonly source: string
+
+  constructor(ruleName: string, source: string, context?: Partial<LintContext>) {
+    super(ruleName, context)
+
+    this.source = source
+  }
+
   visitERBContentNode(node: ERBContentNode): void {
     if (node.tag_opening?.value.startsWith("<%%")) return
 
@@ -38,6 +52,7 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
       const openingTag = node.tag_opening?.value
 
       const hasCode = linesAfterComment(content).some(line => !line.startsWith("#"))
+      const unsafe = this.commentsOutFollowingContent(node, content)
 
       if (hasCode) {
         this.addOffense(
@@ -49,16 +64,24 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
         this.addOffense(
           `Use \`<%#\` instead of \`${openingTag} #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`).`,
           node.location,
-          { node },
+          { node, unsafe },
         )
       } else {
         this.addOffense(
           `Use \`<%#\` instead of \`${openingTag} #\`. Ruby comments immediately after ERB tags can cause parsing issues.`,
           node.location,
-          { node },
+          { node, unsafe },
         )
       }
     }
+  }
+
+  private commentsOutFollowingContent(node: ERBContentNode, content: string): boolean {
+    const lastLine = content.substring(content.lastIndexOf("\n") + 1)
+
+    if (lastLine.trim() === "") return false
+
+    return textAfterOnSameLine(this.source, node).trim() !== ""
   }
 }
 
@@ -76,7 +99,7 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<ERBCommentSyntaxAutofixContext>[] {
-    const visitor = new ERBCommentSyntaxVisitor(this.ruleName, context)
+    const visitor = new ERBCommentSyntaxVisitor(this.ruleName, result.value.source ?? "", context)
 
     visitor.visit(result.value)
 
@@ -142,13 +165,11 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
   private lineIndentation(source: string | null, node: ERBContentNode): string | null {
     if (!source) return null
 
-    const lines = source.split("\n")
-    const { start, end } = node.location
-    const before = Array.from(lines[start.line - 1] ?? "").slice(0, start.column).join("")
-    const after = Array.from(lines[end.line - 1] ?? "").slice(end.column).join("")
+    const { line, column } = node.location.start
+    const before = Array.from(source.split("\n")[line - 1] ?? "").slice(0, column).join("")
 
     if (!/^[ \t]*$/.test(before)) return null
-    if (!/^[ \t]*\r?$/.test(after)) return null
+    if (!/^[ \t]*\r?$/.test(textAfterOnSameLine(source, node))) return null
 
     return before
   }
