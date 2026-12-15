@@ -105,4 +105,12 @@ describe("dev server WebSocket URL", () => {
 
     expect(client.getPort()).toBe(parseInt(window.location.port, 10))
   })
+
+  test("derives the port of a relative URL from the base element", () => {
+    document.head.innerHTML = '<base href="https://myapp.test:8443/">'
+
+    const client = new HerbClient({ url: "/__herb" })
+
+    expect(client.getPort()).toBe(8443)
+  })
 })

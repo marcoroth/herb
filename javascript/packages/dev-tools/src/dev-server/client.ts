@@ -231,7 +231,7 @@ export class HerbClient {
 
   private portFromUrl(url: string): number | null {
     try {
-      const parsed = new URL(url, window.location.href)
+      const parsed = new URL(url, document.baseURI)
 
       if (parsed.port) return parseInt(parsed.port, 10)
       if (["ws:", "http:"].includes(parsed.protocol)) return 80
