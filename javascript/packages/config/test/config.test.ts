@@ -1,5 +1,5 @@
 import dedent from "dedent"
-import { describe, test, expect, beforeEach, afterEach } from "vitest"
+import { describe, test, expect, beforeEach, afterEach, vi } from "vitest"
 import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs"
 import { join, sep } from "path"
 import { tmpdir } from "os"
@@ -1774,6 +1774,24 @@ describe("@herb-tools/config", () => {
       expect(configWith(["**/*.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(false)
       expect(configWith(["mailers/*.text.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
       expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [file])).toBe(true)
+    })
+
+    test("matches an absolute include pattern against the absolute path only", () => {
+      const target = join(testDir, "sub/message.text.erb")
+      const other = join(testDir, "sub/sub/message.text.erb")
+      const workingDirectory = vi.spyOn(process, "cwd").mockReturnValue(join(testDir, "sub"))
+
+      try {
+        for (const include of [target, join(testDir, "sub/*.text.erb")]) {
+          const config = configWith(["**/*.erb", include])
+
+          expect(config.isTemplateFormatIncludedForTool(target, "formatter")).toBe(true)
+          expect(config.isTemplateFormatIncludedForTool("sub/message.text.erb", "formatter")).toBe(true)
+          expect(config.isTemplateFormatIncludedForTool(other, "formatter")).toBe(false)
+        }
+      } finally {
+        workingDirectory.mockRestore()
+      }
     })
 
     test("matches requested patterns against the path as given", () => {
