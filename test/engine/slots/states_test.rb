@@ -1630,6 +1630,29 @@ module Engine
 
         assert_equal [true, false], [evaluate_herb_source(first, {})[:slots][0], evaluate_herb_source(second, {})[:slots][0]]
       end
+
+      test "a conditional boolean attribute in an open tag takes only the predicate of its condition" do
+        plain = %(<%# herb:slots client %><button <% if @busy %>disabled<% end %>>Go</button>)
+        conditions = ["if @busy then", "if @busy;"]
+
+        [true, false].each do |busy|
+          expected = render(plain, "@busy": busy)
+
+          conditions.each do |condition|
+            assert_equal expected, render(plain.sub("if @busy", condition), "@busy": busy)
+          end
+        end
+      end
+
+      test "a conditional boolean attribute with a heredoc in its condition keeps the conditional" do
+        template = %(<%# herb:slots client %><button <% if @busy == <<~FLAG.chomp\n  yes\nFLAG\n %>disabled<% end %>>Go</button>)
+        visitor, = compile(template)
+
+        assert_equal [:element], visitor.slots.map(&:type)
+
+        assert_snapshot_matches(render(template, "@busy": "yes"), "states_test-heredoc-condition-on")
+        assert_snapshot_matches(render(template, "@busy": "no"), "states_test-heredoc-condition-off")
+      end
     end
   end
 end
