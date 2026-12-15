@@ -20,6 +20,7 @@ docs/docs/linter/rules/
 
 # Prerequisites
 *.d
+.cflags
 
 # Object files
 *.o

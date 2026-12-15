@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0022_link_to with nil data attribute"
+input: "{source: \"<%= link_to \\\"Cart\\\", \\\"/cart\\\", id: \\\"cart\\\", data: { turbo_permanent: nil } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a id="cart" href="/cart">Cart</a>
