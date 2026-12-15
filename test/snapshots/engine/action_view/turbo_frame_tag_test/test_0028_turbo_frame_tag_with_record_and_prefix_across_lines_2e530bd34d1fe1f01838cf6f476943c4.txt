@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0028_turbo_frame_tag with record and prefix across lines"
+input: "{source: \"<%= turbo_frame_tag(\\n  article, # the record\\n  :comments,\\n  src: \\\"/path\\\"\\n) %>\\n\", locals: {article: #<data Engine::ActionView::TurboFrameTagTest::Article id=1>}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="comments_article_1" src="/path"></turbo-frame>

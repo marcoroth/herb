@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0027_turbo_frame_tag with record, prefix, options and block"
+input: "{source: \"<%= turbo_frame_tag article, :comments, src: \\\"/path\\\", target: \\\"_top\\\", class: \\\"frame\\\" do %>Content<% end %>\", locals: {article: #<data Engine::ActionView::TurboFrameTagTest::Article id=1>}, options: {action_view_helpers: true}}"
+---
+<turbo-frame class="frame" id="comments_article_1" src="/path" target="_top">Content</turbo-frame>

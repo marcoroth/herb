@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0029_turbo_frame_tag with dom_id call"
+input: "{source: \"<%= turbo_frame_tag dom_id(article, :edit) %>\", locals: {article: #<data Engine::ActionView::TurboFrameTagTest::Article id=1>}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="edit_article_1"></turbo-frame>

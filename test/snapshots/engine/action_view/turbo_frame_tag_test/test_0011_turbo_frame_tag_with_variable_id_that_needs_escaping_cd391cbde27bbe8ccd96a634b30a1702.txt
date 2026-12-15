@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0011_turbo_frame_tag with variable id that needs escaping"
+input: "{source: \"<%= turbo_frame_tag frame_id %>\", locals: {frame_id: \"a\\\"b'<c>&d\"}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="a&quot;b&#39;&lt;c&gt;&amp;d"></turbo-frame>

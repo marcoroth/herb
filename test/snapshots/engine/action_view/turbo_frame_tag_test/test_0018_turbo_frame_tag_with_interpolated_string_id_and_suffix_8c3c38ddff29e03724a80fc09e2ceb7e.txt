@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0018_turbo_frame_tag with interpolated string id and suffix"
+input: "{source: \"<%= turbo_frame_tag \\\"tray_\\\#{number}\\\", :comments %>\", locals: {number: 1}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="tray_1_comments"></turbo-frame>

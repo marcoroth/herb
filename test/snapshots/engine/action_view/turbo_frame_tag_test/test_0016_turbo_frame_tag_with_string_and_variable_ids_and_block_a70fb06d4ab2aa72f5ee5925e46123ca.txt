@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0016_turbo_frame_tag with string and variable ids and block"
+input: "{source: \"<%= turbo_frame_tag \\\"tray\\\", number do %>Content<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {number: 1}}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame id="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.turbo_frame_id("tray", number))); _buf << '">Content</turbo-frame>'.freeze;
+_buf.to_s

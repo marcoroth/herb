@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0012_turbo_frame_tag with unset instance variable"
+input: "{source: \"<%= turbo_frame_tag @frame %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame id="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.turbo_frame_id(@frame))); _buf << '"></turbo-frame>'.freeze;
+_buf.to_s

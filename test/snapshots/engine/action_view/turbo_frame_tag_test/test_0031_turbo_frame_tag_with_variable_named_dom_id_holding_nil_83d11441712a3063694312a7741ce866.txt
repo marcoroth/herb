@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0031_turbo_frame_tag with variable named dom_id holding nil"
+input: "{source: \"<%= turbo_frame_tag dom_id %>\", locals: {dom_id: nil}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id=""></turbo-frame>

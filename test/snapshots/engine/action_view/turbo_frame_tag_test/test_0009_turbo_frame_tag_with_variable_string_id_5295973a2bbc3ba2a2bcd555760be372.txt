@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0009_turbo_frame_tag with variable string id"
+input: "{source: \"<%= turbo_frame_tag frame_id %>\", locals: {frame_id: \"tray\"}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="tray"></turbo-frame>

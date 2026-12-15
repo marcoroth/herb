@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0014_turbo_frame_tag with symbol and string ids and src"
+input: "{source: \"<%= turbo_frame_tag :a, \\\"b\\\", :c, src: \\\"/path\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="a_b_c" src="/path"></turbo-frame>

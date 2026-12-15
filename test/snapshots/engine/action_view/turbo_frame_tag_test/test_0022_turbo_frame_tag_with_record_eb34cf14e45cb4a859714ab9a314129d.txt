@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0022_turbo_frame_tag with record"
+input: "{source: \"<%= turbo_frame_tag article %>\", locals: {article: #<data Engine::ActionView::TurboFrameTagTest::Article id=1>}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="article_1"></turbo-frame>

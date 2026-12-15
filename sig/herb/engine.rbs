@@ -46,6 +46,9 @@ module Herb
 
     def self.nested_attribute_value: (untyped value) -> untyped
 
+    # : (*untyped) -> String
+    def self.turbo_frame_id: (*untyped) -> String
+
     # : () -> untyped
     def compiler_class: () -> untyped
 

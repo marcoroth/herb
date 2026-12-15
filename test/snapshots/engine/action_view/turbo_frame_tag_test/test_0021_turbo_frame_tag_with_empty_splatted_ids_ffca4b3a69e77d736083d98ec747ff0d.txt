@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0021_turbo_frame_tag with empty splatted ids"
+input: "{source: \"<%= turbo_frame_tag(*ids) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {ids: []}}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame id="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.turbo_frame_id(*ids))); _buf << '"></turbo-frame>'.freeze;
+_buf.to_s
