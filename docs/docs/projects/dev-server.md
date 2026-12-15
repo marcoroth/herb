@@ -26,6 +26,8 @@ When your application runs on another host, list its origins in `HERB_DEV_ALLOWE
 HERB_DEV_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com herb dev
 ```
 
+This includes an application that reaches the dev server through a reverse proxy, because the proxy usually forwards the `Origin` of the page. List the origin of the page itself, such as `https://myapp.test`, and not the WebSocket URL.
+
 The variable applies to both `herb dev` and a server started inside your application. The server refuses any other origin with `403 Forbidden` and logs it once.
 
 ## How It Works
