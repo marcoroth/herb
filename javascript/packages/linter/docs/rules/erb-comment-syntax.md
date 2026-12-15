@@ -34,6 +34,8 @@ The split only happens when the tag is alone on its line and has no trim markers
 
 The split assumes the template is compiled with trimming turned on, which is the default in Rails, Erubi and `Herb::Engine`. With trimming turned off, the newline between the two tags is rendered as part of the output.
 
+Ruby's standard ERB doesn't trim these lines by default, and it puts the code for the next line of the template on the same line of the generated Ruby, so a comment can hide that line too. When `template_engine` is set to `erb` in `.herb.yml`, the split and the rewrite of `<% %>` and `<%- %>` tags are therefore always **unsafe**.
+
 ## Examples
 
 ### ✅ Good

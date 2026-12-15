@@ -7,6 +7,7 @@ import { extractRubyCommentContent, looksLikeLocalsDeclaration } from "../utils/
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ERBContentNode } from "@herb-tools/core"
+import type { TemplateEngine } from "@herb-tools/config"
 
 interface ERBCommentSyntaxAutofixContext extends BaseAutofixContext {
   node: Mutable<ERBContentNode>
@@ -33,7 +34,7 @@ function textAfterOnSameLine(lines: string[], node: ERBContentNode): string {
 class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixContext> {
   private readonly lines: string[]
 
-  constructor(ruleName: string, source: string, context?: Partial<LintContext>) {
+  constructor(ruleName: string, source: string, private templateEngine: TemplateEngine | undefined, context?: Partial<LintContext>) {
     super(ruleName, context)
 
     this.lines = source.split("\n")
@@ -52,13 +53,13 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
       const openingTag = node.tag_opening?.value
 
       const hasCode = linesAfterComment(content).some(line => !line.startsWith("#"))
-      const unsafe = this.mayChangeOutput(node, content)
+      const unsafe = this.mayChangeOutput(node, content, hasCode)
 
       if (hasCode) {
         this.addOffense(
           `Move the comment in \`${openingTag} #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment.`,
           node.location,
-          { node },
+          { node, unsafe },
         )
       } else if (content.includes("herb:disable")) {
         this.addOffense(
@@ -76,7 +77,12 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
     }
   }
 
-  private mayChangeOutput(node: ERBContentNode, content: string): boolean {
+  private mayChangeOutput(node: ERBContentNode, content: string, hasCode: boolean): boolean {
+    const isOutput = node.tag_opening?.value.startsWith("<%=") === true
+
+    if (this.templateEngine === "erb") return hasCode || !isOutput
+    if (hasCode) return false
+
     const after = textAfterOnSameLine(this.lines, node)
     const commentReachesClosingTag = content.substring(content.lastIndexOf("\n") + 1).trim() !== ""
     const isFollowedByNewline = node.location.end.line < this.lines.length
@@ -84,7 +90,7 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
     if (after.trim() !== "") return commentReachesClosingTag
     if (commentReachesClosingTag) return after !== "" && !isFollowedByNewline
 
-    return isFollowedByNewline && node.tag_opening?.value.startsWith("<%=") === true
+    return isFollowedByNewline && isOutput
   }
 }
 
@@ -102,7 +108,7 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<ERBCommentSyntaxAutofixContext>[] {
-    const visitor = new ERBCommentSyntaxVisitor(this.ruleName, result.value.source ?? "", context)
+    const visitor = new ERBCommentSyntaxVisitor(this.ruleName, result.value.source ?? "", context?.templateEngine, context)
 
     visitor.visit(result.value)
 
