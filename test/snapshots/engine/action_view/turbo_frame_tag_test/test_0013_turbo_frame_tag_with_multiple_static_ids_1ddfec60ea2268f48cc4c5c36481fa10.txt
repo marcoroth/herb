@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0013_turbo_frame_tag with multiple static ids"
+input: "{source: \"<%= turbo_frame_tag \\\"a\\\", \\\"b\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="a_b"></turbo-frame>

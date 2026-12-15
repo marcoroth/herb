@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0030_turbo_frame_tag with dom_id call and suffix"
+input: "{source: \"<%= turbo_frame_tag dom_id(article), \\\"comments\\\" %>\", locals: {article: #<data Engine::ActionView::TurboFrameTagTest::Article id=1>}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="article_1_comments"></turbo-frame>

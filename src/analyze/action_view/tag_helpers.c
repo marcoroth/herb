@@ -30,6 +30,8 @@ extern bool is_route_helper_node(pm_node_t*, pm_parser_t*);
 extern char* wrap_in_url_for(const char*, size_t, hb_allocator_T*);
 extern char* extract_link_to_href(pm_call_node_t*, pm_parser_t*, hb_allocator_T*);
 extern bool detect_turbo_frame_tag(pm_call_node_t*, pm_parser_t*);
+extern size_t count_turbo_frame_tag_ids(pm_call_node_t*);
+extern bool turbo_frame_tag_id_is_static(pm_call_node_t*);
 extern char* extract_turbo_frame_tag_id(pm_call_node_t*, pm_parser_t*, hb_allocator_T*);
 extern bool detect_javascript_include_tag(pm_call_node_t*, pm_parser_t*);
 extern char* extract_javascript_include_tag_src(pm_call_node_t*, pm_parser_t*, hb_allocator_T*);
@@ -554,6 +556,50 @@ static hb_array_T* prepend_stylesheet_link_tag_attributes(
   return attributes;
 }
 
+static hb_array_T* append_turbo_frame_tag_attributes(
+  hb_array_T* attributes,
+  tag_helper_parse_context_T* parse_context,
+  hb_allocator_T* allocator
+) {
+  pm_call_node_t* call_node = parse_context->info->call_node;
+  char* id_value = extract_turbo_frame_tag_id(call_node, parse_context->parser, allocator);
+
+  if (!id_value) { return attributes; }
+
+  size_t ids_count = count_turbo_frame_tag_ids(call_node);
+  pm_location_t id_location = call_node->message_loc;
+
+  if (ids_count > 0) {
+    pm_node_t** ids = call_node->arguments->arguments.nodes;
+
+    id_location = ids[0]->location;
+    id_location.length = herb_prism_location_end(ids[ids_count - 1]->location) - id_location.start;
+  }
+
+  position_T id_start, id_end;
+  prism_node_location_to_positions(&id_location, parse_context, &id_start, &id_end);
+
+  AST_HTML_ATTRIBUTE_NODE_T* id_attribute =
+    turbo_frame_tag_id_is_static(call_node)
+      ? create_html_attribute_node("id", id_value, id_start, id_end, allocator)
+      : create_html_attribute_with_ruby_literal("id", id_value, id_start, id_end, allocator);
+
+  hb_allocator_dealloc(allocator, id_value);
+
+  if (!id_attribute) { return attributes; }
+  if (!attributes) { attributes = hb_array_init(4, allocator); }
+
+  AST_NODE_T* src_node = remove_attribute_by_name(attributes, "src");
+  AST_NODE_T* target_node = remove_attribute_by_name(attributes, "target");
+
+  hb_array_append(attributes, (AST_NODE_T*) id_attribute);
+
+  if (src_node) { hb_array_append(attributes, src_node); }
+  if (target_node) { hb_array_append(attributes, target_node); }
+
+  return attributes;
+}
+
 static AST_NODE_T* transform_tag_helper_with_attributes(
   AST_ERB_CONTENT_NODE_T* erb_node,
   analyze_ruby_context_T* context,
@@ -751,32 +797,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   }
 
   if (detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)) {
-    char* id_value = extract_turbo_frame_tag_id(parse_context->info->call_node, parse_context->parser, allocator);
-
-    if (id_value) {
-      if (!attributes) { attributes = hb_array_init(4, allocator); }
-
-      pm_node_t* first_argument = parse_context->info->call_node->arguments->arguments.nodes[0];
-      position_T id_start, id_end;
-      prism_node_location_to_positions(&first_argument->location, parse_context, &id_start, &id_end);
-      bool id_is_ruby_expression = (first_argument->type != PM_STRING_NODE && first_argument->type != PM_SYMBOL_NODE);
-
-      AST_HTML_ATTRIBUTE_NODE_T* id_attribute =
-        id_is_ruby_expression ? create_html_attribute_with_ruby_literal("id", id_value, id_start, id_end, allocator)
-                              : create_html_attribute_node("id", id_value, id_start, id_end, allocator);
-
-      if (id_attribute) {
-        AST_NODE_T* src_node = remove_attribute_by_name(attributes, "src");
-        AST_NODE_T* target_node = remove_attribute_by_name(attributes, "target");
-
-        hb_array_append(attributes, (AST_NODE_T*) id_attribute);
-
-        if (src_node) { hb_array_append(attributes, src_node); }
-        if (target_node) { hb_array_append(attributes, target_node); }
-      }
-
-      hb_allocator_dealloc(allocator, id_value);
-    }
+    attributes = append_turbo_frame_tag_attributes(attributes, parse_context, allocator);
   }
 
   if (detect_javascript_include_tag(parse_context->info->call_node, parse_context->parser)
@@ -1420,32 +1441,7 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   }
 
   if (detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)) {
-    char* id_value = extract_turbo_frame_tag_id(parse_context->info->call_node, parse_context->parser, allocator);
-
-    if (id_value) {
-      if (!attributes) { attributes = hb_array_init(4, allocator); }
-
-      pm_node_t* first_argument = parse_context->info->call_node->arguments->arguments.nodes[0];
-      position_T id_start, id_end;
-      prism_node_location_to_positions(&first_argument->location, parse_context, &id_start, &id_end);
-      bool id_is_ruby_expression = (first_argument->type != PM_STRING_NODE && first_argument->type != PM_SYMBOL_NODE);
-
-      AST_HTML_ATTRIBUTE_NODE_T* id_attribute =
-        id_is_ruby_expression ? create_html_attribute_with_ruby_literal("id", id_value, id_start, id_end, allocator)
-                              : create_html_attribute_node("id", id_value, id_start, id_end, allocator);
-
-      if (id_attribute) {
-        AST_NODE_T* src_node = remove_attribute_by_name(attributes, "src");
-        AST_NODE_T* target_node = remove_attribute_by_name(attributes, "target");
-
-        hb_array_append(attributes, (AST_NODE_T*) id_attribute);
-
-        if (src_node) { hb_array_append(attributes, src_node); }
-        if (target_node) { hb_array_append(attributes, target_node); }
-      }
-
-      hb_allocator_dealloc(allocator, id_value);
-    }
+    attributes = append_turbo_frame_tag_attributes(attributes, parse_context, allocator);
   }
 
   token_T* tag_name_token =

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0027_turbo_frame_tag with record, prefix, options and block"
+input: "{source: \"<%= turbo_frame_tag article, :comments, src: \\\"/path\\\", target: \\\"_top\\\", class: \\\"frame\\\" do %>Content<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {article: #<data Engine::ActionView::TurboFrameTagTest::Article id=1>}}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame class="frame" id="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.turbo_frame_id(article, :comments))); _buf << '" src="/path" target="_top">Content</turbo-frame>'.freeze;
+_buf.to_s

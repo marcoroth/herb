@@ -198,6 +198,17 @@ module Herb
       value.is_a?(::String) || value.is_a?(::Symbol) ? value.to_s : value.to_json
     end
 
+    #: (*untyped) -> String
+    def self.turbo_frame_id(*ids)
+      first = ids.first
+
+      if first.respond_to?(:to_key) || first.is_a?(::Class)
+        ::ActionView::RecordIdentifier.dom_id(*ids) # steep:ignore
+      else
+        ids.join("_")
+      end
+    end
+
     protected
 
     #: () -> untyped

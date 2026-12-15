@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0018_turbo_frame_tag with interpolated string id and suffix"
+input: "{source: \"<%= turbo_frame_tag \\\"tray_\\\#{number}\\\", :comments %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {number: 1}}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame id="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.turbo_frame_id("tray_#{number}", :comments))); _buf << '"></turbo-frame>'.freeze;
+_buf.to_s

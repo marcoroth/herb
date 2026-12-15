@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0032_turbo_frame_tag without an id"
+input: "{source: \"<%= turbo_frame_tag do %>Content<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<turbo-frame id="">Content</turbo-frame>'.freeze

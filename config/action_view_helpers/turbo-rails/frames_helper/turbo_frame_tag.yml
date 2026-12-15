@@ -13,7 +13,7 @@ transform_style: "generic"
 content: null
 
 description: |-
-  Returns a `<turbo-frame>` element. The first argument becomes the id attribute. Non-string and non-symbol values are automatically wrapped in `dom_id()`.
+  Returns a `<turbo-frame>` element. The id arguments are joined with `_` to form the id attribute. When the first one is a record or a class, they are passed to `dom_id()` instead.
 
 tag:
   name: "turbo-frame"

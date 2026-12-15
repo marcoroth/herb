@@ -1,5 +1,5 @@
 ---
-source: "Analyze::ActionView::TagHelper::TurboFrameTagTest#test_0011_turbo_frame_tag with model wraps in dom_id"
+source: "Analyze::ActionView::TagHelper::TurboFrameTagTest#test_0011_turbo_frame_tag with model wraps in turbo_frame_id"
 input: |2-
 <%= turbo_frame_tag post do %>
   Content
@@ -30,7 +30,7 @@ options: {action_view_helpers: true}
     │   │                       ├── open_quote: ∅
     │   │                       ├── children: (1 item)
     │   │                       │   └── @ RubyLiteralNode (location: (1:20)-(1:24))
-    │   │                       │       └── content: "dom_id(post)"
+    │   │                       │       └── content: "::Herb::Engine.turbo_frame_id(post)"
     │   │                       │
     │   │                       ├── close_quote: ∅
     │   │                       └── quoted: true

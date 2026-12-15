@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0030_turbo_frame_tag with dom_id call and suffix"
+input: "{source: \"<%= turbo_frame_tag dom_id(article), \\\"comments\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {article: #<data Engine::ActionView::TurboFrameTagTest::Article id=1>}}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame id="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.turbo_frame_id(dom_id(article), "comments"))); _buf << '"></turbo-frame>'.freeze;
+_buf.to_s

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0033_turbo_frame_tag with only src"
+input: "{source: \"<%= turbo_frame_tag src: \\\"/path\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="" src="/path"></turbo-frame>

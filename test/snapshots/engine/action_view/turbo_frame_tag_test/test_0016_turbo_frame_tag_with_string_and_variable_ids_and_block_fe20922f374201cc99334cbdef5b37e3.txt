@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0016_turbo_frame_tag with string and variable ids and block"
+input: "{source: \"<%= turbo_frame_tag \\\"tray\\\", number do %>Content<% end %>\", locals: {number: 1}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="tray_1">Content</turbo-frame>

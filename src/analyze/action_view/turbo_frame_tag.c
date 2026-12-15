@@ -1,54 +1,86 @@
 #include "../../include/lib/hb_allocator.h"
+#include "../../include/lib/hb_buffer.h"
 
 #include <prism.h>
 #include <stdbool.h>
 #include <string.h>
 
-char* extract_turbo_frame_tag_id(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
-  if (!call_node || !call_node->arguments) { return NULL; }
+size_t count_turbo_frame_tag_ids(pm_call_node_t* call_node) {
+  if (!call_node || !call_node->arguments) { return 0; }
 
-  pm_arguments_node_t* arguments = call_node->arguments;
-  if (!arguments->arguments.size) { return NULL; }
+  pm_node_list_t* arguments = &call_node->arguments->arguments;
+  if (arguments->size == 0) { return 0; }
 
-  pm_node_t* first_argument = arguments->arguments.nodes[0];
+  pm_node_t* last_argument = arguments->nodes[arguments->size - 1];
+  bool ends_with_options = last_argument->type == PM_KEYWORD_HASH_NODE || last_argument->type == PM_HASH_NODE;
 
-  if (first_argument->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) first_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
+  return ends_with_options ? arguments->size - 1 : arguments->size;
+}
 
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-  } else if (first_argument->type == PM_SYMBOL_NODE) {
-    pm_symbol_node_t* symbol_node = (pm_symbol_node_t*) first_argument;
-    size_t length = pm_string_length(&symbol_node->unescaped);
+bool turbo_frame_tag_id_is_static(pm_call_node_t* call_node) {
+  size_t ids_count = count_turbo_frame_tag_ids(call_node);
 
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&symbol_node->unescaped), length);
+  for (size_t index = 0; index < ids_count; index++) {
+    pm_node_t* id = call_node->arguments->arguments.nodes[index];
+
+    if (id->type != PM_STRING_NODE && id->type != PM_SYMBOL_NODE) { return false; }
   }
 
-  size_t source_length = first_argument->location.length;
-  const char* source = (const char*) (pm_parser_start(parser) + first_argument->location.start);
+  return true;
+}
 
-  if (first_argument->type == PM_CALL_NODE) {
-    pm_call_node_t* call = (pm_call_node_t*) first_argument;
-    const pm_constant_t* call_constant = pm_parser_constant(parser, call->name);
+static bool evaluates_to_string(pm_node_t* node, pm_parser_t* parser) {
+  if (node->type == PM_INTERPOLATED_STRING_NODE) { return true; }
+  if (node->type != PM_CALL_NODE) { return false; }
 
-    if (call_constant && pm_constant_length(call_constant) == 6
-        && strncmp((const char*) pm_constant_start(call_constant), "dom_id", 6) == 0) {
-      return hb_allocator_strndup(allocator, source, source_length);
+  pm_call_node_t* call = (pm_call_node_t*) node;
+  if (call->receiver || !call->arguments) { return false; }
+
+  const pm_constant_t* name = pm_parser_constant(parser, call->name);
+
+  return name && pm_constant_length(name) == 6 && strncmp((const char*) pm_constant_start(name), "dom_id", 6) == 0;
+}
+
+static void append_static_id(hb_buffer_T* buffer, pm_node_t* id) {
+  const pm_string_t* value =
+    id->type == PM_STRING_NODE ? &((pm_string_node_t*) id)->unescaped : &((pm_symbol_node_t*) id)->unescaped;
+
+  hb_buffer_append_with_length(buffer, (const char*) pm_string_source(value), pm_string_length(value));
+}
+
+static void append_id_source(hb_buffer_T* buffer, pm_node_t* id, pm_parser_t* parser) {
+  const char* source = (const char*) (pm_parser_start(parser) + id->location.start);
+
+  hb_buffer_append_with_length(buffer, source, id->location.length);
+}
+
+char* extract_turbo_frame_tag_id(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
+  if (!call_node) { return NULL; }
+
+  size_t ids_count = count_turbo_frame_tag_ids(call_node);
+  pm_node_t** ids = ids_count > 0 ? call_node->arguments->arguments.nodes : NULL;
+  bool is_static = turbo_frame_tag_id_is_static(call_node);
+  bool needs_wrapper = !is_static && !(ids_count == 1 && evaluates_to_string(ids[0], parser));
+
+  hb_buffer_T buffer;
+  if (!hb_buffer_init(&buffer, 64, allocator)) { return NULL; }
+
+  if (needs_wrapper) { hb_buffer_append(&buffer, "::Herb::Engine.turbo_frame_id("); }
+
+  for (size_t index = 0; index < ids_count; index++) {
+    if (index > 0) { hb_buffer_append(&buffer, is_static ? "_" : ", "); }
+
+    if (is_static) {
+      append_static_id(&buffer, ids[index]);
+    } else {
+      append_id_source(&buffer, ids[index], parser);
     }
   }
 
-  const char* prefix = "dom_id(";
-  const char* suffix = ")";
+  if (needs_wrapper) { hb_buffer_append(&buffer, ")"); }
 
-  size_t prefix_length = strlen(prefix);
-  size_t suffix_length = strlen(suffix);
-  size_t total_length = prefix_length + source_length + suffix_length;
-  char* result = hb_allocator_alloc(allocator, total_length + 1);
-
-  memcpy(result, prefix, prefix_length);
-  memcpy(result + prefix_length, source, source_length);
-  memcpy(result + prefix_length + source_length, suffix, suffix_length);
-  result[total_length] = '\0';
+  char* result = hb_allocator_strdup(allocator, hb_buffer_value(&buffer));
+  hb_buffer_free(&buffer);
 
   return result;
 }

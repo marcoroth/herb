@@ -76,7 +76,7 @@ module Analyze::ActionView::TagHelper
       HTML
     end
 
-    test "turbo_frame_tag with model wraps in dom_id" do
+    test "turbo_frame_tag with model wraps in turbo_frame_id" do
       assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= turbo_frame_tag post do %>
           Content
@@ -84,9 +84,35 @@ module Analyze::ActionView::TagHelper
       HTML
     end
 
-    test "turbo_frame_tag with instance variable wraps in dom_id" do
+    test "turbo_frame_tag with instance variable wraps in turbo_frame_id" do
       assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= turbo_frame_tag @post %>
+      HTML
+    end
+
+    test "turbo_frame_tag with multiple static ids" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag "tray", :comments, src: "/path" %>
+      HTML
+    end
+
+    test "turbo_frame_tag with model and prefix wraps in turbo_frame_id" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag post, :comments, src: "/path" do %>
+          Content
+        <% end %>
+      HTML
+    end
+
+    test "turbo_frame_tag with interpolated string id" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= turbo_frame_tag "tray_#{post.id}" %>
+      HTML
+    end
+
+    test "turbo_frame_tag without an id" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag src: "/path" %>
       HTML
     end
   end

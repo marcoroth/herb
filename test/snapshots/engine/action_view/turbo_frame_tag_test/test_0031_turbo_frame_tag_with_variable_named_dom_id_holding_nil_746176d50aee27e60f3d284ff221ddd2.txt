@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0031_turbo_frame_tag with variable named dom_id holding nil"
+input: "{source: \"<%= turbo_frame_tag dom_id %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {dom_id: nil}}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame id="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.turbo_frame_id(dom_id))); _buf << '"></turbo-frame>'.freeze;
+_buf.to_s
