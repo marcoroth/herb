@@ -52,7 +52,7 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
       const openingTag = node.tag_opening?.value
 
       const hasCode = linesAfterComment(content).some(line => !line.startsWith("#"))
-      const unsafe = this.commentsOutFollowingContent(node, content)
+      const unsafe = this.mayChangeOutput(node, content)
 
       if (hasCode) {
         this.addOffense(
@@ -76,12 +76,15 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
     }
   }
 
-  private commentsOutFollowingContent(node: ERBContentNode, content: string): boolean {
-    const lastLine = content.substring(content.lastIndexOf("\n") + 1)
+  private mayChangeOutput(node: ERBContentNode, content: string): boolean {
+    const after = textAfterOnSameLine(this.lines, node)
+    const commentReachesClosingTag = content.substring(content.lastIndexOf("\n") + 1).trim() !== ""
+    const isFollowedByNewline = node.location.end.line < this.lines.length
 
-    if (lastLine.trim() === "") return false
+    if (after.trim() !== "") return commentReachesClosingTag
+    if (commentReachesClosingTag) return after !== "" && !isFollowedByNewline
 
-    return textAfterOnSameLine(this.lines, node).trim() !== ""
+    return isFollowedByNewline && node.tag_opening?.value.startsWith("<%=") === true
   }
 }
 

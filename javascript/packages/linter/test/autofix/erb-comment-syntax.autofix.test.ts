@@ -550,6 +550,7 @@ describe("erb-comment-syntax autofix", () => {
     ["another ERB tag", "<% # comment %><% first\n second %>", "<%# comment %><% first\n second %>"],
     ["text after a multi-line comment", "a <% # one\n # two %> b", "a <%# one\n # two %> b"],
     ["a herb:disable comment", "<% # herb:disable all %><DIV></DIV>", "<%# herb:disable all %><DIV></DIV>"],
+    ["trailing whitespace at the end of the file", "a <% # one\n # two %>  ", "a <%# one\n # two %>  "],
   ])("only fixes a comment followed by %s with unsafe fixes enabled", (_name, input, expected) => {
     const linter = new Linter(Herb, [ERBCommentSyntax])
     const safe = linter.autofix(input)
@@ -569,6 +570,8 @@ describe("erb-comment-syntax autofix", () => {
     ["nothing follows on its line", "a <% # comment %>\nb", "a <%# comment %>\nb"],
     ["only whitespace follows on its line", "<% # comment %>  \r\nb", "<%# comment %>  \r\nb"],
     ["the closing tag is on its own line", "a <% # comment\n%> b", "a <%# comment\n%> b"],
+    ["an output tag has content after its closing tag", "a <%= # comment\n%> b", "a <%# comment\n%> b"],
+    ["an output tag ends the file", "<%= # comment\n%>", "<%# comment\n%>"],
   ])("fixes a comment without unsafe fixes when %s", (_name, input, expected) => {
     const linter = new Linter(Herb, [ERBCommentSyntax])
     const result = linter.autofix(input)
@@ -576,5 +579,23 @@ describe("erb-comment-syntax autofix", () => {
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
     expect(result.unfixed).toHaveLength(0)
+  })
+
+  test.each([
+    ["<%=", "<%= # comment\n%>\nb"],
+    ["<%==", "<%== # comment\n%>\nb"],
+  ])("only fixes a multi-line %s comment followed by a newline with unsafe fixes enabled", (_name, input) => {
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const safe = linter.autofix(input)
+
+    expect(safe.source).toBe(input)
+    expect(safe.fixed).toHaveLength(0)
+    expect(safe.unfixed).toHaveLength(1)
+
+    const unsafe = linter.autofix(input, undefined, undefined, { includeUnsafe: true })
+
+    expect(unsafe.source).toBe("<%# comment\n%>\nb")
+    expect(unsafe.fixed).toHaveLength(1)
+    expect(unsafe.unfixed).toHaveLength(0)
   })
 })

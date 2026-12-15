@@ -28,7 +28,7 @@ becomes
 <% name = user.name %>
 ```
 
-Rewriting a comment-only tag to `<%#` is **unsafe** when the comment runs up to the closing tag and other content follows on the same line, as in `<% # comment %><%= name %>`. The Ruby comment also comments out the compiled code for that content, so the fix can make hidden text show up or start running code that was skipped before. These tags are only fixed with `--fix-unsafely`.
+Plain `--fix` keeps the rendered output of a working template the same. Rewriting a comment-only tag to `<%#` is **unsafe** when it can change that output, so those tags are only fixed with `--fix-unsafely`. This is the case when the comment runs up to the closing tag and other content follows on the same line, as in `<% # comment %><%= name %>`. The Ruby comment also comments out the compiled code for that content, so the fix can make hidden text show up or start running code that was skipped before. It can also change whitespace, when only trailing spaces follow the comment at the end of the file, or when a `<%=` or `<%==` tag has its closing tag on a separate line and a newline after it.
 
 The split only happens when the tag is alone on its line and has no trim markers (`<%-`, `-%>` or `=%>`), since splitting a tag that shares its line with other content would add a newline to the rendered output. Those tags, tags that mix further comment lines into the code, tags where the code starts with a `=begin` block comment or `__END__`, and `herb:disable` directives followed by code are still reported but have to be fixed by hand. Moving a `herb:disable` directive onto its own line would stop it from covering the code that follows it.
 
