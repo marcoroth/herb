@@ -1609,7 +1609,10 @@ module Herb
 
         #: (untyped) -> String?
         def if_predicate_source(node)
-          result = Prism.parse("#{node.content&.value}\nend")
+          source = "#{node.content&.value}\nend"
+          return nil if Herb::Engine::Helpers.heredoc?(source)
+
+          result = Prism.parse(source)
           return nil unless result.success?
 
           statement = result.value.statements.body.first

@@ -1643,6 +1643,16 @@ module Engine
           end
         end
       end
+
+      test "a conditional boolean attribute with a heredoc in its condition keeps the conditional" do
+        template = %(<%# herb:slots client %><button <% if @busy == <<~FLAG.chomp\n  yes\nFLAG\n %>disabled<% end %>>Go</button>)
+        visitor, = compile(template)
+
+        assert_equal [:element], visitor.slots.map(&:type)
+
+        assert_snapshot_matches(render(template, "@busy": "yes"), "states_test-heredoc-condition-on")
+        assert_snapshot_matches(render(template, "@busy": "no"), "states_test-heredoc-condition-off")
+      end
     end
   end
 end
