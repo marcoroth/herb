@@ -13,7 +13,7 @@ herb dev [directory] [--port 8592]
 
 The server starts watching all template files in the directory, diffs changes using the Herb diff engine, and broadcasts updates to connected clients.
 
-## Allowed Origins
+## Allowed Origins <Badge type="tip" text="^0.11.4" />
 
 The server accepts a WebSocket connection only from a page it trusts, so a page from another site open in the same browser cannot read your templates and their errors. By default it trusts:
 
