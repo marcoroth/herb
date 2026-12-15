@@ -130,6 +130,23 @@ describe("CLI reporting for files the formatter declines to format", () => {
     expect(result.stdout).toContain("1 skipped")
   })
 
+  it.each([
+    ["format", []],
+    ["check", ["--check"]],
+  ])("does not claim all files are formatted when non-HTML files were skipped (%s)", async (_mode, args) => {
+    const configPath = join(DIRECTORY, ".herb.yml")
+
+    await writeFile(configPath, 'formatter:\n  enabled: true\n  include:\n    - "**/*.erb"\n')
+    await writeFile(join(DIRECTORY, "first.text.erb"), "First\n")
+    await writeFile(join(DIRECTORY, "second.text.erb"), "Second\n")
+
+    const result = await execBinary(["--config-file", configPath, ...args, DIRECTORY])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("2 skipped")
+    expect(result.stdout).not.toContain("All files are")
+  })
+
   it("does not fail --check just because a file could not be parsed", async () => {
     await writeFile(unparseable, UNPARSEABLE_SOURCE)
 

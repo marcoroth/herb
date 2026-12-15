@@ -37,12 +37,16 @@ export class SummaryReporter {
     return data.skippedFiles.filter(file => file.reason === "parse-errors")
   }
 
+  private unsupportedFiles(data: SummaryData): SkippedFile[] {
+    return data.skippedFiles.filter(file => file.reason === "unsupported-file-type")
+  }
+
   displaySkipped(data: SummaryData): void {
     const skipped = data.skippedFiles
 
     if (skipped.length === 0) return
 
-    const unsupported = skipped.filter(file => file.reason === "unsupported-file-type")
+    const unsupported = this.unsupportedFiles(data)
 
     if (unsupported.length > 0) {
       console.log("")
@@ -149,6 +153,8 @@ export class SummaryReporter {
 
       return
     }
+
+    if (this.unsupportedFiles(data).length > 0) return
 
     if (data.changedFiles.length === 0 && data.fileCount > 1 && data.erroredCount === 0) {
       console.log("")

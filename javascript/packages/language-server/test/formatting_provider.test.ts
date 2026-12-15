@@ -249,9 +249,11 @@ describe('FormattingProvider', () => {
       formattingProvider['config'] = Config.fromObject({ formatter: { enabled: true, include } }, { projectPath: '/test/project' })
 
       const edits = await formattingProvider.formatDocument({ textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } })
+      const rangeEdits = await formattingProvider.formatRange({ textDocument: { uri }, range: Range.create(0, 0, 1, 0), options: { tabSize: 2, insertSpaces: true } })
       const saveEdits = await formattingProvider.formatOnSave(documents.get(uri)!, TextDocumentSaveReason.Manual)
 
       expect(saveEdits).toEqual(edits)
+      expect(rangeEdits).toHaveLength(edits.length)
 
       return edits
     }
@@ -266,6 +268,13 @@ describe('FormattingProvider', () => {
     it('should format a template when a pattern names its format', async () => {
       expect(await format('message.text.erb', ['**/*.text.erb'])).toHaveLength(1)
       expect(await format('template.erb', ['**/!(*.*).erb'])).toHaveLength(1)
+    })
+
+    it('should match patterns against the decoded document path', async () => {
+      const include = ['mailers/my message.text.erb']
+
+      expect(await format('mailers/my%20message.text.erb', include)).toHaveLength(1)
+      expect(await format('mailers/my%20other%20message.text.erb', include)).toEqual([])
     })
 
     it('should format an HTML template', async () => {
