@@ -56,4 +56,53 @@ describe("dev server WebSocket URL", () => {
     expect(connectionUrl(client)).toBe("wss://configured.test/__herb")
     expect(client.getPort()).toBe(443)
   })
+
+  test("prefers an explicit port over the URL meta tag", () => {
+    document.head.innerHTML =
+      '<meta name="herb-dev-server-url" content="wss://meta.test/__herb">'
+
+    const client = new HerbClient({ port: 9999 })
+
+    expect(connectionUrl(client)).toBe("ws://localhost:9999")
+    expect(client.getPort()).toBe(9999)
+  })
+
+  test("prefers an explicit host over the URL meta tag", () => {
+    document.head.innerHTML =
+      '<meta name="herb-dev-server-url" content="wss://meta.test/__herb">'
+
+    const client = new HerbClient({ host: "configured.test" })
+
+    expect(connectionUrl(client)).toBe("ws://configured.test:8592")
+    expect(client.getPort()).toBe(8592)
+  })
+
+  test("falls back to the URL meta tag when the URL option is blank", () => {
+    document.head.innerHTML =
+      '<meta name="herb-dev-server-url" content="wss://meta.test/__herb">'
+
+    const client = new HerbClient({ url: " " })
+
+    expect(connectionUrl(client)).toBe("wss://meta.test/__herb")
+    expect(client.getPort()).toBe(443)
+  })
+
+  test("falls back to the localhost default when the URL option is blank", () => {
+    const client = new HerbClient({ url: "" })
+
+    expect(connectionUrl(client)).toBe("ws://localhost:8592")
+    expect(client.getPort()).toBe(8592)
+  })
+
+  test("derives the port from an https URL", () => {
+    const client = new HerbClient({ url: "https://myapp.test/__herb" })
+
+    expect(client.getPort()).toBe(443)
+  })
+
+  test("derives the port of a relative URL from the page", () => {
+    const client = new HerbClient({ url: "/__herb" })
+
+    expect(client.getPort()).toBe(parseInt(window.location.port, 10))
+  })
 })

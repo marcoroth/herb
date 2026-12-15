@@ -26,7 +26,8 @@ export class HerbClient {
   constructor(options: HerbClientOptions = {}) {
     this.options = options
 
-    const url = options.url ?? this.detectUrl()
+    const hasExplicitAddress = options.host !== undefined || options.port !== undefined
+    const url = options.url?.trim() || (hasExplicitAddress ? null : this.detectUrl())
     const port =
       (url ? this.portFromUrl(url) : null) ??
       options.port ??
@@ -230,11 +231,11 @@ export class HerbClient {
 
   private portFromUrl(url: string): number | null {
     try {
-      const parsed = new URL(url)
+      const parsed = new URL(url, window.location.href)
 
       if (parsed.port) return parseInt(parsed.port, 10)
-      if (parsed.protocol === "ws:") return 80
-      if (parsed.protocol === "wss:") return 443
+      if (["ws:", "http:"].includes(parsed.protocol)) return 80
+      if (["wss:", "https:"].includes(parsed.protocol)) return 443
     } catch {
       return null
     }
