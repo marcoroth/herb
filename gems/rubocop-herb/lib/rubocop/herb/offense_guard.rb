@@ -73,11 +73,12 @@ module RuboCop
         def investigate_fragments(fragments, original:)
           source = fragments.first&.fetch(:processed_source)
           @herb_template_source = source if source.is_a?(TemplateSource)
+          @herb_rejected_correction_ranges = []
           offenses = super
-          return offenses unless @herb_rejected_correction
+          return offenses if @herb_rejected_correction_ranges.empty?
 
           offenses.map do |offense|
-            next offense unless offense.corrected?
+            next offense unless offense.corrected? && rejected_correction?(offense.location)
 
             ::RuboCop::Cop::Offense.new(
               offense.severity.name, offense.location, offense.message, offense.cop_name, :unsupported
@@ -85,7 +86,7 @@ module RuboCop
           end
         ensure
           @herb_template_source = nil
-          @herb_rejected_correction = nil
+          @herb_rejected_correction_ranges = nil
         end
 
         private
@@ -93,11 +94,52 @@ module RuboCop
         # Independently safe edits can form a delimiter when RuboCop combines them.
         def autocorrect(source, corrector)
           if @herb_template_source && corrector && !@herb_template_source.safe_correction?(corrector)
-            @herb_rejected_correction = true
-            corrector = nil
+            corrector = safe_correction_subset(corrector)
           end
 
           super
+        end
+
+        def safe_correction_subset(corrector)
+          source_buffer = corrector.source_buffer
+          replacements = corrector.as_replacements
+          candidate = corrector_for(source_buffer, replacements)
+
+          until @herb_template_source.safe_correction?(candidate)
+            conflicting = minimal_conflicting_replacements(source_buffer, replacements)
+            replacements -= conflicting
+            @herb_rejected_correction_ranges.concat(conflicting.map(&:first))
+            candidate = corrector_for(source_buffer, replacements)
+          end
+
+          candidate
+        end
+
+        def minimal_conflicting_replacements(source_buffer, replacements)
+          conflict = replacements.dup
+          replacements.each do |replacement|
+            without_replacement = conflict - [replacement]
+            candidate = corrector_for(source_buffer, without_replacement)
+            conflict = without_replacement unless @herb_template_source.safe_correction?(candidate)
+          end
+
+          conflict
+        end
+
+        def corrector_for(source_buffer, replacements)
+          ::RuboCop::Cop::Corrector.new(source_buffer).tap do |corrector|
+            replacements.each { |range, replacement| corrector.replace(range, replacement) }
+          end
+        end
+
+        def rejected_correction?(location)
+          @herb_rejected_correction_ranges.any? do |range|
+            if range.empty?
+              range.begin_pos.between?(location.begin_pos, location.end_pos)
+            else
+              location.begin_pos < range.end_pos && range.begin_pos < location.end_pos
+            end
+          end
         end
       end
     end

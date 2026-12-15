@@ -65,9 +65,11 @@ class RuboCopHerbAutocorrectTest < Minitest::Spec
     assert_includes output, "Layout/SpaceAroundOperators"
   end
 
-  test "rejects a delimiter created by combining individually safe edits" do
+  test "rejects conflicting edits but keeps other safe corrections" do
     write_config(<<~YAML)
       Custom/RemoveSeparators:
+        Enabled: true
+      Layout/SpaceAroundOperators:
         Enabled: true
     YAML
     write("custom_cop.rb", <<~RUBY)
@@ -87,16 +89,15 @@ class RuboCopHerbAutocorrectTest < Minitest::Spec
         end
       end
     RUBY
-    template = "<%= '%ab>' %>\n"
+    template = "<%= '%ab>' %><%= x=1 %>\n"
     write("example.html.erb", template)
 
     output, error, status = run_rubocop("-A", "--require", "./custom_cop.rb", "example.html.erb")
 
     assert_equal 1, status, output
     assert_empty error
-    assert_includes output, "2 offenses detected"
-    refute_includes output, "[Corrected]"
-    assert_equal template, read("example.html.erb")
+    assert_equal "<%= '%ab>' %><%= x = 1 %>\n", read("example.html.erb")
+    assert_equal "%ab>1\n", ERB.new(read("example.html.erb")).result
   end
 
   test "does not remove returns before template output" do
