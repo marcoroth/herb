@@ -642,7 +642,8 @@ export class Config {
   /**
    * Check if an include pattern singles out a file, see {@link isSingledOutBy}.
    * An absolute pattern is compared with the absolute path. A relative one is compared with the path relative
-   * to the project and to the working directory, so `../shared/*.text.erb` can reach outside of either.
+   * to the project and to the working directory, so `../shared/*.text.erb` can reach outside of either. A file
+   * outside of both is compared by its absolute path as well, because `**` doesn't match `..`.
    * @param filePath - An absolute path, or a path relative to the project
    * @param pattern - The include pattern to test
    * @returns true if the pattern singles out the file
@@ -654,9 +655,11 @@ export class Config {
 
     const relativePaths = path.isAbsolute(filePath)
       ? [this.projectPath, process.cwd()].map(root => Config.toPosixPath(path.relative(root, filePath)))
-      : [this.normalizeFilePath(filePath)]
+      : []
 
-    return relativePaths.some(relativePath => Config.isSingledOutBy(relativePath, this.normalizeFilePath(pattern)))
+    const candidates = [this.normalizeFilePath(filePath), ...relativePaths]
+
+    return candidates.some(candidate => Config.isSingledOutBy(candidate, this.normalizeFilePath(pattern)))
   }
 
   /**
