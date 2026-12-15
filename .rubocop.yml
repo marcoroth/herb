@@ -178,6 +178,7 @@ Metrics/BlockLength:
     - lib/herb/cli.rb
     - lib/herb/project.rb
     - test/**/*_test.rb
+    - gems/**/test/**/*_test.rb
     - bin/**/*
 
 Metrics/ParameterLists:

@@ -113,9 +113,10 @@ class RuboCopHerbAutocorrectTest < Minitest::Spec
     assert_equal 1, status, output
     assert_equal "<%= \"%ab>\" %>\n", read("example.html.erb")
     offenses = JSON.parse(output).fetch("files").first.fetch("offenses").group_by { |offense| offense.fetch("cop_name") }
-    assert_equal [true], offenses.fetch("Custom/NormalizeQuotes", []).map { |offense| offense.fetch("corrected") }
-    assert_equal [[false, false], [false, false]],
-      offenses.fetch("Custom/RemoveSeparators").map { |offense| offense.values_at("corrected", "correctable") }
+    quotes = offenses.fetch("Custom/NormalizeQuotes").map { |offense| offense.fetch("corrected") }
+    separators = offenses.fetch("Custom/RemoveSeparators").map { |offense| offense.values_at("corrected", "correctable") }
+    assert_equal [true], quotes
+    assert_equal [[false, false], [false, false]], separators
   end
 
   test "rejects whole conflicting corrections without changing rendered output" do
@@ -152,7 +153,7 @@ class RuboCopHerbAutocorrectTest < Minitest::Spec
       end
     RUBY
     # With three separators, the overlapping receiver deletions coalesce during collation.
-    %w[ab abc].each do |letters|
+    ["ab", "abc"].each do |letters|
       template = "<%= '%#{letters}>'.delete('#{letters}') %><%= x=1 %>\n"
       write("example.html.erb", template)
 

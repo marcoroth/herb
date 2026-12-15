@@ -125,9 +125,7 @@ module RuboCop
 
           loop do
             conflicting = minimal_conflicting_groups(source, source_buffer, replacements, groups)
-            conflicting.each do |owners, _indices|
-              owners.each { |offense| @herb_rejected_offenses[offense] = true }
-            end
+            conflicting.flat_map(&:first).each { |offense| @herb_rejected_offenses[offense] = true }
             groups -= conflicting
             candidate = corrector_for_groups(source_buffer, replacements, groups)
             return candidate if source.safe_correction?(candidate)
@@ -137,10 +135,7 @@ module RuboCop
         def correction_groups(replacements, offenses)
           groups = replacements.each_index.map { |index| [[], [index]] }
           offenses.each do |offense|
-            indices = replacements.each_index.select do |index|
-              range, replacement = replacements[index]
-              offense.corrections.any? { |edit| contributes_to?(edit, range, replacement) }
-            end
+            indices = correction_indices(replacements, offense.corrections)
             next if indices.empty?
 
             connected, groups = groups.partition { |_, edits| edits.intersect?(indices) }
@@ -149,15 +144,27 @@ module RuboCop
           groups
         end
 
+        def correction_indices(replacements, corrections)
+          replacements.each_index.select do |index|
+            range, replacement = replacements[index]
+            corrections.any? { |edit| contributes_to?(edit, range, replacement) }
+          end
+        end
+
         def contributes_to?(edit, range, replacement)
           # Parser can coalesce insertions at the same position and overlapping deletions.
-          if edit.begin_pos == edit.end_pos
-            range.empty? && range.begin_pos == edit.begin_pos && replacement.include?(edit.replacement)
-          elsif edit.replacement.empty? && replacement.empty?
-            range.begin_pos <= edit.begin_pos && edit.end_pos <= range.end_pos
-          else
-            range.begin_pos == edit.begin_pos && range.end_pos == edit.end_pos && replacement == edit.replacement
-          end
+          return contains_insertion?(edit, range, replacement) if edit.begin_pos == edit.end_pos
+          return covers_deletion?(edit, range) if edit.replacement.empty? && replacement.empty?
+
+          range.begin_pos == edit.begin_pos && range.end_pos == edit.end_pos && replacement == edit.replacement
+        end
+
+        def contains_insertion?(edit, range, replacement)
+          range.empty? && range.begin_pos == edit.begin_pos && replacement.include?(edit.replacement)
+        end
+
+        def covers_deletion?(edit, range)
+          range.begin_pos <= edit.begin_pos && edit.end_pos <= range.end_pos
         end
 
         def minimal_conflicting_groups(source, source_buffer, replacements, groups)
