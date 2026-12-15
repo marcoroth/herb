@@ -77,7 +77,7 @@ export class TreeChildrenProvider {
           } else if (formatterIssueCount > 0) {
             return this.buildFormatterIssueFolderTree([])
           } else {
-            return [{ type: 'noFormatterIssues' }]
+            return [{ type: 'noFormatterIssues' }, ...this.buildFormatterIssueFolderTree([])]
           }
       }
     }
@@ -154,7 +154,7 @@ export class TreeChildrenProvider {
     const map = new Map<string, { hasSubdir: boolean; files: FileStatus[] }>()
 
     for (const file of this.files) {
-      if (!file.formatterIssues) {
+      if (!file.formatterIssues && !file.formatterSkipped) {
         continue
       }
 

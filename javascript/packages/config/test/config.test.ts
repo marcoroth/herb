@@ -1776,6 +1776,14 @@ describe("@herb-tools/config", () => {
       expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [file])).toBe(true)
     })
 
+    test("matches requested patterns against the path as given", () => {
+      const file = join(testDir, "mailers/a.text.erb")
+      const globbedRoot = `${testDir.slice(0, -1)}*`
+
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [`${globbedRoot}/mailers/*.text.erb`])).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [`${globbedRoot}/mailers/*.erb`])).toBe(false)
+    })
+
     test("only reads the patterns of the given tool", () => {
       const config = configWith(["**/*.text.erb"])
 

@@ -1,8 +1,8 @@
 import dedent from "dedent"
 
 import { readFileSync, writeFileSync, statSync, fstatSync, existsSync } from "fs"
-import { glob } from "tinyglobby"
-import { resolve, relative } from "path"
+import { convertPathToPattern, glob } from "tinyglobby"
+import { isAbsolute, posix, resolve, relative } from "path"
 import { parseArgs } from "util"
 import { name, version, dependencies } from "../package.json"
 
@@ -531,7 +531,14 @@ export class CLI {
   }
 
   private isFormatIncluded(file: string, config: Config, patterns: string[]): boolean {
-    return config.isTemplateFormatIncludedForTool(resolve(file), "formatter", patterns.map(pattern => resolve(pattern)))
+    const filePath = resolve(file)
+
+    if (patterns.some(pattern => resolve(pattern) === filePath)) return true
+
+    const workingDirectory = convertPathToPattern(process.cwd())
+    const absolutePatterns = patterns.map(pattern => isAbsolute(pattern) ? pattern : posix.join(workingDirectory, pattern))
+
+    return config.isTemplateFormatIncludedForTool(filePath, "formatter", absolutePatterns)
   }
 
   private rejectUnsupportedFiles(files: string[], config: Config, patterns: string[], isForceMode: boolean | undefined): string[] {

@@ -433,6 +433,12 @@ export class TreeItemBuilder {
       }
     }
 
+    if (context === 'formatter' && element.formatterSkipped) {
+      item.description = 'skipped, not recognized as HTML'
+      item.iconPath = new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('charts.gray'))
+      item.tooltip = 'Add the file path or a pattern that names its format to the include patterns in .herb.yml to format this file.'
+    }
+
     item.command = {
       command: 'vscode.open',
       title: 'Open File',

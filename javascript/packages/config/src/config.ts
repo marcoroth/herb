@@ -620,7 +620,8 @@ export class Config {
    * opts nothing in.
    * @param filePath - The file path to check
    * @param tool - The tool to check ('linter' or 'formatter')
-   * @param requestedPatterns - Additional paths or glob patterns that can opt a file in, such as CLI arguments
+   * @param requestedPatterns - Additional paths or glob patterns that can opt a file in, such as CLI arguments.
+   *   They are matched against `filePath` as given, so both need to be absolute or relative to the same directory.
    * @returns true if the file is a known markup template or is singled out by a pattern
    */
   public isTemplateFormatIncludedForTool(filePath: string, tool: 'linter' | 'formatter', requestedPatterns: string[] = []): boolean {
@@ -629,17 +630,29 @@ export class Config {
 
     if (picomatch.isMatch(path.posix.basename(normalized), markupPatterns, { dot: true, nocase: true })) return true
 
-    const options = Config.matchOptions(normalized)
-    const withUnknownFormat = normalized.replace(TEMPLATE_FORMAT, `${UNKNOWN_TEMPLATE_FORMAT}$1`)
-    const patterns = [...(this.getFilesConfigForTool(tool).include || []), ...requestedPatterns]
+    const includePatterns = this.getFilesConfigForTool(tool).include || []
+    const requestedPath = Config.toPosixPath(filePath).replace(/^(?:\.\/)+/, "")
 
-    return patterns.some(pattern => {
-      const normalizedPattern = this.normalizeFilePath(pattern)
+    return (
+      includePatterns.some(pattern => Config.isSingledOutBy(normalized, this.normalizeFilePath(pattern))) ||
+      requestedPatterns.some(pattern => Config.isSingledOutBy(requestedPath, pattern.replace(/^(?:\.\/)+/, "")))
+    )
+  }
 
-      if (normalizedPattern === normalized) return true
+  /**
+   * Check if a pattern matches a path because of the format in its name, or because it is the path itself.
+   * A pattern that still matches once the format is swapped for an unknown one doesn't care about the format.
+   * @param filePath - The file path to check
+   * @param pattern - The path or glob pattern to test, relative to the same directory as the file path
+   * @returns true if the pattern singles out the path
+   */
+  private static isSingledOutBy(filePath: string, pattern: string): boolean {
+    if (pattern === filePath) return true
 
-      return picomatch.isMatch(normalized, normalizedPattern, options) && !picomatch.isMatch(withUnknownFormat, normalizedPattern, options)
-    })
+    const options = Config.matchOptions(filePath)
+    const withUnknownFormat = filePath.replace(TEMPLATE_FORMAT, `${UNKNOWN_TEMPLATE_FORMAT}$1`)
+
+    return picomatch.isMatch(filePath, pattern, options) && !picomatch.isMatch(withUnknownFormat, pattern, options)
   }
 
   /**

@@ -124,6 +124,32 @@ describe("CLI reporting for files the formatter declines to format", () => {
     expect(result.stdout).toContain("1 formatted")
   })
 
+  it.each(["a*/mailers/*.text.erb", "app/mailers/*.text.erb", "./app/mailers/*.text.erb"])("matches --force %s when the project is below the working directory", async (pattern) => {
+    const mailers = join(DIRECTORY, "app", "mailers")
+
+    await mkdir(mailers, { recursive: true })
+    await writeFile(join(DIRECTORY, "app", ".herb.yml"), "formatter:\n  enabled: true\n")
+    await writeFile(join(mailers, "message.text.erb"), "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--config-file", "app/.herb.yml", "--force", pattern], undefined, { cwd: DIRECTORY })
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("1 formatted")
+  })
+
+  it("matches --force patterns when the working directory contains glob characters", async () => {
+    const directory = join(DIRECTORY, "[app] (copy)")
+
+    await mkdir(directory)
+    await writeFile(join(directory, "message.text.erb"), "<div><p>   Not formatted   </p></div>\n")
+    await writeFile(join(directory, "[id].text.erb"), "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--force", "*.text.erb"], undefined, { cwd: directory })
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("2 formatted")
+  })
+
   it("only suggests a plain --force when it would format the file", async () => {
     const textPath = join(DIRECTORY, "message.text.erb")
 
