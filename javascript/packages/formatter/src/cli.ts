@@ -438,7 +438,7 @@ export class CLI {
           process.exit(1)
         }
 
-        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, isForceMode)
+        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, positionals, isForceMode)
 
         if (files.length === 0) {
           console.log(`No files found matching patterns: ${positionals.join(', ')}`)
@@ -473,7 +473,7 @@ export class CLI {
     for (const filePath of files) {
       const displayPath = relative(process.cwd(), filePath)
 
-      if (!config.isTemplateFormatIncludedForTool(filePath, "formatter", forcedPatterns)) {
+      if (!this.isFormatIncluded(filePath, config, forcedPatterns)) {
         skippedFiles.push({ path: displayPath, reason: "unsupported-file-type", errorCount: 0 })
 
         continue
@@ -530,7 +530,11 @@ export class CLI {
     process.exit(isCheckMode && changedFiles.length > 0 ? 1 : 0)
   }
 
-  private rejectUnsupportedFiles(files: string[], config: Config, isForceMode: boolean | undefined): string[] {
+  private isFormatIncluded(file: string, config: Config, patterns: string[]): boolean {
+    return config.isTemplateFormatIncludedForTool(resolve(file), "formatter", patterns.map(pattern => resolve(pattern)))
+  }
+
+  private rejectUnsupportedFiles(files: string[], config: Config, patterns: string[], isForceMode: boolean | undefined): string[] {
     if (isForceMode) {
       return files
     }
@@ -545,7 +549,14 @@ export class CLI {
         console.error(`  ${colorize(relative(process.cwd(), resolve(file)), "cyan")}`)
       }
 
-      console.error(`   Use --force to format ${unsupported.length === 1 ? 'it' : 'them'} anyway.`)
+      const pronoun = unsupported.length === 1 ? "it" : "them"
+
+      if (unsupported.every(file => this.isFormatIncluded(file, config, patterns))) {
+        console.error(`   Use --force to format ${pronoun} anyway.`)
+      } else {
+        console.error(`   Use --force with the file path or a pattern that names the format, such as "**/*.text.erb", to format ${pronoun} anyway.`)
+      }
+
       console.error()
     }
 

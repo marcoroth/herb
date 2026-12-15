@@ -1738,6 +1738,7 @@ describe("@herb-tools/config", () => {
 
     test.each([
       "a.html.erb", "a.html+phone.erb", "a.turbo_stream.erb", "a.html.herb", "a.herb", "a.html", "a.rhtml", "a.xml.erb",
+      ".storybook/a.html.erb", "../a.html.erb", "a.HTML.ERB",
     ])("accepts %s without any configuration", (file) => {
       expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
     })
@@ -1759,7 +1760,7 @@ describe("@herb-tools/config", () => {
       ["mailers/a.text.erb", "mailers/a.text.erb"],
       ["mailers/a.text.erb", "./mailers/a.text.erb"],
       ["mailers/template.erb", "mailers/template.erb"],
-      ["mailers/template.erb", "mailers/!(*.*).erb"],
+      ["mailers/template.erb", "mailers/**/+([^.]).erb"],
       ["script.js", "script.js"],
       ["script.js", "**/*.js"],
     ])("accepts %s when %s singles it out", (file, pattern) => {

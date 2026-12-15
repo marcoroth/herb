@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest"
 import { writeFile, mkdir, rm, readFile } from "fs/promises"
-import { join } from "path"
+import { join, resolve } from "path"
 
 import { execBinary, expectExitCode } from "./cli-helpers"
 
@@ -81,6 +81,60 @@ describe("CLI reporting for files the formatter declines to format", () => {
     expectExitCode(result, 0)
     expect(result.stdout).toContain("1 formatted")
     expect(await readFile(textPath, "utf-8")).toBe("<div>\n  <p>Not formatted</p>\n</div>\n")
+  })
+
+  it("formats plain .erb files with the include pattern from the README", async () => {
+    const plainPath = join(DIRECTORY, "template.erb")
+    const textPath = join(DIRECTORY, "message.text.erb")
+
+    await writeFile(join(DIRECTORY, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "**/+([^.]).erb"\n')
+    await writeFile(plainPath, "<div><p>   Not formatted   </p></div>\n")
+    await writeFile(textPath, "First\n\n\n\nSecond\n")
+
+    const result = await execBinary(["."], undefined, { cwd: DIRECTORY })
+
+    expectExitCode(result, 0)
+    expect(await readFile(plainPath, "utf-8")).toBe("<div>\n  <p>Not formatted</p>\n</div>\n")
+    expect(await readFile(textPath, "utf-8")).toBe("First\n\n\n\nSecond\n")
+  })
+
+  it("formats HTML files in dot directories with --force and a broad glob", async () => {
+    const htmlPath = join(DIRECTORY, ".hidden", "page.html.erb")
+
+    await mkdir(join(DIRECTORY, ".hidden"))
+    await writeFile(htmlPath, "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--force", join(DIRECTORY, ".hidden", "*.erb")])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("1 formatted")
+  })
+
+  it("matches absolute --force globs when run from a subdirectory", async () => {
+    const subdirectory = join(DIRECTORY, "mailers")
+    const textPath = join(subdirectory, "message.text.erb")
+
+    await mkdir(subdirectory)
+    await writeFile(join(DIRECTORY, ".herb.yml"), "formatter:\n  enabled: true\n")
+    await writeFile(textPath, "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--force", join(resolve(subdirectory), "*.text.erb")], undefined, { cwd: subdirectory })
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("1 formatted")
+  })
+
+  it("only suggests a plain --force when it would format the file", async () => {
+    const textPath = join(DIRECTORY, "message.text.erb")
+
+    await writeFile(textPath, "First\n")
+
+    const named = await execBinary([textPath])
+    const broad = await execBinary([join(DIRECTORY, "*.erb")])
+
+    expect(named.stderr).toContain("Use --force to format it anyway.")
+    expect(broad.stderr).not.toContain("Use --force to format it anyway.")
+    expect(broad.stderr).toContain("Use --force with the file path or a pattern that names the format")
   })
 
   it("reports a file that could not be parsed instead of counting it as clean", async () => {

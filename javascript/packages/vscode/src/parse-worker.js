@@ -141,6 +141,7 @@ const { Config } = require('@herb-tools/config');
       linterDisabled: !linterEnabled,
       formatterIssues,
       formatterDisabled: !formatterEnabled,
+      formatterSkipped: formatterEnabled && !formatIncluded,
       timedOut,
       version: Herb.version
     };

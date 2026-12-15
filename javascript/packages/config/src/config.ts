@@ -613,7 +613,8 @@ export class Config {
   /**
    * Check if a tool should process a file, based on whether its format is known to be markup.
    *
-   * The default file patterns define the HTML formats, and XML is accepted as well. Any other file,
+   * The default file patterns define the HTML formats, and XML is accepted as well. They are matched
+   * against the file name, so the directory a file lives in makes no difference. Any other file,
    * such as `message.text.erb` or `template.erb`, needs a pattern that singles it out. The path
    * itself or `**\/*.text.erb` does, while a broad `**\/*.erb` matches whatever the format is and
    * opts nothing in.
@@ -623,9 +624,11 @@ export class Config {
    * @returns true if the file is a known markup template or is singled out by a pattern
    */
   public isTemplateFormatIncludedForTool(filePath: string, tool: 'linter' | 'formatter', requestedPatterns: string[] = []): boolean {
-    if (this.isPathIncluded(filePath, [...Config.getDefaultFilePatterns(), ...XML_TEMPLATE_PATTERNS])) return true
-
     const normalized = this.normalizeFilePath(filePath)
+    const markupPatterns = [...Config.getDefaultFilePatterns(), ...XML_TEMPLATE_PATTERNS]
+
+    if (picomatch.isMatch(path.posix.basename(normalized), markupPatterns, { dot: true, nocase: true })) return true
+
     const options = Config.matchOptions(normalized)
     const withUnknownFormat = normalized.replace(TEMPLATE_FORMAT, `${UNKNOWN_TEMPLATE_FORMAT}$1`)
     const patterns = [...(this.getFilesConfigForTool(tool).include || []), ...requestedPatterns]

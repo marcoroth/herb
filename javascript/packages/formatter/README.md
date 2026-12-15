@@ -249,7 +249,7 @@ formatter:
     - 'app/views/template.erb'
 ```
 
-If your project keeps HTML in plain `.erb` files, `app/views/**/!(*.*).erb` matches only the files without a format in their name.
+If your project keeps HTML in plain `.erb` files, `app/views/**/+([^.]).erb` matches only the files without a format in their name.
 
 The same applies to `--force`. Running `herb-format --force app/views/mailer/message.text.erb` formats the file, while `herb-format --force app/views` still skips it.
 

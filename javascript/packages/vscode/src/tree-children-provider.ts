@@ -102,7 +102,9 @@ export class TreeChildrenProvider {
 
       const formatterIssueCount = this.files.filter(f => f.formatterIssues).length
       const formatterDisabled = this.files.some(f => f.formatterDisabled)
-      if (formatterIssueCount > 0 || formatterDisabled) {
+      const formatterSkipped = this.files.some(f => f.formatterSkipped)
+
+      if (formatterIssueCount > 0 || formatterDisabled || formatterSkipped) {
         groups.push({ type: 'formatterIssueGroup' })
       }
     }

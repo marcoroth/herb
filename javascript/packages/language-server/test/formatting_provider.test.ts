@@ -267,7 +267,7 @@ describe('FormattingProvider', () => {
 
     it('should format a template when a pattern names its format', async () => {
       expect(await format('message.text.erb', ['**/*.text.erb'])).toHaveLength(1)
-      expect(await format('template.erb', ['**/!(*.*).erb'])).toHaveLength(1)
+      expect(await format('template.erb', ['**/+([^.]).erb'])).toHaveLength(1)
     })
 
     it('should match patterns against the decoded document path', async () => {
