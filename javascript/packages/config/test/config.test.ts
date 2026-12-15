@@ -1781,6 +1781,8 @@ describe("@herb-tools/config", () => {
 
       expect(config.isTemplateFormatIncludedForTool(join(testDir, "../shared/a.text.erb"), "formatter")).toBe(true)
       expect(config.isTemplateFormatIncludedForTool(join(testDir, "../shared/a.js.erb"), "formatter")).toBe(false)
+      expect(config.isTemplateFormatIncludedForTool("../shared/a.text.erb", "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool("../shared/a.js.erb", "formatter")).toBe(false)
     })
 
     test("matches an absolute include pattern against the absolute path only", () => {

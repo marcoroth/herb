@@ -649,15 +649,14 @@ export class Config {
    * @returns true if the pattern singles out the file
    */
   private isSingledOutByInclude(filePath: string, pattern: string): boolean {
+    const absolutePath = path.resolve(this.projectPath, filePath)
+
     if (path.isAbsolute(pattern)) {
-      return Config.isSingledOutBy(Config.toPosixPath(path.resolve(this.projectPath, filePath)), Config.toPosixPath(pattern))
+      return Config.isSingledOutBy(Config.toPosixPath(absolutePath), Config.toPosixPath(pattern))
     }
 
-    const relativePaths = path.isAbsolute(filePath)
-      ? [this.projectPath, process.cwd()].map(root => Config.toPosixPath(path.relative(root, filePath)))
-      : []
-
-    const candidates = [this.normalizeFilePath(filePath), ...relativePaths]
+    const relativePaths = [this.projectPath, process.cwd()].map(root => Config.toPosixPath(path.relative(root, absolutePath)))
+    const candidates = [this.normalizeFilePath(absolutePath), ...relativePaths]
 
     return candidates.some(candidate => Config.isSingledOutBy(candidate, this.normalizeFilePath(pattern)))
   }
