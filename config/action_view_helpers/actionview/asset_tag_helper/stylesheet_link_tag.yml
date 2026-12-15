@@ -11,7 +11,6 @@ documentation_url: "https://api.rubyonrails.org/classes/ActionView/Helpers/Asset
 attributes_arg: "keywords"
 transform_style: "generic"
 content: null
-
 splat:
   key_type: "string"
 
@@ -27,8 +26,8 @@ tag:
     name: "href"
     source: "first_arg"
     wrapper: "stylesheet_path"
-    splat_override: "present"
     wrapper_quotes_arg: true
+    splat_override: "present"
     skip_wrapping_for:
       - "url"
 
