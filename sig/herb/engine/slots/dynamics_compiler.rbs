@@ -144,6 +144,9 @@ module Herb
           def visit_html_attribute_node: (untyped) -> void
 
           # : (untyped) -> void
+          def omit_attribute: (untyped) -> void
+
+          # : (untyped) -> void
           def visit_html_element_node: (untyped) -> void
 
           # : (untyped) -> void
@@ -288,6 +291,9 @@ module Herb
 
         # : () -> String
         def current_scope: () -> String
+
+        # : (Integer) -> void
+        def scope_absent: (Integer) -> void
 
         # : (Integer) -> void
         def scope_open_conditional: (Integer) -> void

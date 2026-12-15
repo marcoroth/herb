@@ -195,9 +195,8 @@ module Engine
         )
       end
 
-      # TODO: Rails omits attributes with nil values entirely — we render class=""
       test "tag.div with nil class" do
-        assert_optimized_mismatch_snapshot("<%= tag.div class: nil %>")
+        assert_optimized_snapshot("<%= tag.div class: nil %>")
       end
 
       test "tag.div with empty string class" do
@@ -270,6 +269,94 @@ module Engine
           '<%= tag.div "data-turbo-frame" => "modal", :title => title do %>Content<% end %>',
           { title: "Saved" }
         )
+      end
+
+      test "tag.div with true data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: true } %>")
+      end
+
+      test "tag.div with false data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: false } %>")
+      end
+
+      test "tag.div with string false data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "false" } %>')
+      end
+
+      test "tag.div with empty string data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "" } %>')
+      end
+
+      test "tag.div with nil data attribute" do
+        assert_optimized_snapshot("<%= tag.div data: { turbo_permanent: nil } %>")
+      end
+
+      test "tag.div with nil aria attribute" do
+        assert_optimized_snapshot("<%= tag.div aria: { level: nil } %>")
+      end
+
+      test "tag.div with nil dasherized string key" do
+        assert_optimized_snapshot('<%= tag.div "data-turbo-permanent": nil %>')
+      end
+
+      test "tag.div with interpolated nil class" do
+        assert_optimized_snapshot('<%= tag.div class: "#{nil}" %>')
+      end
+
+      test "tag.div with interpolated nil data attribute" do
+        assert_optimized_snapshot('<%= tag.div data: { turbo_permanent: "#{nil}" } %>')
+      end
+
+      test "tag.div with class from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: css_class %>', { css_class: nil })
+      end
+
+      test "tag.div with class from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: css_class %>', { css_class: false })
+      end
+
+      test "tag.div with class from an empty string local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: css_class %>', { css_class: "" })
+      end
+
+      test "tag.div with class from a nil instance variable" do
+        assert_optimized_snapshot('<%= tag.div "Saved", class: @css_class %>', { "@css_class": nil })
+      end
+
+      test "tag.div with class from a nil local and a block" do
+        assert_optimized_snapshot("<%= tag.div class: css_class do %>Saved<% end %>", { css_class: nil })
+      end
+
+      test "tag.div with data attribute from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", data: { turbo_permanent: permanent } %>', { permanent: nil })
+      end
+
+      test "tag.div with data attribute from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", data: { turbo_permanent: permanent } %>', { permanent: false })
+      end
+
+      test "tag.div with data attribute from an empty string local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", data: { turbo_permanent: permanent } %>', { permanent: "" })
+      end
+
+      test "tag.div with aria attribute from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", aria: { expanded: expanded } %>', { expanded: nil })
+      end
+
+      test "tag.div with aria attribute from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", aria: { expanded: expanded } %>', { expanded: false })
+      end
+
+      test "tag.div with dasherized string key from a nil local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", "data-turbo-permanent": permanent %>', { permanent: nil })
+      end
+
+      test "tag.div with dasherized string key from a false local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", "data-turbo-permanent": permanent %>', { permanent: false })
+      end
+
+      test "tag.div with dasherized string key from an empty string local" do
+        assert_optimized_snapshot('<%= tag.div "Saved", "data-turbo-permanent": permanent %>', { permanent: "" })
       end
 
       test "tag.div with a nil splat" do
@@ -423,6 +510,34 @@ module Engine
 
       test "stylesheet_link_tag with a splat carrying href" do
         assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { href: "/other.css" } })
+      end
+
+      test "tag.div with a splat and a later nil attribute" do
+        assert_optimized_snapshot("<%= tag.div(**attrs, class: nil) %>", { attrs: { class: "a", id: "b" } })
+      end
+
+      test "tag.div with a splat and a later attribute from a nil local" do
+        assert_optimized_snapshot("<%= tag.div(**attrs, class: css_class) %>", { attrs: { class: "a", id: "b" }, css_class: nil })
+      end
+
+      test "tag.div with a nil attribute and a later splat" do
+        assert_optimized_snapshot("<%= tag.div(class: nil, **attrs) %>", { attrs: { class: "a" } })
+      end
+
+      test "tag.div with an attribute from a nil local and a later splat" do
+        assert_optimized_snapshot("<%= tag.div(class: css_class, **attrs) %>", { attrs: { id: "b" }, css_class: nil })
+      end
+
+      test "tag.div with a data attribute from a nil local and a data splat" do
+        assert_optimized_snapshot("<%= tag.div(data: { controller: controller, **extra }) %>", { extra: { action: "click" }, controller: nil })
+      end
+
+      test "tag.div with a data splat and a later data attribute from a nil local" do
+        assert_optimized_snapshot("<%= tag.div(data: { **extra, controller: controller }) %>", { extra: { controller: "a", action: "click" }, controller: nil })
+      end
+
+      test "link_to with a class from a nil local and a splat" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", class: css_class, **attrs %>', { attrs: { id: "b" }, css_class: nil })
       end
     end
   end

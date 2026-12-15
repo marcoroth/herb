@@ -817,6 +817,8 @@ module Herb
         end
 
         def visit_html_attribute_node(node)
+          return if Herb::Engine::Helpers.nil_attribute?(node)
+
           if dynamic?(node)
             record_slot(node, attribute_type_for(node))
             @attribute_open_tags[node] = @current_open_tag

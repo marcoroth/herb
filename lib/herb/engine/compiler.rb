@@ -9,6 +9,7 @@ module Herb
       EXPRESSION_TOKEN_TYPES = [:expr, :expr_escaped, :expr_block, :expr_block_escaped].freeze #: Array[Symbol]
       HORIZONTAL_SPACE = [" ", "\t"].freeze #: Array[String]
       RAW_TEXT_ELEMENTS = ["script", "style"].freeze #: Array[String]
+      OMITTABLE_ATTRIBUTE_VALUE = "__herb_attribute".freeze #: String
 
       attr_reader :tokens
 
@@ -35,6 +36,8 @@ module Herb
         @pending_leading_whitespace = nil
         @pending_leading_whitespace_insert_index = 0
         @current_element_source = nil
+        attribute_values = {} #: Hash[untyped, String]
+        @attribute_values = attribute_values.compare_by_identity
       end
 
       def optimized_tokens
@@ -200,6 +203,37 @@ module Herb
         end
       end
 
+      #: (untyped) -> void
+      def visit_erb_open_tag_child(node)
+        return if Helpers.nil_attribute?(node)
+
+        literal = Helpers.attribute_literal(node)
+
+        if literal
+          visit_omittable_attribute(node, literal)
+        else
+          visit(node)
+        end
+      end
+
+      #: (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
+      def visit_omittable_attribute(node, literal)
+        expression, nested = Helpers.attribute_expression(literal.content.to_s)
+        value = nested ? "#{Helpers::NESTED_ATTRIBUTE_VALUE_PREFIX}#{OMITTABLE_ATTRIBUTE_VALUE})" : OMITTABLE_ATTRIBUTE_VALUE
+
+        add_code("unless (#{OMITTABLE_ATTRIBUTE_VALUE} = (#{expression})).nil?")
+
+        @attribute_values[literal] = value
+        visit(node)
+        @attribute_values.delete(literal)
+
+        omit_attribute(node)
+        add_code("end")
+      end
+
+      #: (Herb::AST::HTMLAttributeNode) -> void
+      def omit_attribute(node); end
+
       def visit_html_virtual_close_tag_node(node)
         tag_name = node.tag_name&.value
 
@@ -211,7 +245,7 @@ module Herb
       end
 
       def visit_ruby_literal_node(node)
-        add_expression(node.content)
+        add_expression(@attribute_values.fetch(node) { node.content })
       end
 
       def visit_ruby_html_attributes_splat_node(node)
@@ -224,7 +258,7 @@ module Herb
           [index, splat] if splat
         }.to_h
 
-        return visit_all(children) if splats.empty?
+        return children.each { |child| visit_erb_open_tag_child(child) } if splats.empty?
 
         helper = splat_helper
         keys = helper&.splat&.key_type
@@ -265,10 +299,10 @@ module Herb
             truthy = defaulted && fallbacks.include?(name)
             guards[name] = "::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(overriders)}, grouped: #{grouped_attribute?(name, flat_keys)}, keys: #{keys.inspect}, truthy: #{truthy})"
             add_code("unless #{guards[name]}")
-            visit(child)
+            visit_erb_open_tag_child(child)
             add_code("end")
           else
-            visit(child)
+            visit_erb_open_tag_child(child)
           end
         end
       end
