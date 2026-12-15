@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0082_tag.div with a string keyed splat overriding an explicit attribute"
+input: "{source: \"<%= tag.div(id: \\\"a\\\", **attrs) %>\", locals: {attrs: {\"id\" => \"b\"}}, options: {action_view_helpers: true}}"
+---
+<div id="a" id="b"></div>

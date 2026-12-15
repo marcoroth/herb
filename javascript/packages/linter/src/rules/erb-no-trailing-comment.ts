@@ -87,14 +87,16 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
 
     if (directive && this.templateEngine === "herb") return
 
-    const trimmed = STATEMENT_OPENINGS.has(opening) && this.isOnTrimmedLine(node)
+    const isStatement = STATEMENT_OPENINGS.has(opening)
+    const trimmed = isStatement && this.isOnTrimmedLine(node)
     const breaks = this.templateEngine !== "herb" && !trimmed
+    const unsafe = trimmed || (breaks && isStatement && this.mayHideFollowingContent(node))
     const severity: LintSeverity | undefined = breaks ? undefined : "warning"
 
     this.addOffense(
       breaks ? BREAKING_MESSAGE : FRAGILE_MESSAGE,
       this.commentLocation(contentToken.location.start, content, comment),
-      directive ? undefined : this.autofixContextFor(node as ERBContentNode, content, comment, trimmed),
+      directive ? undefined : this.autofixContextFor(node as ERBContentNode, content, comment, unsafe),
       severity,
     )
   }
@@ -108,9 +110,26 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
     if (!opening || !closing) return false
 
     const before = Array.from(this.lines[opening.start.line - 1] ?? "").slice(0, opening.start.column).join("")
-    const after = Array.from(this.lines[closing.end.line - 1] ?? "").slice(closing.end.column).join("")
 
-    return BLANK_BEFORE_TAG.test(before) && BLANK_AFTER_TAG.test(after)
+    return BLANK_BEFORE_TAG.test(before) && BLANK_AFTER_TAG.test(this.textAfter(closing))
+  }
+
+  private mayHideFollowingContent(node: ERBNode): boolean {
+    if (this.templateEngine === "erb") return true
+    if (!("tag_closing" in node)) return false
+
+    const closing = node.tag_closing?.location
+
+    if (!closing) return false
+
+    const after = this.textAfter(closing)
+    const isFollowedByNewline = closing.end.line < this.lines.length
+
+    return isFollowedByNewline ? !BLANK_AFTER_TAG.test(after) : after !== ""
+  }
+
+  private textAfter(location: Location): string {
+    return Array.from(this.lines[location.end.line - 1] ?? "").slice(location.end.column).join("")
   }
 
   private commentLocation(contentStart: { line: number, column: number }, content: string, comment: TrailingComment): Location {
@@ -146,8 +165,8 @@ export class ERBNoTrailingCommentRule extends ParserRule<ERBNoTrailingCommentAut
   static autofixRequiresContext = true
   static consumesParserErrors = true
   static ruleName = "erb-no-trailing-comment"
-  static introducedIn = this.version("unreleased")
-  static defaultEnabledIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.2")
+  static defaultEnabledIn = this.version("0.11.2")
 
   get defaultConfig(): FullRuleConfig {
     return {

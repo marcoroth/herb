@@ -226,7 +226,7 @@ module Herb
         name_literal = Herb::AST::LiteralNode.build(content: name.dup)
         name_node = Herb::AST::HTMLAttributeNameNode.build(children: [name_literal])
 
-        value_literal = Herb::AST::LiteralNode.build(content: value.dup)
+        value_literal = Herb::AST::LiteralNode.build(content: Herb::Engine.h(value))
         value_node = Herb::AST::HTMLAttributeValueNode.build(
           open_quote: Herb::Token.from(:quote, '"'),
           children: [value_literal],
@@ -250,8 +250,6 @@ module Herb
 
         position = erb_node.location&.start&.to_one_based
 
-        escaped_erb = Herb::Engine.h(erb_code)
-
         outline_type = if @top_level_elements.empty?
                          "erb-output #{determine_view_type}"
                        else
@@ -260,7 +258,7 @@ module Herb
 
         debug_attributes = [
           create_debug_attribute("data-herb-debug-outline-type", outline_type),
-          create_debug_attribute("data-herb-debug-erb", escaped_erb),
+          create_debug_attribute("data-herb-debug-erb", erb_code),
           create_debug_attribute("data-herb-debug-file-name", component_display_name),
           create_debug_attribute("data-herb-debug-file-relative-path", relative_file_path),
           create_debug_attribute("data-herb-debug-file-full-path", filename&.to_s || "unknown"),

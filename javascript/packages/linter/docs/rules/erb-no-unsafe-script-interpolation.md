@@ -79,6 +79,18 @@ This results in a Cross-Site Scripting (XSS) vulnerability, as the attacker-cont
 
 `.to_json` is safe in any position because it always produces a valid, quoted JavaScript value.
 
+### The serialized value has to be the output
+
+The rule only accepts an output tag when the value it prints is the result of `.to_json` or `json_escape`. Wrapping that result in `raw`, `.html_safe` or parentheses keeps it safe, and so does a ternary whose branches are both serialized. A `.to_json` call somewhere else in the expression does not protect the rest of it. In this example only `config` is serialized, while `user.name` is printed as is:
+
+```erb
+<script>
+  init(<%= setup(user.name, config.to_json) %>);
+</script>
+```
+
+The rule checks every output tag inside the `<script>` element, including tags nested in control flow such as `<% if %>`, `<% case %>` or `<% items.each do |item| %>`.
+
 ## Examples
 
 ### ✅ Good
@@ -118,6 +130,26 @@ This results in a Cross-Site Scripting (XSS) vulnerability, as the attacker-cont
 ```erb
 <script>
   <%= @feature.html_safe %>
+</script>
+```
+
+```erb
+<script>
+  var message = `<%= user.name %>`;
+</script>
+```
+
+```erb
+<script>
+  <% items.each do |item| %>
+    register("<%= item.name %>");
+  <% end %>
+</script>
+```
+
+```erb
+<script>
+  init(<%= setup(user.name, config.to_json) %>);
 </script>
 ```
 

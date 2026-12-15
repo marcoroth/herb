@@ -27,10 +27,10 @@ module Herb
       include Kernel
 
       #: (?fatal: bool, **untyped) -> void
-      def initialize(fatal: false, **)
+      def initialize(fatal: false, **options)
         @fatal = fatal
 
-        super(**)
+        super(**options)
       end
 
       #: () -> bool

@@ -25,8 +25,8 @@ module Herb
       #
       class Collector < Engine::Collector
         #: (transform: untyped, ?project_path: (String | Pathname)?, **untyped) -> void
-        def initialize(transform:, **)
-          super(**)
+        def initialize(transform:, **options)
+          super(**options)
 
           @transform = transform
           @styles = {} #: Hash[String, String]

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0104_tag.input with a splat and a later conditional boolean attribute"
+input: "{source: \"<%= tag.input(**attrs, disabled: flag) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {disabled: true}, flag: false}}}"
+---
+_buf = ::String.new; _buf << '<input'.freeze; _herb_attributes_1 = {**(attrs || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["disabled", false]], [], keys: nil)))).to_s; if (flag); _buf << ' disabled'.freeze; end; _buf << '>'.freeze;
+_buf.to_s

@@ -9,6 +9,7 @@ module Herb
       EXPRESSION_TOKEN_TYPES = [:expr, :expr_escaped, :expr_block, :expr_block_escaped].freeze #: Array[Symbol]
       HORIZONTAL_SPACE = [" ", "\t"].freeze #: Array[String]
       RAW_TEXT_ELEMENTS = ["script", "style"].freeze #: Array[String]
+      OMITTABLE_ATTRIBUTE_VALUE = "__herb_attribute".freeze #: String
 
       attr_reader :tokens
 
@@ -30,9 +31,13 @@ module Herb
         @pending_trim_newline_index = nil #: Integer?
         @pending_trim_owns_next_whitespace = false
         @pending_span_extra_index = nil #: Integer?
+        @pending_close_tag_padding_index = nil #: Integer?
+        @close_tag_padding_indexes = nil #: Array[Integer]?
         @pending_leading_whitespace = nil
         @pending_leading_whitespace_insert_index = 0
         @current_element_source = nil
+        attribute_values = {} #: Hash[untyped, String]
+        @attribute_values = attribute_values.compare_by_identity
       end
 
       def optimized_tokens
@@ -49,7 +54,11 @@ module Herb
         optimized_tokens.each do |type, value, context, escaped|
           case type
           when :text
-            @engine.send(:add_text, value)
+            if escaped == :generated
+              @engine.send(:add_generated_text, value)
+            else
+              @engine.send(:add_text, value)
+            end
           when :code
             @engine.send(:add_code, value)
           when :expr, :expr_escaped
@@ -61,8 +70,14 @@ module Herb
               @engine.send(:add_expression, indicator, value)
             end
           when :expr_block, :expr_block_escaped
-            @engine.send(:add_expression_block, indicator_for(type), value)
+            if context_aware_context?(context)
+              @engine.send(:add_context_aware_expression_block, indicator_for(type), value, context)
+            else
+              @engine.send(:add_expression_block, indicator_for(type), value)
+            end
           when :expr_block_end
+            escaped = true if context_escaped?(context)
+
             @engine.send(:add_expression_block_end, value, escaped: escaped)
           when :chain
             @engine.send(:add_expression_result, value)
@@ -87,7 +102,11 @@ module Herb
             if node.close_tag.is_a?(Herb::AST::ERBEndNode)
               remove_trailing_whitespace_from_last_token! if @trim && left_trim?(node.close_tag)
               add_text("</#{tag_name}>")
-              @trim_next_whitespace = true if @trim
+
+              if @trim
+                @trim_next_whitespace = true
+                pad_trimmed_close_tag_newline!
+              end
             else
               add_text("</#{tag_name}>")
             end
@@ -121,8 +140,8 @@ module Herb
 
         return unless node.value
 
-        has_equals = node.equals.value&.include?("=")
-        add_text(has_equals ? node.equals.value : "=")
+        equals = node.equals.value
+        add_text(equals&.strip == "=" ? equals : "=")
 
         visit(node.value)
       end
@@ -134,11 +153,36 @@ module Herb
       def visit_html_attribute_value_node(node)
         push_context(:attribute_value)
 
-        add_text(node.open_quote&.value || '"') if node.quoted
-        visit_all(node.children)
-        add_text(node.close_quote&.value || '"') if node.quoted
+        if node.quoted
+          add_text(node.open_quote&.value || '"')
+          visit_all(node.children)
+          add_text(node.close_quote&.value || '"')
+        elsif attribute_escaping? && contains_erb_output?(node)
+          add_text('"')
+          visit_all(node.children)
+          add_text('"')
+        else
+          visit_all(node.children)
+        end
 
         pop_context
+      end
+
+      def attribute_escaping?
+        escapefunc = @engine.send(:context_escape_function, :attribute_value)
+
+        !escapefunc.nil? && !escapefunc.empty?
+      end
+
+      def contains_erb_output?(node)
+        node.compact_child_nodes.any? { |child| erb_output_node?(child) || contains_erb_output?(child) }
+      end
+
+      #: (untyped) -> bool
+      def erb_output_node?(node)
+        return false unless node.respond_to?(:tag_opening)
+
+        node.tag_opening&.value&.start_with?("<%=") || false
       end
 
       def visit_erb_open_tag_node(node)
@@ -151,15 +195,44 @@ module Herb
           add_text("<")
           add_text(tag_name)
 
-          node.children.each do |child|
-            visit(child)
-          end
+          visit_erb_open_tag_children(node.children, node.content&.value.to_s)
 
           add_text(uses_self_closing ? " />" : ">")
         else
           process_erb_tag(node)
         end
       end
+
+      #: (untyped) -> void
+      def visit_erb_open_tag_child(node)
+        return if Helpers.nil_attribute?(node)
+
+        literal = Helpers.attribute_literal(node)
+
+        if literal
+          visit_omittable_attribute(node, literal)
+        else
+          visit(node)
+        end
+      end
+
+      #: (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
+      def visit_omittable_attribute(node, literal)
+        expression, nested = Helpers.attribute_expression(literal.content.to_s)
+        value = nested ? "#{Helpers::NESTED_ATTRIBUTE_VALUE_PREFIX}#{OMITTABLE_ATTRIBUTE_VALUE})" : OMITTABLE_ATTRIBUTE_VALUE
+
+        add_code("unless (#{OMITTABLE_ATTRIBUTE_VALUE} = (#{expression})).nil?")
+
+        @attribute_values[literal] = value
+        visit(node)
+        @attribute_values.delete(literal)
+
+        omit_attribute(node)
+        add_code("end")
+      end
+
+      #: (Herb::AST::HTMLAttributeNode) -> void
+      def omit_attribute(node); end
 
       def visit_html_virtual_close_tag_node(node)
         tag_name = node.tag_name&.value
@@ -172,7 +245,187 @@ module Herb
       end
 
       def visit_ruby_literal_node(node)
-        add_expression(node.content)
+        add_expression(@attribute_values.fetch(node) { node.content })
+      end
+
+      def visit_ruby_html_attributes_splat_node(node)
+        add_attributes_splat(node.content)
+      end
+
+      def visit_erb_open_tag_children(children, call_source = "")
+        splats = children.each_index.filter_map { |index|
+          splat = attribute_splat(children[index])
+          [index, splat] if splat
+        }.to_h
+
+        return children.each { |child| visit_erb_open_tag_child(child) } if splats.empty?
+
+        helper = splat_helper
+        keys = helper&.splat&.key_type
+        transform = helper&.splat&.options_transform
+        implicit = helper&.implicit_attribute
+        override = implicit&.splat_override
+        fallbacks = override && implicit ? [implicit.name] : [] #: Array[String]
+        defaulted = override == :truthy
+        flat_keys, false_keys = attribute_keywords(call_source)
+        top_level_splats = splats.keys.select { |splat_index| splats[splat_index][0].nil? }
+        guards = {} #: Hash[String, String]
+
+        locals = splats.transform_values { |(prefix, hash)|
+          local = attribute_splat_local
+          hash = format(transform, options: hash) if prefix.nil? && transform
+          add_code("#{local} = #{hash}")
+          [local, prefix]
+        }
+
+        children.each_with_index do |child, index|
+          later_splats = locals.select { |splat_index, _| splat_index > index }.values
+          name = static_attribute_name(child)
+
+          if name == "data-herb-slot" && guards.any? && (anchors = static_attribute_value(child))
+            add_slot_anchors(anchors, guards)
+          elsif locals.key?(index)
+            local, prefix = locals[index]
+            later_names = children[(index + 1)..].filter_map { |sibling|
+              sibling_name = static_attribute_name(sibling)
+              [sibling_name, grouped_attribute?(sibling_name, flat_keys)] if sibling_name && !fallbacks.include?(sibling_name)
+            }
+            later_names.concat(fallbacks.map { |fallback| [fallback, false, true] }) if defaulted && prefix.nil?
+            later_names.concat(false_keys[top_level_splats.index(index) || -1].to_a.map { |key| [key, false] }) if prefix.nil? && false_keys.length == top_level_splats.length
+            filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, keys: #{keys.inspect})"
+
+            add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
+          elsif name && (overriders = name_overriders(index, name, locals, fallbacks)).any?
+            truthy = defaulted && fallbacks.include?(name)
+            guards[name] = "::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(overriders)}, grouped: #{grouped_attribute?(name, flat_keys)}, keys: #{keys.inspect}, truthy: #{truthy})"
+            add_code("unless #{guards[name]}")
+            visit_erb_open_tag_child(child)
+            add_code("end")
+          else
+            visit_erb_open_tag_child(child)
+          end
+        end
+      end
+
+      def splat_helper
+        return unless @current_element_source
+
+        require_relative "../action_view/helper_registry"
+
+        Herb::ActionView::HelperRegistry.find_by_source(@current_element_source)
+      end
+
+      def name_overriders(index, name, locals, fallbacks)
+        return locals.values if fallbacks.include?(name)
+
+        locals.select { |splat_index, _| splat_index > index }.values
+      end
+
+      def grouped_attribute?(name, flat_keys)
+        return false unless name.start_with?("data-", "aria-")
+
+        !flat_keys.include?(name) && !flat_keys.include?(name.tr("-", "_"))
+      end
+
+      def attribute_keywords(call_source)
+        require "prism"
+
+        flat_keys = [] #: Array[String]
+        false_keys = nil #: Array[Array[String]]?
+        queue = [Prism.parse(call_source).value] #: Array[Prism::Node]
+
+        while (node = queue.shift)
+          if node.is_a?(Prism::CallNode)
+            groups = [] #: Array[Array[String]]
+
+            node.arguments&.arguments&.each do |argument|
+              next unless argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
+
+              argument.elements.each do |element|
+                if element.is_a?(Prism::AssocSplatNode)
+                  groups << []
+                elsif element.is_a?(Prism::AssocNode) && (key = literal_key(element.key))
+                  flat_keys << key
+                  groups.each { |group| group << key } if element.value.is_a?(Prism::FalseNode)
+                end
+              end
+            end
+
+            false_keys ||= groups if groups.any?
+          end
+
+          queue.concat(node.compact_child_nodes)
+        end
+
+        [flat_keys, false_keys || []]
+      end
+
+      def literal_key(node)
+        node.unescaped if node.is_a?(Prism::SymbolNode) || node.is_a?(Prism::StringNode)
+      end
+
+      def add_slot_anchors(anchors, guards)
+        parts = anchors.split.map { |anchor|
+          guard = guards[anchor.split(":", 3)[2].to_s]
+          guard ? "(#{anchor.inspect} unless #{guard})" : anchor.inspect
+        }
+
+        space = preceded_by_whitespace? ? "" : " "
+
+        push_context(nil)
+        add_expression("[#{parts.join(", ")}].compact.then { |anchors| anchors.empty? ? \"\" : %(#{space}data-herb-slot=\"\#{anchors.join(\" \")}\") }")
+        pop_context
+      end
+
+      def static_attribute_value(node)
+        parts = node.value&.children || []
+        return unless node.value&.quoted && parts.any? && parts.all?(Herb::AST::LiteralNode)
+
+        parts.map(&:content).join
+      end
+
+      def add_attributes_splat(content)
+        push_context(nil)
+        add_expression(preceded_by_whitespace? ? content : "::Herb::Engine.spaced_attributes(#{content})")
+        pop_context
+      end
+
+      def attribute_splat(node)
+        return unless node.is_a?(Herb::AST::RubyHTMLAttributesSplatNode)
+
+        content = node.content.to_s
+
+        if (match = content.match(/\Atag\.attributes\(\{\*\*(.+)\}\)\z/m))
+          [nil, "{**(#{match[1]} || {})}"]
+        elsif (match = content.match(/\Atag\.attributes\((data|aria): (.+)\)\z/m))
+          [match[1], "{**#{match[2]}}"]
+        end
+      end
+
+      def static_attribute_name(node)
+        if node.is_a?(Herb::AST::ERBIfNode) && node.subsequent.nil?
+          statements = node.statements.grep_v(Herb::AST::WhitespaceNode)
+          return static_attribute_name(statements.first) if statements.one?
+        end
+
+        return unless node.is_a?(Herb::AST::HTMLAttributeNode)
+
+        parts = node.name&.children || []
+        return unless parts.any? && parts.all?(Herb::AST::LiteralNode)
+
+        parts.map(&:content).join
+      end
+
+      def splat_pairs(splats)
+        "[#{splats.map { |local, prefix| "[#{local}, #{prefix.inspect}]" }.join(", ")}]"
+      end
+
+      def attribute_splat_local
+        source = @source_lines&.join || ""
+        @attribute_splat_count = (@attribute_splat_count || 0) + 1
+        @attribute_splat_count += 1 while source.include?("_herb_attributes_#{@attribute_splat_count}")
+
+        "_herb_attributes_#{@attribute_splat_count}"
       end
 
       def visit_html_close_tag_node(node)
@@ -223,9 +476,11 @@ module Herb
       end
 
       def visit_cdata_node(node)
-        add_text(node.tag_opening.value)
+        generated = !@current_element_source.nil?
+
+        add_text(node.tag_opening.value, generated: generated)
         visit_all(node.children)
-        add_text(node.tag_closing.value)
+        add_text(node.tag_closing.value, generated: generated)
       end
 
       def visit_erb_content_node(node)
@@ -242,7 +497,7 @@ module Herb
         process_erb_tag(node)
       end
 
-      def visit_erb_control_node(node, &)
+      def visit_erb_control_node(node, &block)
         if node.content
           if node.tag_opening && erb_escaped?(node.tag_opening.value)
             add_escaped_erb_tag(node)
@@ -401,7 +656,7 @@ module Herb
         visit_erb_control_with_parts(node, *parts) { skip_case_children(node.children) }
       end
 
-      def visit_erb_control_with_parts(node, *parts, &)
+      def visit_erb_control_with_parts(node, *parts, &block)
         visit_erb_control_node(node) do
           yield if block_given?
 
@@ -519,6 +774,42 @@ module Herb
         keep_line_count(node, at: code_index, absorbed: absorbed)
       end
 
+      #: () -> void
+      def pad_trimmed_close_tag_newline!
+        index = @tokens.length
+
+        @padding_before ||= Hash.new(0)
+        @padding_before[index] += 1
+        @pending_close_tag_padding_index = index
+      end
+
+      #: (bool) -> void
+      def settle_close_tag_padding!(keep)
+        index = @pending_close_tag_padding_index
+
+        return unless index
+
+        @pending_close_tag_padding_index = nil
+
+        if keep
+          indexes = @close_tag_padding_indexes ||= [] #: Array[Integer]
+          indexes << index
+        else
+          @padding_before[index] -= 1
+        end
+      end
+
+      #: (Integer) -> void
+      def drop_unused_close_tag_padding!(length)
+        settle_close_tag_padding!(false)
+
+        @close_tag_padding_indexes&.each do |index|
+          @padding_before[index] -= 1 if index >= length
+        end
+
+        @close_tag_padding_indexes = nil
+      end
+
       #: (untyped, ?extra: Integer) -> void
       def keep_span_line_count(node, extra: 0)
         lines = node.content.value.count("\n") + extra
@@ -542,7 +833,7 @@ module Herb
         @padding_before[@tokens.length] += trailing if trailing.positive?
       end
 
-      def add_text(text)
+      def add_text(text, generated: false)
         return if text.empty?
 
         if @trim_next_whitespace
@@ -552,19 +843,24 @@ module Herb
 
           settle_pending_trim_newline!(@last_trim_consumed_newline)
           settle_pending_span_extra!(@last_trim_consumed_newline)
+          settle_close_tag_padding!(@last_trim_consumed_newline)
           restore_pending_leading_whitespace! unless @last_trim_consumed_newline
         else
           @last_trim_consumed_newline = false
 
           settle_pending_trim_newline!(false)
           settle_pending_span_extra!(false)
+          settle_close_tag_padding!(false)
         end
 
         @pending_leading_whitespace = nil
 
         return if text.empty?
 
-        @tokens << [:text, text, current_context]
+        token = [:text, text, current_context]
+        token << :generated if generated
+
+        @tokens << token
       end
 
       def add_code(code)
@@ -582,6 +878,8 @@ module Herb
       end
 
       def optimize_tokens(tokens)
+        drop_unused_close_tag_padding!(tokens.length) if tokens.equal?(@tokens)
+
         return tokens if tokens.empty?
         return optimize_tokens_with_padding(tokens) if @padding_before
 
@@ -592,7 +890,7 @@ module Herb
         tokens.each do |token|
           type = token[0]
 
-          if type == :text
+          if type == :text && token[3] != :generated
             value = token[1]
 
             if current_text
@@ -632,7 +930,7 @@ module Herb
         tokens.each_with_index do |token, index|
           pending_padding += @padding_before[index]
 
-          if token[0] == :text
+          if token[0] == :text && token[3] != :generated
             if pending_padding.positive?
               if current_text
                 optimized << [:text, current_text, current_context]
@@ -686,6 +984,7 @@ module Herb
         end
 
         settle_pending_trim_newline!(false)
+        settle_close_tag_padding!(false)
 
         should_escape = should_escape_output?(opening)
         add_expression_with_escaping(code, should_escape)
@@ -700,6 +999,10 @@ module Herb
 
       def context_aware_context?(context)
         [:attribute_value, :script_content, :style_content].include?(context)
+      end
+
+      def context_escaped?(context)
+        context_aware_context?(context) && !@engine.send(:context_escape_function, context).nil?
       end
 
       def should_escape_output?(opening)

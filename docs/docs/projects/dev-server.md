@@ -13,6 +13,23 @@ herb dev [directory] [--port 8592]
 
 The server starts watching all template files in the directory, diffs changes using the Herb diff engine, and broadcasts updates to connected clients.
 
+## Allowed Origins <Badge type="tip" text="^0.11.4" />
+
+The server accepts a WebSocket connection only from a page it trusts, so a page from another site open in the same browser cannot read your templates and their errors. By default it trusts:
+
+- connections without an `Origin` header, such as a client outside the browser
+- pages served from `localhost`, any `*.localhost` host, `127.0.0.1` or `[::1]`, on any port
+
+When your application runs on another host, list its origins in `HERB_DEV_ALLOWED_ORIGINS`, separated by commas:
+
+```bash
+HERB_DEV_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com herb dev
+```
+
+This includes an application that reaches the dev server through a reverse proxy, because the proxy usually forwards the `Origin` of the page. List the origin of the page itself, such as `https://myapp.test`, and not the WebSocket URL.
+
+The variable applies to both `herb dev` and a server started inside your application. The server refuses any other origin with `403 Forbidden` and logs it once.
+
 ## How It Works
 
 1. **File watching**: monitors all `.html.erb`, `.html.herb`, and other template files for changes
@@ -27,6 +44,54 @@ The dev server consists of two parts:
 - **Server** (`lib/herb/dev/`): Ruby WebSocket server that watches files and broadcasts changes
 - **Client** (part of `@herb-tools/dev-tools`): connects to the server and applies DOM patches
 
+## Remote Development <Badge type="tip" text="^0.11.4" />
+
+The client connects to `ws://localhost:8592` by default, which only works when the browser runs on the same machine as the dev server. When you open your application from another machine, forward a path on the application's own host to the dev server. The connection then uses the same host and certificate as the page, and no extra port has to be exposed.
+
+The examples below serve an application running on port 3000 at `https://myapp.test` and forward `/__herb` to the dev server.
+
+With Caddy:
+
+```
+myapp.test {
+  handle /__herb {
+    reverse_proxy 127.0.0.1:8592
+  }
+
+  handle {
+    reverse_proxy 127.0.0.1:3000
+  }
+}
+```
+
+With nginx, inside the `server` block of your application:
+
+```nginx
+location /__herb {
+  proxy_pass http://127.0.0.1:8592;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_read_timeout 1h;
+}
+```
+
+The longer `proxy_read_timeout` keeps nginx from closing the connection after 60 seconds without a template change.
+
+Then start the dev server with the origin of the page in its [allowed origins](#allowed-origins), since it refuses pages from other hosts by default:
+
+```bash
+HERB_DEV_ALLOWED_ORIGINS=https://myapp.test herb dev
+```
+
+Finally, point the client at the forwarded path with a meta tag in the `<head>` of your layout:
+
+```html
+<meta name="herb-dev-server-url" content="wss://myapp.test/__herb" />
+```
+
+If you start the dev tools yourself, you can pass the same URL as the [`url` option](/projects/dev-tools#options) instead.
+
 ## CLI Output
 
 ```
@@ -34,7 +99,7 @@ The dev server consists of two parts:
 
   ⚠️ Experimental: The dev server is experimental and may not work correctly in all cases.
 
-  Herb:      0.11.1
+  Herb:      0.11.3
   Project:   /path/to/project
   Config:    .herb.yml
   Files:     453 templates indexed

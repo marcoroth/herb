@@ -687,3 +687,63 @@
   border-color: #991b1b;
   background: #b91c1c;
 }
+
+.herb-copy-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: 2147483644;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #18181b;
+  color: #ffffff;
+  font-family: var(--herb-sans);
+  font-size: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.herb-copy-toast.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.herb-copy-toast-label {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.herb-copy-toast.failed .herb-copy-toast-label {
+  color: #fca5a5;
+}
+
+.herb-copy-toast-path {
+  overflow: hidden;
+  color: #d4d4d8;
+  font-family: var(--herb-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .herb-copy-toast {
+    transition: none;
+  }
+}
+
+@media print {
+  .herb-copy-toast {
+    display: none !important;
+  }
+}

@@ -9,7 +9,7 @@ import { hostOf } from "../markup/anchors"
 import type { Slots } from "../slots/slots"
 import type { State } from "../state/state"
 import type { StateValues } from "../state/types"
-import type { Collected, Item, Payload, Slot } from "../types"
+import type { Collected, Item, Payload, Placement, Region, Slot } from "../types"
 import type { HeaderMap, MutationFields, MutationRequest, MutationResult, MutationStatus, MutationTarget, MutationTransport, OutboxOptions, Sending, SubmitOptions } from "./types"
 
 export class Outbox {
@@ -46,6 +46,7 @@ export class Outbox {
       const item = this.slots.addItem(slot, key, { values: options.values, text: true })
 
       if (item) {
+        this.slots.markUnsaved(item)
         this.setStates(slot, item, { pending: true, failed: false })
 
         record.slot = slot
@@ -115,34 +116,16 @@ export class Outbox {
   }
 
   submitForm(form: HTMLFormElement): Promise<MutationResult> | null {
-    const name = form.getAttribute(HERB_ATTRIBUTES.into)
-    const region = this.state.scopeFor(form)?.region
+    const target = this.targetOf(form)
 
-    if (name === null || name === "" || !region) {
+    if (!target) {
       return null
     }
 
-    const collection = this.slots.slot(region.file, name, region.occurrence)
+    return this.sendForm(form, target)
+  }
 
-    if (!collection || collection.type !== "collection") {
-      let message = `\`${HERB_ATTRIBUTES.into}="${name}"\` names nothing in this template.`
-
-      if (collection) {
-        message = `\`${HERB_ATTRIBUTES.into}="${name}"\` names a ${collection.type} slot, and a send needs a collection.`
-      }
-
-      report({
-        template: region.file,
-        message,
-        code: "herb-unknown-collection",
-        severity: "error",
-        suggestion: `name a keyed collection, the element carrying \`data-herb-name\` around the loop`,
-        value: name,
-      })
-
-      return null
-    }
-
+  private sendForm(form: HTMLFormElement, { name, region }: { name: string; region: Region }): Promise<MutationResult> {
     const body = new FormData(form)
     const values: MutationFields = {}
 
@@ -173,14 +156,55 @@ export class Outbox {
       return
     }
 
-    if (!form.hasAttribute(HERB_ATTRIBUTES.into)) {
+    const target = this.targetOf(form)
+
+    if (!target) {
       return
     }
 
     event.preventDefault()
     event.stopPropagation()
 
-    this.submitForm(form)
+    this.sendForm(form, target)
+  }
+
+  private targetOf(form: HTMLFormElement): { name: string; region: Region } | null {
+    const name = form.getAttribute(HERB_ATTRIBUTES.into)
+
+    if (name === null || name === "") {
+      return null
+    }
+
+    const placements = this.slots.placements(form)
+
+    if (placements.length === 0) {
+      return null
+    }
+
+    const slotIn = ({ region }: Placement) => this.slots.slot(region.file, name, region.occurrence)
+    const { region } = placements.find((placement) => slotIn(placement)?.type === "collection") ?? placements.find(slotIn) ?? placements[0]
+    const collection = this.slots.slot(region.file, name, region.occurrence)
+
+    if (collection?.type === "collection") {
+      return { name, region }
+    }
+
+    let message = `\`${HERB_ATTRIBUTES.into}="${name}"\` names nothing in this template.`
+
+    if (collection) {
+      message = `\`${HERB_ATTRIBUTES.into}="${name}"\` names a ${collection.type} slot, and a send needs a collection.`
+    }
+
+    report({
+      template: region.file,
+      message,
+      code: "herb-unknown-collection",
+      severity: "error",
+      suggestion: `name a keyed collection, the element carrying \`data-herb-name\` around the loop`,
+      value: name,
+    })
+
+    return null
   }
 
   private reportUnsent(operation: string, target: string | Element, key: string | null): void {
@@ -292,6 +316,7 @@ export class Outbox {
     const item = slot?.items.get(confirmed ?? record.key) ?? null
 
     if (slot && item) {
+      this.slots.markSaved(item)
       this.setStates(slot, item, { pending: false, failed: false })
     }
   }
