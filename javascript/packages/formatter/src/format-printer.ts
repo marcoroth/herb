@@ -177,6 +177,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private inContentPreservingContext: boolean = false
   private inConditionalOpenTagContext: boolean = false
   private elementStack: HTMLElementNode[] = []
+  private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
   private inlineFlowContext = new Map<Node, { before: boolean, after: boolean }>()
@@ -451,18 +452,31 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private trackBoundary(node: Node, callback: () => void, hasEmbeddedNewline = false): void {
     const startLineCount = this.stringLineCount
+    const boundary = { hasEmbeddedNewline }
 
     if (!this.capturingNodes && hasERBProperty(node, "end_node") && node.tag_closing?.value === "-%>" &&
         node.location.start.line === node.location.end.line) {
       // Expanding a trimmed inline block adds rendered whitespace inside its body.
       this.push((this.inlineMode ? "" : this.indent) + IdentityPrinter.print(node))
     } else {
-      callback()
+      this.embeddedNewlineBoundaries.push(boundary)
+
+      try {
+        callback()
+      } finally {
+        this.embeddedNewlineBoundaries.pop()
+      }
     }
 
     const endLineCount = this.stringLineCount
 
-    this.nodeIsMultiline.set(node, hasEmbeddedNewline || (endLineCount - startLineCount) > 1)
+    this.nodeIsMultiline.set(node, boundary.hasEmbeddedNewline || (endLineCount - startLineCount) > 1)
+  }
+
+  private markEmbeddedNewline(): void {
+    for (const boundary of this.embeddedNewlineBoundaries) {
+      boundary.hasEmbeddedNewline = true
+    }
   }
 
   /**
@@ -690,6 +704,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
       if (preserved !== null) {
         this.pushToLastLine(preserved)
+
+        if (preserved.includes("\n")) {
+          this.markEmbeddedNewline()
+        }
       } else if (node.body.length > 0) {
         this.visitHTMLElementBody(node.body, node)
       }

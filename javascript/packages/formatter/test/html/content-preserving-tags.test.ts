@@ -44,6 +44,13 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     expect(formatter.format(`${element}\n${sibling}`)).toEqual(`${element}\n\n${sibling}`)
   })
 
+  test("propagates embedded newlines to enclosing element spacing", () => {
+    const span = "<span><%# herb:formatter ignore:content %>\nA\nB\n</span>"
+    const source = `<p>${span}</p>\n<div>Other</div>`
+
+    expect(formatter.format(source)).toEqual(`<p>${span}</p>\n\n<div>Other</div>`)
+  })
+
   test("preserves pre tag content with whitespace", () => {
     const source = dedent`
       <pre>
