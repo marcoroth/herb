@@ -2,6 +2,10 @@
 
 A `<style scoped>` block styles the markup written in the same file, and nothing else on the page. A partial can name its classes `.title` and `.card` without colliding with any other template.
 
+::: info What this needs
+Scoped styles need neither slots nor the client runtime. They compile when the engine runs the `ScopedStyle` visitor with the `lightningcss` gem installed, and [Turning it on](#turning-it-on) shows how to add the visitor in a Rails app with [ReActionView](https://reactionview.dev). [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
+:::
+
 ::: code-group
 ```erb [app/views/posts/_card.html.erb]
 <style scoped>

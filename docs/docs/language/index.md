@@ -16,7 +16,7 @@ For templates whose parts update in the browser after the page loads, Herb adds 
 | Scoped styles | `<style scoped>` | [Scoped styles](/language/scoped-styles) |
 | Strict locals | `<%# locals: (title:) %>` | [Strict locals](/language/strict-locals) |
 
-These pages are reference. Each one says what a construct does, what it accepts and what it rejects. For a guided introduction that builds a working page in a Rails app, start with [ReActionView](https://reactionview.dev/overview), which wires everything here into Action View.
+These pages are reference. Each one says what a construct does, what it accepts and what it rejects. In a Rails app, [ReActionView](https://reactionview.dev) is what turns state, actions, keys, slots and components on, and its guides build a working page with them. [Herb and ReActionView](/herb-and-reactionview) lists the guide for each construct.
 
 ::: warning Slots are experimental
 State, actions, keys, slots, components and scoped styles are experimental in Herb `^0.11.0`. The markers they write into the page, the payload the server sends and the client API may change between releases. The engine prints the same notice when it compiles a template with slots.

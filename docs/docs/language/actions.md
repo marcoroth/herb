@@ -2,6 +2,10 @@
 
 Actions are HTML attributes that write a [state](/language/state) when an event fires. A button that only opens a menu or counts a click needs no JavaScript of its own.
 
+::: info What this needs
+An action writes a [state](/language/state), so it needs a template compiled with [slots](/language/slots) and the [client runtime](/projects/client) on the page. In a Rails app, [ReActionView](https://reactionview.dev) provides both through `config.slots` and `import "reactionview"`, and its [State and Actions](https://reactionview.dev/guides/state#changing-state-with-actions) guide puts actions on a page. [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
+:::
+
 ::: code-group
 ```erb [app/views/menus/_menu.html.erb]
 <%# herb:slots client %>

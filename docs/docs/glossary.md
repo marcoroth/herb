@@ -50,11 +50,15 @@ The type of value a state holds, decided by its default. The kinds are Boolean, 
 
 ## Overlay
 
-The panel ReActionView shows on the page in development when a template has an error, in place of a stack trace.
+The panel ReActionView shows on the page in development when a template has an error, in place of a stack trace. See [Validation Overlays](https://reactionview.dev/guides/validation-overlays).
 
 ## Parser option
 
 A setting that changes how the parser reads a template, such as `strict` or `html`. See [Parser options](/parser-options).
+
+## ReActionView
+
+The Rails integration for Herb. It plugs `Herb::Engine` into Action View and turns on reactive templates, the overlays, the dev tools and the dev server in a Rails app. See [Herb and ReActionView](/herb-and-reactionview).
 
 ## Region
 

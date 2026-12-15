@@ -20,6 +20,8 @@ yarn add @herb-tools/dev-tools
 
 Nothing runs on import. Call `start()` to bring up the overlay and connect to the [Herb Dev Server](/projects/dev-server).
 
+In a Rails app, [ReActionView](https://reactionview.dev) puts the dev tools on the page when `config.debug_mode` is on, so there is nothing to import or start. Its [Debug Mode](https://reactionview.dev/guides/debug-mode) guide shows what they add.
+
 ```typescript
 import { HerbDevTools } from "@herb-tools/dev-tools"
 

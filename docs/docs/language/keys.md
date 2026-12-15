@@ -2,6 +2,10 @@
 
 A collection is a loop in a template that compiles with [slots](/language/slots). A key tells the client which row is which, so it can add, remove and reorder rows without touching the others.
 
+::: info What this needs
+A collection needs a template compiled with [slots](/language/slots), and the [client runtime](/projects/client) is what adds, removes and moves its rows in the page. In a Rails app, [ReActionView](https://reactionview.dev) provides both through `config.slots` and `import "reactionview"`, and its [Collections and Forms](https://reactionview.dev/guides/collections) guide builds a keyed list and a form that adds to it. [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
+:::
+
 ::: code-group
 ```erb [app/views/messages/index.html.erb]
 <%# herb:slots client %>

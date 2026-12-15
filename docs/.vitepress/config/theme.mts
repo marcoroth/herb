@@ -7,6 +7,7 @@ const defaultSidebar = [
     items: [
       { text: "Welcome", link: "/overview" },
       { text: "Installation", link: "/installation" },
+      { text: "Herb and ReActionView", link: "/herb-and-reactionview" },
       { text: "Configuration", link: "/configuration" },
     ],
   },

@@ -2,6 +2,10 @@
 
 Herb has four built-in component tags. Each one compiles away into ordinary HTML and slots, so the browser never sees the tag itself.
 
+::: info What this needs
+Components need a template compiled with [slots](/language/slots), and the [client runtime](/projects/client) is what loads deferred content and swaps out a fallback. In a Rails app, [ReActionView](https://reactionview.dev) provides both through `config.slots` and `import "reactionview"`, and its [Deferred Content](https://reactionview.dev/guides/deferred) guide puts `<Async>` and `<Lazy>` on a page. [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
+:::
+
 | Component    | Does                                                                    |
 |--------------|-------------------------------------------------------------------------|
 | `<Fragment>` | Shows a fallback while server-rendered content catches up with a state change |

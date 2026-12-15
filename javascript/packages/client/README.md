@@ -11,6 +11,8 @@ A template compiled with `Herb::Engine::Slots::Visitor` marks every expression, 
 
 This page is the JavaScript reference. The template side is documented in [Language](https://herb-tools.dev/language/), including `herb:state`, `herb:key`, `herb:slots`, the `data-herb-*` action attributes and the components.
 
+In a Rails app, [ReActionView](https://reactionview.dev) ships this runtime in its `reactionview` package and starts it when you import it, so `import "reactionview"` is all the setup a page needs. Its [JavaScript Client](https://reactionview.dev/javascript) page covers importmap and bundler setups, and [Herb and ReActionView](https://herb-tools.dev/herb-and-reactionview) explains which project does what.
+
 This package is the browser half. The index at its core stays passive. It answers where a slot is and applies the markup it is given. On top of it sit a state layer, a send queue and an action layer, and those do talk to the server and do decide when to write, always through a transport you can replace.
 
 > [!NOTE]

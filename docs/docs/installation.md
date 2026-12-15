@@ -16,7 +16,7 @@ A template with a parse error usually has an unclosed or mismatched tag that the
 
 ## In a Rails app
 
-With the Rails 8.2 framework defaults, Rails already renders HTML templates with `Herb::Engine`. [ReActionView](https://reactionview.dev) makes those templates reactive and adds the error overlays and the dev tools, and on Rails 8.1 and earlier it is what puts `Herb::Engine` in front of your views. Its [Setup guide](https://reactionview.dev/installation) installs the gem and the JavaScript package together.
+With the Rails 8.2 framework defaults, Rails already renders HTML templates with `Herb::Engine`. [ReActionView](https://reactionview.dev) makes those templates reactive and adds the error overlays and the dev tools, and on Rails 8.1 and earlier it is what puts `Herb::Engine` in front of your views. Its [Setup guide](https://reactionview.dev/installation) installs the gem and the JavaScript package together, and [Herb and ReActionView](/herb-and-reactionview) explains which project does what.
 
 ## The gem
 
