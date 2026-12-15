@@ -7,9 +7,15 @@ module RuboCop
   module Herb
     # Keep directives separate from parsed Ruby so a comment cannot hide a later tag.
     class DirectiveSource < SimpleDelegator
-      RUBY_OPENERS = ["<%", "<%=", "<%==", "<%-", "<%#"].freeze
+      RUBY_OPENERS = ["<%", "<%=", "<%==", "<%-"].freeze
 
-      # A Parser comment whose text is prefixed with `#` when sourced from a multi-line `<%# ... %>`.
+      # For an unindented line without `#`, the synthetic marker occupies the preceding newline.
+      class BareDirectiveRange < ::Parser::Source::Range
+        def line
+          source_buffer.line_for_position(begin_pos + 1)
+        end
+      end
+
       class SyntheticComment < ::Parser::Source::Comment
         def initialize(range, text)
           @directive_text = text
@@ -25,8 +31,12 @@ module RuboCop
 
       def initialize(source, original)
         super(source)
-        @raw_source = original.raw_source
+        @raw_source = source.template
         @comments = directive_comments(original)
+      end
+
+      def blank?
+        comments.empty? && super
       end
 
       private
@@ -34,30 +44,21 @@ module RuboCop
       def directive_comments(original)
         return [] unless raw_source.valid_encoding?
 
-        opener = nil
         comments = []
-
-        ::Herb.lex(raw_source, erb_openers: TemplateSource.erb_openers(original.path)).value.each do |token|
-          case token.type
-          when "TOKEN_ERB_START"
-            opener = token.value
-          when "TOKEN_ERB_CONTENT"
-            next unless token.value.include?("rubocop:")
-
-            append_comments(comments, token, opener, original.buffer)
-          end
+        ruby_tokens = []
+        each_erb_content(original.path) do |opener, token|
+          ruby_tokens << token if RUBY_OPENERS.include?(opener)
+          append_erb_comment_lines(comments, token, original.buffer) if opener == "<%#"
         end
-
-        comments
+        append_ruby_comments(comments, ruby_tokens, original)
+        comments.sort_by { |comment| comment.source_range.begin_pos }
       end
 
-      def append_comments(comments, token, opener, buffer)
-        return unless RUBY_OPENERS.include?(opener)
-
-        if opener == "<%#"
-          append_erb_comment_lines(comments, token, buffer)
-        else
-          append_ruby_comments(comments, token, buffer)
+      def each_erb_content(path)
+        opener = nil
+        ::Herb.lex(raw_source, erb_openers: TemplateSource.erb_openers(path)).value.each do |token|
+          opener = token.value if token.type == "TOKEN_ERB_START"
+          yield opener, token if token.type == "TOKEN_ERB_CONTENT"
         end
       end
 
@@ -74,23 +75,70 @@ module RuboCop
       end
 
       def erb_comment_for_line(buffer, line, byte_offset, first_line)
-        # Include the `#` from `<%#` on the first line; strip trim `-` or leading `#` so RuboCop's
-        # directive regex recognizes `<%#- ... -%>` and multi-line `<%#\n  # rubocop:... %>`.
-        start_byte = first_line ? byte_offset - 1 : byte_offset
-        range = range_from_bytes(buffer, start_byte, byte_offset + line.bytesize)
-        normalized = first_line ? line.delete_prefix("-") : line.sub(/\A\s*#/, "")
-        SyntheticComment.new(range, "##{normalized}")
+        end_byte = byte_offset + line.bytesize
+        return synthetic_comment(buffer, "##{line.sub(/\A-/, " ")}", byte_offset - 1, end_byte) if first_line
+        if (indent = line[/\A[ \t]*#/])
+          return ::Parser::Source::Comment.new(range_from_bytes(buffer, byte_offset + indent.bytesize - 1, end_byte))
+        end
+
+        unmarked_erb_comment(buffer, line, byte_offset, end_byte)
       end
 
-      def append_ruby_comments(comments, token, buffer)
-        offset = token.range.from
+      def unmarked_erb_comment(buffer, line, byte_offset, end_byte)
+        return synthetic_comment(buffer, "##{line[1..]}", byte_offset, end_byte) if line.match?(/\A[ \t]/)
 
-        Prism.parse_comments(token.value).each do |comment|
-          loc = comment.location
-          next unless loc.slice.include?("rubocop:")
+        first, last = char_range(byte_offset - 1, end_byte)
+        SyntheticComment.new(BareDirectiveRange.new(buffer, first, last), "##{line}")
+      end
 
-          comments << ::Parser::Source::Comment.new(range_from_bytes(buffer, offset + loc.start_offset, offset + loc.end_offset))
+      def synthetic_comment(buffer, text, from, to)
+        SyntheticComment.new(range_from_bytes(buffer, from, to), text)
+      end
+
+      def append_ruby_comments(comments, tokens, original)
+        return unless tokens.any? { |token| token.value.include?("rubocop:") }
+
+        code = ruby_comment_projection(tokens, original.path)
+        ruby_comment_locations(code, tokens).each do |start_byte, end_byte|
+          next unless raw_source.byteslice(start_byte...end_byte).include?("rubocop:")
+
+          comments << ::Parser::Source::Comment.new(range_from_bytes(original.buffer, start_byte, end_byte))
         end
+      end
+
+      def ruby_comment_projection(tokens, path)
+        code = ::Herb.extract_ruby(raw_source, erb_openers: TemplateSource.erb_openers(path)).b
+        # Restore standalone Ruby comment tags that the extractor masks on shared lines.
+        tokens.each { |token| code[token.range.from...token.range.to] = token.value.b }
+        code
+      end
+
+      def ruby_comment_locations(code, tokens)
+        loop do
+          spans = Prism.parse_comments(code.dup.force_encoding(raw_source.encoding)).filter_map do |comment|
+            ruby_comment_span(comment, tokens) if comment.is_a?(Prism::InlineComment)
+          end
+          boundaries = hidden_ruby_boundaries(code, spans)
+          return spans if boundaries.empty?
+
+          boundaries.each { |position| code.setbyte(position, 10) }
+        end
+      end
+
+      # A Ruby line comment ends at its ERB boundary even if another tag follows on that line.
+      def hidden_ruby_boundaries(code, spans)
+        spans.filter_map do |_, tag_end, comment_end|
+          tag_end if tag_end < comment_end && code.byteslice(tag_end...comment_end).match?(/[^\s;]/)
+        end
+      end
+
+      def ruby_comment_span(comment, tokens)
+        location = comment.location
+        start_byte = location.start_offset
+        token = tokens.bsearch { |candidate| candidate.range.to > start_byte }
+        return unless token && token.range.from <= start_byte
+
+        [start_byte, [location.end_offset, token.range.to].min, location.end_offset]
       end
 
       def range_from_bytes(buffer, start_byte, end_byte)

@@ -32,6 +32,73 @@ class RuboCopHerbAutocorrectTest < Minitest::Spec
     assert_equal "<p>Café</p> <%= a %>   <%= b %>\n<%= c + d %>\n", read("example.html.erb")
   end
 
+  test "rejects corrections that create a closing delimiter but still corrects other Ruby" do
+    write_config(<<~YAML)
+      Layout/SpaceAroundOperators:
+        Enabled: true
+      Style/RedundantStringEscape:
+        Enabled: true
+    YAML
+    template = "<p>Café</p><%= \"%\\>\" %><%= x=1 %>\n"
+    write("example.html.erb", template)
+
+    output, error, status = run_rubocop("-A", "example.html.erb")
+
+    assert_equal 1, status, output
+    assert_empty error
+    assert_includes output, "Style/RedundantStringEscape"
+    assert_equal template.sub("x=1", "x = 1"), read("example.html.erb")
+  end
+
+  test "reports Ruby offenses at the correct coordinates in CRLF templates" do
+    write_config(<<~YAML)
+      Layout/SpaceAroundOperators:
+        Enabled: true
+    YAML
+    write("example.html.erb", "#{"\r\n" * 5}<%= x=1 %>\r\n")
+
+    output, error, status = run_rubocop("example.html.erb")
+
+    assert_equal 1, status, output
+    assert_empty error
+    assert_includes output, "example.html.erb:6:6:"
+    assert_includes output, "Layout/SpaceAroundOperators"
+  end
+
+  test "rejects a delimiter created by combining individually safe edits" do
+    write_config(<<~YAML)
+      Custom/RemoveSeparators:
+        Enabled: true
+    YAML
+    write("custom_cop.rb", <<~RUBY)
+      module RuboCop::Cop::Custom
+        class RemoveSeparators < RuboCop::Cop::Base
+          extend RuboCop::Cop::AutoCorrector
+          MSG = "Remove separator."
+
+          def on_str(node)
+            range = node.source_range
+            [2, 3].each do |offset|
+              first = range.begin_pos + offset
+              letter = range.with(begin_pos: first, end_pos: first + 1)
+              add_offense(letter) { |corrector| corrector.remove(letter) }
+            end
+          end
+        end
+      end
+    RUBY
+    template = "<%= '%ab>' %>\n"
+    write("example.html.erb", template)
+
+    output, error, status = run_rubocop("-A", "--require", "./custom_cop.rb", "example.html.erb")
+
+    assert_equal 1, status, output
+    assert_empty error
+    assert_includes output, "2 offenses detected"
+    refute_includes output, "[Corrected]"
+    assert_equal template, read("example.html.erb")
+  end
+
   test "does not remove returns before template output" do
     write_config(<<~YAML)
       Style/RedundantReturn:

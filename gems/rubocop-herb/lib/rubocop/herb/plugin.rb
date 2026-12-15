@@ -34,6 +34,7 @@ module RuboCop
         return if @hooks_installed
 
         RuboCop::Cop::Base.prepend(OffenseGuard)
+        RuboCop::Cop::Team.prepend(OffenseGuard::TeamGuard)
         RuboCop::Cop::Lint::RedundantCopEnableDirective.prepend(OffenseGuard::EnableDirectiveGuard)
         RuboCop::Cop::Layout::BlockEndNewline.prepend(OffenseGuard::BlockEndNewlineGuard)
         @hooks_installed = true
@@ -44,7 +45,7 @@ module RuboCop
 
         source = TemplateSource.from(processed_source)
         return [] unless source
-        return [] if source.valid_syntax? && !source.ast
+        return [] if source.valid_syntax? && !source.ast && source.directive_source&.comments.to_a.empty?
 
         [{ offset: 0, processed_source: source }]
       end

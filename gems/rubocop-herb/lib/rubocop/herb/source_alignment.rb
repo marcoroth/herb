@@ -6,6 +6,12 @@ module RuboCop
     module SourceAlignment
       module_function
 
+      def normalize_newlines(text)
+        return text unless text.include?("\r\n")
+
+        text.b.gsub("\r\n", "\n").force_encoding(text.encoding)
+      end
+
       # `Herb.extract_ruby` preserves byte positions; RuboCop addresses characters. Collapse each
       # masked multibyte character to one space and keep every newline so lines stay aligned.
       def align(template, extracted)

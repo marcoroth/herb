@@ -57,6 +57,40 @@ class RuboCopHerbDirectivesTest < Minitest::Spec
     assert_equal template, read("example.html.erb")
   end
 
+  test "honors Ruby comment directives after a local assignment in an earlier tag" do
+    write_config(<<~YAML)
+      Style/StringLiterals:
+        Enabled: true
+    YAML
+    template = <<~ERB
+      <% x = 4 %>
+      <% x /2; puts "hello" # rubocop:disable Style/StringLiterals %>
+      <%= "world" %>
+    ERB
+    write("example.html.erb", template)
+
+    output, error, status = run_rubocop("-a", "example.html.erb")
+
+    assert_equal 0, status, output
+    assert_empty error
+    assert_equal template.sub('"world"', "'world'"), read("example.html.erb")
+  end
+
+  test "finds a Ruby comment directive after another Ruby comment on the same line" do
+    write_config(<<~YAML)
+      Style/StringLiterals:
+        Enabled: true
+    YAML
+    template = "<% # note %><%= \"hello\" # rubocop:disable Style/StringLiterals %>\n<%= \"world\" %>\n"
+    write("example.html.erb", template)
+
+    output, error, status = run_rubocop("-a", "example.html.erb")
+
+    assert_equal 0, status, output
+    assert_empty error
+    assert_equal template.sub('"world"', "'world'"), read("example.html.erb")
+  end
+
   test "honors disable-next directives without losing the following statement" do
     write_config(<<~YAML)
       Layout/SpaceAroundOperators:
@@ -161,6 +195,50 @@ class RuboCopHerbDirectivesTest < Minitest::Spec
     refute_equal 0, status
     assert_empty error
     assert_equal template, read("example.html.erb")
+  end
+
+  test "reports exact cop name columns for redundant enable directives without a Ruby AST" do
+    write_config(<<~YAML)
+      Layout/SpaceAroundOperators:
+        Enabled: true
+      Lint/RedundantCopEnableDirective:
+        Enabled: true
+    YAML
+    template = <<~ERB
+      <p>Café</p>
+      <%#- rubocop:enable Layout/SpaceAroundOperators -%>
+      <%#
+        # rubocop:enable Layout/SpaceAroundOperators
+        rubocop:enable Layout/SpaceAroundOperators
+      rubocop:enable Layout/SpaceAroundOperators
+      rubocop:pop
+      %>
+    ERB
+    write("example.html.erb", template.gsub("\n", "\r\n"))
+
+    output, error, status = run_rubocop("--format", "simple", "example.html.erb")
+
+    assert_equal 1, status, output
+    assert_empty error
+    [[2, 21], [4, 20], [5, 18], [6, 16], [7, 1]].each do |line, column|
+      assert_match(%r{#{line}: *#{column}: .*Lint/RedundantCopEnableDirective}, output)
+    end
+  end
+
+  test "reports redundant disable directives in comment-only Ruby" do
+    write_config(<<~YAML)
+      Layout/SpaceAroundOperators:
+        Enabled: true
+      Lint/RedundantCopDisableDirective:
+        Enabled: true
+    YAML
+    write("example.html.erb", "<% # rubocop:disable Layout/SpaceAroundOperators %>\n")
+
+    output, error, status = run_rubocop("example.html.erb")
+
+    assert_equal 1, status, output
+    assert_empty error
+    assert_includes output, "Lint/RedundantCopDisableDirective"
   end
 
   test "ignores directives in strings markup and escaped tags" do
