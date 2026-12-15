@@ -24,19 +24,19 @@ function linesAfterComment(content: string): string[] {
     .filter(line => line !== "")
 }
 
-function textAfterOnSameLine(source: string, node: ERBContentNode): string {
+function textAfterOnSameLine(lines: string[], node: ERBContentNode): string {
   const { line, column } = node.location.end
 
-  return Array.from(source.split("\n")[line - 1] ?? "").slice(column).join("")
+  return Array.from(lines[line - 1] ?? "").slice(column).join("")
 }
 
 class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixContext> {
-  private readonly source: string
+  private readonly lines: string[]
 
   constructor(ruleName: string, source: string, context?: Partial<LintContext>) {
     super(ruleName, context)
 
-    this.source = source
+    this.lines = source.split("\n")
   }
 
   visitERBContentNode(node: ERBContentNode): void {
@@ -81,7 +81,7 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
 
     if (lastLine.trim() === "") return false
 
-    return textAfterOnSameLine(this.source, node).trim() !== ""
+    return textAfterOnSameLine(this.lines, node).trim() !== ""
   }
 }
 
@@ -165,11 +165,12 @@ export class ERBCommentSyntax extends ParserRule<ERBCommentSyntaxAutofixContext>
   private lineIndentation(source: string | null, node: ERBContentNode): string | null {
     if (!source) return null
 
+    const lines = source.split("\n")
     const { line, column } = node.location.start
-    const before = Array.from(source.split("\n")[line - 1] ?? "").slice(0, column).join("")
+    const before = Array.from(lines[line - 1] ?? "").slice(0, column).join("")
 
     if (!/^[ \t]*$/.test(before)) return null
-    if (!/^[ \t]*\r?$/.test(textAfterOnSameLine(source, node))) return null
+    if (!/^[ \t]*\r?$/.test(textAfterOnSameLine(lines, node))) return null
 
     return before
   }
