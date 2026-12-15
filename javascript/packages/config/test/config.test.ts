@@ -1733,6 +1733,56 @@ describe("@herb-tools/config", () => {
     })
   })
 
+  describe("isTemplateFormatIncludedForTool", () => {
+    const configWith = (include: string[]) => Config.fromObject({ formatter: { include } }, { projectPath: testDir })
+
+    test.each([
+      "a.html.erb", "a.html+phone.erb", "a.turbo_stream.erb", "a.html.herb", "a.herb", "a.html", "a.rhtml", "a.xml.erb",
+    ])("accepts %s without any configuration", (file) => {
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+    })
+
+    test.each([
+      "a.text.erb", "a.text+phone.erb", "a.js.erb", "a.yml.erb", "a.sh.erb", "a.toml.erb", "mailers/a.text.erb",
+      "template.erb", "Dockerfile.erb", "mailers/template.erb", "script.js",
+    ])("rejects %s when only broad patterns match it", (file) => {
+      const config = configWith(["**/*.erb", "**/*", "mailers/**/*.erb"])
+
+      expect(config.isPathIncludedForTool(file, "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool(file, "formatter")).toBe(false)
+    })
+
+    test.each([
+      ["a.text.erb", "**/*.text.erb"],
+      ["a.text+phone.erb", "**/*.text+*.erb"],
+      ["a.js.erb", "**/*.{js,css}.erb"],
+      ["mailers/a.text.erb", "mailers/a.text.erb"],
+      ["mailers/a.text.erb", "./mailers/a.text.erb"],
+      ["mailers/template.erb", "mailers/template.erb"],
+      ["mailers/template.erb", "mailers/!(*.*).erb"],
+      ["script.js", "script.js"],
+      ["script.js", "**/*.js"],
+    ])("accepts %s when %s singles it out", (file, pattern) => {
+      expect(configWith([pattern]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [pattern])).toBe(true)
+    })
+
+    test("resolves absolute paths against the project", () => {
+      const file = join(testDir, "mailers/a.text.erb")
+
+      expect(configWith(["**/*.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(false)
+      expect(configWith(["mailers/*.text.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [file])).toBe(true)
+    })
+
+    test("only reads the patterns of the given tool", () => {
+      const config = configWith(["**/*.text.erb"])
+
+      expect(config.isTemplateFormatIncludedForTool("a.text.erb", "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool("a.text.erb", "linter")).toBe(false)
+    })
+  })
+
   describe("Config.configVersion", () => {
     test("is undefined when not provided", () => {
       const config = new Config(testDir, { version: "0.11.3" })

@@ -445,7 +445,7 @@ export class CLI {
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, isCheckMode, startTime, startDate)
+        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       } else {
         const files = await config.findFilesForTool('formatter', process.cwd())
 
@@ -455,7 +455,7 @@ export class CLI {
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, isCheckMode, startTime, startDate)
+        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       }
     } catch (error) {
       console.error(error)
@@ -464,7 +464,7 @@ export class CLI {
     }
   }
 
-  private processFiles(files: string[], formatter: Formatter, isCheckMode: boolean = false, startTime: number = Date.now(), startDate: Date = new Date()): void {
+  private processFiles(files: string[], formatter: Formatter, config: Config, forcedPatterns: string[], isCheckMode: boolean = false, startTime: number = Date.now(), startDate: Date = new Date()): void {
     const changedFiles: string[] = []
     const skippedFiles: SkippedFile[] = []
 
@@ -472,6 +472,12 @@ export class CLI {
 
     for (const filePath of files) {
       const displayPath = relative(process.cwd(), filePath)
+
+      if (!config.isTemplateFormatIncludedForTool(filePath, "formatter", forcedPatterns)) {
+        skippedFiles.push({ path: displayPath, reason: "unsupported-file-type", errorCount: 0 })
+
+        continue
+      }
 
       try {
         const source = readFileSync(filePath, "utf-8")

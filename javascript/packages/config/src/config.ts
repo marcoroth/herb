@@ -23,6 +23,9 @@ const DEFAULT_VERSION = packageJson.version
 const PARSED_DEFAULTS = parse(defaultsYaml) as Omit<HerbConfig, 'version'>
 
 const GLOB_CHARACTERS = /[*?[\]{}]/
+const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
+const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
+const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
 
 /**
  * The preferences an editor owns rather than the project. Whether the linter
@@ -605,6 +608,35 @@ export class Config {
     const filesConfig = this.getFilesConfigForTool(tool)
 
     return this.isPathIncluded(filePath, filesConfig.include)
+  }
+
+  /**
+   * Check if a tool should process a file, based on whether its format is known to be markup.
+   *
+   * The default file patterns define the HTML formats, and XML is accepted as well. Any other file,
+   * such as `message.text.erb` or `template.erb`, needs a pattern that singles it out. The path
+   * itself or `**\/*.text.erb` does, while a broad `**\/*.erb` matches whatever the format is and
+   * opts nothing in.
+   * @param filePath - The file path to check
+   * @param tool - The tool to check ('linter' or 'formatter')
+   * @param requestedPatterns - Additional paths or glob patterns that can opt a file in, such as CLI arguments
+   * @returns true if the file is a known markup template or is singled out by a pattern
+   */
+  public isTemplateFormatIncludedForTool(filePath: string, tool: 'linter' | 'formatter', requestedPatterns: string[] = []): boolean {
+    if (this.isPathIncluded(filePath, [...Config.getDefaultFilePatterns(), ...XML_TEMPLATE_PATTERNS])) return true
+
+    const normalized = this.normalizeFilePath(filePath)
+    const options = Config.matchOptions(normalized)
+    const withUnknownFormat = normalized.replace(TEMPLATE_FORMAT, `${UNKNOWN_TEMPLATE_FORMAT}$1`)
+    const patterns = [...(this.getFilesConfigForTool(tool).include || []), ...requestedPatterns]
+
+    return patterns.some(pattern => {
+      const normalizedPattern = this.normalizeFilePath(pattern)
+
+      if (normalizedPattern === normalized) return true
+
+      return picomatch.isMatch(normalized, normalizedPattern, options) && !picomatch.isMatch(withUnknownFormat, normalizedPattern, options)
+    })
   }
 
   /**

@@ -2,9 +2,11 @@ import { colorize } from "@herb-tools/highlighter"
 
 import type { FormatSkipReason } from "../formatter.js"
 
+export type SkipReason = FormatSkipReason | "unsupported-file-type"
+
 export interface SkippedFile {
   path: string
-  reason: FormatSkipReason
+  reason: SkipReason
   errorCount: number
 }
 
@@ -19,7 +21,7 @@ export interface SummaryData {
   showTiming: boolean
 }
 
-const SKIP_LABELS: Record<FormatSkipReason, string> = {
+const SKIP_LABELS: Record<SkipReason, string> = {
   "parse-errors": "with parse errors",
   "scaffold": "scaffold templates",
   "ignore-directive": "with herb:formatter ignore",
@@ -44,11 +46,13 @@ export class SummaryReporter {
 
     if (unsupported.length > 0) {
       console.log("")
-      console.log(` ${colorize("Skipped:", "bold")} ${colorize("non-HTML templates are not supported and were left unchanged", "gray")}`)
+      console.log(` ${colorize("Skipped:", "bold")} ${colorize(`${unsupported.length} ${this.pluralize(unsupported.length, "file")} not recognized as HTML ${this.pluralize(unsupported.length, "was", "were")} left unchanged`, "gray")}`)
 
       for (const file of unsupported) {
         console.log(`  ${colorize("!", "yellow")} ${colorize(file.path, "cyan")}`)
       }
+
+      console.log(`  ${colorize("To format these files, add their paths or a pattern such as **/*.text.erb to the include patterns.", "gray")}`)
     }
 
     const parseErrors = this.parseErrorFiles(data)
@@ -111,7 +115,7 @@ export class SummaryReporter {
     line("Files", `${fileParts.join(" | ")} ${colorize(`(${fileCount} total)`, "gray")}`)
 
     if (skippedCount > 0) {
-      const byReason = new Map<FormatSkipReason, number>()
+      const byReason = new Map<SkipReason, number>()
 
       for (const file of skippedFiles) {
         byReason.set(file.reason, (byReason.get(file.reason) ?? 0) + 1)

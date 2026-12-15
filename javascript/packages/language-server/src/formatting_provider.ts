@@ -206,10 +206,11 @@ export class FormattingProvider {
     if (isConfigDocument(filePath)) return false
     if (!this.config) return true
 
+    const relativePath = filePath.replace('file://', '').replace(this.project.root + '/', '')
+    if (!this.config.isTemplateFormatIncludedForTool(relativePath, 'formatter')) return false
+
     const hasConfigFile = Config.exists(this.config.projectPath)
     if (!hasConfigFile) return true
-
-    const relativePath = filePath.replace('file://', '').replace(this.project.root + '/', '')
 
     return this.config.isFormatterEnabledForPath(relativePath)
   }

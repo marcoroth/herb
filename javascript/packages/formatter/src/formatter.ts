@@ -11,9 +11,7 @@ import type { RewriteContext } from "@herb-tools/rewriter"
 import type { HerbBackend, ParseResult, ParseOptions } from "@herb-tools/core"
 import type { FormatOptions } from "./options.js"
 
-const NON_HTML_TEMPLATE = /\.(?:text|txt|rb|js|css|json|ya?ml|md)\.erb$/i
-
-export type FormatSkipReason = "parse-errors" | "scaffold" | "ignore-directive" | "unsupported-file-type"
+export type FormatSkipReason = "parse-errors" | "scaffold" | "ignore-directive"
 
 export interface FormatResult {
   output: string
@@ -76,10 +74,6 @@ export class Formatter {
   }
 
   formatWithResult(source: string, options: FormatOptions = {}, filePath?: string): FormatResult {
-    if (filePath && NON_HTML_TEMPLATE.test(filePath)) {
-      return { output: source, skipped: "unsupported-file-type", errorCount: 0 }
-    }
-
     const input = source.startsWith(BYTE_ORDER_MARK) ? source.slice(BYTE_ORDER_MARK.length) : source
     const result = this.parse(input)
 
