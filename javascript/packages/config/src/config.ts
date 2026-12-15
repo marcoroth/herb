@@ -631,12 +631,25 @@ export class Config {
     if (picomatch.isMatch(path.posix.basename(normalized), markupPatterns, { dot: true, nocase: true })) return true
 
     const includePatterns = this.getFilesConfigForTool(tool).include || []
+    const projectPaths = new Set([normalized, ...this.pathsRelativeToRoots(filePath)])
     const requestedPath = Config.toPosixPath(filePath).replace(/^(?:\.\/)+/, "")
 
     return (
-      includePatterns.some(pattern => Config.isSingledOutBy(normalized, this.normalizeFilePath(pattern))) ||
+      includePatterns.some(pattern => [...projectPaths].some(projectPath => Config.isSingledOutBy(projectPath, this.normalizeFilePath(pattern)))) ||
       requestedPatterns.some(pattern => Config.isSingledOutBy(requestedPath, pattern.replace(/^(?:\.\/)+/, "")))
     )
+  }
+
+  /**
+   * Resolve an absolute path to the forms an include pattern can refer to it by, which start with `../`
+   * when the file lies outside the project or the working directory.
+   * @param filePath - The file path to resolve
+   * @returns The path relative to the project and to the working directory, empty for a relative path
+   */
+  private pathsRelativeToRoots(filePath: string): string[] {
+    if (!path.isAbsolute(filePath)) return []
+
+    return [this.projectPath, process.cwd()].map(root => Config.toPosixPath(path.relative(root, filePath)))
   }
 
   /**

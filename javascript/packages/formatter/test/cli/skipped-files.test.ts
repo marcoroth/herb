@@ -137,6 +137,23 @@ describe("CLI reporting for files the formatter declines to format", () => {
     expect(result.stdout).toContain("1 formatted")
   })
 
+  it("formats files outside the project when an include pattern names their format", async () => {
+    const project = join(DIRECTORY, "app")
+    const shared = join(DIRECTORY, "shared")
+
+    await mkdir(project)
+    await mkdir(shared)
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "../shared/*.text.erb"\n    - "../shared/*.erb"\n')
+    await writeFile(join(shared, "message.text.erb"), "<div><p>   Not formatted   </p></div>\n")
+    await writeFile(join(shared, "script.js.erb"), "let a = 1\n")
+
+    const result = await execBinary(["--check"], undefined, { cwd: project })
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toContain("1 unformatted")
+    expect(result.stdout).toContain("1 skipped")
+  })
+
   it("matches --force patterns when the working directory contains glob characters", async () => {
     const directory = join(DIRECTORY, "[app] (copy)")
 
