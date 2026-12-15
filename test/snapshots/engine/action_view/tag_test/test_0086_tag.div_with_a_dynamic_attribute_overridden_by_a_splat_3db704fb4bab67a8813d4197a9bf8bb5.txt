@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0086_tag.div with a dynamic attribute overridden by a splat"
+input: "{source: \"<%= tag.div(id: name, **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"a\", attrs: {id: \"b\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; unless ::Herb::Engine.attribute_overridden?("id", [[_herb_attributes_1, nil]], grouped: false, keys: nil, truthy: false); unless (__herb_attribute = (name)).nil?; _buf << ' id="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

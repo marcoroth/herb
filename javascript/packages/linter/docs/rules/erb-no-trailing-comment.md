@@ -66,7 +66,11 @@ This rule provides an autofix that moves the comment into a separate `<%# %>` ta
 <%= I18n.t("Hello") %><%# comment %>
 ```
 
-The autofix is **unsafe** for a `<% %>` tag that is the only thing on its line. Erubi removes the indentation and trailing newline of such a line, but it doesn't do that for a line with two tags, so the rendered whitespace changes. For every other tag the line wasn't trimmed before the fix and isn't trimmed after it, so the autofix is safe.
+Plain `--fix` keeps the rendered output of a working template the same. The autofix is **unsafe** when it can change that output, so those tags are only fixed with `--fix-unsafely`. This only applies to `<% %>` and `<%- %>` tags. A trailing comment in a `<%= %>` or `<%== %>` tag is always a `SyntaxError` under Erubi and ERB, so fixing it is safe.
+
+The first case is a tag that is the only thing on its line. Erubi removes the indentation and trailing newline of such a line, but it doesn't do that for a line with two tags, so the rendered whitespace changes.
+
+The second case is a tag that is followed by other content on the same line, or by trailing spaces at the end of the file, such as `<% name = "World" # comment %>Hello`. The comment can hide that content without raising an error, so the fix can make hidden text show up or start running code that was skipped before. When `template_engine` is set to `erb`, the autofix is unsafe for every `<% %>` and `<%- %>` tag with a trailing comment, because the comment can also hide the lines after it. When it is set to `herb`, the content is never hidden and the autofix is safe.
 
 The autofix is not applied to templates that have parse errors, such as `<% if some_method # comment %><% end %>`, or to tags that contain only a comment.
 

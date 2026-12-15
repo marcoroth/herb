@@ -2,5 +2,5 @@
 source: "Engine::ActionView::ImageTagTest#test_0006_image_tag with ruby expression source"
 input: "{source: \"<%= image_tag user_avatar %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {user_avatar: \"http://example.com/avatar.png\"}}}"
 ---
-_buf = ::String.new; _buf << '<img src="'.freeze; _buf << ::Herb::Engine.attr((image_path(user_avatar))); _buf << '" />'.freeze;
+_buf = ::String.new; _buf << '<img'.freeze; unless (__herb_attribute = (image_path(user_avatar))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
 _buf.to_s

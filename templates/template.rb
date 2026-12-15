@@ -584,7 +584,7 @@ module Herb
 
     class HelperImplicitAttribute
       attr_reader :name, :source, :source_with_block, :wrapper, :skip_wrapping_for,
-                  :wrapper_quotes_arg
+                  :wrapper_quotes_arg, :splat_override
 
       def initialize(config)
         @name = config.fetch("name")
@@ -593,6 +593,16 @@ module Herb
         @wrapper = config.fetch("wrapper")
         @wrapper_quotes_arg = config.fetch("wrapper_quotes_arg", false)
         @skip_wrapping_for = config.fetch("skip_wrapping_for", [])
+        @splat_override = config.fetch("splat_override", nil)
+      end
+    end
+
+    class HelperSplat
+      attr_reader :key_type, :options_transform
+
+      def initialize(config)
+        @key_type = config.fetch("key_type", nil)
+        @options_transform = config.fetch("options_transform", nil)
       end
     end
 
@@ -867,7 +877,7 @@ module Herb
     class HelperType
       attr_reader :name, :source, :gem, :output, :visibility, :receiver, :supports_block,
                   :supported, :description, :signature, :documentation_url, :tag,
-                  :content, :attributes_arg, :attributes_arg_with_block,
+                  :content, :splat, :attributes_arg, :attributes_arg_with_block,
                   :transform_style, :custom_transform,
                   :arguments, :options, :block_arguments, :special_behaviors, :aliases
 
@@ -889,6 +899,9 @@ module Herb
 
         content_config = config.fetch("content", nil)
         @content = content_config ? HelperContent.new(content_config) : nil
+
+        splat_config = config.fetch("splat", nil)
+        @splat = splat_config ? HelperSplat.new(splat_config) : nil
 
         @attributes_arg = config.fetch("attributes_arg", nil)
         @attributes_arg_with_block = config.fetch("attributes_arg_with_block", nil)
