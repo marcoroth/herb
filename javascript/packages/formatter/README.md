@@ -287,7 +287,7 @@ You can disable formatting for an entire file by adding the `ignore` directive a
 The `<%# herb:formatter ignore %>` directive must be an exact match. Extra text or spacing will prevent it from working.
 :::
 
-### Preserving an Element's Contents
+### Preserving an Element's Contents <Badge type="info" text="v0.11.4+" />
 
 When a script reads an element's text verbatim (for example, to copy it to the clipboard), put `<%# herb:formatter ignore:content %>` first inside an element with explicit opening and closing HTML tags:
 
