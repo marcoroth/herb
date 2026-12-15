@@ -167,5 +167,53 @@ module Analyze::ActionView::JavaScriptHelper
     test "javascript_tag with type attribute CDATA matches ActionView output" do
       assert_evaluated_actionview_snapshot('<%= javascript_tag "alert(1)", type: "application/javascript" %>')
     end
+
+    test "javascript_tag with if, elsif and else in the block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %>
+          <% if admin? %>
+            mode = "admin"
+          <% elsif user? %>
+            mode = "user"
+          <% else %>
+            mode = "guest"
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "javascript_tag with an each block in the block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %>
+          <% items.each do |item| %>
+            register(<%= item.id %>)
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "javascript_tag with break outside a loop reports one error" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %>
+          <% break %>
+        <% end %>
+      HTML
+    end
+
+    test "javascript_tag with a nested tag.script block on one line" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %><%= tag.script do %>alert(1)<% end %><% end %>
+      HTML
+    end
+
+    test "javascript_tag with a nested content_tag :style block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_tag do %>
+          <%= content_tag :style do %>
+          body {}
+          <% end %>
+        <% end %>
+      HTML
+    end
   end
 end

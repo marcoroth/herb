@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0018_content_tag with a CDATA section in the block"
+input: "{source: \"<%= content_tag :div do %><![CDATA[\\n  <% x = 1 %>]]><% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<div><![CDATA[
+  '.freeze;   x = 1 ; _buf << ']]></div>'.freeze;
+_buf.to_s

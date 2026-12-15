@@ -90,6 +90,22 @@ module Engine
       test "content_tag with nil class" do
         assert_optimized_snapshot('<%= content_tag :div, "1 item", class: nil %>')
       end
+
+      test "content_tag :style with a conditional in the block" do
+        assert_optimized_snapshot(<<~ERB, { "@dark": true })
+          <%= content_tag :style do %>
+            <% if @dark %>
+            body { background: black; }
+            <% else %>
+            body { background: white; }
+            <% end %>
+          <% end %>
+        ERB
+      end
+
+      test "content_tag with a CDATA section in the block" do
+        assert_optimized_snapshot("<%= content_tag :div do %><![CDATA[\n  <% x = 1 %>]]><% end %>")
+      end
     end
   end
 end

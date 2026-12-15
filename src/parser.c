@@ -88,6 +88,7 @@ static AST_CDATA_NODE_T* parser_parse_cdata(parser_T* parser) {
     tag_opening,
     children,
     tag_closing,
+    false,
     tag_opening->location.start,
     tag_closing->location.end,
     errors,

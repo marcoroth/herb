@@ -1113,6 +1113,9 @@ nodes:
         - name: "tag_closing"
           type: "token"
 
+        - name: "synthetic"
+          type: "boolean"
+
     - name: "WhitespaceNode"
       fields:
         - name: "value"

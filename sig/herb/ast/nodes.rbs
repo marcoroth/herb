@@ -855,6 +855,7 @@ module Herb
     # |  tag_opening: Herb::Token?,
     # |  children: Array[Herb::AST::Node],
     # |  tag_closing: Herb::Token?,
+    # |  synthetic: bool,
     # | }
     class CDATANode < Node
       include Colors
@@ -865,14 +866,16 @@ module Herb
 
       attr_reader tag_closing: Herb::Token?
 
-      # : (String, Location, Array[Herb::Errors::Error], Herb::Token?, Array[Herb::AST::Node], Herb::Token?) -> void
-      def initialize: (String, Location, Array[Herb::Errors::Error], Herb::Token?, Array[Herb::AST::Node], Herb::Token?) -> void
+      attr_reader synthetic: bool
+
+      # : (String, Location, Array[Herb::Errors::Error], Herb::Token?, Array[Herb::AST::Node], Herb::Token?, bool) -> void
+      def initialize: (String, Location, Array[Herb::Errors::Error], Herb::Token?, Array[Herb::AST::Node], Herb::Token?, bool) -> void
 
       # : () -> String
       def self.type: () -> String
 
-      # : (?tag_opening: Herb::Token?, ?children: Array[Herb::AST::Node], ?tag_closing: Herb::Token?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> CDATANode
-      def self.build: (?tag_opening: Herb::Token?, ?children: Array[Herb::AST::Node], ?tag_closing: Herb::Token?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> CDATANode
+      # : (?tag_opening: Herb::Token?, ?children: Array[Herb::AST::Node], ?tag_closing: Herb::Token?, ?synthetic: bool, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> CDATANode
+      def self.build: (?tag_opening: Herb::Token?, ?children: Array[Herb::AST::Node], ?tag_closing: Herb::Token?, ?synthetic: bool, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> CDATANode
 
       # : () -> serialized_cdata_node
       def to_hash: () -> serialized_cdata_node

@@ -45,7 +45,8 @@ input: |2-
     │   │   └── @ LiteralNode (location: (4:11)-(5:0))
     │   │       └── content: "\n"
     │   │
-    │   └── tag_closing: "]]>" (location: (5:0)-(5:3))
+    │   ├── tag_closing: "]]>" (location: (5:0)-(5:3))
+    │   └── synthetic: false
     │
     └── @ HTMLTextNode (location: (5:3)-(6:0))
         └── content: "\n"
