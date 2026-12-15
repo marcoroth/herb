@@ -239,4 +239,30 @@ describe("erb-no-trailing-comment autofix", () => {
     expect(result.fixed).toHaveLength(1)
     expect(result.unfixed).toHaveLength(0)
   })
+
+  test("only fixes a silent tag that ends its line with --fix-unsafely when the template engine is erb", () => {
+    const input = `a <% foo # comment %>\nb`
+    const context = { fileName: "test.html.erb", templateEngine: "erb" as const }
+    const linter = new Linter(Herb, [ERBNoTrailingCommentRule])
+    const safe = linter.autofix(input, context)
+
+    expect(safe.source).toBe(input)
+    expect(safe.fixed).toHaveLength(0)
+    expect(safe.unfixed).toHaveLength(1)
+
+    const unsafe = linter.autofix(input, context, undefined, { includeUnsafe: true })
+
+    expect(unsafe.source).toBe(`a <% foo %><%# comment %>\nb`)
+    expect(unsafe.fixed).toHaveLength(1)
+    expect(unsafe.unfixed).toHaveLength(0)
+  })
+
+  test("fixes an output tag without --fix-unsafely when the template engine is erb", () => {
+    const linter = new Linter(Herb, [ERBNoTrailingCommentRule])
+    const result = linter.autofix(`<%= foo # comment %>\nb`, { fileName: "test.html.erb", templateEngine: "erb" })
+
+    expect(result.source).toBe(`<%= foo %><%# comment %>\nb`)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
 })

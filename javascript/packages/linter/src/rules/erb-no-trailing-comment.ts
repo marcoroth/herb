@@ -85,7 +85,7 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
     const isStatement = STATEMENT_OPENINGS.has(opening)
     const trimmed = isStatement && this.isOnTrimmedLine(node)
     const breaks = this.templateEngine !== "herb" && !trimmed
-    const unsafe = trimmed || (breaks && isStatement && this.hidesFollowingContent(node))
+    const unsafe = trimmed || (breaks && isStatement && this.mayHideFollowingContent(node))
     const severity: LintSeverity | undefined = breaks ? undefined : "warning"
 
     this.addOffense(
@@ -109,7 +109,8 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
     return BLANK_BEFORE_TAG.test(before) && BLANK_AFTER_TAG.test(this.textAfter(closing))
   }
 
-  private hidesFollowingContent(node: ERBNode): boolean {
+  private mayHideFollowingContent(node: ERBNode): boolean {
+    if (this.templateEngine === "erb") return true
     if (!("tag_closing" in node)) return false
 
     const closing = node.tag_closing?.location
