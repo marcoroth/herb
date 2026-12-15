@@ -9,6 +9,7 @@ module Herb
       EXPRESSION_TOKEN_TYPES = [:expr, :expr_escaped, :expr_block, :expr_block_escaped].freeze #: Array[Symbol]
       HORIZONTAL_SPACE = [" ", "\t"].freeze #: Array[String]
       RAW_TEXT_ELEMENTS = ["script", "style"].freeze #: Array[String]
+      OMITTABLE_ATTRIBUTE_VALUE = "__herb_attribute".freeze #: String
 
       attr_reader :tokens
 
@@ -35,6 +36,8 @@ module Herb
         @pending_leading_whitespace = nil
         @pending_leading_whitespace_insert_index = 0
         @current_element_source = nil
+        attribute_values = {} #: Hash[untyped, String]
+        @attribute_values = attribute_values.compare_by_identity
       end
 
       def optimized_tokens
@@ -195,7 +198,13 @@ module Herb
           node.children.each do |child|
             next if Helpers.nil_attribute?(child)
 
-            visit(child)
+            literal = Helpers.attribute_literal(child)
+
+            if literal
+              visit_omittable_attribute(child, literal)
+            else
+              visit(child)
+            end
           end
 
           add_text(uses_self_closing ? " />" : ">")
@@ -203,6 +212,24 @@ module Herb
           process_erb_tag(node)
         end
       end
+
+      #: (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
+      def visit_omittable_attribute(node, literal)
+        expression, nested = Helpers.attribute_expression(literal.content.to_s)
+        value = nested ? "#{Helpers::NESTED_ATTRIBUTE_VALUE_PREFIX}#{OMITTABLE_ATTRIBUTE_VALUE})" : OMITTABLE_ATTRIBUTE_VALUE
+
+        add_code("unless (#{OMITTABLE_ATTRIBUTE_VALUE} = (#{expression})).nil?")
+
+        @attribute_values[literal] = value
+        visit(node)
+        @attribute_values.delete(literal)
+
+        omit_attribute(node)
+        add_code("end")
+      end
+
+      #: (Herb::AST::HTMLAttributeNode) -> void
+      def omit_attribute(node); end
 
       def visit_html_virtual_close_tag_node(node)
         tag_name = node.tag_name&.value
@@ -215,7 +242,7 @@ module Herb
       end
 
       def visit_ruby_literal_node(node)
-        add_expression(node.content)
+        add_expression(@attribute_values.fetch(node) { node.content })
       end
 
       def visit_html_close_tag_node(node)

@@ -173,6 +173,16 @@ module Herb
           end
 
           #: (untyped) -> void
+          def omit_attribute(node)
+            index = claim(node)
+
+            return unless index
+
+            add_code("else")
+            @tokens << [:scope, "", nil, [:absent, index]]
+          end
+
+          #: (untyped) -> void
           def visit_html_element_node(node)
             index = @slot_visitor.index_for(node)
             previous = @current_rcdata
@@ -710,6 +720,11 @@ module Herb
         #: () -> String
         def current_scope
           @scopes.empty? ? BUFFER : "#{SCOPE_BUFFER}#{@scopes.last}"
+        end
+
+        #: (Integer) -> void
+        def scope_absent(index)
+          @src << "; " << assignment(index, "nil") << ";"
         end
 
         #: (Integer) -> void

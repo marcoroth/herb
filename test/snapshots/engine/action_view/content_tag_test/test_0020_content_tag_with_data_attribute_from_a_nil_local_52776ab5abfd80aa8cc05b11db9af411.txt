@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0020_content_tag with data attribute from a nil local"
+input: "{source: \"<%= content_tag :div, \\\"1 item\\\", id: \\\"cart\\\", data: { turbo_permanent: permanent } %>\", locals: {permanent: nil}, options: {action_view_helpers: true}}"
+---
+<div id="cart">1 item</div>

@@ -135,6 +135,26 @@ module Engine
       test "link_to with nil data attribute" do
         assert_optimized_snapshot('<%= link_to "Cart", "/cart", id: "cart", data: { turbo_permanent: nil } %>')
       end
+
+      test "link_to with data attribute from a nil local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", data: { turbo_permanent: permanent } %>', { permanent: nil })
+      end
+
+      test "link_to with data attribute from a false local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", data: { turbo_permanent: permanent } %>', { permanent: false })
+      end
+
+      test "link_to with data attribute from an empty string local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", data: { turbo_permanent: permanent } %>', { permanent: "" })
+      end
+
+      test "link_to with class from a nil local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", class: css_class %>', { css_class: nil })
+      end
+
+      test "link_to with dasherized string key from a nil local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", "data-turbo-permanent": permanent %>', { permanent: nil })
+      end
     end
   end
 end

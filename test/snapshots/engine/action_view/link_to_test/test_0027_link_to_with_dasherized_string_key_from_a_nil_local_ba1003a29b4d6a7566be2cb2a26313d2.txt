@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0027_link_to with dasherized string key from a nil local"
+input: "{source: \"<%= link_to \\\"Cart\\\", \\\"/cart\\\", \\\"data-turbo-permanent\\\": permanent %>\", locals: {permanent: nil}, options: {action_view_helpers: true}}"
+---
+<a href="/cart">Cart</a>
