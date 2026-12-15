@@ -27,7 +27,7 @@ The dev server consists of two parts:
 - **Server** (`lib/herb/dev/`): Ruby WebSocket server that watches files and broadcasts changes
 - **Client** (part of `@herb-tools/dev-tools`): connects to the server and applies DOM patches
 
-## Remote Development
+## Remote Development <Badge type="tip" text="^0.11.4" />
 
 The client connects to `ws://localhost:8592` by default, which only works when the browser runs on the same machine as the dev server. When you open your application from another machine, forward a path on the application's own host to the dev server. The connection then uses the same host and certificate as the page, and no extra port has to be exposed.
 
