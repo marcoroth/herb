@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require "erb"
+require "json"
 
 class RuboCopHerbAutocorrectTest < Minitest::Spec
   include RuboCopHerbTestHelpers
@@ -65,11 +66,11 @@ class RuboCopHerbAutocorrectTest < Minitest::Spec
     assert_includes output, "Layout/SpaceAroundOperators"
   end
 
-  test "rejects conflicting edits but keeps other safe corrections" do
+  test "reports a correction as applied even when its diagnostic overlaps rejected edits" do
     write_config(<<~YAML)
       Custom/RemoveSeparators:
         Enabled: true
-      Layout/SpaceAroundOperators:
+      Custom/NormalizeQuotes:
         Enabled: true
     YAML
     write("custom_cop.rb", <<~RUBY)
@@ -87,17 +88,82 @@ class RuboCopHerbAutocorrectTest < Minitest::Spec
             end
           end
         end
+
+        class NormalizeQuotes < RuboCop::Cop::Base
+          extend RuboCop::Cop::AutoCorrector
+          MSG = "Use double quotes."
+
+          def on_str(node)
+            range = node.source_range
+            return unless range.source.start_with?("'")
+
+            add_offense(node) do |corrector|
+              corrector.replace(range.begin.resize(1), '"')
+              corrector.replace(range.end.adjust(begin_pos: -1), '"')
+            end
+          end
+        end
       end
     RUBY
-    template = "<%= '%ab>' %><%= x=1 %>\n"
-    write("example.html.erb", template)
+    write("example.html.erb", "<%= '%ab>' %>\n")
 
-    output, error, status = run_rubocop("-A", "--require", "./custom_cop.rb", "example.html.erb")
+    output, error, status = run_rubocop("-A", "--format", "json", "--require", "./custom_cop.rb", "example.html.erb")
 
-    assert_equal 1, status, output
     assert_empty error
-    assert_equal "<%= '%ab>' %><%= x = 1 %>\n", read("example.html.erb")
-    assert_equal "%ab>1\n", ERB.new(read("example.html.erb")).result
+    assert_equal 1, status, output
+    assert_equal "<%= \"%ab>\" %>\n", read("example.html.erb")
+    offenses = JSON.parse(output).fetch("files").first.fetch("offenses").group_by { |offense| offense.fetch("cop_name") }
+    assert_equal [true], offenses.fetch("Custom/NormalizeQuotes", []).map { |offense| offense.fetch("corrected") }
+    assert_equal [[false, false], [false, false]],
+      offenses.fetch("Custom/RemoveSeparators").map { |offense| offense.values_at("corrected", "correctable") }
+  end
+
+  test "rejects whole conflicting corrections without changing rendered output" do
+    write_config(<<~YAML)
+      Custom/RemovePairedSeparators:
+        Enabled: true
+      Layout/SpaceAroundOperators:
+        Enabled: true
+    YAML
+    write("custom_cop.rb", <<~RUBY)
+      module RuboCop::Cop::Custom
+        class RemovePairedSeparators < RuboCop::Cop::Base
+          extend RuboCop::Cop::AutoCorrector
+          MSG = "Remove separator from both strings."
+
+          def on_send(node)
+            receiver, method, argument = *node
+            return unless method == :delete
+            return unless ["%ab>", "%abc>"].include?(receiver.value)
+
+            width = receiver.value.length - 3
+
+            2.times do |index|
+              first = receiver.source_range.begin.adjust(begin_pos: 2 + index, end_pos: 2 + index + width)
+              argument_offset = 1 + index * width
+              letter = argument.source_range.begin.adjust(begin_pos: argument_offset, end_pos: argument_offset + 1)
+              add_offense(letter) do |corrector|
+                corrector.remove(first)
+                corrector.remove(letter)
+              end
+            end
+          end
+        end
+      end
+    RUBY
+    # With three separators, the overlapping receiver deletions coalesce during collation.
+    %w[ab abc].each do |letters|
+      template = "<%= '%#{letters}>'.delete('#{letters}') %><%= x=1 %>\n"
+      write("example.html.erb", template)
+
+      output, error, status = run_rubocop("-A", "--require", "./custom_cop.rb", "example.html.erb")
+
+      assert_empty error
+      assert_equal 1, status, output
+      corrected = read("example.html.erb")
+      assert_equal template.sub("x=1", "x = 1"), corrected
+      assert_equal ERB.new(template).result, ERB.new(corrected).result
+    end
   end
 
   test "does not remove returns before template output" do

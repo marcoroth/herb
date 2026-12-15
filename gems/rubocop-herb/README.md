@@ -31,7 +31,7 @@ Template-local `rubocop:disable`, `rubocop:enable`, and `rubocop:todo` directive
 <%# rubocop:enable Layout/SpaceAroundOperators %>
 ```
 
-Offenses are reported for Ruby inside ERB tags and for redundant RuboCop directives in ERB comments. Autocorrections that would edit markup or change ERB tag boundaries are discarded.
+Offenses are reported for Ruby inside ERB tags and for redundant RuboCop directives in ERB comments. Autocorrections that would edit markup or change ERB tag boundaries are discarded as a whole per offense; unrelated safe corrections can still apply.
 
 Every `.erb` and `.herb` file is inspected, including non-HTML templates. To skip some of them, exclude them in `.rubocop.yml`:
 

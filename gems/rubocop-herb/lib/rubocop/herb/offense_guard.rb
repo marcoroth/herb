@@ -71,73 +71,115 @@ module RuboCop
 
       module TeamGuard
         def investigate_fragments(fragments, original:)
-          source = fragments.first&.fetch(:processed_source)
-          @herb_template_source = source if source.is_a?(TemplateSource)
-          @herb_rejected_correction_ranges = []
+          @herb_rejected_offenses = {}.compare_by_identity
           offenses = super
-          return offenses if @herb_rejected_correction_ranges.empty?
+          return offenses if @herb_rejected_offenses.empty?
 
           offenses.map do |offense|
-            next offense unless offense.corrected? && rejected_correction?(offense.location)
+            next offense unless @herb_rejected_offenses.key?(offense)
 
             ::RuboCop::Cop::Offense.new(
-              offense.severity.name, offense.location, offense.message, offense.cop_name, :unsupported
+              offense.severity.name,
+              offense.location,
+              offense.message,
+              offense.cop_name,
+              :unsupported,
+              justification: offense.justification,
+              correction_safe: false
             )
           end
         ensure
-          @herb_template_source = nil
-          @herb_rejected_correction_ranges = nil
+          @herb_rejected_offenses = nil
         end
 
         private
 
-        # Independently safe edits can form a delimiter when RuboCop combines them.
-        def autocorrect(source, corrector)
-          if @herb_template_source && corrector && !@herb_template_source.safe_correction?(corrector)
-            corrector = safe_correction_subset(corrector)
-          end
+        def collate_corrections(report, offset:, original:)
+          corrector = super
+          source = report.processed_source
+          return corrector unless @herb_rejected_offenses && source.is_a?(TemplateSource)
+          return corrector if source.safe_correction?(corrector)
 
-          super
+          offenses = applied_offenses(report, offset: offset, original: original)
+          safe_correction_subset(source, corrector, offenses)
         end
 
-        def safe_correction_subset(corrector)
+        def applied_offenses(report, offset:, original:)
+          combined = ::RuboCop::Cop::Corrector.new(original)
+          reports = report.cop_reports.to_h { |cop_report| [cop_report.corrector, cop_report] }
+          offenses = []
+
+          each_corrector(report) do |to_merge|
+            if merge_corrector!(combined, to_merge, offset: offset)
+              offenses.concat(reports.fetch(to_merge).offenses.select(&:corrected?))
+            end
+          end
+          offenses
+        end
+
+        # Independently safe edits can form a delimiter when RuboCop combines them.
+        def safe_correction_subset(source, corrector, offenses)
           source_buffer = corrector.source_buffer
           replacements = corrector.as_replacements
-          candidate = corrector_for(source_buffer, replacements)
+          groups = correction_groups(replacements, offenses)
 
-          until @herb_template_source.safe_correction?(candidate)
-            conflicting = minimal_conflicting_replacements(source_buffer, replacements)
-            replacements -= conflicting
-            @herb_rejected_correction_ranges.concat(conflicting.map(&:first))
-            candidate = corrector_for(source_buffer, replacements)
+          loop do
+            conflicting = minimal_conflicting_groups(source, source_buffer, replacements, groups)
+            conflicting.each do |owners, _indices|
+              owners.each { |offense| @herb_rejected_offenses[offense] = true }
+            end
+            groups -= conflicting
+            candidate = corrector_for_groups(source_buffer, replacements, groups)
+            return candidate if source.safe_correction?(candidate)
           end
-
-          candidate
         end
 
-        def minimal_conflicting_replacements(source_buffer, replacements)
-          conflict = replacements.dup
-          replacements.each do |replacement|
-            without_replacement = conflict - [replacement]
-            candidate = corrector_for(source_buffer, without_replacement)
-            conflict = without_replacement unless @herb_template_source.safe_correction?(candidate)
+        def correction_groups(replacements, offenses)
+          groups = replacements.each_index.map { |index| [[], [index]] }
+          offenses.each do |offense|
+            indices = replacements.each_index.select do |index|
+              range, replacement = replacements[index]
+              offense.corrections.any? { |edit| contributes_to?(edit, range, replacement) }
+            end
+            next if indices.empty?
+
+            connected, groups = groups.partition { |_, edits| edits.intersect?(indices) }
+            groups << [[offense] + connected.flat_map(&:first), connected.flat_map(&:last)]
+          end
+          groups
+        end
+
+        def contributes_to?(edit, range, replacement)
+          # Parser can coalesce insertions at the same position and overlapping deletions.
+          if edit.begin_pos == edit.end_pos
+            range.empty? && range.begin_pos == edit.begin_pos && replacement.include?(edit.replacement)
+          elsif edit.replacement.empty? && replacement.empty?
+            range.begin_pos <= edit.begin_pos && edit.end_pos <= range.end_pos
+          else
+            range.begin_pos == edit.begin_pos && range.end_pos == edit.end_pos && replacement == edit.replacement
+          end
+        end
+
+        def minimal_conflicting_groups(source, source_buffer, replacements, groups)
+          conflict = groups.dup
+          groups.each do |group|
+            without_group = conflict - [group]
+            candidate = corrector_for_groups(source_buffer, replacements, without_group)
+            conflict = without_group unless source.safe_correction?(candidate)
           end
 
           conflict
         end
 
-        def corrector_for(source_buffer, replacements)
+        def corrector_for_groups(source_buffer, replacements, groups)
           ::RuboCop::Cop::Corrector.new(source_buffer).tap do |corrector|
-            replacements.each { |range, replacement| corrector.replace(range, replacement) }
-          end
-        end
-
-        def rejected_correction?(location)
-          @herb_rejected_correction_ranges.any? do |range|
-            if range.empty?
-              range.begin_pos.between?(location.begin_pos, location.end_pos)
-            else
-              location.begin_pos < range.end_pos && range.begin_pos < location.end_pos
+            groups.flat_map(&:last).sort.each do |index|
+              range, replacement = replacements[index]
+              if range.empty?
+                corrector.insert_after(range, replacement)
+              else
+                corrector.replace(range, replacement)
+              end
             end
           end
         end
