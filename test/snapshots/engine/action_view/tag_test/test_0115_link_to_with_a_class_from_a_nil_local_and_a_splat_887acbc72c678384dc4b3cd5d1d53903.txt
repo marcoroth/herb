@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0115_link_to with a class from a nil local and a splat"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", class: css_class, **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {id: \"b\"}, css_class: nil}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; _herb_attributes_1 = convert_options_to_data_attributes(nil, {**(attrs || {})}); unless ::Herb::Engine.attribute_overridden?("class", [[_herb_attributes_1, nil]], grouped: false, keys: :string, truthy: false); unless (__herb_attribute = (css_class)).nil?; _buf << ' class="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["href", false, true]], [], keys: :string)))).to_s; unless ::Herb::Engine.attribute_overridden?("href", [[_herb_attributes_1, nil]], grouped: false, keys: :string, truthy: true); _buf << ' href="/"'.freeze; end; _buf << '>Home</a>'.freeze;
+_buf.to_s

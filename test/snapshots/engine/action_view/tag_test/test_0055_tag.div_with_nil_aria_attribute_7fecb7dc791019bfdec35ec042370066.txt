@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0055_tag.div with nil aria attribute"
+input: "{source: \"<%= tag.div aria: { level: nil } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div></div>'.freeze

@@ -1,0 +1,64 @@
+{
+  "file": "app/views/contract/a-helper-attribute-that-becomes-nil.html.erb",
+  "template": "<%= tag.div \"Cart\", class: @c, data: { turbo_permanent: @p } %>",
+  "rendered": "<!--herb-region:app/views/contract/a-helper-attribute-that-becomes-nil.html.erb:13d7b93d:0--><div class=\"on\" data-turbo-permanent=\"true\" data-herb-slot=\"0:attribute:class 1:attribute:data-turbo-permanent\">Cart</div><!--/herb-region:app/views/contract/a-helper-attribute-that-becomes-nil.html.erb-->",
+  "client": "<!--herb-region:app/views/contract/a-helper-attribute-that-becomes-nil.html.erb:13d7b93d:0--><div class=\"on\" data-turbo-permanent=\"true\" data-herb-slot=\"0:attribute:class 1:attribute:data-turbo-permanent\">Cart</div><!--/herb-region:app/views/contract/a-helper-attribute-that-becomes-nil.html.erb-->",
+  "values": {
+    "template": "app/views/contract/a-helper-attribute-that-becomes-nil.html.erb",
+    "version": "13d7b93d",
+    "occurrence": 0,
+    "slots": {
+      "0": null,
+      "1": null
+    }
+  },
+  "expected": "<!--herb-region:app/views/contract/a-helper-attribute-that-becomes-nil.html.erb:13d7b93d:0--><div data-herb-slot=\"0:attribute:class 1:attribute:data-turbo-permanent\">Cart</div><!--/herb-region:app/views/contract/a-helper-attribute-that-becomes-nil.html.erb-->",
+  "schema": {
+    "file": "app/views/contract/a-helper-attribute-that-becomes-nil.html.erb",
+    "identifier": "app/views/contract/a-helper-attribute-that-becomes-nil.html.erb",
+    "version": "13d7b93d",
+    "slots": [
+      {
+        "index": 0,
+        "type": "attribute",
+        "node_path": [
+          0
+        ],
+        "attribute": "class"
+      },
+      {
+        "index": 1,
+        "type": "attribute",
+        "node_path": [
+          0
+        ],
+        "attribute": "data-turbo-permanent"
+      }
+    ]
+  },
+  "manifest": {
+    "file": "app/views/contract/a-helper-attribute-that-becomes-nil.html.erb",
+    "identifier": "app/views/contract/a-helper-attribute-that-becomes-nil.html.erb",
+    "version": "13d7b93d",
+    "names": {},
+    "parts": {},
+    "bindings": {},
+    "states": null
+  },
+  "dependencies": {
+    "state": {
+      "@c": [
+        {
+          "file": "app/views/contract/a-helper-attribute-that-becomes-nil.html.erb",
+          "version": "13d7b93d",
+          "index": 0
+        }
+      ],
+      "@p": []
+    },
+    "params": {
+      "c": "@c",
+      "p": "@p"
+    }
+  }
+}

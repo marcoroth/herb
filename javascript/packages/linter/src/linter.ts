@@ -380,8 +380,10 @@ export class Linter {
   /**
    * Check whether a rule runs on a file, from its configured path patterns and its default excludes.
    * Without a config only the default excludes apply, and an absolute file name has no project to be
-   * relative to, so `**` is allowed to cross dot directories in it. On Windows the file name may use
-   * backslashes, which picomatch only accepts as separators when told it runs on Windows.
+   * relative to, so `**` is allowed to cross dot directories in it, UNC paths included. A leading `./`
+   * is dropped, since picomatch does not match it against `**`. On Windows the file name may use
+   * backslashes, which picomatch only accepts as separators when told it runs on Windows, so a
+   * leading `.\` is dropped there too.
    */
   private isRuleEnabledForFile(rule: Rule, fileName: string): boolean {
     const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude ?? []
@@ -392,10 +394,11 @@ export class Linter {
       return this.config.isRuleEnabledForPath(rule.ruleName, fileName, { defaultExclude, explicitlySelected })
     }
 
-    const dot = /^(?:\/|[A-Za-z]:[\\/])/.test(fileName)
     const windows = typeof process !== "undefined" && process.platform === "win32"
+    const matchPath = fileName.replace(windows ? /^(?:\.[\\/])+/ : /^(?:\.\/)+/, "")
+    const dot = /^(?:\/|\\\\|[A-Za-z]:[\\/])/.test(matchPath)
 
-    return !defaultExclude.some(pattern => picomatch.isMatch(fileName, pattern, { dot, windows }))
+    return !defaultExclude.some(pattern => picomatch.isMatch(matchPath, pattern, { dot, windows }))
   }
 
   /**
@@ -624,10 +627,11 @@ export class Linter {
 
     const regularRules = this.rules.filter(ruleClass => !deferredRuleNames.has(ruleClass.ruleName))
     const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: new ruleClass() }))
+    const framework = context?.framework ?? this.config?.framework
 
     const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share([
       {},
-      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, context?.framework ?? this.config?.framework)),
+      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, framework)),
     ])
 
     const parseResult = this.parseCache.get(source, baseParserOptions)
@@ -703,7 +707,7 @@ export class Linter {
       ignoreCounterComments: context?.ignoreCounterComments,
       indentWidth: context?.indentWidth ?? this.config?.formatter?.indentWidth,
       indentStyle: context?.indentStyle ?? this.config?.formatter?.indentStyle,
-      framework: context?.framework ?? this.config?.framework,
+      framework,
       templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? this.backendEnvironment,
       herb: context?.herb ?? this.herb

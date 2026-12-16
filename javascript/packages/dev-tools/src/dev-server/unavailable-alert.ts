@@ -1,10 +1,12 @@
 import { colors } from "./colors"
+import { ALLOWED_ORIGINS_VARIABLE, needsAllowedOrigin } from "./allowed-origins"
 import { DEV_SERVER_COMMAND } from "./types"
 
 const ALERT_ID = "herbDevServerUnavailableAlert"
 
 export interface UnavailableAlertOptions {
   port: number
+  origin?: string
   onRetry: () => void
 }
 
@@ -30,13 +32,9 @@ export class UnavailableAlert {
     title.style.cssText = "font-weight:600;margin-bottom:4px;"
     title.textContent = "Herb Dev Server not available"
 
-    const description = document.createElement("div")
-    description.style.cssText = `font-size:12px;color:${colors.grayLighter};`
-    description.textContent = `Nothing is listening on port ${options.port}. Make sure the Herb dev server is running:`
+    const description = this.createDescription(`Could not connect on port ${options.port}. Check that the Herb dev server is running and any reverse proxy forwards WebSocket connections:`)
 
-    const command = document.createElement("code")
-    command.style.cssText = `display:block;margin-top:6px;padding:5px 8px;border-radius:6px;background:rgba(146,64,14,0.08);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:${colors.amberDark};user-select:all;`
-    command.textContent = DEV_SERVER_COMMAND
+    const command = this.createCode(DEV_SERVER_COMMAND)
 
     const retry = document.createElement("button")
     retry.style.cssText = `margin-top:8px;background:none;border:1px solid ${colors.amber};border-radius:6px;cursor:pointer;font-family:inherit;font-size:12px;color:${colors.amberDark};padding:3px 10px;`
@@ -49,6 +47,17 @@ export class UnavailableAlert {
     content.appendChild(title)
     content.appendChild(description)
     content.appendChild(command)
+
+    const origin = options.origin ?? window.location.origin
+
+    if (needsAllowedOrigin(origin)) {
+      const hint = this.createDescription("The dev server refuses pages from this origin by default. Start it with the origin allowed, and add any others you already allow, separated by commas:")
+      hint.style.marginTop = "8px"
+
+      content.appendChild(hint)
+      content.appendChild(this.createCode(`${ALLOWED_ORIGINS_VARIABLE}=${origin} ${DEV_SERVER_COMMAND}`))
+    }
+
     content.appendChild(retry)
 
     const dismiss = document.createElement("button")
@@ -72,5 +81,21 @@ export class UnavailableAlert {
   static reset(): void {
     this.dismissed = false
     this.hide()
+  }
+
+  private static createDescription(text: string): HTMLElement {
+    const description = document.createElement("div")
+    description.style.cssText = `font-size:12px;color:${colors.grayLighter};`
+    description.textContent = text
+
+    return description
+  }
+
+  private static createCode(text: string): HTMLElement {
+    const code = document.createElement("code")
+    code.style.cssText = `display:block;margin-top:6px;padding:5px 8px;border-radius:6px;background:rgba(146,64,14,0.08);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:${colors.amberDark};overflow-wrap:anywhere;user-select:all;`
+    code.textContent = text
+
+    return code
   }
 }

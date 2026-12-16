@@ -422,6 +422,18 @@ static VALUE Herb_default_erb_openings(VALUE self) {
   return openings;
 }
 
+static VALUE Herb_prism_version(VALUE self) {
+  (void) self;
+
+  return rb_utf8_str_new_cstr(herb_prism_version());
+}
+
+static VALUE Herb_prism_ast_version(VALUE self) {
+  (void) self;
+
+  return UINT2NUM(pm_ast_version());
+}
+
 static VALUE Herb_version(VALUE self) {
   (void) self;
 
@@ -476,10 +488,10 @@ static VALUE rb_create_diff_operation(const herb_diff_operation_T* operation) {
   }
 
   VALUE old_node = operation->old_node != NULL
-                   ? rb_node_from_c_struct((AST_NODE_T*) operation->old_node, &HERB_DEFAULT_PARSER_OPTIONS)
+                   ? rb_node_from_c_struct((AST_NODE_T*) operation->old_node, &HERB_DEFAULT_PARSER_OPTIONS, Qnil)
                    : Qnil;
   VALUE new_node = operation->new_node != NULL
-                   ? rb_node_from_c_struct((AST_NODE_T*) operation->new_node, &HERB_DEFAULT_PARSER_OPTIONS)
+                   ? rb_node_from_c_struct((AST_NODE_T*) operation->new_node, &HERB_DEFAULT_PARSER_OPTIONS, Qnil)
                    : Qnil;
 
   return rb_funcall(
@@ -603,5 +615,7 @@ __attribute__((__visibility__("default"))) void Init_herb(void) {
   rb_define_singleton_method(mBackend, "leak_check", Herb_leak_check, 1);
   rb_define_singleton_method(mBackend, "default_erb_openings", Herb_default_erb_openings, 0);
   rb_define_singleton_method(mBackend, "version", Herb_version, 0);
+  rb_define_singleton_method(mBackend, "prism_version", Herb_prism_version, 0);
+  rb_define_singleton_method(mBackend, "prism_ast_version", Herb_prism_ast_version, 0);
   rb_define_singleton_method(mBackend, "diff", Herb_diff, -1);
 }

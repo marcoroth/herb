@@ -23,6 +23,7 @@ typedef struct {
   bool comments;
   bool preserve_positions;
   bool custom_tags;
+  bool close_trailing_comments;
   const hb_string_T* erb_openers;
   size_t erb_opener_count;
 } herb_extract_ruby_options_T;

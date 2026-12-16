@@ -45,9 +45,9 @@ Any option you leave out falls back to its default. `Herb.parse_file`/`Herb.pars
 | `dot_notation_tags`                     | `Boolean` | `false`                                   | Parse dot-notation component tags (like `<Dialog.Button>`) as HTML elements                            |
 | [`erb_openers`](#erb-openers)           | `Array`   | `[]`                                      | Extra ERB tag openers to recognize, written without the leading `<%`                                   |
 | [`ruby_version`](#ruby-version)         | `String`  | `"4.0"`                                   | Ruby syntax to parse ERB content with. Defaults to the latest released Ruby                            |
-| `prism_nodes`                           | `Boolean` | `false`                                   | Attach the Prism node for each ERB tag's Ruby code                                                     |
-| `prism_nodes_deep`                      | `Boolean` | `false`                                   | Attach Prism nodes including their full subtrees                                                       |
-| `prism_program`                         | `Boolean` | `false`                                   | Attach the full Prism `ProgramNode` to the `DocumentNode`                                              |
+| [`prism_nodes`](#prism-nodes)           | `Boolean` | `false`                                   | Attach the Prism node for each ERB tag's Ruby code                                                     |
+| [`prism_nodes_deep`](#prism-nodes)      | `Boolean` | `false`                                   | Attach Prism nodes including their full subtrees                                                       |
+| [`prism_program`](#prism-nodes)         | `Boolean` | `false`                                   | Attach the full Prism `ProgramNode` to the `DocumentNode`                                              |
 | `timeout`                               | `Number`  | `1` second (Ruby), `1000` ms (JavaScript) | Abort the parse after this duration. `0` disables the timeout                                          |
 | `max_errors`                            | `Integer` | `25`                                      | Stop collecting errors after this many. `nil`/`null` means unlimited                                   |
 
@@ -368,6 +368,62 @@ Herb.parse(source, { strict_locals: true, ruby_version: "4.1" }).errors.length
 A version Prism does not support raises an `ArgumentError` in Ruby and throws an `Error` in JavaScript, instead of falling back to the latest syntax.
 
 Every Herb tool reads this from the `parser` section of your [configuration file](/configuration#ruby-version), so a project can match the Ruby version it runs on without passing the option by hand.
+
+## Prism Nodes <Badge type="tip" text="^0.9.0" />
+
+**Type:** `Boolean` **Default:** `false`
+
+Herb parses the Ruby inside ERB tags with [Prism](https://github.com/ruby/prism). Three options attach that Ruby syntax tree to the Herb tree. `prism_nodes` puts the Prism node for each ERB tag on the tag's node, and `prism_program` puts the `ProgramNode` for all the Ruby in the template on the `DocumentNode`. A block tag like `<% @posts.each do |post| %>` only carries the call and an empty block by default, and `prism_nodes_deep` adds the code from the tags inside the block.
+
+The node stores the Prism node in its serialized form. `deserialized_prism_node` in Ruby and `prismNode` in JavaScript turn it into a Prism node:
+
+:::code-group
+```ruby [Ruby]
+require "prism"
+
+result = Herb.parse("<h1><%= @post.title %></h1>", prism_nodes: true)
+erb = result.value.children.first.body.first
+
+erb.deserialized_prism_node.class
+# => Prism::CallNode
+
+erb.deserialized_prism_node.slice
+# => "@post.title"
+```
+
+```js [JavaScript]
+const result = Herb.parse("<h1><%= @post.title %></h1>", { prism_nodes: true })
+const erb = result.value.children[0].body[0]
+
+erb.prismNode.constructor.name
+// => "CallNode"
+```
+:::
+
+The JavaScript packages bundle their own Prism deserializer. In Ruby, reading the nodes needs the `prism` gem, which ships with Ruby 3.3 and later. Without it, `deserialized_prism_node` prints a warning and returns `nil`.
+
+### Using a different `prism` gem <Badge type="tip" text="^0.11.4" />
+
+Herb serializes Prism nodes with the Prism it was built with, which `Herb.prism_version` reports. `Prism.load` only reads a serialization written by that exact release, so a bundle with another `prism` version cannot load the nodes directly. In that case `deserialized_prism_node` parses the same Ruby again with the loaded gem and returns the matching node from that parse. The result is the same node, with locations and slices in the template, at the cost of one extra parse per template.
+
+The `prism` gem that ships with Ruby 3.4 and later works this way. Ruby 3.3 ships `prism` 0.19.0, which is too old to repeat the parse, so loading a node raises `Herb::PrismNodes::VersionMismatchError` with both versions in its message. Adding a newer `prism` to the bundle fixes it.
+
+The program on the `DocumentNode` has a second use. Ruby comments in ERB tags are not part of the program node. Prism keeps them on the `ParseResult`, and `Herb::PrismNodes.load_result` returns that result for any `prism` version:
+
+```ruby
+source = "<% total = 0 # running sum %><%= total %>"
+document = Herb.parse(source, prism_program: true).value
+
+result = Herb::PrismNodes.load_result(source, document.prism_node)
+
+result.comments.map(&:slice)
+# => ["# running sum "]
+
+result.value.statements.body.map(&:slice)
+# => ["total = 0", "total"]
+```
+
+`load_result` only accepts the `prism_node` of a `DocumentNode`. A tag's serialized node only holds the comments inside that tag, so `load_result` raises an `ArgumentError` for it, and `deserialized_prism_node` is the way to read those.
 
 ## Inspecting the Options Used for a Parse
 
