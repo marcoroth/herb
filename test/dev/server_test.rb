@@ -180,10 +180,48 @@ module Dev
       assert_match(%r{\AHTTP/1\.1 101}, handshake_response(server, origin: "https://app.example.com"))
     end
 
+    test "a handshake from a .test page is accepted" do
+      server = build_server
+
+      ["http://myapp.test", "https://admin.myapp.test:3000"].each do |origin|
+        assert_match(%r{\AHTTP/1\.1 101}, handshake_response(server, origin: origin), origin)
+      end
+    end
+
+    test "a wildcard allows every subdomain" do
+      server = Herb::Dev::Server.new(port: 0, project_path: "/tmp/project", allowed_origins: ["http://*.lvh.me:3000"])
+
+      ["http://tenant.lvh.me:3000", "http://admin.tenant.lvh.me:3000", "http://Tenant.LVH.me:3000"].each do |origin|
+        assert server.allowed_origin?(origin), origin
+      end
+    end
+
+    test "a wildcard keeps the domain itself, other hosts, schemes and ports out" do
+      server = Herb::Dev::Server.new(port: 0, project_path: "/tmp/project", allowed_origins: ["http://*.lvh.me:3000"])
+
+      [
+        "http://lvh.me:3000",
+        "http://evil-lvh.me:3000",
+        "http://tenant.lvh.me.example.com:3000",
+        "https://tenant.lvh.me:3000",
+        "http://tenant.lvh.me"
+      ].each do |origin|
+        refute server.allowed_origin?(origin), origin
+      end
+    end
+
+    test "a wildcard without a domain allows nothing" do
+      server = Herb::Dev::Server.new(port: 0, project_path: "/tmp/project", allowed_origins: ["*", "http://*", "http://*.", "http://*.*"])
+
+      ["http://example.com", "http://example.com.", "http://app.example.com"].each do |origin|
+        refute server.allowed_origin?(origin), origin
+      end
+    end
+
     test "a handshake from any other page is refused without a welcome" do
       server = build_server
 
-      ["https://evil.example.com", "null", "http://localhost.example.com", "http://127.0.0.1.example.com"].each do |origin|
+      ["https://evil.example.com", "null", "http://localhost.example.com", "http://127.0.0.1.example.com", "http://myapp.test.example.com", "http://mytest"].each do |origin|
         response = nil
 
         assert_output("", /refused/) { response = handshake_response(server, origin: origin) }

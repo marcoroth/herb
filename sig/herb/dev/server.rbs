@@ -9,8 +9,6 @@ module Herb
 
       ROLES: Array[Symbol]
 
-      LOOPBACK_HOSTS: Array[String]
-
       ALLOWED_ORIGINS_VARIABLE: String
 
       class Client < Struct[untyped]
@@ -73,6 +71,9 @@ module Herb
       def allowed_origin?: (String?) -> bool
 
       private
+
+      # : ([String, String, Integer], [String, String, Integer]) -> bool
+      def origin_matches?: ([ String, String, Integer ], [ String, String, Integer ]) -> bool
 
       # : (untyped, String) -> void
       def refuse: (untyped, String) -> void
