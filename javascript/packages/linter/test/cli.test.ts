@@ -68,6 +68,37 @@ describe("CLI Output Formatting", () => {
     return output.split("\u23AF".repeat(10))[0].trim()
   }
 
+  test("lints Action View helpers using the project config", () => {
+    const { spawnSync } = require("child_process")
+    const { writeFileSync } = require("fs")
+    const { join, resolve } = require("path")
+    const cwd = outputDirectory()
+    const rule = "a11y-avoid-generic-link-text"
+
+    writeFileSync(join(cwd, ".herb.yml"), dedent`
+      framework: actionview
+      linter:
+        rules:
+          all:
+            enabled: false
+          ${rule}:
+            enabled: true
+    ` + "\n")
+    writeFileSync(join(cwd, "guide.html.erb"), '<%= link_to "Learn more", "/guide" %>\n')
+
+    const { status, stdout, stderr, error } = spawnSync(process.execPath, [
+      resolve("bin/herb-lint"), "--json", "--no-timing", "--fail-level", "warning",
+    ], {
+      cwd,
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+    })
+
+    expect(error).toBeUndefined()
+    expect(status, stderr).toBe(1)
+    expect(JSON.parse(stdout).offenses).toMatchObject([{ code: rule, severity: "warning" }])
+  })
+
   test("writes complete large JSON reports to piped stdout", () => {
     const { openSync, closeSync, readFileSync, writeFileSync } = require("fs")
     const { join } = require("path")
