@@ -5,6 +5,7 @@
 #include "../lexer/lexer.h"
 #include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
+#include "../lib/hb_buffer.h"
 #include "../lib/hb_clock.h"
 #include "parser_options.h"
 
@@ -67,6 +68,7 @@ typedef struct PARSER_STRUCT {
   parser_options_T options;
   size_t consecutive_error_count;
   bool in_recovery_mode;
+  hb_buffer_T text_buffer;
 } parser_T;
 
 size_t parser_sizeof(void);
