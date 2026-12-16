@@ -56,6 +56,28 @@ hb_allocator_T hb_allocator_with_tracking(void);
 
 hb_allocator_tracking_stats_T* hb_allocator_tracking_stats(hb_allocator_T* allocator);
 
+/**
+ * Calls the handler when an arena can't allocate another page. Returns false without setting the handler
+ * if the allocator is not an arena, or if it already has a handler.
+ */
+bool hb_allocator_set_failure_handler(hb_allocator_T* allocator, hb_arena_failure_handler_T handler, void* data);
+
+/**
+ * Removes the handler and cancels every cleanup that is still registered.
+ */
+void hb_allocator_clear_failure_handler(hb_allocator_T* allocator);
+
+/**
+ * Runs the cleanup before the failure handler, to free memory that the arena doesn't own. Does nothing if the
+ * allocator has no failure handler. Cancel the cleanup before freeing the memory any other way.
+ */
+void hb_allocator_register_cleanup(
+  hb_allocator_T* allocator,
+  hb_arena_cleanup_T* cleanup,
+  void (*run)(void* data),
+  void* data
+);
+
 static inline void* hb_allocator_alloc(hb_allocator_T* allocator, size_t size) {
   return allocator->alloc(allocator, size);
 }

@@ -122,6 +122,46 @@ hb_allocator_T hb_allocator_with_arena(hb_arena_T* arena) {
   };
 }
 
+bool hb_allocator_set_failure_handler(hb_allocator_T* allocator, hb_arena_failure_handler_T handler, void* data) {
+  if (allocator->destroy != arena_destroy) { return false; }
+
+  hb_arena_T* arena = (hb_arena_T*) allocator->context;
+  if (arena->failure_handler) { return false; }
+
+  arena->failure_handler = handler;
+  arena->failure_data = data;
+
+  return true;
+}
+
+void hb_allocator_clear_failure_handler(hb_allocator_T* allocator) {
+  if (allocator->destroy != arena_destroy) { return; }
+
+  hb_arena_T* arena = (hb_arena_T*) allocator->context;
+  arena->failure_handler = NULL;
+  arena->failure_data = NULL;
+
+  while (arena->cleanups) {
+    hb_arena_cleanup_cancel(arena->cleanups);
+  }
+}
+
+void hb_allocator_register_cleanup(
+  hb_allocator_T* allocator,
+  hb_arena_cleanup_T* cleanup,
+  void (*run)(void* data),
+  void* data
+) {
+  *cleanup = (hb_arena_cleanup_T) { 0 };
+
+  if (allocator->destroy != arena_destroy) { return; }
+
+  hb_arena_T* arena = (hb_arena_T*) allocator->context;
+  if (!arena->failure_handler) { return; }
+
+  hb_arena_cleanup_register(arena, cleanup, run, data);
+}
+
 // --- Tracking backend ---
 
 #define TRACKING_INITIAL_CAPACITY 128

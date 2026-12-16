@@ -407,6 +407,10 @@ static void remove_injected_line_offsets(pm_parser_t* parser, const hb_array_T* 
   parser->line_offsets.size = kept;
 }
 
+static void cleanup_prism_context(void* context) {
+  herb_prism_context_free((herb_prism_context_T*) context);
+}
+
 void herb_annotate_prism_nodes(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
@@ -465,6 +469,8 @@ void herb_annotate_prism_nodes(
   herb_prism_options_set_ruby_version(context->pm_opts, options);
   context->root = parse_ruby_buffer(context);
 
+  hb_allocator_register_cleanup(allocator, &context->cleanup, cleanup_prism_context, context);
+
   if (context->root && hb_array_size(&injected_newlines) > 0
       && restore_unused_newlines(context, &injected_newlines, allocator)) {
     pm_parser_free(context->parser);
@@ -476,15 +482,8 @@ void herb_annotate_prism_nodes(
   remove_injected_line_offsets(context->parser, &injected_newlines);
 
   if (!context->root || context->root->type != PM_PROGRAM_NODE) {
-    context->root = NULL;
-
-    pm_parser_free(context->parser);
-    pm_arena_free(context->arena);
-    pm_options_free(context->pm_opts);
-
     hb_array_deinit(&injected_newlines);
-    hb_buffer_free(&context->ruby_buf);
-    hb_allocator_dealloc(allocator, context);
+    herb_prism_context_free(context);
 
     return;
   }

@@ -12,6 +12,7 @@
 #include "include/visitor.h"
 
 #include <prism.h>
+#include <setjmp.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -53,7 +54,11 @@ static bool herb_count_node_errors(const AST_NODE_T* node, void* data) {
   return true;
 }
 
-HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
+static void cleanup_erb_tokens(void* erb_tokens) {
+  hb_array_deinit(&((lexer_erb_tokens_T*) erb_tokens)->tokens);
+}
+
+static AST_DOCUMENT_NODE_T* herb_parse_document(
   const char* source,
   const parser_options_T* options,
   hb_allocator_T* allocator
@@ -86,9 +91,11 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
 
   hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
   lexer_erb_tokens_T erb_tokens = { 0 };
+  hb_arena_cleanup_T erb_tokens_cleanup = { 0 };
 
   if (parser_options.analyze && hb_array_init(&erb_tokens.tokens, sizeof(token_T), 32, &scratch_allocator)) {
     lexer.erb_tokens = &erb_tokens;
+    hb_allocator_register_cleanup(allocator, &erb_tokens_cleanup, cleanup_erb_tokens, &erb_tokens);
   }
 
   lexer_token_pool_T token_pool = { 0 };
@@ -105,7 +112,10 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
     herb_analyze_parse_tree(document, source, lexer.erb_tokens, &parser_options, allocator);
   }
 
-  if (lexer.erb_tokens) { hb_array_deinit(&erb_tokens.tokens); }
+  if (lexer.erb_tokens) {
+    hb_arena_cleanup_cancel(&erb_tokens_cleanup);
+    cleanup_erb_tokens(&erb_tokens);
+  }
 
   if (parser_options.error_count != NULL) {
     *parser_options.error_count = 0;
@@ -126,6 +136,33 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
       options
     );
   }
+
+  return document;
+}
+
+static void herb_leave_parse(void* out_of_memory) {
+  longjmp(*(jmp_buf*) out_of_memory, 1);
+}
+
+HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
+  const char* source,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  jmp_buf out_of_memory;
+
+  if (!hb_allocator_set_failure_handler(allocator, herb_leave_parse, &out_of_memory)) {
+    return herb_parse_document(source, options, allocator);
+  }
+
+  if (setjmp(out_of_memory) != 0) {
+    hb_allocator_clear_failure_handler(allocator);
+
+    return NULL;
+  }
+
+  AST_DOCUMENT_NODE_T* document = herb_parse_document(source, options, allocator);
+  hb_allocator_clear_failure_handler(allocator);
 
   return document;
 }
