@@ -468,5 +468,49 @@ module Engine
       assert_compiled_snapshot(template)
       assert_evaluated_snapshot(template, { a: true }, enforce_erubi_equality: true)
     end
+
+    test "trims a comment line followed by another comment line at the start of a block" do
+      template = "<ul>\n  <% [1].each do |message| %>\n    <%# a %>\n    <%# b %>\n    <li>x</li>\n  <% end %>\n</ul>\n"
+
+      assert_compiled_snapshot(template)
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+      assert_evaluated_snapshot(template, trim: false, enforce_erubi_equality: true)
+    end
+
+    test "trims a comment line followed by a statement line at the start of a block" do
+      template = "<ul>\n  <% [1].each do |message| %>\n    <%# a %>\n    <% y = 1 %>\n    <li>x</li>\n  <% end %>\n</ul>\n"
+
+      assert_compiled_snapshot(template)
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+      assert_evaluated_snapshot(template, trim: false, enforce_erubi_equality: true)
+    end
+
+    test "keeps the output line after a comment line at the start of a block" do
+      template = "<ul>\n  <% [1].each do |message| %>\n    <%# a %>\n    <%= message %>\n    <li>x</li>\n  <% end %>\n</ul>\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+      assert_evaluated_snapshot(template, trim: false, enforce_erubi_equality: true)
+    end
+
+    test "trims a comment line followed by a control line at the start of a block" do
+      template = "<ul>\n  <% [1].each do |message| %>\n    <%# a %>\n    <% if true %>\n    <li>x</li>\n    <% end %>\n  <% end %>\n</ul>\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+      assert_evaluated_snapshot(template, trim: false, enforce_erubi_equality: true)
+    end
+
+    test "trims tab-indented comment lines at the start of a block" do
+      template = "<ul>\n\t<% [1].each do |message| %>\n\t\t<%# a %>\n\t\t<%# b %>\n\t\t<li>x</li>\n\t<% end %>\n</ul>\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+      assert_evaluated_snapshot(template, trim: false, enforce_erubi_equality: true)
+    end
+
+    test "trims CRLF comment lines at the start of a block" do
+      template = "<ul>\r\n  <% [1].each do |message| %>\r\n    <%# a %>\r\n    <%# b %>\r\n    <li>x</li>\r\n  <% end %>\r\n</ul>\r\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+      assert_evaluated_snapshot(template, trim: false, enforce_erubi_equality: true)
+    end
   end
 end

@@ -1,0 +1,7 @@
+---
+source: "Engine::EngineErubiCompatTest#test_0061_trims tab-indented comment lines at the start of a block"
+input: "{source: \"<ul>\\n\\t<% [1].each do |message| %>\\n\\t\\t<%# a %>\\n\\t\\t<%# b %>\\n\\t\\t<li>x</li>\\n\\t<% end %>\\n</ul>\\n\", locals: {}, options: {}}"
+---
+<ul>
+		<li>x</li>
+</ul>

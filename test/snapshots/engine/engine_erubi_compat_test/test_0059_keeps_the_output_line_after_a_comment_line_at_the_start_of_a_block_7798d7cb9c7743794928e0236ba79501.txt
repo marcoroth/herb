@@ -1,0 +1,11 @@
+---
+source: "Engine::EngineErubiCompatTest#test_0059_keeps the output line after a comment line at the start of a block"
+input: "{source: \"<ul>\\n  <% [1].each do |message| %>\\n    <%# a %>\\n    <%= message %>\\n    <li>x</li>\\n  <% end %>\\n</ul>\\n\", locals: {}, options: {trim: false}}"
+---
+<ul>
+  
+    
+    1
+    <li>x</li>
+  
+</ul>
