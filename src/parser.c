@@ -454,7 +454,7 @@ static bool parser_token_starts_tag(const parser_T* parser) {
 
 static AST_HTML_ATTRIBUTE_NAME_NODE_T* parser_parse_html_attribute_name(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(1, parser->allocator);
   parser_text_T text = parser_text_init(parser);
   position_T start = parser->current_token->location.start;
 
@@ -690,7 +690,7 @@ static bool parser_attribute_value_is_missing(const parser_T* parser) {
 }
 
 static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_html_attribute_value(parser_T* parser) {
-  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(1, parser->allocator);
   hb_array_T* errors = NULL;
 
   // <div id="home">
@@ -1082,7 +1082,7 @@ static void parser_handle_whitespace_in_open_tag(parser_T* parser, hb_array_T* c
 
 static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(0, parser->allocator);
 
   token_T* tag_start = parser_consume_expected(parser, TOKEN_HTML_TAG_START, &errors);
   token_T* tag_name = parser_consume_expected(parser, TOKEN_IDENTIFIER, &errors);
@@ -1275,7 +1275,7 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
 
 static AST_HTML_CLOSE_TAG_NODE_T* parser_parse_html_close_tag(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(0, parser->allocator);
 
   token_T* tag_opening = parser_consume_expected(parser, TOKEN_HTML_TAG_START_CLOSE, &errors);
 
