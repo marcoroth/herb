@@ -10,6 +10,7 @@
 #include "../include/ast/ast_nodes.h"
 #include "../include/lexer/token.h"
 #include "../include/lib/hb_array.h"
+#include "../include/lib/hb_buffer.h"
 #include "../include/lib/string.h"
 #include "../include/location/source_offsets.h"
 #include "../include/prism/prism_helpers.h"
@@ -151,12 +152,71 @@ static bool is_control_role_keyword(hb_string_T keyword) {
       );
 }
 
-bool control_role_split_offset(const analyzed_ruby_T* analyzed, uint32_t* offset) {
-  if (!analyzed || !offset) { return false; }
+static const pm_in_node_t* first_in_node(const pm_node_t* root) {
+  if (!root || root->type != PM_PROGRAM_NODE) { return NULL; }
 
+  const pm_statements_node_t* statements = ((const pm_program_node_t*) root)->statements;
+
+  if (!statements || statements->body.size == 0) { return NULL; }
+
+  const pm_node_t* statement = statements->body.nodes[0];
+
+  if (statement->type != PM_CASE_MATCH_NODE) { return NULL; }
+
+  const pm_case_match_node_t* case_match_node = (const pm_case_match_node_t*) statement;
+
+  if (case_match_node->conditions.size == 0) { return NULL; }
+
+  const pm_node_t* condition = case_match_node->conditions.nodes[0];
+
+  return condition->type == PM_IN_NODE ? (const pm_in_node_t*) condition : NULL;
+}
+
+static uint32_t in_clause_header_end_offset(
+  const analyzed_ruby_T* analyzed,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  const char* source = (const char*) pm_parser_start(analyzed->parser);
+  size_t source_length = (size_t) (pm_parser_end(analyzed->parser) - pm_parser_start(analyzed->parser));
+
+  hb_buffer_T buffer;
+
+  if (!hb_buffer_init(&buffer, source_length + 16, allocator)) { return 0; }
+
+  hb_buffer_append(&buffer, "case x\n");
+  size_t prefix_length = hb_buffer_length(&buffer);
+  hb_buffer_append_with_length(&buffer, source, source_length);
+  hb_buffer_append(&buffer, "\nend");
+
+  pm_arena_t* arena = pm_arena_new();
+  pm_parser_t* parser =
+    herb_prism_parser_new(arena, (const uint8_t*) hb_buffer_value(&buffer), hb_buffer_length(&buffer), options);
+
+  const pm_in_node_t* in_node = first_in_node(pm_parse(parser));
+  uint32_t header_end = 0;
+
+  if (in_node && in_node->pattern) {
+    uint32_t pattern_end = herb_prism_location_end(in_node->pattern->location);
+
+    if (pattern_end > prefix_length) { header_end = pattern_end - (uint32_t) prefix_length; }
+  }
+
+  pm_parser_free(parser);
+  pm_arena_free(arena);
+  hb_buffer_free(&buffer);
+
+  return header_end;
+}
+
+static bool find_control_role_offsets(
+  const analyzed_ruby_T* analyzed,
+  uint32_t header_end,
+  hb_string_T* first_keyword,
+  uint32_t* second_offset
+) {
   uint32_t first = UINT32_MAX;
   uint32_t second = UINT32_MAX;
-  bool first_continues = false;
 
   const uint8_t* source = pm_parser_start(analyzed->parser);
 
@@ -172,16 +232,41 @@ bool control_role_split_offset(const analyzed_ruby_T* analyzed, uint32_t* offset
     uint32_t start = diagnostic->location.start;
 
     if (start < first) {
-      second = first;
+      if (first >= header_end) { second = first; }
+
       first = start;
-      first_continues = is_control_continuation_keyword(keyword);
-    } else if (start < second) {
+      *first_keyword = keyword;
+    } else if (start >= header_end && start < second) {
       second = start;
     }
   }
 
   if (second == UINT32_MAX) { return false; }
-  if (!first_continues) { return false; }
+
+  *second_offset = second;
+
+  return true;
+}
+
+bool control_role_split_offset(
+  const analyzed_ruby_T* analyzed,
+  const parser_options_T* options,
+  hb_allocator_T* allocator,
+  uint32_t* offset
+) {
+  if (!analyzed || !offset) { return false; }
+
+  hb_string_T keyword = HB_STRING_NULL;
+  uint32_t second = 0;
+
+  if (!find_control_role_offsets(analyzed, 0, &keyword, &second)) { return false; }
+  if (!is_control_continuation_keyword(keyword)) { return false; }
+
+  if (hb_string_equals(keyword, hb_string("in"))) {
+    uint32_t header_end = in_clause_header_end_offset(analyzed, options, allocator);
+
+    if (second < header_end && !find_control_role_offsets(analyzed, header_end, &keyword, &second)) { return false; }
+  }
 
   *offset = second;
 

@@ -11,6 +11,7 @@ Herb.ensure_installed("websocket")
 
 require_relative "protocol"
 require_relative "server_entry"
+require_relative "trusted_hosts"
 
 module Herb
   module Dev
@@ -18,7 +19,6 @@ module Herb
       DEFAULT_PORT = 8592 #: Integer # "HERB".bytes.map { (it - 64).digits.sum }.join
       HANDSHAKE_TIMEOUT = 5 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
-      LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "::1"].freeze #: Array[String]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
 
       Client = Struct.new(:socket, :version, :mutex, :role, keyword_init: true)
@@ -199,10 +199,21 @@ module Herb
 
         hostname = key[1]
 
-        LOOPBACK_HOSTS.include?(hostname) || hostname.end_with?(".localhost") || @allowed_origins.include?(key)
+        TrustedHosts::HOSTS.include?(hostname) || hostname.end_with?(*TrustedHosts::DOMAIN_SUFFIXES) || @allowed_origins.any? { |allowed| origin_matches?(allowed, key) }
       end
 
       private
+
+      #: ([String, String, Integer], [String, String, Integer]) -> bool
+      def origin_matches?(allowed, key)
+        allowed_scheme, allowed_hostname, allowed_port = allowed
+        scheme, hostname, port = key
+
+        return false unless allowed_scheme == scheme && allowed_port == port
+        return hostname.end_with?(allowed_hostname.delete_prefix("*")) if allowed_hostname.match?(/\A\*\.[^.*]/)
+
+        allowed_hostname == hostname
+      end
 
       #: (untyped, String) -> void
       def refuse(socket, origin)

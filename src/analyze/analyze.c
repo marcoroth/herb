@@ -1048,7 +1048,7 @@ static void append_control_role_parts(
   while (true) {
     analyzed_ruby_T* analyzed = split_content ? herb_analyze_ruby(content->value, options) : erb_node->analyzed_ruby;
     uint32_t offset = 0;
-    bool split = control_role_split_offset(analyzed, &offset);
+    bool split = control_role_split_offset(analyzed, options, allocator, &offset);
 
     if (split_content) { free_analyzed_ruby(analyzed); }
     if (!split) { break; }
@@ -1076,7 +1076,7 @@ static void append_control_role_parts(
   );
 }
 
-static bool needs_control_role_split(const AST_NODE_T* item) {
+static bool needs_control_role_split(const AST_NODE_T* item, const analyze_ruby_context_T* context) {
   if (!item || item->type != AST_ERB_CONTENT_NODE) { return false; }
 
   const AST_ERB_CONTENT_NODE_T* erb_node = (const AST_ERB_CONTENT_NODE_T*) item;
@@ -1088,7 +1088,7 @@ static bool needs_control_role_split(const AST_NODE_T* item) {
 
   uint32_t offset = 0;
 
-  return control_role_split_offset(erb_node->analyzed_ruby, &offset);
+  return control_role_split_offset(erb_node->analyzed_ruby, context->options, context->allocator, &offset);
 }
 
 static hb_array_T* split_control_role_tags(hb_array_T* array, analyze_ruby_context_T* context) {
@@ -1096,7 +1096,7 @@ static hb_array_T* split_control_role_tags(hb_array_T* array, analyze_ruby_conte
   bool found = false;
 
   for (size_t index = 0; index < size; index++) {
-    if (needs_control_role_split(hb_array_pointer_get(array, index))) {
+    if (needs_control_role_split(hb_array_pointer_get(array, index), context)) {
       found = true;
       break;
     }
@@ -1110,7 +1110,7 @@ static hb_array_T* split_control_role_tags(hb_array_T* array, analyze_ruby_conte
   for (size_t index = 0; index < size; index++) {
     AST_NODE_T* item = hb_array_pointer_get(array, index);
 
-    if (!needs_control_role_split(item)) {
+    if (!needs_control_role_split(item, context)) {
       hb_array_pointer_append(split, item);
       continue;
     }
@@ -1198,6 +1198,7 @@ static extracted_ruby_T* extracted_ruby_init(
   herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
   extract_options.erb_openers = options ? options->erb_openers : NULL;
   extract_options.erb_opener_count = options ? options->erb_opener_count : 0;
+  extract_options.close_trailing_comments = true;
 
   if (erb_tokens && erb_tokens->complete) {
     herb_extract_ruby_from_erb_tokens(source, &erb_tokens->tokens, &scope->buffer, &extract_options);

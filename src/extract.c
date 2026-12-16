@@ -6,6 +6,7 @@
 #include "include/lib/hb_buffer.h"
 #include "include/lib/hb_string.h"
 #include "include/lib/string.h"
+#include "include/prism/prism_helpers.h"
 #include "include/util/util.h"
 
 #include <assert.h>
@@ -17,6 +18,7 @@ const herb_extract_ruby_options_T HERB_EXTRACT_RUBY_DEFAULT_OPTIONS = { .semicol
                                                                         .comments = false,
                                                                         .preserve_positions = true,
                                                                         .custom_tags = false,
+                                                                        .close_trailing_comments = false,
                                                                         .erb_openers = NULL,
                                                                         .erb_opener_count = 0 };
 
@@ -75,7 +77,31 @@ typedef struct {
   bool tag_allows_comment;
   hb_array_T* tag_ranges;
   uint32_t tag_start;
+  size_t trailing_comment_start;
+  size_t trailing_comment_end;
 } extract_ruby_state_T;
+
+static void record_trailing_comment(extract_ruby_state_T* state, hb_string_T code, size_t code_offset) {
+  size_t comment_start = 0;
+
+  if (!state->options.close_trailing_comments) { return; }
+  if (!herb_prism_trailing_comment_start(code, &comment_start)) { return; }
+
+  state->trailing_comment_start = code_offset + comment_start;
+  state->trailing_comment_end = code_offset + code.length;
+}
+
+static void close_trailing_comment(extract_ruby_state_T* state) {
+  size_t end = state->trailing_comment_end;
+
+  if (end == 0) { return; }
+
+  state->trailing_comment_end = 0;
+
+  if (memchr(state->output->value + end, '\n', state->output->length - end) != NULL) { return; }
+
+  memset(state->output->value + state->trailing_comment_start, ' ', end - state->trailing_comment_start);
+}
 
 static void extract_ruby_data(extract_ruby_state_T* state, const char* data, uint32_t from, uint32_t to) {
   uint32_t run_start = from;
@@ -109,6 +135,8 @@ static void extract_ruby_token(
 
     case TOKEN_ERB_START: {
       state->tag_start = token->range.from;
+      close_trailing_comment(state);
+
       state->is_erb_comment_tag = hb_string_equals(token->value, hb_string("<%#"));
       state->tag_allows_comment =
         hb_string_equals(token->value, hb_string("<%")) || hb_string_equals(token->value, hb_string("<%-"));
@@ -210,6 +238,7 @@ static void extract_ruby_token(
 
           if (!state->options.preserve_positions) { state->need_newline = true; }
         } else {
+          record_trailing_comment(state, token->value, state->output->length);
           hb_buffer_append_string(state->output, token->value);
 
           if (!state->options.preserve_positions) { state->need_newline = true; }
@@ -292,6 +321,8 @@ static void extract_ruby_to_buffer(
     .keep_comment_tags = keep_comment_tags,
     .tag_allows_comment = false,
     .tag_ranges = tag_ranges,
+    .trailing_comment_start = 0,
+    .trailing_comment_end = 0,
   };
 
   parser_options_T lex_options = HERB_DEFAULT_PARSER_OPTIONS;
