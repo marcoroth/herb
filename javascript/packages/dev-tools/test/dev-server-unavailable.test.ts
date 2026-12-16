@@ -45,6 +45,12 @@ describe("the dev server unavailable alert", () => {
     expect(commands()).toEqual([DEV_SERVER_COMMAND, "HERB_DEV_ALLOWED_ORIGINS=https://dev.example.com bundle exec herb dev"])
   })
 
+  test("says to keep the origins that are already allowed, since the command replaces the list", () => {
+    UnavailableAlert.show({ port: 8592, origin: "https://dev.example.com", onRetry: () => {} })
+
+    expect(alert()?.textContent).toContain("add any others you already allow, separated by commas")
+  })
+
   test("leaves allowed origins out on a page the server already trusts", () => {
     UnavailableAlert.show({ port: 8592, onRetry: () => {} })
 

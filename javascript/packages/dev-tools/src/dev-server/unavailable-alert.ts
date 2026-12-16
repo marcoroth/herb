@@ -51,7 +51,7 @@ export class UnavailableAlert {
     const origin = options.origin ?? window.location.origin
 
     if (needsAllowedOrigin(origin)) {
-      const hint = this.createDescription("The dev server refuses pages from this origin unless it was started with:")
+      const hint = this.createDescription("The dev server refuses pages from this origin by default. Start it with the origin allowed, and add any others you already allow, separated by commas:")
       hint.style.marginTop = "8px"
 
       content.appendChild(hint)
