@@ -9,10 +9,6 @@ module Herb
 
       ROLES: Array[Symbol]
 
-      LOOPBACK_HOSTS: Array[String]
-
-      TRUSTED_DOMAINS: Array[String]
-
       ALLOWED_ORIGINS_VARIABLE: String
 
       class Client < Struct[untyped]

@@ -11,6 +11,7 @@ Herb.ensure_installed("websocket")
 
 require_relative "protocol"
 require_relative "server_entry"
+require_relative "trusted_hosts"
 
 module Herb
   module Dev
@@ -18,8 +19,6 @@ module Herb
       DEFAULT_PORT = 8592 #: Integer # "HERB".bytes.map { (it - 64).digits.sum }.join
       HANDSHAKE_TIMEOUT = 5 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
-      LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "::1"].freeze #: Array[String]
-      TRUSTED_DOMAINS = [".localhost", ".test"].freeze #: Array[String]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
 
       Client = Struct.new(:socket, :version, :mutex, :role, keyword_init: true)
@@ -200,7 +199,7 @@ module Herb
 
         hostname = key[1]
 
-        LOOPBACK_HOSTS.include?(hostname) || hostname.end_with?(*TRUSTED_DOMAINS) || @allowed_origins.any? { |allowed| origin_matches?(allowed, key) }
+        TrustedHosts::HOSTS.include?(hostname) || hostname.end_with?(*TrustedHosts::DOMAIN_SUFFIXES) || @allowed_origins.any? { |allowed| origin_matches?(allowed, key) }
       end
 
       private
