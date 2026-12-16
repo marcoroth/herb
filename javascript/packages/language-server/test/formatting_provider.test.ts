@@ -451,6 +451,65 @@ describe('FormattingProvider', () => {
     })
   })
 
+  describe('formatRange with a herb:formatter ignore:content directive', () => {
+    const directive = '<%# herb:formatter ignore:content %>'
+
+    const formatSelection = async (input: string, selection: string, settings: any = {}) => {
+      vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(settings)
+
+      const document = TextDocument.create('file:///test/file.erb', 'erb', 1, input)
+      vi.mocked(documents.get).mockReturnValue(document)
+
+      const start = input.indexOf(selection)
+
+      expect(start).toBeGreaterThanOrEqual(0)
+
+      const edits = await formattingProvider.formatRange({
+        textDocument: { uri: 'file:///test/file.erb' },
+        range: { start: document.positionAt(start), end: document.positionAt(start + selection.length) },
+        options: { tabSize: 2, insertSpaces: true }
+      })
+
+      return TextDocument.applyEdits(document, edits)
+    }
+
+    it('leaves a selection inside the preserved element alone', async () => {
+      const input = `<p>📋 é</p>\n<div>${directive}\n1. Name:   a\n   2. Status: b\n</div>\n`
+
+      expect(await formatSelection(input, '1. Name:   a\n   2. Status: b')).toBe(input)
+    })
+
+    it('leaves a selection alone that cuts through the preserved element', async () => {
+      const input = `<div>${directive}\na\n   b\n</div>\n<p   >x</p>\n`
+
+      expect(await formatSelection(input, '   b\n</div>\n<p   >x</p>')).toBe(input)
+    })
+
+    it('leaves an indented selection alone that would indent the preserved lines again', async () => {
+      const input = `<main>\n\t<section>\n\t\t<div   >${directive}\n\t \ta\n\t\t\tb\n\t\t</div>\n\t</section>\n</main>\n`
+      const selection = input.slice(input.indexOf('\t\t<div'), input.indexOf('\n\t</section>'))
+
+      expect(await formatSelection(input, selection, { formatter: { indentStyle: 'tab' } })).toBe(input)
+    })
+
+    it('formats a selection that holds the whole element without indentation', async () => {
+      const body = `${directive}\na\n   b\n`
+      const input = `<div   hidden  >${body}</div>\n<p   >x</p>`
+
+      const result = await formatSelection(input, input)
+
+      expect(result).toContain(`<div hidden>${body}</div>`)
+      expect(result).toContain('<p>x</p>')
+    })
+
+    it('formats a selection outside of the preserved element', async () => {
+      const preserved = `<div>${directive}\na\n   b\n</div>`
+      const input = `${preserved}\n<p   >x</p>\n`
+
+      expect(await formatSelection(input, '<p   >x</p>')).toBe(`${preserved}\n<p>x</p>\n`)
+    })
+  })
+
   describe('formatRange with no settings', () => {
     it('should format range even with null settings', async () => {
       vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(null as any)

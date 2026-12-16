@@ -149,8 +149,15 @@ function getOpenTagClosing(element: HTMLElementNode): Token | null {
   return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_closing : null
 }
 
-const PRESERVED_BODY_START = "\uFDD0"
-const PRESERVED_BODY_END = "\uFDD1"
+const FIRST_NONCHARACTER = 0xFDD0
+
+function characterNotIn(source: string): string {
+  let code = FIRST_NONCHARACTER
+
+  while (source.includes(String.fromCharCode(code))) code++
+
+  return String.fromCharCode(code)
+}
 
 interface PreservedBody {
   element: HTMLElementNode
@@ -206,8 +213,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     this.herb = herb
     this.source = source
-    this.preservedBodyMarker = PRESERVED_BODY_START
-    while (source.includes(this.preservedBodyMarker)) this.preservedBodyMarker += PRESERVED_BODY_START
+    this.preservedBodyMarker = characterNotIn(source)
     this.indentWidth = options.indentWidth
     this.maxLineLength = options.maxLineLength
     this.textFlow = new TextFlowEngine(this)
@@ -1765,7 +1771,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const end = stringIndexFromByteOffset(this.source, tags.close.range.from)
 
     const source = this.source.slice(start, end)
-    const placeholder = `${this.preservedBodyMarker}${this.preservedBodies.length}`.padEnd(source.length - 1, PRESERVED_BODY_END) + PRESERVED_BODY_END
+    const placeholder = `${this.preservedBodyMarker}${this.preservedBodies.length}`.padEnd(source.length - 1, this.preservedBodyMarker) + this.preservedBodyMarker
     const preserved = { element: node, source, placeholder }
 
     this.preservedBodies.push(preserved)
@@ -1776,7 +1782,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private restorePreservedBodies(output: string): string {
     if (this.preservedBodies.length === 0) return output
 
-    const placeholders = new RegExp(`${this.preservedBodyMarker}(\\d+)${PRESERVED_BODY_END}+`, "g")
+    const placeholders = new RegExp(`${this.preservedBodyMarker}(\\d+)${this.preservedBodyMarker}+`, "g")
 
     return output.replace(placeholders, (placeholder, index) => this.preservedBodies[Number(index)]?.source ?? placeholder)
   }

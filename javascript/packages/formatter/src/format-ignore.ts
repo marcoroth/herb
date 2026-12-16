@@ -1,4 +1,4 @@
-import { HTMLCloseTagNode, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
+import { HTMLCloseTagNode, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode, stringIndexFromByteOffset } from "@herb-tools/core"
 
 import type { Node, ERBNode, HTMLElementNode, Token } from "@herb-tools/core"
 
@@ -116,6 +116,45 @@ export function getPreservedBodyTags(element: HTMLElementNode): { open: Token, c
   if (!startsWithIgnoreContentComment(element.body)) return null
 
   return { open, close }
+}
+
+export interface PreservedElementSpan {
+  start: number
+  bodyStart: number
+  bodyEnd: number
+  end: number
+}
+
+/**
+ * List the elements with a `herb:formatter ignore:content` directive as string indexes into `source`.
+ */
+export function findPreservedElements(node: Node, source: string): PreservedElementSpan[] {
+  const spans: PreservedElementSpan[] = []
+  const indexOf = (byteOffset: number) => stringIndexFromByteOffset(source, byteOffset)
+
+  class PreservedElementVisitor extends Visitor {
+    visitHTMLElementNode(element: HTMLElementNode): void {
+      const tags = getPreservedBodyTags(element)
+      const start = isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_opening?.range : null
+      const end = isNode(element.close_tag, HTMLCloseTagNode) ? element.close_tag.tag_closing?.range : null
+
+      if (!tags || !start || !end) {
+        super.visitHTMLElementNode(element)
+        return
+      }
+
+      spans.push({
+        start: indexOf(start.from),
+        bodyStart: indexOf(tags.open.range.to),
+        bodyEnd: indexOf(tags.close.range.from),
+        end: indexOf(end.to),
+      })
+    }
+  }
+
+  new PreservedElementVisitor().visit(node)
+
+  return spans
 }
 
 export function restorePreservedBodyLines(node: Node, source: string, withTabs: string): string {

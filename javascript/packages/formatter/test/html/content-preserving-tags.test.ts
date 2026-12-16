@@ -129,6 +129,12 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       expectFormatted(source, source)
     })
 
+    test("does not build an internal placeholder from text around a removed comment", () => {
+      const source = `<p>\uFDD0${disable}0\uFDD0\uFDD0</p>\n\n<div>${body}</div>`
+
+      expect(formatter.format(source)).toEqual(`<p>\uFDD00\uFDD0\uFDD0</p> ${disable}\n\n<div>${body}</div>`)
+    })
+
     test("has no effect after other content", () => {
       expectFormatted(`<div>text ${directive}\n a\n   b\n</div>`, `<div>text ${directive} a b</div>`)
     })
