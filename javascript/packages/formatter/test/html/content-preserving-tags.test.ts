@@ -104,6 +104,22 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       expectFormatted(`${preserved}\n<p>${disable}outside</p>`, `${preserved}\n\n<p>outside</p> ${disable}`)
     })
 
+    test("does not insert a herb:disable comment into an attribute that contains the tag name", () => {
+      const text = `<p>${disable}<span title="a <span b">${body}</span></p>`
+      const erb = `<p>${disable}<span title="<%= '<span' %>">${body}</span></p>`
+      const nested = `<p>${disable}<b title='"<b'>x</b><span title="<b>">${body}</span></p>`
+
+      expectFormatted(text, text)
+      expectFormatted(erb, erb)
+      expect(formatter.format(nested)).toContain(`>${body}</span>`)
+    })
+
+    test("does not replace text that looks like an internal placeholder", () => {
+      const source = `<p>\uFDD00\uFDD1 and \uFDD0\uFDD00\uFDD1</p>\n\n<div>${body}</div>`
+
+      expectFormatted(source, source)
+    })
+
     test("has no effect after other content", () => {
       expectFormatted(`<div>text ${directive}\n a\n   b\n</div>`, `<div>text ${directive} a b</div>`)
     })

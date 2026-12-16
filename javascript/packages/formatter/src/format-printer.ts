@@ -3,7 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
-import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
+import { findLastOpenTagStart, getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
@@ -151,7 +151,6 @@ function getOpenTagClosing(element: HTMLElementNode): Token | null {
 
 const PRESERVED_BODY_START = "\uFDD0"
 const PRESERVED_BODY_END = "\uFDD1"
-const PRESERVED_BODY_PLACEHOLDER = /\uFDD0(\d+)\uFDD1+/g
 
 interface PreservedBody {
   element: HTMLElementNode
@@ -189,6 +188,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private elementStack: HTMLElementNode[] = []
   private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
   private preservedBodies: PreservedBody[] = []
+  private preservedBodyMarker: string
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
   private inlineFlowContext = new Map<Node, { before: boolean, after: boolean }>()
@@ -206,6 +206,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     this.herb = herb
     this.source = source
+    this.preservedBodyMarker = PRESERVED_BODY_START
+    while (source.includes(this.preservedBodyMarker)) this.preservedBodyMarker += PRESERVED_BODY_START
     this.indentWidth = options.indentWidth
     this.maxLineLength = options.maxLineLength
     this.textFlow = new TextFlowEngine(this)
@@ -348,7 +350,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     if (!preserved) return false
 
-    const openTagStart = line.lastIndexOf(`<${getTagName(preserved.element)}`, line.indexOf(preserved.placeholder))
+    const openTagStart = findLastOpenTagStart(line, line.indexOf(preserved.placeholder))
 
     if (openTagStart < 0) return false
 
@@ -1763,7 +1765,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const end = stringIndexFromByteOffset(this.source, tags.close.range.from)
 
     const source = this.source.slice(start, end)
-    const placeholder = `${PRESERVED_BODY_START}${this.preservedBodies.length}`.padEnd(source.length - 1, PRESERVED_BODY_END) + PRESERVED_BODY_END
+    const placeholder = `${this.preservedBodyMarker}${this.preservedBodies.length}`.padEnd(source.length - 1, PRESERVED_BODY_END) + PRESERVED_BODY_END
     const preserved = { element: node, source, placeholder }
 
     this.preservedBodies.push(preserved)
@@ -1772,7 +1774,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   }
 
   private restorePreservedBodies(output: string): string {
-    return output.replace(PRESERVED_BODY_PLACEHOLDER, (placeholder, index) => this.preservedBodies[Number(index)]?.source ?? placeholder)
+    if (this.preservedBodies.length === 0) return output
+
+    const placeholders = new RegExp(`${this.preservedBodyMarker}(\\d+)${PRESERVED_BODY_END}+`, "g")
+
+    return output.replace(placeholders, (placeholder, index) => this.preservedBodies[Number(index)]?.source ?? placeholder)
   }
 
   private contentIsGluedToTags(node: HTMLElementNode): boolean {

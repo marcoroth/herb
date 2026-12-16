@@ -53,6 +53,40 @@ function startsWithIgnoreContentComment(body: Node[]): boolean {
   return false
 }
 
+/**
+ * Find where the last HTML open tag before `position` starts, skipping attribute values and ERB tags.
+ */
+export function findLastOpenTagStart(line: string, position: number): number {
+  let start = -1
+  let insideTag = false
+  let quote: string | null = null
+
+  for (let index = 0; index < position; index++) {
+    if (line.startsWith("<%", index)) {
+      const end = line.indexOf("%>", index)
+
+      if (end < 0) return -1
+
+      index = end + 1
+      continue
+    }
+
+    const character = line[index]
+
+    if (quote) {
+      if (character === quote) quote = null
+    } else if (insideTag) {
+      if (character === `"` || character === "'") quote = character
+      if (character === ">") insideTag = false
+    } else if (character === "<" && /[a-z]/i.test(line[index + 1] ?? "")) {
+      start = index
+      insideTag = true
+    }
+  }
+
+  return insideTag ? -1 : start
+}
+
 export function hasMultilinePreservedBody(element: HTMLElementNode): boolean {
   const tags = getPreservedBodyTags(element)
 
