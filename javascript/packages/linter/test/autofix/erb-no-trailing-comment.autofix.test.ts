@@ -198,4 +198,71 @@ describe("erb-no-trailing-comment autofix", () => {
     expect(result.fixed).toHaveLength(0)
     expect(result.unfixed).toHaveLength(1)
   })
+
+  test.each([
+    ["text", `<% name = "World" # comment %> Hello`, `<% name = "World" %><%# comment %> Hello`],
+    ["text and a newline", `<p><% foo # comment %></p>\n`, `<p><% foo %><%# comment %></p>\n`],
+    ["another ERB tag", `<%- foo # comment -%><% bar\n baz %>`, `<%- foo %><%# comment -%><% bar\n baz %>`],
+    ["trailing whitespace at the end of the file", `a <% foo # comment %>  `, `a <% foo %><%# comment %>  `],
+  ])("only fixes a silent tag followed by %s with --fix-unsafely", (_name, input, expected) => {
+    const safe = autofix(input, false)
+
+    expect(safe.source).toBe(input)
+    expect(safe.fixed).toHaveLength(0)
+    expect(safe.unfixed).toHaveLength(1)
+
+    const unsafe = autofix(input)
+
+    expect(unsafe.source).toBe(expected)
+    expect(unsafe.fixed).toHaveLength(1)
+    expect(unsafe.unfixed).toHaveLength(0)
+  })
+
+  test.each([
+    ["an output tag followed by text", `<%= foo # comment %> Hello`, `<%= foo %><%# comment %> Hello`],
+    ["a raw output tag followed by text", `<%== foo # comment %> Hello`, `<%== foo %><%# comment %> Hello`],
+    ["a silent tag that ends its line", `a <% foo # comment %>\nb`, `a <% foo %><%# comment %>\nb`],
+    ["a silent tag that ends the file", `a <% foo # comment %>`, `a <% foo %><%# comment %>`],
+  ])("fixes %s without --fix-unsafely", (_name, input, expected) => {
+    const result = autofix(input, false)
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("fixes a silent tag followed by text without --fix-unsafely when the template engine is herb", () => {
+    const linter = new Linter(Herb, [ERBNoTrailingCommentRule])
+    const result = linter.autofix(`<% foo # comment %> Hello`, { fileName: "test.html.erb", templateEngine: "herb" })
+
+    expect(result.source).toBe(`<% foo %><%# comment %> Hello`)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("only fixes a silent tag that ends its line with --fix-unsafely when the template engine is erb", () => {
+    const input = `a <% foo # comment %>\nb`
+    const context = { fileName: "test.html.erb", templateEngine: "erb" as const }
+    const linter = new Linter(Herb, [ERBNoTrailingCommentRule])
+    const safe = linter.autofix(input, context)
+
+    expect(safe.source).toBe(input)
+    expect(safe.fixed).toHaveLength(0)
+    expect(safe.unfixed).toHaveLength(1)
+
+    const unsafe = linter.autofix(input, context, undefined, { includeUnsafe: true })
+
+    expect(unsafe.source).toBe(`a <% foo %><%# comment %>\nb`)
+    expect(unsafe.fixed).toHaveLength(1)
+    expect(unsafe.unfixed).toHaveLength(0)
+  })
+
+  test("fixes an output tag without --fix-unsafely when the template engine is erb", () => {
+    const linter = new Linter(Herb, [ERBNoTrailingCommentRule])
+    const result = linter.autofix(`<%= foo # comment %>\nb`, { fileName: "test.html.erb", templateEngine: "erb" })
+
+    expect(result.source).toBe(`<%= foo %><%# comment %>\nb`)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
 })

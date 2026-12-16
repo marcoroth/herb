@@ -32,7 +32,7 @@
     }
   },
   "dependencies": {
-    "@ruby/prism": "2.2.0"
+    "@ruby/prism": "2.3.0"
   },
   "devDependencies": {},
   "files": [

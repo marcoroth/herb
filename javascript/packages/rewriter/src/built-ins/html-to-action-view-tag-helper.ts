@@ -53,6 +53,25 @@ function escapeForDoubleQuotedString(content: string): string {
   return content.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/#(?=[{@$])/g, "\\#")
 }
 
+const TAG_OPEN = /<[a-zA-Z]/
+
+function needsContentTag(tag: string): boolean {
+  return !RUBY_LABEL.test(dashToUnderscore(tag))
+}
+
+function singleLiteralBodyContent(node: HTMLElementNode): string | null {
+  if (!node.body || node.body.length !== 1) return null
+  if (!isLiteralNode(node.body[0])) return null
+
+  return node.body[0].content
+}
+
+function usesStringBodyForm(node: HTMLElementNode): boolean {
+  const content = singleLiteralBodyContent(node)
+
+  return content !== null && TAG_OPEN.test(content)
+}
+
 function serializeExpression(node: Node): string | null {
   if (!isERBContentNode(node)) return null
   if (!isERBOutputNode(node)) return null
@@ -260,6 +279,9 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     } else if (tagName.value === "script") {
       content = this.buildJavascriptTagContent(node, attributesString, isInlineContent)
       elementSource = HELPER_REGISTRY["javascript_tag"].source
+    } else if (needsContentTag(tagName.value)) {
+      content = this.buildContentTagContent(tagName.value, node, attributesString, isInlineContent)
+      elementSource = HELPER_REGISTRY["content_tag"].source
     } else {
       content = this.buildTagContent(tagName.value, node, attributesString, isInlineContent)
       elementSource = HELPER_REGISTRY["tag"].source
@@ -279,7 +301,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     const isScript = tagName.value === "script"
     const isInlineLiteralContent = isScript && hasBody && node.body.length === 1 && isLiteralNode(node.body[0]) && !node.body[0].content.includes("\n")
     const isVoidHelper = preferredHelper?.isVoid ?? node.is_void
-    const isInlineForm = isInlineContent || isInlineLiteralContent || isVoidHelper || (preferredHelper?.name === "turbo_frame_tag" && !hasBody) || (isScript && hasSrcAttribute)
+    const isInlineForm = isInlineContent || isInlineLiteralContent || usesStringBodyForm(node) || isVoidHelper || (preferredHelper?.name === "turbo_frame_tag" && !hasBody) || (isScript && hasSrcAttribute)
 
     if (node.is_void) {
       asMutable(node).close_tag = null
@@ -306,6 +328,14 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
   private buildTagContent(tag: string, node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
     const methodName = dashToUnderscore(tag)
 
+    if (usesStringBodyForm(node)) {
+      const body = `"${escapeForDoubleQuotedString(singleLiteralBodyContent(node)!)}"`
+
+      return attributes
+        ? ` tag.${methodName} ${body}, ${attributes} `
+        : ` tag.${methodName} ${body} `
+    }
+
     if (node.is_void) {
       return attributes
         ? ` tag.${methodName} ${attributes} `
@@ -316,13 +346,38 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
       const textContent = node.body[0].content
 
       return attributes
-        ? ` tag.${methodName} "${textContent}", ${attributes} `
-        : ` tag.${methodName} "${textContent}" `
+        ? ` tag.${methodName} "${escapeForDoubleQuotedString(textContent)}", ${attributes} `
+        : ` tag.${methodName} "${escapeForDoubleQuotedString(textContent)}" `
     }
 
     return attributes
       ? ` tag.${methodName} ${attributes} do `
       : ` tag.${methodName} do `
+  }
+
+  private buildContentTagContent(tag: string, node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
+    const name = `"${escapeForDoubleQuotedString(tag)}"`
+
+    if (node.is_void) {
+      return attributes
+        ? ` content_tag ${name}, nil, ${attributes} `
+        : ` content_tag ${name} `
+    }
+
+    const literalBody = usesStringBodyForm(node) ? singleLiteralBodyContent(node) : null
+    const textContent = literalBody ?? (isInlineContent && isHTMLTextNode(node.body[0]) ? node.body[0].content : null)
+
+    if (textContent !== null) {
+      const body = `"${escapeForDoubleQuotedString(textContent)}"`
+
+      return attributes
+        ? ` content_tag ${name}, ${body}, ${attributes} `
+        : ` content_tag ${name}, ${body} `
+    }
+
+    return attributes
+      ? ` content_tag ${name}, ${attributes} do `
+      : ` content_tag ${name} do `
   }
 
   private buildTurboFrameTagContent(node: HTMLElementNode, attributes: string, id: string | null, isInlineContent: boolean): string {
@@ -333,7 +388,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     }
 
     if (isInlineContent && isHTMLTextNode(node.body[0])) {
-      args.push(`"${node.body[0].content}"`)
+      args.push(`"${escapeForDoubleQuotedString(node.body[0].content)}"`)
     }
 
     if (attributes) {
@@ -350,13 +405,19 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
   }
 
   private buildJavascriptTagContent(node: HTMLElementNode, attributes: string, isInlineContent: boolean): string {
+    if (usesStringBodyForm(node)) {
+      const body = `"${escapeForDoubleQuotedString(singleLiteralBodyContent(node)!)}"`
+
+      return attributes ? ` javascript_tag ${body}, ${attributes} ` : ` javascript_tag ${body} `
+    }
+
     const bodyNode = node.body?.[0]
-    const isInlineLiteral = bodyNode && isLiteralNode(bodyNode) && !bodyNode.content.includes("\n")
+    const isInlineLiteral = node.body.length === 1 && bodyNode && isLiteralNode(bodyNode) && !bodyNode.content.includes("\n")
     const isInlineText = isInlineContent && isHTMLTextNode(bodyNode)
 
     if (isInlineText || isInlineLiteral) {
       const textContent = isHTMLTextNode(bodyNode) ? bodyNode.content : bodyNode.content
-      const args = [`"${textContent}"`]
+      const args = [`"${escapeForDoubleQuotedString(textContent)}"`]
 
       if (attributes) args.push(attributes)
 
@@ -405,7 +466,7 @@ class HTMLToActionViewTagHelperVisitor extends Visitor {
     const args: string[] = []
 
     if (isInlineContent && isHTMLTextNode(node.body[0])) {
-      args.push(`"${node.body[0].content}"`)
+      args.push(`"${escapeForDoubleQuotedString(node.body[0].content)}"`)
     }
 
     if (href) {

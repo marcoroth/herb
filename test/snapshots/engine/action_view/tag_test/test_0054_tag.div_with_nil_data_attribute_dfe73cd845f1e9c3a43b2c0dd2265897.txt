@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0054_tag.div with nil data attribute"
+input: "{source: \"<%= tag.div data: { turbo_permanent: nil } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div></div>

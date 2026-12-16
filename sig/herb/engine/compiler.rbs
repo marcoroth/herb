@@ -11,6 +11,8 @@ module Herb
 
       RAW_TEXT_ELEMENTS: Array[String]
 
+      OMITTABLE_ATTRIBUTE_VALUE: String
+
       attr_reader tokens: untyped
 
       def initialize: (untyped engine, ?untyped options) -> untyped
@@ -44,9 +46,46 @@ module Herb
 
       def visit_erb_open_tag_node: (untyped node) -> untyped
 
+      # : (untyped) -> void
+      def visit_erb_open_tag_child: (untyped) -> void
+
+      # : (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
+      def visit_omittable_attribute: (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
+
+      # : (Herb::AST::HTMLAttributeNode) -> void
+      def omit_attribute: (Herb::AST::HTMLAttributeNode) -> void
+
       def visit_html_virtual_close_tag_node: (untyped node) -> untyped
 
       def visit_ruby_literal_node: (untyped node) -> untyped
+
+      def visit_ruby_html_attributes_splat_node: (untyped node) -> untyped
+
+      def visit_erb_open_tag_children: (untyped children, ?untyped call_source) -> untyped
+
+      def splat_helper: () -> untyped
+
+      def name_overriders: (untyped index, untyped name, untyped locals, untyped fallbacks) -> untyped
+
+      def grouped_attribute?: (untyped name, untyped flat_keys) -> untyped
+
+      def attribute_keywords: (untyped call_source) -> untyped
+
+      def literal_key: (untyped node) -> untyped
+
+      def add_slot_anchors: (untyped anchors, untyped guards) -> untyped
+
+      def static_attribute_value: (untyped node) -> untyped
+
+      def add_attributes_splat: (untyped content) -> untyped
+
+      def attribute_splat: (untyped node) -> untyped
+
+      def static_attribute_name: (untyped node) -> untyped
+
+      def splat_pairs: (untyped splats) -> untyped
+
+      def attribute_splat_local: () -> untyped
 
       def visit_html_close_tag_node: (untyped node) -> untyped
 
@@ -135,12 +174,21 @@ module Herb
 
       def process_erb_tag: (untyped node, ?skip_comment_check: untyped) -> untyped
 
+      # : () -> void
+      def pad_trimmed_close_tag_newline!: () -> void
+
+      # : (bool) -> void
+      def settle_close_tag_padding!: (bool) -> void
+
+      # : (Integer) -> void
+      def drop_unused_close_tag_padding!: (Integer) -> void
+
       # : (untyped, ?extra: Integer) -> void
       def keep_span_line_count: (untyped, ?extra: Integer) -> void
 
       def keep_line_count: (untyped node, ?extra: untyped, ?at: untyped, ?absorbed: untyped, ?raw: untyped) -> untyped
 
-      def add_text: (untyped text) -> untyped
+      def add_text: (untyped text, ?generated: untyped) -> untyped
 
       def add_code: (untyped code) -> untyped
 

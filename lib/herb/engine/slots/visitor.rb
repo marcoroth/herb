@@ -52,6 +52,7 @@ module Herb
 
         attr_accessor :bufvar #: String
         attr_reader :markers #: Markers
+        attr_reader :mode #: Symbol
         attr_reader :slots #: Array[Slot]
         attr_reader :states #: StateCompiler
         attr_reader :document #: untyped
@@ -816,6 +817,8 @@ module Herb
         end
 
         def visit_html_attribute_node(node)
+          return if Herb::Engine::Helpers.nil_attribute?(node)
+
           if dynamic?(node)
             record_slot(node, attribute_type_for(node))
             @attribute_open_tags[node] = @current_open_tag
@@ -1584,7 +1587,9 @@ module Herb
           name = attribute_name_for(attribute)
           return nil unless name && Herb::HTML::Util.boolean_attribute?(name)
 
-          condition = @states.condition_expression(node)
+          condition = if_predicate_source(node)
+          return nil unless condition
+
           replacement = erb_output_node(%[("#{attribute_spacing(children, position)}#{name}" if #{condition})])
 
           children[position] = replacement
@@ -1600,6 +1605,19 @@ module Herb
           @attribute_open_tags[replacement] = open_tag
 
           replacement
+        end
+
+        #: (untyped) -> String?
+        def if_predicate_source(node)
+          source = "#{node.content&.value}\nend"
+          return nil if Herb::Engine::Helpers.heredoc?(source)
+
+          result = Prism.parse(source)
+          return nil unless result.success?
+
+          statement = result.value.statements.body.first
+
+          statement.predicate.slice if statement.is_a?(Prism::IfNode)
         end
 
         #: (untyped, untyped, Integer, untyped, Integer) -> void
@@ -2185,7 +2203,7 @@ module Herb
           statics = @statics
           return unless statics
 
-          markup = Statics.new(@standing).markup([element.open_tag, *element.body, element.close_tag].compact)
+          markup = Statics.new(@standing.except(element)).markup([element])
           return unless markup
 
           statics[@markers.item_statics_key(slot_index)] = "#{@markers.branch(slot_index, Markers::ITEM_STATICS)}#{@markers.foreign(markup, namespace)}"

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0059_tag.div with class from a nil local"
+input: "{source: \"<%= tag.div \\\"Saved\\\", class: css_class %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {css_class: nil}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (css_class)).nil?; _buf << ' class="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '>Saved</div>'.freeze;
+_buf.to_s
