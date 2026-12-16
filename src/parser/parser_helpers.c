@@ -181,22 +181,61 @@ void parser_append_unexpected_token_error(parser_T* parser, token_type_T expecte
   );
 }
 
-void parser_append_literal_node_from_buffer(
+parser_text_T parser_text_init(const parser_T* parser) {
+  return (parser_text_T) { .allocator = parser->allocator, .span = HB_STRING_EMPTY };
+}
+
+void parser_text_append(parser_text_T* text, hb_string_T value) {
+  if (hb_string_is_empty(value)) { return; }
+
+  if (!text->buffer.value) {
+    if (hb_string_is_empty(text->span)) {
+      text->span = value;
+
+      return;
+    }
+
+    if (text->span.data + text->span.length == value.data) {
+      text->span.length += value.length;
+
+      return;
+    }
+
+    hb_buffer_init(&text->buffer, text->span.length + value.length, text->allocator);
+    hb_buffer_append_string(&text->buffer, text->span);
+  }
+
+  hb_buffer_append_string(&text->buffer, value);
+}
+
+hb_string_T parser_text_value(const parser_text_T* text) {
+  if (!text->buffer.value) { return text->span; }
+
+  return hb_string_from_data(text->buffer.value, text->buffer.length);
+}
+
+void parser_text_clear(parser_text_T* text) {
+  if (text->buffer.value) { hb_buffer_free(&text->buffer); }
+
+  text->span = HB_STRING_EMPTY;
+}
+
+void parser_append_literal_node_from_text(
   const parser_T* parser,
-  hb_buffer_T* buffer,
+  parser_text_T* text,
   hb_array_T* children,
   position_T start
 ) {
-  if (buffer->length == 0) { return; }
+  hb_string_T content = parser_text_value(text);
 
-  hb_string_T content = { .data = buffer->value, .length = (uint32_t) buffer->length };
+  if (hb_string_is_empty(content)) { return; }
 
   AST_LITERAL_NODE_T* literal =
     ast_literal_node_init(content, start, parser->current_token->location.start, NULL, parser->allocator);
 
   if (children != NULL) { hb_array_pointer_append(children, literal); }
 
-  hb_buffer_clear(buffer);
+  parser_text_clear(text);
 }
 
 token_T* parser_advance(parser_T* parser) {
