@@ -269,6 +269,7 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     }
   }
 
+  bool rewritten = false;
   hb_array_T consumed_indices;
   hb_array_init(&consumed_indices, sizeof(size_t), 0, allocator);
 
@@ -380,14 +381,14 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     hb_array_append(&consumed_indices, &node_index);
     hb_array_pointer_set(nodes, node_index, NULL);
 
+    rewritten = true;
     hb_array_remove(&open_stack, matched_stack_index);
   }
 
   hb_array_deinit(&open_stack);
 
-  if (hb_array_size(&consumed_indices) > 0) {
-    hb_array_T new_nodes;
-    hb_array_pointer_init(&new_nodes, hb_array_size(nodes), allocator);
+  if (rewritten) {
+    size_t kept = 0;
 
     for (size_t node_index = 0; node_index < hb_array_size(nodes); node_index++) {
       bool consumed = false;
@@ -401,17 +402,11 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
 
       if (!consumed) {
         AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, node_index);
-        if (node) { hb_array_pointer_append(&new_nodes, node); }
+        if (node) { hb_array_pointer_set(nodes, kept++, node); }
       }
     }
 
-    nodes->size = 0;
-
-    for (size_t new_index = 0; new_index < hb_array_size(&new_nodes); new_index++) {
-      hb_array_pointer_append(nodes, hb_array_pointer_get(&new_nodes, new_index));
-    }
-
-    hb_array_deinit(&new_nodes);
+    nodes->size = kept;
   }
 
   hb_array_deinit(&consumed_indices);

@@ -337,8 +337,7 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
 
   if (!nodes || hb_array_size(nodes) == 0) { return; }
 
-  hb_array_T consumed_indices;
-  hb_array_init(&consumed_indices, sizeof(size_t), 0, allocator);
+  bool rewritten = false;
 
   for (size_t i = 0; i < hb_array_size(nodes); i++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
@@ -417,42 +416,23 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
     hb_array_pointer_set(nodes, i, element);
 
     for (size_t j = i + 1; j <= close_index; j++) {
-      hb_array_append(&consumed_indices, &j);
+      hb_array_pointer_set(nodes, j, NULL);
     }
 
+    rewritten = true;
     i = close_index;
   }
 
-  if (hb_array_size(&consumed_indices) > 0) {
-    hb_array_T new_nodes;
-    hb_array_pointer_init(&new_nodes, hb_array_size(nodes), allocator);
+  if (rewritten) {
+    size_t kept = 0;
 
     for (size_t i = 0; i < hb_array_size(nodes); i++) {
-      bool consumed = false;
-
-      for (size_t j = 0; j < hb_array_size(&consumed_indices); j++) {
-        if (*(size_t*) hb_array_get(&consumed_indices, j) == i) {
-          consumed = true;
-          break;
-        }
-      }
-
-      if (!consumed) {
-        AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
-        if (node) { hb_array_pointer_append(&new_nodes, node); }
-      }
+      AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
+      if (node) { hb_array_pointer_set(nodes, kept++, node); }
     }
 
-    nodes->size = 0;
-
-    for (size_t i = 0; i < hb_array_size(&new_nodes); i++) {
-      hb_array_pointer_append(nodes, hb_array_pointer_get(&new_nodes, i));
-    }
-
-    hb_array_deinit(&new_nodes);
+    nodes->size = kept;
   }
-
-  hb_array_deinit(&consumed_indices);
 }
 
 static void transform_conditional_open_tags_in_array(hb_array_T* array, conditional_open_tags_context_T* context) {
