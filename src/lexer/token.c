@@ -32,7 +32,7 @@ static void record_erb_token(lexer_T* lexer, const token_T* token) {
   token_T recorded = *token;
   recorded.range.from = from;
 
-  hb_narray_append(&erb_tokens->tokens, &recorded);
+  hb_array_append(&erb_tokens->tokens, &recorded);
   erb_tokens->recorded_until = recorded.range.to;
 }
 

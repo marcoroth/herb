@@ -171,7 +171,7 @@ AST_NODE_T* create_control_node(
   if (context.end_node) {
     context.end_position = context.end_node->base.location.end;
   } else if (hb_array_size(context.children) > 0) {
-    AST_NODE_T* last_child = hb_array_last(context.children);
+    AST_NODE_T* last_child = hb_array_pointer_last(context.children);
     context.end_position = last_child->location.end;
   } else if (context.subsequent) {
     context.end_position = context.subsequent->location.end;
@@ -350,7 +350,7 @@ static AST_NODE_T* build_block_node(control_builder_context_T* context) {
     token_copy(context->tag_closing, context->allocator),
     HERB_PRISM_NODE_EMPTY,
     context->children,
-    hb_array_init(0, context->allocator),
+    hb_array_pointer_new(0, context->allocator),
     NULL,
     NULL,
     NULL,
