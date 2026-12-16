@@ -971,6 +971,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     hb_array_T kept_elements;
     hb_array_pointer_init(&stray_assocs, hb_array_size(keyword_elements), allocator);
     hb_array_pointer_init(&kept_elements, hb_array_size(keyword_elements), allocator);
+    pm_assoc_node_t* partial_assoc = find_keyword_assoc(keyword_elements, "partial", allocator);
     pm_assoc_node_t* locals_assoc = find_keyword_assoc(keyword_elements, "locals", allocator);
     pm_node_t* dynamic_argument = NULL;
 
@@ -1044,7 +1045,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
             && find_keyword_assoc(existing_local_elements, key, allocator)) {
           dynamic_argument = element;
         }
-      } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
+      } else if (assoc != partial_assoc && assoc != locals_assoc) {
         hb_array_pointer_append(&kept_elements, element);
       }
 

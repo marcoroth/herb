@@ -601,5 +601,23 @@ module Analyze
         <%= render partial: "card", "partial" => "tile" %>
       HTML
     end
+
+    test "render with a string locals keyword next to a symbol one and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello" }, "locals" => side_effect(), title: @title %>
+      HTML
+    end
+
+    test "render with a string partial keyword next to a symbol one and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", "partial" => side_effect(), title: @title %>
+      HTML
+    end
+
+    test "render with only string partial and locals keywords and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "partial" => "card", "locals" => { subtitle: "Hello" }, title: @title %>
+      HTML
+    end
   end
 end
