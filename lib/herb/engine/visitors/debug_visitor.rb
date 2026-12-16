@@ -431,8 +431,8 @@ module Herb
 
       def opt_out?(node)
         case node
-        when Herb::AST::HerbDirectiveNode then node.directive == "debug" && node.argument.match?(/\Adisable\s*-?\z/)
-        when Herb::AST::ERBCommentNode then node.content&.value.to_s.match?(/\A-?\s*herb:debug\s+disable\s*-?\z/)
+        when Herb::AST::HerbDirectiveNode then node.directive == "debug" && node.argument == "disable"
+        when Herb::AST::ERBCommentNode then node.content&.value.to_s.match?(/\A-?\s*herb:debug\s+disable\s*\z/)
         else false
         end
       end

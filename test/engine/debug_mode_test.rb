@@ -1095,5 +1095,16 @@ module Engine
       assert_equal ["debug-disable-inside-tag"], visitor.diagnostics.map(&:code)
       assert_equal 0, engine.src.scan("<span").size
     end
+
+    test "debug disable comment with a dash after the argument keeps the debug span" do
+      template = <<~ERB
+        <%= @first %><%# herb:debug disable- %>
+        <%= @name %><%# herb:debug disable--%>
+        <%= @last %><%# herb:debug disable -%>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { herb_directives: true })
+    end
   end
 end

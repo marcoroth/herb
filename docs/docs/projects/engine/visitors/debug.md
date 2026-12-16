@@ -97,6 +97,8 @@ At the top of a file, the comment turns the visitor off for that whole file, so 
 
 Other ERB comments may come before it, in a file as well as in a block. After any other content, it only applies to the output tag right before it.
 
+In any other position the comment does nothing. The linter rule [`herb-debug-valid-directive`](/linter/rules/herb-debug-valid-directive.md) reports those.
+
 ### Deprecated form
 
 A block still accepts a Ruby comment at the end of its opening tag, as in `<%= content_for :head do # herb:debug disable %>`. This form is deprecated and will stop working in a future version. The visitor reports a warning for it, and the autofix of [`erb-no-trailing-comment`](/linter/rules/erb-no-trailing-comment.md) moves the comment into its own tag.

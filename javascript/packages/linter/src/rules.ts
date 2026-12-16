@@ -92,6 +92,7 @@ import { ERBStrictLocalsRequiredRule } from "./rules/erb-strict-locals-required.
 
 import { HerbComponentRequiresSlotsRule } from "./rules/herb-component-requires-slots.js"
 import { HerbConfigFrameworkOptionRule } from "./rules/herb-config-framework-option.js"
+import { HerbDebugValidDirectiveRule } from "./rules/herb-debug-valid-directive.js"
 import { HerbDisableCommentMalformedRule } from "./rules/herb-disable-comment-malformed.js"
 import { HerbDisableCommentMissingRulesRule } from "./rules/herb-disable-comment-missing-rules.js"
 import { HerbDisableCommentNoDuplicateRulesRule } from "./rules/herb-disable-comment-no-duplicate-rules.js"
@@ -276,6 +277,7 @@ export const rules: RuleClass[] = [
 
   HerbComponentRequiresSlotsRule,
   HerbConfigFrameworkOptionRule,
+  HerbDebugValidDirectiveRule,
   HerbDisableCommentMalformedRule,
   HerbDisableCommentMissingRulesRule,
   HerbDisableCommentNoDuplicateRulesRule,
