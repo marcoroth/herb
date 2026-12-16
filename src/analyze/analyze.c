@@ -197,16 +197,16 @@ static AST_ERB_END_NODE_T* build_end_node(AST_ERB_CONTENT_NODE_T* end_erb, hb_al
   end_erb->base.errors = NULL;
 
   AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
-    token_copy(end_erb->tag_opening, allocator),
-    token_copy(end_erb->content, allocator),
-    token_copy(end_erb->tag_closing, allocator),
+    end_erb->tag_opening,
+    end_erb->content,
+    end_erb->tag_closing,
     erb_content_start_position(end_erb),
     erb_content_end_position(end_erb),
     end_errors,
     allocator
   );
 
-  ast_node_free((AST_NODE_T*) end_erb, allocator);
+  free_replaced_erb_node(end_erb, allocator);
 
   return end_node;
 }
@@ -429,9 +429,9 @@ static size_t process_case_structure(
 
       if (next_type == CONTROL_TYPE_WHEN) {
         condition_node = (AST_NODE_T*) ast_erb_when_node_init(
-          token_copy(next_erb->tag_opening, allocator),
-          token_copy(next_erb->content, allocator),
-          token_copy(next_erb->tag_closing, allocator),
+          next_erb->tag_opening,
+          next_erb->content,
+          next_erb->tag_closing,
           then_keyword,
           statements,
           cond_start,
@@ -441,9 +441,9 @@ static size_t process_case_structure(
         );
       } else {
         condition_node = (AST_NODE_T*) ast_erb_in_node_init(
-          token_copy(next_erb->tag_opening, allocator),
-          token_copy(next_erb->content, allocator),
-          token_copy(next_erb->tag_closing, allocator),
+          next_erb->tag_opening,
+          next_erb->content,
+          next_erb->tag_closing,
           then_keyword,
           statements,
           cond_start,
@@ -453,7 +453,7 @@ static size_t process_case_structure(
         );
       }
 
-      ast_node_free((AST_NODE_T*) next_erb, allocator);
+      free_replaced_erb_node(next_erb, allocator);
       hb_array_pointer_append(next_type == CONTROL_TYPE_WHEN ? when_conditions : in_conditions, condition_node);
       continue;
     }
@@ -478,9 +478,9 @@ static size_t process_case_structure(
     next_erb->base.errors = NULL;
 
     else_clause = ast_erb_else_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       else_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -488,7 +488,7 @@ static size_t process_case_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   const control_type_t end_types[] = { CONTROL_TYPE_END };
@@ -597,9 +597,9 @@ static size_t process_begin_structure(
     next_erb->base.errors = NULL;
 
     else_clause = ast_erb_else_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       else_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -607,7 +607,7 @@ static size_t process_begin_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   if (peek_control_type(array, index, &next_type, &next_erb) && next_type == CONTROL_TYPE_ENSURE) {
@@ -621,9 +621,9 @@ static size_t process_begin_structure(
     next_erb->base.errors = NULL;
 
     ensure_clause = ast_erb_ensure_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       ensure_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -631,7 +631,7 @@ static size_t process_begin_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   const control_type_t end_types[] = { CONTROL_TYPE_END };
@@ -655,9 +655,9 @@ static size_t process_begin_structure(
   erb_node->base.errors = NULL;
 
   AST_ERB_BEGIN_NODE_T* begin_node = ast_erb_begin_node_init(
-    token_copy(erb_node->tag_opening, allocator),
-    token_copy(erb_node->content, allocator),
-    token_copy(erb_node->tag_closing, allocator),
+    erb_node->tag_opening,
+    erb_node->content,
+    erb_node->tag_closing,
     HERB_PRISM_NODE_EMPTY,
     children,
     rescue_clause,
@@ -670,7 +670,7 @@ static size_t process_begin_structure(
     allocator
   );
 
-  ast_node_free((AST_NODE_T*) erb_node, allocator);
+  free_replaced_erb_node(erb_node, allocator);
   hb_array_pointer_append(output_array, (AST_NODE_T*) begin_node);
 
   return index;
@@ -714,9 +714,9 @@ static size_t process_block_structure(
     next_erb->base.errors = NULL;
 
     else_clause = ast_erb_else_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       else_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -724,7 +724,7 @@ static size_t process_block_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   if (peek_control_type(array, index, &next_type, &next_erb) && next_type == CONTROL_TYPE_ENSURE) {
@@ -738,9 +738,9 @@ static size_t process_block_structure(
     next_erb->base.errors = NULL;
 
     ensure_clause = ast_erb_ensure_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       ensure_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -748,7 +748,7 @@ static size_t process_block_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   const control_type_t end_types[] = { CONTROL_TYPE_BLOCK_CLOSE, CONTROL_TYPE_END };
@@ -794,9 +794,9 @@ static size_t process_block_structure(
     extract_block_arguments_from_erb_node(erb_node, context->source_offsets, &block_errors, allocator);
 
   AST_ERB_BLOCK_NODE_T* block_node = ast_erb_block_node_init(
-    token_copy(erb_node->tag_opening, allocator),
-    token_copy(erb_node->content, allocator),
-    token_copy(erb_node->tag_closing, allocator),
+    erb_node->tag_opening,
+    erb_node->content,
+    erb_node->tag_closing,
     HERB_PRISM_NODE_EMPTY,
     children,
     block_arguments,
@@ -810,7 +810,7 @@ static size_t process_block_structure(
     allocator
   );
 
-  ast_node_free((AST_NODE_T*) erb_node, allocator);
+  free_replaced_erb_node(erb_node, allocator);
   hb_array_pointer_append(output_array, (AST_NODE_T*) block_node);
 
   return index;
@@ -859,7 +859,7 @@ static size_t process_generic_structure(
   AST_NODE_T* control_node = create_control_node(erb_node, children, subsequent, end_node, initial_type, allocator);
 
   if (control_node) {
-    ast_node_free((AST_NODE_T*) erb_node, allocator);
+    free_replaced_erb_node(erb_node, allocator);
     hb_array_pointer_append(output_array, control_node);
   } else {
     hb_array_free(&children);
@@ -891,7 +891,7 @@ static size_t process_subsequent_block(
   AST_NODE_T* subsequent_node = create_control_node(erb_node, children, NULL, NULL, type, allocator);
 
   if (subsequent_node) {
-    ast_node_free((AST_NODE_T*) erb_node, allocator);
+    free_replaced_erb_node(erb_node, allocator);
   } else {
     hb_array_free(&children);
   }
@@ -1174,7 +1174,7 @@ hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby
       AST_NODE_T* yield_node = create_control_node(erb_node, NULL, NULL, NULL, type, allocator);
 
       if (yield_node) {
-        ast_node_free((AST_NODE_T*) erb_node, allocator);
+        free_replaced_erb_node(erb_node, allocator);
         hb_array_pointer_append(new_array, yield_node);
       } else {
         hb_array_pointer_append(new_array, item);
