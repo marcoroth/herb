@@ -722,8 +722,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
   if (keyword_hash) {
     if (has_positional_partial) {
-      keyword_result_T partial_kw = find_keyword_value(erb_content_source, keyword_hash, "partial", allocator);
-      if (partial_kw.value) { has_keyword_partial = true; }
+      has_keyword_partial = find_keyword_value_node(erb_content_source, keyword_hash, "partial", allocator) != NULL;
 
       pm_hash_node_t* locals_hash = find_locals_hash(keyword_hash, allocator);
 
