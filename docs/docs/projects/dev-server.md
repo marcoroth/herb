@@ -18,7 +18,7 @@ The server starts watching all template files in the directory, diffs changes us
 The server accepts a WebSocket connection only from a page it trusts, so a page from another site open in the same browser cannot read your templates and their errors. By default it trusts:
 
 - connections without an `Origin` header, such as a client outside the browser
-- pages served from `localhost`, any `*.localhost` host, `127.0.0.1` or `[::1]`, on any port
+- pages served from `localhost`, any `*.localhost` or `*.test` host, `127.0.0.1` or `[::1]`, on any port
 
 When your application runs on another host, list its origins in `HERB_DEV_ALLOWED_ORIGINS`, separated by commas:
 
@@ -26,7 +26,15 @@ When your application runs on another host, list its origins in `HERB_DEV_ALLOWE
 HERB_DEV_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com herb dev
 ```
 
-This includes an application that reaches the dev server through a reverse proxy, because the proxy usually forwards the `Origin` of the page. List the origin of the page itself, such as `https://myapp.test`, and not the WebSocket URL.
+Use `*.` to allow every subdomain of a domain, for example when each tenant has its own. The scheme and port still have to match, and the domain itself has to be listed separately:
+
+```bash
+HERB_DEV_ALLOWED_ORIGINS=http://lvh.me:3000,http://*.lvh.me:3000 herb dev
+```
+
+Only use a wildcard for a domain you trust completely, since every page on it can read your templates.
+
+The list also has to include the origin of an application that reaches the dev server through a reverse proxy, because the proxy usually forwards the `Origin` of the page. List the origin of the page itself, such as `https://dev.example.com`, and not the WebSocket URL.
 
 The variable applies to both `herb dev` and a server started inside your application. The server refuses any other origin with `403 Forbidden` and logs it once.
 
@@ -54,12 +62,12 @@ The dev server has no authentication. The allowed origins only restrict pages in
 Keep the application behind a VPN or require authentication for the forwarded path, and block the dev server port in your firewall.
 :::
 
-The examples below serve an application running on port 3000 at `https://myapp.test` and forward `/__herb` to the dev server.
+The examples below serve an application running on port 3000 at `https://dev.example.com` and forward `/__herb` to the dev server.
 
 With Caddy:
 
 ```
-myapp.test {
+dev.example.com {
   handle /__herb {
     reverse_proxy 127.0.0.1:8592
   }
@@ -87,7 +95,7 @@ The longer `proxy_read_timeout` keeps nginx from closing the connection after 60
 Then start the dev server with the origin of the page in its [allowed origins](#allowed-origins), since it refuses pages from other hosts by default. Pass the port as well, because `herb dev` picks another one when a different project already uses `8592`, and the proxy would then forward to the wrong server:
 
 ```bash
-HERB_DEV_ALLOWED_ORIGINS=https://myapp.test herb dev --port 8592
+HERB_DEV_ALLOWED_ORIGINS=https://dev.example.com herb dev --port 8592
 ```
 
 To use another port, change it in both the command and the proxy configuration.
@@ -95,7 +103,7 @@ To use another port, change it in both the command and the proxy configuration.
 Finally, point the client at the forwarded path with a meta tag in the `<head>` of your layout:
 
 ```html
-<meta name="herb-dev-server-url" content="wss://myapp.test/__herb" />
+<meta name="herb-dev-server-url" content="wss://dev.example.com/__herb" />
 ```
 
 If you start the dev tools yourself, you can pass the same URL as the [`url` option](/projects/dev-tools#options) instead.
