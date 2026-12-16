@@ -77,7 +77,7 @@ A `<%# herb:debug disable %>` comment right after an output tag leaves that tag 
 <%= tag.td "Ada", id: "cell_1" %><%# herb:debug disable %>
 ```
 
-As the first thing inside a block, the comment leaves everything inside that block unwrapped.
+As the first thing inside a `do` block, the comment leaves everything inside that block unwrapped. It does not work this way inside `if`, `unless` or `case`, where it only applies to an output tag right before it.
 
 ```erb
 <%= content_for :head do %>

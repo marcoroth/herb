@@ -1034,5 +1034,35 @@ module Engine
 
       assert_equal Herb::Engine.new(without_comment).src, Herb::Engine.new(with_comment).src
     end
+
+    test "partial with a table row root does NOT get a debug span around its cells" do
+      assert_compiled_snapshot(%(<tr id="row_1"><%= tag.td "Ada" %></tr>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_row.html.erb")
+    end
+
+    test "partial with a table cell root keeps the debug span around its value" do
+      assert_compiled_snapshot(%(<td><%= @value %></td>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_cell.html.erb")
+    end
+
+    test "partial that renders a table cell from a helper keeps the debug span without a debug disable comment" do
+      assert_compiled_snapshot(%(<%= tag.td "Ada", id: "cell_1" %>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_cell.html.erb")
+    end
+
+    test "partial that renders a table row from a helper does NOT get debug span with a debug disable comment" do
+      assert_compiled_snapshot(%(<%= tag.tr tag.td("Ada"), id: "row_1" %><%# herb:debug disable %>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_row.html.erb")
+    end
+
+    test "output tag with a debug disable comment inside a div does NOT get debug span" do
+      assert_compiled_snapshot(%(<div><%= @x %><%# herb:debug disable %></div>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/show.html.erb")
+    end
+
+    test "head partial with a debug disable comment at the top of the file does NOT get debug markup" do
+      template = <<~ERB
+        <%# herb:debug disable %>
+        <title><%= @page_title %></title>
+        <%= vite_stylesheet_tag "application", "data-turbo-track": "reload" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/layouts/_head.html.erb")
+    end
   end
 end
