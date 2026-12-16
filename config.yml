@@ -783,6 +783,11 @@ parser_options:
       default: true
       description: "Whether strict mode was enabled during parsing."
 
+    - name: "strict_directives"
+      type: "boolean"
+      default: false
+      description: "Whether `herb:` directives that are not written in their canonical spelling were reported as errors during parsing. Requires `herb_directives`."
+
     - name: "strict_locals"
       type: "boolean"
       default: false

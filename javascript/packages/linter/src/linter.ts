@@ -5,7 +5,6 @@ import { IdentityPrinter, IndentPrinter } from "@herb-tools/printer"
 
 import { rules } from "./rules.js"
 import { findNodeByLocation } from "./utils/rule-utils.js"
-import { NON_CANONICAL_DIRECTIVE_ERROR } from "./utils/directive-syntax-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
 import { ParseCache } from "./parse-cache.js"
@@ -739,7 +738,7 @@ export class Linter {
       const parseResult = this.parseCache.get(source, sharedParserOptions[index])
 
       if (this.isParserRuleClass(ruleClass)) {
-        if (!ruleClass.consumesParserErrors && parseResult.recursiveErrors().some(error => error.type !== NON_CANONICAL_DIRECTIVE_ERROR)) continue
+        if (parseResult.recursiveErrors().length > 0 && !ruleClass.consumesParserErrors) continue
       } else if (hasParserErrors) {
         continue
       }

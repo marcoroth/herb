@@ -85,7 +85,7 @@ describe("HerbDisableCommentValidRuleNameRule", () => {
       <div>test</div> <%# herb:disable herb-disable-comment-valid-rule-name,erb-comment-syntax %>
       <div>test</div> <%# herb:disable herb-disable-comment-valid-rule-name , erb-comment-syntax %>
       <div>test</div> <%# herb:disable  herb-disable-comment-valid-rule-name  ,  erb-comment-syntax %>
-    `, { allowInvalidSyntax: true })
+    `)
   })
 
   test("handles multiple herb:disable on same line", () => {

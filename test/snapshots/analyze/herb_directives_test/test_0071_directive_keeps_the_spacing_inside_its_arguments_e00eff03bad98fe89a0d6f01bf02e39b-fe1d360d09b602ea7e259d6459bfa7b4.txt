@@ -2,7 +2,7 @@
 source: "Analyze::HerbDirectivesTest#test_0071_directive keeps the spacing inside its arguments"
 input: |2-
 <%# herb:key [item.id,  item.kind] %>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)

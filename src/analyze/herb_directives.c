@@ -532,6 +532,7 @@ static void report_non_canonical_directive(
 ) {
   bool has_arguments = arguments_end > arguments_start;
 
+  if (!options || !options->strict_directives) { return; }
   if (has_arguments && arguments_start == key->key_end) { return; }
 
   position_T start;

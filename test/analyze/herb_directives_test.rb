@@ -390,55 +390,55 @@ module Analyze
     end
 
     test "directive without a space after the ERB comment opening" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#herb:disable html-no-self-closing %>
       HTML
     end
 
     test "directive without a space before the ERB comment closing" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%# herb:slots client%>
       HTML
     end
 
     test "directive with extra whitespace before the key" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#   herb:formatter ignore %>
       HTML
     end
 
     test "directive with extra whitespace before the arguments" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%# herb:debug   disable %>
       HTML
     end
 
     test "directive with extra whitespace before the closing" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%# herb:key item.id   %>
       HTML
     end
 
     test "directive without arguments and extra whitespace" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%# herb:slots   %>
       HTML
     end
 
     test "directive spelled with trim markers" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#- herb:slots client -%>
       HTML
     end
 
     test "directive spelled with a trim closing" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%# herb:slots client -%>
       HTML
     end
 
     test "directive spread across several lines" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#
           herb:disable
           html-no-self-closing
@@ -447,25 +447,31 @@ module Analyze
     end
 
     test "directive keeps the spacing inside its arguments" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%# herb:key [item.id,  item.kind] %>
       HTML
     end
 
     test "directive with a key that runs into its arguments" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#herb:disablehtml-tag-name-lowercase %>
       HTML
     end
 
     test "directive with multi-byte characters in its arguments" do
-      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#  herb:key names["grüß"] %>
       HTML
     end
 
-    test "directive in a non-canonical spelling without the option enabled reports nothing" do
-      assert_parsed_snapshot(<<~HTML)
+    test "directive in a non-canonical spelling without strict_directives is read without an error" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <%#herb:slots   client%>
+      HTML
+    end
+
+    test "directive in a non-canonical spelling with only strict_directives stays an ERBCommentNode" do
+      assert_parsed_snapshot(<<~HTML, strict_directives: true)
         <%#herb:slots   client%>
       HTML
     end

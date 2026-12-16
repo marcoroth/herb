@@ -1,7 +1,8 @@
 ---
-source: "Analyze::HerbDirectivesTest#test_0074_directive in a non-canonical spelling without the option enabled reports nothing"
+source: "Analyze::HerbDirectivesTest#test_0075_directive in a non-canonical spelling with only strict_directives stays an ERBCommentNode"
 input: |2-
 <%#herb:slots   client%>
+options: {strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)

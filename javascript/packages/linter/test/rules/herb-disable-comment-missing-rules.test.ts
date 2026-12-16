@@ -19,7 +19,7 @@ describe("HerbDisableCommentMissingRulesRule", () => {
 
     assertOffenses(dedent`
       <div>test</div> <%# herb:disable   %>
-    `, { allowInvalidSyntax: true })
+    `)
   })
 
   test("allows herb:disable with 'all'", () => {

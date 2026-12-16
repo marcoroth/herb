@@ -2,7 +2,7 @@
 source: "Analyze::HerbDirectivesTest#test_0068_directive spelled with trim markers"
 input: |2-
 <%#- herb:slots client -%>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)

@@ -2,7 +2,7 @@
 source: "Analyze::HerbDirectivesTest#test_0073_directive with multi-byte characters in its arguments"
 input: |2-
 <%#  herb:key names["grüß"] %>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)

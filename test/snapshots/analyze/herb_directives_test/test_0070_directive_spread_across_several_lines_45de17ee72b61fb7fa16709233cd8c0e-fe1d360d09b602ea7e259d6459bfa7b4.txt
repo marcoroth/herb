@@ -5,7 +5,7 @@ input: |2-
   herb:disable
   html-no-self-closing
 %>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(5:0))
 └── children: (2 items)

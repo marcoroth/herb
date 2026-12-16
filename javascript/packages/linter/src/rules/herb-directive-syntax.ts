@@ -1,15 +1,16 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { NON_CANONICAL_DIRECTIVE_ERROR, applyCanonicalDirective, directiveContentOf } from "../utils/directive-syntax-utils.js"
+import { applyCanonicalDirective, directiveContentOf } from "../utils/directive-syntax-utils.js"
 
 import type { DirectiveNode, DirectiveSyntaxAutofixContext } from "../utils/directive-syntax-utils.js"
 import type { Mutable, UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, HerbDirectiveNode, HerbNonCanonicalDirectiveError, HerbError } from "@herb-tools/core"
 
 const TRIM_CLOSING = "-%>"
+const NON_CANONICAL_ERROR = "HERB_NON_CANONICAL_DIRECTIVE_ERROR"
 
 function nonCanonicalError(node: HerbDirectiveNode): HerbNonCanonicalDirectiveError | undefined {
-  const error = node.errors.find((candidate: HerbError) => candidate.type === NON_CANONICAL_DIRECTIVE_ERROR)
+  const error = node.errors.find((candidate: HerbError) => candidate.type === NON_CANONICAL_ERROR)
 
   return error as HerbNonCanonicalDirectiveError | undefined
 }
@@ -45,6 +46,7 @@ export class HerbDirectiveSyntaxRule extends ParserRule<DirectiveSyntaxAutofixCo
   get parserOptions() {
     return {
       herb_directives: true,
+      strict_directives: true,
     }
   }
 

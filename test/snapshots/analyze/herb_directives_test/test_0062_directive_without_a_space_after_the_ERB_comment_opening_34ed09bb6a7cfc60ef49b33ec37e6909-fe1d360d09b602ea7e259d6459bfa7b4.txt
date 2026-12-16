@@ -2,7 +2,7 @@
 source: "Analyze::HerbDirectivesTest#test_0062_directive without a space after the ERB comment opening"
 input: |2-
 <%#herb:disable html-no-self-closing %>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)

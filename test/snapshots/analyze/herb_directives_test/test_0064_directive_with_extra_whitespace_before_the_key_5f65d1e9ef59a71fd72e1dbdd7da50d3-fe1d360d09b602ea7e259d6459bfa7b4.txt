@@ -2,7 +2,7 @@
 source: "Analyze::HerbDirectivesTest#test_0064_directive with extra whitespace before the key"
 input: |2-
 <%#   herb:formatter ignore %>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)

@@ -2,7 +2,7 @@
 source: "Analyze::HerbDirectivesTest#test_0072_directive with a key that runs into its arguments"
 input: |2-
 <%#herb:disablehtml-tag-name-lowercase %>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)

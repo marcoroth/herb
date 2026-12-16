@@ -1,8 +1,6 @@
 import type { BaseAutofixContext, Mutable } from "../types.js"
 import type { ERBCommentNode, HerbDirectiveNode, HerbStateDirectiveNode } from "@herb-tools/core"
 
-export const NON_CANONICAL_DIRECTIVE_ERROR = "HERB_NON_CANONICAL_DIRECTIVE_ERROR"
-
 const CANONICAL_TAG_OPENING = "<%#"
 const CANONICAL_TAG_CLOSING = "%>"
 

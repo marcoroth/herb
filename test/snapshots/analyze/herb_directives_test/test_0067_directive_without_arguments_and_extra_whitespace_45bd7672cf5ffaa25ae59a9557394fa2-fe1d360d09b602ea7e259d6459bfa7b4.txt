@@ -2,7 +2,7 @@
 source: "Analyze::HerbDirectivesTest#test_0067_directive without arguments and extra whitespace"
 input: |2-
 <%# herb:slots   %>
-options: {herb_directives: true}
+options: {herb_directives: true, strict_directives: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
 └── children: (2 items)
