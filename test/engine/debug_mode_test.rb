@@ -799,5 +799,33 @@ module Engine
 
       assert_snapshot_matches(eval(compiled), "debug_mode_test-1")
     end
+
+    test "debug disable comment on a tag helper block with action_view_helpers" do
+      template = <<~ERB
+        <%= tag.div do # herb:debug disable %>
+          <%= @name %>
+          <p><%= @title %></p>
+        <% end %>
+        <p><%= @outside %></p>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { action_view_helpers: true })
+    end
+
+    test "tag helper block without a debug disable comment keeps the debug spans with action_view_helpers" do
+      template = <<~ERB
+        <%= tag.div do %>
+          <%= @name %>
+        <% end %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { action_view_helpers: true })
+    end
+
+    test "debug disable comment on an earlier line of a multi-line output tag with CRLF line endings" do
+      template = %(<%= tag.td "Ada", # herb:debug disable\r\n      id: "cell_1" %>)
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
   end
 end

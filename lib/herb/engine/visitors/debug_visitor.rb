@@ -31,7 +31,7 @@ module Herb
         @node = node
         @top_level_elements = [] #: Array[Herb::AST::HTMLElementNode]
         @element_stack = [] #: Array[String]
-        @erb_block_stack = [] #: Array[(Herb::AST::ERBBlockNode | Herb::AST::ERBIterationBlockNode)]
+        @erb_block_stack = [] #: Array[(Herb::AST::ERBBlockNode | Herb::AST::ERBIterationBlockNode | Herb::AST::ERBOpenTagNode)]
         @debug_attributes_applied = false
         @in_attribute = false
         @in_html_comment = false
@@ -50,12 +50,16 @@ module Herb
 
       def visit_html_element_node(node)
         tag_name = node.tag_name&.value&.downcase
+        helper_tag = node.open_tag if node.open_tag.is_a?(Herb::AST::ERBOpenTagNode)
+
         @element_stack.push(tag_name) if tag_name
+        @erb_block_stack.push(helper_tag) if helper_tag
 
         add_debug_attributes_to_element(node.open_tag) if should_add_debug_attributes_to_element?(node.open_tag)
 
         super
 
+        @erb_block_stack.pop if helper_tag
         @element_stack.pop if tag_name
       end
 
@@ -421,7 +425,7 @@ module Herb
       end
 
       def include_debug_disable_comment?(code)
-        code.match?(/#[ \t]*herb:debug[ \t]+disable[ \t]*$/)
+        code.match?(/#[ \t]*herb:debug[ \t]+disable[ \t]*\r?$/)
       end
     end
   end
