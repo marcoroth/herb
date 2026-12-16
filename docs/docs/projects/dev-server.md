@@ -46,7 +46,13 @@ The dev server consists of two parts:
 
 ## Remote Development <Badge type="tip" text="^0.11.4" />
 
-The client connects to `ws://localhost:8592` by default, which only works when the browser runs on the same machine as the dev server. When you open your application from another machine, forward a path on the application's own host to the dev server. The connection then uses the same host and certificate as the page, and no extra port has to be exposed.
+The client connects to `ws://localhost:8592` by default, which only works when the browser runs on the same machine as the dev server. When you open your application from another machine, forward a path on the application's own host to the dev server. The connection then uses the same host and certificate as the page.
+
+::: warning Only use this on a network you trust
+The dev server has no authentication. The allowed origins only restrict pages in a browser, and a client that sends no `Origin` header can still connect and read your project path, templates and errors. The server also listens on all network interfaces, so other machines may reach its port without going through the proxy.
+
+Keep the application behind a VPN or require authentication for the forwarded path, and block the dev server port in your firewall.
+:::
 
 The examples below serve an application running on port 3000 at `https://myapp.test` and forward `/__herb` to the dev server.
 
@@ -78,11 +84,13 @@ location /__herb {
 
 The longer `proxy_read_timeout` keeps nginx from closing the connection after 60 seconds without a template change.
 
-Then start the dev server with the origin of the page in its [allowed origins](#allowed-origins), since it refuses pages from other hosts by default:
+Then start the dev server with the origin of the page in its [allowed origins](#allowed-origins), since it refuses pages from other hosts by default. Pass the port as well, because `herb dev` picks another one when a different project already uses `8592`, and the proxy would then forward to the wrong server:
 
 ```bash
-HERB_DEV_ALLOWED_ORIGINS=https://myapp.test herb dev
+HERB_DEV_ALLOWED_ORIGINS=https://myapp.test herb dev --port 8592
 ```
+
+To use another port, change it in both the command and the proxy configuration.
 
 Finally, point the client at the forwarded path with a meta tag in the `<head>` of your layout:
 
