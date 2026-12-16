@@ -20,6 +20,11 @@ describe("herb-debug-valid-directive", () => {
     expectNoOffenses(`<p>Name: <%= @name %>  <%#   herb:debug   disable   %></p>`)
   })
 
+  test("passes with a form feed or a vertical tab after the argument", () => {
+    expectNoOffenses(`<p><%= @name %><%# herb:debug disable\f%></p>`)
+    expectNoOffenses(`<p><%= @name %><%# herb:debug disable\v%></p>`)
+  })
+
   test("passes after an output tag that spans multiple lines", () => {
     expectNoOffenses(dedent`
       <p>
@@ -196,6 +201,12 @@ describe("herb-debug-valid-directive", () => {
       <%# herb:debug disabled %>
       <p><%= @name %><%# herb:debug disable later %></p>
     `)
+  })
+
+  test("warns for disable followed by a non-breaking space", () => {
+    expectWarning("`herb:debug disable\u00a0` has no effect, because `herb:debug` only supports `disable`. Use `<%# herb:debug disable %>` to turn off debug markup.", [1, 30])
+
+    assertOffenses(`<p><%= @name %><%# herb:debug disable\u00a0%></p>`)
   })
 
   test("warns for disable with a trailing dash", () => {

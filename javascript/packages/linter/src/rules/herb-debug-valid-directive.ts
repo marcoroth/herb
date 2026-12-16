@@ -21,6 +21,7 @@ const DISABLE_ARGUMENT = "disable"
 const SIBLING_PROPERTIES = ["children", "body", "statements"] as const
 const BLANK_PATTERN = /^[ \t\r\n\f\v]*$/
 const BLANK_ON_SAME_LINE_PATTERN = /^[ \t]*$/
+const SURROUNDING_WHITESPACE_PATTERN = /^[ \t\r\n\f\v]+|[ \t\r\n\f\v]+$/g
 
 const MISPLACED_MESSAGE = "`herb:debug disable` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a `do` block or of the file."
 const MISSING_ARGUMENT_MESSAGE = "`herb:debug` has no effect without an argument. Use `<%# herb:debug disable %>` to turn off debug markup."
@@ -96,7 +97,7 @@ class HerbDebugValidDirectiveVisitor extends BaseRuleVisitor {
   }
 
   private checkArgument(directive: HerbDirectiveNode): boolean {
-    const argument = directive.arguments?.value ?? ""
+    const argument = directive.arguments?.value.replace(SURROUNDING_WHITESPACE_PATTERN, "") ?? ""
 
     if (argument === DISABLE_ARGUMENT) return true
 
