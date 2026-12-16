@@ -124,7 +124,7 @@ module Herb
       end
 
       def replace_erb_nodes_recursive(node)
-        array_properties = [:children, :body, :statements]
+        array_properties = [:children, :body, :statements, :conditions]
 
         array_properties.each do |prop|
           next unless node.respond_to?(prop) && node.send(prop).is_a?(Array)
