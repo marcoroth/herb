@@ -3,5 +3,5 @@ source: "Engine::WhitespaceTrimmingTest#test_0051_content_tag expression block w
 input: "{source: \"<%= content_tag :div do -%>\\n  <span>text</span>\\n<% end %>\", options: {}}"
 ---
 _buf = ::String.new; _buf << (content_tag :div do; _buf << '  <span>text</span>
-'.freeze; end )
+'.freeze; end );
 _buf.to_s

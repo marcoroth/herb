@@ -204,6 +204,9 @@ module Herb
 
       def process_erb_output: (untyped node, untyped opening, untyped code) -> untyped
 
+      # : () -> void
+      def restore_pending_comment_trim!: () -> void
+
       def indicator_for: (untyped type) -> untyped
 
       def context_aware_context?: (untyped context) -> untyped
@@ -240,6 +243,12 @@ module Herb
       def preceded_by_whitespace?: () -> untyped
 
       def emits_nothing?: (untyped token) -> untyped
+
+      # : (Array[untyped]) -> bool
+      def empty_text?: (Array[untyped]) -> bool
+
+      # : () -> Integer
+      def preceding_emitting_index: () -> Integer
 
       def last_text_token: () -> untyped
 
