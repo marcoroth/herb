@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include "include/test.h"
 #include "../../src/include/herb.h"
 #include "../../src/include/lexer/lex_helpers.h"
@@ -187,6 +188,18 @@ TEST(test_token_split_rejects_invalid_offsets)
   ck_assert_ptr_eq(tail, NULL);
 END
 
+TEST(test_lexer_init_clears_the_token_pool)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  lexer_T lexer;
+  memset(&lexer, 0xFF, sizeof(lexer));
+  lexer_init(&lexer, "a", &allocator);
+
+  ck_assert_ptr_eq(lexer.token_pool, NULL);
+
+  token_free(lexer_next_token(&lexer), &allocator);
+END
+
 TEST(test_token_release_reuses_the_token)
   hb_allocator_T allocator = hb_allocator_with_tracking();
   hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
@@ -274,6 +287,7 @@ TCase *token_tests(void) {
   tcase_add_test(token, test_token_split_across_newlines);
   tcase_add_test(token, test_token_split_counts_columns_in_characters);
   tcase_add_test(token, test_token_split_rejects_invalid_offsets);
+  tcase_add_test(token, test_lexer_init_clears_the_token_pool);
   tcase_add_test(token, test_token_release_reuses_the_token);
   tcase_add_test(token, test_token_release_frees_when_the_pool_is_full);
   tcase_add_test(token, test_token_release_without_a_pool);
