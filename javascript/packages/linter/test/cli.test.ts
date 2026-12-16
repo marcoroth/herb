@@ -1,7 +1,3 @@
-import { spawnSync } from "node:child_process"
-import { writeFileSync } from "node:fs"
-import { join, resolve } from "node:path"
-
 import { describe, test, expect, beforeAll, afterAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
 import dedent from "dedent"
@@ -73,6 +69,9 @@ describe("CLI Output Formatting", () => {
   }
 
   test("lints Action View helpers using the project config", () => {
+    const { spawnSync } = require("child_process")
+    const { writeFileSync } = require("fs")
+    const { join, resolve } = require("path")
     const cwd = outputDirectory()
     const rule = "a11y-avoid-generic-link-text"
 
@@ -89,7 +88,11 @@ describe("CLI Output Formatting", () => {
 
     const { status, stdout, stderr, error } = spawnSync(process.execPath, [
       resolve("bin/herb-lint"), "--json", "--no-timing", "--fail-level", "warning",
-    ], { cwd, encoding: "utf-8" })
+    ], {
+      cwd,
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+    })
 
     expect(error).toBeUndefined()
     expect(status, stderr).toBe(1)
