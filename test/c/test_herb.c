@@ -1,8 +1,23 @@
 #include "include/test.h"
 #include "../../src/include/herb.h"
 #include "../../src/include/lib/hb_allocator.h"
+#include "../../src/include/lib/hb_array.h"
+#include "../../src/include/lib/hb_buffer.h"
 
 #include <string.h>
+
+static void* (*tracked_alloc)(hb_allocator_T* self, size_t size);
+static size_t failing_size;
+static size_t failure_count;
+
+static void* alloc_unless_failing_size(hb_allocator_T* self, size_t size) {
+  if (size == failing_size) {
+    failure_count++;
+    return NULL;
+  }
+
+  return tracked_alloc(self, size);
+}
 
 TEST(test_herb_version)
   ck_assert_str_eq(herb_version(), "0.11.3");
@@ -150,6 +165,56 @@ TEST(test_herb_frees_the_attributes_of_an_empty_tag_attributes_call)
   }
 END
 
+TEST(test_herb_keeps_a_tag_helper_when_its_nodes_cannot_be_stored)
+  const struct {
+    const char* before;
+    const char* repeated;
+    const char* after;
+    size_t stored_nodes;
+    ast_node_type_T last_node_type;
+  } cases[] = {
+    { "", "<br>", "<%= javascript_include_tag \"a\", \"b\" %>", 103, AST_ERB_CONTENT_NODE },
+    { "<div <%= tag.attributes(", "a: \"b\", ", "c: \"d\") %>></div>", 101, AST_HTML_ELEMENT_NODE },
+    { "<div", " a", " <%= tag.attributes(id: \"a\", class: \"b\") %>></div>", 102, AST_HTML_ELEMENT_NODE },
+    { "", "<br>", "<%= tag.script do %>\n  n <o.length\n<% end %>\n", 102, AST_HTML_ELEMENT_NODE },
+  };
+
+  for (size_t index = 0; index < sizeof(cases) / sizeof(cases[0]); index++) {
+    hb_allocator_T source_allocator = hb_allocator_with_malloc();
+    hb_buffer_T source;
+    hb_buffer_init(&source, 1024, &source_allocator);
+
+    hb_buffer_append(&source, cases[index].before);
+    for (size_t i = 0; i < 100; i++) { hb_buffer_append(&source, cases[index].repeated); }
+    hb_buffer_append(&source, cases[index].after);
+
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.action_view_helpers = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+    tracked_alloc = allocator.alloc;
+    allocator.alloc = alloc_unless_failing_size;
+    failing_size = cases[index].stored_nodes * sizeof(AST_NODE_T*);
+    failure_count = 0;
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(source.value, &options, &allocator);
+    AST_NODE_T* last_node = hb_array_pointer_last(document->children);
+
+    ck_assert_uint_eq(failure_count, 1);
+    ck_assert_int_eq(last_node->type, cases[index].last_node_type);
+
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+    hb_buffer_free(&source);
+  }
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -162,6 +227,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
   tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
   tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
+  tcase_add_test(herb, test_herb_keeps_a_tag_helper_when_its_nodes_cannot_be_stored);
 
   return herb;
 }
