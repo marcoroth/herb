@@ -1,20 +1,12 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
+import { applyCanonicalDirective, directiveContentOf } from "../utils/directive-syntax-utils.js"
 
-import type { BaseAutofixContext, Mutable, UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ERBCommentNode, HerbStateDirectiveNode, HerbStateNonCanonicalDirectiveError, HerbError } from "@herb-tools/core"
+import type { DirectiveNode, DirectiveSyntaxAutofixContext } from "../utils/directive-syntax-utils.js"
+import type { Mutable, UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
+import type { ParseResult, HerbStateDirectiveNode, HerbStateNonCanonicalDirectiveError, HerbError } from "@herb-tools/core"
 
 const NON_CANONICAL_ERROR = "HERB_STATE_NON_CANONICAL_DIRECTIVE_ERROR"
-
-const CANONICAL_TAG_OPENING = "<%#"
-const CANONICAL_TAG_CLOSING = "%>"
-
-type StateDirectiveNode = ERBCommentNode | HerbStateDirectiveNode
-
-interface HerbStateDirectiveSyntaxAutofixContext extends BaseAutofixContext {
-  node: Mutable<StateDirectiveNode>
-  expected: string
-}
 
 function nonCanonicalError(node: HerbStateDirectiveNode): HerbStateNonCanonicalDirectiveError | undefined {
   const error = node.errors.find((candidate: HerbError) => candidate.type === NON_CANONICAL_ERROR)
@@ -22,48 +14,18 @@ function nonCanonicalError(node: HerbStateDirectiveNode): HerbStateNonCanonicalD
   return error as HerbStateNonCanonicalDirectiveError | undefined
 }
 
-function contentOf(expected: string): string | null {
-  if (!expected.startsWith(CANONICAL_TAG_OPENING)) return null
-  if (!expected.endsWith(CANONICAL_TAG_CLOSING)) return null
-
-  return expected.slice(CANONICAL_TAG_OPENING.length, expected.length - CANONICAL_TAG_CLOSING.length)
-}
-
-function applyFix(node: Mutable<StateDirectiveNode>, expected: string): boolean {
-  if (!node.tag_opening) return false
-  if (!node.content) return false
-  if (!node.tag_closing) return false
-
-  const content = contentOf(expected)
-
-  if (content === null) return false
-
-  const unchanged =
-    node.tag_opening.value === CANONICAL_TAG_OPENING &&
-    node.content.value === content &&
-    node.tag_closing.value === CANONICAL_TAG_CLOSING
-
-  if (unchanged) return false
-
-  node.tag_opening.value = CANONICAL_TAG_OPENING
-  node.content.value = content
-  node.tag_closing.value = CANONICAL_TAG_CLOSING
-
-  return true
-}
-
-class HerbStateDirectiveSyntaxVisitor extends BaseRuleVisitor<HerbStateDirectiveSyntaxAutofixContext> {
+class HerbStateDirectiveSyntaxVisitor extends BaseRuleVisitor<DirectiveSyntaxAutofixContext> {
   visitHerbStateDirectiveNode(node: HerbStateDirectiveNode): void {
     const error = nonCanonicalError(node)
 
     if (!error) return
-    if (contentOf(error.expected) === null) return
+    if (directiveContentOf(error.expected) === null) return
 
     this.addOffense(
       `The \`herb:state\` directive has to be spelled \`${error.expected}\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere.`,
       error.location,
       {
-        node: node as Mutable<StateDirectiveNode>,
+        node: node as Mutable<DirectiveNode>,
         nodeType: "AST_ERB_COMMENT_NODE",
         expected: error.expected,
       },
@@ -71,7 +33,7 @@ class HerbStateDirectiveSyntaxVisitor extends BaseRuleVisitor<HerbStateDirective
   }
 }
 
-export class HerbStateDirectiveSyntaxRule extends ParserRule<HerbStateDirectiveSyntaxAutofixContext> {
+export class HerbStateDirectiveSyntaxRule extends ParserRule<DirectiveSyntaxAutofixContext> {
   static autocorrectable = true
   static autofixRequiresContext = true
   static consumesParserErrors = true
@@ -92,7 +54,7 @@ export class HerbStateDirectiveSyntaxRule extends ParserRule<HerbStateDirectiveS
     }
   }
 
-  check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<HerbStateDirectiveSyntaxAutofixContext>[] {
+  check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<DirectiveSyntaxAutofixContext>[] {
     const visitor = new HerbStateDirectiveSyntaxVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
@@ -100,11 +62,11 @@ export class HerbStateDirectiveSyntaxRule extends ParserRule<HerbStateDirectiveS
     return visitor.offenses
   }
 
-  autofix(offense: LintOffense<HerbStateDirectiveSyntaxAutofixContext>, result: ParseResult): ParseResult | null {
+  autofix(offense: LintOffense<DirectiveSyntaxAutofixContext>, result: ParseResult): ParseResult | null {
     if (!offense.autofixContext) return null
 
     const { node, expected } = offense.autofixContext
 
-    return applyFix(node, expected) ? result : null
+    return applyCanonicalDirective(node, expected) ? result : null
   }
 }

@@ -122,7 +122,7 @@ describe("HerbDirectiveNode Printing", () => {
   test("can print directive with a trim marker closing from source", () => {
     expectPrintRoundTrip(dedent`
       <%# herb:slots client -%>
-    `, true, { herb_directives: true })
+    `, false, { herb_directives: true })
   })
 
   test("does not become a directive without the option enabled", () => {

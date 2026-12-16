@@ -1,0 +1,23 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0069_directive spelled with a trim closing"
+input: |2-
+<%# herb:slots client -%>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HerbDirectiveNode (location: (1:0)-(1:25))
+    │   ├── errors: (1 error)
+    │   │   └── @ HerbNonCanonicalDirectiveError (location: (1:22)-(1:25))
+    │   │       ├── message: "A Herb directive has to be spelled `<%# herb:name arguments %>`, with a single space in each gap. Found `<%# herb:slots client -%>` where `<%# herb:slots client %>` was expected."
+    │   │       ├── found: "<%# herb:slots client -%>"
+    │   │       └── expected: "<%# herb:slots client %>"
+    │   │
+    │   ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+    │   ├── content: " herb:slots client " (location: (1:3)-(1:22))
+    │   ├── tag_closing: "-%>" (location: (1:22)-(1:25))
+    │   ├── key: "slots" (location: (1:9)-(1:14))
+    │   └── arguments: "client" (location: (1:15)-(1:21))
+    │
+    └── @ HTMLTextNode (location: (1:25)-(2:0))
+        └── content: "\n"
