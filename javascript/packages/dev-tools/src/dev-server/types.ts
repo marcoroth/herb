@@ -35,6 +35,7 @@ export interface InvalidateMessage {
   version: string | null
   node_path: number[]
   scope: "state" | "static" | "fetch"
+  debug_disabled?: boolean
 }
 
 export interface ParseError {

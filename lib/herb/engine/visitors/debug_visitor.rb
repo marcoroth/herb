@@ -481,7 +481,11 @@ module Herb
       end
 
       def include_debug_disable_comment?(code)
-        code.match?(/#[ \t]*herb:debug[ \t]+disable[ \t]*\r?$/)
+        return false unless code.match?(/#[ \t]*herb:debug[ \t]+disable[ \t]*\r?$/)
+
+        ::Herb.parse_ruby(code).comments.any? { |comment| comment.slice.match?(/\A#[ \t]*herb:debug[ \t]+disable\s*\z/) }
+      rescue LoadError
+        true
       end
     end
   end

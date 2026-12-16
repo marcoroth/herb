@@ -1064,5 +1064,36 @@ module Engine
 
       assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/layouts/_head.html.erb")
     end
+
+    test "debug disable text inside a multi-line string of a block opening keeps the debug spans" do
+      template = <<~ERB
+        <%= some_helper("first
+        # herb:debug disable
+        last") do %>
+          <%= @name %>
+        <% end %>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      engine = Herb::Engine.new(template, visitors: [visitor])
+
+      assert_equal [], visitor.diagnostics
+      assert_equal ["&lt;%= @name %&gt;"], engine.src.scan(/data-herb-debug-erb="([^"]*)"/).flatten
+    end
+
+    test "debug disable comment on an earlier line of a block opening still works" do
+      template = <<~ERB
+        <%= some_helper "first", # herb:debug disable
+              id: 1 do |item| %>
+          <%= @name %>
+        <% end %>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      engine = Herb::Engine.new(template, visitors: [visitor])
+
+      assert_equal ["debug-disable-inside-tag"], visitor.diagnostics.map(&:code)
+      assert_equal 0, engine.src.scan("<span").size
+    end
   end
 end

@@ -87,6 +87,28 @@ module Dev
       assert_equal :browsers, to
     end
 
+    test "an invalidate says whether the file disables debug markup before or after the edit" do
+      enabled = "<td><%= a %></td>"
+      disabled = "<%# herb:debug disable %>\n<td><%= a %></td>"
+      edits = [
+        [disabled, disabled.sub("= a", "= b")],
+        [disabled, enabled.sub("= a", "= b")],
+        [enabled, disabled.sub("= a", "= b")],
+        [enabled, enabled.sub("= a", "= b")]
+      ]
+
+      [nil, ->(_source, _path) { compiled }].each do |compiler|
+        flags = edits.map { |previous, current|
+          server = FakeServer.new
+          pipeline(server, compiler: compiler).handle_event(event(:changed, "a.html.erb", previous, current))
+
+          server.messages.map(&:first).find { |message| message[:type] == "invalidate" }[:debug_disabled]
+        }
+
+        assert_equal [true, true, true, false], flags
+      end
+    end
+
     test "without a compiler a static change is scoped static" do
       server = FakeServer.new
 
