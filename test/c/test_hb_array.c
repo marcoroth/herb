@@ -465,7 +465,6 @@ TEST(test_hb_array_null_array)
   void* popped = NULL;
   ck_assert(hb_array_pointer_append(&array, &number));
 
-  ck_assert(!hb_array_pointer_append(NULL, &number));
   ck_assert(!hb_array_pop(NULL, &popped));
   ck_assert_ptr_null(popped);
 

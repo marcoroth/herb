@@ -181,6 +181,8 @@ void* hb_array_pointer_last(const hb_array_T* array) {
 }
 
 bool hb_array_pointer_append(hb_array_T* array, void* item) {
+  assert(array != NULL);
+
   if (!array) { return false; }
 
   assert(array->item_size == sizeof(void*));
