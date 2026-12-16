@@ -51,6 +51,64 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     expect(formatter.format(source)).toEqual(`<p>${span}</p>\n\n<div>Other</div>`)
   })
 
+  describe("herb:formatter ignore:content next to other comments", () => {
+    const directive = "<%# herb:formatter ignore:content %>"
+    const disable = "<%# herb:disable html-tag-name-lowercase %>"
+    const body = `${directive}\nA\n   B  <%=x%>\n`
+
+    function expectFormatted(source: string, expected: string) {
+      expect(formatter.format(source)).toEqual(expected)
+      expect(formatter.format(expected)).toEqual(expected)
+    }
+
+    test("does not duplicate a herb:disable comment before the directive", () => {
+      const inline = `<div>${disable}${body}</div>`
+      const separateLines = `<div>\n  ${disable}\n  ${body}</div>`
+
+      expectFormatted(inline, inline)
+      expectFormatted(separateLines, separateLines)
+    })
+
+    test("accepts other comments before the directive", () => {
+      const source = `<div><%# A note. %>\n  ${body}</div>`
+
+      expectFormatted(source, source)
+    })
+
+    test("has no effect when the directive is spelled differently", () => {
+      expectFormatted(
+        "<div><%# herb:formatter  ignore:content %>\n a\n   b\n</div>",
+        "<div>\n  <%# herb:formatter  ignore:content %>\n  a b\n</div>",
+      )
+    })
+
+    test("keeps a herb:disable comment on its line before a preserved inline element", () => {
+      const source = `<p>${disable}<span>${body}</span></p>`
+
+      expectFormatted(source, source)
+    })
+
+    test("keeps a herb:disable comment in the open tag of a preserved element", () => {
+      const source = `<div ${disable} hidden>${body}</div>`
+
+      expectFormatted(source, source)
+    })
+
+    test("moves a herb:disable comment after a preserved element to the end of the line", () => {
+      expectFormatted(`<p><span>${body}</span> ${disable}</p>`, `<p><span>${body}</span></p> ${disable}`)
+    })
+
+    test("does not move a herb:disable comment into an earlier preserved body with the same tag", () => {
+      const preserved = `<div>${directive}\n <p>in  side</p>\n</div>`
+
+      expectFormatted(`${preserved}\n<p>${disable}outside</p>`, `${preserved}\n\n<p>outside</p> ${disable}`)
+    })
+
+    test("has no effect after other content", () => {
+      expectFormatted(`<div>text ${directive}\n a\n   b\n</div>`, `<div>text ${directive} a b</div>`)
+    })
+  })
+
   test("preserves pre tag content with whitespace", () => {
     const source = dedent`
       <pre>

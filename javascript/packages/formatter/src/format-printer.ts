@@ -3,7 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
-import { getPreservedBodyTags } from "./format-ignore.js"
+import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
@@ -149,6 +149,16 @@ function getOpenTagClosing(element: HTMLElementNode): Token | null {
   return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_closing : null
 }
 
+const PRESERVED_BODY_START = "\uFDD0"
+const PRESERVED_BODY_END = "\uFDD1"
+const PRESERVED_BODY_PLACEHOLDER = /\uFDD0(\d+)\uFDD1+/g
+
+interface PreservedBody {
+  element: HTMLElementNode
+  source: string
+  placeholder: string
+}
+
 /**
  * Printer traverses the Herb AST using the Visitor pattern
  * and emits a formatted string with proper indentation, line breaks, and attribute wrapping.
@@ -178,6 +188,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private inConditionalOpenTagContext: boolean = false
   private elementStack: HTMLElementNode[] = []
   private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
+  private preservedBodies: PreservedBody[] = []
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
   private inlineFlowContext = new Map<Node, { before: boolean, after: boolean }>()
@@ -214,6 +225,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.lines = []
     this.indentLevel = 0
     this.stringLineCount = 0
+    this.preservedBodies = []
     this.nodeIsMultiline.clear()
     this.inlineFlowContext.clear()
     this.erbBlockTagNameCache.clear()
@@ -225,7 +237,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     this.spliceHerbDisableComments()
 
-    return this.lines.join("\n")
+    return this.restorePreservedBodies(this.lines.join("\n"))
   }
 
   private inlineFlowChildren(node: Node): Node[] | null {
@@ -306,6 +318,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       const outputLine = this.findOutputLineForHerbDisable(entry)
 
       if (outputLine >= 0 && outputLine < this.lines.length) {
+        if (this.spliceBeforePreservedElement(entry, outputLine)) continue
+
         const currentLine = this.lines[outputLine].trimEnd()
         const separator = currentLine.endsWith(" ") ? "" : " "
         this.lines[outputLine] = currentLine + separator + entry.commentText
@@ -315,6 +329,32 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (documentRootComments.length > 0) {
       this.lines.unshift(...documentRootComments, "")
     }
+  }
+
+  /**
+   * The end of an output line is on a later source line when the line holds a multi-line
+   * preserved body, so a comment that applies to the first line has to go before that element.
+   */
+  private spliceBeforePreservedElement(entry: CollectedHerbDisable, outputLine: number): boolean {
+    const line = this.lines[outputLine]
+    const commentLine = entry.node.location.start.line
+
+    const preserved = this.preservedBodies.find(({ element, placeholder }) =>
+      hasMultilinePreservedBody(element) &&
+      element.location.start.line === commentLine &&
+      element.location.start.column > entry.node.location.start.column &&
+      line.includes(placeholder)
+    )
+
+    if (!preserved) return false
+
+    const openTagStart = line.lastIndexOf(`<${getTagName(preserved.element)}`, line.indexOf(preserved.placeholder))
+
+    if (openTagStart < 0) return false
+
+    this.lines[outputLine] = line.slice(0, openTagStart) + entry.commentText + line.slice(openTagStart)
+
+    return true
   }
 
   private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
@@ -692,6 +732,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.elementFormattingAnalysis.set(node, this.analyzeElementFormatting(node))
 
     const preserved = this.preservedBody(node)
+    const preservedIsMultiline = preserved?.source.includes("\n")
 
     this.trackBoundary(node, () => {
       if (this.inlineMode && node.is_void && this.indentLevel === 0) {
@@ -703,9 +744,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.visit(node.open_tag)
 
       if (preserved !== null) {
-        this.pushToLastLine(preserved)
+        this.pushToLastLine(preserved.placeholder)
 
-        if (preserved.includes("\n")) {
+        if (preservedIsMultiline) {
           this.markEmbeddedNewline()
         }
       } else if (node.body.length > 0) {
@@ -715,7 +756,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       if (node.close_tag) {
         this.visit(node.close_tag)
       }
-    }, preserved?.includes("\n"))
+    }, preservedIsMultiline)
 
     this.elementStack.pop()
   }
@@ -1709,7 +1750,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   // --- Utility methods ---
 
-  private preservedBody(node: HTMLElementNode): string | null {
+  private preservedBody(node: HTMLElementNode): PreservedBody | null {
+    const existing = this.preservedBodies.find(({ element }) => element === node)
+
+    if (existing) return existing
+
     const tags = getPreservedBodyTags(node)
 
     if (!tags) return null
@@ -1717,7 +1762,17 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const start = stringIndexFromByteOffset(this.source, tags.open.range.to)
     const end = stringIndexFromByteOffset(this.source, tags.close.range.from)
 
-    return this.source.slice(start, end)
+    const source = this.source.slice(start, end)
+    const placeholder = `${PRESERVED_BODY_START}${this.preservedBodies.length}`.padEnd(source.length - 1, PRESERVED_BODY_END) + PRESERVED_BODY_END
+    const preserved = { element: node, source, placeholder }
+
+    this.preservedBodies.push(preserved)
+
+    return preserved
+  }
+
+  private restorePreservedBodies(output: string): string {
+    return output.replace(PRESERVED_BODY_PLACEHOLDER, (placeholder, index) => this.preservedBodies[Number(index)]?.source ?? placeholder)
   }
 
   private contentIsGluedToTags(node: HTMLElementNode): boolean {
@@ -1936,7 +1991,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren)
 
-    const childrenContent = this.preservedBody(_node) ?? this.tryRenderChildrenInline(children, tagName, _node)
+    const childrenContent = this.preservedBody(_node)?.placeholder ?? this.tryRenderChildrenInline(children, tagName, _node)
 
     if (!childrenContent) return null
 

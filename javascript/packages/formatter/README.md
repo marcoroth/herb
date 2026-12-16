@@ -289,7 +289,7 @@ The `<%# herb:formatter ignore %>` directive must be an exact match. Extra text
 
 ### Preserving an Element's Contents <Badge type="info" text="v0.11.4+" />
 
-When a script reads an element's text verbatim (for example, to copy it to the clipboard), put `<%# herb:formatter ignore:content %>` first inside an element with explicit opening and closing HTML tags:
+When a script reads an element's text verbatim (for example, to copy it to the clipboard), put `<%# herb:formatter ignore:content %>` at the top of an element with explicit opening and closing HTML tags. Only whitespace and other ERB comments may come before it:
 
 ```erb
 <div hidden><%# herb:formatter ignore:content %>
@@ -299,6 +299,8 @@ When a script reads an element's text verbatim (for example, to copy it to the c
 ```
 
 The formatter preserves everything between the tags, including newlines, indentation, nested markup, and ERB. The tags and the rest of the template still format normally.
+
+Like `<%# herb:formatter ignore %>`, the directive must be an exact match. It has no effect after other content, or inside a block helper such as `<%= tag.div do %>`.
 
 ## Rewriters
 

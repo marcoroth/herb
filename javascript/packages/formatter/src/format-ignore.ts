@@ -1,4 +1,4 @@
-import { HTMLCloseTagNode, Visitor, isERBCommentNode, isERBNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
+import { HTMLCloseTagNode, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
 
 import type { Node, ERBNode, HTMLElementNode, Token } from "@herb-tools/core"
 
@@ -40,6 +40,25 @@ class FormatterIgnoreDetector extends Visitor {
   }
 }
 
+function isIgnoreContentComment(node: Node): boolean {
+  return isERBCommentNode(node) && node.content?.value.trim() === IGNORE_CONTENT_DIRECTIVE
+}
+
+function startsWithIgnoreContentComment(body: Node[]): boolean {
+  for (const child of body) {
+    if (isIgnoreContentComment(child)) return true
+    if (!isPureWhitespaceNode(child) && !isERBCommentNode(child) && !isERBStrictLocalsNode(child)) return false
+  }
+
+  return false
+}
+
+export function hasMultilinePreservedBody(element: HTMLElementNode): boolean {
+  const tags = getPreservedBodyTags(element)
+
+  return tags !== null && tags.open.location.end.line < tags.close.location.start.line
+}
+
 export function getPreservedBodyTags(element: HTMLElementNode): { open: Token, close: Token } | null {
   if (!isHTMLOpenTagNode(element.open_tag) || !isNode(element.close_tag, HTMLCloseTagNode)) return null
 
@@ -49,9 +68,7 @@ export function getPreservedBodyTags(element: HTMLElementNode): { open: Token, c
   if (!open?.range || !close?.range) return null
   if (open.range.from >= open.range.to || close.range.from >= close.range.to || open.range.to >= close.range.from) return null
 
-  const first = element.body.find(child => !isPureWhitespaceNode(child))
-
-  if (!first || !isERBCommentNode(first) || first.content?.value.trim() !== IGNORE_CONTENT_DIRECTIVE) return null
+  if (!startsWithIgnoreContentComment(element.body)) return null
 
   return { open, close }
 }
