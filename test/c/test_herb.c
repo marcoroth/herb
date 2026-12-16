@@ -34,6 +34,20 @@ static void* realloc_unless_first_of_failing_size(
   return tracked_realloc(self, pointer, old_size, new_size);
 }
 
+static void* realloc_unless_growing_from_failing_size(
+  hb_allocator_T* self,
+  void* pointer,
+  size_t old_size,
+  size_t new_size
+) {
+  if (pointer != NULL && old_size == failing_size) {
+    failure_count++;
+    return NULL;
+  }
+
+  return tracked_realloc(self, pointer, old_size, new_size);
+}
+
 TEST(test_herb_version)
   ck_assert_str_eq(herb_version(), "0.11.3");
 END
@@ -260,6 +274,38 @@ TEST(test_herb_matches_close_tags_when_their_names_cannot_be_stored)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored)
+  const char* source = "<% if a %><div><% end %><% if a %><div><% end %><% if a %><div><% end %>"
+                       "<% if a %><div><% end %><% if a %><div><% end %><% if a %><div><% end %>"
+                       "<% if a %><div><% end %><% if a %><div><% end %><% if a %><div><% end %>"
+                       "<% if a %></div><% end %><% if a %></div><% end %><% if a %></div><% end %>"
+                       "<% if a %></div><% end %><% if a %></div><% end %><% if a %></div><% end %>"
+                       "<% if a %></div><% end %><% if a %></div><% end %><% if a %></div><% end %>";
+
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.transform_conditionals = true;
+
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+  tracked_realloc = allocator.realloc;
+  allocator.realloc = realloc_unless_growing_from_failing_size;
+  failing_size = 512;
+  failure_count = 0;
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+
+  ck_assert_uint_eq(hb_array_size(document->children), 18);
+  ck_assert_uint_eq(failure_count, 1);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+  ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -274,6 +320,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
+  tcase_add_test(herb, test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored);
 
   return herb;
 }

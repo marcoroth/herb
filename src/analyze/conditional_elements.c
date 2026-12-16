@@ -265,7 +265,10 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
         .is_if = is_if,
       };
 
-      hb_array_append(&open_stack, &entry);
+      if (!hb_array_append(&open_stack, &entry)) {
+        hb_array_deinit(&open_stack);
+        return;
+      }
     }
   }
 
