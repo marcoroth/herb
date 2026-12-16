@@ -1202,6 +1202,9 @@ static AST_ERB_RENDER_NODE_T* try_transform_block_node(
     return NULL;
   }
 
+  herb_prism_resources_T resources = { .arena = arena, .parser = parser };
+  herb_prism_resources_register(&resources, context->allocator);
+
   AST_ERB_CONTENT_NODE_T content_view = {
     .base = block_node->base,
     .tag_opening = block_node->tag_opening,
@@ -1242,8 +1245,7 @@ static AST_ERB_RENDER_NODE_T* try_transform_block_node(
     context->options
   );
 
-  pm_parser_free(parser);
-  pm_arena_free(arena);
+  herb_prism_resources_free(&resources);
 
   return render_node;
 }

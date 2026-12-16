@@ -55,16 +55,10 @@ hb_string_T quoted_string(hb_allocator_T* allocator, hb_string_T input) {
   return wrap_string(allocator, input, '"');
 }
 
-char* convert_underscores_to_dashes(const char* input) {
-  if (!input) { return NULL; }
+void convert_underscores_to_dashes(char* string) {
+  if (!string) { return; }
 
-  size_t len = strlen(input);
-  char* output = calloc(len + 1, sizeof(char));
-  if (!output) { return NULL; }
-
-  for (size_t i = 0; i < len; i++) {
-    output[i] = (input[i] == '_') ? '-' : input[i];
+  for (char* character = string; *character != '\0'; character++) {
+    if (*character == '_') { *character = '-'; }
   }
-
-  return output;
 }

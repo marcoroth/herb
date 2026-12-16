@@ -222,6 +222,9 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
   );
   pm_node_t* root = pm_parse(parser);
 
+  herb_prism_resources_T resources = { .arena = arena, .parser = parser };
+  herb_prism_resources_register(&resources, allocator);
+
   const uint8_t* synthetic_start = pm_parser_start(parser);
 
   pm_parameters_node_t* params_node = find_parameters_node(root);
@@ -271,8 +274,7 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
     );
   }
 
-  pm_parser_free(parser);
-  pm_arena_free(arena);
+  herb_prism_resources_free(&resources);
   hb_buffer_free(&synthetic_buffer);
 
   return ast_erb_strict_locals_node_init(

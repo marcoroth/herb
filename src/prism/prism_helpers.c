@@ -22,6 +22,23 @@ bool herb_ruby_version_supported(const char* value, size_t length) {
   return supported;
 }
 
+void herb_prism_resources_free(herb_prism_resources_T* resources) {
+  hb_arena_cleanup_cancel(&resources->cleanup);
+
+  pm_parser_free(resources->parser);
+  pm_arena_free(resources->arena);
+  if (resources->options) { pm_options_free(resources->options); }
+  free(resources->source);
+}
+
+static void cleanup_prism_resources(void* resources) {
+  herb_prism_resources_free((herb_prism_resources_T*) resources);
+}
+
+void herb_prism_resources_register(herb_prism_resources_T* resources, hb_allocator_T* allocator) {
+  hb_allocator_register_cleanup(allocator, &resources->cleanup, cleanup_prism_resources, resources);
+}
+
 bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start) {
   if (hb_string_is_empty(code) || memchr(code.data, '#', code.length) == NULL) { return false; }
 
@@ -228,6 +245,9 @@ static location_T* parse_wrapped_and_find_then_keyword(
 
   pm_visit_child_nodes(root, search_then_keyword_location, &context);
 
+  pm_parser_free(parser);
+  pm_arena_free(arena);
+
   location_T* location = NULL;
 
   if (context.found) {
@@ -251,9 +271,6 @@ static location_T* parse_wrapped_and_find_then_keyword(
       }
     }
   }
-
-  pm_parser_free(parser);
-  pm_arena_free(arena);
 
   return location;
 }

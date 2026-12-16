@@ -44,9 +44,8 @@ extern char* wrap_in_stylesheet_path(const char*, size_t, const char*, hb_alloca
 extern bool stylesheet_link_tag_source_is_url(const char*, size_t);
 
 typedef struct {
-  pm_arena_t* arena;
+  herb_prism_resources_T resources;
   pm_parser_t* parser;
-  pm_options_t* options;
   pm_node_t* root;
   const uint8_t* prism_source;
   char* content_string;
@@ -202,45 +201,40 @@ static bool may_call_tag_helper(hb_string_T content) {
 }
 
 static tag_helper_parse_context_T* parse_tag_helper_content(
-  const char* content_string,
+  hb_string_T content,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   analyze_ruby_context_T* context,
   hb_allocator_T* allocator
 ) {
-  if (!content_string) { return NULL; }
+  if (hb_string_is_null(content)) { return NULL; }
 
   tag_helper_parse_context_T* parse_context = hb_allocator_alloc(allocator, sizeof(tag_helper_parse_context_T));
   if (!parse_context) { return NULL; }
 
-  parse_context->content_string = hb_allocator_strdup(allocator, content_string);
+  parse_context->content_string = hb_allocator_strndup(allocator, content.data, content.length);
   parse_context->prism_source = (const uint8_t*) parse_context->content_string;
   parse_context->source_offsets = source_offsets;
   parse_context->erb_content_offset = erb_content_offset;
 
   size_t content_length = strlen(parse_context->content_string);
 
-  parse_context->options =
+  pm_options_t* options =
     build_scope_options_from_context(context, erb_content_offset, erb_content_offset + content_length);
 
-  parse_context->arena = pm_arena_new();
-  if (parse_context->options) {
-    parse_context->parser =
-      pm_parser_new(parse_context->arena, parse_context->prism_source, content_length, parse_context->options);
-  } else {
-    parse_context->parser = herb_prism_parser_new(
-      parse_context->arena,
-      parse_context->prism_source,
-      content_length,
-      context ? context->options : NULL
-    );
-  }
-  parse_context->root = pm_parse(parse_context->parser);
+  pm_arena_t* arena = pm_arena_new();
+  pm_parser_t* parser =
+    options
+      ? pm_parser_new(arena, parse_context->prism_source, content_length, options)
+      : herb_prism_parser_new(arena, parse_context->prism_source, content_length, context ? context->options : NULL);
+
+  parse_context->parser = parser;
+  parse_context->root = pm_parse(parser);
+  parse_context->resources = (herb_prism_resources_T) { .arena = arena, .parser = parser, .options = options };
+  herb_prism_resources_register(&parse_context->resources, allocator);
 
   if (!parse_context->root) {
-    pm_parser_free(parse_context->parser);
-    pm_arena_free(parse_context->arena);
-    if (parse_context->options) { pm_options_free(parse_context->options); }
+    herb_prism_resources_free(&parse_context->resources);
     hb_allocator_dealloc(allocator, parse_context->content_string);
     hb_allocator_dealloc(allocator, parse_context);
     return NULL;
@@ -261,9 +255,7 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
   if (!search.found
       || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)) {
     tag_helper_info_free(&parse_context->info);
-    pm_parser_free(parse_context->parser);
-    pm_arena_free(parse_context->arena);
-    if (parse_context->options) { pm_options_free(parse_context->options); }
+    herb_prism_resources_free(&parse_context->resources);
     hb_allocator_dealloc(allocator, parse_context->content_string);
     hb_allocator_dealloc(allocator, parse_context);
     return NULL;
@@ -279,9 +271,7 @@ static void free_tag_helper_parse_context(tag_helper_parse_context_T* parse_cont
   hb_allocator_T* allocator = parse_context->info ? parse_context->info->allocator : NULL;
 
   tag_helper_info_free(&parse_context->info);
-  pm_parser_free(parse_context->parser);
-  pm_arena_free(parse_context->arena);
-  if (parse_context->options) { pm_options_free(parse_context->options); }
+  herb_prism_resources_free(&parse_context->resources);
 
   if (allocator) {
     hb_allocator_dealloc(allocator, parse_context->content_string);
@@ -1885,11 +1875,10 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
       token_T* block_content = block_node->content;
 
       if (block_content && !hb_string_is_empty(block_content->value) && may_call_tag_helper(block_content->value)) {
-        char* block_string = hb_string_to_c_string_using_malloc(block_content->value);
         size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, block_content->location.start);
 
         tag_helper_parse_context_T* parse_context = parse_tag_helper_content(
-          block_string,
+          block_content->value,
           context->source_offsets,
           erb_content_offset,
           context,
@@ -1900,8 +1889,6 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
           replacement = transform_erb_block_to_tag_helper(block_node, context, parse_context);
           free_tag_helper_parse_context(parse_context);
         }
-
-        free(block_string);
       }
     } else if (child->type == AST_ERB_CONTENT_NODE) {
       AST_ERB_CONTENT_NODE_T* erb_node = (AST_ERB_CONTENT_NODE_T*) child;
@@ -1917,11 +1904,10 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
       token_T* erb_content = erb_node->content;
 
       if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
-        char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
         size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 
         tag_helper_parse_context_T* parse_context = parse_tag_helper_content(
-          erb_string,
+          erb_content->value,
           context->source_offsets,
           erb_content_offset,
           context,
@@ -1963,8 +1949,6 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
 
           free_tag_helper_parse_context(parse_context);
         }
-
-        free(erb_string);
       }
     } else if (child->type == AST_HTML_ATTRIBUTE_NODE) {
       AST_HTML_ATTRIBUTE_NODE_T* attribute_node = (AST_HTML_ATTRIBUTE_NODE_T*) child;
@@ -1978,11 +1962,10 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
           token_T* erb_content = erb_node->content;
 
           if (erb_content && !hb_string_is_empty(erb_content->value) && may_call_tag_helper(erb_content->value)) {
-            char* erb_string = hb_string_to_c_string_using_malloc(erb_content->value);
             size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, erb_content->location.start);
 
             tag_helper_parse_context_T* parse_context = parse_tag_helper_content(
-              erb_string,
+              erb_content->value,
               context->source_offsets,
               erb_content_offset,
               context,
@@ -2009,8 +1992,6 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
             } else if (parse_context) {
               free_tag_helper_parse_context(parse_context);
             }
-
-            free(erb_string);
           }
         }
       }
