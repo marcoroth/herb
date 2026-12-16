@@ -265,7 +265,10 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
         .is_if = is_if,
       };
 
-      hb_array_append(&open_stack, &entry);
+      if (!hb_array_append(&open_stack, &entry)) {
+        hb_array_deinit(&open_stack);
+        return;
+      }
     }
   }
 
@@ -344,7 +347,12 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
 
     if (!matched_open) { continue; }
 
-    hb_array_T* body = hb_array_pointer_new(8, allocator);
+    hb_array_T* body = hb_array_pointer_new(node_index - matched_open->open_index - 1, allocator);
+
+    if (!body) {
+      hb_array_remove(&open_stack, matched_stack_index);
+      continue;
+    }
 
     for (size_t body_index = matched_open->open_index + 1; body_index < node_index; body_index++) {
       AST_NODE_T* body_node = (AST_NODE_T*) hb_array_pointer_get(nodes, body_index);
