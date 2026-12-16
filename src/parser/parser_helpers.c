@@ -144,7 +144,7 @@ void parser_append_unexpected_error_impl(
   );
 
   hb_allocator_dealloc(parser->allocator, expected);
-  token_free(token, parser->allocator);
+  token_release(token, parser->lexer);
 }
 
 void parser_append_unexpected_error_string(
@@ -166,7 +166,7 @@ void parser_append_unexpected_error_string(
     &parser->options
   );
 
-  token_free(token, parser->allocator);
+  token_release(token, parser->lexer);
 }
 
 void parser_append_unexpected_token_error(parser_T* parser, token_type_T expected_type, hb_array_T** errors) {
@@ -307,7 +307,7 @@ void parser_synchronize(parser_T* parser, hb_array_T** errors) {
     }
 
     token_T* skipped = parser_advance(parser);
-    token_free(skipped, parser->allocator);
+    token_release(skipped, parser->lexer);
   }
 }
 

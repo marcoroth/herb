@@ -22,6 +22,13 @@ typedef struct LEXER_ERB_TOKENS_STRUCT {
   bool complete;
 } lexer_erb_tokens_T;
 
+#define LEXER_TOKEN_POOL_CAPACITY 4
+
+typedef struct LEXER_TOKEN_POOL_STRUCT {
+  struct TOKEN_STRUCT* tokens[LEXER_TOKEN_POOL_CAPACITY];
+  size_t size;
+} lexer_token_pool_T;
+
 typedef struct LEXER_STRUCT {
   hb_allocator_T* allocator;
   hb_string_T source;
@@ -43,6 +50,7 @@ typedef struct LEXER_STRUCT {
   uint32_t last_position;
   bool stalled;
   lexer_erb_tokens_T* erb_tokens;
+  lexer_token_pool_T* token_pool;
 } lexer_T;
 
 #endif
