@@ -19,6 +19,8 @@ import type { DocumentNode, ERBBlockNode, ERBIterationBlockNode, HerbDirectiveNo
 const DEBUG_DIRECTIVE_KEY = "debug"
 const DISABLE_ARGUMENT = "disable"
 const SIBLING_PROPERTIES = ["children", "body", "statements"] as const
+const BLANK_PATTERN = /^[ \t\r\n\f\v]*$/
+const BLANK_ON_SAME_LINE_PATTERN = /^[ \t]*$/
 
 const MISPLACED_MESSAGE = "`herb:debug disable` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a `do` block or of the file."
 const MISSING_ARGUMENT_MESSAGE = "`herb:debug` has no effect without an argument. Use `<%# herb:debug disable %>` to turn off debug markup."
@@ -30,12 +32,10 @@ function whitespaceValue(node: Node): string | null {
   return null
 }
 
-function isBlank(node: Node): boolean {
-  return whitespaceValue(node)?.trim() === ""
-}
+function isBlank(node: Node, pattern: RegExp): boolean {
+  const value = whitespaceValue(node)
 
-function isBlankOnSameLine(node: Node): boolean {
-  return isBlank(node) && !whitespaceValue(node)!.includes("\n")
+  return value !== null && pattern.test(value)
 }
 
 function isComment(node: Node): boolean {
@@ -76,7 +76,7 @@ class HerbDebugValidDirectiveVisitor extends BaseRuleVisitor {
 
   private collectLeadingDirectives(nodes: Node[]): void {
     for (const node of nodes) {
-      if (!isBlank(node) && !isComment(node)) return
+      if (!isBlank(node, BLANK_PATTERN) && !isComment(node)) return
 
       this.leadingDirectives.add(node)
     }
@@ -96,7 +96,7 @@ class HerbDebugValidDirectiveVisitor extends BaseRuleVisitor {
   }
 
   private checkArgument(directive: HerbDirectiveNode): boolean {
-    const argument = directive.arguments?.value.trim() ?? ""
+    const argument = directive.arguments?.value ?? ""
 
     if (argument === DISABLE_ARGUMENT) return true
 
@@ -109,7 +109,7 @@ class HerbDebugValidDirectiveVisitor extends BaseRuleVisitor {
   }
 
   private followsOutputTag(siblings: Node[], index: number): boolean {
-    const previous = siblings.slice(0, index).reverse().find(sibling => !isBlankOnSameLine(sibling))
+    const previous = siblings.slice(0, index).reverse().find(sibling => !isBlank(sibling, BLANK_ON_SAME_LINE_PATTERN))
 
     return previous !== undefined && isOutputTag(previous)
   }

@@ -126,6 +126,18 @@ describe("herb-debug-valid-directive", () => {
     `)
   })
 
+  test("warns when a non-breaking space separates it from the output tag", () => {
+    expectWarning(MISPLACED_MESSAGE, [1, 16])
+
+    assertOffenses(`<p><%= @name %>\u00a0<%# herb:debug disable %></p>`)
+  })
+
+  test("warns after a non-breaking space at the top of the file", () => {
+    expectWarning(MISPLACED_MESSAGE, [1, 1])
+
+    assertOffenses(`\u00a0<%# herb:debug disable %><p><%= @name %></p>`)
+  })
+
   test("warns before the output tag", () => {
     expectWarning(MISPLACED_MESSAGE)
 
@@ -184,6 +196,12 @@ describe("herb-debug-valid-directive", () => {
       <%# herb:debug disabled %>
       <p><%= @name %><%# herb:debug disable later %></p>
     `)
+  })
+
+  test("warns for disable with a trailing dash", () => {
+    expectWarning("`herb:debug disable-` has no effect, because `herb:debug` only supports `disable`. Use `<%# herb:debug disable %>` to turn off debug markup.", [1, 30])
+
+    assertOffenses(`<p><%= @name %><%# herb:debug disable- %></p>`)
   })
 
   test("warns without an argument", () => {
