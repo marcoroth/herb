@@ -42,7 +42,7 @@ describe("the dev server unavailable alert", () => {
   test("shows how to allow the origin of a page the server refuses by default", () => {
     UnavailableAlert.show({ port: 8592, origin: "https://dev.example.com", onRetry: () => {} })
 
-    expect(commands()).toEqual([DEV_SERVER_COMMAND, "HERB_DEV_ALLOWED_ORIGINS=https://dev.example.com"])
+    expect(commands()).toEqual([DEV_SERVER_COMMAND, "HERB_DEV_ALLOWED_ORIGINS=https://dev.example.com bundle exec herb dev"])
   })
 
   test("leaves allowed origins out on a page the server already trusts", () => {

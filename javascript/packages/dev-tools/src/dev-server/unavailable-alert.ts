@@ -55,7 +55,7 @@ export class UnavailableAlert {
       hint.style.marginTop = "8px"
 
       content.appendChild(hint)
-      content.appendChild(this.createCode(`${ALLOWED_ORIGINS_VARIABLE}=${origin}`))
+      content.appendChild(this.createCode(`${ALLOWED_ORIGINS_VARIABLE}=${origin} ${DEV_SERVER_COMMAND}`))
     }
 
     content.appendChild(retry)
