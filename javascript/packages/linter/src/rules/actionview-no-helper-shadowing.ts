@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { PrismVisitor } from "@herb-tools/core"
 
 import { getHelperEntries, getHelpersByReceiver, isRubyParameterNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
@@ -125,12 +125,14 @@ class NoHelperShadowingVisitor extends BaseRuleVisitor {
 
 export class ActionViewNoHelperShadowingRule extends ParserRule {
   static ruleName = "actionview-no-helper-shadowing"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
-      severity: "warning"
+      severity: "warning",
+      frameworks: ["actionview"],
     }
   }
 

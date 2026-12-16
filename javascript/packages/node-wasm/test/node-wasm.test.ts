@@ -20,7 +20,7 @@ describe("@herb-tools/node-wasm", () => {
   test("version() returns a string", async () => {
     const version = Herb.version
     expect(typeof version).toBe("string")
-    expect(version).toBe("@herb-tools/node-wasm@0.10.3, @herb-tools/core@0.10.3, libprism@1.9.0, libherb@0.10.3 (WebAssembly)")
+    expect(version).toBe("@herb-tools/node-wasm@0.11.3, @herb-tools/core@0.11.3, libprism@2.3.0, libherb@0.11.3 (WebAssembly)")
   })
 
   test("parse() can process a simple template", async () => {
@@ -140,6 +140,52 @@ describe("@herb-tools/node-wasm", () => {
     expect(result.value.inspect()).toContain('"   "')
   })
 
+  test("parse() reports the total error count", () => {
+    expect(Herb.parse('<div class="example">content</div>').errorCount).toBe(0)
+    expect(Herb.parse("<div>").errorCount).toBe(1)
+    expect(Herb.parse("<% if condition without end %>").errorCount).toBe(1)
+  })
+
+  test("the error count matches the errors attached to the tree", () => {
+    for (const source of ["<div>", "<div><span>hello</div>", "<% if x %>", "</div>".repeat(30)]) {
+      const result = Herb.parse(source)
+
+      expect(result.errorCount).toBe(result.value.recursiveErrors().length)
+      expect(result.errorCount).toBe(result.recursiveErrors().length)
+    }
+  })
+
+  test("a zero error count skips the recursive walk without losing errors", () => {
+    const result = Herb.parse("<div>ok</div>")
+
+    expect(result.errorCount).toBe(0)
+    expect(result.recursiveErrors()).toHaveLength(0)
+    expect(result.failed).toBe(false)
+  })
+
+  test("the error count respects max_errors", () => {
+    expect(Herb.parse("<div>".repeat(1000)).errorCount).toBe(25)
+    expect(Herb.parse("<div>".repeat(1000), { max_errors: 5 }).errorCount).toBe(5)
+  })
+
+  test("parse() uses the syntax of the given ruby_version", () => {
+    const source = "<% def greet(name,) = name %>"
+
+    expect(Herb.parse(source).options.ruby_version).toBe("4.0")
+    expect(Herb.parse(source, { ruby_version: null }).options.ruby_version).toBe("4.0")
+    expect(Herb.parse(source).recursiveErrors()).toHaveLength(1)
+    expect(Herb.parse(source, { ruby_version: "4.1" }).recursiveErrors()).toHaveLength(0)
+
+    const result = Herb.parse(source, { ruby_version: "3.4" })
+
+    expect(result.options.ruby_version).toBe("3.4")
+    expect(result.recursiveErrors().map(error => error.message)).toEqual(["parameter_wild_loose_comma: unexpected `,` in parameters"])
+  })
+
+  test("parse() throws for an unsupported ruby_version", () => {
+    expect(() => Herb.parse("<%= user %>", { ruby_version: "2.7" })).toThrow('ruby_version "2.7" is not supported')
+  })
+
   test("parse() tracks locations by default", () => {
     const result = Herb.parse('<div class="example">content</div>')
     const element = result.value.children[0] as any
@@ -192,9 +238,9 @@ describe("@herb-tools/node-wasm", () => {
     const caseNode = result.value.children[0] as ERBCaseNode
     const whenNode = caseNode.conditions[0] as ERBWhenNode
 
-    expect(whenNode.then_keyword.start.line).toBe(2)
-    expect(whenNode.then_keyword.start.column).toBe(15)
-    expect(whenNode.then_keyword.end.line).toBe(2)
-    expect(whenNode.then_keyword.end.column).toBe(19)
+    expect(whenNode.then_keyword?.start.line).toBe(2)
+    expect(whenNode.then_keyword?.start.column).toBe(15)
+    expect(whenNode.then_keyword?.end.line).toBe(2)
+    expect(whenNode.then_keyword?.end.column).toBe(19)
   })
 })

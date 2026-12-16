@@ -1,4 +1,5 @@
 #include "include/errors.h"
+#include "include/parser/parser.h"
 #include "include/location/location.h"
 #include "include/location/position.h"
 #include "include/ast/pretty_print.h"
@@ -38,7 +39,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   error_init(&<%= error.human %>->base, <%= error.type %>, start, end);
 
   <%- if error.message_arguments.any? -%>
-  const char* message_template = "<%= error.message_template %>";
+  const char* message_template = "<%= error.message_template.gsub(/[\\"]/) { |character| "\\#{character}" } %>";
 
   <%- error.message_arguments.each_with_index do |argument, i| -%>
   <%- if error.message_template.scan(/%(?:zu|llu|lf|ld|[sdulf])/)[i] == "%s" -%>
@@ -68,7 +69,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   <%- end -%>
   <%= error.human %>->base.message = hb_string_copy(hb_string(message), allocator);
   <%- else -%>
-  <%= error.human %>->base.message = hb_string_copy(hb_string("<%= error.message_template %>"), allocator);
+  <%= error.human %>->base.message = hb_string_copy(hb_string("<%= error.message_template.gsub(/[\\"]/) { |character| "\\#{character}" } %>"), allocator);
   <%- end -%>
 
   <%- error.fields.each do |field| -%>
@@ -90,8 +91,12 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   return <%= error.human %>;
 }
 
-void append_<%= error.human %>(<%= (arguments + ["hb_array_T** errors"]).join(", ") %>) {
-  hb_array_append_lazy(errors, <%= error.human %>_init(<%= arguments.map { |argument| argument.split(" ").last.strip }.join(", ") %>), allocator);
+void append_<%= error.human %>(<%= (arguments + ["hb_array_T** errors", "const struct PARSER_OPTIONS_STRUCT* options"]).join(", ") %>) {
+  if (parser_options_errors_exceeded(options)) { return; }
+
+  hb_array_pointer_append_lazy(errors, <%= error.human %>_init(<%= arguments.map { |argument| argument.split(" ").last.strip }.join(", ") %>), allocator);
+
+  parser_options_increment_error_count(options);
 }
 <%- end -%>
 
@@ -139,7 +144,7 @@ static void error_free_<%= error.human %>(<%= error.struct_type %>* <%= error.hu
   <%- when Herb::Template::PositionField -%>
   // position_T is part of struct
   <%- when Herb::Template::StringField -%>
-  if (<%= error.human %>-><%= field.name %>.data != NULL) { hb_allocator_dealloc(allocator, <%= error.human %>-><%= field.name %>.data); }
+  if (!hb_string_is_empty(<%= error.human %>-><%= field.name %>)) { hb_allocator_dealloc(allocator, <%= error.human %>-><%= field.name %>.data); }
   <%- else -%>
   <%= field.inspect %>
   <%- end -%>
@@ -188,7 +193,7 @@ void error_pretty_print_array(
 
   if (indent < 20) {
     for (size_t i = 0; i < hb_array_size(array); i++) {
-      ERROR_T* child = hb_array_get(array, i);
+      ERROR_T* child = hb_array_pointer_get(array, i);
       pretty_print_indent(buffer, indent);
       pretty_print_indent(buffer, relative_indent + 1);
 

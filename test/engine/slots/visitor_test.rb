@@ -3,7 +3,11 @@
 require_relative "../../test_helper"
 require_relative "../../snapshot_utils"
 require_relative "../../../lib/herb/engine"
-require_relative "../../../lib/herb/engine/slot_visitor"
+require_relative "../../../lib/herb/engine/slots/visitor"
+require_relative "../../../lib/herb/analysis/template_dependencies"
+
+require "tmpdir"
+require "fileutils"
 
 module Engine
   module Slots
@@ -11,7 +15,7 @@ module Engine
       include SnapshotUtils
 
       def slots_for(template, file_path: "app/views/test.html.erb")
-        visitor = Herb::Engine::SlotVisitor.new
+        visitor = Herb::Engine::Slots::Visitor.new
 
         Herb::Engine.new(template, visitors: [visitor], filename: file_path)
 
@@ -26,9 +30,27 @@ module Engine
         visitor
       end
 
-      # The Slot struct carries more than `schema` exposes, and the difference is what most of
-      # these tests are about, so the dump reads off the slots themselves and adds the two
-      # schema-level fields on top.
+      def node_paths_for(template, state)
+        Dir.mktmpdir do |root|
+          file_path = File.join(root, "app", "views", "test.html.erb")
+
+          FileUtils.mkdir_p(File.dirname(file_path))
+          File.write(file_path, template)
+
+          visitor = slots_for(template, file_path: file_path)
+          dependencies = Herb::Analysis::TemplateDependencies.new(root)
+
+          [
+            dependencies.affected_nodes(file_path, state).map { |node| node[:node_path] },
+            visitor.slots.map(&:node_path)
+          ]
+        end
+      end
+
+      def types_for(template)
+        slots_for(template).slots.map { |slot| [slot.index, slot.type] }
+      end
+
       def format_slots(visitor)
         schema = visitor.schema
         lines = ["file: #{schema[:file]}", "version: #{schema[:version]}", ""]
@@ -42,7 +64,6 @@ module Engine
             fields = ["index=#{slot.index}", "type=#{slot.type}", "node_path=#{slot.node_path.inspect}"]
 
             fields << "expression=#{slot.expression.inspect}" unless slot.expression.nil?
-            fields << "location=#{slot.location}" unless slot.location.nil?
             fields << "attribute=#{slot.attribute.inspect}" unless slot.attribute.nil?
             fields << "key_source=#{slot.key_source}" unless slot.key_source.nil?
             fields << "key_expression=#{slot.key_expression.inspect}" unless slot.key_expression.nil?
@@ -76,11 +97,23 @@ module Engine
         assert_slots_snapshot("<p><%= @a %></p><p><%= @b %></p><p><%= @c %></p>")
       end
 
-      test "records the node_path that TemplateDependencies reports" do
-        assert_slots_snapshot("<div><h1><%= @title %></h1></div>")
+      test "records a node_path for every node TemplateDependencies reports" do
+        {
+          "<div><h1><%= @title %></h1></div>" => "@title",
+          "<div><% if @admin %><%= @name %><% end %></div>" => "@admin",
+          "<ul><% @items.each do |item| %><li><%= item.name %></li><% end %></ul>" => "@items",
+          %(<div class="<%= @klass %>"></div>) => "@klass",
+          %(<div><a href="<%= @url %>">x</a></div>) => "@url",
+        }.each do |template, state|
+          reported, recorded = node_paths_for(template, state)
+
+          refute_empty reported, template
+
+          assert_empty reported - recorded
+        end
       end
 
-      test "records source location" do
+      test "records an output that stands on a line of its own" do
         assert_slots_snapshot("<p>\n  <%= @name %>\n</p>")
       end
 
@@ -117,7 +150,7 @@ module Engine
         assert_slots_snapshot("<div><%= form_with model: @user do |f| %><input><% end %></div>")
       end
 
-      test "classifies a non-iteration method block as a plain block" do
+      test "does not record a block whose value is not output" do
         assert_slots_snapshot("<div><% @user.tap do |u| %><b>x</b><% end %></div>")
       end
 
@@ -145,7 +178,7 @@ module Engine
         assert_slots_snapshot(%(<% @u.each do |u| %><li id="a" herb-key="<%= u.id %>">x</li><% end %>))
       end
 
-      test "falls back to index and names the row to key when a collection row carries no key" do
+      test "falls back to index and names the item to key when a collection item carries no key" do
         assert_slots_snapshot("<% @u.each do |u| %><li>x</li><% end %>")
       end
 
@@ -238,7 +271,7 @@ module Engine
       end
 
       test "reads an interpolated herb-key" do
-        assert_slots_snapshot(%(<% @u.each do |u| %><li herb-key="row-<%= u.id %>">x</li><% end %>))
+        assert_slots_snapshot(%(<% @u.each do |u| %><li herb-key="item-<%= u.id %>">x</li><% end %>))
       end
 
       test "keeps a literal key part from being read as Ruby" do
@@ -304,7 +337,7 @@ module Engine
 
       test "assigns no slots when the template has parser errors" do
         ["<div><p><%= @a %></div>", "</div><p><%= @a %></p>"].each do |template|
-          visitor = Herb::Engine::SlotVisitor.new
+          visitor = Herb::Engine::Slots::Visitor.new
 
           assert_raises(Herb::Engine::ParseError, "expected a parse error for: #{template}") do
             Herb::Engine.new(template, visitors: [visitor], filename: "t.html.erb")
@@ -315,26 +348,177 @@ module Engine
       end
 
       test "a herb:slots directive opts a single template in" do
-        assert Herb::Engine::SlotVisitor.directive?("<%# herb:slots %>\n<p><%= @a %></p>")
+        assert Herb::Engine::Slots::Visitor.directive?("<%# herb:slots %>\n<p><%= @a %></p>")
       end
 
       test "recognises the trimming and unspaced forms of the directive" do
         ["<%#- herb:slots -%>", "<%#herb:slots%>", "<%#   herb:slots   %>"].each do |directive|
-          assert Herb::Engine::SlotVisitor.directive?("#{directive}<p><%= @a %></p>"), "expected slots for: #{directive}"
+          assert Herb::Engine::Slots::Visitor.directive?("#{directive}<p><%= @a %></p>"), "expected slots for: #{directive}"
         end
+      end
+
+      test "a template says who renders its branches" do
+        assert_equal :client, Herb::Engine::Slots::Visitor.directive_mode("<%# herb:slots client %>\n<p><%= @a %></p>")
+        assert_equal :server, Herb::Engine::Slots::Visitor.directive_mode("<%# herb:slots server %>\n<p><%= @a %></p>")
+      end
+
+      test "asking for slots and nothing else means the server renders the branches" do
+        assert_equal :server, Herb::Engine::Slots::Visitor.directive_mode("<%# herb:slots %>\n<p><%= @a %></p>")
+        assert_equal :server, Herb::Engine::Slots::Visitor.directive_mode("<%#- herb:slots -%><p><%= @a %></p>")
+      end
+
+      test "no directive is not a mode at all" do
+        assert_nil Herb::Engine::Slots::Visitor.directive_mode("<p><%= @a %></p>")
+      end
+
+      test "refuses a mode it does not know" do
+        error = assert_raises(ArgumentError) { Herb::Engine::Slots::Visitor.new(mode: :nonsense) }
+
+        assert_equal "`mode: :nonsense` is not a slot mode. Pass one of :server, :client.", error.message
       end
 
       test "leaves other ERB comments alone" do
         ["<%# just a note %>", "<%# herb:key u.id %>", "<%# slots %>"].each do |comment|
-          refute Herb::Engine::SlotVisitor.directive?("#{comment}<p><%= @a %></p>"), "expected no slots for: #{comment}"
+          refute Herb::Engine::Slots::Visitor.directive?("#{comment}<p><%= @a %></p>"), "expected no slots for: #{comment}"
         end
       end
 
       test "the engine emits no markers unless the visitor is in the stack" do
         engine = Herb::Engine.new("<%# herb:slots %><p><%= @a %></p>")
 
-        refute_includes engine.src, "herb-slot"
-        refute_includes engine.src, "herb-region"
+        assert_snapshot_matches(engine.src, "visitor_test-no-markers")
+      end
+
+      test "a slot written on an element names the attribute it stands for" do
+        visitor = slots_for(%(<li class="<%= @c %>" data-x="<%= @d %>"><%= @n %></li>))
+
+        assert_equal ["class", "data-x", nil], visitor.slots.map(&:attribute)
+      end
+
+      test "names a template by its path unless asked otherwise" do
+        assert_equal "app/views/test.html.erb", slots_for("<p><%= @a %></p>").identifier
+      end
+
+      test "names a template by a digest of its path when asked" do
+        visitor = Herb::Engine::Slots::Visitor.new(identifier: :digest)
+
+        Herb::Engine.new("<p><%= @a %></p>", visitors: [visitor], filename: "app/views/test.html.erb")
+
+        assert_match(/\A[0-9a-f]{12}\z/, visitor.identifier)
+
+        assert_equal "19aa24b9908e", visitor.identifier
+      end
+
+      test "lets a caller name a template however it likes" do
+        visitor = Herb::Engine::Slots::Visitor.new(identifier: ->(path) { "v1/#{path.length}" })
+
+        Herb::Engine.new("<p><%= @a %></p>", visitors: [visitor], filename: "app/views/test.html.erb")
+
+        assert_equal "v1/23", visitor.identifier
+      end
+
+      test "keeps the real path for the server, whatever the markers say" do
+        visitor = Herb::Engine::Slots::Visitor.new(identifier: :digest)
+
+        Herb::Engine.new("<p><%= @a %></p>", visitors: [visitor], filename: "app/views/test.html.erb")
+
+        assert_equal "app/views/test.html.erb", visitor.schema[:file]
+        assert_equal visitor.identifier, visitor.schema[:identifier]
+      end
+
+      test "a conditional whose branches lay out the same is not a conditional at all" do
+        assert_equal(
+          [[0, :child]],
+          types_for("<% if @c %><h1><%= @today %></h1><% else %><h1><%= @tomorrow %></h1><% end %>")
+        )
+      end
+
+      test "the branches share the slots written on their elements too" do
+        assert_equal(
+          [[0, :attribute], [1, :child]],
+          types_for(%(<% if @c %><li class="<%= @a %>"><%= @x %></li><% else %><li class="<%= @b %>"><%= @y %></li><% end %>))
+        )
+      end
+
+      test "collapses an elsif chain when every arm lays out the same" do
+        assert_equal(
+          [[0, :child]],
+          types_for("<% if @a %><p><%= @x %></p><% elsif @b %><p><%= @y %></p><% else %><p><%= @z %></p><% end %>")
+        )
+      end
+
+      test "collapses the arms of a case" do
+        assert_equal(
+          [[0, :child]],
+          types_for("<% case @s %><% when 1 %><p><%= @x %></p><% else %><p><%= @y %></p><% end %>")
+        )
+      end
+
+      test "keeps a conditional that can render nothing" do
+        assert_equal(
+          [[0, :conditional], [1, :child], [2, :child]],
+          types_for("<% if @a %><p><%= @x %></p><% elsif @b %><p><%= @y %></p><% end %>")
+        )
+
+        assert_equal([[0, :conditional], [1, :child]], types_for("<% if @a %><p><%= @x %></p><% end %>"))
+      end
+
+      test "keeps a conditional whose branches differ in what they write" do
+        assert_equal(
+          [[0, :conditional], [1, :child], [2, :child]],
+          types_for("<% if @c %><h1>a<%= @x %></h1><% else %><h1>b<%= @y %></h1><% end %>")
+        )
+
+        assert_equal(
+          [[0, :conditional], [1, :child], [2, :child]],
+          types_for("<% if @c %><h1><%= @x %></h1><% else %><h2><%= @y %></h2><% end %>")
+        )
+      end
+
+      test "keeps a conditional whose branches hold different numbers of slots" do
+        assert_equal(
+          [[0, :conditional], [1, :child], [2, :child], [3, :child]],
+          types_for("<% if @c %><p><%= @x %></p><% else %><p><%= @y %><%= @z %></p><% end %>")
+        )
+      end
+
+      test "keeps a conditional that contains another one" do
+        assert_equal(
+          [[0, :conditional], [1, :conditional], [2, :child], [3, :conditional], [4, :child]],
+          types_for("<% if @c %><p><% if @d %><%= @x %><% end %></p><% else %><p><% if @e %><%= @y %><% end %></p><% end %>")
+        )
+      end
+
+      test "records what a block whose value is not output contains" do
+        assert_slots_snapshot("<div><% @user.tap do |u| %><b><%= u.name %></b><% end %></div>")
+      end
+
+      test "compiles a standalone element carrying a dynamic herb-key to a keyed slot" do
+        assert_slots_snapshot(%(<%# herb:slots %>\n<div herb-key="<%= @track %>">x</div>))
+      end
+
+      test "builds an interpolated key for a keyed slot holding several expressions" do
+        assert_slots_snapshot(%(<%# herb:slots %>\n<div herb-key="<%= @track %>:<%= @number %>">x</div>))
+      end
+
+      test "leaves a static herb-key alone" do
+        assert_slots_snapshot(%(<%# herb:slots %>\n<div herb-key="fixed">x</div>))
+      end
+
+      test "leaves a herb-key inside a collection body to the collection" do
+        assert_slots_snapshot(%(<%# herb:slots %>\n<% @u.each do |u| %><li herb-key="<%= u.id %>">x</li><% end %>))
+      end
+
+      test "gives the text of a lowered helper a child slot" do
+        assert_slots_snapshot(%(<%= link_to @label, "/profile", class: "link" %>))
+      end
+
+      test "keeps an expression in a lowered helper's attribute an attribute slot" do
+        assert_slots_snapshot(%(<%= link_to "Static", @path, title: @title %>))
+      end
+
+      test "gives a lowered helper's nil attribute no slot" do
+        assert_slots_snapshot(%(<%= link_to "Static", "/p", class: nil, title: @title %>))
       end
     end
   end

@@ -12,18 +12,37 @@
 #include <stddef.h>
 #include <string.h>
 
-position_T erb_content_end_position(const AST_ERB_CONTENT_NODE_T* erb_node) {
-  if (erb_node->tag_closing != NULL) {
-    return erb_node->tag_closing->location.end;
-  } else if (erb_node->content != NULL) {
-    return erb_node->content->location.end;
-  } else {
-    return erb_node->tag_opening->location.end;
-  }
+position_T erb_tag_start_position(const token_T* tag_opening, const token_T* content, location_T location) {
+  if (tag_opening != NULL) { return tag_opening->location.start; }
+  if (content != NULL) { return content->location.start; }
+
+  return location.start;
 }
 
-location_T* compute_then_keyword(
-  AST_ERB_CONTENT_NODE_T* erb_node,
+position_T erb_tag_end_position(
+  const token_T* tag_closing,
+  const token_T* content,
+  const token_T* tag_opening,
+  location_T location
+) {
+  if (tag_closing != NULL) { return tag_closing->location.end; }
+  if (content != NULL) { return content->location.end; }
+  if (tag_opening != NULL) { return tag_opening->location.end; }
+
+  return location.end;
+}
+
+position_T erb_content_start_position(const AST_ERB_CONTENT_NODE_T* erb_node) {
+  return erb_tag_start_position(erb_node->tag_opening, erb_node->content, erb_node->base.location);
+}
+
+position_T erb_content_end_position(const AST_ERB_CONTENT_NODE_T* erb_node) {
+  return erb_tag_end_position(erb_node->tag_closing, erb_node->content, erb_node->tag_opening, erb_node->base.location);
+}
+
+location_T* compute_then_keyword_for_content(
+  token_T* content,
+  analyzed_ruby_T* analyzed_ruby,
   control_type_t control_type,
   hb_allocator_T* allocator
 ) {
@@ -32,10 +51,9 @@ location_T* compute_then_keyword(
     return NULL;
   }
 
-  token_T* content = erb_node->content;
-  const char* source = (content && !hb_string_is_empty(content->value))
-                       ? hb_allocator_strndup(allocator, content->value.data, content->value.length)
-                       : NULL;
+  char* source = (content && !hb_string_is_empty(content->value))
+                 ? hb_allocator_strndup(allocator, content->value.data, content->value.length)
+                 : NULL;
   location_T* then_keyword = NULL;
 
   if (control_type == CONTROL_TYPE_WHEN || control_type == CONTROL_TYPE_IN) {
@@ -47,7 +65,7 @@ location_T* compute_then_keyword(
       then_keyword = get_then_keyword_location_elsif_wrapped(source, allocator);
     }
   } else {
-    then_keyword = get_then_keyword_location(erb_node->analyzed_ruby, source, allocator);
+    then_keyword = get_then_keyword_location(analyzed_ruby, source, allocator);
   }
 
   if (then_keyword != NULL && content != NULL) {
@@ -59,7 +77,17 @@ location_T* compute_then_keyword(
     then_keyword->end.column = content_start.column + then_keyword->end.column;
   }
 
+  hb_allocator_dealloc(allocator, source);
+
   return then_keyword;
+}
+
+location_T* compute_then_keyword(
+  AST_ERB_CONTENT_NODE_T* erb_node,
+  control_type_t control_type,
+  hb_allocator_T* allocator
+) {
+  return compute_then_keyword_for_content(erb_node->content, erb_node->analyzed_ruby, control_type, allocator);
 }
 
 typedef struct {
@@ -132,7 +160,7 @@ AST_NODE_T* create_control_node(
                                         .content = erb_node->content,
                                         .tag_closing = erb_node->tag_closing,
                                         .then_keyword = compute_then_keyword(erb_node, control_type, allocator),
-                                        .start_position = erb_node->tag_opening->location.start,
+                                        .start_position = erb_content_start_position(erb_node),
                                         .end_position = erb_content_end_position(erb_node),
                                         .errors = erb_node->base.errors,
                                         .control_type = control_type,
@@ -143,7 +171,7 @@ AST_NODE_T* create_control_node(
   if (context.end_node) {
     context.end_position = context.end_node->base.location.end;
   } else if (hb_array_size(context.children) > 0) {
-    AST_NODE_T* last_child = hb_array_last(context.children);
+    AST_NODE_T* last_child = hb_array_pointer_last(context.children);
     context.end_position = last_child->location.end;
   } else if (context.subsequent) {
     context.end_position = context.subsequent->location.end;
@@ -158,9 +186,9 @@ AST_NODE_T* create_control_node(
 
 static AST_NODE_T* build_if_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_if_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     context->then_keyword,
     HERB_PRISM_NODE_EMPTY,
     context->children,
@@ -175,9 +203,9 @@ static AST_NODE_T* build_if_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_else_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_else_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     context->children,
     context->start_position,
     context->end_position,
@@ -188,9 +216,9 @@ static AST_NODE_T* build_else_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_when_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_when_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     context->then_keyword,
     context->children,
     context->start_position,
@@ -202,9 +230,9 @@ static AST_NODE_T* build_when_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_in_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_in_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     context->then_keyword,
     context->children,
     context->start_position,
@@ -222,9 +250,9 @@ static AST_NODE_T* build_rescue_node(control_builder_context_T* context) {
   }
 
   return (AST_NODE_T*) ast_erb_rescue_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     context->children,
     rescue_node,
     context->start_position,
@@ -236,9 +264,9 @@ static AST_NODE_T* build_rescue_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_ensure_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_ensure_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     context->children,
     context->start_position,
     context->end_position,
@@ -255,9 +283,9 @@ static AST_NODE_T* build_unless_node(control_builder_context_T* context) {
   }
 
   return (AST_NODE_T*) ast_erb_unless_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     context->then_keyword,
     HERB_PRISM_NODE_EMPTY,
     context->children,
@@ -272,9 +300,9 @@ static AST_NODE_T* build_unless_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_while_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_while_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     HERB_PRISM_NODE_EMPTY,
     context->children,
     context->end_node,
@@ -287,9 +315,9 @@ static AST_NODE_T* build_while_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_until_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_until_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     HERB_PRISM_NODE_EMPTY,
     context->children,
     context->end_node,
@@ -302,9 +330,9 @@ static AST_NODE_T* build_until_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_for_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_for_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     HERB_PRISM_NODE_EMPTY,
     context->children,
     context->end_node,
@@ -317,12 +345,12 @@ static AST_NODE_T* build_for_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_block_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_block_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
     HERB_PRISM_NODE_EMPTY,
     context->children,
-    hb_array_init(0, context->allocator),
+    hb_array_pointer_new(0, context->allocator),
     NULL,
     NULL,
     NULL,
@@ -336,9 +364,10 @@ static AST_NODE_T* build_block_node(control_builder_context_T* context) {
 
 static AST_NODE_T* build_yield_node(control_builder_context_T* context) {
   return (AST_NODE_T*) ast_erb_yield_node_init(
-    context->tag_opening,
-    context->content,
-    context->tag_closing,
+    token_copy(context->tag_opening, context->allocator),
+    token_copy(context->content, context->allocator),
+    token_copy(context->tag_closing, context->allocator),
+    HERB_PRISM_NODE_EMPTY,
     context->start_position,
     context->end_position,
     context->errors,

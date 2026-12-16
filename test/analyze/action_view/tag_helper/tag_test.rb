@@ -774,5 +774,35 @@ module Analyze::ActionView::TagHelper
         <%= tag.div data: { hidden: a != b } %>
       HTML
     end
+
+    test "tag.div with block and an unclosed ERB tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div do<% end %>
+      HTML
+    end
+
+    test "tag with an empty tag name" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.
+      HTML
+    end
+
+    test "tag.attributes with a splat inside an HTML open tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <div <%= tag.attributes(id: "root", **attrs) %>>x</div>
+      HTML
+    end
+
+    test "tag.div with two splats" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div(**first, **second) %>
+      HTML
+    end
+
+    test "tag.div with a splat before a keyword" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div(**attrs, class: "card") %>
+      HTML
+    end
   end
 end

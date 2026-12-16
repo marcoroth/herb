@@ -14,10 +14,11 @@ import { deserializeDiagnostic, didyoumean } from "@herb-tools/core"
 import { fixabilityFor } from "../fixability.js"
 import { buildPartialIndex, refreshPartialAfterFix } from "@herb-tools/analysis/node"
 import { buildRenderGraph } from "@herb-tools/analysis/node"
+import { isStructuredFormat } from "./output-format.js"
 
 import type { Diagnostic } from "@herb-tools/core"
 import type { AncestorChain } from "@herb-tools/analysis"
-import type { FormatOption } from "./argument-parser.js"
+import type { FormatOption } from "./output-format.js"
 import type { HerbConfigOptions } from "@herb-tools/config"
 import type { WorkerInput, WorkerResult } from "./lint-worker.js"
 import type { Fixability } from "../fixability.js"
@@ -45,6 +46,7 @@ export interface ProcessingContext {
   fix?: boolean
   fixUnsafe?: boolean
   ignoreDisableComments?: boolean
+
   showFixDiff?: boolean
   linterConfig?: HerbConfigOptions['linter']
   config?: Config
@@ -67,6 +69,7 @@ export interface ProcessingResult {
   totalHints: number
   totalIgnored: number
   totalWouldBeIgnored?: number
+  totalCounterSuppressed?: number
   filesWithOffenses: number
   filesFixed: number
   ruleCount: number
@@ -84,6 +87,13 @@ export interface ProcessingResult {
  * worker thread startup overhead (loading WASM, config, etc.).
  */
 const PARALLEL_FILE_THRESHOLD = 10
+
+/**
+ * Upper bound for the default number of workers. Each worker loads its own
+ * WASM parser and config, so on machines with many cores the startup cost of
+ * one worker per core outweighs the extra parallelism.
+ */
+const MAX_DEFAULT_JOBS = 8
 
 /**
  * Maximum Levenshtein distance for suggesting a rule name for an unknown rule.
@@ -109,12 +119,12 @@ export class FileProcessor {
     try {
       const result = await loadCustomRules({
         baseDir: context.projectPath,
-        silent: formatOption === 'json'
+        silent: isStructuredFormat(formatOption)
       })
 
       this.customRules = result.rules
 
-      if (result.rules.length > 0 && formatOption !== 'json') {
+      if (result.rules.length > 0 && !isStructuredFormat(formatOption)) {
         const ruleText = result.rules.length === 1 ? 'rule' : 'rules'
         console.log(colorize(`\nLoaded ${result.rules.length} custom ${ruleText}:`, "green"))
 
@@ -134,7 +144,7 @@ export class FileProcessor {
         console.log()
       }
     } catch (error) {
-      if (formatOption !== 'json') {
+      if (!isStructuredFormat(formatOption)) {
         console.warn(colorize(`Warning: Failed to load custom rules: ${error}`, "yellow"))
       }
     }
@@ -176,7 +186,7 @@ export class FileProcessor {
   }
 
   private async attachFixPreviews(allOffenses: ProcessedFile[], formatOption: FormatOption, context?: ProcessingContext): Promise<void> {
-    if (formatOption === "json") return
+    if (isStructuredFormat(formatOption)) return
 
     const correctable = allOffenses.filter(item => item.autocorrectable || item.unsafeAutocorrectable)
 
@@ -210,6 +220,7 @@ export class FileProcessor {
         const result = this.linter.autofix(content, {
           fileName: item.filename,
           ignoreDisableComments: context?.ignoreDisableComments,
+          
         }, [item.offense as LintOffense], { includeUnsafe: true })
 
         if (result.fixed.length > 0 && result.source !== content) {
@@ -321,6 +332,7 @@ export class FileProcessor {
     let totalHints = 0
     let totalIgnored = 0
     let totalWouldBeIgnored = 0
+    let totalCounterSuppressed = 0
     let filesWithOffenses = 0
     let filesFixed = 0
     let ruleCount = 0
@@ -341,6 +353,7 @@ export class FileProcessor {
       const lintResult = this.linter.lint(content, {
         fileName: filename,
         ignoreDisableComments: context?.ignoreDisableComments,
+        
         partials: this.partials,
         partialCallers: this.partialCallers,
         projectPath: this.projectPath
@@ -354,6 +367,7 @@ export class FileProcessor {
         const autofixResult = this.linter.autofix(content, {
           fileName: filename,
           ignoreDisableComments: context?.ignoreDisableComments,
+          
           partials: this.partials,
           partialCallers: this.partialCallers,
           projectPath: this.projectPath
@@ -366,7 +380,7 @@ export class FileProcessor {
 
           filesFixed++
 
-          if (formatOption !== 'json') {
+          if (!isStructuredFormat(formatOption)) {
             console.log(`${colorize("✓", "brightGreen")} ${colorize(filename, "cyan")} - ${colorize(`Fixed ${autofixResult.fixed.length} ${autofixResult.fixed.length === 1 ? "offense" : "offenses"}`, "green")}`)
           }
         }
@@ -393,7 +407,7 @@ export class FileProcessor {
           filesWithOffenses++
         }
       } else if (lintResult.offenses.length === 0) {
-        if (files.length === 1 && formatOption !== 'json') {
+        if (files.length === 1 && !isStructuredFormat(formatOption)) {
           console.log(`${colorize("✓", "brightGreen")} ${colorize(filename, "cyan")} - ${colorize("No issues found", "green")}`)
         }
       } else {
@@ -421,6 +435,9 @@ export class FileProcessor {
       if (lintResult.wouldBeIgnored) {
         totalWouldBeIgnored += lintResult.wouldBeIgnored
       }
+      if (lintResult.counterSuppressed) {
+        totalCounterSuppressed += lintResult.counterSuppressed
+      }
     }
 
     const result: ProcessingResult = {
@@ -442,6 +459,10 @@ export class FileProcessor {
 
     if (totalWouldBeIgnored > 0) {
       result.totalWouldBeIgnored = totalWouldBeIgnored
+    }
+
+    if (totalCounterSuppressed > 0) {
+      result.totalCounterSuppressed = totalCounterSuppressed
     }
 
     await this.attachFixPreviews(allOffenses, formatOption, context)
@@ -505,6 +526,7 @@ export class FileProcessor {
         fix: context?.fix || false,
         fixUnsafe: context?.fixUnsafe || false,
         ignoreDisableComments: context?.ignoreDisableComments || false,
+        
         loadCustomRules: context?.loadCustomRules || false,
         only: context?.only,
         allRules: context?.allRules || false,
@@ -537,6 +559,7 @@ export class FileProcessor {
     let totalHints = 0
     let totalIgnored = 0
     let totalWouldBeIgnored = 0
+    let totalCounterSuppressed = 0
     let filesWithOffenses = 0
     let filesFixed = 0
     let ruleCount = 0
@@ -551,6 +574,7 @@ export class FileProcessor {
       totalHints += result.totalHints
       totalIgnored += result.totalIgnored
       totalWouldBeIgnored += result.totalWouldBeIgnored
+      totalCounterSuppressed += result.totalCounterSuppressed
       filesWithOffenses += result.filesWithOffenses
       filesFixed += result.filesFixed
 
@@ -579,7 +603,7 @@ export class FileProcessor {
         ruleOffenses.set(rule, existing)
       }
 
-      if (formatOption !== 'json') {
+      if (!isStructuredFormat(formatOption)) {
         for (const fixMessage of result.fixMessages) {
           const [filename, countStr] = fixMessage.split("\t")
           const count = parseInt(countStr, 10)
@@ -609,16 +633,20 @@ export class FileProcessor {
       processingResult.totalWouldBeIgnored = totalWouldBeIgnored
     }
 
+    if (totalCounterSuppressed > 0) {
+      processingResult.totalCounterSuppressed = totalCounterSuppressed
+    }
+
     return processingResult
   }
 
   /**
-   * Returns the default number of parallel jobs based on available CPU cores.
-   * Returns 1 if parallelism detection fails.
+   * Returns the default number of parallel jobs based on available CPU cores,
+   * capped at MAX_DEFAULT_JOBS. Returns 1 if parallelism detection fails.
    */
   static defaultJobs(): number {
     try {
-      return availableParallelism()
+      return Math.min(availableParallelism(), MAX_DEFAULT_JOBS)
     } catch {
       return 1
     }

@@ -1,23 +1,19 @@
 import { ParserRule } from "../types.js"
-import { Location, ERBStrictLocalsNode, RubyReferenceCollector, createLiteral, isProbableLocal } from "@herb-tools/core"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { Location, ERBStrictLocalsNode, RubyReferenceCollector } from "@herb-tools/core"
+
+import { isPartialFile } from "../utils/file-utils.js"
 import { strictLocalsDeclaration } from "@herb-tools/analysis"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { createLiteral, isProbableLocal } from "@herb-tools/core"
 
-import { isPartialFile } from "./file-utils.js"
-
-import type { BaseAutofixContext, UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, DocumentNode } from "@herb-tools/core"
 import type { InferredSignature, StrictLocal } from "@herb-tools/analysis"
+import type { BaseAutofixContext, UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const LOCAL_ASSIGNS = "local_assigns"
 
 interface StrictLocalsRequiredAutofixContext extends BaseAutofixContext {
   declaration: string
-}
-
-interface BodyLocals {
-  names: string[]
-  usesLocalAssigns: boolean
 }
 
 class ERBStrictLocalsRequiredVisitor extends BaseRuleVisitor {
@@ -28,15 +24,10 @@ class ERBStrictLocalsRequiredVisitor extends BaseRuleVisitor {
   }
 }
 
-function localsUsedInBody(document: DocumentNode): BodyLocals {
+function localsUsedInBody(document: DocumentNode): string[] {
   const program = document.prismNode
 
-  if (!program) {
-    return {
-      names: [],
-      usesLocalAssigns: false
-    }
-  }
+  if (!program) return []
 
   const collector = new RubyReferenceCollector()
 
@@ -45,15 +36,8 @@ function localsUsedInBody(document: DocumentNode): BodyLocals {
   const bound = new Set(collector.localBindings.map(binding => binding.name))
   const names: string[] = []
 
-  let usesLocalAssigns = false
-
   for (const call of collector.bareCalls) {
-    if (call.name === LOCAL_ASSIGNS) {
-      usesLocalAssigns = true
-
-      continue
-    }
-
+    if (call.name === LOCAL_ASSIGNS) continue
     if (bound.has(call.name)) continue
     if (!isProbableLocal(call.name)) continue
     if (names.includes(call.name)) continue
@@ -61,7 +45,7 @@ function localsUsedInBody(document: DocumentNode): BodyLocals {
     names.push(call.name)
   }
 
-  return { names, usesLocalAssigns }
+  return names
 }
 
 function mergeLocals(fromCallSites: StrictLocal[], fromBody: string[]): StrictLocal[] {
@@ -76,6 +60,7 @@ function mergeLocals(fromCallSites: StrictLocal[], fromBody: string[]): StrictLo
   return locals.sort((left, right) => left.name.localeCompare(right.name))
 }
 
+// TODO: Strict locals is an Action View feature, so this rule belongs under the `actionview-` prefix next to the four rules that already validate it. The rename waits on a rule-alias mechanism, since it breaks every `.herb.yml` and `herb:disable` comment naming it.
 export class ERBStrictLocalsRequiredRule extends ParserRule<StrictLocalsRequiredAutofixContext> {
   static unsafeAutocorrectable = true
   static ruleName = "erb-strict-locals-required"
@@ -92,6 +77,7 @@ export class ERBStrictLocalsRequiredRule extends ParserRule<StrictLocalsRequired
     return {
       enabled: false,
       severity: "error",
+      frameworks: ["actionview"],
     }
   }
 
@@ -130,13 +116,12 @@ export class ERBStrictLocalsRequiredRule extends ParserRule<StrictLocalsRequired
   }
 
   private declarationFor(document: DocumentNode, context?: Partial<LintContext>): string {
-    const body = localsUsedInBody(document)
     const signature = this.signatureFor(context)
 
     return strictLocalsDeclaration({
-      locals: mergeLocals(signature?.locals ?? [], body.names),
+      locals: mergeLocals(signature?.locals ?? [], localsUsedInBody(document)),
       callSiteCount: signature?.callSiteCount ?? 0,
-      keywordRest: (signature?.keywordRest ?? true) || body.usesLocalAssigns
+      keywordRest: false
     })
   }
 

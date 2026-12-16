@@ -1,7 +1,4 @@
-import {
-  languages,
-  Range as MonacoRange,
-} from "monaco-editor/esm/vs/editor/edcore.main.js"
+import { languages, Range as MonacoRange } from "monaco-editor/editor"
 
 import {
   ParserService,
@@ -171,15 +168,15 @@ class CachingParserService extends ParserService {
 
   parseDocument(textDocument) {
     return this.#remember(
-      `document ${textDocument.getText()}`,
+      `document ${textDocument.uri} ${textDocument.getText()}`,
       () => super.parseDocument(textDocument),
     )
   }
 
-  parseContent(content, options) {
+  parseContent(content, options, uri) {
     return this.#remember(
-      `content ${JSON.stringify(options ?? null)} ${content}`,
-      () => super.parseContent(content, options),
+      `content ${uri} ${JSON.stringify(options ?? null)} ${content}`,
+      () => super.parseContent(content, options, uri),
     )
   }
 }
@@ -200,11 +197,13 @@ export function createLanguageService(herb) {
 export function registerLanguageService(herb) {
   const service = createLanguageService(herb)
 
+  let framework = undefined
+
   const disposables = [
     languages.registerHoverProvider(LANGUAGE_ID, {
       provideHover(model, position) {
         return safely(() => {
-          const hover = service.hover.getHover(documentFor(model), lspPosition(position))
+          const hover = service.hover.getHover(documentFor(model), lspPosition(position), { framework })
 
           if (!hover) return null
 
@@ -261,7 +260,7 @@ export function registerLanguageService(herb) {
 
       provideDocumentSymbols(model) {
         return safely(() =>
-          service.symbols.getDocumentSymbols(documentFor(model)).map(documentSymbolFor), [])
+          service.symbols.getDocumentSymbols(documentFor(model), { framework }).map(documentSymbolFor), [])
       },
     }),
 
@@ -273,6 +272,7 @@ export function registerLanguageService(herb) {
           const actions = service.rewriteCodeActions.getCodeActions(
             documentFor(model),
             lspRange(range),
+            { framework },
           )
 
           return {
@@ -299,8 +299,9 @@ export function registerLanguageService(herb) {
   return {
     providers: service,
 
-    setFramework(framework) {
-      service.completion.setFramework(framework)
+    setFramework(value) {
+      framework = value
+      service.completion.setConfig({ framework: value })
     },
 
     dispose() {

@@ -1,6 +1,6 @@
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { isStaticPartialPath } from "./prism-rule-utils.js"
+import { isStaticPartialPath } from "../utils/prism-rule-utils.js"
 import { renderPartialExpression } from "@herb-tools/analysis"
 
 import { isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
@@ -48,12 +48,14 @@ class ActionViewNoDynamicPartialPathVisitor extends BaseRuleVisitor {
 
 export class ActionViewNoDynamicPartialPathRule extends ParserRule {
   static ruleName = "actionview-no-dynamic-partial-path"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
       severity: "info",
+      frameworks: ["actionview"],
     }
   }
 

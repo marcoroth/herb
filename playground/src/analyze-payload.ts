@@ -20,6 +20,8 @@ export type AnalyzePayload = {
   html?: string
   formatted?: string
   printed?: string
+  printedDiff?: string
+  minified?: string
   rewritten?: string | null
   highlighted?: string
   version?: string
@@ -81,6 +83,8 @@ export function toAnalyzePayload(result: AnalyzeResult): AnalyzePayload {
     html: result.html,
     formatted: result.formatted,
     printed: result.printed,
+    printedDiff: result.printedDiff,
+    minified: result.minified,
     rewritten: result.rewritten,
     highlighted: result.highlighted,
     version: result.version,

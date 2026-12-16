@@ -10,9 +10,7 @@ class PartialResolutionTest < Minitest::Spec
   end
 
   test "covers every extension in the template glob" do
-    Subject::EXTENSIONS.each do |extension|
-      assert_includes Subject::TEMPLATE_GLOB_PATTERN, extension.delete_prefix(".")
-    end
+    assert_equal "*.{html.erb,html.herb,erb,herb,turbo_stream.erb,turbo_stream.herb}", Subject::TEMPLATE_GLOB_PATTERN
   end
 
   test "recognises a template path" do
@@ -57,6 +55,18 @@ class PartialResolutionTest < Minitest::Spec
 
   test "breaks a rank tie alphabetically" do
     assert Subject.outranks_template?("admin/_card.html.erb", "posts/_card.html.erb")
+  end
+
+  test "reads the variant of a template" do
+    assert_equal "phone", Herb::Analysis::PartialResolution.template_variant("app/views/things/show.html+phone.erb")
+    assert_equal "tablet", Herb::Analysis::PartialResolution.template_variant("app/views/things/_item.en.html+tablet.erb")
+  end
+
+  test "reads no variant from a template without one" do
+    assert_nil Herb::Analysis::PartialResolution.template_variant("app/views/things/show.html.erb")
+    assert_nil Herb::Analysis::PartialResolution.template_variant("app/views/things/show.html+.erb")
+    assert_nil Herb::Analysis::PartialResolution.template_variant("app/views/a+b/show.html.erb")
+    assert_nil Herb::Analysis::PartialResolution.template_variant(nil)
   end
 
   test "orders variants by precedence" do

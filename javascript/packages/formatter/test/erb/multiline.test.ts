@@ -167,6 +167,30 @@ describe("@herb-tools/formatter", () => {
       expect(result).toEqual(`<%= title %>`)
     })
 
+    test.each(["<%=", "<%"])("keeps the closing delimiter after a Ruby comment in %s tags", (opening) => {
+      const source = `${opening}\n  "hello" # an ordinary Ruby comment\n%>`
+      const expected = `${opening} "hello" # an ordinary Ruby comment\n%>`
+
+      expect(formatter.format(source)).toEqual(expected)
+      expectFormattedToMatch(expected, { passes: 3 })
+    })
+
+    test("keeps the closing delimiter after a Ruby comment in inline text", () => {
+      const source = `<p>Hello <%= "reader" # comment\n%>!</p>`
+
+      expectFormattedToMatch(source, { passes: 3 })
+    })
+
+    test("recognizes a trailing Ruby comment after multibyte content", () => {
+      const source = `<%= "caf\u00e9" # comment\n%>`
+
+      expectFormattedToMatch(source, { passes: 3 })
+    })
+
+    test("does not mistake a hash in a Ruby string for a comment", () => {
+      expect(formatter.format(`<%=\n  "# not a comment"\n%>`)).toEqual(`<%= "# not a comment" %>`)
+    })
+
     test("does not expand control-flow opening tags", () => {
       const source = dedent`
         <%

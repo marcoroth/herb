@@ -1,7 +1,7 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor } from "./rule-utils.js"
+import { ElementStackVisitor } from "../utils/rule-utils.js"
 
-import { isKeyboardFocusableElement } from "./rule-utils.js"
+import { isKeyboardFocusableElement } from "../utils/rule-utils.js"
 import { getStaticAttributeValue, getTagLocalName } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -106,7 +106,7 @@ class NoVisuallyHiddenInteractiveElementsVisitor extends ElementStackVisitor {
 
 export class A11yNoVisuallyHiddenInteractiveElementsRule extends ParserRule {
   static ruleName = "a11y-no-visually-hidden-interactive-elements"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

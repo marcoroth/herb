@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { isRubyParameterNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
@@ -76,7 +76,8 @@ class NoShadowedBlockArgumentVisitor extends BaseRuleVisitor {
 
 export class ERBNoShadowedBlockArgumentRule extends ParserRule {
   static ruleName = "erb-no-shadowed-block-argument"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

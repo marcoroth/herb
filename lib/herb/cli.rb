@@ -6,12 +6,14 @@
 require "optparse"
 
 require_relative "../herb"
-require_relative "engine/slot_visitor"
+require_relative "project"
+require_relative "configuration"
+require_relative "engine/slots/visitor"
 
 class Herb::CLI
   include Herb::Colors
 
-  attr_accessor :json, :silent, :log_file, :no_timing, :local, :escape, :no_escape, :freeze, :debug, :tool, :strict, :analyze, :track_whitespace, :track_locations, :verbose, :isolate, :arena_stats, :leak_check, :action_view_helpers, :trim, :optimize, :slots, :file_timeout
+  attr_accessor :json, :silent, :log_file, :no_timing, :local, :escape, :no_escape, :freeze, :debug, :tool, :strict, :analyze, :track_whitespace, :track_locations, :verbose, :isolate, :arena_stats, :leak_check, :action_view_helpers, :no_trim, :optimize, :slots, :scoped_styles, :inline_css, :file_timeout, :port
 
   def initialize(args)
     @args = args
@@ -87,7 +89,7 @@ class Herb::CLI
 
   def help(exit_code = 0)
     message = <<~HELP
-      Herb 🌿 Powerful and seamless HTML-aware ERB toolchain.
+      Herb 🌿 A modern templating language for the HTML+ERB you already have.
 
       Usage:
         bundle exec herb [command] [options]
@@ -281,6 +283,10 @@ class Herb::CLI
         self.no_timing = true
       end
 
+      parser.on("--port PORT", Integer, "Port for the dev server (for dev command)") do |port|
+        self.port = port
+      end
+
       parser.on("--local", "Use localhost for playground command instead of herb-tools.dev") do
         self.local = true
       end
@@ -333,16 +339,31 @@ class Herb::CLI
         self.action_view_helpers = true
       end
 
-      parser.on("--trim", "Enable trimming of leading/trailing whitespace (for compile/render commands)") do
-        self.trim = true
+      parser.on("--no-trim", "Disable whitespace trimming around standalone ERB tags (for compile/render commands)") do
+        self.no_trim = true
       end
 
-      parser.on("--optimize", "Enable compile-time optimizations for Action View helpers (for compile/render commands) (default: false)") do
+      parser.on("--optimize", "Enable compile-time optimizations for helpers and static output (for compile/render commands) (default: false)") do
         self.optimize = true
       end
 
-      parser.on("--slots", "Emit slot markers for reactive rendering (for compile/render commands) (default: false)") do
-        self.slots = true
+      parser.on("--scoped-styles", "Scope each `<style scoped>` block to its file with Lightning CSS (for compile/render commands) (default: false)") do
+        self.scoped_styles = true
+      end
+
+      parser.on("--inline-css [STYLESHEET]", "Write every stylesheet the template renders into `style` attributes, reading one from a file first if given (for compile/render commands) (default: false)") do |stylesheet|
+        self.inline_css = Array(inline_css) + Array(stylesheet)
+      end
+
+      parser.on("--slots [MODE]", "Emit slot markers for reactive rendering, server (default) or client (for compile/render commands)") do |mode|
+        self.slots = (mode || "server").to_sym
+
+        unless Herb::Engine::Slots::Visitor::MODES.include?(slots)
+          puts "Unknown --slots mode: #{mode}"
+          puts "Expected one of: #{Herb::Engine::Slots::Visitor::MODES.join(", ")}"
+
+          exit(1)
+        end
       end
 
       parser.on("--tool TOOL", "Show config for specific tool: linter, formatter (for config command)") do |t|
@@ -1044,7 +1065,7 @@ class Herb::CLI
 
   def dev_restart
     require_relative "dev/runner"
-    Herb::Dev::Runner.new(path: @file || ".").restart
+    Herb::Dev::Runner.new(path: @file || ".", port: port).restart
   end
 
   def dev_status
@@ -1054,7 +1075,7 @@ class Herb::CLI
 
   def run_dev_server
     require_relative "dev/runner"
-    Herb::Dev::Runner.new(path: @file || ".").run
+    Herb::Dev::Runner.new(path: @file || ".", port: port).run
   end
 
   def diff_files
@@ -1108,6 +1129,26 @@ class Herb::CLI
     exit(0)
   end
 
+  def scoped_style_visitor
+    require_relative "engine/scoped_style/visitor"
+    Herb.ensure_installed("lightningcss")
+
+    Herb::Engine::ScopedStyle::Visitor.new
+  end
+
+  def css_inliner_visitor
+    require_relative "engine/css_inliner/visitor"
+    Herb.ensure_installed("css_inline")
+
+    Herb::Engine::CSSInliner::Visitor.new(stylesheets: inline_css)
+  end
+
+  def optimize_visitor
+    require_relative "engine/visitors/optimize_visitor"
+
+    Herb::Engine::OptimizeVisitor.new
+  end
+
   def compile_template
     require_relative "engine"
 
@@ -1115,22 +1156,28 @@ class Herb::CLI
       source = file_content
       options = {}
 
-      slot_visitor = Herb::Engine::SlotVisitor.new if slots || Herb::Engine::SlotVisitor.directive?(source)
+      slot_mode = slots || Herb::Engine::Slots::Visitor.directive_mode(source)
+      slot_visitor = Herb::Engine::Slots::Visitor.new(mode: slot_mode) if slot_mode
+      visitors = []
+
+      visitors << slot_visitor if slot_visitor
+      visitors << scoped_style_visitor if scoped_styles
+      visitors << css_inliner_visitor if inline_css
+      visitors << optimize_visitor if optimize
 
       options[:filename] = @file if @file
       options[:escape] = no_escape ? false : true
       options[:freeze] = true if freeze
-      options[:strict] = strict.nil? || strict
+      options[:parser_options] = (options[:parser_options] || {}).merge(strict: strict.nil? || strict)
 
       if debug
         options[:debug] = true
         options[:debug_filename] = @file if @file
       end
 
-      options[:optimize] = true if optimize
-      options[:trim] = true if trim
+      options[:trim] = false if no_trim
       options[:validate_ruby] = true
-      options[:visitors] = [slot_visitor] if slot_visitor
+      options[:visitors] = visitors unless visitors.empty?
 
       engine = Herb::Engine.new(source, options)
 
@@ -1142,7 +1189,7 @@ class Herb::CLI
           source: engine.src,
           filename: engine.filename,
           bufvar: engine.bufvar,
-          strict: options[:strict],
+          strict: options[:parser_options][:strict],
         }
 
         puts result.to_json
@@ -1167,7 +1214,7 @@ class Herb::CLI
       else
         puts e.compiled_source if e.compiled_source
         puts
-        puts e.message
+        puts e.formatted_errors(highlight: Herb::Colors.enabled?) || e.message
       end
 
       exit(1)
@@ -1182,7 +1229,7 @@ class Herb::CLI
       elsif silent
         puts "Failed"
       else
-        puts e.message
+        puts e.formatted_errors(highlight: Herb::Colors.enabled?) || e.message
       end
 
       exit(1)
@@ -1224,32 +1271,47 @@ class Herb::CLI
     require_relative "engine"
 
     begin
+      source = file_content
       options = {}
+
+      slot_mode = slots || Herb::Engine::Slots::Visitor.directive_mode(source)
+      slot_visitor = Herb::Engine::Slots::Visitor.new(mode: slot_mode) if slot_mode
+
       options[:filename] = @file if @file
       options[:escape] = no_escape ? false : true
       options[:freeze] = true if freeze
-      options[:strict] = strict.nil? || strict
+      options[:parser_options] = (options[:parser_options] || {}).merge(strict: strict.nil? || strict)
 
       if debug
         options[:debug] = true
         options[:debug_filename] = @file if @file
       end
 
-      options[:optimize] = true if optimize
-      options[:trim] = true if trim
+      options[:trim] = false if no_trim
 
-      engine = Herb::Engine.new(file_content, options)
+      visitors = []
+      visitors << slot_visitor if slot_visitor
+      visitors << scoped_style_visitor if scoped_styles
+      visitors << css_inliner_visitor if inline_css
+      visitors << optimize_visitor if optimize
+      options[:visitors] = visitors unless visitors.empty?
+
+      engine = Herb::Engine.new(source, options)
       compiled_code = engine.src
 
       rendered_output = eval(compiled_code)
+
+      print_warnings(slot_visitor&.warnings || []) unless json
 
       if json
         result = {
           success: true,
           output: rendered_output,
           filename: engine.filename,
-          strict: options[:strict],
+          strict: options[:parser_options][:strict],
         }
+
+        result[:slots] = slot_visitor.schema if slot_visitor
 
         puts result.to_json
       elsif silent
@@ -1270,7 +1332,7 @@ class Herb::CLI
       elsif silent
         puts "Failed"
       else
-        puts e.message
+        puts e.formatted_errors(highlight: Herb::Colors.enabled?) || e.message
       end
 
       exit(1)

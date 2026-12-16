@@ -1,5 +1,4 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use rubydex::indexing::{self, IndexerBackend, LanguageId};
@@ -46,7 +45,7 @@ impl Analysis {
     let started = Instant::now();
 
     for (uri, source) in sources {
-      indexing::index_source(&mut graph, uri, source, &LanguageId::Ruby);
+      indexing::index_source(&mut graph, (*uri).into(), source, &LanguageId::Ruby);
     }
 
     Self {
@@ -57,7 +56,7 @@ impl Analysis {
     }
   }
 
-  pub fn index_paths(paths: &[String], excluded: &HashSet<PathBuf>) -> Self {
+  pub fn index_paths(paths: &[String], excluded: &HashSet<Box<str>>) -> Self {
     let mut graph = Graph::new();
     let mut timings = Vec::new();
     let mut index_errors = Vec::new();
@@ -304,7 +303,7 @@ impl Analysis {
 
   pub fn update_document(&mut self, uri: &str, source: &str) {
     self.graph.delete_document(uri);
-    indexing::index_source(&mut self.graph, uri, source, &LanguageId::Ruby);
+    indexing::index_source(&mut self.graph, uri.into(), source, &LanguageId::Ruby);
   }
 
   pub fn remove_document(&mut self, uri: &str) {

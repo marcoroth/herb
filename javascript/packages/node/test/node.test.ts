@@ -1,6 +1,6 @@
 import dedent from "dedent"
 import { describe, test, expect, beforeAll } from "vitest"
-import { Herb, HerbBackend } from "../src/index.ts"
+import { Herb, HerbBackend } from "../src/index.js"
 
 describe("@herb-tools/node", () => {
   beforeAll(async () => {
@@ -18,7 +18,7 @@ describe("@herb-tools/node", () => {
   test("version() returns a string", async () => {
     const version = Herb.version
     expect(typeof version).toBe("string")
-    expect(version).toBe("@herb-tools/node@0.10.3, @herb-tools/core@0.10.3, libprism@1.9.0, libherb@0.10.3 (Node.js C++ native extension)")
+    expect(version).toBe("@herb-tools/node@0.11.3, @herb-tools/core@0.11.3, libprism@2.3.0, libherb@0.11.3 (Node.js C++ native extension)")
   })
 
   test("parse() can process a simple template", async () => {
@@ -136,6 +136,52 @@ describe("@herb-tools/node", () => {
     expect(result.errors).toHaveLength(0)
     expect(result.value.inspect()).toContain("@ WhitespaceNode")
     expect(result.value.inspect()).toContain('"   "')
+  })
+
+  test("parse() reports the total error count", () => {
+    expect(Herb.parse('<div class="example">content</div>').errorCount).toBe(0)
+    expect(Herb.parse("<div>").errorCount).toBe(1)
+    expect(Herb.parse("<% if condition without end %>").errorCount).toBe(1)
+  })
+
+  test("the error count matches the errors attached to the tree", () => {
+    for (const source of ["<div>", "<div><span>hello</div>", "<% if x %>", "</div>".repeat(30)]) {
+      const result = Herb.parse(source)
+
+      expect(result.errorCount).toBe(result.value.recursiveErrors().length)
+      expect(result.errorCount).toBe(result.recursiveErrors().length)
+    }
+  })
+
+  test("a zero error count skips the recursive walk without losing errors", () => {
+    const result = Herb.parse("<div>ok</div>")
+
+    expect(result.errorCount).toBe(0)
+    expect(result.recursiveErrors()).toHaveLength(0)
+    expect(result.failed).toBe(false)
+  })
+
+  test("the error count respects max_errors", () => {
+    expect(Herb.parse("<div>".repeat(1000)).errorCount).toBe(25)
+    expect(Herb.parse("<div>".repeat(1000), { max_errors: 5 }).errorCount).toBe(5)
+  })
+
+  test("parse() uses the syntax of the given ruby_version", () => {
+    const source = "<% def greet(name,) = name %>"
+
+    expect(Herb.parse(source).options.ruby_version).toBe("4.0")
+    expect(Herb.parse(source, { ruby_version: null }).options.ruby_version).toBe("4.0")
+    expect(Herb.parse(source).recursiveErrors()).toHaveLength(1)
+    expect(Herb.parse(source, { ruby_version: "4.1" }).recursiveErrors()).toHaveLength(0)
+
+    const result = Herb.parse(source, { ruby_version: "3.4" })
+
+    expect(result.options.ruby_version).toBe("3.4")
+    expect(result.recursiveErrors().map(error => error.message)).toEqual(["parameter_wild_loose_comma: unexpected `,` in parameters"])
+  })
+
+  test("parse() throws for an unsupported ruby_version", () => {
+    expect(() => Herb.parse("<%= user %>", { ruby_version: "2.7" })).toThrow('ruby_version "2.7" is not supported')
   })
 
   test("parse() tracks locations by default", () => {

@@ -1,5 +1,5 @@
 import { ParserRule, BaseAutofixContext } from "../types.js"
-import { ControlFlowTrackingVisitor, ControlFlowType } from "./rule-utils.js"
+import { ControlFlowTrackingVisitor, ControlFlowType } from "../utils/rule-utils.js"
 import { getAttributeName } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -24,19 +24,17 @@ class NoDuplicateAttributesVisitor extends ControlFlowTrackingVisitor<
   private controlFlowAttributes = new Set<string>()
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    this.resetAttributeSets()
-    super.visitHTMLOpenTagNode(node)
+    this.checkOpenTag(node)
   }
 
   visitERBOpenTagNode(node: ERBOpenTagNode): void {
-    this.resetAttributeSets()
-    super.visitERBOpenTagNode(node)
+    this.checkOpenTag(node)
   }
 
-  private resetAttributeSets(): void {
-    this.tagAttributes = new Set()
-    this.currentBranchAttributes = new Set()
-    this.controlFlowAttributes = new Set()
+  private checkOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
+    const visitor = new NoDuplicateAttributesVisitor(this.ruleName, this.context)
+    visitor.visitAll(node.children)
+    this.offenses.push(...visitor.offenses)
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
@@ -174,6 +172,7 @@ class NoDuplicateAttributesVisitor extends ControlFlowTrackingVisitor<
 export class HTMLNoDuplicateAttributesRule extends ParserRule {
   static ruleName = "html-no-duplicate-attributes"
   static introducedIn = this.version("0.4.0")
+  static defaultEnabledIn = this.version("0.4.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

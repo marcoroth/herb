@@ -4,21 +4,82 @@ import packageJson from "../package.json"
 import configTemplate from "./config-template.yml"
 import defaultsYaml from "../../../../lib/herb/defaults.yml"
 
-import { stringify, parse, parseDocument, isMap, isScalar, isAlias, visit } from "yaml"
+import { stringify, parse, parseDocument, isMap, isScalar, visit } from "yaml"
 import { semverGreaterThan } from "@herb-tools/core"
-import { promises as fs } from "fs"
+
+import type { ParseOptions } from "@herb-tools/core"
+import { promises as fs, accessSync, readFileSync, readdirSync, statSync } from "fs"
 import { fromZodError } from "zod-validation-error"
 import { deepMerge } from "./merge.js"
 
 import { ZodError, z } from "zod"
 import { HerbConfigSchema } from "./config-schema.js"
 
-import type { FrameworkSchema, TemplateEngineSchema } from "./config-schema.js"
+import type { FrameworkSchema, EnvironmentSchema, TemplateEngineSchema } from "./config-schema.js"
 
 import type { DiagnosticSeverity } from "@herb-tools/core"
 
 const DEFAULT_VERSION = packageJson.version
 const PARSED_DEFAULTS = parse(defaultsYaml) as Omit<HerbConfig, 'version'>
+
+const GLOB_CHARACTERS = /[*?[\]{}]/
+const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
+const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
+const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
+
+/**
+ * The preferences an editor owns rather than the project. Whether the linter
+ * runs is a decision a team makes in `.herb.yml`, but whether fixes apply on
+ * save, or how far apart two tags have to be before a hint appears, is nobody's
+ * business but the person typing.
+ *
+ * They live here so that an editor integration can read them without depending
+ * on the language server, which would pull the whole server into its bundle.
+ */
+export interface PersonalHerbSettings {
+  trace?: {
+    server?: string
+  }
+  linter?: {
+    enabled?: boolean
+    fixOnSave?: boolean
+  }
+  formatter?: {
+    enabled?: boolean
+    indentWidth?: number
+    indentStyle?: "space" | "tab"
+    maxLineLength?: number
+  }
+  inlayHints?: {
+    enabled?: boolean
+    minimumLines?: number
+    maximumClasses?: number
+  }
+  runtimeReports?: {
+    inlayHints?: boolean
+  }
+}
+
+export const defaultPersonalSettings: PersonalHerbSettings = {
+  linter: {
+    enabled: PARSED_DEFAULTS.linter?.enabled ?? true,
+    fixOnSave: true
+  },
+  formatter: {
+    enabled: PARSED_DEFAULTS.formatter?.enabled ?? false,
+    indentWidth: PARSED_DEFAULTS.formatter?.indentWidth ?? 2,
+    indentStyle: PARSED_DEFAULTS.formatter?.indentStyle ?? "space",
+    maxLineLength: PARSED_DEFAULTS.formatter?.maxLineLength ?? 80
+  },
+  inlayHints: {
+    enabled: true,
+    minimumLines: 10,
+    maximumClasses: 2
+  },
+  runtimeReports: {
+    inlayHints: true
+  }
+}
 
 export interface ConfigValidationError {
   message: string
@@ -34,6 +95,11 @@ export type FilesConfig = {
   exclude?: string[]
 }
 
+export type ParserConfig = {
+  erb_openers?: string[]
+  ruby_version?: string
+}
+
 import { resolveSeverity, ALL_RULES_KEY } from "./config-schema.js"
 
 import type { SeverityConfig, LinterMode } from "./config-schema.js"
@@ -45,10 +111,12 @@ export type { SeverityConfig, LinterMode }
 export type RuleConfig = {
   enabled?: boolean
   severity?: SeverityConfig
+  frameworks?: Framework[]
   autoCorrect?: boolean
   include?: string[]
   only?: string[]
   exclude?: string[]
+  environments?: Environment[]
 }
 
 export type LinterConfig = {
@@ -79,12 +147,14 @@ export type HerbConfigOptions = {
   framework?: Framework
   template_engine?: TemplateEngine
   files?: FilesConfig
+  parser?: ParserConfig
   engine?: EngineConfig
   linter?: LinterConfig
   formatter?: FormatterConfig
 }
 
 export type Framework = z.infer<typeof FrameworkSchema>
+export type Environment = z.infer<typeof EnvironmentSchema>
 export type TemplateEngine = z.infer<typeof TemplateEngineSchema>
 
 export type HerbConfig = HerbConfigOptions & {
@@ -93,6 +163,7 @@ export type HerbConfig = HerbConfigOptions & {
 
 export type LoadOptions = {
   silent?: boolean
+  quiet?: boolean
   version?: string
   createIfMissing?: boolean
   exitOnError?: boolean
@@ -171,7 +242,9 @@ export class Config {
 
   get options(): HerbConfigOptions {
     return {
+      framework: this.config.framework,
       files: this.config.files,
+      parser: this.config.parser,
       linter: this.config.linter,
       formatter: this.config.formatter
     }
@@ -179,6 +252,25 @@ export class Config {
 
   get framework() {
     return this.config.framework
+  }
+
+  get templateEngine() {
+    return this.config.template_engine
+  }
+
+  get parser() {
+    return this.config.parser
+  }
+
+  get parserOptions(): ParseOptions {
+    const options: ParseOptions = {}
+    const erbOpeners = this.config.parser?.erb_openers
+    const rubyVersion = this.config.parser?.ruby_version
+
+    if (erbOpeners) options.erb_openers = erbOpeners
+    if (rubyVersion) options.ruby_version = rubyVersion
+
+    return options
   }
 
   get linter() {
@@ -299,7 +391,8 @@ export class Config {
 
   /**
    * Find files for a specific tool based on its configuration.
-   * Uses include patterns from config, applies exclude patterns.
+   * Uses include patterns from config, applies exclude patterns. An include pattern that is
+   * more specific than an exclude pattern wins over it, see {@link isEnabledForPath}.
    * @param tool - The tool to find files for ('linter' or 'formatter')
    * @param cwd - The directory to search from (defaults to project path)
    * @returns Promise resolving to array of absolute file paths
@@ -316,10 +409,27 @@ export class Config {
 
     const { glob } = await import("tinyglobby")
 
-    return await glob(patterns, {
+    const excludePatterns = filesConfig.exclude || []
+    const prunable = excludePatterns.filter(excludePattern => (
+      !patterns.some(includePattern => Config.includeOverridesExclude(includePattern, excludePattern))
+    ))
+
+    const files = await glob(patterns, {
       cwd: searchDir,
       absolute: true,
-      ignore: filesConfig.exclude || []
+      ignore: prunable
+    })
+
+    files.sort()
+
+    if (prunable.length === excludePatterns.length) {
+      return files
+    }
+
+    return files.filter(file => {
+      const relative = path.relative(searchDir, file).split(path.sep).join("/")
+
+      return !Config.isRelativePathExcluded(relative, excludePatterns, patterns)
     })
   }
 
@@ -342,34 +452,131 @@ export class Config {
   }
 
   /**
+   * Resolve a file path to the project-relative form that include and exclude patterns are matched against.
+   * @param filePath - An absolute path, or a path relative to the project
+   * @returns The path with forward slashes, relative to the project path or the working directory when it lies inside one
+   */
+  private normalizeFilePath(filePath: string): string {
+    const posixPath = Config.toPosixPath(filePath)
+
+    if (path.isAbsolute(filePath)) {
+      for (const baseDir of [this.projectPath, process.cwd()]) {
+        const prefix = Config.toPosixPath(baseDir) + "/"
+
+        if (posixPath.startsWith(prefix)) {
+          return posixPath.slice(prefix.length)
+        }
+      }
+
+      return posixPath
+    }
+
+    return posixPath.replace(/^(?:\.\/)+/, "")
+  }
+
+  /**
+   * Convert a path to forward slashes, so paths built by Node and paths returned by glob compare equal on Windows.
+   * @param filePath - The path to convert
+   * @returns The path with platform separators replaced by forward slashes
+   */
+  private static toPosixPath(filePath: string): string {
+    return filePath.split(path.sep).join(path.posix.sep)
+  }
+
+  /**
+   * Build the picomatch options for a normalized path.
+   * A path that stayed absolute lies outside both the project and the working directory, so there are no
+   * folders above a project to keep out of the match, and `**` is allowed to cross dot directories.
+   * @param normalizedPath - A path returned by normalizeFilePath
+   * @returns The options to match the path with
+   */
+  private static matchOptions(normalizedPath: string): picomatch.PicomatchOptions {
+    return { dot: path.posix.isAbsolute(normalizedPath) || /^[A-Za-z]:\//.test(normalizedPath) }
+  }
+
+  /**
    * Check if a file path is excluded by glob patterns.
    * @param filePath - The file path to check
    * @param excludePatterns - Array of glob patterns to check against
    * @returns true if the path matches any exclude pattern
    */
-  private normalizeFilePath(filePath: string): string {
-    if (path.isAbsolute(filePath)) {
-      for (const baseDir of [this.projectPath, process.cwd()]) {
-        const prefix = baseDir + path.sep
-
-        if (filePath.startsWith(prefix)) {
-          return filePath.slice(prefix.length)
-        }
-      }
-
-      return filePath
-    }
-
-    return filePath.replace(/^(?:\.\/)+/, "")
-  }
-
-  private isPathExcluded(filePath: string, excludePatterns?: string[]): boolean {
+  private isPathExcluded(filePath: string, excludePatterns?: string[], includePatterns?: string[]): boolean {
     if (!excludePatterns || excludePatterns.length === 0) {
       return false
     }
 
-    const normalized = this.normalizeFilePath(filePath)
-    return excludePatterns.some(pattern => picomatch.isMatch(normalized, pattern))
+    return Config.isRelativePathExcluded(this.normalizeFilePath(filePath), excludePatterns, includePatterns)
+  }
+
+  /**
+   * Decide whether a project-relative path is excluded, letting a sufficiently specific include
+   * pattern win over an exclude pattern it out-specifies.
+   * @param relativePath - The path to check, relative to the directory the patterns are anchored at
+   * @param excludePatterns - Array of exclude glob patterns
+   * @param includePatterns - Array of include glob patterns that may override them
+   * @returns true if the path stays excluded
+   */
+  private static isRelativePathExcluded(relativePath: string, excludePatterns: string[], includePatterns?: string[]): boolean {
+    const options = Config.matchOptions(relativePath)
+    const matchingExcludes = excludePatterns.filter(pattern => picomatch.isMatch(relativePath, pattern, options))
+
+    if (matchingExcludes.length === 0) {
+      return false
+    }
+
+    const matchingIncludes = (includePatterns || []).filter(pattern => picomatch.isMatch(relativePath, pattern, options))
+
+    if (matchingIncludes.length === 0) {
+      return true
+    }
+
+    return matchingExcludes.some(excludePattern => (
+      !matchingIncludes.some(includePattern => Config.includeOverridesExclude(includePattern, excludePattern))
+    ))
+  }
+
+  /**
+   * Check whether an include pattern is specific enough to override an exclude pattern.
+   *
+   * An include pattern wins only when it targets the same directory as the exclude pattern
+   * or one below it, comparing the literal (non-glob) leading path segments of each. This is
+   * what lets `vendor/keep/**\/*` opt a subdirectory back in past the default `vendor/**\/*`
+   * exclude, while a broad `**\/*.html.erb` include overrides nothing.
+   *
+   * Exclude patterns with no literal prefix (`**\/*.generated.html.erb`) are never overridable,
+   * because they select files by shape instead of by location.
+   *
+   * @param includePattern - The include pattern to test
+   * @param excludePattern - The exclude pattern it would override
+   * @returns true if the include pattern takes precedence over the exclude pattern
+   */
+  private static includeOverridesExclude(includePattern: string, excludePattern: string): boolean {
+    const excludePrefix = Config.literalPrefixSegments(excludePattern)
+
+    if (excludePrefix.length === 0) {
+      return false
+    }
+
+    const includePrefix = Config.literalPrefixSegments(includePattern)
+
+    return includePrefix.length >= excludePrefix.length && excludePrefix.every((segment, index) => includePrefix[index] === segment)
+  }
+
+  /**
+   * Return the leading path segments of a glob pattern that contain no glob metacharacters.
+   * @param pattern - The glob pattern to inspect
+   * @returns The literal leading segments, empty when the first segment is already a glob
+   */
+  private static literalPrefixSegments(pattern: string): string[] {
+    const segments: string[] = []
+
+    for (const segment of pattern.split("/")) {
+      if (GLOB_CHARACTERS.test(segment)) break
+
+      segments.push(segment)
+    }
+
+    return segments
   }
 
   /**
@@ -384,7 +591,9 @@ export class Config {
     }
 
     const normalized = this.normalizeFilePath(filePath)
-    return includePatterns.some(pattern => picomatch.isMatch(normalized, pattern))
+    const options = Config.matchOptions(normalized)
+
+    return includePatterns.some(pattern => picomatch.isMatch(normalized, pattern, options))
   }
 
   /**
@@ -402,8 +611,79 @@ export class Config {
   }
 
   /**
+   * Check if a tool should process a file, based on whether its format is known to be markup.
+   *
+   * The default file patterns define the HTML formats, and XML is accepted as well. They are matched
+   * against the file name, so the directory a file lives in makes no difference. Any other file,
+   * such as `message.text.erb` or `template.erb`, needs a pattern that singles it out. The path
+   * itself or `**\/*.text.erb` does, while a broad `**\/*.erb` matches whatever the format is and
+   * opts nothing in.
+   * @param filePath - The file path to check
+   * @param tool - The tool to check ('linter' or 'formatter')
+   * @param requestedPatterns - Additional paths or glob patterns that can opt a file in, such as CLI arguments.
+   *   They are matched against `filePath` as given, so both need to be absolute or relative to the same directory.
+   * @returns true if the file is a known markup template or is singled out by a pattern
+   */
+  public isTemplateFormatIncludedForTool(filePath: string, tool: 'linter' | 'formatter', requestedPatterns: string[] = []): boolean {
+    const normalized = this.normalizeFilePath(filePath)
+    const markupPatterns = [...Config.getDefaultFilePatterns(), ...XML_TEMPLATE_PATTERNS]
+
+    if (picomatch.isMatch(path.posix.basename(normalized), markupPatterns, { dot: true, nocase: true })) return true
+
+    const includePatterns = this.getFilesConfigForTool(tool).include || []
+    const requestedPath = Config.toPosixPath(filePath).replace(/^(?:\.\/)+/, "")
+
+    return (
+      includePatterns.some(pattern => this.isSingledOutByInclude(filePath, pattern)) ||
+      requestedPatterns.some(pattern => Config.isSingledOutBy(requestedPath, pattern.replace(/^(?:\.\/)+/, "")))
+    )
+  }
+
+  /**
+   * Check if an include pattern singles out a file, see {@link isSingledOutBy}.
+   * An absolute pattern is compared with the absolute path. A relative one is compared with the path relative
+   * to the project and to the working directory, so `../shared/*.text.erb` can reach outside of either. A file
+   * outside of both is compared by its absolute path as well, because `**` doesn't match `..`.
+   * @param filePath - An absolute path, or a path relative to the project
+   * @param pattern - The include pattern to test
+   * @returns true if the pattern singles out the file
+   */
+  private isSingledOutByInclude(filePath: string, pattern: string): boolean {
+    const absolutePath = path.resolve(this.projectPath, filePath)
+
+    if (path.isAbsolute(pattern)) {
+      return Config.isSingledOutBy(Config.toPosixPath(absolutePath), Config.toPosixPath(pattern))
+    }
+
+    const relativePaths = [this.projectPath, process.cwd()].map(root => Config.toPosixPath(path.relative(root, absolutePath)))
+    const candidates = [this.normalizeFilePath(absolutePath), ...relativePaths]
+
+    return candidates.some(candidate => Config.isSingledOutBy(candidate, this.normalizeFilePath(pattern)))
+  }
+
+  /**
+   * Check if a pattern matches a path because of the format in its name, or because it is the path itself.
+   * A pattern that still matches once the format is swapped for an unknown one doesn't care about the format.
+   * @param filePath - The file path to check
+   * @param pattern - The path or glob pattern to test, relative to the same directory as the file path
+   * @returns true if the pattern singles out the path
+   */
+  private static isSingledOutBy(filePath: string, pattern: string): boolean {
+    if (pattern === filePath) return true
+
+    const options = Config.matchOptions(filePath)
+    const withUnknownFormat = filePath.replace(TEMPLATE_FORMAT, `${UNKNOWN_TEMPLATE_FORMAT}$1`)
+
+    return picomatch.isMatch(filePath, pattern, options) && !picomatch.isMatch(withUnknownFormat, pattern, options)
+  }
+
+  /**
    * Check if a tool (linter or formatter) is enabled for a specific file path.
    * Respects the tool's enabled state and all exclude patterns (defaults + files.exclude + tool.exclude).
+   *
+   * An include pattern overrides an exclude pattern when it targets the same directory or one
+   * below it, so `files.include: ["vendor/keep/**\/*"]` opts that subdirectory back in past the
+   * default `vendor/**\/*` exclude. A broad include such as `**\/*.html.erb` overrides nothing.
    * @param filePath - The file path to check
    * @param tool - The tool to check ('linter' or 'formatter')
    * @returns true if the tool is enabled for this path
@@ -418,7 +698,7 @@ export class Config {
     const filesConfig = this.getFilesConfigForTool(tool)
     const excludePatterns = filesConfig.exclude || []
 
-    return !this.isPathExcluded(filePath, excludePatterns)
+    return !this.isPathExcluded(filePath, excludePatterns, filesConfig.include || [])
   }
 
   /**
@@ -443,32 +723,42 @@ export class Config {
 
   /**
    * Check if a specific rule is enabled for a specific file path.
-   * Respects rule.enabled, rule.include, rule.only, and rule.exclude patterns.
+   * Respects rule.enabled, rule.include, rule.only, rule.exclude and the rule's default exclude patterns.
    *
    * Pattern precedence:
    * - If rule.only or rule.include matches the path: bypasses parent excludes (linter.exclude, files.exclude, defaults)
    * - If no rule.only/include patterns or path doesn't match: respects all parent excludes
    * - rule.exclude is always applied regardless of 'only' or 'include'
+   * - The rule's default exclude patterns apply unless rule.exclude is configured, which replaces them
+   *
+   * A rule selected explicitly, such as with `--only` or `--all-rules`, runs whatever its enabled state
+   * and skips the parent excludes, which already decided which files are linted. Its own path patterns
+   * and default excludes still decide which of those files it runs on.
    *
    * @param ruleName - The name of the rule to check
-   * @param filePath - The file path to check
+   * @param filePath - The file path to check, absolute or relative to the project
+   * @param options - The rule's default exclude patterns, and whether the rule was selected explicitly
    * @returns true if the rule is enabled for this path
    */
-  public isRuleEnabledForPath(ruleName: string, filePath: string): boolean {
-    if (!this.isLinterEnabled) {
-      return false
-    }
+  public isRuleEnabledForPath(ruleName: string, filePath: string, options: { defaultExclude?: string[], explicitlySelected?: boolean } = {}): boolean {
+    const { defaultExclude = [], explicitlySelected = false } = options
 
-    if (this.isRuleDisabled(ruleName)) {
-      return false
+    if (!explicitlySelected) {
+      if (!this.isLinterEnabled) {
+        return false
+      }
+
+      if (this.isRuleDisabled(ruleName)) {
+        return false
+      }
     }
 
     const ruleConfig = this.config.linter?.rules?.[ruleName]
     const ruleOnlyPatterns = ruleConfig?.only || []
     const ruleIncludePatterns = ruleConfig?.include || []
-    const ruleExcludePatterns = ruleConfig?.exclude || []
+    const ruleExcludePatterns = ruleConfig?.exclude ?? defaultExclude
 
-    let bypassParentExcludes = false
+    let bypassParentExcludes = explicitlySelected
 
     if (ruleOnlyPatterns.length > 0) {
       if (this.isPathIncluded(filePath, ruleOnlyPatterns)) {
@@ -554,7 +844,7 @@ export class Config {
         configPath = this.configPathFromProjectPath(pathOrFile)
       }
 
-      require('fs').statSync(configPath)
+      statSync(configPath)
 
       return true
     } catch {
@@ -623,11 +913,10 @@ export class Config {
    * @returns The project root directory path
    */
   static findProjectRootSync(startPath: string): string {
-    const fsSync = require('fs')
     let currentPath = path.resolve(startPath)
 
     try {
-      const stats = fsSync.statSync(currentPath)
+      const stats = statSync(currentPath)
 
       if (stats.isFile()) {
         currentPath = path.dirname(currentPath)
@@ -642,7 +931,7 @@ export class Config {
       const configPath = path.join(currentPath, this.configPath)
 
       try {
-        fsSync.accessSync(configPath)
+        accessSync(configPath)
 
         return currentPath
       } catch {
@@ -675,7 +964,7 @@ export class Config {
       ? pathOrFile
       : this.configPathFromProjectPath(pathOrFile)
 
-    return require('fs').readFileSync(configPath, 'utf-8')
+    return readFileSync(configPath, 'utf-8')
   }
 
   /**
@@ -696,11 +985,12 @@ export class Config {
     pathOrFile: string,
     options: LoadOptions = {}
   ): Promise<Config> {
-    const { silent = false, version = DEFAULT_VERSION, createIfMissing = false, exitOnError = false } = options
+    const { silent = false, quiet = false, version = DEFAULT_VERSION, createIfMissing = false, exitOnError = false } = options
+    const notify = !silent && !quiet
 
     try {
       if (pathOrFile.endsWith(this.configPath)) {
-        return await this.loadFromExplicitPath(pathOrFile, silent, version, exitOnError)
+        return await this.loadFromExplicitPath(pathOrFile, silent, notify, version, exitOnError)
       }
 
       const { configPath, projectRoot } = await this.findConfigFile(pathOrFile)
@@ -710,9 +1000,9 @@ export class Config {
       }
 
       if (configPath) {
-        return await this.loadFromPath(configPath, projectRoot, silent, version, exitOnError)
+        return await this.loadFromPath(configPath, projectRoot, notify, version, exitOnError)
       } else if (createIfMissing) {
-        return await this.createDefaultConfig(projectRoot, silent, version)
+        return await this.createDefaultConfig(projectRoot, silent, notify, version)
       } else {
         const defaults = this.getDefaultConfig(version)
 
@@ -750,15 +1040,18 @@ export class Config {
    * @param pathOrFile - Directory path or explicit .herb.yml file path
    * @param version - Optional version string (defaults to package version)
    * @param createIfMissing - Whether to create config if missing (default: false)
+   * @param options - `quiet` hides the "Using" and "Created" notices but keeps warnings (default: false)
    * @returns Config instance or throws on errors
    */
   static async loadForCLI(
     pathOrFile: string,
     version?: string,
-    createIfMissing: boolean = false
+    createIfMissing: boolean = false,
+    options: { quiet?: boolean } = {}
   ): Promise<Config> {
     return await this.load(pathOrFile, {
       silent: false,
+      quiet: options.quiet,
       version,
       createIfMissing,
       exitOnError: false
@@ -1123,12 +1416,11 @@ export class Config {
    * it to `access` would look for a file named `*.gemspec` literally.
    */
   private static isProjectRootSync(dirPath: string): boolean {
-    const fsSync = require('fs')
 
     for (const indicator of this.PROJECT_INDICATORS) {
       if (indicator.startsWith("*")) {
         try {
-          const entries: string[] = fsSync.readdirSync(dirPath)
+          const entries: string[] = readdirSync(dirPath)
 
           if (entries.some(entry => entry.endsWith(indicator.slice(1)))) return true
         } catch {
@@ -1139,7 +1431,7 @@ export class Config {
       }
 
       try {
-        fsSync.accessSync(path.join(dirPath, indicator))
+        accessSync(path.join(dirPath, indicator))
 
         return true
       } catch {
@@ -1156,6 +1448,7 @@ export class Config {
   private static async loadFromExplicitPath(
     configPath: string,
     silent: boolean,
+    notify: boolean,
     version: string,
     exitOnError: boolean
   ): Promise<Config> {
@@ -1192,7 +1485,9 @@ export class Config {
 
     if (!silent) {
       await this.warnAboutMisnamedConfigFiles(projectRoot)
+    }
 
+    if (notify) {
       console.error(`✓ Using Herb config file at ${resolvedPath}`)
     }
 
@@ -1205,13 +1500,13 @@ export class Config {
   private static async loadFromPath(
     configPath: string,
     projectRoot: string,
-    silent: boolean,
+    notify: boolean,
     version: string,
     exitOnError: boolean
   ): Promise<Config> {
     const config = await this.readAndValidateConfig(configPath, projectRoot, version, exitOnError)
 
-    if (!silent) {
+    if (notify) {
       console.error(`✓ Using Herb config file at ${configPath}`)
     }
 
@@ -1224,6 +1519,7 @@ export class Config {
   private static async createDefaultConfig(
     projectRoot: string,
     silent: boolean,
+    notify: boolean,
     version: string
   ): Promise<Config> {
     const configPath = this.configPathFromProjectPath(projectRoot)
@@ -1231,7 +1527,7 @@ export class Config {
     try {
       await this.mutateConfigFile(configPath, {})
 
-      if (!silent) {
+      if (notify) {
         console.error(`✓ Created default configuration at ${configPath}`)
       }
     } catch (_error) {

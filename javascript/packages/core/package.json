@@ -1,6 +1,6 @@
 {
   "name": "@herb-tools/core",
-  "version": "0.10.3",
+  "version": "0.11.3",
   "description": "Core module exporting shared interfaces, AST node definitions, and common utilities for Herb",
   "license": "MIT",
   "homepage": "https://herb-tools.dev",
@@ -19,6 +19,7 @@
     "dev": "rolldown -c -w",
     "clean": "rimraf dist",
     "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.test.json",
     "prepublishOnly": "yarn clean && yarn build && yarn test"
   },
   "exports": {
@@ -31,7 +32,7 @@
     }
   },
   "dependencies": {
-    "@ruby/prism": "^1.9.0"
+    "@ruby/prism": "2.3.0"
   },
   "devDependencies": {},
   "files": [
