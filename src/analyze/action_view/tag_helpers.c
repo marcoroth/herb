@@ -1817,6 +1817,53 @@ static AST_NODE_T* transform_link_to_helper(
   );
 }
 
+static bool replace_node_with_nodes(
+  hb_array_T* array,
+  size_t index,
+  const hb_array_T* nodes,
+  hb_allocator_T* allocator
+) {
+  hb_array_T replaced;
+
+  if (!hb_array_pointer_init(&replaced, hb_array_size(array) - 1 + hb_array_size(nodes), allocator)) { return false; }
+
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    if (i != index) {
+      hb_array_pointer_append(&replaced, hb_array_pointer_get(array, i));
+      continue;
+    }
+
+    for (size_t j = 0; j < hb_array_size(nodes); j++) {
+      hb_array_pointer_append(&replaced, hb_array_pointer_get(nodes, j));
+    }
+  }
+
+  AST_NODE_T* node = hb_array_pointer_get(array, index);
+
+  hb_array_replace_contents(array, &replaced);
+  ast_node_free(node, allocator);
+
+  return true;
+}
+
+static size_t expand_node(hb_array_T* array, size_t index, hb_array_T* nodes, hb_allocator_T* allocator) {
+  size_t last_index = index;
+
+  if (hb_array_size(nodes) > 0) {
+    if (replace_node_with_nodes(array, index, nodes, allocator)) {
+      last_index = index + hb_array_size(nodes) - 1;
+    } else {
+      for (size_t i = 0; i < hb_array_size(nodes); i++) {
+        ast_node_free(hb_array_pointer_get(nodes, i), allocator);
+      }
+    }
+  }
+
+  hb_array_free(&nodes);
+
+  return last_index;
+}
+
 void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* context) {
   if (!array || !context) { return; }
 
@@ -1892,29 +1939,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
                                 ? transform_stylesheet_link_tag_multi_source(erb_node, context, parse_context)
                                 : transform_javascript_include_tag_multi_source(erb_node, context, parse_context);
 
-            if (multi && hb_array_size(multi) > 0) {
-              size_t old_size = hb_array_size(array);
-              size_t multi_size = hb_array_size(multi);
-              hb_array_T* new_array = hb_array_pointer_new(old_size - 1 + multi_size, context->allocator);
-
-              for (size_t j = 0; j < old_size; j++) {
-                if (j == i) {
-                  for (size_t k = 0; k < multi_size; k++) {
-                    hb_array_pointer_append(new_array, hb_array_pointer_get(multi, k));
-                  }
-                } else {
-                  hb_array_pointer_append(new_array, hb_array_pointer_get(array, j));
-                }
-              }
-
-              hb_array_replace_contents(array, new_array);
-              hb_array_free(&new_array);
-              ast_node_free(child, context->allocator);
-
-              i += multi_size - 1;
-            }
-
-            hb_array_free(&multi);
+            i = expand_node(array, i, multi, context->allocator);
           } else if (strcmp(parse_context->matched_handler->name, "link_to") == 0) {
             replacement = transform_link_to_helper(erb_node, context, parse_context);
           } else if (string_equals(parse_context->matched_handler->name, "tag") && parse_context->info->tag_name
@@ -1931,29 +1956,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
               );
             }
 
-            if (attributes && hb_array_size(attributes) > 0) {
-              size_t old_size = hb_array_size(array);
-              size_t attributes_size = hb_array_size(attributes);
-              hb_array_T* new_array = hb_array_pointer_new(old_size - 1 + attributes_size, context->allocator);
-
-              for (size_t j = 0; j < old_size; j++) {
-                if (j == i) {
-                  for (size_t k = 0; k < attributes_size; k++) {
-                    hb_array_pointer_append(new_array, hb_array_pointer_get(attributes, k));
-                  }
-                } else {
-                  hb_array_pointer_append(new_array, hb_array_pointer_get(array, j));
-                }
-              }
-
-              hb_array_replace_contents(array, new_array);
-              hb_array_free(&new_array);
-              ast_node_free(child, context->allocator);
-
-              i += attributes_size - 1;
-            }
-
-            hb_array_free(&attributes);
+            i = expand_node(array, i, attributes, context->allocator);
           } else {
             replacement = transform_tag_helper_with_attributes(erb_node, context, parse_context);
           }
@@ -2000,29 +2003,7 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
                 );
               }
 
-              if (attributes && hb_array_size(attributes) > 0) {
-                size_t old_size = hb_array_size(array);
-                size_t attributes_size = hb_array_size(attributes);
-                hb_array_T* new_array = hb_array_pointer_new(old_size - 1 + attributes_size, context->allocator);
-
-                for (size_t j = 0; j < old_size; j++) {
-                  if (j == i) {
-                    for (size_t k = 0; k < attributes_size; k++) {
-                      hb_array_pointer_append(new_array, hb_array_pointer_get(attributes, k));
-                    }
-                  } else {
-                    hb_array_pointer_append(new_array, hb_array_pointer_get(array, j));
-                  }
-                }
-
-                hb_array_replace_contents(array, new_array);
-                hb_array_free(&new_array);
-                ast_node_free(child, context->allocator);
-
-                i += attributes_size - 1;
-              }
-
-              hb_array_free(&attributes);
+              i = expand_node(array, i, attributes, context->allocator);
 
               free_tag_helper_parse_context(parse_context);
             } else if (parse_context) {
@@ -2085,24 +2066,21 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
               context->allocator
             );
 
-            size_t old_size = hb_array_size(array);
-            hb_array_T* new_array = hb_array_pointer_new(old_size + 1, context->allocator);
+            hb_array_T nodes;
+            hb_array_pointer_init(&nodes, 2, context->allocator);
 
-            for (size_t j = 0; j < old_size; j++) {
-              if (j == i) {
-                hb_array_pointer_append(new_array, replacement);
-                hb_array_pointer_append(new_array, trailing_text);
-              } else {
-                hb_array_pointer_append(new_array, hb_array_pointer_get(array, j));
-              }
+            bool replaced = trailing_text && hb_array_pointer_append(&nodes, replacement)
+                         && hb_array_pointer_append(&nodes, trailing_text)
+                         && replace_node_with_nodes(array, i, &nodes, context->allocator);
+
+            hb_array_deinit(&nodes);
+
+            if (replaced) {
+              i++;
+              continue;
             }
 
-            hb_array_replace_contents(array, new_array);
-            hb_array_free(&new_array);
-            ast_node_free(child, context->allocator);
-
-            i++;
-            continue;
+            ast_node_free((AST_NODE_T*) trailing_text, context->allocator);
           }
         }
       }
