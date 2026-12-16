@@ -228,5 +228,17 @@ module Engine
 
       assert_equal "2", eval(Herb::Engine.new(template).src)
     end
+
+    test "evaluation: left-trimmed standalone inline ruby comment trims trailing newline" do
+      template = "<%-# a comment %>\nhi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: erb comment before output tag keeps the following newline" do
+      template = "<%# a comment %><%= 1 %>\ny\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
   end
 end

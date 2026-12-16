@@ -23,6 +23,7 @@ module Herb
         @literal_prefix = options[:literal_prefix] || "<%"
         @literal_postfix = options[:literal_postfix] || "%>"
         @tokens = [] #: Array[untyped]
+        @empty_text_skip = nil #: Hash[Integer, Integer]?
         @padding_before = nil #: Hash[Integer, Integer]?
         @element_stack = [] #: Array[String]
         @context_stack = [:html_content]
@@ -592,6 +593,9 @@ module Herb
         return add_escaped_erb_block(node) if erb_escaped?(opening)
 
         if opening.include?("=")
+          restore_pending_comment_trim!
+          settle_pending_span_extra!(false)
+
           should_escape = should_escape_output?(opening)
           code = ::Herb::Engine::Helpers.strip_trailing_comment(node.content.value.strip)
           code_index = @tokens.length
@@ -641,6 +645,8 @@ module Herb
 
           @tokens << [:expr_block_end, "#{leading_space}#{code}#{right_space}", current_context, escaped]
           @trim_next_whitespace = true
+          @pending_trim_newline_index = @tokens.length - 1
+          @pending_trim_owns_next_whitespace = true
         else
           @tokens << [:expr_block_end, code, current_context, escaped]
         end
@@ -977,15 +983,7 @@ module Herb
       end
 
       def process_erb_output(node, opening, code)
-        if @trim_next_whitespace
-          if @pending_leading_whitespace
-            restore_pending_leading_whitespace!
-            @pending_leading_whitespace = nil
-          end
-
-          @trim_next_whitespace = false
-          @last_trim_consumed_newline = false
-        end
+        restore_pending_comment_trim!
 
         settle_pending_trim_newline!(false)
         settle_pending_span_extra!(false)
@@ -994,6 +992,19 @@ module Herb
         should_escape = should_escape_output?(opening)
         add_expression_with_escaping(code, should_escape)
         @trim_next_whitespace = true if right_trim?(node)
+      end
+
+      #: () -> void
+      def restore_pending_comment_trim!
+        return unless @trim_next_whitespace
+
+        if @pending_leading_whitespace
+          restore_pending_leading_whitespace!
+          @pending_leading_whitespace = nil
+        end
+
+        @trim_next_whitespace = false
+        @last_trim_consumed_newline = false
       end
 
       def indicator_for(type)
@@ -1069,8 +1080,7 @@ module Herb
       end
 
       def preceding_token_ends_with_newline?
-        index = @tokens.length - 2
-        index -= 1 while index >= 0 && @tokens[index][0] == :text && @tokens[index][1].empty?
+        index = preceding_emitting_index
         return true if index.negative?
 
         preceding = @tokens[index]
@@ -1103,7 +1113,32 @@ module Herb
       end
 
       def emits_nothing?(token)
-        token[0] == :code || (token[0] == :text && token[1].empty?)
+        token[0] == :code || empty_text?(token)
+      end
+
+      #: (Array[untyped]) -> bool
+      def empty_text?(token)
+        token[0] == :text && token[1].empty?
+      end
+
+      #: () -> Integer
+      def preceding_emitting_index
+        index = @tokens.length - 2
+
+        return index unless index >= 0 && empty_text?(@tokens[index])
+
+        skip = @empty_text_skip ||= {} #: Hash[Integer, Integer]
+        visited = [] #: Array[Integer]
+
+        while index >= 0 && empty_text?(@tokens[index])
+          visited << index
+          cached = skip[index]
+          index = cached && cached < index ? cached : index - 1
+        end
+
+        visited.each { |visited_index| skip[visited_index] = index }
+
+        index
       end
 
       def last_text_token
@@ -1135,8 +1170,7 @@ module Herb
       end
 
       def preceding_token_value_ends_with_newline?
-        index = @tokens.length - 2
-        index -= 1 while index >= 0 && @tokens[index][0] == :text && @tokens[index][1].empty?
+        index = preceding_emitting_index
         return true if index.negative?
 
         preceding = @tokens[index]
@@ -1268,6 +1302,7 @@ module Herb
         return unless @pending_leading_whitespace
 
         @tokens.insert(@pending_leading_whitespace_insert_index, [:text, @pending_leading_whitespace, current_context])
+        @empty_text_skip = nil
 
         return unless @pending_trim_newline_index
         return if @pending_trim_newline_index < @pending_leading_whitespace_insert_index
