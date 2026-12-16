@@ -465,7 +465,7 @@ static bool find_non_canonical_range(
   } else if (!is_single_space(content, directive_end, content->length)) {
     *start = content_position(content, directive_end);
     *end = content_position(content, content->length);
-  } else if (!token_value_equals(erb_node->tag_closing, hb_string(CANONICAL_TAG_CLOSING))) {
+  } else if (erb_node->tag_closing && !token_value_equals(erb_node->tag_closing, hb_string(CANONICAL_TAG_CLOSING))) {
     *start = erb_node->tag_closing->location.start;
     *end = erb_node->tag_closing->location.end;
   } else {
@@ -533,6 +533,7 @@ static void report_non_canonical_directive(
   bool has_arguments = arguments_end > arguments_start;
 
   if (!options || !options->strict_directives) { return; }
+  if (!erb_node->tag_closing) { return; }
   if (has_arguments && arguments_start == key->key_end) { return; }
 
   position_T start;

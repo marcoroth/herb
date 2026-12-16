@@ -1,5 +1,5 @@
 ---
-source: "Analyze::HerbDirectivesTest#test_0074_directive in a non-canonical spelling without strict_directives is read without an error"
+source: "Analyze::HerbDirectivesTest#test_0076_directive in a non-canonical spelling without strict_directives is read without an error"
 input: |2-
 <%#herb:slots   client%>
 options: {herb_directives: true}

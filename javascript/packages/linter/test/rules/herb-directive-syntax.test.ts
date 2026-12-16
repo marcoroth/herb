@@ -13,7 +13,6 @@ const message = (key: string, expected: string) =>
 describe("herb-directive-syntax", () => {
   test("passes for directives in their canonical spelling", () => {
     expectNoOffenses(dedent`
-      <%# herb:linter ignore %>
       <%# herb:formatter ignore %>
       <%# herb:formatter ignore:content %>
       <%# herb:disable html-tag-name-lowercase, html-no-self-closing %>
@@ -26,6 +25,12 @@ describe("herb-directive-syntax", () => {
         <% end %>
       </ul>
     `)
+  })
+
+  test("fails for a misspelled herb:linter ignore, which does not apply to the file", () => {
+    expectError(message("linter", "<%# herb:linter ignore %>"))
+
+    assertOffenses(`<%# herb:linter  ignore %>`)
   })
 
   test("passes for spacing inside the arguments", () => {

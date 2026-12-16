@@ -67,6 +67,13 @@ describe("herb-directive-syntax autofix", () => {
     expect(autofix(input, true).source).toBe(`<%= @name %><%# herb:debug disable %>\n<p>Text</p>`)
   })
 
+  test("only fixes herb:linter ignore with --fix-unsafely, because the fix turns off linting for the file", () => {
+    const input = `<%# herb:linter  ignore %>\n<DIV></DIV>`
+
+    expect(autofix(input).source).toBe(input)
+    expect(autofix(input, true).source).toBe(`<%# herb:linter ignore %>\n<DIV></DIV>`)
+  })
+
   test("does not change a canonical directive", () => {
     const result = autofix(`<%# herb:slots client %>`)
 

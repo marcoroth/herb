@@ -7,6 +7,7 @@ import type { Mutable, UnboundLintOffense, LintOffense, LintContext, FullRuleCon
 import type { ParseResult, HerbDirectiveNode, HerbNonCanonicalDirectiveError, HerbError } from "@herb-tools/core"
 
 const TRIM_CLOSING = "-%>"
+const LINTER_KEY = "linter"
 const NON_CANONICAL_ERROR = "HERB_NON_CANONICAL_DIRECTIVE_ERROR"
 
 function nonCanonicalError(node: HerbDirectiveNode): HerbNonCanonicalDirectiveError | undefined {
@@ -29,7 +30,7 @@ class HerbDirectiveSyntaxVisitor extends BaseRuleVisitor<DirectiveSyntaxAutofixC
         node: node as Mutable<DirectiveNode>,
         nodeType: "AST_ERB_COMMENT_NODE",
         expected: error.expected,
-        unsafe: node.tag_closing?.value === TRIM_CLOSING,
+        unsafe: node.tag_closing?.value === TRIM_CLOSING || node.key?.value === LINTER_KEY,
       },
     )
   }

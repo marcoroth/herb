@@ -464,6 +464,18 @@ module Analyze
       HTML
     end
 
+    test "unclosed directive at the end of the file" do
+      ["<%# herb:slots client", "<%# herb:slots client ", "<%#herb:slots   client  ", "<%# herb:slots", "<%# herb:slots "].each do |source|
+        assert_parsed_snapshot(source, herb_directives: true, strict_directives: true)
+      end
+    end
+
+    test "unclosed state directive at the end of the file" do
+      ["<%# herb:state (open: false)", "<%# herb:state (open: false) ", "<%# herb:state (open", "<%# herb:state "].each do |source|
+        assert_parsed_snapshot(source, herb_directives: true)
+      end
+    end
+
     test "directive in a non-canonical spelling without strict_directives is read without an error" do
       assert_parsed_snapshot(<<~HTML, herb_directives: true)
         <%#herb:slots   client%>

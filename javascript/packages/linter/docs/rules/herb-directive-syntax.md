@@ -49,7 +49,7 @@ Only the gaps around the arguments are checked. Spacing inside the arguments bel
 
 ## Autofix
 
-The autofix rewrites the directive into its canonical spelling. A closing `-%>` also removes the newline after the comment, so replacing it can change the whitespace of the page. Those directives are only fixed with `--fix-unsafely`.
+The autofix rewrites the directive into its canonical spelling. A closing `-%>` also removes the newline after the comment, so replacing it can change the whitespace of the page. Those directives are only fixed with `--fix-unsafely`. The same goes for `herb:linter ignore`, because the corrected directive turns off linting for the whole file.
 
 ## References
 
