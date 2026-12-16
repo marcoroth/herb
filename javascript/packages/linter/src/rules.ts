@@ -47,6 +47,7 @@ import { ERBNoConditionalHTMLElementRule } from "./rules/erb-no-conditional-html
 import { ERBNoConditionalOpenTagRule } from "./rules/erb-no-conditional-open-tag.js"
 import { ERBNoDebugOutputRule } from "./rules/erb-no-debug-output.js"
 import { ERBNoDuplicateBranchElementsRule } from "./rules/erb-no-duplicate-branch-elements.js"
+import { ERBNoDynamicTagNamesRule } from "./rules/erb-no-dynamic-tag-names.js"
 import { ERBNoEmptyControlFlowRule } from "./rules/erb-no-empty-control-flow.js"
 import { ERBNoEmptyTagsRule } from "./rules/erb-no-empty-tags.js"
 import { ERBNoExtraNewLineRule } from "./rules/erb-no-extra-newline.js"
@@ -231,6 +232,7 @@ export const rules: RuleClass[] = [
   ERBNoConditionalOpenTagRule,
   ERBNoDebugOutputRule,
   ERBNoDuplicateBranchElementsRule,
+  ERBNoDynamicTagNamesRule,
   ERBNoEmptyControlFlowRule,
   ERBNoEmptyTagsRule,
   ERBNoExtraNewLineRule,
