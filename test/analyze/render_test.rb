@@ -583,5 +583,23 @@ module Analyze
         <%= render partial: "card", locals: { lookup_key() => @value }, title: "new" %>
       HTML
     end
+
+    test "render with a symbol and a string key of the same name in locals keeps both" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: @title, "title" => @heading } %>
+      HTML
+    end
+
+    test "render with a string key repeated in locals and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { "title" => @title, "title" => @heading } %>
+      HTML
+    end
+
+    test "render with a symbol and a string partial keyword reads the symbol one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", "partial" => "tile" %>
+      HTML
+    end
   end
 end

@@ -1,0 +1,58 @@
+---
+source: "Analyze::RenderTest#test_0096_render with a symbol and a string key of the same name in locals keeps both"
+input: |2-
+<%= render partial: "card", locals: { title: @title, "title" => @heading } %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:77))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render partial: "card", locals: { title: @title, "title" => @heading } " (location: (1:3)-(1:75))
+    │   ├── tag_closing: "%>" (location: (1:75)-(1:77))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:77))
+    │   │       ├── partial: "card" (location: (1:20)-(1:26))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: (2 items)
+    │   │       │   ├── @ RubyRenderLocalNode (location: (1:38)-(1:51))
+    │   │       │   │   ├── name: "title" (location: (1:38)-(1:44))
+    │   │       │   │   └── value:
+    │   │       │   │       └── @ RubyLiteralNode (location: (1:45)-(1:51))
+    │   │       │   │           └── content: "@title"
+    │   │       │   │
+    │   │       │   │
+    │   │       │   └── @ RubyRenderLocalNode (location: (1:53)-(1:72))
+    │   │       │       ├── name: "title" (location: (1:53)-(1:60))
+    │   │       │       └── value:
+    │   │       │           └── @ RubyLiteralNode (location: (1:64)-(1:72))
+    │   │       │               └── content: "@heading"
+    │   │       │
+    │   │       │
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:77)-(2:0))
+        └── content: "\n"

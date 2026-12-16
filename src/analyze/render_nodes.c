@@ -275,6 +275,8 @@ static hb_array_T* flatten_keyword_hash(pm_keyword_hash_node_t* keyword_hash, hb
 }
 
 static pm_assoc_node_t* find_keyword_assoc(hb_array_T* keyword_elements, const char* key, hb_allocator_T* allocator) {
+  pm_assoc_node_t* string_key_assoc = NULL;
+
   for (size_t index = hb_array_size(keyword_elements); index > 0; index--) {
     pm_node_t* element = hb_array_get(keyword_elements, index - 1);
     if (element->type != PM_ASSOC_NODE) { continue; }
@@ -284,10 +286,29 @@ static pm_assoc_node_t* find_keyword_assoc(hb_array_T* keyword_elements, const c
     bool matches = assoc_key && string_equals(assoc_key, key);
 
     if (assoc_key) { hb_allocator_dealloc(allocator, assoc_key); }
-    if (matches) { return assoc; }
+    if (!matches) { continue; }
+
+    if (assoc->key->type == PM_SYMBOL_NODE) { return assoc; }
+    if (!string_key_assoc) { string_key_assoc = assoc; }
   }
 
-  return NULL;
+  return string_key_assoc;
+}
+
+static bool is_same_keyword(pm_node_t* element, pm_assoc_node_t* assoc, hb_allocator_T* allocator) {
+  if (element->type != PM_ASSOC_NODE) { return false; }
+
+  pm_node_t* element_key = ((pm_assoc_node_t*) element)->key;
+  if ((element_key->type == PM_SYMBOL_NODE) != (assoc->key->type == PM_SYMBOL_NODE)) { return false; }
+
+  char* first = extract_string_value(element_key, allocator);
+  char* second = extract_string_value(assoc->key, allocator);
+  bool same = first && second && string_equals(first, second);
+
+  if (first) { hb_allocator_dealloc(allocator, first); }
+  if (second) { hb_allocator_dealloc(allocator, second); }
+
+  return same;
 }
 
 static keyword_result_T find_keyword_value(
@@ -310,13 +331,14 @@ static keyword_result_T find_keyword_value(
 }
 
 static bool is_overridden_keyword(hb_array_T* keyword_elements, pm_assoc_node_t* assoc, hb_allocator_T* allocator) {
-  char* key = extract_string_value(assoc->key, allocator);
-  if (!key) { return false; }
+  for (size_t index = hb_array_size(keyword_elements); index > 0; index--) {
+    pm_node_t* element = hb_array_get(keyword_elements, index - 1);
 
-  bool overridden = find_keyword_assoc(keyword_elements, key, allocator) != assoc;
-  hb_allocator_dealloc(allocator, key);
+    if (element == (pm_node_t*) assoc) { return false; }
+    if (is_same_keyword(element, assoc, allocator)) { return true; }
+  }
 
-  return overridden;
+  return false;
 }
 
 static bool has_splat_after(hb_array_T* keyword_elements, size_t index) {
@@ -703,15 +725,9 @@ static void append_duplicate_keyword_errors(
 
     bool repeated = false;
 
-    if (find_keyword_assoc(keyword_elements, key, allocator) == assoc && !has_splat_after(keyword_elements, index)) {
+    if (!is_overridden_keyword(keyword_elements, assoc, allocator) && !has_splat_after(keyword_elements, index)) {
       for (size_t earlier = 0; earlier < index && !repeated; earlier++) {
-        pm_node_t* earlier_element = hb_array_get(keyword_elements, earlier);
-        if (earlier_element->type != PM_ASSOC_NODE) { continue; }
-
-        char* earlier_key = extract_string_value(((pm_assoc_node_t*) earlier_element)->key, allocator);
-        repeated = earlier_key && string_equals(earlier_key, key);
-
-        if (earlier_key) { hb_allocator_dealloc(allocator, earlier_key); }
+        repeated = is_same_keyword(hb_array_get(keyword_elements, earlier), assoc, allocator);
       }
     }
 
