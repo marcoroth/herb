@@ -1124,11 +1124,29 @@ static hb_array_T* split_control_role_tags(hb_array_T* array, analyze_ruby_conte
   return split;
 }
 
+static bool needs_rewrite(const hb_array_T* array) {
+  size_t size = hb_array_size(array);
+
+  for (size_t index = 0; index < size; index++) {
+    AST_NODE_T* item = hb_array_pointer_get(array, index);
+
+    if (!item) { return true; }
+    if (item->type != AST_ERB_CONTENT_NODE) { continue; }
+
+    control_type_t type = detect_control_type((AST_ERB_CONTENT_NODE_T*) item);
+
+    if (is_compound_control_type(type) || type == CONTROL_TYPE_YIELD) { return true; }
+  }
+
+  return false;
+}
+
 hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby_context_T* context) {
   hb_allocator_T* allocator = context->allocator;
   hb_array_T* split = split_control_role_tags(array, context);
 
   if (split) { array = split; }
+  if (array && !needs_rewrite(array)) { return array; }
 
   hb_array_T* new_array = hb_array_pointer_new(hb_array_size(array), allocator);
   size_t index = 0;
