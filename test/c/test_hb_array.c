@@ -454,6 +454,30 @@ TEST(test_hb_array_pointer_append_and_get)
   hb_array_deinit(&array);
 END
 
+TEST(test_hb_array_null_array)
+  hb_array_T array;
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_MALLOC);
+
+  hb_array_pointer_init(&array, 2, &allocator);
+
+  uint64_t number = 7;
+  void* popped = NULL;
+  ck_assert(hb_array_pointer_append(&array, &number));
+
+  ck_assert(!hb_array_pointer_append(NULL, &number));
+  ck_assert(!hb_array_pop(NULL, &popped));
+  ck_assert_ptr_null(popped);
+
+  hb_array_replace_contents(&array, NULL);
+  hb_array_replace_contents(NULL, &array);
+
+  ck_assert_int_eq(array.size, 1);
+  ck_assert_ptr_eq(hb_array_pointer_first(&array), &number);
+
+  hb_array_deinit(&array);
+END
+
 TEST(test_hb_array_pointer_first_last)
   hb_array_T array;
   hb_allocator_T allocator;
@@ -503,6 +527,7 @@ TCase *hb_array_tests(void) {
   tcase_add_test(array, test_hb_array_replace_contents);
   tcase_add_test(array, test_hb_array_pointer_append_and_get);
   tcase_add_test(array, test_hb_array_pointer_first_last);
+  tcase_add_test(array, test_hb_array_null_array);
 
   return array;
 }

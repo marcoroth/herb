@@ -96,6 +96,8 @@ void hb_array_remove(hb_array_T* array, size_t index) {
 }
 
 void hb_array_replace_contents(hb_array_T* array, hb_array_T* source) {
+  if (!array || !source) { return; }
+
   assert(array->item_size == source->item_size);
 
   hb_allocator_dealloc(array->allocator, array->items);
@@ -127,7 +129,8 @@ void* hb_array_last(hb_array_T* array) {
 }
 
 bool hb_array_pop(hb_array_T* array, void* item) {
-  if (array->size == 0) { return false; }
+  if (!array || array->size == 0) { return false; }
+
   memcpy(item, hb_array_last(array), array->item_size);
   array->size -= 1;
 
@@ -178,6 +181,8 @@ void* hb_array_pointer_last(const hb_array_T* array) {
 }
 
 bool hb_array_pointer_append(hb_array_T* array, void* item) {
+  if (!array) { return false; }
+
   assert(array->item_size == sizeof(void*));
 
   return hb_array_append(array, &item);
