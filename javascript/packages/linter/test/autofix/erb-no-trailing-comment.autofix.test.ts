@@ -25,6 +25,20 @@ describe("erb-no-trailing-comment autofix", () => {
     expect(result.fixed).toHaveLength(1)
   })
 
+  test("moves a herb:debug disable comment into its own tag after an output tag", () => {
+    const result = autofix(`<%= tag.td "Ada" # herb:debug disable %>`)
+
+    expect(result.source).toBe(`<%= tag.td "Ada" %><%# herb:debug disable %>`)
+    expect(result.fixed).toHaveLength(1)
+  })
+
+  test("moves a herb:debug disable comment to the start of the block", () => {
+    const result = autofix(`<%= content_for :head do # herb:debug disable %>\n  <%= title %>\n<% end %>`)
+
+    expect(result.source).toBe(`<%= content_for :head do %><%# herb:debug disable %>\n  <%= title %>\n<% end %>`)
+    expect(result.fixed).toHaveLength(1)
+  })
+
   test("does not fix a tag on its own line without --fix-unsafely", () => {
     const input = dedent`
       <% if some_method %>

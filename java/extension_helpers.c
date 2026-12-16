@@ -75,7 +75,7 @@ jobject CreateLexResult(JNIEnv* env, hb_array_T* tokens, jstring source) {
   jobject tokensList = (*env)->NewObject(env, arrayListClass, arrayListConstructor, (jint) hb_array_size(tokens));
 
   for (size_t i = 0; i < hb_array_size(tokens); i++) {
-    token_T* token = (token_T*) hb_array_get(tokens, i);
+    token_T* token = hb_array_pointer_get(tokens, i);
     jobject tokenObject = CreateToken(env, token, &HERB_DEFAULT_PARSER_OPTIONS);
     (*env)->CallBooleanMethod(env, tokensList, addMethod, tokenObject);
   }

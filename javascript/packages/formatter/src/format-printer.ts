@@ -1048,7 +1048,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitHTMLAttributeNode(node: HTMLAttributeNode) {
     this.attributeRenderer.indentLevel = this.indentLevel
-    this.pushWithIndent(this.attributeRenderer.renderAttribute(node, this.currentTagName))
+    const attribute = this.attributeRenderer.renderAttribute(node, this.currentTagName)
+
+    if (this.inlineMode) {
+      this.push(` ${attribute}`)
+    } else {
+      this.pushWithIndent(attribute)
+    }
   }
 
   visitHTMLAttributeNameNode(node: HTMLAttributeNameNode) {
@@ -1538,6 +1544,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (isNode(node.open_tag, HTMLConditionalOpenTagNode)) {
       return false
     }
+
+    if (this.inContentPreservingContext) return true
 
     const openTag = node.open_tag
     const children = openTag?.children || []

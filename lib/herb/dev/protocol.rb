@@ -48,14 +48,15 @@ module Herb
         }
       end
 
-      #: (file: String, version: String?, node_path: Array[Integer], scope: Symbol) -> Hash[Symbol, untyped]
-      def self.invalidate(file:, version:, node_path:, scope:)
+      #: (file: String, version: String?, node_path: Array[Integer], scope: Symbol, ?debug_disabled: bool) -> Hash[Symbol, untyped]
+      def self.invalidate(file:, version:, node_path:, scope:, debug_disabled: false)
         {
           type: "invalidate",
           file: file,
           version: version,
           node_path: node_path,
           scope: scope.to_s,
+          debug_disabled: debug_disabled,
         }
       end
 

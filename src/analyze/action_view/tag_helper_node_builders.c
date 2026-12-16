@@ -52,28 +52,28 @@ AST_HTML_ATTRIBUTE_NAME_NODE_T* create_attribute_name_node(
     hb_string_from_c_string(name_string),
     start_position,
     end_position,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
-  hb_array_T* name_children = hb_array_init(1, allocator);
-  hb_array_append(name_children, (AST_NODE_T*) name_literal);
+  hb_array_T* name_children = hb_array_pointer_new(1, allocator);
+  hb_array_pointer_append(name_children, (AST_NODE_T*) name_literal);
 
   return ast_html_attribute_name_node_init(
     name_children,
     start_position,
     end_position,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
 
 hb_array_T* prepend_attribute(hb_array_T* attributes, AST_NODE_T* attribute, hb_allocator_T* allocator) {
-  hb_array_T* new_attributes = hb_array_init(hb_array_size(attributes) + 1, allocator);
-  hb_array_append(new_attributes, attribute);
+  hb_array_T* new_attributes = hb_array_pointer_new(hb_array_size(attributes) + 1, allocator);
+  hb_array_pointer_append(new_attributes, attribute);
 
   for (size_t i = 0; i < hb_array_size(attributes); i++) {
-    hb_array_append(new_attributes, hb_array_get(attributes, i));
+    hb_array_pointer_append(new_attributes, hb_array_pointer_get(attributes, i));
   }
 
   hb_array_free(&attributes);
@@ -117,12 +117,12 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_node_precise(
       hb_string_from_c_string(value_string),
       positions->content_start,
       positions->content_end,
-      hb_array_init(0, allocator),
+      hb_array_pointer_new(0, allocator),
       allocator
     );
 
-    hb_array_T* value_children = hb_array_init(1, allocator);
-    hb_array_append(value_children, (AST_NODE_T*) value_literal);
+    hb_array_T* value_children = hb_array_pointer_new(1, allocator);
+    hb_array_pointer_append(value_children, (AST_NODE_T*) value_literal);
 
     value_node = ast_html_attribute_value_node_init(
       open_quote,
@@ -131,7 +131,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_node_precise(
       true,
       positions->value_start,
       positions->value_end,
-      hb_array_init(0, allocator),
+      hb_array_pointer_new(0, allocator),
       allocator
     );
   }
@@ -144,7 +144,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_node_precise(
     value_node,
     positions->name_start,
     attribute_end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
@@ -172,12 +172,12 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal_precise(
     hb_string_from_c_string(ruby_content),
     positions->content_start,
     positions->content_end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
-  hb_array_T* value_children = hb_array_init(1, allocator);
-  hb_array_append(value_children, (AST_NODE_T*) ruby_node);
+  hb_array_T* value_children = hb_array_pointer_new(1, allocator);
+  hb_array_pointer_append(value_children, (AST_NODE_T*) ruby_node);
 
   AST_HTML_ATTRIBUTE_VALUE_NODE_T* value_node = ast_html_attribute_value_node_init(
     NULL,
@@ -186,7 +186,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal_precise(
     true,
     positions->content_start,
     positions->content_end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
@@ -196,7 +196,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal_precise(
     value_node,
     positions->name_start,
     positions->content_end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
@@ -212,8 +212,8 @@ AST_NODE_T* create_conditional_boolean_attribute(
   AST_HTML_ATTRIBUTE_NODE_T* attribute = create_html_attribute_node_precise(name_string, NULL, positions, allocator);
   if (!attribute) { return NULL; }
 
-  hb_array_T* statements = hb_array_init(1, allocator);
-  hb_array_append(statements, (AST_NODE_T*) attribute);
+  hb_array_T* statements = hb_array_pointer_new(1, allocator);
+  hb_array_pointer_append(statements, (AST_NODE_T*) attribute);
 
   position_T start = positions->name_start;
   position_T end = positions->content_end;
@@ -230,7 +230,7 @@ AST_NODE_T* create_conditional_boolean_attribute(
     create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end),
     end,
     end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
@@ -245,7 +245,7 @@ AST_NODE_T* create_conditional_boolean_attribute(
     end_node,
     start,
     end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
@@ -311,7 +311,7 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
 ) {
   if (!interpolated_node) { return NULL; }
 
-  hb_array_T* value_children = hb_array_init(8, allocator);
+  hb_array_T* value_children = hb_array_pointer_new(8, allocator);
 
   for (size_t i = 0; i < interpolated_node->parts.size; i++) {
     pm_node_t* part = interpolated_node->parts.nodes[i];
@@ -328,11 +328,11 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
             hb_string_from_c_string(content),
             start_position,
             end_position,
-            hb_array_init(0, allocator),
+            hb_array_pointer_new(0, allocator),
             allocator
           );
 
-          if (literal_node) { hb_array_append(value_children, (AST_NODE_T*) literal_node); }
+          if (literal_node) { hb_array_pointer_append(value_children, (AST_NODE_T*) literal_node); }
 
           hb_allocator_dealloc(allocator, content);
         }
@@ -349,11 +349,11 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
           hb_string_from_c_string(ruby_content),
           start_position,
           end_position,
-          hb_array_init(0, allocator),
+          hb_array_pointer_new(0, allocator),
           allocator
         );
 
-        if (ruby_node) { hb_array_append(value_children, (AST_NODE_T*) ruby_node); }
+        if (ruby_node) { hb_array_pointer_append(value_children, (AST_NODE_T*) ruby_node); }
 
         hb_allocator_dealloc(allocator, ruby_content);
       }
@@ -370,7 +370,7 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
     true,
     start_position,
     end_position,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
@@ -399,7 +399,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_interpolated_value(
     value_node,
     start_position,
     end_position,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
@@ -427,15 +427,25 @@ void append_body_content_node(
   if (!content || !body) { return; }
 
   if (is_ruby_expression) {
-    AST_RUBY_LITERAL_NODE_T* ruby_node =
-      ast_ruby_literal_node_init(hb_string_from_c_string(content), start, end, hb_array_init(0, allocator), allocator);
+    AST_RUBY_LITERAL_NODE_T* ruby_node = ast_ruby_literal_node_init(
+      hb_string_from_c_string(content),
+      start,
+      end,
+      hb_array_pointer_new(0, allocator),
+      allocator
+    );
 
-    if (ruby_node) { hb_array_append(body, (AST_NODE_T*) ruby_node); }
+    if (ruby_node) { hb_array_pointer_append(body, (AST_NODE_T*) ruby_node); }
   } else {
-    AST_HTML_TEXT_NODE_T* text_node =
-      ast_html_text_node_init(hb_string_from_c_string(content), start, end, hb_array_init(0, allocator), allocator);
+    AST_HTML_TEXT_NODE_T* text_node = ast_html_text_node_init(
+      hb_string_from_c_string(content),
+      start,
+      end,
+      hb_array_pointer_new(0, allocator),
+      allocator
+    );
 
-    if (text_node) { hb_array_append(body, (AST_NODE_T*) text_node); }
+    if (text_node) { hb_array_pointer_append(body, (AST_NODE_T*) text_node); }
   }
 }
 
@@ -455,7 +465,7 @@ AST_CDATA_NODE_T* create_javascript_cdata_node(
     cdata_closing,
     start,
     end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
