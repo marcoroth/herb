@@ -376,7 +376,9 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
 
     if (close_index == (size_t) -1 || !close_tag) { continue; }
 
-    hb_array_T* body = hb_array_pointer_new(8, allocator);
+    hb_array_T* body = hb_array_pointer_new(close_index - i - 1, allocator);
+
+    if (!body) { continue; }
 
     for (size_t j = i + 1; j < close_index; j++) {
       AST_NODE_T* body_node = (AST_NODE_T*) hb_array_pointer_get(nodes, j);

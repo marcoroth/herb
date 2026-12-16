@@ -27,6 +27,8 @@ bool wrap_javascript_tag_body_visitor(const AST_NODE_T* node, void* data) {
 
   hb_array_T* cdata_children = hb_array_pointer_new(hb_array_size(element->body), allocator);
 
+  if (!cdata_children) { return false; }
+
   for (size_t i = 0; i < hb_array_size(element->body); i++) {
     hb_array_pointer_append(cdata_children, hb_array_pointer_get(element->body, i));
   }
