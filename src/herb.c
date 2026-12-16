@@ -90,11 +90,15 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
     lexer.erb_tokens = &erb_tokens;
   }
 
+  lexer_token_pool_T token_pool = { 0 };
+  lexer.token_pool = &token_pool;
+
   herb_parser_init(&parser, &lexer, parser_options);
 
   AST_DOCUMENT_NODE_T* document = herb_parser_parse(&parser);
 
   herb_parser_deinit(&parser);
+  token_pool_free(&token_pool, allocator);
 
   if (parser_options.analyze) {
     herb_analyze_parse_tree(document, source, lexer.erb_tokens, &parser_options, allocator);
