@@ -35,7 +35,7 @@ static void collect_from_statements(pm_statements_node_t* statements, hb_array_T
   if (!statements) { return; }
 
   for (size_t i = 0; i < statements->body.size; i++) {
-    hb_array_push(list, &statements->body.nodes[i]);
+    hb_array_pointer_append(list, statements->body.nodes[i]);
     collect_prism_nodes(statements->body.nodes[i], list);
   }
 }
@@ -208,7 +208,7 @@ static void set_prism_node(AST_NODE_T* node, herb_prism_node_T prism_ref) {
 }
 
 static size_t prism_node_start(hb_array_T* node_list, size_t index) {
-  pm_node_t* prism_node = *(pm_node_t**) hb_array_get(node_list, index);
+  pm_node_t* prism_node = hb_array_pointer_get(node_list, index);
 
   return prism_node->location.start;
 }
@@ -241,7 +241,7 @@ static herb_prism_node_T find_prism_node_for_herb_node(
 
   if (low >= hb_array_size(node_list) || prism_node_start(node_list, low) >= content_to) { return result; }
 
-  pm_node_t* prism_node = *(pm_node_t**) hb_array_get(node_list, low);
+  pm_node_t* prism_node = hb_array_pointer_get(node_list, low);
   size_t prism_end = (size_t) prism_node->location.start + prism_node->location.length;
 
   result.node = prism_node;

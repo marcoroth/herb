@@ -79,7 +79,7 @@ static void append_local_read_constant(local_read_search_T* search, pm_constant_
     }
   }
 
-  hb_array_append(&search->constants, &constant);
+  hb_array_pointer_append(&search->constants, (void*) constant);
 }
 
 static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void* data) {
