@@ -84,9 +84,10 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
 
   lexer_apply_erb_openers(&lexer, &parser_options);
 
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
   lexer_erb_tokens_T erb_tokens = { 0 };
 
-  if (parser_options.analyze && hb_array_init(&erb_tokens.tokens, sizeof(token_T), 32, allocator)) {
+  if (parser_options.analyze && hb_array_init(&erb_tokens.tokens, sizeof(token_T), 32, &scratch_allocator)) {
     lexer.erb_tokens = &erb_tokens;
   }
 

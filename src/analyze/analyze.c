@@ -1273,10 +1273,12 @@ void herb_analyze_parse_tree(
   analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = allocator };
   herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
 
-  source_offsets_T source_offsets;
-  source_offsets_init(&source_offsets, source, allocator);
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
 
-  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, erb_tokens, options, allocator);
+  source_offsets_T source_offsets;
+  source_offsets_init(&source_offsets, source, &scratch_allocator);
+
+  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, erb_tokens, options, &scratch_allocator);
 
   analyze_ruby_context_T context = {
     .document = document,
@@ -1328,6 +1330,6 @@ void herb_analyze_parse_tree(
 
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 
-  extracted_ruby_free(extracted_ruby, allocator);
+  extracted_ruby_free(extracted_ruby, &scratch_allocator);
   source_offsets_free(&source_offsets);
 }
