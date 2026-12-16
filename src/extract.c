@@ -329,9 +329,11 @@ static void extract_ruby_to_buffer(
   lex_options.erb_openers = state.options.erb_openers;
   lex_options.erb_opener_count = state.options.erb_opener_count;
 
+  lexer_token_pool_T token_pool = { 0 };
   lexer_T lexer = { 0 };
   lexer_init(&lexer, source ? source : "", allocator);
   lexer_apply_erb_openers(&lexer, &lex_options);
+  lexer.token_pool = &token_pool;
 
   const char* data = lexer.source.data;
   uint32_t length = (uint32_t) lexer.source.length;
@@ -353,15 +355,17 @@ static void extract_ruby_to_buffer(
     pending = NULL;
 
     if (token->type == TOKEN_EOF) {
-      token_free(token, allocator);
+      token_release(token, &lexer);
       break;
     }
 
     if (token->type == TOKEN_ERB_START) { pending = lexer_next_token(&lexer); }
 
     extract_ruby_token(&state, token, pending, lexer.source, &lexer);
-    token_free(token, allocator);
+    token_release(token, &lexer);
   }
+
+  token_pool_free(&token_pool, allocator);
 }
 
 static void extract_ruby_from_erb_tokens(
