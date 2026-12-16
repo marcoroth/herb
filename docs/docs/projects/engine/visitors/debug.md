@@ -71,25 +71,30 @@ Inside a `<table>`, the parser moves a `<span>` out of the table when it sits di
 
 The visitor cannot see where a partial ends up. A partial sent in a Turbo Stream lands in a `<template>`, where a `<span>` around a `<td>` makes the parser drop the `<td>`. A partial rendered into `<head>` closes the `<head>` at the first `<span>`.
 
-A `# herb:debug disable` comment on an output tag leaves that tag unwrapped. The other output tags in the template keep their spans.
+A `<%# herb:debug disable %>` comment right after an output tag leaves that tag unwrapped. It has to be on the same line as the end of the tag, with nothing but spaces in between. The other output tags in the template keep their spans.
 
 ```erb
-<%= tag.td "Ada", id: "cell_1" # herb:debug disable %>
+<%= tag.td "Ada", id: "cell_1" %><%# herb:debug disable %>
 ```
 
-On the opening tag of a block, the comment leaves everything inside the block unwrapped.
+As the first thing inside a block, the comment leaves everything inside that block unwrapped.
 
 ```erb
-<%= content_for :head do # herb:debug disable %>
+<%= content_for :head do %>
+  <%# herb:debug disable %>
   <%= stylesheet_link_tag "application" %>
 <% end %>
 ```
 
-Only `Herb::Engine` removes a comment at the end of a tag. Other engines such as Erubi raise a `SyntaxError`, because the comment also swallows the code they append after the tag. The parser has the same limit when another ERB tag follows on the same line and closes an enclosing `if` or block. In both cases, moving the closing `%>` to its own line ends the comment.
+At the top of a file, the comment turns the visitor off for that whole file, so neither the spans nor the attributes on the root element are written. A partial it renders keeps its markers, unless `InlineRender::Visitor` copies it into the file. A comment at the top of an inlined partial only covers that partial.
 
 ```erb
-<% if @name %><%= tag.td @name # herb:debug disable
-%><% end %>
+<%# locals: (person:) %>
+<%# herb:debug disable %>
+
+<td><%= person.name %></td>
 ```
 
-The comment has to stay inside the tag. Moving it to a separate `<%# %>` tag turns it off, so the autofix of [`erb-no-trailing-comment`](/linter/rules/erb-no-trailing-comment.md) leaves it alone.
+Other ERB comments may come before it, in a file as well as in a block. After any other content, it only applies to the output tag right before it.
+
+A block also accepts the older form, a Ruby comment at the end of the opening tag, as in `<%= content_for :head do # herb:debug disable %>`. Only `Herb::Engine` can compile it, because in other engines such as Erubi the comment also swallows the code they append after the tag. The autofix of [`erb-no-trailing-comment`](/linter/rules/erb-no-trailing-comment.md) turns it into a separate comment.

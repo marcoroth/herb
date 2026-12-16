@@ -25,6 +25,20 @@ describe("erb-no-trailing-comment autofix", () => {
     expect(result.fixed).toHaveLength(1)
   })
 
+  test("moves a herb:debug disable comment into its own tag after an output tag", () => {
+    const result = autofix(`<%= tag.td "Ada" # herb:debug disable %>`)
+
+    expect(result.source).toBe(`<%= tag.td "Ada" %><%# herb:debug disable %>`)
+    expect(result.fixed).toHaveLength(1)
+  })
+
+  test("moves a herb:debug disable comment to the start of the block", () => {
+    const result = autofix(`<%= content_for :head do # herb:debug disable %>\n  <%= title %>\n<% end %>`)
+
+    expect(result.source).toBe(`<%= content_for :head do %><%# herb:debug disable %>\n  <%= title %>\n<% end %>`)
+    expect(result.fixed).toHaveLength(1)
+  })
+
   test("does not fix a tag on its own line without --fix-unsafely", () => {
     const input = dedent`
       <% if some_method %>
@@ -71,14 +85,6 @@ describe("erb-no-trailing-comment autofix", () => {
 
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
-  })
-
-  test("does not fix a herb:debug disable comment", () => {
-    const input = `<%= tag.td "Ada" # herb:debug disable %>`
-    const result = autofix(input)
-
-    expect(result.source).toBe(input)
-    expect(result.fixed).toHaveLength(0)
   })
 
   test("does not fix a template with parse errors", () => {

@@ -54,8 +54,6 @@ The comment still breaks the template as soon as anything else is added to that 
 
 `Herb::Engine` handles trailing comments when it compiles a template. When `template_engine` is set to `herb` in `.herb.yml`, this rule reports every trailing comment as a warning, because none of them break rendering.
 
-The [`# herb:debug disable`](/projects/engine/visitors/debug.md#opting-out) comment is only read inside the tag it applies to. When `template_engine` is set to `herb`, this rule doesn't report it. Under any other engine the comment is reported like every other trailing comment, because it still breaks rendering there, and the closing `%>` has to move to its own line.
-
 ## Autofix
 
 This rule provides an autofix that moves the comment into a separate `<%# %>` tag right after the original tag.
@@ -74,7 +72,7 @@ The first case is a tag that is the only thing on its line. Erubi removes the in
 
 The second case is a tag that is followed by other content on the same line, or by trailing spaces at the end of the file, such as `<% name = "World" # comment %>Hello`. The comment can hide that content without raising an error, so the fix can make hidden text show up or start running code that was skipped before. When `template_engine` is set to `erb`, the autofix is unsafe for every `<% %>` and `<%- %>` tag with a trailing comment, because the comment can also hide the lines after it. When it is set to `herb`, the content is never hidden and the autofix is safe.
 
-The autofix is not applied to templates that have parse errors, such as `<% if some_method # comment %><% end %>`, to tags that contain only a comment, or to a `# herb:debug disable` comment, which stops working in a separate tag.
+The autofix is not applied to templates that have parse errors, such as `<% if some_method # comment %><% end %>`, or to tags that contain only a comment.
 
 ## Examples
 

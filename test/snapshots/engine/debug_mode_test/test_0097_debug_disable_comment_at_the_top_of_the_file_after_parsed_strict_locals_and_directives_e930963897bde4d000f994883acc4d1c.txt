@@ -1,0 +1,10 @@
+---
+source: "Engine::DebugModeTest#test_0097_debug disable comment at the top of the file after parsed strict locals and directives"
+input: "{source: \"<%# locals: (name:) %>\\n<%# herb:slots %>\\n<%# herb:debug disable %>\\n<div><%= name %></div>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>], parser_options: {strict_locals: true, herb_directives: true}}}"
+---
+_buf = ::String.new;
+ _buf << '
+
+<div>'.freeze; _buf << (name).to_s; _buf << '</div>
+'.freeze;
+_buf.to_s

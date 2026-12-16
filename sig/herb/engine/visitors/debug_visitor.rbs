@@ -82,6 +82,18 @@ module Herb
 
       def in_excluded_context?: () -> untyped
 
+      def within_block: (untyped opening, untyped body) -> untyped
+
+      def followed_by_opt_out?: (untyped siblings, untyped index) -> untyped
+
+      def starts_with_opt_out?: (untyped body) -> untyped
+
+      def erb_comment?: (untyped node) -> untyped
+
+      def whitespace?: (untyped node, untyped pattern) -> untyped
+
+      def opt_out?: (untyped node) -> untyped
+
       # TODO: Rewrite using Prism Nodes once available
       def complex_rails_helper?: (untyped code) -> untyped
 
