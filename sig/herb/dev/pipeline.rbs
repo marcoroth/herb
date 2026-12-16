@@ -15,6 +15,10 @@ module Herb
     class Pipeline
       STATES: Array[Symbol]
 
+      DEBUG_DISABLE_TAG: Regexp
+
+      DEBUG_DISABLE_COMMENT: Regexp
+
       DEBUG_DISABLE: Regexp
 
       class Failure < Struct[untyped]

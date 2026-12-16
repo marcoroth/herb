@@ -2,6 +2,8 @@
 
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev"
+require_relative "../../lib/herb/engine"
+require_relative "../../lib/herb/engine/visitors/debug_visitor"
 
 module Dev
   class PipelineTest < Minitest::Spec
@@ -106,6 +108,34 @@ module Dev
         }
 
         assert_equal [true, true, true, false], flags
+      end
+    end
+
+    test "an invalidate agrees with the debug visitor about which files disable debug markup" do
+      templates = {
+        "<%# herb:debug disable %>\n<%= a %>" => true,
+        "<%#herb:debug disable%>\n<%= a %>" => true,
+        "<%#- herb:debug disable -%>\n<%= a %>" => true,
+        "<%#\n  herb:debug\n  disable\n%>\n<%= a %>" => true,
+        "<%= a %><%# herb:debug disable %>" => true,
+        "<%= foo do # herb:debug disable %>\n  <%= a %>\n<% end %>" => true,
+        "<%= foo 1, # herb:debug disable\n  b: 2 do %>\n  <%= a %>\n<% end %>" => true,
+        "<%= a %>" => false,
+        "<p>herb:debug disable</p><%= a %>" => false,
+        "<%= a(\"# herb:debug disable\") %>" => false,
+        "<%# herb:debug disable later %>\n<%= a %>" => false,
+        "<%# about herb:debug disable %>\n<%= a %>" => false,
+        "<!-- herb:debug disable --><%= a %>" => false,
+      }
+
+      templates.each do |template, disabled|
+        server = FakeServer.new
+        pipeline(server).handle_event(event(:changed, "a.html.erb", template, "#{template}<%= changed %>"))
+
+        compiled = Herb::Engine.new(template, visitors: [Herb::Engine::DebugVisitor.new]).src
+
+        assert_equal disabled, server.messages.first.first[:debug_disabled], template
+        assert_equal disabled, !compiled.include?("data-herb-debug-erb"), template
       end
     end
 

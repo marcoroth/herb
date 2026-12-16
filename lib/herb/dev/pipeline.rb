@@ -20,7 +20,9 @@ module Herb
     class Pipeline
       STATES = [:ok, :parse_error, :diagnostics].freeze #: Array[Symbol]
 
-      DEBUG_DISABLE = /\bherb:debug[ \t]+disable\b/ #: Regexp
+      DEBUG_DISABLE_TAG = /<%#-?\s*herb:debug\s+disable\s*-?%>/ #: Regexp
+      DEBUG_DISABLE_COMMENT = /(?<!<%)#[ \t]*herb:debug[ \t]+disable[ \t]*(?:-?%>|\r?$)/ #: Regexp
+      DEBUG_DISABLE = Regexp.union(DEBUG_DISABLE_TAG, DEBUG_DISABLE_COMMENT) #: Regexp
 
       Failure = Struct.new(:mode, :manifest, :version, :slot_entries, :statics, :static_markup, :diagnostics)
 
