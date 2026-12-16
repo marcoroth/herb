@@ -1,0 +1,6 @@
+---
+source: "Engine::DebugModeTest#test_0106_partial that renders a table cell from a helper keeps the debug span without a debug disable comment"
+input: "{source: \"<%= tag.td \\\"Ada\\\", id: \\\"cell_1\\\" %>\", options: {visitors: [#<Herb::Engine::DebugVisitor>], filename: \"app/views/people/_cell.html.erb\"}}"
+---
+_buf = ::String.new; _buf << '<span data-herb-debug-outline-type="erb-output partial" data-herb-debug-erb="&lt;%= tag.td &quot;Ada&quot;, id: &quot;cell_1&quot; %&gt;" data-herb-debug-file-name="_cell.html.erb" data-herb-debug-file-relative-path="app/views/people/_cell.html.erb" data-herb-debug-file-full-path="app/views/people/_cell.html.erb" data-herb-debug-inserted="true" data-herb-debug-line="1" data-herb-debug-column="1" style="display: contents;">'.freeze; _buf << (tag.td "Ada", id: "cell_1").to_s; _buf << '</span>'.freeze;
+_buf.to_s

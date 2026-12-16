@@ -16,8 +16,12 @@ const OWN_LINE = /\n[ \t]*$/
 const BLANK_BEFORE_TAG = /^[ \t]*$/
 const BLANK_AFTER_TAG = /^[ \t]*\r?$/
 
+const DEBUG_DISABLE_COMMENT = /^#[ \t]*herb:debug[ \t]+disable[ \t]*$/
+
 const BREAKING_MESSAGE = "A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line."
 const FRAGILE_MESSAGE = "Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line."
+const BREAKING_DEBUG_DISABLE_MESSAGE = "A `# herb:debug disable` comment inside an ERB tag is deprecated, and it also comments out the code that the template engine appends after the tag. Move it into its own `<%# herb:debug disable %>` tag right after this one."
+const DEBUG_DISABLE_MESSAGE = "A `# herb:debug disable` comment inside an ERB tag is deprecated. Move it into its own `<%# herb:debug disable %>` tag right after this one."
 
 interface TrailingComment {
   start: number
@@ -86,14 +90,22 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
     const trimmed = isStatement && this.isOnTrimmedLine(node)
     const breaks = this.templateEngine !== "herb" && !trimmed
     const unsafe = trimmed || (breaks && isStatement && this.mayHideFollowingContent(node))
+    const isDebugDisable = DEBUG_DISABLE_COMMENT.test(content.slice(comment.start, comment.end))
     const severity: LintSeverity | undefined = breaks ? undefined : "warning"
 
     this.addOffense(
-      breaks ? BREAKING_MESSAGE : FRAGILE_MESSAGE,
+      this.messageFor(breaks, isDebugDisable),
       this.commentLocation(contentToken.location.start, content, comment),
       this.autofixContextFor(node as ERBContentNode, content, comment, unsafe),
       severity,
+      isDebugDisable ? ["deprecated"] : undefined,
     )
+  }
+
+  private messageFor(breaks: boolean, isDebugDisable: boolean): string {
+    if (isDebugDisable) return breaks ? BREAKING_DEBUG_DISABLE_MESSAGE : DEBUG_DISABLE_MESSAGE
+
+    return breaks ? BREAKING_MESSAGE : FRAGILE_MESSAGE
   }
 
   private isOnTrimmedLine(node: ERBNode): boolean {

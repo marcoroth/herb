@@ -54,6 +54,8 @@ The comment still breaks the template as soon as anything else is added to that 
 
 `Herb::Engine` handles trailing comments when it compiles a template. When `template_engine` is set to `herb` in `.herb.yml`, this rule reports every trailing comment as a warning, because none of them break rendering.
 
+A `# herb:debug disable` comment inside a tag gets its own message, because that form is [deprecated](/projects/engine/visitors/debug.md#deprecated-form). The comment belongs in its own `<%# herb:debug disable %>` tag right after the original one, which is where the autofix puts it. After the opening tag of a block, it covers the whole block.
+
 ## Autofix
 
 This rule provides an autofix that moves the comment into a separate `<%# %>` tag right after the original tag.

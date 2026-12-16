@@ -1,0 +1,7 @@
+---
+source: "Engine::DebugModeTest#test_0076_debug disable comment after other content keeps the debug span"
+input: "{source: \"<%= @name %> and <%# herb:debug disable %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<span data-herb-debug-outline-type="erb-output view" data-herb-debug-erb="&lt;%= @name %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="1" data-herb-debug-column="1" style="display: contents;">'.freeze; _buf << (@name).to_s; _buf << '</span> and 
+'.freeze;
+_buf.to_s
