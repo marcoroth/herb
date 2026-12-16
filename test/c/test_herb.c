@@ -194,6 +194,31 @@ TEST(test_herb_frees_the_attributes_of_an_empty_tag_attributes_call)
   }
 END
 
+TEST(test_herb_frees_the_keyword_partial_of_a_render_call_with_a_positional_partial)
+  const char* sources[] = {
+    "<%= render \"card\", partial: \"other\" %>",
+    "<%= render \"card\", partial: other %>",
+    "<%= render \"card\", partial: %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.render_nodes = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
 TEST(test_herb_keeps_nodes_when_a_replacement_cannot_be_stored)
   const struct {
     const char* before;
@@ -318,6 +343,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
   tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
   tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
+  tcase_add_test(herb, test_herb_frees_the_keyword_partial_of_a_render_call_with_a_positional_partial);
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
   tcase_add_test(herb, test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored);
