@@ -114,6 +114,15 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       expect(formatter.format(nested)).toContain(`>${body}</span>`)
     })
 
+    test("keeps a herb:disable comment on its line after an HTML comment that contains a tag", () => {
+      for (const comment of [`<!-- <b title=" -->`, `<!-- <b -->`, `<!-- it's <%= '-->' %> <b title=' -->`]) {
+        const source = `<span>${comment}${disable}<em>${body}</em></span>`
+        const result = new Formatter(Herb, { indentWidth: 2, maxLineLength: 200 }).format(source)
+
+        expect(result).toEqual(source)
+      }
+    })
+
     test("does not replace text that looks like an internal placeholder", () => {
       const source = `<p>\uFDD00\uFDD1 and \uFDD0\uFDD00\uFDD1</p>\n\n<div>${body}</div>`
 

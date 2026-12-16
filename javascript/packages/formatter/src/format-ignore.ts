@@ -54,11 +54,12 @@ function startsWithIgnoreContentComment(body: Node[]): boolean {
 }
 
 /**
- * Find where the last HTML open tag before `position` starts, skipping attribute values and ERB tags.
+ * Find where the last HTML open tag before `position` starts, skipping attribute values, HTML comments and ERB tags.
  */
 export function findLastOpenTagStart(line: string, position: number): number {
   let start = -1
   let insideTag = false
+  let insideComment = false
   let quote: string | null = null
 
   for (let index = 0; index < position; index++) {
@@ -68,6 +69,16 @@ export function findLastOpenTagStart(line: string, position: number): number {
       if (end < 0) return -1
 
       index = end + 1
+      continue
+    }
+
+    if (insideComment) {
+      if (line.startsWith("-->", index)) insideComment = false
+      continue
+    }
+
+    if (!insideTag && line.startsWith("<!--", index)) {
+      insideComment = true
       continue
     }
 
