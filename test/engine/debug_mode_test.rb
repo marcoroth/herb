@@ -983,6 +983,51 @@ module Engine
       end
     end
 
+    test "debug disable comment inside a block opening reports a deprecation" do
+      template = <<~ERB
+        <div>
+          <%= content_for :head do # herb:debug disable %>
+            <%= @name %>
+          <% end %>
+        </div>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      engine = Herb::Engine.new(template, visitors: [visitor], filename: FILENAME)
+      diagnostic = visitor.diagnostics.first
+
+      assert_equal 1, visitor.diagnostics.size
+      assert_equal :warning, diagnostic.severity
+      assert_equal "debug-disable-inside-tag", diagnostic.code
+      assert_equal "A `# herb:debug disable` comment inside a block's opening tag is deprecated and will stop working in a future version.", diagnostic.message
+      assert_equal "Move it into its own `<%# herb:debug disable %>` tag at the top of the block.", diagnostic.suggestion
+      assert_equal [2, 2], [diagnostic.location.start.line, diagnostic.location.start.column]
+      assert_equal [2, 50], [diagnostic.location.end.line, diagnostic.location.end.column]
+      assert_equal 0, engine.src.scan("<span").size
+    end
+
+    test "debug disable comment inside a tag helper block opening reports a deprecation with action_view_helpers" do
+      visitor = Herb::Engine::DebugVisitor.new
+      Herb::Engine.new("<%= tag.div do # herb:debug disable %>\n  <%= @name %>\n<% end %>", visitors: [visitor], parser_options: { action_view_helpers: true })
+
+      assert_equal ["debug-disable-inside-tag"], visitor.diagnostics.map(&:code)
+    end
+
+    test "debug disable comment in its own tag reports nothing" do
+      template = <<~ERB
+        <%= content_for :head do %>
+          <%# herb:debug disable %>
+          <%= @name %>
+        <% end %>
+        <%= @outside %><%# herb:debug disable %>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      Herb::Engine.new(template, visitors: [visitor])
+
+      assert_equal [], visitor.diagnostics
+    end
+
     test "debug disable comment does not change the output without the debug visitor" do
       with_comment = %(<p><%= @name %><%# herb:debug disable %></p>)
       without_comment = %(<p><%= @name %></p>)

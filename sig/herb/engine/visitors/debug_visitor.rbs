@@ -5,6 +5,8 @@ module Herb
     class DebugVisitor < Herb::Visitor
       include Herb::Visitor::ContextAware
 
+      include Herb::Visitor::Diagnostics
+
       # : () -> bool
       def self.reads_erb_source?: () -> bool
 
@@ -82,7 +84,10 @@ module Herb
 
       def in_excluded_context?: () -> untyped
 
-      def within_block: (untyped opening, untyped body) -> untyped
+      # : (untyped, untyped) { () -> untyped } -> untyped
+      def within_block: (untyped, untyped) { () -> untyped } -> untyped
+
+      def warn_about_deprecated_opt_out: (untyped opening) -> untyped
 
       def followed_by_opt_out?: (untyped siblings, untyped index) -> untyped
 

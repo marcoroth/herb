@@ -3,11 +3,13 @@
 
 require_relative "../../visitor"
 require_relative "../../visitor/context_aware"
+require_relative "../../visitor/diagnostics"
 
 module Herb
   class Engine
     class DebugVisitor < Herb::Visitor
       include Herb::Visitor::ContextAware
+      include Herb::Visitor::Diagnostics
 
       required_parser_option track_locations: true
 
@@ -376,15 +378,28 @@ module Herb
         @excluded_block_depth.positive?
       end
 
+      #: (untyped, untyped) { () -> untyped } -> untyped
       def within_block(opening, body)
         code = opening.content.value.strip
-        excluded = javascript_tag?(code) || include_debug_disable_comment?(code) || starts_with_opt_out?(body)
+        deprecated = include_debug_disable_comment?(code)
+        excluded = deprecated || javascript_tag?(code) || starts_with_opt_out?(body)
+
+        warn_about_deprecated_opt_out(opening) if deprecated
 
         @excluded_block_depth += 1 if excluded
 
         yield
       ensure
         @excluded_block_depth -= 1 if excluded
+      end
+
+      def warn_about_deprecated_opt_out(opening)
+        warning(
+          "A `# herb:debug disable` comment inside a block's opening tag is deprecated and will stop working in a future version.",
+          Herb::Location.new(opening.tag_opening.location.start, opening.tag_closing.location.end),
+          code: "debug-disable-inside-tag",
+          suggestion: "Move it into its own `<%# herb:debug disable %>` tag at the top of the block."
+        )
       end
 
       def followed_by_opt_out?(siblings, index)
@@ -408,8 +423,8 @@ module Herb
 
       def whitespace?(node, pattern)
         case node
-        when Herb::AST::HTMLTextNode then node.content.match?(pattern)
-        when Herb::AST::WhitespaceNode then node.value.value.match?(pattern)
+        when Herb::AST::HTMLTextNode then node.content.to_s.match?(pattern)
+        when Herb::AST::WhitespaceNode then node.value&.value.to_s.match?(pattern)
         else false
         end
       end
@@ -417,7 +432,7 @@ module Herb
       def opt_out?(node)
         case node
         when Herb::AST::HerbDirectiveNode then node.directive == "debug" && node.argument.match?(/\Adisable\s*-?\z/)
-        when Herb::AST::ERBCommentNode then node.content.value.match?(/\A-?\s*herb:debug\s+disable\s*-?\z/)
+        when Herb::AST::ERBCommentNode then node.content&.value.to_s.match?(/\A-?\s*herb:debug\s+disable\s*-?\z/)
         else false
         end
       end
