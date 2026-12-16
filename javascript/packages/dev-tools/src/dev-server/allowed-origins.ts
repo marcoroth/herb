@@ -1,7 +1,6 @@
-export const ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS"
+import { TRUSTED_DOMAIN_SUFFIXES, TRUSTED_HOSTS } from "./trusted-hosts"
 
-const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
-const TRUSTED_DOMAINS = [".localhost", ".test"]
+export const ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS"
 
 /**
  * Mirrors the origins `Herb::Dev::Server` trusts without configuration. Returns `false` for origins
@@ -13,7 +12,7 @@ export function needsAllowedOrigin(origin: string): boolean {
 
     if (!["http:", "https:"].includes(protocol)) return false
 
-    return !LOOPBACK_HOSTS.includes(hostname) && !TRUSTED_DOMAINS.some(domain => hostname.endsWith(domain))
+    return !TRUSTED_HOSTS.includes(hostname) && !TRUSTED_DOMAIN_SUFFIXES.some(suffix => hostname.endsWith(suffix))
   } catch {
     return false
   }

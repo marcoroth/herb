@@ -1,0 +1,3 @@
+export const TRUSTED_HOSTS: readonly string[] = [<%= trusted_hosts.map { |host| (host.include?(":") ? "[#{host}]" : host).inspect }.join(", ") %>]
+
+export const TRUSTED_DOMAIN_SUFFIXES: readonly string[] = [<%= trusted_domains.map { |domain| ".#{domain}".inspect }.join(", ") %>]
