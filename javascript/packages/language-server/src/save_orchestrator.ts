@@ -90,6 +90,8 @@ export class SaveOrchestrator {
       return project.formattingProvider.formatOnSave(document, reason)
     }
 
-    return project.formattingProvider.formatOnSave(document, reason, autofixEdits[0].newText)
+    const formatEdits = await project.formattingProvider.formatOnSave(document, reason, autofixEdits[0].newText)
+
+    return formatEdits.length > 0 ? formatEdits : autofixEdits
   }
 }

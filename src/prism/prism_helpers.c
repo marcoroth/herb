@@ -22,6 +22,35 @@ bool herb_ruby_version_supported(const char* value, size_t length) {
   return supported;
 }
 
+bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start) {
+  if (hb_string_is_empty(code) || memchr(code.data, '#', code.length) == NULL) { return false; }
+
+  pm_arena_t* arena = pm_arena_new();
+  pm_options_t* options = pm_options_new();
+  pm_options_partial_script_set(options, true);
+  pm_parser_t* parser = pm_parser_new(arena, (const uint8_t*) code.data, code.length, options);
+
+  pm_parse(parser);
+
+  bool found = false;
+
+  for (pm_list_node_t* entry = parser->comment_list.head; entry; entry = entry->next) {
+    pm_comment_t* comment = (pm_comment_t*) entry;
+
+    if (comment->type != PM_COMMENT_INLINE || herb_prism_location_end(comment->location) < code.length) { continue; }
+
+    *start = comment->location.start;
+    found = true;
+    break;
+  }
+
+  pm_parser_free(parser);
+  pm_arena_free(arena);
+  pm_options_free(options);
+
+  return found;
+}
+
 void herb_prism_options_set_ruby_version(pm_options_t* options, const parser_options_T* parser_options) {
   if (options == NULL || parser_options == NULL || parser_options->ruby_version[0] == '\0') { return; }
 

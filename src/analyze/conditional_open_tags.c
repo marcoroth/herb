@@ -45,7 +45,7 @@ static bool has_matching_close_tag_in_statements(hb_array_T* statements, size_t 
   int depth = 0;
 
   for (size_t i = open_tag_index + 1; i < hb_array_size(statements); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(statements, i);
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(statements, i);
 
     if (!node) { continue; }
 
@@ -79,7 +79,7 @@ static single_open_tag_result_T get_single_open_tag_from_statements(hb_array_T* 
   size_t first_tag_index = 0;
 
   for (size_t i = 0; i < hb_array_size(statements); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(statements, i);
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(statements, i);
 
     if (!node) { continue; }
 
@@ -120,7 +120,7 @@ static single_open_tag_result_T get_single_open_tag_from_statements(hb_array_T* 
 
     if (result.has_multiple_tags && result.second_tag) {
       hb_string_T first_tag_name =
-        get_open_tag_name((AST_HTML_OPEN_TAG_NODE_T*) hb_array_get(statements, first_tag_index));
+        get_open_tag_name((AST_HTML_OPEN_TAG_NODE_T*) hb_array_pointer_get(statements, first_tag_index));
       bool first_has_close = !hb_string_is_empty(first_tag_name)
                           && has_matching_close_tag_in_statements(statements, first_tag_index, first_tag_name);
 
@@ -219,7 +219,7 @@ static size_t find_matching_close_tag(
   *out_close_tag = NULL;
 
   for (size_t i = start_index + 1; i < hb_array_size(siblings); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(siblings, i);
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(siblings, i);
     if (!node) { continue; }
 
     if (node->type == AST_HTML_CLOSE_TAG_NODE) {
@@ -264,7 +264,7 @@ static void add_multiple_tags_error_to_erb_node(
     allocator
   );
 
-  hb_array_append_lazy(&erb_node->errors, error, allocator);
+  hb_array_pointer_append_lazy(&erb_node->errors, error, allocator);
 }
 
 static void check_and_report_multiple_tags_in_if(AST_ERB_IF_NODE_T* if_node, hb_allocator_T* allocator) {
@@ -337,10 +337,10 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
 
   if (!nodes || hb_array_size(nodes) == 0) { return; }
 
-  hb_array_T* consumed_indices = hb_array_init(8, allocator);
+  bool rewritten = false;
 
   for (size_t i = 0; i < hb_array_size(nodes); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, i);
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
     if (!node) { continue; }
 
     hb_string_T tag_name = HB_STRING_NULL;
@@ -376,17 +376,19 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
 
     if (close_index == (size_t) -1 || !close_tag) { continue; }
 
-    hb_array_T* body = hb_array_init(8, allocator);
+    hb_array_T* body = hb_array_pointer_new(close_index - i - 1, allocator);
+
+    if (!body) { continue; }
 
     for (size_t j = i + 1; j < close_index; j++) {
-      AST_NODE_T* body_node = (AST_NODE_T*) hb_array_get(nodes, j);
-      if (body_node) { hb_array_append(body, body_node); }
+      AST_NODE_T* body_node = (AST_NODE_T*) hb_array_pointer_get(nodes, j);
+      if (body_node) { hb_array_pointer_append(body, body_node); }
     }
 
     position_T start_position = conditional_node->location.start;
     position_T end_position = close_tag->base.location.end;
 
-    hb_array_T* conditional_open_tag_errors = hb_array_init(0, allocator);
+    hb_array_T* conditional_open_tag_errors = hb_array_pointer_new(0, allocator);
 
     AST_HTML_CONDITIONAL_OPEN_TAG_NODE_T* conditional_open_tag = ast_html_conditional_open_tag_node_init(
       conditional_node,
@@ -398,7 +400,7 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
       allocator
     );
 
-    hb_array_T* element_errors = hb_array_init(0, allocator);
+    hb_array_T* element_errors = hb_array_pointer_new(0, allocator);
 
     AST_HTML_ELEMENT_NODE_T* element = ast_html_element_node_init(
       (AST_NODE_T*) conditional_open_tag,
@@ -413,63 +415,33 @@ static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* documen
       allocator
     );
 
-    hb_array_set(nodes, i, element);
+    hb_array_pointer_set(nodes, i, element);
 
     for (size_t j = i + 1; j <= close_index; j++) {
-      size_t* index = malloc(sizeof(size_t));
-
-      if (index) {
-        *index = j;
-        hb_array_append(consumed_indices, index);
-      }
+      hb_array_pointer_set(nodes, j, NULL);
     }
 
+    rewritten = true;
     i = close_index;
   }
 
-  if (hb_array_size(consumed_indices) > 0) {
-    hb_array_T* new_nodes = hb_array_init(hb_array_size(nodes), allocator);
+  if (rewritten) {
+    size_t kept = 0;
 
     for (size_t i = 0; i < hb_array_size(nodes); i++) {
-      bool consumed = false;
-
-      for (size_t j = 0; j < hb_array_size(consumed_indices); j++) {
-        size_t* stored_index = (size_t*) hb_array_get(consumed_indices, j);
-
-        if (stored_index && *stored_index == i) {
-          consumed = true;
-          break;
-        }
-      }
-
-      if (!consumed) {
-        AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, i);
-        if (node) { hb_array_append(new_nodes, node); }
-      }
+      AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
+      if (node) { hb_array_pointer_set(nodes, kept++, node); }
     }
 
-    nodes->size = 0;
-
-    for (size_t i = 0; i < hb_array_size(new_nodes); i++) {
-      hb_array_append(nodes, hb_array_get(new_nodes, i));
-    }
-
-    hb_array_free(&new_nodes);
+    nodes->size = kept;
   }
-
-  for (size_t i = 0; i < hb_array_size(consumed_indices); i++) {
-    size_t* index = (size_t*) hb_array_get(consumed_indices, i);
-    if (index) { free(index); }
-  }
-
-  hb_array_free(&consumed_indices);
 }
 
 static void transform_conditional_open_tags_in_array(hb_array_T* array, conditional_open_tags_context_T* context) {
   if (!array) { return; }
 
   for (size_t i = 0; i < hb_array_size(array); i++) {
-    AST_NODE_T* child = (AST_NODE_T*) hb_array_get(array, i);
+    AST_NODE_T* child = (AST_NODE_T*) hb_array_pointer_get(array, i);
     if (child) { herb_visit_node(child, transform_conditional_open_tags_visitor, context); }
   }
 
@@ -560,7 +532,7 @@ static bool transform_conditional_open_tags_visitor(const AST_NODE_T* node, void
       transform_conditional_open_tags_in_array(case_node->children, context);
 
       for (size_t i = 0; i < hb_array_size(case_node->conditions); i++) {
-        AST_NODE_T* when_node = (AST_NODE_T*) hb_array_get(case_node->conditions, i);
+        AST_NODE_T* when_node = (AST_NODE_T*) hb_array_pointer_get(case_node->conditions, i);
         if (when_node) { herb_visit_node(when_node, transform_conditional_open_tags_visitor, data); }
       }
 
@@ -576,7 +548,7 @@ static bool transform_conditional_open_tags_visitor(const AST_NODE_T* node, void
       transform_conditional_open_tags_in_array(case_match_node->children, context);
 
       for (size_t i = 0; i < hb_array_size(case_match_node->conditions); i++) {
-        AST_NODE_T* in_node = (AST_NODE_T*) hb_array_get(case_match_node->conditions, i);
+        AST_NODE_T* in_node = (AST_NODE_T*) hb_array_pointer_get(case_match_node->conditions, i);
         if (in_node) { herb_visit_node(in_node, transform_conditional_open_tags_visitor, data); }
       }
 

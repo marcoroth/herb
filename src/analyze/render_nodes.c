@@ -261,14 +261,14 @@ static void append_keyword_elements(pm_node_list_t* elements, hb_array_T* keywor
       }
     }
 
-    hb_array_append(keyword_elements, element);
+    hb_array_pointer_append(keyword_elements, element);
   }
 }
 
 static hb_array_T* flatten_keyword_hash(pm_keyword_hash_node_t* keyword_hash, hb_allocator_T* allocator) {
   if (!keyword_hash) { return NULL; }
 
-  hb_array_T* keyword_elements = hb_array_init(keyword_hash->elements.size, allocator);
+  hb_array_T* keyword_elements = hb_array_pointer_new(keyword_hash->elements.size, allocator);
   append_keyword_elements(&keyword_hash->elements, keyword_elements);
 
   return keyword_elements;
@@ -278,7 +278,7 @@ static pm_assoc_node_t* find_keyword_assoc(hb_array_T* keyword_elements, const c
   pm_assoc_node_t* string_key_assoc = NULL;
 
   for (size_t index = hb_array_size(keyword_elements); index > 0; index--) {
-    pm_node_t* element = hb_array_get(keyword_elements, index - 1);
+    pm_node_t* element = hb_array_pointer_get(keyword_elements, index - 1);
     if (element->type != PM_ASSOC_NODE) { continue; }
 
     pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
@@ -332,7 +332,7 @@ static keyword_result_T find_keyword_value(
 
 static bool is_overridden_keyword(hb_array_T* keyword_elements, pm_assoc_node_t* assoc, hb_allocator_T* allocator) {
   for (size_t index = hb_array_size(keyword_elements); index > 0; index--) {
-    pm_node_t* element = hb_array_get(keyword_elements, index - 1);
+    pm_node_t* element = hb_array_pointer_get(keyword_elements, index - 1);
 
     if (element == (pm_node_t*) assoc) { return false; }
     if (is_same_keyword(element, assoc, allocator)) { return true; }
@@ -343,7 +343,7 @@ static bool is_overridden_keyword(hb_array_T* keyword_elements, pm_assoc_node_t*
 
 static bool has_splat_after(hb_array_T* keyword_elements, size_t index) {
   for (size_t later = index + 1; later < hb_array_size(keyword_elements); later++) {
-    pm_node_t* element = hb_array_get(keyword_elements, later);
+    pm_node_t* element = hb_array_pointer_get(keyword_elements, later);
     if (element->type == PM_ASSOC_SPLAT_NODE) { return true; }
   }
 
@@ -453,7 +453,7 @@ static bool extract_assoc_parts(
     hb_string_from_c_string(value),
     value_start,
     value_end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
@@ -493,11 +493,11 @@ static void append_local_from_assoc(
     value_node,
     start,
     value_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
-  hb_array_append(locals, local_node);
+  hb_array_pointer_append(locals, local_node);
 }
 
 static hb_array_T* extract_locals_from_hash(
@@ -507,13 +507,13 @@ static hb_array_T* extract_locals_from_hash(
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  hb_array_T* elements = hb_array_init(hash->elements.size, allocator);
+  hb_array_T* elements = hb_array_pointer_new(hash->elements.size, allocator);
   append_keyword_elements(&hash->elements, elements);
 
-  hb_array_T* locals = hb_array_init(hb_array_size(elements), allocator);
+  hb_array_T* locals = hb_array_pointer_new(hb_array_size(elements), allocator);
 
   for (size_t index = 0; index < hb_array_size(elements); index++) {
-    pm_node_t* element = hb_array_get(elements, index);
+    pm_node_t* element = hb_array_pointer_get(elements, index);
     if (element->type != PM_ASSOC_NODE) { continue; }
     if (is_overridden_keyword(elements, (pm_assoc_node_t*) element, allocator)) { continue; }
 
@@ -615,7 +615,7 @@ static void append_unusable_state_entry(
     end = source_offsets_position_at(source_offsets, erb_content_offset + end_offset);
   }
 
-  hb_array_append(
+  hb_array_pointer_append(
     entries,
     ast_herb_state_declaration_node_init(
       name_token,
@@ -623,7 +623,7 @@ static void append_unusable_state_entry(
       herb_directive_kind_for_prism_node(NULL),
       start,
       end,
-      hb_array_init(0, allocator),
+      hb_array_pointer_new(0, allocator),
       allocator
     )
   );
@@ -638,10 +638,10 @@ static hb_array_T* extract_state_entries(
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  if (!state_assoc) { return hb_array_init(0, allocator); }
+  if (!state_assoc) { return hb_array_pointer_new(0, allocator); }
 
   pm_hash_node_t* hash = (pm_hash_node_t*) state_assoc->value;
-  hb_array_T* entries = hb_array_init(hash->elements.size, allocator);
+  hb_array_T* entries = hb_array_pointer_new(hash->elements.size, allocator);
 
   for (size_t index = 0; index < hash->elements.size; index++) {
     pm_node_t* element = hash->elements.nodes[index];
@@ -678,11 +678,11 @@ static hb_array_T* extract_state_entries(
       herb_directive_kind_for_prism_node(value),
       start,
       value_node->base.location.end,
-      hb_array_init(0, allocator),
+      hb_array_pointer_new(0, allocator),
       allocator
     );
 
-    hb_array_append(entries, entry);
+    hb_array_pointer_append(entries, entry);
   }
 
   return entries;
@@ -716,7 +716,7 @@ static void append_duplicate_keyword_errors(
   const parser_options_T* options
 ) {
   for (size_t index = 0; index < hb_array_size(keyword_elements); index++) {
-    pm_node_t* element = hb_array_get(keyword_elements, index);
+    pm_node_t* element = hb_array_pointer_get(keyword_elements, index);
     if (element->type != PM_ASSOC_NODE) { continue; }
 
     pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
@@ -727,7 +727,7 @@ static void append_duplicate_keyword_errors(
 
     if (!is_overridden_keyword(keyword_elements, assoc, allocator) && !has_splat_after(keyword_elements, index)) {
       for (size_t earlier = 0; earlier < index && !repeated; earlier++) {
-        repeated = is_same_keyword(hb_array_get(keyword_elements, earlier), assoc, allocator);
+        repeated = is_same_keyword(hb_array_pointer_get(keyword_elements, earlier), assoc, allocator);
       }
     }
 
@@ -851,8 +851,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
   if (keyword_hash) {
     if (has_positional_partial) {
-      keyword_result_T partial_kw = find_keyword_value(erb_content_source, keyword_elements, "partial", allocator);
-      if (partial_kw.value) { has_keyword_partial = true; }
+      has_keyword_partial = find_keyword_value_node(erb_content_source, keyword_elements, "partial", allocator) != NULL;
 
       pm_hash_node_t* locals_hash = find_locals_hash(keyword_elements, allocator);
 
@@ -860,10 +859,10 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         locals =
           extract_locals_from_hash(locals_hash, source_offsets, erb_content_offset, erb_content_source, allocator);
       } else {
-        locals = hb_array_init(hb_array_size(keyword_elements), allocator);
+        locals = hb_array_pointer_new(hb_array_size(keyword_elements), allocator);
 
         for (size_t index = 0; index < hb_array_size(keyword_elements); index++) {
-          pm_node_t* element = hb_array_get(keyword_elements, index);
+          pm_node_t* element = hb_array_pointer_get(keyword_elements, index);
           if (element->type != PM_ASSOC_NODE) { continue; }
           if (element == (pm_node_t*) state_assoc) { continue; }
           if (is_overridden_keyword(keyword_elements, (pm_assoc_node_t*) element, allocator)) { continue; }
@@ -926,7 +925,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
   }
 
-  if (!locals) { locals = hb_array_init(0, allocator); }
+  if (!locals) { locals = hb_array_pointer_new(0, allocator); }
 
   hb_array_T* errors = NULL;
 
@@ -936,7 +935,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
   if (locals_keyword_assoc && locals_keyword_assoc->value->type == PM_HASH_NODE) {
     pm_hash_node_t* locals_hash = (pm_hash_node_t*) locals_keyword_assoc->value;
-    hb_array_T* locals_elements = hb_array_init(locals_hash->elements.size, allocator);
+    hb_array_T* locals_elements = hb_array_pointer_new(locals_hash->elements.size, allocator);
     append_keyword_elements(&locals_hash->elements, locals_elements);
 
     append_duplicate_keyword_errors(locals_elements, erb_content_source, erb_node, allocator, &errors, options);
@@ -968,8 +967,10 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
   }
 
   if (has_keyword_partial && partial && keyword_hash) {
-    hb_array_T* stray_assocs = hb_array_init(hb_array_size(keyword_elements), allocator);
-    hb_array_T* kept_elements = hb_array_init(hb_array_size(keyword_elements), allocator);
+    hb_array_T stray_assocs;
+    hb_array_T kept_elements;
+    hb_array_pointer_init(&stray_assocs, hb_array_size(keyword_elements), allocator);
+    hb_array_pointer_init(&kept_elements, hb_array_size(keyword_elements), allocator);
     pm_assoc_node_t* locals_assoc = find_keyword_assoc(keyword_elements, "locals", allocator);
     pm_node_t* dynamic_argument = NULL;
 
@@ -979,11 +980,11 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
     if (locals_assoc && locals_assoc->value->type == PM_HASH_NODE) {
       pm_hash_node_t* locals_hash = (pm_hash_node_t*) locals_assoc->value;
-      existing_local_elements = hb_array_init(locals_hash->elements.size, allocator);
+      existing_local_elements = hb_array_pointer_new(locals_hash->elements.size, allocator);
       append_keyword_elements(&locals_hash->elements, existing_local_elements);
 
       for (size_t index = 0; !dynamic_argument && index < hb_array_size(existing_local_elements); index++) {
-        pm_node_t* element = hb_array_get(existing_local_elements, index);
+        pm_node_t* element = hb_array_pointer_get(existing_local_elements, index);
 
         if (element->type == PM_ASSOC_SPLAT_NODE) {
           dynamic_argument = element;
@@ -1001,16 +1002,16 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
 
     for (size_t index = 0; index < hb_array_size(keyword_elements); index++) {
-      pm_node_t* element = hb_array_get(keyword_elements, index);
+      pm_node_t* element = hb_array_pointer_get(keyword_elements, index);
 
       if (element->type == PM_ASSOC_SPLAT_NODE) {
         if (!dynamic_argument) { dynamic_argument = element; }
-        hb_array_append(kept_elements, element);
+        hb_array_pointer_append(&kept_elements, element);
         continue;
       }
 
       if (element == (pm_node_t*) state_assoc) {
-        hb_array_append(kept_elements, element);
+        hb_array_pointer_append(&kept_elements, element);
         continue;
       }
 
@@ -1023,7 +1024,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
       if (!key) {
         if (!dynamic_argument) { dynamic_argument = assoc->key; }
-        hb_array_append(kept_elements, element);
+        hb_array_pointer_append(&kept_elements, element);
         continue;
       }
 
@@ -1037,20 +1038,20 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       }
 
       if (!is_known) {
-        hb_array_append(stray_assocs, assoc);
+        hb_array_pointer_append(&stray_assocs, assoc);
 
         if (!dynamic_argument && existing_local_elements
             && find_keyword_assoc(existing_local_elements, key, allocator)) {
           dynamic_argument = element;
         }
       } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
-        hb_array_append(kept_elements, element);
+        hb_array_pointer_append(&kept_elements, element);
       }
 
       hb_allocator_dealloc(allocator, key);
     }
 
-    if (hb_array_size(stray_assocs) > 0) {
+    if (hb_array_size(&stray_assocs) > 0) {
       if (!dynamic_argument) {
         dynamic_argument = find_heredoc(
           find_keyword_value_node(erb_content_source, keyword_elements, "partial", allocator),
@@ -1062,19 +1063,19 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         dynamic_argument = find_heredoc(locals_assoc->value, erb_content_source);
       }
 
-      for (size_t index = 0; !dynamic_argument && index < hb_array_size(stray_assocs); index++) {
-        dynamic_argument = find_heredoc(hb_array_get(stray_assocs, index), erb_content_source);
+      for (size_t index = 0; !dynamic_argument && index < hb_array_size(&stray_assocs); index++) {
+        dynamic_argument = find_heredoc(hb_array_pointer_get(&stray_assocs, index), erb_content_source);
       }
 
-      for (size_t index = 0; !dynamic_argument && index < hb_array_size(kept_elements); index++) {
-        dynamic_argument = find_heredoc(hb_array_get(kept_elements, index), erb_content_source);
+      for (size_t index = 0; !dynamic_argument && index < hb_array_size(&kept_elements); index++) {
+        dynamic_argument = find_heredoc(hb_array_pointer_get(&kept_elements, index), erb_content_source);
       }
 
       hb_buffer_T keywords_buffer;
       hb_buffer_init(&keywords_buffer, 64, allocator);
 
-      for (size_t index = 0; index < hb_array_size(stray_assocs); index++) {
-        pm_assoc_node_t* assoc = hb_array_get(stray_assocs, index);
+      for (size_t index = 0; index < hb_array_size(&stray_assocs); index++) {
+        pm_assoc_node_t* assoc = hb_array_pointer_get(&stray_assocs, index);
         char* key = extract_string_value(assoc->key, allocator);
 
         if (index > 0) { hb_buffer_append(&keywords_buffer, ", "); }
@@ -1112,9 +1113,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
         pm_node_list_t* existing_locals = locals_assoc ? &((pm_hash_node_t*) locals_assoc->value)->elements : NULL;
         size_t existing_count = existing_locals ? existing_locals->size : 0;
 
-        for (size_t index = 0; index < existing_count + hb_array_size(stray_assocs); index++) {
-          pm_node_t* element =
-            index < existing_count ? existing_locals->nodes[index] : hb_array_get(stray_assocs, index - existing_count);
+        for (size_t index = 0; index < existing_count + hb_array_size(&stray_assocs); index++) {
+          pm_node_t* element = index < existing_count ? existing_locals->nodes[index]
+                                                      : hb_array_pointer_get(&stray_assocs, index - existing_count);
 
           if (index > 0) { hb_buffer_append(&suggestion_buffer, ", "); }
 
@@ -1127,8 +1128,8 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
         hb_buffer_append(&suggestion_buffer, " }");
 
-        for (size_t index = 0; index < hb_array_size(kept_elements); index++) {
-          pm_node_t* element = hb_array_get(kept_elements, index);
+        for (size_t index = 0; index < hb_array_size(&kept_elements); index++) {
+          pm_node_t* element = hb_array_pointer_get(&kept_elements, index);
 
           hb_buffer_append(&suggestion_buffer, ", ");
           hb_buffer_append_with_length(
@@ -1154,8 +1155,8 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       hb_buffer_free(&keywords_buffer);
     }
 
-    hb_array_free(&stray_assocs);
-    hb_array_free(&kept_elements);
+    hb_array_deinit(&stray_assocs);
+    hb_array_deinit(&kept_elements);
     if (existing_local_elements) { hb_array_free(&existing_local_elements); }
   }
 
@@ -1312,14 +1313,14 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
           hb_string_from_c_string(body_source),
           body_start,
           body_end,
-          hb_array_init(0, allocator),
+          hb_array_pointer_new(0, allocator),
           allocator
         );
 
         hb_array_free(&render_block_body);
 
-        render_block_body = hb_array_init(1, allocator);
-        hb_array_append(render_block_body, body_node);
+        render_block_body = hb_array_pointer_new(1, allocator);
+        hb_array_pointer_append(render_block_body, body_node);
 
         hb_allocator_dealloc(allocator, body_source);
       }
@@ -1349,12 +1350,12 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     state_location,
     erb_node->base.location.start,
     erb_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
-  if (!render_block_body) { render_block_body = hb_array_init(0, allocator); }
-  if (!render_block_arguments) { render_block_arguments = hb_array_init(0, allocator); }
+  if (!render_block_body) { render_block_body = hb_array_pointer_new(0, allocator); }
+  if (!render_block_arguments) { render_block_arguments = hb_array_pointer_new(0, allocator); }
 
   return ast_erb_render_node_init(
     token_copy(erb_node->tag_opening, allocator),
@@ -1506,7 +1507,7 @@ static void transform_render_nodes_in_array(hb_array_T* array, analyze_ruby_cont
   if (!array) { return; }
 
   for (size_t index = 0; index < hb_array_size(array); index++) {
-    AST_NODE_T* child = hb_array_get(array, index);
+    AST_NODE_T* child = hb_array_pointer_get(array, index);
     if (!child) { continue; }
 
     AST_ERB_RENDER_NODE_T* render_node = NULL;
@@ -1518,7 +1519,7 @@ static void transform_render_nodes_in_array(hb_array_T* array, analyze_ruby_cont
     }
 
     if (render_node) {
-      hb_array_set(array, index, render_node);
+      hb_array_pointer_set(array, index, render_node);
       release_replaced_node(child, render_node, context->allocator);
     }
   }

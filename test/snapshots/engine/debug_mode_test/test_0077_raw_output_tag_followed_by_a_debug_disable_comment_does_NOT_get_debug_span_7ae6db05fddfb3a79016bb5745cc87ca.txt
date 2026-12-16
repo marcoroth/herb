@@ -1,0 +1,7 @@
+---
+source: "Engine::DebugModeTest#test_0077_raw output tag followed by a debug disable comment does NOT get debug span"
+input: "{source: \"<%== @name %><%# herb:debug disable %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << ::Herb::Engine.h((@name)); _buf << '
+'.freeze;
+_buf.to_s

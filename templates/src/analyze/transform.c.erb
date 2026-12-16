@@ -12,7 +12,8 @@ bool transform_erb_nodes(const AST_NODE_T* node, void* data) {
     <%= node.struct_type %>* <%= node.human %> = (<%= node.struct_type %>*) node;
     hb_array_T* old_array = <%= node.human %>-><%= field.name %>;
     <%= node.human %>-><%= field.name %> = rewrite_node_array((AST_NODE_T*) node, <%= node.human %>-><%= field.name %>, context);
-    hb_array_free(&old_array);
+
+    if (<%= node.human %>-><%= field.name %> != old_array) { hb_array_free(&old_array); }
   }
 
   <%- end -%>

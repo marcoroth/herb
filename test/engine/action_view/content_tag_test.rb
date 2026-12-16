@@ -114,6 +114,13 @@ module Engine
       test "content_tag with class from a nil local and a block" do
         assert_optimized_snapshot("<%= content_tag :div, class: css_class do %>1 item<% end %>", { css_class: nil })
       end
+
+      test "content_tag with a block and a splat" do
+        assert_optimized_snapshot(
+          "<%= content_tag(:div, **attrs) do %>x<% end %>",
+          { attrs: { id: "root", class: "primary", data: { controller: "hello" } } }
+        )
+      end
     end
   end
 end

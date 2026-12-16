@@ -199,6 +199,25 @@ describe('SaveOrchestrator', () => {
         expect(result).toEqual(formatEdits)
       })
 
+      it('should keep the autofix edits when the formatter returns no edits', async () => {
+        vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({
+          linter: { fixOnSave: true },
+          formatter: { enabled: true }
+        } as any)
+
+        const autofixEdits: TextEdit[] = [{
+          range: { start: { line: 0, character: 0 }, end: { line: 1, character: 0 } },
+          newText: '<div>fixed</div>\n'
+        }]
+
+        vi.mocked(autofixService.autofix).mockResolvedValue(autofixEdits)
+        vi.mocked(formattingProvider.formatOnSave).mockResolvedValue([])
+
+        const result = await saveOrchestrator.applyFixesAndFormatting(document, TextDocumentSaveReason.Manual)
+
+        expect(result).toEqual(autofixEdits)
+      })
+
       it('should only format when autofix returns no changes', async () => {
         vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({
           linter: { fixOnSave: true },

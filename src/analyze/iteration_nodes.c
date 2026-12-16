@@ -51,7 +51,7 @@ static hb_array_T* extract_call_arguments(
   const uint8_t* erb_content_source,
   hb_allocator_T* allocator
 ) {
-  hb_array_T* arguments = hb_array_init(0, allocator);
+  hb_array_T* arguments = hb_array_pointer_new(0, allocator);
 
   if (call->arguments == NULL) { return arguments; }
 
@@ -76,10 +76,15 @@ static hb_array_T* extract_call_arguments(
       end = source_offsets_position_at(source_offsets, total_end);
     }
 
-    AST_RUBY_LITERAL_NODE_T* literal =
-      ast_ruby_literal_node_init(hb_string_from_c_string(value), start, end, hb_array_init(0, allocator), allocator);
+    AST_RUBY_LITERAL_NODE_T* literal = ast_ruby_literal_node_init(
+      hb_string_from_c_string(value),
+      start,
+      end,
+      hb_array_pointer_new(0, allocator),
+      allocator
+    );
 
-    hb_array_append(arguments, literal);
+    hb_array_pointer_append(arguments, literal);
     hb_allocator_dealloc(allocator, value);
   }
 
@@ -322,7 +327,7 @@ static void transform_iteration_nodes_in_array(hb_array_T* array, analyze_ruby_c
   if (!array) { return; }
 
   for (size_t index = 0; index < hb_array_size(array); index++) {
-    AST_NODE_T* child = hb_array_get(array, index);
+    AST_NODE_T* child = hb_array_pointer_get(array, index);
     if (!child) { continue; }
     if (child->type != AST_ERB_BLOCK_NODE) { continue; }
 
@@ -330,7 +335,7 @@ static void transform_iteration_nodes_in_array(hb_array_T* array, analyze_ruby_c
       try_transform_block_node((AST_ERB_BLOCK_NODE_T*) child, context);
 
     if (iteration_block_node) {
-      hb_array_set(array, index, iteration_block_node);
+      hb_array_pointer_set(array, index, iteration_block_node);
       free_transformed_block_node((AST_ERB_BLOCK_NODE_T*) child, context->allocator);
     }
   }

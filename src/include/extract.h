@@ -3,8 +3,8 @@
 
 #include "lexer/erb_openers.h"
 #include "lib/hb_allocator.h"
+#include "lib/hb_array.h"
 #include "lib/hb_buffer.h"
-#include "lib/hb_narray.h"
 
 #include <stdbool.h>
 
@@ -23,6 +23,7 @@ typedef struct {
   bool comments;
   bool preserve_positions;
   bool custom_tags;
+  bool close_trailing_comments;
   const hb_string_T* erb_openers;
   size_t erb_opener_count;
 } herb_extract_ruby_options_T;
@@ -37,7 +38,7 @@ void herb_extract_ruby_to_buffer_with_options(
 );
 void herb_extract_ruby_from_erb_tokens(
   const char* source,
-  const hb_narray_T* erb_tokens,
+  const hb_array_T* erb_tokens,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options
 );
@@ -45,7 +46,7 @@ void herb_extract_ruby_for_prism_program(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
-  hb_narray_T* tag_ranges,
+  hb_array_T* tag_ranges,
   hb_allocator_T* allocator
 );
 void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator);

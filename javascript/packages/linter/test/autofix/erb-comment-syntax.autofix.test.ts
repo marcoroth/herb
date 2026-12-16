@@ -598,4 +598,33 @@ describe("erb-comment-syntax autofix", () => {
     expect(unsafe.fixed).toHaveLength(1)
     expect(unsafe.unfixed).toHaveLength(0)
   })
+
+  test.each([
+    ["a comment-only tag", "<% # comment %>\nb", "<%# comment %>\nb"],
+    ["a tag with code after the comment", "<% # comment\n  foo %>\nb", "<%# comment %>\n<% foo %>\nb"],
+    ["an output tag with code after the comment", "<%= # comment\n  foo %>\nb", "<%# comment %>\n<%= foo %>\nb"],
+  ])("only fixes %s with unsafe fixes enabled when the template engine is erb", (_name, input, expected) => {
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const context = { templateEngine: "erb" as const }
+    const safe = linter.autofix(input, context)
+
+    expect(safe.source).toBe(input)
+    expect(safe.fixed).toHaveLength(0)
+    expect(safe.unfixed).toHaveLength(1)
+
+    const unsafe = linter.autofix(input, context, undefined, { includeUnsafe: true })
+
+    expect(unsafe.source).toBe(expected)
+    expect(unsafe.fixed).toHaveLength(1)
+    expect(unsafe.unfixed).toHaveLength(0)
+  })
+
+  test("fixes a comment-only output tag without unsafe fixes when the template engine is erb", () => {
+    const linter = new Linter(Herb, [ERBCommentSyntax])
+    const result = linter.autofix("<%= # comment %>\nb", { templateEngine: "erb" })
+
+    expect(result.source).toBe("<%# comment %>\nb")
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
 })
