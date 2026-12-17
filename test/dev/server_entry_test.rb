@@ -155,6 +155,26 @@ module Dev
       end
     end
 
+    test "a registry folder with glob characters in its name is scanned as a literal path" do
+      previous = Herb::Dev::ServerEntry.servers_dir
+
+      Dir.mktmpdir do |root|
+        Herb::Dev::ServerEntry.servers_dir = File.join(root, "registry[1]")
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+
+        begin
+          assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+        ensure
+          entry.remove
+          listener.close
+        end
+      end
+    ensure
+      Herb::Dev::ServerEntry.servers_dir = previous
+    end
+
     test "the registry lives in the home directory unless told otherwise" do
       previous = Herb::Dev::ServerEntry.servers_dir
       Herb::Dev::ServerEntry.servers_dir = nil

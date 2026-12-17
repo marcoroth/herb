@@ -94,7 +94,8 @@ module Herb
         def all
           FileUtils.mkdir_p(ServerEntry.servers_dir)
 
-          Dir.glob(File.join(ServerEntry.servers_dir, "*.json")).filter_map do |path|
+          Dir.glob("*.json", base: ServerEntry.servers_dir).filter_map do |name|
+            path = File.join(ServerEntry.servers_dir, name)
             entry = load_file(path)
 
             if entry&.alive?
