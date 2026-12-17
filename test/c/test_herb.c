@@ -351,6 +351,68 @@ TEST(test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.herb_directives = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%# herb:state () ", &options, &allocator);
+  AST_HERB_STATE_DIRECTIVE_NODE_T* directive = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(directive->base.type, AST_HERB_STATE_DIRECTIVE_NODE);
+  ck_assert_ptr_null(directive->tag_closing);
+  ck_assert_int_eq(hb_array_size(directive->base.errors), 1);
+
+  ERROR_T* error = hb_array_pointer_get(directive->base.errors, 0);
+
+  ck_assert_int_eq(error->type, UNCLOSED_ERB_TAG_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.herb_directives = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%# herb:example ", &options, &allocator);
+  AST_HERB_DIRECTIVE_NODE_T* directive = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(directive->base.type, AST_HERB_DIRECTIVE_NODE);
+  ck_assert_ptr_null(directive->tag_closing);
+  ck_assert_int_eq(hb_array_size(directive->base.errors), 1);
+
+  ERROR_T* error = hb_array_pointer_get(directive->base.errors, 0);
+
+  ck_assert_int_eq(error->type, UNCLOSED_ERB_TAG_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_reports_ruby_parse_errors_of_a_herb_state_directive)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.herb_directives = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%# herb:state (1 +) %>", &options, &allocator);
+  AST_HERB_STATE_DIRECTIVE_NODE_T* directive = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(directive->base.type, AST_HERB_STATE_DIRECTIVE_NODE);
+  ck_assert_int_eq(hb_array_size(directive->base.errors), 5);
+
+  ERROR_T* error = hb_array_pointer_get(directive->base.errors, 0);
+
+  ck_assert_int_eq(error->type, RUBY_PARSE_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -368,6 +430,9 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
   tcase_add_test(herb, test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored);
   tcase_add_test(herb, test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source);
+  tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive);
+  tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive);
+  tcase_add_test(herb, test_herb_reports_ruby_parse_errors_of_a_herb_state_directive);
 
   return herb;
 }
