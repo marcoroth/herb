@@ -167,15 +167,42 @@ describe("@herb-tools/formatter - content preserving tags", () => {
         expect(formatWith(node => Herb.parse(IdentityPrinter.print(node)).value)).toEqual(source)
       })
 
-      test("leaves the template alone when the rewriter removes a preserved element", () => {
-        const input = `<p   >x</p>\n${source}`
+      test("formats the template when the rewriter removes a preserved element", () => {
         const result = formatWith(node => {
           (node as any).children = (node as any).children.filter((child: any) => child.tag_name?.value !== "div")
 
           return node
-        }, input)
+        }, `<p   >x</p>\n${source}`)
 
-        expect(result).toEqual(input)
+        expect(result).toEqual("<p>x</p>")
+      })
+
+      describe("when the rewriter reorders preserved elements", () => {
+        const first = `<div id="a">${directive}\nA   a\n</div>`
+        const second = `<div id="b">${directive}\nB   b\n</div>`
+        const reordered = `${second}\n\n${first}`
+
+        test("keeps each body with its element in the same tree", () => {
+          const result = formatWith(node => {
+            (node as any).children.reverse()
+
+            return node
+          }, `${first}\n\n${second}\n`)
+
+          expect(result).toEqual(reordered)
+        })
+
+        test("keeps each body with its element in a new tree", () => {
+          const result = formatWith(() => Herb.parse(`${second}\n\n${first}\n`).value, `${first}\n\n${second}\n`)
+
+          expect(result).toEqual(reordered)
+        })
+      })
+
+      test("leaves the template alone when the rewriter changes the text of a preserved body", () => {
+        const input = `<p   >x</p>\n${source}`
+
+        expect(formatWith(() => Herb.parse(`<p>x</p>\n<div>${directive}\n<b>changed</b>\n</div>`).value, input)).toEqual(input)
       })
     })
 

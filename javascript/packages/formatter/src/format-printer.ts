@@ -3,7 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
-import { findLastOpenTagStart, findPreservedBodyElements, getPreservedBodyTags, hasMultilinePreservedBody, preservedBodySource } from "./format-ignore.js"
+import { findLastOpenTagStart, getPreservedBodyTags, hasMultilinePreservedBody, matchPreservedBodies, preservedBodySource } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
@@ -207,7 +207,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private preservedBodies: PreservedBody[] = []
   private preservedBodyMarker: string | null | undefined
   private preservedBodyMarkerMissing = false
-  private originalPreservedBodies?: string[]
+  private originalPreservedBodies?: Map<HTMLElementNode, string>
   private preservedBodySources = new Map<HTMLElementNode, string>()
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
@@ -223,9 +223,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   /**
    * @param preservedBodies - The bodies of the elements with a `herb:formatter ignore:content` directive, read from
-   * `source` in document order before pre-rewriters changed the tree.
+   * `source` before pre-rewriters changed the tree.
    */
-  constructor(source: string, options: Required<FormatOptions>, herb?: HerbBackend, preservedBodies?: string[]) {
+  constructor(source: string, options: Required<FormatOptions>, herb?: HerbBackend, preservedBodies?: Map<HTMLElementNode, string>) {
     super()
 
     this.herb = herb
@@ -257,14 +257,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.erbBlockTagNameCache.clear()
     this.spacingAnalyzer.clear()
 
-    this.preservedBodySources.clear()
+    this.preservedBodySources = new Map()
 
     if (this.originalPreservedBodies) {
-      const elements = findPreservedBodyElements(node)
+      const matched = matchPreservedBodies(node, this.originalPreservedBodies)
 
-      if (elements.length !== this.originalPreservedBodies.length) return this.source
+      if (!matched) return this.source
 
-      elements.forEach((element, index) => this.preservedBodySources.set(element, this.originalPreservedBodies![index]))
+      this.preservedBodySources = matched
     }
 
     this.collectInlineFlowContext(node, false, false)

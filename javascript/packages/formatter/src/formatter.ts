@@ -4,11 +4,11 @@ import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
 import { resolveFormatOptions } from "./options.js"
-import { findPreservedBodyElements, hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, preservedBodySource, restorePreservedBodyLines } from "./format-ignore.js"
+import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, readPreservedBodies, restorePreservedBodyLines } from "./format-ignore.js"
 
 import type { Config } from "@herb-tools/config"
 import type { RewriteContext } from "@herb-tools/rewriter"
-import type { HerbBackend, ParseResult, ParseOptions } from "@herb-tools/core"
+import type { HerbBackend, HTMLElementNode, ParseResult, ParseOptions } from "@herb-tools/core"
 import type { FormatOptions } from "./options.js"
 
 export type FormatSkipReason = "parse-errors" | "scaffold" | "ignore-directive"
@@ -124,10 +124,10 @@ export class Formatter {
     const resolvedOptions = resolveFormatOptions({ ...this.options, ...options })
 
     let node = result.value
-    let preservedBodies: string[] | undefined
+    let preservedBodies: Map<HTMLElementNode, string> | undefined
 
     if (resolvedOptions.preRewriters.length > 0) {
-      preservedBodies = findPreservedBodyElements(node).map(element => preservedBodySource(element, input) ?? "")
+      preservedBodies = readPreservedBodies(node, input)
 
       const context: RewriteContext = {
         filePath,

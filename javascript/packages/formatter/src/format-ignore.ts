@@ -1,5 +1,7 @@
 import { HTMLCloseTagNode, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode, stringIndexFromByteOffset } from "@herb-tools/core"
 
+import { IdentityPrinter } from "@herb-tools/printer"
+
 import type { Node, ERBNode, HTMLElementNode, Token } from "@herb-tools/core"
 
 const HERB_FORMATTER_PREFIX = "herb:formatter"
@@ -163,6 +165,52 @@ export function preservedBodySource(element: HTMLElementNode, source: string): s
   if (!tags) return null
 
   return source.slice(stringIndexFromByteOffset(source, tags.open.range.to), stringIndexFromByteOffset(source, tags.close.range.from))
+}
+
+/**
+ * Read the body of every element with a `herb:formatter ignore:content` directive from `source`.
+ */
+export function readPreservedBodies(node: Node, source: string): Map<HTMLElementNode, string> {
+  return new Map(findPreservedBodyElements(node).map(element => [element, preservedBodySource(element, source) ?? ""]))
+}
+
+function withoutWhitespace(text: string): string {
+  return text.replace(/\s+/g, "")
+}
+
+/**
+ * Give each marked element of a rewritten tree the body it had before rewriting. An element the rewriter kept
+ * gets its own body. An element the rewriter replaced gets the unclaimed body with the same text apart from
+ * whitespace, because a tree parsed without `track_whitespace` prints whitespace differently.
+ * Returns null when an element has no such body.
+ */
+export function matchPreservedBodies(node: Node, bodies: Map<HTMLElementNode, string>): Map<HTMLElementNode, string> | null {
+  const elements = findPreservedBodyElements(node)
+  const unclaimed = new Map(bodies)
+  const matched = new Map<HTMLElementNode, string>()
+
+  for (const element of elements) {
+    const body = unclaimed.get(element)
+
+    if (body === undefined) continue
+
+    matched.set(element, body)
+    unclaimed.delete(element)
+  }
+
+  for (const element of elements) {
+    if (matched.has(element)) continue
+
+    const text = withoutWhitespace(element.body.map(child => IdentityPrinter.print(child)).join(""))
+    const original = [...unclaimed.keys()].find(candidate => withoutWhitespace(unclaimed.get(candidate)!) === text)
+
+    if (!original) return null
+
+    matched.set(element, unclaimed.get(original)!)
+    unclaimed.delete(original)
+  }
+
+  return matched
 }
 
 export interface PreservedElementSpan {
