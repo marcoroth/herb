@@ -15,23 +15,26 @@ module Dev
       saving = true
 
       reader = Thread.new do
+        reads = 0
         partial_reads = 0
 
         while saving
+          reads += 1
           partial_reads += 1 unless File.read(entry_path) == entry.to_json
         end
 
-        partial_reads
+        [reads, partial_reads]
       end
 
       begin
         500.times { entry.save }
       ensure
         saving = false
-        partial_reads = reader.value
+        reads, partial_reads = reader.value
         entry.remove
       end
 
+      assert_operator reads, :>, 0
       assert_equal 0, partial_reads
     end
 
