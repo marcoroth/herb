@@ -94,6 +94,20 @@ TEST(test_herb_parses_a_tag_helper_block_without_a_closing_tag)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_parses_a_tag_helper_block_with_an_unclosed_end_tag)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%=javascript_tag do><%end<t", &options, &allocator);
+
+  ck_assert_ptr_nonnull(document);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TEST(test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
   options.dot_notation_tags = true;
@@ -420,6 +434,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_frees_an_error_with_an_empty_string_field);
   tcase_add_test(herb, test_herb_frees_a_tag_helper_with_an_empty_tag_name);
   tcase_add_test(herb, test_herb_parses_a_tag_helper_block_without_a_closing_tag);
+  tcase_add_test(herb, test_herb_parses_a_tag_helper_block_with_an_unclosed_end_tag);
   tcase_add_test(herb, test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag);
   tcase_add_test(herb, test_herb_reports_a_missing_value_for_an_erb_attribute_name);
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
