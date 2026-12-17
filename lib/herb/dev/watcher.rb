@@ -25,6 +25,7 @@ module Herb
     class Watcher
       KINDS = ["created", "modified", "renamed", "removed"].freeze #: Array[String]
       LAYOUT_INTERVAL = 1.0 #: Float
+      DOT_ENTRIES = [".", ".."].freeze #: Array[String]
 
       Event = Data.define(
         :kind,          #: Symbol
@@ -49,6 +50,7 @@ module Herb
         @link_targets = link_targets_for(@watch_paths) #: Hash[String, String]
         @layout = layout_for(@watch_paths) #: Array[[String, Integer?]]
         @listener = nil #: Thread?
+        @lock = Mutex.new
         @file_states = {} #: Hash[String, String]
         @assets = Assets.new
         @thread = nil #: Thread?
@@ -77,21 +79,28 @@ module Herb
       def run
         Herb.ensure_installed("cruise")
 
-        until @stopped
-          listener = listen
+        listen
 
-          sleep(LAYOUT_INTERVAL) until @stopped || !listener.alive? || layout_changed?
+        until stopped?
+          sleep(LAYOUT_INTERVAL)
 
-          crashed = !listener.alive?
-          close_listener
+          crashed = !@listener&.alive?
 
-          break if @stopped
+          next unless crashed || layout_changed?
 
-          relayout
-          sleep(LAYOUT_INTERVAL) if crashed
+          previous = @lock.synchronize { relayout }
+
+          listen
+
+          @lock.synchronize { reconcile_layout(previous) }
         end
       ensure
         close_listener
+      end
+
+      #: () -> bool
+      def stopped?
+        @stopped
       end
 
       #: () -> Thread
@@ -252,17 +261,53 @@ module Herb
         path.delete_prefix("#{@root}/")
       end
 
-      #: () -> Thread
+      #: () -> void
       def listen
-        paths = @watch_paths
+        previous = @listener
+        watcher = Cruise::Watcher.new(*@watch_paths, only: KINDS)
 
-        @listener = Thread.new do
-          Cruise.watch(*paths, only: KINDS) { |raw| handle(raw) }
+        listener = Thread.new { consume(watcher) }
+        listener.report_on_exception = false
+        listener.name = "herb-dev-listener"
+
+        @listener = listener
+
+        close(previous)
+      rescue StandardError
+        @layout = [] # steep:ignore
+      end
+
+      #: (Cruise::Watcher) -> void
+      def consume(watcher)
+        io = watcher.io
+
+        loop do
+          io.wait_readable
+          closed = drain(io)
+
+          while (message = watcher.poll_error)
+            warn "Herb: #{message}"
+          end
+
+          while (raw = watcher.poll)
+            Thread.handle_interrupt(Object => :never) do # steep:ignore
+              @lock.synchronize { handle(raw) }
+            end
+          end
+
+          break if closed
         end
+      ensure
+        watcher.close
+      end
 
-        @listener.report_on_exception = false
-        @listener.name = "herb-dev-listener"
-        @listener
+      #: (IO) -> bool
+      def drain(io)
+        loop { io.read_nonblock(4096) }
+      rescue IO::WaitReadable
+        false
+      rescue IOError
+        true
       end
 
       #: () -> void
@@ -270,6 +315,11 @@ module Herb
         listener = @listener
         @listener = nil
 
+        close(listener)
+      end
+
+      #: (Thread?) -> void
+      def close(listener)
         return unless listener
 
         listener.kill
@@ -294,7 +344,7 @@ module Herb
         layout_for(resolve_watch_paths(nil)) != @layout
       end
 
-      #: () -> void
+      #: () -> Array[[String, Integer?]]
       def relayout
         previous = @layout
 
@@ -302,6 +352,11 @@ module Herb
         @link_targets = link_targets_for(@watch_paths)
         @layout = layout_for(@watch_paths)
 
+        previous
+      end
+
+      #: (Array[[String, Integer?]]) -> void
+      def reconcile_layout(previous)
         ((previous - @layout) | (@layout - previous)).map(&:first).uniq.each { |path| reconcile(path) }
       end
 
@@ -345,7 +400,11 @@ module Herb
           if directory == @root
             Dir.children(@root).map { |entry| File.join(@root, entry) }
           else
-            Dir.glob("**/*", base: directory).map { |entry| File.join(directory, entry) }
+            Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).filter_map do |entry|
+              next if DOT_ENTRIES.include?(File.basename(entry))
+
+              File.join(directory, entry)
+            end
           end
 
         candidates.select do |path|
@@ -386,6 +445,8 @@ module Herb
       #: (String, String, String) -> Event?
       def normalize(kind, path, relative_path)
         if kind == "removed" || (kind == "renamed" && @file_states.key?(path) && !File.exist?(path))
+          return nil unless @file_states.key?(path)
+
           previous = @file_states.delete(path)
 
           return Event.new(kind: :removed, path: path, relative_path: relative_path, previous: previous, current: nil)

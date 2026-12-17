@@ -9,6 +9,12 @@ module Dev
   class WatcherTest < Minitest::Spec
     RawEvent = Struct.new(:kind, :path)
 
+    FakeSource = Struct.new(:io, :events, :closed) do
+      def poll = events.shift
+      def poll_error = nil
+      def close = self.closed = true
+    end
+
     def with_watcher
       Dir.mktmpdir do |root|
         root = File.realpath(root)
@@ -22,6 +28,10 @@ module Dev
 
     def summary(events)
       events.map { |event| [event.kind, event.relative_path] }
+    end
+
+    def relayout(watcher)
+      watcher.send(:reconcile_layout, watcher.send(:relayout))
     end
 
     def write(root, relative_path, content)
@@ -153,6 +163,68 @@ module Dev
         watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
 
         assert_equal [[:added, "moved/a.html.erb"]], summary(events)
+      end
+    end
+
+    test "a directory moved into place reports templates in included hidden directories" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - "**/.templates/**/*.html.erb"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        watcher.index
+        write(root, "moved/.templates/card.html.erb", "card")
+        write(root, "moved/.cache/card.html.erb", "cache")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
+
+        assert_equal [[:added, "moved/.templates/card.html.erb"]], summary(events)
+      end
+    end
+
+    test "a removal it already reported stays silent" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "index.html.erb", "<p>Hi</p>")
+        watcher.index
+
+        File.delete(path)
+        watcher.send(:handle, RawEvent.new("removed", path))
+        watcher.send(:handle, RawEvent.new("removed", path))
+
+        assert_equal [:removed], events.map(&:kind)
+      end
+    end
+
+    test "closing the listener waits for the event it is delivering" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "index.html.erb", "<p>Hi</p>")
+        reader, writer = IO.pipe
+        delivering = Queue.new
+        source = FakeSource.new(reader, [RawEvent.new("created", path)])
+
+        watcher.instance_variable_set(:@on_event, lambda { |event|
+          delivering << true
+          sleep(0.2)
+          events << event
+        })
+
+        listener = Thread.new { watcher.send(:consume, source) }
+        watcher.instance_variable_set(:@listener, listener)
+        writer.write("x")
+        delivering.pop
+
+        watcher.send(:close_listener)
+
+        assert_equal [[:added, "index.html.erb"]], summary(events)
+        assert source.closed
+      ensure
+        writer&.close
       end
     end
 
@@ -320,14 +392,14 @@ module Dev
     test "follows a top-level directory created after it started" do
       with_watcher do |root, watcher, events|
         FileUtils.mkdir_p(File.join(root, "app"))
-        watcher.send(:relayout)
+        relayout(watcher)
         watcher.index
 
         write(root, "components/card.html.erb", "<p>card</p>")
 
         assert watcher.send(:layout_changed?)
 
-        watcher.send(:relayout)
+        relayout(watcher)
 
         assert_equal [File.join(root, "app"), File.join(root, "components")], watcher.watch_paths
         assert_equal [[:added, "components/card.html.erb"]], summary(events)
@@ -338,11 +410,11 @@ module Dev
     test "falls back to the project root when a template appears there after it started" do
       with_watcher do |root, watcher, events|
         FileUtils.mkdir_p(File.join(root, "app"))
-        watcher.send(:relayout)
+        relayout(watcher)
         watcher.index
 
         write(root, "index.html", "<p>root</p>")
-        watcher.send(:relayout)
+        relayout(watcher)
 
         assert_equal [root], watcher.watch_paths
         assert_equal [[:added, "index.html"]], summary(events)
@@ -353,7 +425,7 @@ module Dev
       with_watcher do |root, watcher, events|
         write(root, "app/views/index.html.erb", "<p>app</p>")
         write(root, "lib/card.html.erb", "<p>card</p>")
-        watcher.send(:relayout)
+        relayout(watcher)
         watcher.index
         events.clear
 
@@ -361,7 +433,7 @@ module Dev
 
         assert watcher.send(:layout_changed?)
 
-        watcher.send(:relayout)
+        relayout(watcher)
 
         assert_equal [File.join(root, "app")], watcher.watch_paths
         assert_equal [[:removed, "lib/card.html.erb"]], summary(events)
