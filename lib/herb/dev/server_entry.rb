@@ -34,11 +34,16 @@ module Herb
 
       #: () -> void
       def save
-        FileUtils.mkdir_p(ServerEntry.servers_dir)
-        File.write(temp_file_path, to_json)
-        File.rename(temp_file_path, file_path)
-      ensure
-        FileUtils.rm_f(temp_file_path)
+        directory = ServerEntry.servers_dir
+        temp_path = temp_file_path(directory)
+
+        begin
+          FileUtils.mkdir_p(directory)
+          File.write(temp_path, to_json)
+          File.rename(temp_path, file_path(directory))
+        ensure
+          FileUtils.rm_f(temp_path)
+        end
       end
 
       #: () -> void
@@ -92,14 +97,15 @@ module Herb
 
         #: () -> Array[ServerEntry]
         def all
-          FileUtils.mkdir_p(ServerEntry.servers_dir)
+          directory = ServerEntry.servers_dir
+          FileUtils.mkdir_p(directory)
 
-          Dir.glob("*.json", base: ServerEntry.servers_dir).filter_map do |name|
-            path = File.join(ServerEntry.servers_dir, name)
+          Dir.glob("*.json", base: directory).filter_map do |name|
+            path = File.join(directory, name)
 
             begin
               entry = load_file(path)
-            rescue SystemCallError
+            rescue Errno::ENOENT, Errno::EISDIR, Errno::EACCES
               next
             end
 
@@ -185,14 +191,14 @@ module Herb
 
       private
 
-      #: () -> String
-      def file_path
-        File.join(ServerEntry.servers_dir, "#{pid}.json")
+      #: (?String) -> String
+      def file_path(directory = ServerEntry.servers_dir)
+        File.join(directory, "#{pid}.json")
       end
 
-      #: () -> String
-      def temp_file_path
-        "#{file_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
+      #: (String) -> String
+      def temp_file_path(directory)
+        "#{file_path(directory)}.#{Process.pid}.#{Thread.current.object_id}.tmp"
       end
     end
   end

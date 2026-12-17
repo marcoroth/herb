@@ -80,11 +80,11 @@ module Herb
 
       private
 
-      # : () -> String
-      def file_path: () -> String
+      # : (?String) -> String
+      def file_path: (?String) -> String
 
-      # : () -> String
-      def temp_file_path: () -> String
+      # : (String) -> String
+      def temp_file_path: (String) -> String
     end
   end
 end

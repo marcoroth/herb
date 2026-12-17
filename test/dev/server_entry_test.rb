@@ -126,7 +126,27 @@ module Dev
       end
     end
 
-    test "an entry that cannot be read right now is kept by a scan" do
+    test "an entry the scan has no permission to read is skipped and kept" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+        read = File.method(:read)
+
+        begin
+          File.stub(:read, ->(path, *args) { path == entry_path ? raise(Errno::EACCES) : read.call(path, *args) }) do
+            assert_equal [], Herb::Dev::ServerEntry.all
+          end
+
+          assert_equal entry.to_json, File.read(entry_path)
+        ensure
+          entry.remove
+          listener.close
+        end
+      end
+    end
+
+    test "a read error that may pass fails the scan and keeps the entry" do
       Dir.mktmpdir do |root|
         listener = TCPServer.new("127.0.0.1", 0)
         entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
@@ -135,7 +155,7 @@ module Dev
 
         begin
           File.stub(:read, ->(path, *args) { path == entry_path ? raise(Errno::EMFILE) : read.call(path, *args) }) do
-            assert_equal [], Herb::Dev::ServerEntry.all
+            assert_raises(Errno::EMFILE) { Herb::Dev::ServerEntry.all }
           end
 
           assert_equal entry.to_json, File.read(entry_path)
