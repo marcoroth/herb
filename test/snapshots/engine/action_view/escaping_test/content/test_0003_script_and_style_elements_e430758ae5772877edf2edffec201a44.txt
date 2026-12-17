@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0003_script and style elements"
+input: "{source: \"<%= tag.script \\\"a && b\\\" %><%= tag.style \\\"a > b\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script>a &amp;&amp; b</script><style>a &gt; b</style>

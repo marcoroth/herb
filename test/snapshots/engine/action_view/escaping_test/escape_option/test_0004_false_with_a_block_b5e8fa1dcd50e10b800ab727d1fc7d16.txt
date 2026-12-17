@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0004_false with a block"
+input: "{source: \"<%= tag.div title: \\\"a&b\\\", escape: false do %>c & d<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a&b">c & d</div>'.freeze

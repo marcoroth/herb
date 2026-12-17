@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0003_link_to with a block"
+input: "{source: \"<%= link_to \\\"/a?b=1&c=2\\\" do %>Q & A<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a href="/a?b=1&amp;c=2">Q & A</a>'.freeze

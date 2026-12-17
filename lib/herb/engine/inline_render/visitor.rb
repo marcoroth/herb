@@ -198,6 +198,8 @@ module Herb
 
           return nil if result.errors.any?
 
+          result.value.accept(HelperEscaper.new) if options[:action_view_helpers]
+
           result.value
         end
 

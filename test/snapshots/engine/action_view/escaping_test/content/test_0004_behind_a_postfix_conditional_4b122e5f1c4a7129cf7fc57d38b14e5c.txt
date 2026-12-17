@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0004_behind a postfix conditional"
+input: "{source: \"<%= tag.div \\\"a&b\\\", title: \\\"c&d\\\" if show %>\", locals: {show: true}, options: {action_view_helpers: true}}"
+---
+<div title="c&amp;d">a&amp;b</div>

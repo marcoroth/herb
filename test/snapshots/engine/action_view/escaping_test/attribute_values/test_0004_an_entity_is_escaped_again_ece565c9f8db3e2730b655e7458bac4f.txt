@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0004_an entity is escaped again"
+input: "{source: \"<%= tag.div title: \\\"a&amp;b\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a&amp;amp;b"></div>'.freeze

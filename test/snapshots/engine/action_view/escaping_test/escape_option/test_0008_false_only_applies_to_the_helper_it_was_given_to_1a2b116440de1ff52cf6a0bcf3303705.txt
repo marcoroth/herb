@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0008_false only applies to the helper it was given to"
+input: "{source: \"<%= tag.div title: \\\"a&b\\\", escape: false do %><%= tag.p \\\"c&d\\\" %><% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a&b"><p>c&amp;d</p></div>'.freeze

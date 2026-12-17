@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0003_false with static parts of an interpolated string"
+input: "{source: \"<%= tag.div title: \\\"a&\\\\\\\"\\\#{n}\\\", escape: false %>\", locals: {n: 1}, options: {action_view_helpers: true}}"
+---
+<div title="a&&quot;1"></div>

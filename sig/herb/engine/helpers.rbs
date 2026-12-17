@@ -5,6 +5,8 @@ module Herb
     module Helpers
       NESTED_ATTRIBUTE_VALUE_PREFIX: String
 
+      ENTITIES: Hash[String, String]
+
       # : (untyped) -> bool
       def self.nil_attribute?: (untyped) -> bool
 
@@ -13,6 +15,9 @@ module Herb
 
       # : (String) -> [String, bool]
       def self.attribute_expression: (String) -> [ String, bool ]
+
+      # : (String) -> String
+      def self.unescape: (String) -> String
 
       # : (String) -> bool
       def self.comment?: (String) -> bool

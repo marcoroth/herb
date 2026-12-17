@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0006_turbo_frame_tag"
+input: "{source: \"<%= turbo_frame_tag \\\"a&b\\\", src: \\\"/x?a=1&b=2\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<turbo-frame id="a&amp;b" src="/x?a=1&amp;b=2"></turbo-frame>'.freeze

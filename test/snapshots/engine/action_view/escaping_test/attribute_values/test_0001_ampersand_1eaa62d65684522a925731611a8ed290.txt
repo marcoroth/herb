@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0001_ampersand"
+input: "{source: \"<%= tag.div title: \\\"a&b\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="a&amp;b"></div>

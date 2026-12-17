@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0005_in a ternary"
+input: "{source: \"<%= show ? tag.div(\\\"a&b\\\") : tag.p(\\\"c&d\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {show: false}}}"
+---
+if show ; "<div>a&amp;b</div>".freeze;else; "<p>c&amp;d</p>".freeze;end;

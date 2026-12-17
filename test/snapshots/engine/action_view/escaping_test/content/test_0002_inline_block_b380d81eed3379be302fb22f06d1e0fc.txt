@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0002_inline block"
+input: "{source: \"<%= tag.div { \\\"a<b\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>a&lt;b</div>

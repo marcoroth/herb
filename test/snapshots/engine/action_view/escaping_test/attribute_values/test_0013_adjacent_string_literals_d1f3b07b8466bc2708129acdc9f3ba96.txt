@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0013_adjacent string literals"
+input: "{source: \"<%= tag.div data: { action: \\\"click->menu#open \\\" \\\\\\n                            \\\"keydown->menu#close\\\" } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div data-action="click-&gt;menu#open keydown-&gt;menu#close"></div>
+'.freeze

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0010_false as the fourth argument of content_tag"
+input: "{source: \"<%= content_tag(:div, \\\"a<b\\\", nil, false) %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>a<b</div>

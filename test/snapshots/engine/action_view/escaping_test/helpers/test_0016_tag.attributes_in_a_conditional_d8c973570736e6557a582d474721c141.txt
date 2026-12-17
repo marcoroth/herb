@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0016_tag.attributes in a conditional"
+input: "{source: \"<div <% if show %><%= tag.attributes(title: \\\"a&b\\\") %><% end %>></div>\", locals: {show: true}, options: {action_view_helpers: true}}"
+---
+<div title="a&amp;b"></div>

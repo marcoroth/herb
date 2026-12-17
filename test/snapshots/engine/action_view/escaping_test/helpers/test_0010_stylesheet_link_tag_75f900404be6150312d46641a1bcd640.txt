@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0010_stylesheet_link_tag"
+input: "{source: \"<%= stylesheet_link_tag \\\"https://example.com/a.css?a=1&b=2\\\", title: \\\"a&b\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<link rel="stylesheet" href="https://example.com/a.css?a=1&amp;b=2" title="a&amp;b" />'.freeze

@@ -246,6 +246,37 @@ static char* join_static_string_array(pm_array_node_t* array, hb_allocator_T* al
   return result;
 }
 
+static bool is_static_interpolated_string(pm_interpolated_string_node_t* node) {
+  if (!node || node->parts.size == 0) { return false; }
+
+  for (size_t i = 0; i < node->parts.size; i++) {
+    if (node->parts.nodes[i]->type != PM_STRING_NODE) { return false; }
+  }
+
+  return true;
+}
+
+static char* join_static_interpolated_string(pm_interpolated_string_node_t* node, hb_allocator_T* allocator) {
+  hb_buffer_T buffer;
+  hb_buffer_init(&buffer, 64, allocator);
+
+  for (size_t i = 0; i < node->parts.size; i++) {
+    pm_string_node_t* part = (pm_string_node_t*) node->parts.nodes[i];
+
+    hb_buffer_append_with_length(
+      &buffer,
+      (const char*) pm_string_source(&part->unescaped),
+      pm_string_length(&part->unescaped)
+    );
+  }
+
+  char* result = hb_allocator_strdup(allocator, hb_buffer_value(&buffer));
+
+  hb_buffer_free(&buffer);
+
+  return result;
+}
+
 static AST_NODE_T* create_attribute_from_value(
   const char* name_string,
   pm_node_t* value_node,
@@ -292,6 +323,18 @@ static AST_NODE_T* create_attribute_from_value(
     AST_HTML_ATTRIBUTE_NODE_T* attribute =
       create_html_attribute_node_precise(name_string, value_string, positions, allocator);
     hb_allocator_dealloc(allocator, value_string);
+
+    return (AST_NODE_T*) attribute;
+  } else if (value_node->type == PM_INTERPOLATED_STRING_NODE
+             && is_static_interpolated_string((pm_interpolated_string_node_t*) value_node)) {
+    char* joined = join_static_interpolated_string((pm_interpolated_string_node_t*) value_node, allocator);
+    if (!joined) { return NULL; }
+
+    positions->quoted = true;
+
+    AST_HTML_ATTRIBUTE_NODE_T* attribute =
+      create_html_attribute_node_precise(name_string, joined, positions, allocator);
+    hb_allocator_dealloc(allocator, joined);
 
     return (AST_NODE_T*) attribute;
   } else if (value_node->type == PM_INTERPOLATED_STRING_NODE) {

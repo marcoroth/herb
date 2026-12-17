@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::markup written in the template#test_0001_keeps its attribute values and text"
+input: "{source: \"<a href=\\\"/a?b=1&c=2\\\" title='a\\\"b' data-action = \\\"click->menu#open\\\">a & b &copy;</a>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a href="/a?b=1&c=2" title=\'a"b\' data-action = "click->menu#open">a & b &copy;</a>'.freeze

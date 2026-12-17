@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0006_nil"
+input: "{source: \"<%= tag.div \\\"a<b\\\", title: \\\"a&b\\\", escape: nil %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a&b">a<b</div>'.freeze

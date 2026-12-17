@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0012_static and dynamic parts of an interpolated string"
+input: "{source: \"<%= tag.div title: \\\"a&\\\#{value}\\\" %>\", locals: {value: \"b&\\\"c\\\"\"}, options: {action_view_helpers: true}}"
+---
+<div title="a&amp;b&amp;&quot;c&quot;"></div>

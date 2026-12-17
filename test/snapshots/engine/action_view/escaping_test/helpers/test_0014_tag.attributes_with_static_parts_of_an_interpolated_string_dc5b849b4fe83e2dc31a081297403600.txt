@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0014_tag.attributes with static parts of an interpolated string"
+input: "{source: \"<div <%= tag.attributes(title: \\\"a&\\\#{n}\\\") %>></div>\", locals: {n: 1}, options: {action_view_helpers: true}}"
+---
+<div title="a&amp;1"></div>

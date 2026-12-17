@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0006_html_safe and raw content"
+input: "{source: \"<%= tag.b \\\"a&b\\\".html_safe %><%= tag.i raw(\\\"a&b\\\") %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<b>a&b</b><i>a&b</i>
