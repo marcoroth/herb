@@ -34,12 +34,10 @@ module Herb
       #: () -> void
       def save
         FileUtils.mkdir_p(SERVERS_DIR)
-        temp_path = "#{file_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
-
-        File.write(temp_path, to_json)
-        File.rename(temp_path, file_path)
+        File.write(temp_file_path, to_json)
+        File.rename(temp_file_path, file_path)
       ensure
-        FileUtils.rm_f(temp_path) if temp_path
+        FileUtils.rm_f(temp_file_path)
       end
 
       #: () -> void
@@ -162,6 +160,11 @@ module Herb
       #: () -> String
       def file_path
         File.join(SERVERS_DIR, "#{pid}.json")
+      end
+
+      #: () -> String
+      def temp_file_path
+        "#{file_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
       end
     end
   end
