@@ -440,6 +440,62 @@ module Dev
       end
     end
 
+    test "reports a change in an unchanged directory when it relayouts" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "app/views/index.html.erb", "<p>before</p>")
+        relayout(watcher)
+        watcher.index
+        events.clear
+
+        File.write(path, "<p>after</p>")
+        write(root, "components/card.html.erb", "<p>card</p>")
+        relayout(watcher)
+
+        assert_equal [[:added, "components/card.html.erb"], [:changed, "app/views/index.html.erb"]], summary(events).sort_by(&:last).reverse
+      end
+    end
+
+    test "reports the new content when a watched symlink points somewhere else" do
+      Dir.mktmpdir do |base|
+        base = File.realpath(base)
+        root = File.join(base, "project")
+        before = File.join(base, "before")
+        after = File.join(base, "after")
+
+        write(before, "card.html.erb", "<p>before</p>")
+        write(after, "card.html.erb", "<p>after</p>")
+        FileUtils.mkdir_p(root)
+        File.symlink(before, File.join(root, "linked"))
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - "linked/**/*.html.erb"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        watcher.index
+
+        File.unlink(File.join(root, "linked"))
+        File.symlink(after, File.join(root, "linked"))
+        relayout(watcher)
+
+        assert_equal [[:changed, "linked/card.html.erb"]], summary(events)
+        assert_equal "<p>after</p>", events.first.current
+      end
+    end
+
+    test "stop leaves no listener running" do
+      with_watcher do |root, watcher, _events|
+        FileUtils.mkdir_p(File.join(root, "app"))
+        watcher.spawn
+        sleep(0.2)
+        watcher.stop
+
+        assert_empty(Thread.list.select { |thread| thread.name == "herb-dev-listener" && thread.alive? })
+      end
+    end
+
     test "never relayouts the directories it is given" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)

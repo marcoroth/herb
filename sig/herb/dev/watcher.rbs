@@ -132,6 +132,9 @@ module Herb
       # : (Array[[String, Integer?]]) -> void
       def reconcile_layout: (Array[[ String, Integer? ]]) -> void
 
+      # : (String) -> void
+      def refresh: (String) -> void
+
       # : (String) -> bool
       def directory_change?: (String) -> bool
 

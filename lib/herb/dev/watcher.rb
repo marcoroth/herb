@@ -79,7 +79,7 @@ module Herb
       def run
         Herb.ensure_installed("cruise")
 
-        listen
+        Thread.handle_interrupt(Object => :never) { listen } # steep:ignore
 
         until stopped?
           sleep(LAYOUT_INTERVAL)
@@ -90,7 +90,7 @@ module Herb
 
           previous = @lock.synchronize { relayout }
 
-          listen
+          Thread.handle_interrupt(Object => :never) { listen } # steep:ignore
 
           @lock.synchronize { reconcile_layout(previous) }
         end
@@ -114,9 +114,12 @@ module Herb
       #: () -> void
       def stop
         @stopped = true
-        close_listener
-        @thread&.kill
+
+        thread = @thread
         @thread = nil
+
+        close(thread) unless thread == Thread.current
+        close_listener
       end
 
       private
@@ -266,7 +269,9 @@ module Herb
         previous = @listener
         watcher = Cruise::Watcher.new(*@watch_paths, only: KINDS)
 
-        listener = Thread.new { consume(watcher) }
+        listener = Thread.new do
+          Thread.handle_interrupt(Object => :immediate) { consume(watcher) } # steep:ignore
+        end
         listener.report_on_exception = false
         listener.name = "herb-dev-listener"
 
@@ -357,7 +362,19 @@ module Herb
 
       #: (Array[[String, Integer?]]) -> void
       def reconcile_layout(previous)
-        ((previous - @layout) | (@layout - previous)).map(&:first).uniq.each { |path| reconcile(path) }
+        (previous.map(&:first) - @watch_paths).each { |path| reconcile(path) }
+        @watch_paths.each { |path| refresh(path) }
+      end
+
+      #: (String) -> void
+      def refresh(directory)
+        reconcile(directory)
+
+        @config.find_files(directory).each do |path|
+          event = normalize("modified", path, relative_for(path))
+
+          @on_event.call(event) if event
+        end
       end
 
       #: (String) -> bool
