@@ -45,6 +45,14 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
       `)
     })
 
+    test("json_escape on a value that is not JSON is not allowed", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <script>const data = '<%= json_escape(@data) %>';</script>
+      `)
+    })
+
     test("ERB output in script tag with type text/javascript is not allowed", () => {
       expectError(MESSAGE)
 
@@ -284,11 +292,6 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
       `)
     })
 
-    test("json_escape() in script tag is allowed", () => {
-      expectNoOffenses(dedent`
-        <script>const data = '<%= json_escape(@data) %>';</script>
-      `)
-    })
 
     test("script tag with non-executable content type is ignored", () => {
       expectNoOffenses(dedent`
@@ -423,6 +426,22 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
     test("html_safe on to_json is allowed", () => {
       expectNoOffenses(dedent`
         <script>var data = <%= data.to_json.html_safe %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("to_json inside a quoted string is still HTML-escaped", () => {
+      expectError(ACTIONVIEW_ESCAPED_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var name = '<%= user.name.to_json %>';</script>
+      `, ACTIONVIEW)
+    })
+
+    test("json_escape on a value that is not JSON is not allowed", () => {
+      expectError(ACTIONVIEW_UNSAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%== json_escape(user.name) %>;</script>
       `, ACTIONVIEW)
     })
 

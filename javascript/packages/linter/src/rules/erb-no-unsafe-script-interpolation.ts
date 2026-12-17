@@ -9,6 +9,8 @@ import {
   isERBNode,
   isERBOutputNode,
   isHTMLOpenTagNode,
+  isHTMLTextNode,
+  isLiteralNode,
   isPrismNodeType,
 } from "@herb-tools/core"
 
@@ -79,6 +81,60 @@ function hasScriptSafeKeyword(node: PrismNode): boolean {
   )
 }
 
+class JavaScriptStringScanner {
+  private quote: string | null = null
+  private comment: "line" | "block" | null = null
+  private escaped = false
+  private previous = ""
+
+  get inString(): boolean {
+    return this.quote !== null
+  }
+
+  feed(text: string): void {
+    for (const character of text) {
+      this.previous = this.step(character) ? character : ""
+    }
+  }
+
+  private step(character: string): boolean {
+    if (this.comment === "line") {
+      if (character === "\n") this.comment = null
+      return true
+    }
+
+    if (this.comment === "block") {
+      if (this.previous === "*" && character === "/") {
+        this.comment = null
+        return false
+      }
+      return true
+    }
+
+    if (this.quote) {
+      if (this.escaped) {
+        this.escaped = false
+      } else if (character === "\\") {
+        this.escaped = true
+      } else if (character === this.quote) {
+        this.quote = null
+      }
+      return true
+    }
+
+    if (this.previous === "/" && character === "/") {
+      this.comment = "line"
+    } else if (this.previous === "/" && character === "*") {
+      this.comment = "block"
+      return false
+    } else if (character === "'" || character === "\"" || character === "`") {
+      this.quote = character
+    }
+
+    return true
+  }
+}
+
 function combineBranches(left: OutputValue, right: OutputValue): OutputValue {
   const serialization = SERIALIZATION_RANK[left.serialization] <= SERIALIZATION_RANK[right.serialization]
     ? left.serialization
@@ -117,6 +173,10 @@ function outputValue(node: PrismNode | null | undefined): OutputValue {
   }
 
   if (node.name === "json_escape") {
+    const args: PrismNode[] = node.arguments_?.arguments_ ?? []
+
+    if (args.length !== 1 || outputValue(args[0]).serialization === "none") return UNSERIALIZED
+
     return { serialization: "script_safe", raw: false }
   }
 
@@ -160,20 +220,26 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
     if (typeValue === "text/html") return
     if (!node.body || node.body.length === 0) return
 
-    this.checkNodesForUnsafeOutput(node.body)
+    this.checkNodesForUnsafeOutput(node.body, new JavaScriptStringScanner())
   }
 
-  private checkNodesForUnsafeOutput(nodes: Node[]): void {
+  private checkNodesForUnsafeOutput(nodes: Node[], scanner: JavaScriptStringScanner): void {
     for (const child of nodes) {
-      if (isERBNode(child) && isERBOutputNode(child)) {
-        this.checkOutputNode(child as ERBContentNode)
+      if (isLiteralNode(child) || isHTMLTextNode(child)) {
+        scanner.feed(child.content)
+        continue
       }
 
-      this.checkNodesForUnsafeOutput(child.compactChildNodes())
+      if (isERBNode(child) && isERBOutputNode(child)) {
+        this.checkOutputNode(child as ERBContentNode, scanner.inString)
+        scanner.feed("0")
+      }
+
+      this.checkNodesForUnsafeOutput(child.compactChildNodes(), scanner)
     }
   }
 
-  private checkOutputNode(node: ERBContentNode): void {
+  private checkOutputNode(node: ERBContentNode, inString: boolean): void {
     const value = outputValue(node.prismNode)
 
     if (value.serialization === "none") {
@@ -186,17 +252,20 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
         return
 
       case "output_buffer":
-        this.checkOutputBuffer(node, value, "`<%== value.to_json %>`")
+        this.checkOutputBuffer(node, value, "`<%== value.to_json %>`", !inString)
         return
 
-      case "output_buffer_without_active_support":
-        if (this.checkOutputBuffer(node, value, "`<%== value.to_json(script_safe: true) %>`")) {
+      case "output_buffer_without_active_support": {
+        const fixable = !inString && value.serialization === "script_safe"
+
+        if (this.checkOutputBuffer(node, value, "`<%== value.to_json(script_safe: true) %>`", fixable)) {
           this.checkScriptSafe(node, value, "`<%== value.to_json(script_safe: true) %>`")
         }
         return
+      }
 
       case "unescaped":
-        if (this.checkUnescaped(node)) {
+        if (this.checkUnescaped(node, !inString && value.serialization === "script_safe")) {
           this.checkScriptSafe(node, value, "`<%= value.to_json(script_safe: true) %>`")
         }
         return
@@ -225,7 +294,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
     )
   }
 
-  private checkOutputBuffer(node: ERBContentNode, value: OutputValue, recommendation: string): boolean {
+  private checkOutputBuffer(node: ERBContentNode, value: OutputValue, recommendation: string, fixable: boolean): boolean {
     if (this.isRawOpening(node) || value.raw) return true
 
     const framework = this.model === "output_buffer" ? "Action View" : "Hanami"
@@ -233,13 +302,13 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
     this.addOffense(
       `\`<%= ... %>\` HTML-escapes serialized JSON in ${framework}, so it renders as \`&quot;...&quot;\` inside the \`<script>\` tag. Use ${recommendation} instead.`,
       node.location,
-      this.openingAutofix(node, "<%=="),
+      fixable ? this.openingAutofix(node, "<%==") : undefined,
     )
 
     return false
   }
 
-  private checkUnescaped(node: ERBContentNode): boolean {
+  private checkUnescaped(node: ERBContentNode, fixable: boolean): boolean {
     if (!this.isRawOpening(node)) return true
 
     const consequence = this.context.templateEngine === "erb"
@@ -249,7 +318,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
     this.addOffense(
       `\`<%== ... %>\` ${consequence}. Use \`<%= ... %>\` to output the serialized value.${this.configurationHint()}`,
       node.location,
-      this.openingAutofix(node, "<%="),
+      fixable ? this.openingAutofix(node, "<%=") : undefined,
     )
 
     return false

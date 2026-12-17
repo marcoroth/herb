@@ -89,7 +89,7 @@ Serialized JSON is safe in any position because it always produces a valid, quot
 
 ### The serialized value has to be the output
 
-The rule only accepts an output tag when the value it prints is the result of `.to_json` or `json_escape`. Wrapping that result in `raw`, `.html_safe` or parentheses keeps it serialized, and so does a ternary whose branches are both serialized. A `.to_json` call somewhere else in the expression does not protect the rest of it. In this example only `config` is serialized, while `user.name` is printed as is:
+The rule only accepts an output tag when the value it prints is the result of `.to_json` or `json_escape`. Wrapping that result in `raw`, `.html_safe` or parentheses keeps it serialized, and so does a ternary whose branches are both serialized. `json_escape` counts only when its argument is already serialized, as in `json_escape(value.to_json)`, because it escapes characters in a JSON string and does not serialize a value on its own. A `.to_json` call somewhere else in the expression does not protect the rest of it. In this example only `config` is serialized, while `user.name` is printed as is:
 
 ```erb
 <script>
@@ -121,7 +121,9 @@ When `framework` is not set, the rule cannot tell how your templates escape outp
 
 ## Autofix
 
-When the value is serialized and only the output tag is wrong, the autofix switches between `<%= ... %>` and `<%== ... %>`. In Action View and Hanami it turns `<%= value.to_json %>` into `<%== value.to_json %>`, and with Erubi or ERB it turns `<%== ... %>` into `<%= ... %>`. Unserialized output and a missing `script_safe: true` need a manual fix.
+When the value is serialized and only the output tag is wrong, the autofix switches between `<%= ... %>` and `<%== ... %>`. In Action View it turns `<%= value.to_json %>` into `<%== value.to_json %>`. In Hanami it does the same for `.to_json(script_safe: true)` and `json_escape`, and with Erubi or ERB it turns `<%== ... %>` into `<%= ... %>` for those values. Unserialized output and a missing `script_safe: true` need a manual fix.
+
+The autofix also leaves a tag alone when it sits inside a JavaScript string literal, such as `'<%= value.to_json %>'`. HTML escaping is what keeps a quote in the value from ending that string, so printing it raw would let the value run as code. Remove the surrounding quotes, since `.to_json` already adds them.
 
 ## Examples
 
