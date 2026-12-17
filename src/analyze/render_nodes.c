@@ -385,6 +385,40 @@ static bool append_existing_locals(hb_buffer_T* buffer, pm_node_t* locals_value,
   return true;
 }
 
+static bool array_contains_pointer(hb_array_T* array, const void* pointer) {
+  for (size_t index = 0; index < hb_array_size(array); index++) {
+    if (hb_array_pointer_get(array, index) == pointer) { return true; }
+  }
+
+  return false;
+}
+
+static void append_merged_locals(
+  hb_buffer_T* buffer,
+  pm_node_t* locals_value,
+  hb_array_T* stray_assocs,
+  const uint8_t* erb_content_source
+) {
+  hb_buffer_append(buffer, "locals: { ");
+
+  bool has_entries = append_existing_locals(buffer, locals_value, erb_content_source);
+
+  for (size_t index = 0; index < hb_array_size(stray_assocs); index++) {
+    pm_assoc_node_t* assoc = hb_array_pointer_get(stray_assocs, index);
+
+    if (has_entries) { hb_buffer_append(buffer, ", "); }
+    has_entries = true;
+
+    hb_buffer_append_with_length(
+      buffer,
+      (const char*) (erb_content_source + assoc->base.location.start),
+      assoc->base.location.length
+    );
+  }
+
+  hb_buffer_append(buffer, " }");
+}
+
 static pm_hash_node_t* find_locals_hash(pm_keyword_hash_node_t* keyword_hash, hb_allocator_T* allocator) {
   if (!keyword_hash) { return NULL; }
 
@@ -911,88 +945,83 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
 
   if (has_keyword_partial && !has_positional_partial && partial && keyword_hash) {
     hb_array_T stray_assocs;
-    hb_array_T kept_elements;
     hb_array_pointer_init(&stray_assocs, keyword_hash->elements.size, allocator);
-    hb_array_pointer_init(&kept_elements, keyword_hash->elements.size, allocator);
+
+    pm_node_t* partial_element = NULL;
+    pm_node_t* locals_element = NULL;
 
     for (size_t index = 0; index < keyword_hash->elements.size; index++) {
       pm_node_t* element = keyword_hash->elements.nodes[index];
-      if (element->type == PM_ASSOC_SPLAT_NODE || element == (pm_node_t*) state_assoc) {
-        hb_array_pointer_append(&kept_elements, element);
-        continue;
-      }
-
-      if (element->type != PM_ASSOC_NODE) { continue; }
+      if (element->type != PM_ASSOC_NODE || element == (pm_node_t*) state_assoc) { continue; }
 
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
 
       char* key = extract_string_value(assoc->key, allocator);
-
-      if (!key) {
-        hb_array_pointer_append(&kept_elements, element);
-        continue;
-      }
+      if (!key) { continue; }
 
       bool is_other_target = !string_equals(key, "partial") && is_exclusive_render_option(key);
 
       if (!is_render_keyword(key) || is_other_target) {
         hb_array_pointer_append(&stray_assocs, assoc);
-      } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
-        hb_array_pointer_append(&kept_elements, element);
+      } else if (string_equals(key, "partial") && !partial_element) {
+        partial_element = element;
+      } else if (string_equals(key, "locals") && !locals_element) {
+        locals_element = element;
       }
 
       hb_allocator_dealloc(allocator, key);
     }
 
-    if (hb_array_size(&stray_assocs) > 0 && !contains_heredoc((pm_node_t*) keyword_hash, erb_content_source)) {
+    if (partial_element && hb_array_size(&stray_assocs) > 0
+        && !contains_heredoc((pm_node_t*) keyword_hash, erb_content_source)) {
       hb_buffer_T keywords_buffer;
       hb_buffer_T suggestion_buffer;
       hb_buffer_init(&keywords_buffer, 64, allocator);
       hb_buffer_init(&suggestion_buffer, 128, allocator);
-
-      hb_buffer_append(&suggestion_buffer, "partial: ");
-      append_ruby_string_argument(
-        &suggestion_buffer,
-        find_keyword_value_node(erb_content_source, keyword_hash, "partial", allocator),
-        erb_content_source,
-        allocator
-      );
-      hb_buffer_append(&suggestion_buffer, ", locals: { ");
-
-      bool has_existing_locals = append_existing_locals(
-        &suggestion_buffer,
-        find_keyword_value_node(erb_content_source, keyword_hash, "locals", allocator),
-        erb_content_source
-      );
 
       for (size_t index = 0; index < hb_array_size(&stray_assocs); index++) {
         pm_assoc_node_t* assoc = hb_array_pointer_get(&stray_assocs, index);
         char* key = extract_string_value(assoc->key, allocator);
 
         if (index > 0) { hb_buffer_append(&keywords_buffer, ", "); }
-        if (index > 0 || has_existing_locals) { hb_buffer_append(&suggestion_buffer, ", "); }
-
         hb_buffer_append(&keywords_buffer, key);
-        hb_buffer_append_with_length(
-          &suggestion_buffer,
-          (const char*) (erb_content_source + assoc->base.location.start),
-          assoc->base.location.length
-        );
 
         hb_allocator_dealloc(allocator, key);
       }
 
-      hb_buffer_append(&suggestion_buffer, " }");
+      pm_node_t* locals_value = locals_element ? ((pm_assoc_node_t*) locals_element)->value : NULL;
+      bool first = true;
 
-      for (size_t index = 0; index < hb_array_size(&kept_elements); index++) {
-        pm_node_t* element = hb_array_pointer_get(&kept_elements, index);
+      for (size_t index = 0; index < keyword_hash->elements.size; index++) {
+        pm_node_t* element = keyword_hash->elements.nodes[index];
 
-        hb_buffer_append(&suggestion_buffer, ", ");
-        hb_buffer_append_with_length(
-          &suggestion_buffer,
-          (const char*) (erb_content_source + element->location.start),
-          element->location.length
-        );
+        if (array_contains_pointer(&stray_assocs, element)) { continue; }
+
+        if (!first) { hb_buffer_append(&suggestion_buffer, ", "); }
+        first = false;
+
+        if (element == partial_element) {
+          hb_buffer_append(&suggestion_buffer, "partial: ");
+          append_ruby_string_argument(
+            &suggestion_buffer,
+            ((pm_assoc_node_t*) partial_element)->value,
+            erb_content_source,
+            allocator
+          );
+
+          if (!locals_element) {
+            hb_buffer_append(&suggestion_buffer, ", ");
+            append_merged_locals(&suggestion_buffer, NULL, &stray_assocs, erb_content_source);
+          }
+        } else if (element == locals_element) {
+          append_merged_locals(&suggestion_buffer, locals_value, &stray_assocs, erb_content_source);
+        } else {
+          hb_buffer_append_with_length(
+            &suggestion_buffer,
+            (const char*) (erb_content_source + element->location.start),
+            element->location.length
+          );
+        }
       }
 
       append_render_missing_locals_error(
@@ -1010,7 +1039,6 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
 
     hb_array_deinit(&stray_assocs);
-    hb_array_deinit(&kept_elements);
   }
 
   if (!partial && !template_path && !layout && !file && !inline_template && !body && !plain && !html && !renderable

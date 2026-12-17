@@ -499,5 +499,17 @@ module Analyze
         %>
       HTML
     end
+
+    test "render with missing locals error keeps a dynamic key before the partial in place" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render option => "other", partial: "card", body: @body %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a keyword splat before the partial in place" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render **options, partial: "card", body: @body %>
+      HTML
+    end
   end
 end
