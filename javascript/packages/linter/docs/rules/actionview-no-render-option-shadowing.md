@@ -41,16 +41,6 @@ The options that pick what to render instead of a partial, such as `template:`, 
 
 `partial:` and `locals:` are not reported by this rule. Herb's parser already reports both when they are passed to the shorthand form.
 
-## Autofix
-
-This rule is autocorrectable. The fix rewrites the call to the keyword form and moves every keyword into `locals:`, the ordinary ones included, so the partial receives exactly the same locals as before.
-
-```erb
-<%= render partial: "products/card", locals: { title: "Featured", body: "Hello" } %>
-```
-
-A call is reported without a fix when the keyword form would render something different, or when the call cannot be rewritten as a whole. That is the case for a `render` with a block, because the keyword form renders the `layout:` around the block in place of the partial, and for a partial name that is not a string literal.
-
 ## Examples
 
 ### ✅ Good
