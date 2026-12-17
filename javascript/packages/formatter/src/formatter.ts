@@ -1,5 +1,5 @@
 import { FormatPrinter } from "./format-printer.js"
-import { convertIndentation } from "@herb-tools/printer"
+import { IdentityPrinter, convertIndentation } from "@herb-tools/printer"
 import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
@@ -140,7 +140,19 @@ export class Formatter {
       }
     }
 
-    let formatted = new FormatPrinter(input, resolvedOptions, this.herb).print(node)
+    let source = input
+
+    if (node !== result.value) {
+      const rewritten = IdentityPrinter.print(node)
+      const reparsed = this.parse(rewritten)
+
+      if (reparsed.recursiveErrors().length === 0) {
+        source = rewritten
+        node = reparsed.value
+      }
+    }
+
+    let formatted = new FormatPrinter(source, resolvedOptions, this.herb).print(node)
 
     if (resolvedOptions.postRewriters.length > 0) {
       const context: RewriteContext = {

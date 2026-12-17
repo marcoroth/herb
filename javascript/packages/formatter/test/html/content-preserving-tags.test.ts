@@ -1,6 +1,10 @@
 import { describe, test, expect, beforeAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
+import { IdentityPrinter } from "@herb-tools/printer"
 import { Formatter } from "../../src"
+
+import type { Node } from "@herb-tools/core"
+import type { ASTRewriter } from "@herb-tools/rewriter"
 
 import dedent from "dedent"
 
@@ -126,11 +130,22 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     test("keeps a herb:disable comment on its line after a raw text element that contains a tag", () => {
       const wide = new Formatter(Herb, { indentWidth: 2, maxLineLength: 200 })
 
-      for (const raw of [`<textarea>line1\n<!--</textarea>`, `<textarea>a\n<b title="</textarea>`]) {
+      for (const raw of [`<textarea>line1\n<!--</textarea>`, `<textarea>a\n<b title="</textarea>`, `<textarea>${"İ".repeat(12)}\n<!--</textarea>`]) {
         const source = `<span>${raw}${disable}<em>${body}</em></span>`
 
         expect(wide.format(source)).toEqual(source)
       }
+    })
+
+    test("preserves the body from the tree a pre-rewriter returns", () => {
+      const prepend = {
+        name: "prepend",
+        rewrite: (node: Node) => Herb.parse(`<p>before</p>\n${IdentityPrinter.print(node)}`, { track_whitespace: true }).value,
+      } as unknown as ASTRewriter
+
+      const result = new Formatter(Herb, { indentWidth: 2, maxLineLength: 80, preRewriters: [prepend] }).format(`<div>${body}</div>`)
+
+      expect(result).toEqual(`<p>before</p>\n\n<div>${body}</div>`)
     })
 
     test("leaves the template alone when no character is left for an internal placeholder", () => {

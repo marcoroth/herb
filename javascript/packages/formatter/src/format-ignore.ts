@@ -94,7 +94,9 @@ export function findLastOpenTagStart(line: string, position: number): number {
         insideTag = false
 
         if (RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName)) {
-          const close = line.toLowerCase().indexOf(`</${tagName}`, index + 1)
+          const closingTag = new RegExp(`</${tagName}`, "ig")
+          closingTag.lastIndex = index + 1
+          const close = closingTag.exec(line)?.index ?? -1
 
           if (close < 0 || close >= position) return -1
 
