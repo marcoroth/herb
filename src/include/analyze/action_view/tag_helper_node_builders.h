@@ -58,6 +58,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal(
 AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_interpolated_value(
   const char* name_string,
   pm_interpolated_string_node_t* interpolated_node,
+  const uint8_t* source,
   position_T start_position,
   position_T end_position,
   hb_allocator_T* allocator
@@ -73,6 +74,13 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_node_precise(
 AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal_precise(
   const char* name_string,
   const char* ruby_content,
+  attribute_positions_T* positions,
+  hb_allocator_T* allocator
+);
+
+AST_NODE_T* create_conditional_boolean_attribute(
+  const char* name_string,
+  const char* condition_source,
   attribute_positions_T* positions,
   hb_allocator_T* allocator
 );

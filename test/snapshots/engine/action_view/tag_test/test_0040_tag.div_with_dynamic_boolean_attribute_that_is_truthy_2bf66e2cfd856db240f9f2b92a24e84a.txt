@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0040_tag.div with dynamic boolean attribute that is truthy"
+input: "{source: \"<%= tag.div hidden: a != b %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+if (a != b); "<div hidden></div>".freeze; else "<div></div>".freeze;end;

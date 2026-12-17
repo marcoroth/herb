@@ -3,18 +3,14 @@
 module Herb
   class Engine
     module Validators
-      class RenderValidator < Validator
-        def initialize: (?enabled: untyped, ?filename: untyped, ?project_path: untyped) -> untyped
-
+      class RenderValidator < Base
         def visit_erb_render_node: (untyped node) -> untyped
 
         private
 
         def validate_partial_exists: (untyped node) -> untyped
 
-        def find_view_root: () -> untyped
-
-        def relative_to_project: (untyped path) -> untyped
+        def filename: () -> untyped
       end
     end
   end

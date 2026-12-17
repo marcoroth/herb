@@ -1,7 +1,7 @@
-import { PrismVisitor, PrismNodes , locationFromByteOffset } from "@herb-tools/core"
+import { PrismVisitor, PrismNodes, SourceOffsets } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
-import { isPartialFile } from "./file-utils.js"
+import { isPartialFile } from "../utils/file-utils.js"
 
 import type { ParseResult, ParserOptions, PrismLocation } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -60,6 +60,7 @@ class InstanceVariableCollector extends PrismVisitor {
 export class ERBNoInstanceVariablesInPartialsRule extends ParserRule {
   static ruleName = "erb-no-instance-variables-in-partials"
   static introducedIn = this.version("0.9.0")
+  static defaultEnabledIn = this.version("0.9.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -89,8 +90,10 @@ export class ERBNoInstanceVariablesInPartialsRule extends ParserRule {
 
     collector.visit(prismNode)
 
+    const offsets = new SourceOffsets(source)
+
     return collector.instanceVariables.map(ivar => {
-      const location = locationFromByteOffset(source, ivar.startOffset, ivar.length)
+      const location = offsets.locationFromByteOffset(ivar.startOffset, ivar.length)
       const local = ivar.name.replace(/^@/, "")
       const message = ivar.usage === "read"
         ? `Avoid using instance variables in partials. Use the local variable \`${local}\` instead of \`${ivar.name}\` and pass it in via \`locals\`.`

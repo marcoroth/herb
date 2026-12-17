@@ -1,26 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "../validator"
+require_relative "base"
 
 module Herb
   class Engine
     module Validators
-      class RenderValidator < Validator
-        def initialize(enabled: true, filename: nil, project_path: nil)
-          super(enabled: enabled)
-
-          @filename = filename
-          @project_path = project_path
-          @view_root = find_view_root
-        end
-
+      class RenderValidator < Base
         def visit_erb_render_node(node)
           if node.dynamic?
             warning(
               "Dynamic render call cannot be statically resolved",
               node.location,
-              code: "RenderDynamic",
-              source: "RenderValidator"
+              code: "RenderDynamic"
             )
           elsif node.static_partial?
             validate_partial_exists(node)
@@ -32,18 +23,18 @@ module Herb
         private
 
         def validate_partial_exists(node)
-          return unless @filename
+          return unless filename
 
-          source_directory = @project_path.join(@filename).dirname
-          resolved = node.resolve(view_root: @view_root, source_directory: source_directory)
+          name = node.partial_path.to_s
+          resolver = context.resolver
 
-          return if resolved
+          return if resolver.resolve(name, from: filename)
 
           message = "Partial '#{node.partial_path}' could not be resolved."
-          searched = node.candidate_paths(nil, @view_root, source_directory)
+          searched = resolver.candidates(name, from: filename)
 
           if searched.any?
-            relative_paths = searched.map { |path| relative_to_project(path) }.uniq
+            relative_paths = searched.map { |path| resolver.identifier_for(path) }.uniq
             message += "\n     Looked in:\n"
 
             relative_paths.each do |path|
@@ -51,7 +42,7 @@ module Herb
             end
           end
 
-          suggestions = node.similar_partials(view_root: @view_root, source_directory: source_directory)
+          suggestions = resolver.similar(name, from: filename)
 
           if suggestions.any?
             partial_suggestions, hint_suggestions = suggestions.partition { |suggestion| !suggestion.include?("exists as a template") }
@@ -68,23 +59,12 @@ module Herb
           error(
             message,
             node.location,
-            code: "RenderUnresolved",
-            source: "RenderValidator"
+            code: "RenderUnresolved"
           )
         end
 
-        def find_view_root
-          return nil unless @project_path
-
-          view_root = @project_path.join("app", "views")
-
-          view_root.directory? ? view_root : nil
-        end
-
-        def relative_to_project(path)
-          path.relative_path_from(@project_path).to_s
-        rescue ArgumentError
-          path.to_s
+        def filename
+          context.file_path
         end
       end
     end

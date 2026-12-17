@@ -1,8 +1,8 @@
 import dedent from "dedent"
 
-import { readFileSync, writeFileSync, statSync, existsSync } from "fs"
-import { glob } from "tinyglobby"
-import { resolve, relative } from "path"
+import { readFileSync, writeFileSync, statSync, fstatSync, existsSync } from "fs"
+import { convertPathToPattern, glob } from "tinyglobby"
+import { isAbsolute, posix, resolve, relative } from "path"
 import { parseArgs } from "util"
 import { name, version, dependencies } from "../package.json"
 
@@ -59,7 +59,9 @@ export class CLI {
       --config-file <path>            explicitly specify path to .herb.yml config file
       --force                         force formatting even if disabled in .herb.yml
       --indent-width <number>         number of spaces per indentation level (default: 2)
+      --indent-style <space|tab>      character used for indentation (default: space)
       --max-line-length <number>      maximum line length before wrapping (default: 80)
+      -q, --quiet                     suppress log output
 
     Examples:
       herb-format                                 # Format all configured files in current directory
@@ -68,13 +70,14 @@ export class CLI {
       herb-format templates/                      # Format all configured files within the given directory
       herb-format "templates/**/*.html.erb"       # Format all \`**/*.html.erb\` files in the templates/ directory
       herb-format "**/*.html.erb"                 # Format all \`*.html.erb\` files using glob pattern
-      herb-format "**/*.xml.erb"                  # Format all \`*.xml.erb\` files using glob pattern
+      herb-format --force "**/*.xml.erb"          # Format files not covered by the configured patterns
 
       herb-format --check                         # Check if all configured files are formatted
       herb-format --check templates/              # Check if all configured files in templates/ are formatted
 
       herb-format --force                         # Format even if disabled in project config
       herb-format --indent-width 4                # Format with 4-space indentation
+      herb-format --indent-style tab              # Format with tab indentation
       herb-format --max-line-length 100           # Format with 100-character line limit
       cat template.html.erb | herb-format         # Format from stdin to stdout
   `
@@ -87,9 +90,11 @@ export class CLI {
         force: { type: "boolean" },
         version: { type: "boolean", short: "v" },
         check: { type: "boolean", short: "c" },
+        quiet: { type: "boolean", short: "q" },
         init: { type: "boolean" },
         "config-file": { type: "string" },
         "indent-width": { type: "string" },
+        "indent-style": { type: "string" },
         "max-line-length": { type: "string" }
       },
       allowPositionals: true
@@ -113,6 +118,18 @@ export class CLI {
       indentWidth = parsed
     }
 
+    let indentStyle: "space" | "tab" | undefined
+
+    if (values["indent-style"]) {
+      if (values["indent-style"] !== "space" && values["indent-style"] !== "tab") {
+        console.error(
+          `Invalid indent-style: ${values["indent-style"]}. Must be "space" or "tab".`,
+        )
+        process.exit(1)
+      }
+      indentStyle = values["indent-style"]
+    }
+
     let maxLineLength: number | undefined
 
     if (values["max-line-length"]) {
@@ -132,14 +149,16 @@ export class CLI {
       isVersionMode: values.version,
       isForceMode: values.force,
       isInitMode: values.init,
+      isQuietMode: values.quiet,
       configFile: values["config-file"],
       indentWidth,
+      indentStyle,
       maxLineLength
     }
   }
 
   async run() {
-    const { positionals, isCheckMode, isVersionMode, isForceMode, isInitMode, configFile, indentWidth, maxLineLength } = this.parseArguments()
+    const { positionals, isCheckMode, isVersionMode, isForceMode, isInitMode, isQuietMode, configFile, indentWidth, indentStyle, maxLineLength } = this.parseArguments()
 
     const startTime = Date.now()
     const startDate = new Date()
@@ -164,7 +183,7 @@ export class CLI {
       this.determineProjectPath(positionals)
 
       const file = positionals[0]
-      const isUsingStdin = (!file && !isCheckMode && !process.stdin.isTTY) || file === "-"
+      const isUsingStdin = (!file && !isCheckMode && this.hasStdinInput()) || file === "-"
 
       if (isInitMode) {
         const configPath = configFile || this.projectPath
@@ -200,7 +219,7 @@ export class CLI {
         process.exit(0)
       }
 
-      const config = await Config.loadForCLI(configFile || this.projectPath, version)
+      const config = await Config.loadForCLI(configFile || this.projectPath, version, false, { quiet: isQuietMode })
       const hasConfigFile = Config.exists(config.projectPath)
       const formatterConfig = config.formatter || {}
 
@@ -213,7 +232,7 @@ export class CLI {
           process.stdout.write(await this.readStdin())
         }
 
-        process.exit(0)
+        return
       }
 
       if (isForceMode && hasConfigFile && formatterConfig.enabled === false) {
@@ -221,12 +240,18 @@ export class CLI {
         console.error()
       }
 
-      console.error()
-      console.error("⚠️  Experimental Preview: The formatter is in early development. Please report any unexpected behavior or bugs to https://github.com/marcoroth/herb/issues/new?template=formatting-issue.md")
-      console.error()
+      if (!isQuietMode) {
+        console.error()
+        console.error("⚠️  Experimental Preview: The formatter is in early development. Please report any unexpected behavior or bugs to https://github.com/marcoroth/herb/issues/new?template=formatting-issue.md")
+        console.error()
+      }
 
       if (indentWidth !== undefined) {
         formatterConfig.indentWidth = indentWidth
+      }
+
+      if (indentStyle !== undefined) {
+        formatterConfig.indentStyle = indentStyle
       }
 
       if (maxLineLength !== undefined) {
@@ -413,14 +438,14 @@ export class CLI {
           process.exit(1)
         }
 
-        const files = [...new Set(allFiles)]
+        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, positionals, isForceMode)
 
         if (files.length === 0) {
           console.log(`No files found matching patterns: ${positionals.join(', ')}`)
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, isCheckMode, startTime, startDate)
+        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       } else {
         const files = await config.findFilesForTool('formatter', process.cwd())
 
@@ -430,7 +455,7 @@ export class CLI {
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, isCheckMode, startTime, startDate)
+        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       }
     } catch (error) {
       console.error(error)
@@ -439,7 +464,7 @@ export class CLI {
     }
   }
 
-  private processFiles(files: string[], formatter: Formatter, isCheckMode: boolean = false, startTime: number = Date.now(), startDate: Date = new Date()): void {
+  private processFiles(files: string[], formatter: Formatter, config: Config, forcedPatterns: string[], isCheckMode: boolean = false, startTime: number = Date.now(), startDate: Date = new Date()): void {
     const changedFiles: string[] = []
     const skippedFiles: SkippedFile[] = []
 
@@ -447,6 +472,12 @@ export class CLI {
 
     for (const filePath of files) {
       const displayPath = relative(process.cwd(), filePath)
+
+      if (!this.isFormatIncluded(filePath, config, forcedPatterns)) {
+        skippedFiles.push({ path: displayPath, reason: "unsupported-file-type", errorCount: 0 })
+
+        continue
+      }
 
       try {
         const source = readFileSync(filePath, "utf-8")
@@ -497,6 +528,60 @@ export class CLI {
     reporter.displaySummary(data)
 
     process.exit(isCheckMode && changedFiles.length > 0 ? 1 : 0)
+  }
+
+  private isFormatIncluded(file: string, config: Config, patterns: string[]): boolean {
+    const filePath = resolve(file)
+
+    if (patterns.some(pattern => resolve(pattern) === filePath)) return true
+
+    const workingDirectory = convertPathToPattern(process.cwd())
+    const absolutePatterns = patterns.map(pattern => isAbsolute(pattern) ? pattern : posix.join(workingDirectory, pattern))
+
+    return config.isTemplateFormatIncludedForTool(filePath, "formatter", absolutePatterns)
+  }
+
+  private rejectUnsupportedFiles(files: string[], config: Config, patterns: string[], isForceMode: boolean | undefined): string[] {
+    if (isForceMode) {
+      return files
+    }
+
+    const supported = files.filter(file => config.isPathIncludedForTool(file, 'formatter'))
+    const unsupported = files.filter(file => !config.isPathIncludedForTool(file, 'formatter'))
+
+    if (unsupported.length > 0) {
+      console.error(`⚠️  Skipped ${unsupported.length} ${pluralize(unsupported.length, 'file')} that ${unsupported.length === 1 ? "doesn't" : "don't"} match the configured file patterns:`)
+
+      for (const file of unsupported) {
+        console.error(`  ${colorize(relative(process.cwd(), resolve(file)), "cyan")}`)
+      }
+
+      const pronoun = unsupported.length === 1 ? "it" : "them"
+
+      if (unsupported.every(file => this.isFormatIncluded(file, config, patterns))) {
+        console.error(`   Use --force to format ${pronoun} anyway.`)
+      } else {
+        console.error(`   Use --force with the file path or a pattern that names the format, such as "**/*.text.erb", to format ${pronoun} anyway.`)
+      }
+
+      console.error()
+    }
+
+    return supported
+  }
+
+  private hasStdinInput(): boolean {
+    if (process.stdin.isTTY) {
+      return false
+    }
+
+    try {
+      const stats = fstatSync(0)
+
+      return stats.isFIFO() || stats.isFile() || stats.isSocket()
+    } catch {
+      return false
+    }
   }
 
   private async readStdin(): Promise<string> {
@@ -559,6 +644,6 @@ export class CLI {
       }
     }
 
-    return files
+    return files.sort()
   }
 }

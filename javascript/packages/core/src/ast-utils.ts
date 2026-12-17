@@ -28,6 +28,7 @@ import {
   isAnyOf,
   isLiteralNode,
   isERBNode,
+  isERBCommentNode,
   isERBContentNode,
   isHTMLCommentNode,
   isHTMLElementNode,
@@ -45,10 +46,9 @@ import {
 } from "./node-type-guards.js"
 
 import { Location } from "./location.js"
-import { Range } from "./range.js"
 import { Token } from "./token.js"
 
-import type { Position } from "./position.js"
+import type { Position, SerializedPosition } from "./position.js"
 
 /**
  * Any node that can hold HTML attributes: an element, its open tag, or the
@@ -59,12 +59,6 @@ export type AttributeContainerNode = HTMLElementNode | HTMLOpenTagNode | HTMLCon
 export type ERBOutputNode = ERBNode & {
   tag_opening: {
     value: "<%=" | "<%=="
-  }
-}
-
-export type ERBCommentNode = ERBNode & {
-  tag_opening: {
-    value: "<%#"
   }
 }
 
@@ -95,13 +89,20 @@ export function isERBEscapedNode(node: Node): node is ERBEscapedNode {
 }
 
 /**
- * Checks if a node is a ERB comment node (control flow: <%# %>)
+ * Checks if a node is an ERB tag whose Ruby is a single-line comment, like
+ * `<% # a note %>`. The parser keeps those as an `ERBContentNode`, since the
+ * opening is not `<%#`.
+ *
+ * A tag that only starts with a comment and then runs code is not one of
+ * these, which is why the content has to be a single line.
  */
-export function isERBCommentNode(node: Node): node is ERBCommentNode {
-  if (!isERBNode(node)) return false
-  if (!node.tag_opening?.value) return false
+export function isInlineRubyCommentNode(node: Node): boolean {
+  if (!isERBContentNode(node)) return false
+  if (node.tag_opening?.value === "<%#") return false
 
-  return node.tag_opening?.value === "<%#" || (node.tag_opening?.value !== "<%#" && (node.content?.value || "").trimStart().startsWith("#"))
+  const content = node.content?.value || ""
+
+  return content.trimStart().startsWith("#") && !content.includes("\n")
 }
 
 
@@ -305,8 +306,8 @@ export function getTagLocalName(node: HTMLElementNode | HTMLOpenTagNode | HTMLCl
 /**
  * Check if a node is a comment (HTML comment or ERB comment)
  */
-export function isCommentNode(node: Node): node is HTMLCommentNode | ERBCommentNode {
-  return isHTMLCommentNode(node) || isERBCommentNode(node)
+export function isCommentNode(node: Node): boolean {
+  return isHTMLCommentNode(node) || isERBCommentNode(node) || isInlineRubyCommentNode(node)
 }
 
 /**
@@ -601,12 +602,7 @@ export function splitLiteralsAtWhitespace(nodes: Node[]): Node[] {
       const parts = node.content.match(/(\S+|\s+)/g) || []
 
       for (const part of parts) {
-        result.push(new LiteralNode({
-          type: "AST_LITERAL_NODE",
-          content: part,
-          errors: [],
-          location: node.location
-        }))
+        result.push(LiteralNode.build({ content: part, location: node.location }))
       }
     } else {
       result.push(node)
@@ -699,7 +695,7 @@ function isPositionBefore(position1: Position, position2: Position, inclusive = 
  * Compares two positions to determine if they are equal
  * Returns true if pos1 and pos2 are at the same location
  */
-export function isPositionEqual(position1: Position, position2: Position): boolean {
+export function isPositionEqual(position1: SerializedPosition, position2: SerializedPosition): boolean {
   return position1.line === position2.line && position1.column === position2.column
 }
 
@@ -928,51 +924,48 @@ export function replaceNodeWithBody(array: Node[], element: HTMLElementNode): vo
  * Useful for inserting whitespace or newlines during AST mutations.
  */
 export function createLiteral(content: string): LiteralNode {
-  return new LiteralNode({
-    type: "AST_LITERAL_NODE",
-    content,
-    location: Location.zero,
-    errors: [],
-  })
-}
-
-export function createSyntheticToken(value: string, type = "TOKEN_SYNTHETIC"): Token {
-  return new Token(value, Range.zero, Location.zero, type)
+  return LiteralNode.build({ content })
 }
 
 export function createWhitespaceNode(): WhitespaceNode {
-  return new WhitespaceNode({
-    type: "AST_WHITESPACE_NODE",
-    location: Location.zero,
-    errors: [],
-    value: createSyntheticToken(" "),
-  })
+  return WhitespaceNode.build({ value: Token.from("TOKEN_WHITESPACE", " ") })
 }
 
 export function createERBOutputNode(expression: string, tagOpening = "<%=", tagClosing = "%>"): ERBContentNode {
-  return new ERBContentNode({
-    type: "AST_ERB_CONTENT_NODE",
-    tag_opening: createSyntheticToken(tagOpening),
-    content: createSyntheticToken(expression),
-    tag_closing: createSyntheticToken(tagClosing),
-    parsed: false,
+  return ERBContentNode.build({
+    tag_opening: Token.from("TOKEN_ERB_START", tagOpening),
+    content: Token.from("TOKEN_ERB_CONTENT", expression),
+    tag_closing: Token.from("TOKEN_ERB_END", tagClosing),
     valid: true,
-    prism_node: null,
-    location: Location.zero,
-    errors: [],
   })
 }
 
 export function createERBSilentNode(expression: string, tagOpening = "<%", tagClosing = "%>"): ERBContentNode {
-  return new ERBContentNode({
-    type: "AST_ERB_CONTENT_NODE",
-    tag_opening: createSyntheticToken(tagOpening),
-    content: createSyntheticToken(expression),
-    tag_closing: createSyntheticToken(tagClosing),
-    parsed: false,
+  return ERBContentNode.build({
+    tag_opening: Token.from("TOKEN_ERB_START", tagOpening),
+    content: Token.from("TOKEN_ERB_CONTENT", expression),
+    tag_closing: Token.from("TOKEN_ERB_END", tagClosing),
     valid: true,
-    prism_node: null,
-    location: Location.zero,
-    errors: [],
   })
+}
+
+/**
+ * A control-flow node continues into the next node when its ERB tag holds more than one
+ * control-flow role, such as `<% case x when y %>` or `<% else ... end %>`. The parser splits
+ * that tag so each node owns the Ruby it introduces, which leaves every node but the last
+ * without a `%>` and every node but the first without a `<%`.
+ *
+ * Both predicates assume a parse that carries no errors, since an unterminated ERB tag is also
+ * missing its `%>`.
+ */
+export function continuesIntoNextNode(node: Node): boolean {
+  if (!isERBNode(node)) return false
+
+  return node.tag_closing === null && node.content !== null
+}
+
+export function continuesFromPreviousNode(node: Node): boolean {
+  if (!isERBNode(node)) return false
+
+  return node.tag_opening === null && node.content !== null
 }

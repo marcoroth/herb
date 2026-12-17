@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { PrismVisitor, isPrismNodeType, locationFromByteOffset, substringFromByteOffset, getHelperEntries } from "@herb-tools/core"
+import { PrismVisitor, SourceOffsets, isPrismNodeType, getHelperEntries } from "@herb-tools/core"
 
 import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -96,6 +96,7 @@ function isNonModelReceiver(node: PrismNode): boolean {
 function isModelReaderCall(node: PrismNode): boolean {
   if (!isPrismNodeType(node, "CallNode")) return false
   if (!node.receiver || node.arguments_ || node.block) return false
+  if (node.name === "to_s" || node.name === "to_str") return false
   if (!IDENTIFIER.test(node.name) || isURLLikeName(node.name)) return false
 
   return !isNonModelReceiver(node.receiver)
@@ -107,7 +108,7 @@ function routeParts(node: PrismNode): PrismNode[] {
   return elements.filter(element => !isPrismNodeType(element, "NilNode"))
 }
 
-function routeCallForArray(elements: PrismNode[]): string | null {
+function routeCallForArray(elements: PrismNode[], offsets: SourceOffsets): string | null {
   const segments: string[] = []
   const routeArguments: string[] = []
 
@@ -121,10 +122,19 @@ function routeCallForArray(elements: PrismNode[]): string | null {
 
     const name = variableName(element)
 
-    if (!name) return null
+    if (name) {
+      segments.push(name.replace(/^@/, ""))
+      routeArguments.push(name)
+      continue
+    }
 
-    segments.push(name.replace(/^@/, ""))
-    routeArguments.push(name)
+    if (isModelReaderCall(element)) {
+      segments.push(element.name)
+      routeArguments.push(offsets.substringFromByteOffset(element.location.startOffset, element.location.length))
+      continue
+    }
+
+    return null
   }
 
   return routeCall(`${segments.join("_")}_path`, routeArguments)
@@ -132,6 +142,10 @@ function routeCallForArray(elements: PrismNode[]): string | null {
 
 class ImplicitPolymorphicURLCollector extends PrismVisitor {
   public readonly urls: ImplicitPolymorphicURL[] = []
+
+  constructor(private readonly offsets: SourceOffsets) {
+    super()
+  }
 
   visitCallNode(node: PrismNode): void {
     const url = urlArgument(node)
@@ -146,11 +160,13 @@ class ImplicitPolymorphicURLCollector extends PrismVisitor {
     if (url && isPrismNodeType(argument, "ArrayNode")) {
       const parts = routeParts(argument)
 
-      this.urls.push({ ...url, routeCall: parts.length === 0 ? null : routeCallForArray(parts), routable: parts.length > 0 })
+      this.urls.push({ ...url, routeCall: parts.length === 0 ? null : routeCallForArray(parts, this.offsets), routable: parts.length > 0 })
     }
 
     if (url && isModelReaderCall(argument)) {
-      this.urls.push({ ...url, routeCall: null, routable: true })
+      const reader = this.offsets.substringFromByteOffset(argument.location.startOffset, argument.location.length)
+
+      this.urls.push({ ...url, routeCall: routeCall(`${argument.name}_path`, [reader]), routable: true })
     }
 
     this.visitChildNodes(node)
@@ -159,12 +175,14 @@ class ImplicitPolymorphicURLCollector extends PrismVisitor {
 
 export class ActionViewNoImplicitPolymorphicURLRule extends ParserRule {
   static ruleName = "actionview-no-implicit-polymorphic-url"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
       severity: "info",
+      frameworks: ["actionview"],
     }
   }
 
@@ -180,14 +198,15 @@ export class ActionViewNoImplicitPolymorphicURLRule extends ParserRule {
 
     if (!prismNode || !source) return []
 
-    const collector = new ImplicitPolymorphicURLCollector()
+    const offsets = new SourceOffsets(source)
+    const collector = new ImplicitPolymorphicURLCollector(offsets)
 
     collector.visit(prismNode)
 
     return collector.urls.map(({ argument, helperName, routeCall, routable }) => {
       const { startOffset, length } = argument.location
-      const location = locationFromByteOffset(source, startOffset, length)
-      const value = substringFromByteOffset(source, startOffset, length)
+      const location = offsets.locationFromByteOffset(startOffset, length)
+      const value = offsets.substringFromByteOffset(startOffset, length)
       const suggestion = routeCall ? `an explicit route helper like \`${routeCall}\`` : "an explicit route helper"
 
       if (!routable) {

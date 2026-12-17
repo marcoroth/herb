@@ -1,5 +1,5 @@
 import { isNode, getTagName, isPureWhitespaceNode } from "@herb-tools/core"
-import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
+import { Node, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 import type { ContentUnitWithNode } from "./format-helpers.js"
 
@@ -10,12 +10,14 @@ import {
   isClosingPunctuation,
   isInlineElement,
   isLineBreakingElement,
-  isMultilineERBComment,
+  isOwnLineERBTag,
+  isERBTagNode,
   needsSpaceBetween,
 } from "./format-helpers.js"
 
 import {
   collectTextFlowRun as collectTextFlowRunHelper,
+  isControlFlowGluedToOutput,
   isInTextFlowContext as isInTextFlowContextHelper,
   isTextFlowNode as isTextFlowNodeHelper,
   tryMergePunctuationText as tryMergePunctuationTextHelper,
@@ -52,6 +54,12 @@ export class TextFlowEngine {
   }
 
   visitTextFlowChildren(children: Node[]): void {
+    // The adjacent-inline shortcut does not include control-flow nodes.
+    if (children.some((_, index) => isControlFlowGluedToOutput(children, index))) {
+      this.buildAndWrapTextFlow(children)
+      return
+    }
+
     const adjacentInlineCount = countAdjacentInlineElements(children)
 
     if (adjacentInlineCount >= 2) {
@@ -103,7 +111,7 @@ export class TextFlowEngine {
           this.delegate.pushWithIndent(inlineContent)
           inlineContent = ""
         }
-      } else if (isNode(child, ERBContentNode) && !isMultilineERBComment(child)) {
+      } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
         processedCount++
         lastProcessedIndex = index
@@ -123,7 +131,7 @@ export class TextFlowEngine {
           break
         }
 
-        if (isNode(child, ERBContentNode) && !isMultilineERBComment(child)) {
+        if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
           inlineContent += this.delegate.renderERBAsString(child)
           processedIndices.add(index)
           lastProcessedIndex = index

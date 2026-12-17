@@ -323,5 +323,41 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "Click here", "/path", data: { controller: "hello", :hello => "value" } %>
       HTML
     end
+
+    test "link_to with interpolated class attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Click here", "/path", class: "base \#{extra}" %>
+      HTML
+    end
+
+    test "link_to on the right side of ||" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= helper_link || link_to("Fallback", "/fallback") %>
+      HTML
+    end
+
+    test "link_to on the left side of ||" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to("Primary", "/primary") || fallback %>
+      HTML
+    end
+
+    test "link_to as an argument of another call" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= wrap(link_to("Click me", "/path")) %>
+      HTML
+    end
+
+    test "link_to followed by another statement" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to("Click me", "/path"); other %>
+      HTML
+    end
+
+    test "link_to with a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Home", "/", **attrs %>
+      HTML
+    end
   end
 end

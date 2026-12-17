@@ -1,3 +1,10 @@
+require:
+  - ./rubocop/cop/herb/anonymous_parameters.rb
+  - ./rubocop/cop/herb/includes_assertion.rb
+
+plugins:
+  - rubocop-performance
+
 AllCops:
   NewCops: enable
   SuggestExtensions: false
@@ -8,6 +15,7 @@ AllCops:
     - 'tmp/**/*'
     - 'node_modules/**/*'
     - 'lib/herb/action_view/**/*'
+    - 'lib/herb/analysis/**/*'
 
 Style/StringLiterals:
   Enabled: true
@@ -43,6 +51,7 @@ Style/BlockDelimiters:
 Style/SafeNavigationChainLength:
   Exclude:
     - lib/herb/ast/erb_render_node.rb
+    - lib/herb/dev/classifier.rb
     - lib/herb/dev/runner.rb
 
 Style/GlobalVars:
@@ -57,15 +66,21 @@ Style/AccessorGrouping:
 Style/TrailingCommaInHashLiteral:
   EnforcedStyleForMultiline: diff_comma
 
+Metrics/BlockNesting:
+  Exclude:
+    - lib/herb/cli.rb
+
 Metrics/CyclomaticComplexity:
   Max: 15
   Exclude:
     - bench/**/*
     - lib/herb/ast/nodes.rb
     - lib/herb/cli.rb
+    - lib/herb/dev/protocol.rb
     - lib/herb/dev/runner.rb
     - lib/herb/engine.rb
     - lib/herb/engine/**/*.rb
+    - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
     - lib/herb/project.rb
     - templates/template.rb
@@ -78,29 +93,40 @@ Metrics/MethodLength:
     - lib/herb/ast/erb_render_node.rb
     - lib/herb/ast/nodes.rb
     - lib/herb/cli.rb
+    - lib/herb/dev.rb
     - lib/herb/dev/runner.rb
     - lib/herb/dev/server.rb
+    - lib/herb/diagnostic.rb
     - lib/herb/engine.rb
     - lib/herb/engine/**/*.rb
+    - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
     - lib/herb/project.rb
     - templates/template.rb
     - test/fork_helper.rb
     - test/snapshot_utils.rb
+    - test/engine/slots/visitor_test.rb
 
 Metrics/AbcSize:
   Exclude:
     - bench/**/*
     - bin/**/*
     - lib/herb/ast/erb_render_node.rb
+    - lib/herb/diagnostic/formatter.rb
     - lib/herb/ast/node.rb
+    - lib/herb/dev/watcher.rb
     - lib/herb/ast/nodes.rb
     - lib/herb/cli.rb
+    - lib/herb/dev.rb
+    - lib/herb/dev/classifier.rb
+    - lib/herb/dev/protocol.rb
     - lib/herb/dev/runner.rb
     - lib/herb/dev/server.rb
+    - lib/herb/diagnostic.rb
     - lib/herb/engine.rb
     - lib/herb/engine/**/*.rb
     - lib/herb/errors.rb
+    - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
     - lib/herb/project.rb
     - lib/herb/token.rb
@@ -109,6 +135,7 @@ Metrics/AbcSize:
     - test/engine/rails_compatibility_test.rb
     - test/fork_helper.rb
     - test/snapshot_utils.rb
+    - test/engine/slots/visitor_test.rb
 
 Metrics/ClassLength:
   Exclude:
@@ -117,12 +144,19 @@ Metrics/ClassLength:
     - lib/herb/ast/nodes.rb
     - lib/herb/cli.rb
     - lib/herb/configuration.rb
+    - lib/herb/dev/pipeline.rb
     - lib/herb/dev/runner.rb
+    - lib/herb/dev/server_entry.rb
     - lib/herb/dev/server.rb
+    - lib/herb/dev/watcher.rb
+    - lib/herb/diagnostic.rb
     - lib/herb/engine.rb
     - lib/herb/engine/**/*.rb
+    - lib/herb/parser_options.rb
     - lib/herb/project.rb
+    - lib/herb/source_path.rb
     - lib/herb/visitor.rb
+    - lib/herb/visitor/stack.rb
     - templates/template.rb
     - test/**/*_test.rb
 
@@ -132,6 +166,7 @@ Metrics/ModuleLength:
     - templates/**/*.rb
     - bin/lib/compare_helpers.rb
     - bench/**/*
+    - lib/herb/dev/protocol.rb
 
 Metrics/BlockLength:
   Max: 30
@@ -146,14 +181,26 @@ Metrics/BlockLength:
 
 Metrics/ParameterLists:
   Exclude:
+    - lib/herb.rb
     - lib/herb/ast/node.rb
     - lib/herb/ast/nodes.rb
+    - lib/herb/dev/protocol.rb
     - lib/herb/dev/runner.rb
+    - lib/herb/diagnostic.rb
     - lib/herb/diff_operation.rb
-    - lib/herb/engine/validators/security_validator.rb
+    - lib/herb/engine/errors.rb
+    - lib/herb/engine/runtime/journal/summary.rb
+    - lib/herb/engine/runtime/session.rb
+    - lib/herb/engine/slots/schema_compiler.rb
+    - lib/herb/engine/slots/visitor.rb
     - lib/herb/errors.rb
+    - lib/herb/parse_result.rb
+    - lib/herb/parser_options.rb
     - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
+    - lib/herb/visitor/diagnostics.rb
+    - lib/herb/engine/visitors/optimize_visitor.rb
+    - test/engine/runtime/journal_test.rb
 
 Metrics/PerceivedComplexity:
   Exclude:
@@ -162,10 +209,15 @@ Metrics/PerceivedComplexity:
     - lib/herb/ast/erb_render_node.rb
     - lib/herb/ast/nodes.rb
     - lib/herb/cli.rb
+    - lib/herb/dev/watcher.rb
+    - lib/herb/dev.rb
+    - lib/herb/dev/classifier.rb
+    - lib/herb/dev/protocol.rb
     - lib/herb/dev/runner.rb
     - lib/herb/dev/server.rb
     - lib/herb/engine.rb
     - lib/herb/engine/**/*.rb
+    - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
     - lib/herb/project.rb
     - templates/template.rb
@@ -216,8 +268,39 @@ Lint/UnusedMethodArgument:
   Exclude:
     - lib/herb/errors.rb
 
+Lint/InterpolationCheck:
+  Exclude:
+    - test/**/*.rb
+
+Style/OneClassPerFile:
+  Exclude:
+    - rust/herb-analysis/tests/fixtures/**/*
+
 Style/IfUnlessModifier:
   Enabled: false
 
 Style/DocumentDynamicEvalDefinition:
   Enabled: false
+
+Performance/MapCompact:
+  Enabled: false
+
+Herb/IncludesAssertion:
+  Enabled: true
+  Include:
+    - test/**/*
+
+Herb/AnonymousParameters:
+  Enabled: true
+  Include:
+    - lib/**/*
+
+Naming/BlockForwarding:
+  EnforcedStyle: explicit
+  Include:
+    - lib/**/*
+
+Style/ArgumentsForwarding:
+  UseAnonymousForwarding: false
+  Include:
+    - lib/**/*

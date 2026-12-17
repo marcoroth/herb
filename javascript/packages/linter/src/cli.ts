@@ -4,38 +4,45 @@ import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath }
 
 import { existsSync, statSync } from "fs"
 import { resolve, relative } from "path"
+import { setFlagsFromString } from "node:v8"
 import { colorize } from "@herb-tools/highlighter"
 import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
 
 import { Linter } from "./linter.js"
 import { rules } from "./rules.js"
+import { loadCustomRules as loadCustomRulesFromDisk } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
+import { isStructuredFormat } from "./cli/output-format.js"
 import { FileProcessor } from "./cli/file-processor.js"
 import { OutputManager } from "./cli/output-manager.js"
 import { version } from "../package.json"
 
 import type { DiagnosticSeverity } from "@herb-tools/core"
 import type { ProcessingContext } from "./cli/file-processor.js"
-import type { FormatOption } from "./cli/argument-parser.js"
+import type { FormatOption, OutputTarget } from "./cli/output-format.js"
 import type { RuleFilterFlag } from "./cli/summary-reporter.js"
+import type { RuleClass } from "./types.js"
 
 export * from "./cli/index.js"
 
 const NOT_FAILING_TIP_THRESHOLD = 10
+const WASM_SIGILL_WORKAROUND_FLAG = "--no-wasm-generic-wrapper"
 
 export class CLI {
   protected argumentParser = new ArgumentParser()
   protected fileProcessor = new FileProcessor()
   protected outputManager = new OutputManager()
   protected projectPath: string = process.cwd()
+  protected outputs?: OutputTarget[]
 
   getProjectPath(): string {
     return this.projectPath
   }
 
-  protected exitWithError(message: string, formatOption: FormatOption, exitCode: number = 1) {
+  protected exitWithError(message: string, formatOption: FormatOption, exitCode: number = 1): never {
     this.outputManager.outputError(message, {
       formatOption,
+      outputs: this.outputs,
       theme: 'auto',
       wrapLines: false,
       truncateLines: false,
@@ -44,12 +51,13 @@ export class CLI {
       startTime: 0,
       startDate: new Date()
     })
-    process.exit(exitCode)
+    process.exit(exitCode || process.exitCode)
   }
 
-  protected exitWithInfo(message: string, formatOption: FormatOption, exitCode: number = 0, timingData?: { startTime: number, startDate: Date, showTiming: boolean }) {
+  protected exitWithInfo(message: string, formatOption: FormatOption, exitCode: number = 0, timingData?: { startTime: number, startDate: Date, showTiming: boolean }): never {
     const outputOptions = {
       formatOption,
+      outputs: this.outputs,
       theme: 'auto' as const,
       wrapLines: false,
       truncateLines: false,
@@ -60,7 +68,7 @@ export class CLI {
     }
 
     this.outputManager.outputInfo(message, outputOptions)
-    process.exit(exitCode)
+    process.exit(exitCode || process.exitCode)
   }
 
   protected determineProjectPath(patterns: string[]): void {
@@ -102,7 +110,7 @@ export class CLI {
     return pattern
   }
 
-  protected async resolvePatternToFiles(pattern: string, config: Config, force: boolean): Promise<{ files: string[], explicitFile: string | undefined }> {
+  protected async resolvePatternToFiles(pattern: string, config: Config, force: boolean, formatOption: FormatOption): Promise<{ files: string[], explicitFile: string | undefined }> {
     const resolvedPattern = resolve(pattern)
     const isExplicitFile = existsSync(resolvedPattern) && statSync(resolvedPattern).isFile()
     let explicitFile: string | undefined
@@ -123,19 +131,61 @@ export class CLI {
       ignore: filesConfig.exclude || []
     })
 
+    files.sort()
+
     if (explicitFile && files.length === 0) {
       if (!force) {
-        console.error(`⚠️  File ${explicitFile} is excluded by configuration patterns.`)
-        console.error(`   Use --force to lint it anyway.\n`)
-        process.exit(0)
+        this.exitWithInfo(`⚠️  File ${explicitFile} is excluded by configuration patterns. Use --force to lint it anyway.`, formatOption)
       } else {
-        console.log(`⚠️  Forcing linter on excluded file: ${explicitFile}`)
-        console.log()
+        console.error(`⚠️  Forcing linter on excluded file: ${explicitFile}`)
+        console.error()
         files = [adjustedPattern]
       }
     }
 
     return { files, explicitFile }
+  }
+
+  protected rejectUnsupportedFiles(files: string[], config: Config, force: boolean, formatOption: FormatOption): string[] {
+    if (force) {
+      return files
+    }
+
+    const supported = files.filter(file => config.isPathIncludedForTool(file, 'linter'))
+    const unsupported = files.filter(file => !config.isPathIncludedForTool(file, 'linter'))
+
+    if (unsupported.length > 0 && !isStructuredFormat(formatOption)) {
+      console.error(`⚠️  Skipped ${unsupported.length} ${unsupported.length === 1 ? 'file' : 'files'} that ${unsupported.length === 1 ? "doesn't" : "don't"} match the configured file patterns:`)
+
+      for (const file of unsupported) {
+        console.error(`  ${colorize(relative(process.cwd(), resolve(file)), "cyan")}`)
+      }
+
+      console.error(`   Use --force to lint ${unsupported.length === 1 ? 'it' : 'them'} anyway.\n`)
+    }
+
+    return supported
+  }
+
+  protected async resolveFiles(patterns: string[], config: Config, force: boolean, formatOption: FormatOption): Promise<string[]> {
+    if (patterns.length === 0) {
+      return await config.findFilesForTool('linter', this.projectPath)
+    }
+
+    const allFiles: string[] = []
+
+    for (const pattern of patterns) {
+      const { files: patternFiles } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
+
+      if (patternFiles.length === 0) {
+        console.error(`✗ No files found matching pattern: ${pattern}`)
+        process.exit(1)
+      }
+
+      allFiles.push(...patternFiles)
+    }
+
+    return this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption)
   }
 
   protected async beforeProcess(): Promise<void> {
@@ -170,13 +220,16 @@ export class CLI {
   }
 
   async run() {
+    setFlagsFromString(WASM_SIGILL_WORKAROUND_FLAG)
+
     await Herb.load()
 
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, force, init, upgrade, disableFailing, loadCustomRules, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
 
+    this.outputs = outputs
     this.determineProjectPath(patterns)
 
     if (init) {
@@ -250,8 +303,7 @@ export class CLI {
         await Herb.load()
 
         const files = await config.findFilesForTool('linter', this.projectPath)
-        const upgradeProcessor = new FileProcessor()
-        const results = await upgradeProcessor.processFiles(files, 'json', upgradeContext)
+        const results = await this.fileProcessor.processFiles(files, 'json', upgradeContext)
 
         for (const { offense } of results.allOffenses) {
           if (offense.severity !== "error" && offense.severity !== "warning") continue
@@ -326,7 +378,7 @@ export class CLI {
 
       await Herb.load()
 
-      const files = await config.findFilesForTool('linter', this.projectPath)
+      const files = await this.resolveFiles(patterns, config, force, formatOption)
 
       const disableFailingContext: ProcessingContext = {
         projectPath: this.projectPath,
@@ -334,8 +386,7 @@ export class CLI {
         jobs,
       }
 
-      const processor = new FileProcessor()
-      const results = await processor.processFiles(files, 'json', disableFailingContext)
+      const results = await this.fileProcessor.processFiles(files, 'json', disableFailingContext)
       const failingRules = new Map<string, number>()
       const PROTECTED_RULES = new Set(["parser-no-errors"])
 
@@ -374,8 +425,81 @@ export class CLI {
       process.exit(0)
     }
 
-    const silent = formatOption === 'json'
-    const config = await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, silent })
+    if (updateCounters) {
+      const configPath = configFile || this.projectPath
+
+      if (!Config.exists(configPath)) {
+        console.error(`\n✗ No .herb.yml found. Run ${colorize("herb-lint --init", "cyan")} first.\n`)
+        process.exit(1)
+      }
+
+      const loadedConfig = await Config.load(configPath, { version, exitOnError: true, createIfMissing: false, silent: true })
+
+      console.log(`\n${colorize("↻", "cyan")} Reconciling file-scoped <%# herb:disable rule N %> counts...`)
+
+      await Herb.load()
+
+      const files = await this.resolveFiles(patterns, loadedConfig, force, formatOption)
+
+      let customRules: RuleClass[] | undefined = undefined
+      if (loadCustomRules) {
+        try {
+          const result = await loadCustomRulesFromDisk({ baseDir: this.projectPath, silent: true })
+          customRules = result.rules
+        } catch {
+          // Ignore custom rule loading failures — updateCounters skips unknown rules.
+        }
+      }
+
+      const linter = Linter.from(Herb, loadedConfig, customRules, { all: false })
+
+      const { readFileSync, writeFileSync } = await import("node:fs")
+      const { resolve } = await import("node:path")
+
+      let filesTouched = 0
+      let totalRewritten = 0
+      let totalDeleted = 0
+
+      for (const filename of files) {
+        const filePath = resolve(this.projectPath, filename)
+        const content = readFileSync(filePath, "utf-8")
+
+        const { source: updated, rewritten, deleted } = linter.updateCounters(content, {
+          fileName: filename,
+          projectPath: this.projectPath,
+        })
+
+        if (updated !== content) {
+          writeFileSync(filePath, updated, "utf-8")
+          filesTouched++
+          totalRewritten += rewritten
+          totalDeleted += deleted
+        }
+      }
+
+      const parts: string[] = []
+      if (totalRewritten > 0) parts.push(`${totalRewritten} updated`)
+      if (totalDeleted > 0) parts.push(`${totalDeleted} removed`)
+
+      if (parts.length === 0) {
+        console.log(`\n${colorize("✓", "brightGreen")} All file-scoped <%# herb:disable %> counts already match. Nothing to update.\n`)
+      } else {
+        console.log(`\n${colorize("✓", "brightGreen")} Reconciled ${parts.join(", ")} across ${filesTouched} ${filesTouched === 1 ? "file" : "files"}.\n`)
+      }
+
+      process.exit(0)
+    }
+
+    const silent = isStructuredFormat(formatOption)
+    const writesReport = silent || outputs.some(output => output.path !== undefined)
+    let config: Config
+
+    try {
+      config = await Config.load(configFile || this.projectPath, { version, exitOnError: !writesReport, createIfMissing: false, silent })
+    } catch (error) {
+      this.exitWithError(`✗ ${error instanceof Error ? error.message : error}`, formatOption)
+    }
+
     const linterConfig = config.options.linter || {}
 
     const effectiveFailLevel = failLevel || linterConfig.failLevel || "error"
@@ -384,6 +508,7 @@ export class CLI {
 
     const outputOptions = {
       formatOption,
+      outputs,
       theme,
       wrapLines,
       truncateLines,
@@ -404,8 +529,8 @@ export class CLI {
       }
 
       if (force && linterConfig.enabled === false) {
-        console.log("⚠️  Forcing linter run (disabled in .herb.yml)")
-        console.log()
+        console.error("⚠️  Forcing linter run (disabled in .herb.yml)")
+        console.error()
       }
 
       if (only) {
@@ -431,11 +556,10 @@ export class CLI {
         const allFiles: string[] = []
 
         for (const pattern of patterns) {
-          const { files: patternFiles, explicitFile } = await this.resolvePatternToFiles(pattern, config, force)
+          const { files: patternFiles, explicitFile } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
 
           if (patternFiles.length === 0) {
-            console.error(`✗ No files found matching pattern: ${pattern}`)
-            process.exit(1)
+            this.exitWithError(`✗ No files found matching pattern: ${pattern}`, formatOption)
           }
 
           allFiles.push(...patternFiles)
@@ -444,14 +568,14 @@ export class CLI {
           }
         }
 
-        files = [...new Set(allFiles)]
+        files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption)
       }
 
       if (files.length === 0) {
         this.exitWithInfo(`No files found matching patterns: ${patterns.join(', ') || 'from config'}`, formatOption, 0, { startTime, startDate, showTiming })
       }
 
-      if (files.length > 1 && formatOption !== 'json' && !useGitHubActions) {
+      if (files.length > 1 && !isStructuredFormat(formatOption) && !useGitHubActions) {
         console.error(colorize(`Found ${files.length} files, linting...`, "gray"))
       }
 
@@ -509,7 +633,7 @@ export class CLI {
         logLevelLoweredBy: lowered?.flag
       })
 
-      const showTips = formatOption !== 'json' && !useGitHubActions
+      const showTips = !isStructuredFormat(formatOption) && !useGitHubActions
 
       if (!Config.exists(this.projectPath) && showTips) {
         console.log("")
@@ -536,7 +660,7 @@ export class CLI {
       const shouldFail = DIAGNOSTIC_SEVERITIES.some(severity => counts[severity] > 0 && meetsSeverityThreshold(severity, effectiveFailLevel))
 
       if (shouldFail) {
-        process.exit(1)
+        process.exitCode = 1
       }
 
     } catch (error) {

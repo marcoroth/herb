@@ -1,8 +1,9 @@
 import { Node, HTMLTextNode, HTMLElementNode, HTMLDoctypeNode, ERBContentNode, WhitespaceNode, XMLDeclarationNode } from "@herb-tools/core"
-import { isNode, getTagName, isERBNode, isERBOutputNode, isERBCommentNode, isCommentNode, isERBControlFlowNode } from "@herb-tools/core"
-import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode } from "./format-helpers.js"
+import { isNode, getTagName, isERBNode, isERBOutputNode, isERBCommentNode,
+  isInlineRubyCommentNode, isCommentNode, isERBControlFlowNode } from "@herb-tools/core"
+import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode, countBlankLines, isERBTagNode } from "./format-helpers.js"
 
-import { INLINE_ELEMENTS, SPACEABLE_CONTAINERS } from "./format-helpers.js"
+import { isInlineElement, SPACEABLE_CONTAINERS } from "./format-helpers.js"
 
 /**
  * SpacingAnalyzer determines when blank lines should be inserted between
@@ -109,7 +110,7 @@ export class SpacingAnalyzer {
     if (isNode(currentNode, HTMLElementNode)) {
       const currentTagName = getTagName(currentNode)
 
-      if (currentTagName && INLINE_ELEMENTS.has(currentTagName)) {
+      if (currentTagName && isInlineElement(currentTagName)) {
         return false
       }
     }
@@ -125,11 +126,22 @@ export class SpacingAnalyzer {
    * Check if there's a blank line (double newline) in the nodes at the given index
    */
   hasBlankLineBetween(body: Node[], index: number): boolean {
+    return this.blankLinesBetween(body, index) > 0
+  }
+
+  /**
+   * Count the user-authored blank lines in the nodes at the given index
+   */
+  blankLinesBetween(body: Node[], index: number): number {
+    let count = 0
+
     for (let lookbackIndex = index - 1; lookbackIndex >= 0 && lookbackIndex >= index - 2; lookbackIndex--) {
       const node = body[lookbackIndex]
 
-      if (isNode(node, HTMLTextNode) && node.content.includes('\n\n')) {
-        return true
+      if (isNode(node, HTMLTextNode)) {
+        count = Math.max(count, countBlankLines(node.content))
+
+        break
       }
 
       if (isNode(node, WhitespaceNode)) {
@@ -142,8 +154,10 @@ export class SpacingAnalyzer {
     for (let lookaheadIndex = index; lookaheadIndex < body.length && lookaheadIndex <= index + 1; lookaheadIndex++) {
       const node = body[lookaheadIndex]
 
-      if (isNode(node, HTMLTextNode) && node.content.includes('\n\n')) {
-        return true
+      if (isNode(node, HTMLTextNode)) {
+        count = Math.max(count, countBlankLines(node.content))
+
+        break
       }
 
       if (isNode(node, WhitespaceNode)) {
@@ -153,14 +167,14 @@ export class SpacingAnalyzer {
       break
     }
 
-    return false
+    return count
   }
 
   /**
    * Check if a node will render as multiple lines when formatted.
    */
   private isMultilineElement(node: Node): boolean {
-    if (isNode(node, ERBContentNode)) {
+    if (isERBTagNode(node)) {
       return (node.content?.value || "").includes("\n")
     }
 
@@ -186,7 +200,7 @@ export class SpacingAnalyzer {
     }
 
     if (isERBOutputNode(node)) return "erb-output"
-    if (isERBCommentNode(node)) return "erb-comment"
+    if ((isERBCommentNode(node) || isInlineRubyCommentNode(node))) return "erb-comment"
     if (isERBNode(node)) return "erb-code"
 
     return null

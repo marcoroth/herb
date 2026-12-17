@@ -1,14 +1,24 @@
-import { BaseRuleVisitor } from "./rule-utils.js"
-import { getHelpersForTag, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode, PrismVisitor } from "@herb-tools/core"
+import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { getHelpersForTag, getTagLocalName, isERBBlockNode, isERBOutputNode, isHTMLOpenTagNode, isPrismNodeType, PrismVisitor } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLElementNode, ERBBlockNode, ERBContentNode, ParseResult, ParserOptions, PrismNode, Location } from "@herb-tools/core"
+import type { HTMLElementNode, ERBBlockNode, ERBContentNode, ParseResult, ParserOptions, PrismNode, PrismNodes, Location } from "@herb-tools/core"
 
 const FORM_HELPERS = new Set(getHelpersForTag("form").filter(helper => !helper.supported).flatMap(helper => [helper.name, ...helper.aliases]))
 
 class FormHelperCallCollector extends PrismVisitor {
   public helperName: string | null = null
+
+  constructor(private readonly ignoredBlock: PrismNode | null = null) {
+    super()
+  }
+
+  visitBlockNode(node: PrismNodes.BlockNode): void {
+    if (node === this.ignoredBlock) return
+
+    this.visitChildNodes(node)
+  }
 
   visitCallNode(node: PrismNode): void {
     if (this.helperName) return
@@ -22,7 +32,7 @@ class FormHelperCallCollector extends PrismVisitor {
   }
 }
 
-class NestedFormVisitor extends BaseRuleVisitor {
+class NestedFormVisitor extends ElementStackVisitor {
   private formDepth = 0
 
   visitHTMLElementNode(node: HTMLElementNode): void {
@@ -36,6 +46,21 @@ class NestedFormVisitor extends BaseRuleVisitor {
         "Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.",
         this.elementLocation(node),
       )
+    } else {
+      const verdict = this.isRenderedInsideElement("form")
+
+      if (verdict === "always") {
+        this.addOffenseWithCallChain(
+          "Nested `<form>` elements are not allowed. Every call site renders this file inside a `<form>`, so associate its controls using the `form` attribute instead.",
+          this.elementLocation(node),
+        )
+      } else if (verdict === "mixed") {
+        this.addOffenseWithCallChain(
+          "Nested `<form>` elements are not allowed. At least one call site renders this file inside a `<form>`.",
+          this.elementLocation(node),
+          this.renderedChainInside("form"),
+        )
+      }
     }
 
     this.formDepth++
@@ -71,12 +96,29 @@ class NestedFormVisitor extends BaseRuleVisitor {
   }
 
   private checkNestedHelper(helperName: string, location: Location): void {
-    if (this.formDepth === 0) return
+    if (this.formDepth > 0) {
+      this.addOffense(
+        `\`${helperName}\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`.`,
+        location,
+      )
 
-    this.addOffense(
-      `\`${helperName}\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`.`,
-      location,
-    )
+      return
+    }
+
+    const verdict = this.isRenderedInsideElement("form")
+
+    if (verdict === "always") {
+      this.addOffenseWithCallChain(
+        `\`${helperName}\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Every call site renders this file inside a \`<form>\`.`,
+        location,
+      )
+    } else if (verdict === "mixed") {
+      this.addOffenseWithCallChain(
+        `\`${helperName}\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. At least one call site renders this file inside a \`<form>\`.`,
+        location,
+        this.renderedChainInside("form"),
+      )
+    }
   }
 
   private formHelperName(node: ERBBlockNode | ERBContentNode): string | null {
@@ -85,7 +127,8 @@ class NestedFormVisitor extends BaseRuleVisitor {
     const prismNode = node.prismNode
     if (!prismNode) return null
 
-    const collector = new FormHelperCallCollector()
+    const ignoredBlock = isERBBlockNode(node) && isPrismNodeType(prismNode.block, "BlockNode") ? prismNode.block : null
+    const collector = new FormHelperCallCollector(ignoredBlock)
     collector.visit(prismNode)
 
     return collector.helperName
@@ -102,12 +145,13 @@ class NestedFormVisitor extends BaseRuleVisitor {
 
 export class HTMLNoNestedFormsRule extends ParserRule {
   static ruleName = "html-no-nested-forms"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
-      severity: "error"
+      severity: "error",
     }
   }
 

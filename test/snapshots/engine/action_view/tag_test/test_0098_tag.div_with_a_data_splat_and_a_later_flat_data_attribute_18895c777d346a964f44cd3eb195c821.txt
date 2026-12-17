@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0098_tag.div with a data splat and a later flat data attribute"
+input: "{source: \"<%= tag.div(**attrs, \\\"data-controller\\\": \\\"a\\\") %>\", locals: {attrs: {data: {action: \"x\"}}}, options: {action_view_helpers: true}}"
+---
+<div data-action="x" data-controller="a"></div>

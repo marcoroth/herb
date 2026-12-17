@@ -179,6 +179,15 @@ herb-format
 cat template.html.erb | herb-format
 ```
 
+**Quiet Mode:**
+```bash
+# Suppress the experimental preview banner and the config file notice on stderr
+herb-format --quiet
+
+# Combine with other options
+herb-format --check --quiet
+```
+
 **Help and Version:**
 ```bash
 # Show help
@@ -202,6 +211,7 @@ herb-format --init
 formatter:
   enabled: true  # Must be enabled for formatting to work
   indentWidth: 2
+  indentStyle: space
   maxLineLength: 80
 
   # Additional glob patterns to include (additive to defaults)
@@ -226,10 +236,28 @@ By default, the formatter processes:
 
 The `include` patterns are **additive** - they add to the defaults.
 
+### Non-HTML Templates
+
+The formatter applies HTML whitespace rules, which can change the output of templates that render something else. A broad pattern like `**/*.erb` therefore only covers files known to be markup, which are the default file patterns above and XML templates (`.xml.erb`). Anything else, such as `message.text.erb`, `Dockerfile.erb` or a plain `template.erb`, is left unchanged and reported as skipped.
+
+To format such a file anyway, add an `include` pattern that names its format or its path:
+
+```yaml [.herb.yml]
+formatter:
+  include:
+    - '**/*.text.erb'
+    - 'app/views/template.erb'
+```
+
+If your project keeps HTML in plain `.erb` files, `app/views/**/+([^.]).erb` matches only the files without a format in their name.
+
+The same applies to `--force`. Running `herb-format --force app/views/mailer/message.text.erb` formats the file, while `herb-format --force app/views` still skips it.
+
 ### Configuration Options
 
 - **`enabled`**: `true` or `false` - Must be `true` to enable formatting
 - **`indentWidth`**: Number (default: `2`) - Spaces per indentation level
+- **`indentStyle`**: `"space"` or `"tab"` (default: `"space"`) - Character used for indentation
 - **`maxLineLength`**: Number (default: `80`) - Maximum line length before wrapping. Tags whose attributes would exceed this length are wrapped one-per-line.
 - **`include`**: Array of glob patterns - Additional patterns to format (additive to defaults)
 - **`exclude`**: Array of glob patterns - Patterns to exclude from formatting
@@ -247,6 +275,8 @@ herb-format --force app/views/excluded-file.html.erb
 ```
 
 When using `--force` on an excluded file, the formatter will show a warning but proceed with formatting.
+
+See [Non-HTML Templates](#non-html-templates) for how `--force` treats templates such as `message.text.erb`.
 
 ### Disabling Formatting for Entire Files <Badge type="info" text="v0.8.2+" />
 

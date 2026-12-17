@@ -1,6 +1,6 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
-import { BaseRuleVisitor, locationFromContentOffset } from "./rule-utils.js"
-import { isAssignmentNode } from "./prism-rule-utils.js"
+import { BaseRuleVisitor, locationFromContentOffset } from "../utils/rule-utils.js"
+import { isAssignmentNode } from "../utils/prism-rule-utils.js"
 
 import { isPrismNodeType } from "@herb-tools/core"
 
@@ -65,7 +65,8 @@ class PreferDoEndBlocksVisitor extends BaseRuleVisitor<PreferDoEndBlocksAutofixC
 
 export class ERBPreferDoEndBlocksRule extends ParserRule<PreferDoEndBlocksAutofixContext> {
   static ruleName = "erb-prefer-do-end-blocks"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
   static autocorrectable = true
 
   get defaultConfig(): FullRuleConfig {

@@ -178,6 +178,64 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     expect(formatter.format(result)).toEqual(result)
   })
 
+  test.each(["", "  "])("does not grow whitespace before a long child opening tag (prefix %j)", (prefix) => {
+    const body = `${prefix}<a href="<%= "/example/with/a/long/path/that/causes/the/anchor/to/wrap" %>" class="link primary block"><%= "hello" %></a>`
+    const source = `<div>\n  <pre class="heading compact spacing break-word" style="white-space: pre-wrap;">${body}</pre>\n</div>`
+    const expected = `<div>\n  <pre\n    class="heading compact spacing break-word"\n    style="white-space: pre-wrap;"\n  >${body}</pre>\n</div>`
+
+    let result = source
+
+    for (let pass = 0; pass < 5; pass++) {
+      result = formatter.format(result)
+      expect(result).toEqual(expected)
+    }
+  })
+
+  test("preserves attribute spacing on an element nested inside an ERB block (#2142)", () => {
+    const source = `<pre><% if condition %><span class="x">x</span><% end %></pre>`
+    const result = formatter.format(source)
+    expect(result).toEqual(`<pre><% if condition %><span class="x">x</span><% end %></pre>`)
+    expect(formatter.format(result)).toEqual(result)
+  })
+
+  test("preserves spacing between multiple attributes on an element nested inside an ERB block", () => {
+    const source = `<pre><% if condition %><span class="x" id="y">x</span><% end %></pre>`
+    const result = formatter.format(source)
+    expect(result).toEqual(`<pre><% if condition %><span class="x" id="y">x</span><% end %></pre>`)
+    expect(formatter.format(result)).toEqual(result)
+  })
+
+  test.each([
+    ["multiline", "<pre>", "</pre>", "\n"],
+    ["inline", "<pre>", "</pre>", " "],
+    ["nested", "<div>\n  <pre>  ", "</pre>\n</div>", "\n"]
+  ])("preserves conditional attributes inside pre (%s)", (_name, before, after, separator) => {
+    const source = `${before}<button <% if primary %>${separator}class="primary" title="yes"${separator}<% else %>${separator}disabled hidden${separator}<% end %>>Run</button>${after}`
+    const expected = `${before}<button <% if primary %> class="primary" title="yes" <% else %> disabled hidden<% end %>>Run</button>${after}`
+    let output = source
+
+    for (let pass = 0; pass < 5; pass++) {
+      const result = formatter.formatWithResult(output)
+      expect(result.skipped).toBeNull()
+      expect(result.output).toEqual(expected)
+      output = result.output
+    }
+  })
+
+  test("preserves the exact attribute whitespace of an element nested inside an ERB block", () => {
+    const source = `<pre><% if condition %><span   class="x"\tid="y">x</span><% end %></pre>`
+    const result = formatter.format(source)
+    expect(result).toEqual(`<pre><% if condition %><span   class="x"\tid="y">x</span><% end %></pre>`)
+    expect(formatter.format(result)).toEqual(result)
+  })
+
+  test("preserves an element whose attributes wrap across lines inside an ERB block", () => {
+    const source = `<pre><% if condition %><span\n  class="x"\n  id="y">x</span><% end %></pre>`
+    const result = formatter.format(source)
+    expect(result).toEqual(`<pre><% if condition %><span\n  class="x"\n  id="y">x</span><% end %></pre>`)
+    expect(formatter.format(result)).toEqual(result)
+  })
+
   test("preserves textarea with ERB control flow", () => {
     const source = dedent`
       <textarea>
@@ -204,5 +262,18 @@ describe("@herb-tools/formatter - content preserving tags", () => {
         <% end %>
       </textarea>
     `)
+  })
+
+  test("preserves listing tag content with whitespace", () => {
+    const source = dedent`
+      <listing>
+        one     two
+          three
+      </listing>
+    `
+
+    const result = formatter.format(source)
+
+    expect(result).toEqual(source)
   })
 })

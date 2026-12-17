@@ -19,8 +19,22 @@ bool lexer_peek_for_doctype(const lexer_T* lexer, uint32_t offset) {
   return lexer_peek_for(lexer, offset, hb_string("<!DOCTYPE"), true);
 }
 
+static bool is_xml_name_character(char character) {
+  return isalnum(character) || character == '-' || character == '_' || character == ':' || character == '.';
+}
+
 bool lexer_peek_for_xml_declaration(const lexer_T* lexer, uint32_t offset) {
-  return lexer_peek_for(lexer, offset, hb_string("<?xml"), true);
+  hb_string_T pattern = hb_string("<?xml");
+
+  if (!lexer_peek_for(lexer, offset, pattern, true)) { return false; }
+
+  return !is_xml_name_character(lexer_peek(lexer, offset + pattern.length));
+}
+
+bool lexer_peek_for_xml_processing_instruction(const lexer_T* lexer, uint32_t offset) {
+  if (lexer_peek(lexer, offset) != '<' || lexer_peek(lexer, offset + 1) != '?') { return false; }
+
+  return isalpha(lexer_peek(lexer, offset + 2));
 }
 
 bool lexer_peek_for_cdata_start(const lexer_T* lexer, uint32_t offset) {
@@ -51,28 +65,20 @@ bool lexer_peek_for_close_tag_start(const lexer_T* lexer, uint32_t offset) {
 }
 
 bool lexer_peek_for_token_type_after_whitespace(lexer_T* lexer, token_type_T token_type) {
-  uint32_t saved_position = lexer->current_position;
-  uint32_t saved_line = lexer->current_line;
-  uint32_t saved_column = lexer->current_column;
-  char saved_character = lexer->current_character;
-  lexer_state_T saved_state = lexer->state;
+  lexer_state_snapshot_T saved_state = lexer_save_state(lexer);
 
   token_T* token = lexer_next_token(lexer);
 
   while (token && (token->type == TOKEN_WHITESPACE || token->type == TOKEN_NEWLINE)) {
-    token_free(token, lexer->allocator);
+    token_release(token, lexer);
     token = lexer_next_token(lexer);
   }
 
   bool result = (token && token->type == token_type);
 
-  if (token) { token_free(token, lexer->allocator); }
+  if (token) { token_release(token, lexer); }
 
-  lexer->current_position = saved_position;
-  lexer->current_line = saved_line;
-  lexer->current_column = saved_column;
-  lexer->current_character = saved_character;
-  lexer->state = saved_state;
+  lexer_restore_state(lexer, saved_state);
 
   return result;
 }

@@ -65,6 +65,36 @@ describe("turbo-permanent-require-id", () => {
       expectNoOffenses('<%= tag.div class: "counter" %>')
     })
 
+    test("passes for a nil `turbo_permanent`, which ActionView omits entirely", () => {
+      expectNoOffenses('<%= tag.div data: { turbo_permanent: nil } do %>Saved<% end %>')
+    })
+
+    test("passes for a nil dasherized string key, which ActionView omits entirely", () => {
+      expectNoOffenses('<%= tag.div "data-turbo-permanent": nil %>')
+    })
+
+    test("passes when every `data-turbo-permanent` is nil", () => {
+      expectNoOffenses('<%= tag.div data: { turbo_permanent: nil }, "data-turbo-permanent": nil %>')
+    })
+
+    test("fails when a nil `turbo_permanent` comes before a dasherized string key set to `true`", () => {
+      expectError(MESSAGE)
+
+      assertOffenses('<%= tag.div data: { turbo_permanent: nil }, "data-turbo-permanent": true %>')
+    })
+
+    test("fails for an interpolated nil `turbo_permanent`, which renders an empty attribute", () => {
+      expectError(MESSAGE)
+
+      assertOffenses('<%= tag.div data: { turbo_permanent: "#{nil}" } %>')
+    })
+
+    test("fails for an interpolated nil dasherized string key, which renders an empty attribute", () => {
+      expectError(MESSAGE)
+
+      assertOffenses('<%= tag.div "data-turbo-permanent": "#{nil}" %>')
+    })
+
     test("fails for tag.div with data-turbo-permanent and no id", () => {
       expectError(MESSAGE)
 
@@ -91,10 +121,7 @@ describe("turbo-permanent-require-id", () => {
       expectNoOffenses('<%= tag.div id: "cart-#{cart.id}", data: { turbo_permanent: true } %>')
     })
 
-    // ActionView drops `id` entirely when the value is nil, so this renders a permanent
-    // element with no id at all. The parser still emits the attribute node, so the rule
-    // sees an id and stays quiet.
-    test.fails("fails for a nil id, which ActionView omits entirely", () => {
+    test("fails for a nil id, which ActionView omits entirely", () => {
       expectError(MESSAGE)
 
       assertOffenses('<%= tag.div id: nil, data: { turbo_permanent: true } %>')

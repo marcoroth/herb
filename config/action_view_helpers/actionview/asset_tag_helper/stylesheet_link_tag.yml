@@ -5,10 +5,15 @@ gem: "actionview"
 output: "html"
 visibility: "public"
 context: "head"
-supported: false
+supported: true
 supports_block: false
 signature: "stylesheet_link_tag(*sources)"
 documentation_url: "https://api.rubyonrails.org/classes/ActionView/Helpers/AssetTagHelper.html#method-i-stylesheet_link_tag"
+attributes_arg: "keywords"
+transform_style: "generic"
+content: null
+splat:
+  key_type: "string"
 
 description: |-
   Returns a stylesheet `<link>` tag for the sources specified as arguments. The .css extension is optional. If the server supports HTTP Early Hints, Rails will push a 103 Early Hints response that links to the assets.
@@ -22,6 +27,8 @@ tag:
     name: "href"
     source: "first_arg"
     wrapper: "stylesheet_path"
+    wrapper_quotes_arg: true
+    splat_override: "present"
     skip_wrapping_for:
       - "url"
 

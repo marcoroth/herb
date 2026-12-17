@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0002_tag.div with postfix unless condition"
+input: "{source: \"<%= tag.div(\\\"hidden\\\", class: \\\"warning\\\") unless condition %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: false}}}"
+---
+unless condition ; "<div class=\"warning\">hidden</div>".freeze; else "".freeze;end;

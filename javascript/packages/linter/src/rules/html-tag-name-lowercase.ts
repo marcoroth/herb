@@ -1,6 +1,6 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
-import { BaseRuleVisitor, ElementStackVisitor, findParent } from "./rule-utils.js"
-import { getTagName, getOpenTag, isHTMLOpenTagNode, isHTMLElementNode } from "@herb-tools/core"
+import { BaseRuleVisitor, ElementStackVisitor, findParent } from "../utils/rule-utils.js"
+import { getTagName, getOpenTag, isHTMLOpenTagNode, isHTMLElementNode, isKnownHTMLElement, isBuiltInComponent } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, HTMLCloseTagNode, ParseResult, XMLDeclarationNode, Node } from "@herb-tools/core"
@@ -26,7 +26,7 @@ class XMLDeclarationChecker extends BaseRuleVisitor {
 
 class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext> {
   visitHTMLOpenTagNode(node: HTMLOpenTagNode) {
-    if (!this.isInsideElement("svg") || this.currentTagName === "svg") {
+    if (!this.mayBeInsideSVG || this.currentTagName === "svg") {
       this.checkTagName(node)
     }
 
@@ -34,17 +34,36 @@ class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext>
   }
 
   visitHTMLCloseTagNode(node: HTMLCloseTagNode) {
-    if (!this.isInsideElement("svg") || this.currentTagName === "svg") {
+    if (!this.mayBeInsideSVG || this.currentTagName === "svg") {
       this.checkTagName(node)
     }
 
     super.visitHTMLCloseTagNode(node)
   }
 
+  /**
+   * Whether this position could be inside an `<svg>`, counting the elements the
+   * call sites nest this file in.
+   *
+   * SVG tag names are case sensitive, so lowercasing `<linearGradient>` breaks
+   * it. That makes the safe direction to stay quiet whenever an `<svg>` is
+   * possible, including when only some call sites supply one, rather than to
+   * lowercase markup that is already correct.
+   */
+  private get mayBeInsideSVG(): boolean {
+    const verdict = this.isInsideElementAcrossCallers("svg")
+
+    return verdict === "always" || verdict === "mixed"
+  }
+
   private checkTagName(node: HTMLOpenTagNode | HTMLCloseTagNode): void {
     const tagName = getTagName(node)
 
     if (!tagName) return
+
+    if (isBuiltInComponent(tagName)) return
+
+    if (/^[A-Z]/.test(tagName) && /[a-z]/.test(tagName) && !isKnownHTMLElement(tagName.toLowerCase())) return
 
     const lowercaseTagName = tagName.toLowerCase()
 
@@ -69,6 +88,7 @@ export class HTMLTagNameLowercaseRule extends ParserRule<TagNameAutofixContext> 
   static autocorrectable = true
   static ruleName = "html-tag-name-lowercase"
   static introducedIn = this.version("0.4.0")
+  static defaultEnabledIn = this.version("0.4.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

@@ -7,9 +7,10 @@ import { resolve } from "path"
 import { Herb } from "@herb-tools/node-wasm"
 import { Highlighter } from "./highlighter.js"
 import { THEME_NAMES, DEFAULT_THEME } from "./themes.js"
+import { resolveThemeInput } from "./file-api.js"
 
 import { name, version } from "../package.json"
-import { parseUnifiedDiff } from "./diff-computer.js"
+import { parseUnifiedDiff } from "./unified-diff.js"
 
 import type { DiffHunk } from "./diff-computer.js"
 import type { ThemeInput } from "./themes.js"
@@ -52,7 +53,7 @@ export class CLI {
     {"original": "...", "modified": "..."} or {"hunks": [...]}
       `
 
-  private parseArguments() {
+  private async parseArguments() {
     const { values, positionals } = parseArgs({
       args: process.argv.slice(2),
       options: {
@@ -79,6 +80,8 @@ export class CLI {
     }
 
     if (values.version) {
+      await Herb.load()
+
       console.log("Versions:")
       console.log(`  ${name}@${version}, ${Herb.version}`.split(", ").join("\n  "))
       process.exit(0)
@@ -270,7 +273,7 @@ export class CLI {
       process.exit(1)
     }
 
-    const highlighter = new Highlighter(theme)
+    const highlighter = new Highlighter(resolveThemeInput(theme), Herb)
     await highlighter.initialize()
 
     const renderOptions = { contextLines, showLineNumbers, wrapLines, truncateLines, maxWidth }
@@ -291,7 +294,7 @@ export class CLI {
 
   async run() {
     const { positionals, diffMode, theme, focusLine, contextLines, showLineNumbers, wrapLines, truncateLines, maxWidth, diagnostics, splitDiagnostics } =
-      this.parseArguments()
+      await this.parseArguments()
 
     const isDiffSubcommand = positionals[0] === "diff"
 
@@ -314,7 +317,7 @@ export class CLI {
       const filePath = resolve(filename)
       const content = readFileSync(filePath, "utf-8")
 
-      const highlighter = new Highlighter(theme)
+      const highlighter = new Highlighter(resolveThemeInput(theme), Herb)
       await highlighter.initialize()
 
       const highlighted = highlighter.highlight(filePath, content, {
