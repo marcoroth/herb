@@ -1,4 +1,4 @@
-import { HTMLCloseTagNode, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode, stringIndexFromByteOffset } from "@herb-tools/core"
+import { HTMLCloseTagNode, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode, stringIndexFromByteOffset } from "@herb-tools/core"
 
 import type { Node, ERBNode, HTMLElementNode, Token } from "@herb-tools/core"
 
@@ -54,10 +54,12 @@ function startsWithIgnoreContentComment(body: Node[]): boolean {
 }
 
 /**
- * Find where the last HTML open tag before `position` starts, skipping attribute values, HTML comments and ERB tags.
+ * Find where the last HTML open tag before `position` starts, skipping attribute values, HTML comments, ERB tags
+ * and the contents of raw text elements.
  */
 export function findLastOpenTagStart(line: string, position: number): number {
   let start = -1
+  let tagName = ""
   let insideTag = false
   let insideComment = false
   let quote: string | null = null
@@ -88,9 +90,20 @@ export function findLastOpenTagStart(line: string, position: number): number {
       if (character === quote) quote = null
     } else if (insideTag) {
       if (character === `"` || character === "'") quote = character
-      if (character === ">") insideTag = false
+      if (character === ">") {
+        insideTag = false
+
+        if (RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName)) {
+          const close = line.toLowerCase().indexOf(`</${tagName}`, index + 1)
+
+          if (close < 0 || close >= position) return -1
+
+          index = close
+        }
+      }
     } else if (character === "<" && /[a-z]/i.test(line[index + 1] ?? "")) {
       start = index
+      tagName = (/^[a-z][^\s/>]*/i.exec(line.slice(index + 1))?.[0] ?? "").toLowerCase()
       insideTag = true
     }
   }

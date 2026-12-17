@@ -123,6 +123,27 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       }
     })
 
+    test("keeps a herb:disable comment on its line after a raw text element that contains a tag", () => {
+      const wide = new Formatter(Herb, { indentWidth: 2, maxLineLength: 200 })
+
+      for (const raw of [`<textarea>line1\n<!--</textarea>`, `<textarea>a\n<b title="</textarea>`]) {
+        const source = `<span>${raw}${disable}<em>${body}</em></span>`
+
+        expect(wide.format(source)).toEqual(source)
+      }
+    })
+
+    test("leaves the template alone when no character is left for an internal placeholder", () => {
+      let candidates = ""
+
+      for (let code = 0xFDD0; code <= 0xFDEF; code++) candidates += String.fromCharCode(code)
+      for (let code = 0xE000; code <= 0xF8FF; code++) candidates += String.fromCharCode(code)
+
+      const source = `<p   >${candidates}</p>\n<div>${body}</div>`
+
+      expect(formatter.format(source)).toEqual(source)
+    })
+
     test("does not replace text that looks like an internal placeholder", () => {
       const source = `<p>\uFDD00\uFDD1 and \uFDD0\uFDD00\uFDD1</p>\n\n<div>${body}</div>`
 

@@ -149,14 +149,24 @@ function getOpenTagClosing(element: HTMLElementNode): Token | null {
   return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_closing : null
 }
 
-const FIRST_NONCHARACTER = 0xFDD0
+const MARKER_CANDIDATE_RANGES = [[0xFDD0, 0xFDEF], [0xE000, 0xF8FF]]
 
-function characterNotIn(source: string): string {
-  let code = FIRST_NONCHARACTER
+function characterNotIn(source: string): string | null {
+  const preferred = String.fromCharCode(MARKER_CANDIDATE_RANGES[0][0])
 
-  while (source.includes(String.fromCharCode(code))) code++
+  if (!source.includes(preferred)) return preferred
 
-  return String.fromCharCode(code)
+  const used = new Set<number>()
+
+  for (let index = 0; index < source.length; index++) used.add(source.charCodeAt(index))
+
+  for (const [first, last] of MARKER_CANDIDATE_RANGES) {
+    for (let code = first; code <= last; code++) {
+      if (!used.has(code)) return String.fromCharCode(code)
+    }
+  }
+
+  return null
 }
 
 interface PreservedBody {
@@ -195,7 +205,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private elementStack: HTMLElementNode[] = []
   private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
   private preservedBodies: PreservedBody[] = []
-  private preservedBodyMarker: string
+  private preservedBodyMarker: string | null | undefined
+  private preservedBodyMarkerMissing = false
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
   private inlineFlowContext = new Map<Node, { before: boolean, after: boolean }>()
@@ -213,7 +224,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     this.herb = herb
     this.source = source
-    this.preservedBodyMarker = characterNotIn(source)
     this.indentWidth = options.indentWidth
     this.maxLineLength = options.maxLineLength
     this.textFlow = new TextFlowEngine(this)
@@ -234,6 +244,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.indentLevel = 0
     this.stringLineCount = 0
     this.preservedBodies = []
+    this.preservedBodyMarkerMissing = false
     this.nodeIsMultiline.clear()
     this.inlineFlowContext.clear()
     this.erbBlockTagNameCache.clear()
@@ -242,6 +253,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.collectInlineFlowContext(node, false, false)
 
     this.visit(node)
+
+    if (this.preservedBodyMarkerMissing) return this.source
 
     this.spliceHerbDisableComments()
 
@@ -1767,11 +1780,21 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     if (!tags) return null
 
+    if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source)
+
+    const marker = this.preservedBodyMarker
+
+    if (marker === null) {
+      this.preservedBodyMarkerMissing = true
+
+      return null
+    }
+
     const start = stringIndexFromByteOffset(this.source, tags.open.range.to)
     const end = stringIndexFromByteOffset(this.source, tags.close.range.from)
 
     const source = this.source.slice(start, end)
-    const placeholder = `${this.preservedBodyMarker}${this.preservedBodies.length}`.padEnd(source.length - 1, this.preservedBodyMarker) + this.preservedBodyMarker
+    const placeholder = `${marker}${this.preservedBodies.length}`.padEnd(source.length - 1, marker) + marker
     const preserved = { element: node, source, placeholder }
 
     this.preservedBodies.push(preserved)
@@ -1780,7 +1803,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   }
 
   private restorePreservedBodies(output: string): string {
-    if (this.preservedBodies.length === 0) return output
+    if (this.preservedBodies.length === 0 || !this.preservedBodyMarker) return output
 
     const placeholders = new RegExp(`${this.preservedBodyMarker}(\\d+)${this.preservedBodyMarker}+`, "g")
 
