@@ -184,7 +184,43 @@ describe("actionview-prefer-collection-render", () => {
     assertOffenses(html)
   })
 
-  it("does not flag a named partial rendered with an object and `as:`", () => {
+  it("keeps `as:` when a named partial renders the block argument as its object", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user, as: :person %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "user", collection: @users, as: :person %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("keeps a string `as:` in hash rocket syntax", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render :partial => "user", :object => user, :as => "person" %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "user", collection: @users, as: :person %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("drops `as:` when it names the local after the partial", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user, as: :user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "user", collection: @users %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("does not flag a named partial rendered with an object and a dynamic `as:`", () => {
     expectNoOffenses(dedent`
       <% @users.each do |user| %>
         <%= render partial: "user", object: user, as: name %>

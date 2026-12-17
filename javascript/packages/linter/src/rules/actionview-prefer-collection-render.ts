@@ -69,7 +69,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const partial = keywords.partial?.value
     if (!partial) return null
 
-    const localName = this.blockArgumentLocalName(keywords, partial, blockArgument)
+    const localName = this.blockArgumentLocalName(render, keywords, partial, blockArgument)
     if (!localName) return null
 
     if (/^(["'%]|<<)/.test(partial)) return null
@@ -81,13 +81,14 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     return `<%= render partial: "${quoted}", collection: ${receiver}${as} %>`
   }
 
-  private blockArgumentLocalName(keywords: NonNullable<ERBRenderNode["keywords"]>, partial: string, blockArgument: string): string | null {
+  private blockArgumentLocalName(render: ERBRenderNode, keywords: NonNullable<ERBRenderNode["keywords"]>, partial: string, blockArgument: string): string | null {
     const locals = keywords.locals ?? []
 
     if (keywords.object?.value === blockArgument) {
-      if (locals.length !== 0 || keywords.as_name) return null
+      if (locals.length !== 0) return null
+      if (!keywords.as_name) return this.collectionLocalNameFor(partial)
 
-      return this.collectionLocalNameFor(partial)
+      return this.literalAsName(render, keywords.as_name.value)
     }
 
     if (locals.length !== 1) return null
@@ -96,6 +97,15 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     if (local.value?.content !== blockArgument) return null
 
     return local.name?.value ?? null
+  }
+
+  private literalAsName(render: ERBRenderNode, name: string): string | null {
+    if (!/^[a-z_]\w*$/.test(name)) return null
+
+    const content = render.content?.value ?? ""
+    const literal = new RegExp(`(?:\\bas:|:as\\s*=>)\\s*(?::${name}|"${name}"|'${name}')(?!\\w)`)
+
+    return literal.test(content) ? name : null
   }
 
   private collectionLocalNameFor(partial: string): string {
