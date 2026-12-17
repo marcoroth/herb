@@ -51,7 +51,7 @@ module Herb
       #: () -> void
       def lock
         FileUtils.mkdir_p(ServerEntry.servers_dir)
-        lock_file = File.open(lock_path, File::RDWR | File::CREAT, 0o644)
+        lock_file = File.new(lock_path, File::RDWR | File::CREAT, 0o644)
         @lock_file = lock_file
 
         LOCK_ATTEMPTS.times do

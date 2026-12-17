@@ -141,14 +141,14 @@ module Dev
 
     test "a lock that cannot be taken leaves no lock file behind" do
       entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
-      open = File.method(:open)
-      failing_open = lambda do |*args, **options, &block|
-        file = open.call(*args, **options, &block)
+      new_file = File.method(:new)
+      failing_new = lambda do |*args, **options|
+        file = new_file.call(*args, **options)
         file.define_singleton_method(:flock) { |*| raise Errno::ENOLCK }
         file
       end
 
-      File.stub(:open, failing_open) { entry.lock }
+      File.stub(:new, failing_new) { entry.lock }
 
       refute File.exist?(lock_path)
     ensure
