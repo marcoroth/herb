@@ -4,7 +4,6 @@ source: "Importmap::ImportmapTagsHelper#javascript_importmap_tags"
 gem: "importmap-rails"
 output: "html"
 visibility: "public"
-context: "head"
 supported: false
 supports_block: false
 signature: "javascript_importmap_tags(entry_point = \"application\", importmap: Rails.application.importmap)"
@@ -13,7 +12,11 @@ documentation_url: "https://www.rubydoc.info/gems/importmap-rails/Importmap/Impo
 description: |-
   Sets up all `<script>` tags needed to use an importmap-powered entrypoint, which defaults to `application`. Renders the inline importmap `<script>`, the `modulepreload` `<link>` tags for all preloaded modules, and the module import `<script>`.
 
-tag: null
+tag:
+  name: "script"
+  is_void: false
+  preferred: false
+  detect_style: "call_name"
 
 arguments:
   - name: "entry_point"

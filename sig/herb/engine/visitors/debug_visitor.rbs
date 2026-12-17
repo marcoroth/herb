@@ -3,11 +3,11 @@
 module Herb
   class Engine
     class DebugVisitor < Herb::Visitor
-      HEAD_CONTENT_HELPER_PATTERN: Regexp
-
       include Herb::Visitor::ContextAware
 
       include Herb::Visitor::Diagnostics
+
+      HEAD_ELEMENTS: Array[String]
 
       # : () -> bool
       def self.reads_erb_source?: () -> bool
@@ -107,8 +107,11 @@ module Herb
       # TODO: Rewrite using Prism Nodes once available
       def javascript_tag?: (untyped code) -> untyped
 
-      # TODO: Rewrite using Prism Nodes once available
-      def head_content_helper?: (untyped code) -> untyped
+      # : (String) -> bool
+      def head_content_output?: (String) -> bool
+
+      # : (Prism::Node?) -> bool
+      def tag_builder?: (Prism::Node?) -> bool
 
       def include_debug_disable_comment?: (untyped code) -> untyped
     end

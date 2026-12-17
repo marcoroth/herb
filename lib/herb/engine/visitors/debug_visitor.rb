@@ -12,8 +12,8 @@ module Herb
       include Herb::Visitor::ContextAware
       include Herb::Visitor::Diagnostics
 
-      HEAD_CONTENT_HELPER_PATTERN = /\b(?:#{Herb::ActionView::HelperRegistry.by_context("head").map { |helper| Regexp.escape(helper.name) }.join("|")})\b/ #: Regexp
-      private_constant :HEAD_CONTENT_HELPER_PATTERN
+      HEAD_ELEMENTS = ["base", "link", "meta", "noscript", "script", "style", "template", "title"].freeze #: Array[String]
+      private_constant :HEAD_ELEMENTS
 
       required_parser_option track_locations: true
 
@@ -94,7 +94,7 @@ module Herb
         if !@in_attribute && !@in_html_comment && !@in_html_doctype && !in_excluded_context? && erb_output?(node.tag_opening.value)
           code = node.content.value.strip
 
-          @erb_nodes_to_wrap << node unless complex_rails_helper?(code) || head_content_helper?(code)
+          @erb_nodes_to_wrap << node unless complex_rails_helper?(code) || head_content_output?(code)
         end
 
         super
@@ -255,7 +255,7 @@ module Herb
         code = erb_node.content.value.strip
         erb_code = "#{opening} #{code} %>"
 
-        return erb_node if complex_rails_helper?(code) || head_content_helper?(code)
+        return erb_node if complex_rails_helper?(code) || head_content_output?(code)
 
         position = erb_node.location&.start&.to_one_based
 
@@ -375,7 +375,7 @@ module Herb
       end
 
       def in_excluded_context?
-        excluded_tags = ["script", "style", "head", "title", "meta", "link", "base", "textarea", "pre", "svg", "math"]
+        excluded_tags = ["script", "style", "head", "title", "textarea", "pre", "svg", "math"]
         return true if excluded_tags.any? { |tag| @element_stack.include?(tag) }
         return true if ["table", "thead", "tbody", "tfoot", "tr", "colgroup"].include?(@element_stack.last)
 
@@ -484,15 +484,26 @@ module Herb
         false
       end
 
-      # TODO: Rewrite using Prism Nodes once available
-      def head_content_helper?(code)
-        cleaned_code = code.strip.gsub(/\s+/, " ")
+      #: (String) -> bool
+      def head_content_output?(code)
+        statements = ::Herb.parse_ruby(code).value.statements.body
+        call = statements.first
 
-        return true if cleaned_code.match?(HEAD_CONTENT_HELPER_PATTERN)
+        return false unless statements.size == 1 && call.is_a?(Prism::CallNode) && call.block.nil?
+        return HEAD_ELEMENTS.include?(call.name.to_s) if tag_builder?(call.receiver)
+        return false if call.receiver
 
-        return true if cleaned_code.match?(/\btag\.(?:meta|link|title|base)\b/)
+        helper = Herb::ActionView::HelperRegistry.get(call.name.to_s)
+        return false unless helper
 
+        HEAD_ELEMENTS.include?(helper.tag_name) || helper.output == :void
+      rescue LoadError
         false
+      end
+
+      #: (Prism::Node?) -> bool
+      def tag_builder?(receiver)
+        receiver.is_a?(Prism::CallNode) && receiver.name == :tag && receiver.receiver.nil? && receiver.arguments.nil?
       end
 
       def include_debug_disable_comment?(code)

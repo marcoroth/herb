@@ -4,7 +4,6 @@ source: "ActionCable::Helpers::ActionCableHelper#action_cable_meta_tag"
 gem: "actioncable"
 output: "html"
 visibility: "public"
-context: "head"
 supported: false
 supports_block: false
 signature: "action_cable_meta_tag"

@@ -875,7 +875,7 @@ module Herb
     end
 
     class HelperType
-      attr_reader :name, :source, :gem, :output, :visibility, :receiver, :context, :supports_block,
+      attr_reader :name, :source, :gem, :output, :visibility, :receiver, :supports_block,
                   :supported, :description, :signature, :documentation_url, :tag,
                   :content, :splat, :attributes_arg, :attributes_arg_with_block,
                   :transform_style, :custom_transform,
@@ -890,7 +890,6 @@ module Herb
         @receiver = config.fetch("receiver", "view")
         @supports_block = config.fetch("supports_block", false)
         @supported = config.fetch("supported", false)
-        @context = config.fetch("context", nil)
         @description = config.fetch("description", "").strip
         @signature = config.fetch("signature")
         @documentation_url = config.fetch("documentation_url")

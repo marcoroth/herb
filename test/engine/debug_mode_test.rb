@@ -1158,6 +1158,26 @@ module Engine
       assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_card.html.erb")
     end
 
+    test "content_for reads in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= content_for(:head) %>
+        <%= content_for :meta_tags %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "output that only starts with a head helper still gets debug spans" do
+      template = <<~ERB
+        <%= javascript_include_tag("application") + raw("<div>") %>
+        <%= @page.csrf_meta_tags %>
+        <%= tag.div "content" %>
+        <%= builder.tag.meta %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_card.html.erb")
+    end
+
     test "turbo and action cable head helpers in a partial do NOT get debug spans" do
       template = <<~ERB
         <%= action_cable_meta_tag %>
