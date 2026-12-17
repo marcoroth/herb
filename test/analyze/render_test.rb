@@ -421,5 +421,29 @@ module Analyze
         <%= render partial: "card", **options, title: @title %>
       HTML
     end
+
+    test "render with missing locals error for a render target keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", body: @body %>
+      HTML
+    end
+
+    test "render with missing locals error for every render target keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r %>
+      HTML
+    end
+
+    test "render with missing locals error moves render target keywords and keeps the other render keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, title: @title, html: @html %>
+      HTML
+    end
+
+    test "render shorthand with render target keywords raises no missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", template: "page", body: @body, html: @html %>
+      HTML
+    end
   end
 end

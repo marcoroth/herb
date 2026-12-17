@@ -1,0 +1,50 @@
+---
+source: "Analyze::RenderTest#test_0071_render with missing locals error for every render target keyword"
+input: |2-
+<%= render partial: "card", template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:105))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:105))
+    │   │       ├── message: "Wrap `template, file, inline, body, plain, html, renderable` in `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r }` instead. Without `locals:`, these keyword arguments are ignored."
+    │   │       ├── keywords: "template, file, inline, body, plain, html, renderable"
+    │   │       └── suggestion: "partial: \"card\", locals: { template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r }"
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render partial: "card", template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r " (location: (1:3)-(1:103))
+    │   ├── tag_closing: "%>" (location: (1:103)-(1:105))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:105))
+    │   │       ├── partial: "card" (location: (1:20)-(1:26))
+    │   │       ├── template_path: "t" (location: (1:38)-(1:39))
+    │   │       ├── layout: ∅
+    │   │       ├── file: "f" (location: (1:47)-(1:48))
+    │   │       ├── inline_template: "i" (location: (1:58)-(1:59))
+    │   │       ├── body: "b" (location: (1:67)-(1:68))
+    │   │       ├── plain: "p" (location: (1:77)-(1:78))
+    │   │       ├── html: "h" (location: (1:86)-(1:87))
+    │   │       ├── renderable: "r" (location: (1:101)-(1:102))
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: []
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:105)-(2:0))
+        └── content: "\n"

@@ -49,6 +49,17 @@ static const char* render_keywords[] = {
   "content_type", "location",   "cached", NULL
 };
 
+static const char* render_target_keywords[] = { "template", "file", "inline",     "body",
+                                                "plain",    "html", "renderable", NULL };
+
+static bool is_keyword_in(const char* key, const char* const* keywords) {
+  for (size_t index = 0; keywords[index] != NULL; index++) {
+    if (string_equals(key, keywords[index])) { return true; }
+  }
+
+  return false;
+}
+
 static bool is_render_call(pm_call_node_t* call_node, pm_parser_t* parser) {
   if (!call_node || !call_node->name) { return false; }
   if (call_node->receiver && call_node->receiver->type != PM_SELF_NODE) { return false; }
@@ -842,16 +853,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       char* key = extract_string_value(assoc->key, allocator);
       if (!key) { continue; }
 
-      bool is_known = false;
+      bool is_option = is_keyword_in(key, render_keywords) && !is_keyword_in(key, render_target_keywords);
 
-      for (size_t keyword_index = 0; render_keywords[keyword_index] != NULL; keyword_index++) {
-        if (string_equals(key, render_keywords[keyword_index])) {
-          is_known = true;
-          break;
-        }
-      }
-
-      if (!is_known) {
+      if (!is_option) {
         hb_array_pointer_append(&stray_assocs, assoc);
       } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
         hb_array_pointer_append(&kept_elements, element);
