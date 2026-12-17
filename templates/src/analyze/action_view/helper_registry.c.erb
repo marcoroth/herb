@@ -38,7 +38,7 @@ static const helper_argument_T <%= helper.safe_name %>_arguments[] = {
 <%- if helper.options.any? -%>
 static const helper_option_T <%= helper.safe_name %>_options[] = {
 <%- helper.options.each do |opt| -%>
-  { .name = "<%= opt.name %>", .type = "<%= opt.type_display %>", .maps_to = <%= opt.maps_to ? "\"#{opt.maps_to}\"" : "NULL" %>, .description = "<%= opt.escaped_description %>" },
+  { .name = "<%= opt.name %>", .type = "<%= opt.type_display %>", .maps_to = <%= opt.maps_to ? "\"#{opt.maps_to}\"" : "NULL" %>, .exclusive = <%= opt.exclusive %>, .description = "<%= opt.escaped_description %>" },
 <%- end -%>
 };
 

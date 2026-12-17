@@ -1,4 +1,5 @@
 #include "../include/analyze/render_nodes.h"
+#include "../include/analyze/action_view/helper_registry.h"
 #include "../include/analyze/action_view/tag_helper_node_builders.h"
 #include "../include/analyze/action_view/tag_helpers.h"
 #include "../include/analyze/analyze.h"
@@ -49,12 +50,20 @@ static const char* render_keywords[] = {
   "content_type", "location",   "cached", NULL
 };
 
-static const char* render_target_keywords[] = { "template", "file", "inline",     "body",
-                                                "plain",    "html", "renderable", NULL };
+static bool is_render_keyword(const char* key) {
+  for (size_t index = 0; render_keywords[index] != NULL; index++) {
+    if (string_equals(key, render_keywords[index])) { return true; }
+  }
 
-static bool is_keyword_in(const char* key, const char* const* keywords) {
-  for (size_t index = 0; keywords[index] != NULL; index++) {
-    if (string_equals(key, keywords[index])) { return true; }
+  return false;
+}
+
+static bool is_exclusive_render_option(const char* key) {
+  const helper_registry_entry_T* render = helper_registry_get(HELPER_RENDER);
+  if (!render) { return false; }
+
+  for (size_t index = 0; index < render->options_count; index++) {
+    if (string_equals(key, render->options[index].name)) { return render->options[index].exclusive; }
   }
 
   return false;
@@ -853,9 +862,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       char* key = extract_string_value(assoc->key, allocator);
       if (!key) { continue; }
 
-      bool is_option = is_keyword_in(key, render_keywords) && !is_keyword_in(key, render_target_keywords);
+      bool is_other_target = !string_equals(key, "partial") && is_exclusive_render_option(key);
 
-      if (!is_option) {
+      if (!is_render_keyword(key) || is_other_target) {
         hb_array_pointer_append(&stray_assocs, assoc);
       } else if (!string_equals(key, "partial") && !string_equals(key, "locals")) {
         hb_array_pointer_append(&kept_elements, element);
