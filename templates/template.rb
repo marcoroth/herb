@@ -743,7 +743,7 @@ module Herb
     end
 
     class HTMLElement
-      attr_reader :name, :description
+      attr_reader :name, :description, :categories, :conditional_categories
 
       def initialize(config)
         @name = config.fetch("name")
@@ -752,14 +752,14 @@ module Herb
         @deprecated = config.fetch("deprecated", false)
         @whitespace_preserving = config.fetch("whitespace_preserving", false)
         @inline = config.fetch("inline", false)
-        @metadata = config.fetch("metadata", false)
+        @categories = config.fetch("categories", [])
+        @conditional_categories = config.fetch("conditional_categories", [])
       end
 
       def void? = @void
       def deprecated? = @deprecated
       def whitespace_preserving? = @whitespace_preserving
       def inline? = @inline
-      def metadata? = @metadata
     end
 
     class ForeignContentElement
@@ -1487,7 +1487,7 @@ module Herb
     end
 
     def self.metadata_elements
-      html_elements.select(&:metadata?).map(&:name).sort
+      html_elements.select { |element| element.categories.include?("metadata") }.map(&:name).sort
     end
 
     def self.foreign_content_elements
