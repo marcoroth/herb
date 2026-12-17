@@ -442,8 +442,10 @@ void herb_annotate_prism_nodes(
     .erb_opener_count = options->erb_opener_count,
   };
 
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
+
   hb_array_T tag_ranges;
-  hb_array_init(&tag_ranges, sizeof(herb_extract_tag_range_T), 32, allocator);
+  hb_array_init(&tag_ranges, sizeof(herb_extract_tag_range_T), 32, &scratch_allocator);
 
   herb_extract_ruby_for_prism_program(source, &context->ruby_buf, &extract_options, &tag_ranges, allocator);
 
@@ -455,7 +457,7 @@ void herb_annotate_prism_nodes(
   }
 
   hb_array_T injected_newlines;
-  hb_array_init(&injected_newlines, sizeof(uint32_t), 8, allocator);
+  hb_array_init(&injected_newlines, sizeof(uint32_t), 8, &scratch_allocator);
   end_tags_with_newlines(context, &tag_ranges, &injected_newlines);
   hb_array_deinit(&tag_ranges);
 
@@ -466,7 +468,7 @@ void herb_annotate_prism_nodes(
   context->root = parse_ruby_buffer(context);
 
   if (context->root && hb_array_size(&injected_newlines) > 0
-      && restore_unused_newlines(context, &injected_newlines, allocator)) {
+      && restore_unused_newlines(context, &injected_newlines, &scratch_allocator)) {
     pm_parser_free(context->parser);
     pm_arena_free(context->arena);
 
@@ -501,17 +503,17 @@ void herb_annotate_prism_nodes(
   }
 
   hb_array_T node_list;
-  hb_array_pointer_init(&node_list, 32, allocator);
+  hb_array_pointer_init(&node_list, 32, &scratch_allocator);
 
   hb_array_T structural_node_list;
-  hb_array_pointer_init(&structural_node_list, 32, allocator);
+  hb_array_pointer_init(&structural_node_list, 32, &scratch_allocator);
 
   if (prism_nodes) {
     collect_prism_nodes(context->root, &node_list);
 
     if (!prism_nodes_deep) {
       hb_array_T content_ranges;
-      hb_array_init(&content_ranges, sizeof(content_range_T), 32, allocator);
+      hb_array_init(&content_ranges, sizeof(content_range_T), 32, &scratch_allocator);
       herb_visit_node((AST_NODE_T*) document, collect_content_ranges_visitor, &content_ranges);
 
       if (hb_buffer_init(&context->structural_buf, context->ruby_buf.length, allocator)) {
