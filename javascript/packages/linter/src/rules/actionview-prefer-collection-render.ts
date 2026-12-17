@@ -73,6 +73,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const expression = render.prismNode && renderPartialExpression(render.prismNode)
     if (!expression || !isStaticPartialPath(expression.node)) return null
     if (isPrismNodeType(expression.node, "IfNode")) return null
+    if (this.hasKeywordSplat(render)) return null
 
     const localName = this.blockArgumentLocalName(render, keywords, partial, blockArgument)
     if (!localName) return null
@@ -102,6 +103,15 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     if (local.value?.content !== blockArgument) return null
 
     return local.name?.value ?? null
+  }
+
+  private hasKeywordSplat(render: ERBRenderNode): boolean {
+    const call = render.prismNode
+    if (!isPrismNodeType(call, "CallNode")) return false
+
+    return (call.arguments_?.arguments_ ?? []).some(argument =>
+      isPrismNodeType(argument, "KeywordHashNode") && argument.elements.some(element => isPrismNodeType(element, "AssocSplatNode")),
+    )
   }
 
   private literalAsName(render: ERBRenderNode, name: string): string | null {

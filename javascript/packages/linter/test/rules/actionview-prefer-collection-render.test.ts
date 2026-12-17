@@ -244,6 +244,22 @@ describe("actionview-prefer-collection-render", () => {
     `)
   })
 
+  it("does not discard keyword splats that can override a literal `as:`", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "users/user", object: user, as: :person, **render_options %>
+      <% end %>
+    `)
+  })
+
+  it("does not discard keyword splats that can supply `as:`", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "users/user", object: user, **render_options %>
+      <% end %>
+    `)
+  })
+
   it("does not treat a comment as the literal value of a dynamic `as:`", () => {
     expectNoOffenses(dedent`
       <% @users.each do |user| %>
