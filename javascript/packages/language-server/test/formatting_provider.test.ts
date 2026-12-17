@@ -11,6 +11,7 @@ import { Documents } from '../src/documents'
 import { UserSettings } from '../src/user_settings'
 import { Capabilities } from '../src/capabilities'
 
+import { HTMLNoDuplicateAttributesRule, Linter } from '@herb-tools/linter'
 import { Herb } from '@herb-tools/node-wasm'
 import { Config } from '@herb-tools/config'
 
@@ -168,6 +169,23 @@ describe('FormattingProvider', () => {
       ` + '\n'
 
       expect(result[0].newText).toBe(expected)
+    })
+
+    it('keeps herb:disable on the opening tag when formatting preserved content', async () => {
+      const disable = '<%# herb:disable html-no-duplicate-attributes %>'
+      const preserved = '<%# herb:formatter ignore:content %>\nA\nB\n'
+      const input = `<p id="a" id="b">${disable}<span>${preserved}</span></p>\n`
+      const document = TextDocument.create('file:///test/file.erb', 'erb', 1, input)
+
+      vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({})
+      vi.mocked(documents.get).mockReturnValue(document)
+
+      const edits = await formattingProvider.formatDocument(params)
+      const formatted = TextDocument.applyEdits(document, edits)
+      const linter = new Linter(Herb, [HTMLNoDuplicateAttributesRule])
+
+      expect(formatted).toContain(`<p id="a" id="b"> ${disable}`)
+      expect(linter.lint(formatted).offenses).toHaveLength(0)
     })
 
     it('should return empty array when document is not found', async () => {
@@ -525,6 +543,18 @@ describe('FormattingProvider', () => {
         const edits = await formattingProvider.formatDocument({ textDocument: { uri: 'file:///test/file.html.erb' }, options: { tabSize: 2, insertSpaces: true } })
 
         expect(TextDocument.applyEdits(TextDocument.create('file:///test/file.html.erb', 'erb', 1, input), edits)).toBe(formatted)
+      })
+
+      it('still honors the file-wide ignore directive in the default ERB syntax', async () => {
+        const input = '<%# herb:formatter ignore %>\n<div   >x</div>\n'
+        const document = TextDocument.create('file:///test/file.html.erb', 'erb', 1, input)
+
+        vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({})
+        vi.mocked(documents.get).mockReturnValue(document)
+
+        const edits = await formattingProvider.formatDocument({ textDocument: { uri: document.uri }, options: { tabSize: 2, insertSpaces: true } })
+
+        expect(TextDocument.applyEdits(document, edits)).toBe(input)
       })
     })
 

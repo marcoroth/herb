@@ -203,6 +203,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private inContentPreservingContext: boolean = false
   private inConditionalOpenTagContext: boolean = false
   private elementStack: HTMLElementNode[] = []
+  private openTagOutputLocations = new Map<HTMLOpenTagNode, { line: number, column: number }>()
   private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
   private preservedBodies: PreservedBody[] = []
   private preservedBodiesByElement = new Map<HTMLElementNode, PreservedBody>()
@@ -255,6 +256,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.preservedBodiesByElement.clear()
     this.preservedBodyMarkerMissing = false
     this.nodeIsMultiline.clear()
+    this.openTagOutputLocations.clear()
     this.inlineFlowContext.clear()
     this.erbBlockTagNameCache.clear()
     this.spacingAnalyzer.clear()
@@ -376,6 +378,21 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   private findOutputLineForHerbDisable(entry: CollectedHerbDisable): number {
     if (isNode(entry.anchor, HTMLOpenTagNode) && isNode(entry.parentNode, HTMLElementNode)) {
+      if (entry.shouldStayOnOpeningTag) {
+        const location = this.openTagOutputLocations.get(entry.anchor)
+
+        if (location) {
+          const currentLine = this.lines[location.line]
+          const beforeTagEnd = currentLine.slice(0, location.column).trimEnd()
+          const afterTagEnd = currentLine.slice(location.column)
+          const separator = beforeTagEnd.endsWith(" ") ? "" : " "
+
+          this.lines[location.line] = `${beforeTagEnd}${separator}${entry.commentText}${afterTagEnd}`
+
+          return -1
+        }
+      }
+
       const tagSearch = `<${getTagName(entry.anchor)}`
 
       for (let index = 0; index < this.lines.length; index++) {
@@ -750,10 +767,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       if (this.inlineMode && node.is_void && this.indentLevel === 0) {
         const openTag = this.capture(() => this.visit(node.open_tag)).join('')
         this.pushToLastLine(openTag)
+        this.recordOpenTagOutputLocation(node.open_tag)
         return
       }
 
       this.visit(node.open_tag)
+      this.recordOpenTagOutputLocation(node.open_tag)
 
       if (preserved !== null) {
         this.pushToLastLine(preserved.placeholder)
@@ -773,6 +792,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.elementStack.pop()
   }
 
+
+  private recordOpenTagOutputLocation(node: Node | null): void {
+    if (this.capturingNodes || !node || !isHTMLOpenTagNode(node) || this.lines.length === 0) return
+    const line = this.lines.length - 1
+
+    this.openTagOutputLocations.set(node, { line, column: this.lines[line].length })
+  }
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode) {
     this.trackBoundary(node, () => {
       if (node.open_conditional) {

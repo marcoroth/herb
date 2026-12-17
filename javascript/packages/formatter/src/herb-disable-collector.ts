@@ -1,5 +1,5 @@
 import { IdentityPrinter } from "@herb-tools/printer"
-import { Visitor, Node, ERBCommentNode, ERBContentNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
+import { Visitor, Node, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
 import { isHerbDisableComment } from "./format-helpers.js"
 import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
@@ -8,6 +8,7 @@ export interface CollectedHerbDisable {
   anchor: Node | null
   parentNode: Node
   commentText: string
+  shouldStayOnOpeningTag: boolean
 }
 
 /**
@@ -49,15 +50,21 @@ export class HerbDisableCollector extends Visitor {
       const child = array[index]
 
       if (!isHerbDisableComment(child)) continue
-      if (this.precedesMultilinePreservedBody(array, index)) continue
 
+      const precedesPreservedBody = this.precedesMultilinePreservedBody(array, index)
       const anchor = this.findAnchor(array, index, parentNode)
+      const anchorsOpeningTag = isNode(parentNode, HTMLElementNode) && anchor === parentNode.open_tag
+      const openingTagHasAttributes = isNode(anchor, HTMLOpenTagNode) && anchor.children.some(child => isNode(child, HTMLAttributeNode))
+      const shouldStayOnOpeningTag = precedesPreservedBody && anchorsOpeningTag && openingTagHasAttributes
+
+      if (precedesPreservedBody && !shouldStayOnOpeningTag) continue
 
       this.collected.push({
         node: child,
         anchor,
         parentNode,
         commentText: IdentityPrinter.print(child).trim(),
+        shouldStayOnOpeningTag,
       })
 
       array.splice(index, 1)

@@ -8,7 +8,7 @@ import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, readPreservedBod
 
 import type { Config } from "@herb-tools/config"
 import type { RewriteContext } from "@herb-tools/rewriter"
-import type { HerbBackend, HTMLElementNode, ParseResult, ParseOptions } from "@herb-tools/core"
+import type { HerbBackend, HTMLElementNode, Node, ParseResult, ParseOptions } from "@herb-tools/core"
 import type { FormatOptions } from "./options.js"
 
 export type FormatSkipReason = "parse-errors" | "scaffold" | "ignore-directive"
@@ -89,7 +89,7 @@ export class Formatter {
     }
 
     if (isScaffoldTemplate(result)) return { output: source, skipped: "scaffold", errorCount: 0 }
-    if (hasFormatterIgnoreDirective(result.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
+    if (this.shouldSkipForIgnoreDirective(input, result.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
 
     return this.print(input, result, options, filePath)
   }
@@ -110,7 +110,7 @@ export class Formatter {
 
     if (lax.recursiveErrors().length > 0) return null
     if (isScaffoldTemplate(lax)) return { output: source, skipped: "scaffold", errorCount: 0 }
-    if (hasFormatterIgnoreDirective(lax.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
+    if (this.shouldSkipForIgnoreDirective(input, lax.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
 
     const candidate = this.print(input, lax, options, filePath)
     const verified = this.herb.parse(candidate.output, { ...this.parseOptions, strict: true })
@@ -118,6 +118,13 @@ export class Formatter {
     if (verified.recursiveErrors().length > 0) return null
 
     return candidate
+  }
+
+  private shouldSkipForIgnoreDirective(input: string, node: Node): boolean {
+    if (hasFormatterIgnoreDirective(node)) return true
+    if (!this.parseOptions.erb_openers?.length) return false
+
+    return hasFormatterIgnoreDirective(this.herb.parse(input).value)
   }
 
   private print(input: string, result: ParseResult, options: FormatOptions, filePath?: string): FormatResult {
