@@ -73,6 +73,23 @@ The `Fuzz` workflow first runs every herb-corpus template through each target wi
 
 Herb is also fuzzed by [OSS-Fuzz](https://github.com/google/oss-fuzz/tree/master/projects/herb), which builds the project once a day from `main`. ClusterFuzz only fuzzes the last build that passed, so while the build fails, changes on `main` are not fuzzed and nothing reports it. The `OSS-Fuzz` workflow runs every morning after those builds and reads the latest one from the [build status](https://oss-fuzz-build-logs.storage.googleapis.com/index.html#herb). When it failed, `tools/oss_fuzz.sh` opens an issue labeled `fuzz` with the end of the build log, or comments on the open one once per build. When a build passes again, it closes the issue.
 
+### OSS-Fuzz links
+
+The pages marked with a login only open for the Google accounts listed in `project.yaml`. Dated reports use the day of the build in the form `YYYYMMDD`.
+
+| Page | Link |
+|---|---|
+| Project configuration (`project.yaml`, `Dockerfile`, `build.sh`) | [google/oss-fuzz/projects/herb](https://github.com/google/oss-fuzz/tree/master/projects/herb) |
+| Daily build status | [Build status](https://oss-fuzz-build-logs.storage.googleapis.com/index.html#herb) |
+| Build history as JSON | [Builds](https://oss-fuzz-build-logs.storage.googleapis.com/status.json), [coverage builds](https://oss-fuzz-build-logs.storage.googleapis.com/status-coverage.json), [introspector builds](https://oss-fuzz-build-logs.storage.googleapis.com/status-introspector.json) |
+| Build log | `https://oss-fuzz-build-logs.storage.googleapis.com/log-<build_id>.txt`, with the build ID from the JSON |
+| Crashes and testcases (login) | [ClusterFuzz testcases](https://oss-fuzz.com/testcases?project=herb) |
+| Fuzzer statistics (login) | [ClusterFuzz fuzzer stats](https://oss-fuzz.com/fuzzer-stats) |
+| Coverage report | `https://storage.googleapis.com/oss-fuzz-coverage/herb/reports/YYYYMMDD/linux/index.html`, the latest one is linked from [`herb.json`](https://storage.googleapis.com/oss-fuzz-coverage/latest_report_info/herb.json) |
+| Fuzz Introspector | [Project profile](https://introspector.oss-fuzz.com/project-profile?project=herb), the full report is at `https://storage.googleapis.com/oss-fuzz-introspector/herb/inspector-report/YYYYMMDD/fuzz_report.html` |
+| Bug reports and build failure issues | [OSS-Fuzz issue tracker](https://issues.oss-fuzz.com/issues?q=herb) |
+| Documentation | [OSS-Fuzz docs](https://google.github.io/oss-fuzz/), with a guide to [reproducing crashes](https://google.github.io/oss-fuzz/advanced-topics/reproducing/) |
+
 ## Out-of-bounds reads
 
 Prism's encoding functions can read outside of their input. Like Prism, `asan.ignore` disables AddressSanitizer for them. Extra compiler flags go in the `FUZZ_FLAGS` environment variable, for example to turn off read instrumentation everywhere.
