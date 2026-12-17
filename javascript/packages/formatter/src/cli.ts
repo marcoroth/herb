@@ -1,8 +1,8 @@
 import dedent from "dedent"
 
 import { readFileSync, writeFileSync, statSync, fstatSync, existsSync } from "fs"
-import { glob } from "tinyglobby"
-import { resolve, relative } from "path"
+import { convertPathToPattern, glob } from "tinyglobby"
+import { isAbsolute, posix, resolve, relative } from "path"
 import { parseArgs } from "util"
 import { name, version, dependencies } from "../package.json"
 
@@ -438,14 +438,14 @@ export class CLI {
           process.exit(1)
         }
 
-        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, isForceMode)
+        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, positionals, isForceMode)
 
         if (files.length === 0) {
           console.log(`No files found matching patterns: ${positionals.join(', ')}`)
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, isCheckMode, startTime, startDate)
+        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       } else {
         const files = await config.findFilesForTool('formatter', process.cwd())
 
@@ -455,7 +455,7 @@ export class CLI {
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, isCheckMode, startTime, startDate)
+        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       }
     } catch (error) {
       console.error(error)
@@ -464,7 +464,7 @@ export class CLI {
     }
   }
 
-  private processFiles(files: string[], formatter: Formatter, isCheckMode: boolean = false, startTime: number = Date.now(), startDate: Date = new Date()): void {
+  private processFiles(files: string[], formatter: Formatter, config: Config, forcedPatterns: string[], isCheckMode: boolean = false, startTime: number = Date.now(), startDate: Date = new Date()): void {
     const changedFiles: string[] = []
     const skippedFiles: SkippedFile[] = []
 
@@ -472,6 +472,12 @@ export class CLI {
 
     for (const filePath of files) {
       const displayPath = relative(process.cwd(), filePath)
+
+      if (!this.isFormatIncluded(filePath, config, forcedPatterns)) {
+        skippedFiles.push({ path: displayPath, reason: "unsupported-file-type", errorCount: 0 })
+
+        continue
+      }
 
       try {
         const source = readFileSync(filePath, "utf-8")
@@ -524,7 +530,18 @@ export class CLI {
     process.exit(isCheckMode && changedFiles.length > 0 ? 1 : 0)
   }
 
-  private rejectUnsupportedFiles(files: string[], config: Config, isForceMode: boolean | undefined): string[] {
+  private isFormatIncluded(file: string, config: Config, patterns: string[]): boolean {
+    const filePath = resolve(file)
+
+    if (patterns.some(pattern => resolve(pattern) === filePath)) return true
+
+    const workingDirectory = convertPathToPattern(process.cwd())
+    const absolutePatterns = patterns.map(pattern => isAbsolute(pattern) ? pattern : posix.join(workingDirectory, pattern))
+
+    return config.isTemplateFormatIncludedForTool(filePath, "formatter", absolutePatterns)
+  }
+
+  private rejectUnsupportedFiles(files: string[], config: Config, patterns: string[], isForceMode: boolean | undefined): string[] {
     if (isForceMode) {
       return files
     }
@@ -539,7 +556,14 @@ export class CLI {
         console.error(`  ${colorize(relative(process.cwd(), resolve(file)), "cyan")}`)
       }
 
-      console.error(`   Use --force to format ${unsupported.length === 1 ? 'it' : 'them'} anyway.`)
+      const pronoun = unsupported.length === 1 ? "it" : "them"
+
+      if (unsupported.every(file => this.isFormatIncluded(file, config, patterns))) {
+        console.error(`   Use --force to format ${pronoun} anyway.`)
+      } else {
+        console.error(`   Use --force with the file path or a pattern that names the format, such as "**/*.text.erb", to format ${pronoun} anyway.`)
+      }
+
       console.error()
     }
 

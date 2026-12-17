@@ -60,6 +60,10 @@ module Engine
       test "stylesheet_link_tag with multiple sources and media" do
         assert_optimized_snapshot('<%= stylesheet_link_tag "application", "admin", media: "all" %>')
       end
+
+      test "stylesheet_link_tag with a splat" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { media: "print" } })
+      end
     end
   end
 end

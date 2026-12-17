@@ -1,0 +1,9 @@
+---
+source: "Engine::DebugModeTest#test_0094_debug disable comment on the first line of a block with CRLF line endings"
+input: "{source: \"<%= content_for :head do %>\\r\\n  <%# herb:debug disable %>\\r\\n  <%= @name %>\\r\\n<% end %>\\r\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << (content_for :head do; _buf << '
+'.freeze;
+ _buf << '  '.freeze; _buf << (@name).to_s; _buf << '
+'.freeze; end )
+_buf.to_s

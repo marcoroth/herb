@@ -16,8 +16,12 @@ const OWN_LINE = /\n[ \t]*$/
 const BLANK_BEFORE_TAG = /^[ \t]*$/
 const BLANK_AFTER_TAG = /^[ \t]*\r?$/
 
+const DEBUG_DISABLE_COMMENT = /^#[ \t]*herb:debug[ \t]+disable[ \t]*$/
+
 const BREAKING_MESSAGE = "A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line."
 const FRAGILE_MESSAGE = "Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line."
+const BREAKING_DEBUG_DISABLE_MESSAGE = "A `# herb:debug disable` comment inside an ERB tag is deprecated, and it also comments out the code that the template engine appends after the tag. Move it into its own `<%# herb:debug disable %>` tag right after this one."
+const DEBUG_DISABLE_MESSAGE = "A `# herb:debug disable` comment inside an ERB tag is deprecated. Move it into its own `<%# herb:debug disable %>` tag right after this one."
 
 interface TrailingComment {
   start: number
@@ -82,16 +86,26 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
 
     if (!comment) return
 
-    const trimmed = STATEMENT_OPENINGS.has(opening) && this.isOnTrimmedLine(node)
+    const isStatement = STATEMENT_OPENINGS.has(opening)
+    const trimmed = isStatement && this.isOnTrimmedLine(node)
     const breaks = this.templateEngine !== "herb" && !trimmed
+    const unsafe = trimmed || (breaks && isStatement && this.mayHideFollowingContent(node))
+    const isDebugDisable = DEBUG_DISABLE_COMMENT.test(content.slice(comment.start, comment.end))
     const severity: LintSeverity | undefined = breaks ? undefined : "warning"
 
     this.addOffense(
-      breaks ? BREAKING_MESSAGE : FRAGILE_MESSAGE,
+      this.messageFor(breaks, isDebugDisable),
       this.commentLocation(contentToken.location.start, content, comment),
-      this.autofixContextFor(node as ERBContentNode, content, comment, trimmed),
+      this.autofixContextFor(node as ERBContentNode, content, comment, unsafe),
       severity,
+      isDebugDisable ? ["deprecated"] : undefined,
     )
+  }
+
+  private messageFor(breaks: boolean, isDebugDisable: boolean): string {
+    if (isDebugDisable) return breaks ? BREAKING_DEBUG_DISABLE_MESSAGE : DEBUG_DISABLE_MESSAGE
+
+    return breaks ? BREAKING_MESSAGE : FRAGILE_MESSAGE
   }
 
   private isOnTrimmedLine(node: ERBNode): boolean {
@@ -103,9 +117,26 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
     if (!opening || !closing) return false
 
     const before = Array.from(this.lines[opening.start.line - 1] ?? "").slice(0, opening.start.column).join("")
-    const after = Array.from(this.lines[closing.end.line - 1] ?? "").slice(closing.end.column).join("")
 
-    return BLANK_BEFORE_TAG.test(before) && BLANK_AFTER_TAG.test(after)
+    return BLANK_BEFORE_TAG.test(before) && BLANK_AFTER_TAG.test(this.textAfter(closing))
+  }
+
+  private mayHideFollowingContent(node: ERBNode): boolean {
+    if (this.templateEngine === "erb") return true
+    if (!("tag_closing" in node)) return false
+
+    const closing = node.tag_closing?.location
+
+    if (!closing) return false
+
+    const after = this.textAfter(closing)
+    const isFollowedByNewline = closing.end.line < this.lines.length
+
+    return isFollowedByNewline ? !BLANK_AFTER_TAG.test(after) : after !== ""
+  }
+
+  private textAfter(location: Location): string {
+    return Array.from(this.lines[location.end.line - 1] ?? "").slice(location.end.column).join("")
   }
 
   private commentLocation(contentStart: { line: number, column: number }, content: string, comment: TrailingComment): Location {

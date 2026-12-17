@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0009_turbo_frame_tag with a splat"
+input: "{source: \"<%= turbo_frame_tag \\\"tray\\\", **attrs do %>x<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame'.freeze; _herb_attributes_1 = {**(attrs || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["id", false]], [], keys: nil)))).to_s; _buf << ' id="tray">x</turbo-frame>'.freeze;
+_buf.to_s

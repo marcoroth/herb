@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0048_tag.div with hash rocket keys in a data hash"
+input: "{source: \"<%= tag.div \\\"Content\\\", data: { \\\"turbo-frame\\\" => \\\"modal\\\", :controller => controller_name } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {controller_name: \"dialog\"}}}"
+---
+_buf = ::String.new; _buf << '<div data-turbo-frame="modal"'.freeze; unless (__herb_attribute = (controller_name)).nil?; _buf << ' data-controller="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.nested_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '>Content</div>'.freeze;
+_buf.to_s

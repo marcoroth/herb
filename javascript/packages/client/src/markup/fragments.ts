@@ -41,7 +41,7 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
 
     const value = dynamics[index]
 
-    if (value === undefined || Array.isArray(value)) {
+    if (value === undefined || value === null || Array.isArray(value)) {
       continue
     }
 
@@ -63,6 +63,14 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
     const value = dynamics[entry.index]
 
     if (value === undefined) {
+      continue
+    }
+
+    if (value === null) {
+      if (entry.attribute !== null) {
+        element.removeAttribute(entry.attribute)
+      }
+
       continue
     }
 

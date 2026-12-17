@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0102_image_tag with a string-keyed splat carrying src"
+input: "{source: \"<%= image_tag \\\"/logo.png\\\", **attrs %>\", locals: {attrs: {\"src\" => \"/other.png\"}}, options: {action_view_helpers: true}}"
+---
+<img src="/logo.png" />

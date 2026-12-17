@@ -1,0 +1,5 @@
+---
+source: "Engine::ERBCommentsTest#test_0029_evaluation: trailing comment with extra whitespace before a same-line end tag"
+input: "{source: \"<% if true %><%= \\\"a\\\" #   herb:debug   disable %><% end %>\", locals: {}, options: {}}"
+---
+a

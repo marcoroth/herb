@@ -1,0 +1,5 @@
+---
+source: "Engine::CaseTest#test_0006_case in with a capture in a hash pattern and end in same ERB tag"
+input: "{source: \"<% case value %>\\n<% in { title: String => title } then result = title.upcase\\nend %>\\n<p><%= result %></p>\\n\", locals: {value: {title: \"Apple\"}}, options: {escape: false}}"
+---
+<p>APPLE</p>
