@@ -410,7 +410,7 @@ export class FormattingProvider {
     const rangeStart = document.offsetAt(range.start)
     const rangeEnd = document.offsetAt(range.end)
 
-    return findPreservedElements(this.project.herbBackend.parse(text).value, text).some(({ start, bodyStart, bodyEnd, end }) => {
+    return findPreservedElements(this.project.herbBackend.parse(text, this.config?.parserOptions ?? {}).value, text).some(({ start, bodyStart, bodyEnd, end }) => {
       if (rangeEnd <= bodyStart || rangeStart >= bodyEnd) return false
       if (rangeStart > start || rangeEnd < end) return true
 

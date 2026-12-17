@@ -502,6 +502,14 @@ describe('FormattingProvider', () => {
       expect(result).toContain('<p>x</p>')
     })
 
+    it('formats a selection inside the element when a custom opener takes the directive', async () => {
+      formattingProvider['config'] = { ...formattingProvider['config'], parserOptions: { erb_openers: ['# '] } } as unknown as Config
+
+      const input = `<div>${directive}\n<p   >x</p>\n</div>\n`
+
+      expect(await formatSelection(input, '<p   >x</p>')).toBe(`<div>${directive}\n<p>x</p>\n</div>\n`)
+    })
+
     it('formats a selection outside of the preserved element', async () => {
       const preserved = `<div>${directive}\na\n   b\n</div>`
       const input = `${preserved}\n<p   >x</p>\n`
