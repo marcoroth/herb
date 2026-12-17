@@ -457,7 +457,7 @@ describe('FormattingProvider', () => {
     const formatSelection = async (input: string, selection: string, settings: any = {}) => {
       vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(settings)
 
-      const document = TextDocument.create('file:///test/file.erb', 'erb', 1, input)
+      const document = TextDocument.create('file:///test/file.html.erb', 'erb', 1, input)
       vi.mocked(documents.get).mockReturnValue(document)
 
       const start = input.indexOf(selection)
@@ -465,7 +465,7 @@ describe('FormattingProvider', () => {
       expect(start).toBeGreaterThanOrEqual(0)
 
       const edits = await formattingProvider.formatRange({
-        textDocument: { uri: 'file:///test/file.erb' },
+        textDocument: { uri: 'file:///test/file.html.erb' },
         range: { start: document.positionAt(start), end: document.positionAt(start + selection.length) },
         options: { tabSize: 2, insertSpaces: true }
       })
@@ -520,11 +520,11 @@ describe('FormattingProvider', () => {
 
       it('formats the element when formatting the document', async () => {
         vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({})
-        vi.mocked(documents.get).mockReturnValue(TextDocument.create('file:///test/file.erb', 'erb', 1, input))
+        vi.mocked(documents.get).mockReturnValue(TextDocument.create('file:///test/file.html.erb', 'erb', 1, input))
 
-        const edits = await formattingProvider.formatDocument({ textDocument: { uri: 'file:///test/file.erb' }, options: { tabSize: 2, insertSpaces: true } })
+        const edits = await formattingProvider.formatDocument({ textDocument: { uri: 'file:///test/file.html.erb' }, options: { tabSize: 2, insertSpaces: true } })
 
-        expect(TextDocument.applyEdits(TextDocument.create('file:///test/file.erb', 'erb', 1, input), edits)).toBe(formatted)
+        expect(TextDocument.applyEdits(TextDocument.create('file:///test/file.html.erb', 'erb', 1, input), edits)).toBe(formatted)
       })
     })
 
