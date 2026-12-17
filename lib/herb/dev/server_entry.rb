@@ -96,7 +96,12 @@ module Herb
 
           Dir.glob("*.json", base: ServerEntry.servers_dir).filter_map do |name|
             path = File.join(ServerEntry.servers_dir, name)
-            entry = load_file(path)
+
+            begin
+              entry = load_file(path)
+            rescue SystemCallError
+              next
+            end
 
             if entry&.alive?
               entry
@@ -173,7 +178,7 @@ module Herb
             started_at: data["started_at"],
             kind: data["kind"] || "standalone"
           )
-        rescue JSON::ParserError, SystemCallError
+        rescue JSON::ParserError
           nil
         end
       end

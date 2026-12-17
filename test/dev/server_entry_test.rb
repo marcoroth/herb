@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "minitest/mock"
 require "socket"
 require "tmpdir"
 
@@ -122,6 +123,26 @@ module Dev
         assert File.directory?(directory)
       ensure
         Dir.rmdir(directory)
+      end
+    end
+
+    test "an entry that cannot be read right now is kept by a scan" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+        read = File.method(:read)
+
+        begin
+          File.stub(:read, ->(path, *args) { path == entry_path ? raise(Errno::EMFILE) : read.call(path, *args) }) do
+            assert_equal [], Herb::Dev::ServerEntry.all
+          end
+
+          assert_equal entry.to_json, File.read(entry_path)
+        ensure
+          entry.remove
+          listener.close
+        end
       end
     end
 
