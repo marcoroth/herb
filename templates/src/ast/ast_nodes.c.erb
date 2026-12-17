@@ -144,15 +144,14 @@ static void ast_free_<%= node.human %>(<%= node.struct_type %>* <%= node.human %
 }
 <%- end -%>
 
-static void ast_rebase_token(token_T* token, const char* from, const char* to, size_t length) {
-  if (token == NULL || token->value.data == NULL) { return; }
-  if (token->value.data < from || token->value.data >= from + length) { return; }
-
-  token->value.data = (char*) to + (token->value.data - from);
-}
-
 void ast_node_rebase_tokens(AST_NODE_T* node, const char* from, const char* to, size_t length) {
   if (!node) { return; }
+
+  if (node->errors != NULL) {
+    for (size_t i = 0; i < hb_array_size(node->errors); i++) {
+      error_rebase_tokens(hb_array_pointer_get(node->errors, i), from, to, length);
+    }
+  }
 
   switch (node->type) {
     <%- nodes.each do |node| -%>
@@ -164,7 +163,7 @@ void ast_node_rebase_tokens(AST_NODE_T* node, const char* from, const char* to, 
       <%- node.fields.each do |field| -%>
       <%- case field -%>
       <%- when Herb::Template::TokenField -%>
-      ast_rebase_token(typed-><%= field.name %>, from, to, length);
+      token_rebase(typed-><%= field.name %>, from, to, length);
       <%- when Herb::Template::BorrowedNodeField -%>
       <%- when Herb::Template::NodeField -%>
       ast_node_rebase_tokens((AST_NODE_T*) typed-><%= field.name %>, from, to, length);
