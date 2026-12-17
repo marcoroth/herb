@@ -1106,5 +1106,78 @@ module Engine
       assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
       assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { herb_directives: true })
     end
+
+    test "head helpers in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= csrf_meta_tags %>
+        <%= javascript_include_tag "application", defer: true %>
+        <%= stylesheet_link_tag "application" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "more head helpers in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= csp_meta_tag %>
+        <%= javascript_importmap_tags %>
+        <%= javascript_inline_importmap_tag %>
+        <%= javascript_import_module_tag "application" %>
+        <%= favicon_link_tag %>
+        <%= auto_discovery_link_tag(:rss, articles_url) %>
+        <%= preload_link_tag "fonts/inter.woff2" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "tag helper head elements in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= tag.meta charset: "utf-8" %>
+        <%= tag.title %>
+        <%= tag.link rel: "canonical", href: canonical_url %>
+        <%= tag.base href: "/" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "ordinary body output in a partial still gets debug span" do
+      template = "<div><%= @name %></div>"
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_card.html.erb")
+    end
+
+    test "content_for reads in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= content_for(:head) %>
+        <%= content_for :meta_tags %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "output that only starts with a head helper still gets debug spans" do
+      template = <<~ERB
+        <%= javascript_include_tag("application") + raw("<div>") %>
+        <%= @page.csrf_meta_tags %>
+        <%= tag.div "content" %>
+        <%= builder.tag.meta %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_card.html.erb")
+    end
+
+    test "turbo and action cable head helpers in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= action_cable_meta_tag %>
+        <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+        <%= turbo_refresh_method_tag :morph %>
+        <%= turbo_page_requires_reload_tag %>
+        <%= turbo_include_tags %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
   end
 end
