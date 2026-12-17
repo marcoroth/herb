@@ -123,7 +123,9 @@ When `framework` is not set, the rule cannot tell how your templates escape outp
 
 When the value is serialized and only the output tag is wrong, the autofix switches between `<%= ... %>` and `<%== ... %>`. In Action View it turns `<%= value.to_json %>` into `<%== value.to_json %>`. In Hanami it does the same for `.to_json(script_safe: true)` and `json_escape`, and with Erubi or ERB it turns `<%== ... %>` into `<%= ... %>` for those values. Unserialized output and a missing `script_safe: true` need a manual fix.
 
-The autofix also leaves a tag alone when it sits inside a JavaScript string literal, such as `'<%= value.to_json %>'`. HTML escaping is what keeps a quote in the value from ending that string, so printing it raw would let the value run as code. Remove the surrounding quotes, since `.to_json` already adds them.
+The autofix also leaves a tag alone when it sits inside a JavaScript string literal or comment, such as `'<%= value.to_json %>'` or `/* <%= value.to_json %> */`. HTML escaping is what keeps a quote or `*/` in the value from ending that string or comment, so printing it raw would let the value run as code. Remove the surrounding quotes, since `.to_json` already adds them.
+
+In Action View the autofix also skips `.to_json(escape: false)` and `.to_json(escape_html_entities: false)`, because both turn off the escaping that keeps `</script>` out of the value. Wrap the value in `json_escape` to output it raw.
 
 ## Examples
 

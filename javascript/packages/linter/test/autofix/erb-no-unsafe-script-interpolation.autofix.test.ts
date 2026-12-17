@@ -164,4 +164,58 @@ describe("erb-no-unsafe-script-interpolation autofix", () => {
     expect(result.fixed).toHaveLength(0)
     expect(result.unfixed).toHaveLength(1)
   })
+
+  test("leaves to_json inside JavaScript comments for a manual fix", () => {
+    const input = dedent`
+      <script>
+        /* <%= user.name.to_json %> */
+        // <%= user.name.to_json %>
+        var data = <%= user.data.to_json %>;
+      </script>
+    `
+
+    const expected = dedent`
+      <script>
+        /* <%= user.name.to_json %> */
+        // <%= user.name.to_json %>
+        var data = <%== user.data.to_json %>;
+      </script>
+    `
+
+    const linter = new Linter(Herb, [ERBNoUnsafeScriptInterpolationRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(2)
+  })
+
+  test("leaves to_json that turns off ActiveSupport escaping for a manual fix", () => {
+    const input = dedent`
+      <script>
+        var a = <%= user.name.to_json(escape: false) %>;
+        var b = <%= user.name.to_json(escape_html_entities: false) %>;
+        var c = <%= user.name.to_json(escape_html_entities: escape?) %>;
+        var d = <%= json_escape(user.name.to_json(escape: false)) %>;
+        var e = <%= user.name.to_json(escape_html_entities: true) %>;
+      </script>
+    `
+
+    const expected = dedent`
+      <script>
+        var a = <%= user.name.to_json(escape: false) %>;
+        var b = <%= user.name.to_json(escape_html_entities: false) %>;
+        var c = <%= user.name.to_json(escape_html_entities: escape?) %>;
+        var d = <%== json_escape(user.name.to_json(escape: false)) %>;
+        var e = <%== user.name.to_json(escape_html_entities: true) %>;
+      </script>
+    `
+
+    const linter = new Linter(Herb, [ERBNoUnsafeScriptInterpolationRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(2)
+    expect(result.unfixed).toHaveLength(3)
+  })
 })

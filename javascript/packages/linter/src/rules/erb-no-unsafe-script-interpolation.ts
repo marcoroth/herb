@@ -28,6 +28,7 @@ type Serialization = "none" | "json" | "script_safe"
 interface OutputValue {
   serialization: Serialization
   raw: boolean
+  escapesHTML: boolean
 }
 
 type EscapingModel = "unconfigured" | "output_buffer" | "output_buffer_without_active_support" | "unescaped"
@@ -43,7 +44,7 @@ const SERIALIZATION_RANK: Record<Serialization, number> = {
   script_safe: 2,
 }
 
-const UNSERIALIZED: OutputValue = { serialization: "none", raw: false }
+const UNSERIALIZED: OutputValue = { serialization: "none", raw: false, escapesHTML: false }
 
 class EscapeJavascriptCallDetector extends PrismVisitor {
   public hasEscapeJavascriptCall = false
@@ -67,18 +68,38 @@ function resolveEscapingModel(framework: Framework | undefined, templateEngine: 
   }
 }
 
-function hasScriptSafeKeyword(node: PrismNode): boolean {
+function keywordValue(node: PrismNode, name: string): PrismNode | null {
   const args: PrismNode[] = node.arguments_?.arguments_ ?? []
 
-  return args.some(argument =>
-    isPrismNodeType(argument, "KeywordHashNode") &&
-    (argument.elements as PrismNode[]).some(element =>
-      isPrismNodeType(element, "AssocNode") &&
-      isPrismNodeType(element.key, "SymbolNode") &&
-      element.key.unescaped?.value === "script_safe" &&
-      isPrismNodeType(element.value, "TrueNode")
-    )
-  )
+  for (const argument of args) {
+    if (!isPrismNodeType(argument, "KeywordHashNode")) continue
+
+    for (const element of argument.elements as PrismNode[]) {
+      if (
+        isPrismNodeType(element, "AssocNode") &&
+        isPrismNodeType(element.key, "SymbolNode") &&
+        element.key.unescaped?.value === name
+      ) {
+        return element.value
+      }
+    }
+  }
+
+  return null
+}
+
+function hasScriptSafeKeyword(node: PrismNode): boolean {
+  const value = keywordValue(node, "script_safe")
+
+  return value !== null && isPrismNodeType(value, "TrueNode")
+}
+
+function disablesHTMLEscaping(node: PrismNode): boolean {
+  return ["escape", "escape_html_entities"].some(name => {
+    const value = keywordValue(node, name)
+
+    return value !== null && !isPrismNodeType(value, "TrueNode")
+  })
 }
 
 class JavaScriptStringScanner {
@@ -87,8 +108,8 @@ class JavaScriptStringScanner {
   private escaped = false
   private previous = ""
 
-  get inString(): boolean {
-    return this.quote !== null
+  get inCode(): boolean {
+    return this.quote === null && this.comment === null
   }
 
   feed(text: string): void {
@@ -140,7 +161,7 @@ function combineBranches(left: OutputValue, right: OutputValue): OutputValue {
     ? left.serialization
     : right.serialization
 
-  return { serialization, raw: left.raw && right.raw }
+  return { serialization, raw: left.raw && right.raw, escapesHTML: left.escapesHTML && right.escapesHTML }
 }
 
 function outputValue(node: PrismNode | null | undefined): OutputValue {
@@ -169,7 +190,11 @@ function outputValue(node: PrismNode | null | undefined): OutputValue {
   if (!isPrismNodeType(node, "CallNode")) return UNSERIALIZED
 
   if (node.name === "to_json") {
-    return { serialization: hasScriptSafeKeyword(node) ? "script_safe" : "json", raw: false }
+    return {
+      serialization: hasScriptSafeKeyword(node) ? "script_safe" : "json",
+      raw: false,
+      escapesHTML: !disablesHTMLEscaping(node),
+    }
   }
 
   if (node.name === "json_escape") {
@@ -177,11 +202,11 @@ function outputValue(node: PrismNode | null | undefined): OutputValue {
 
     if (args.length !== 1 || outputValue(args[0]).serialization === "none") return UNSERIALIZED
 
-    return { serialization: "script_safe", raw: false }
+    return { serialization: "script_safe", raw: false, escapesHTML: true }
   }
 
   if (node.name === "html_safe" && node.receiver) {
-    return { serialization: outputValue(node.receiver).serialization, raw: true }
+    return { ...outputValue(node.receiver), raw: true }
   }
 
   if (node.name === "raw" && !node.receiver) {
@@ -189,7 +214,7 @@ function outputValue(node: PrismNode | null | undefined): OutputValue {
 
     if (args.length !== 1) return UNSERIALIZED
 
-    return { serialization: outputValue(args[0]).serialization, raw: true }
+    return { ...outputValue(args[0]), raw: true }
   }
 
   return UNSERIALIZED
@@ -231,7 +256,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
       }
 
       if (isERBNode(child) && isERBOutputNode(child)) {
-        this.checkOutputNode(child as ERBContentNode, scanner.inString)
+        this.checkOutputNode(child as ERBContentNode, scanner.inCode)
         scanner.feed("0")
       }
 
@@ -239,7 +264,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
     }
   }
 
-  private checkOutputNode(node: ERBContentNode, inString: boolean): void {
+  private checkOutputNode(node: ERBContentNode, inCode: boolean): void {
     const value = outputValue(node.prismNode)
 
     if (value.serialization === "none") {
@@ -252,11 +277,11 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
         return
 
       case "output_buffer":
-        this.checkOutputBuffer(node, value, "`<%== value.to_json %>`", !inString)
+        this.checkOutputBuffer(node, value, "`<%== value.to_json %>`", inCode && value.escapesHTML)
         return
 
       case "output_buffer_without_active_support": {
-        const fixable = !inString && value.serialization === "script_safe"
+        const fixable = inCode && value.serialization === "script_safe"
 
         if (this.checkOutputBuffer(node, value, "`<%== value.to_json(script_safe: true) %>`", fixable)) {
           this.checkScriptSafe(node, value, "`<%== value.to_json(script_safe: true) %>`")
@@ -265,7 +290,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
       }
 
       case "unescaped":
-        if (this.checkUnescaped(node, !inString && value.serialization === "script_safe")) {
+        if (this.checkUnescaped(node, inCode && value.serialization === "script_safe")) {
           this.checkScriptSafe(node, value, "`<%= value.to_json(script_safe: true) %>`")
         }
         return
