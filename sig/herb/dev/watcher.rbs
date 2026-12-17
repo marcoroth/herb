@@ -65,6 +65,18 @@ module Herb
       # : (Array[String]?) -> Array[String]
       def resolve_watch_paths: (Array[String]?) -> Array[String]
 
+      # : () -> Array[String]
+      def default_watch_paths: () -> Array[String]
+
+      # : (String) -> bool
+      def root_template?: (String) -> bool
+
+      # : (String) -> bool
+      def ignored_directory?: (String) -> bool
+
+      # : (Array[String]) -> Array[String]
+      def narrow: (Array[String]) -> Array[String]
+
       # : (Array[String]) -> Array[String]
       def asset_watch_paths: (Array[String]) -> Array[String]
 

@@ -91,6 +91,41 @@ module Dev
       end
     end
 
+    test "a template renamed away is a removal" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "index.html.erb", "<p>Hi</p>")
+        watcher.index
+
+        File.rename(path, File.join(root, "index.html.erb.bak"))
+        watcher.send(:handle, RawEvent.new("renamed", path))
+
+        assert_equal [:removed], events.map(&:kind)
+        assert_equal "<p>Hi</p>", events.first.previous
+        refute watcher.file_states.key?(path)
+      end
+    end
+
+    test "a template renamed into place is an addition" do
+      with_watcher do |root, watcher, events|
+        path = File.join(root, "index.html.erb")
+        staged = write(root, "index.html.erb.tmp", "<p>Hi</p>")
+
+        File.rename(staged, path)
+        watcher.send(:handle, RawEvent.new("renamed", path))
+
+        assert_equal [:added], events.map(&:kind)
+        assert_equal "<p>Hi</p>", events.first.current
+      end
+    end
+
+    test "a rename of a path it never saw emits nothing" do
+      with_watcher do |root, watcher, events|
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "ghost.html.erb")))
+
+        assert_empty events
+      end
+    end
+
     test "an excluded path emits nothing" do
       with_watcher do |root, watcher, events|
         path = write(root, "node_modules/thing/index.html.erb", "<p>Hi</p>")
@@ -118,6 +153,64 @@ module Dev
     test "watches the project root when no watch paths are given" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)
+
+        assert_equal [root], watcher_for(root, nil).watch_paths
+      end
+    end
+
+    test "watches the top-level directories that are neither excluded nor hidden by default" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        ["app/views", "lib", "tmp/cache", "log", "node_modules/pkg", ".git/worktrees", "config"].each do |directory|
+          FileUtils.mkdir_p(File.join(root, directory))
+        end
+
+        write(root, "Gemfile", "")
+
+        expected = ["app", "config", "lib"].map { |directory| File.join(root, directory) }
+
+        assert_equal expected, watcher_for(root, nil).watch_paths
+      end
+    end
+
+    test "keeps watching an excluded directory that an include pattern reaches into" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        FileUtils.mkdir_p(File.join(root, "app"))
+        FileUtils.mkdir_p(File.join(root, "vendor/templates"))
+        FileUtils.mkdir_p(File.join(root, ".templates"))
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - "vendor/templates/**/*.html.erb"
+              - ".templates/**/*.html.erb"
+        YAML
+
+        expected = [".templates", "app", "vendor"].map { |directory| File.join(root, directory) }
+
+        assert_equal expected, watcher_for(root, nil).watch_paths
+      end
+    end
+
+    test "watches the project root by default when it holds a template itself" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        FileUtils.mkdir_p(File.join(root, "app"))
+        FileUtils.mkdir_p(File.join(root, "tmp"))
+        write(root, "index.html", "<p>Hi</p>")
+
+        assert_equal [root], watcher_for(root, nil).watch_paths
+      end
+    end
+
+    test "watches the project root by default when every directory is excluded" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        FileUtils.mkdir_p(File.join(root, "tmp"))
 
         assert_equal [root], watcher_for(root, nil).watch_paths
       end

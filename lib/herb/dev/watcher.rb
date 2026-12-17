@@ -23,7 +23,7 @@ module Herb
     #     watcher.spawn  # returns a Thread, for an embedded host
     #
     class Watcher
-      KINDS = ["created", "modified", "removed"].freeze #: Array[String]
+      KINDS = ["created", "modified", "renamed", "removed"].freeze #: Array[String]
 
       Event = Data.define(
         :kind,          #: Symbol
@@ -41,11 +41,11 @@ module Herb
         @config = config
         @root = root
         @on_event = on_event
+        @include_patterns = config.file_include_patterns
+        @exclude_patterns = config.file_exclude_patterns
         @watch_paths = resolve_watch_paths(watch_paths) #: Array[String]
         @file_states = {} #: Hash[String, String]
         @assets = Assets.new
-        @include_patterns = config.file_include_patterns
-        @exclude_patterns = config.file_exclude_patterns
         @thread = nil #: Thread?
         @stopped = false
       end
@@ -98,7 +98,7 @@ module Herb
 
       #: (Array[String]?) -> Array[String]
       def resolve_watch_paths(paths)
-        return [@root] if paths.nil?
+        return narrow(default_watch_paths) if paths.nil?
 
         candidates = Array(paths).filter_map do |path|
           expanded = File.expand_path(path.to_s, @root)
@@ -107,7 +107,48 @@ module Herb
           next unless expanded == @root || expanded.start_with?("#{@root}/")
 
           expanded
-        end.uniq.sort
+        end
+
+        narrow(candidates)
+      end
+
+      #: () -> Array[String]
+      def default_watch_paths
+        entries = Dir.children(@root).sort
+
+        return [@root] if entries.any? { |entry| root_template?(entry) }
+
+        entries.filter_map do |entry|
+          path = File.join(@root, entry)
+
+          next unless File.directory?(path)
+          next if ignored_directory?(entry)
+
+          path
+        end
+      rescue SystemCallError
+        [@root]
+      end
+
+      #: (String) -> bool
+      def root_template?(entry)
+        return false if File.directory?(File.join(@root, entry))
+        return false if @config.path_excluded?(entry, @exclude_patterns, @include_patterns)
+
+        @config.path_included?(entry, @include_patterns)
+      end
+
+      #: (String) -> bool
+      def ignored_directory?(entry)
+        return false if @include_patterns.any? { |pattern| @config.literal_prefix_segments(pattern).first == entry }
+        return true if entry.start_with?(".")
+
+        @exclude_patterns.any? { |pattern| pattern.split("/") == [entry, "**", "*"] }
+      end
+
+      #: (Array[String]) -> Array[String]
+      def narrow(paths)
+        candidates = paths.uniq.sort
 
         return [@root] if candidates.empty?
         return [@root] if candidates.include?(@root)
@@ -157,7 +198,7 @@ module Herb
 
       #: (String, String, String) -> Event?
       def normalize(kind, path, relative_path)
-        if kind == "removed"
+        if kind == "removed" || (kind == "renamed" && @file_states.key?(path) && !File.exist?(path))
           previous = @file_states.delete(path)
 
           return Event.new(kind: :removed, path: path, relative_path: relative_path, previous: previous, current: nil)
