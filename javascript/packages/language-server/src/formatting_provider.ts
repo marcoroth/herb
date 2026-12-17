@@ -1,6 +1,6 @@
 import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, TextEdit, Range, Position, TextDocumentSaveReason } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { Formatter, defaultFormatOptions, findPreservedElements } from "@herb-tools/formatter"
+import { Formatter, IGNORE_CONTENT_DIRECTIVE, defaultFormatOptions, findPreservedElements } from "@herb-tools/formatter"
 import { ASTRewriter, StringRewriter } from "@herb-tools/rewriter"
 import { CustomRewriterLoader, builtinRewriters, isASTRewriterClass, isStringRewriterClass } from "@herb-tools/rewriter/loader"
 import { Documents } from "./documents"
@@ -408,6 +408,9 @@ export class FormattingProvider {
    */
   private changesPreservedElement(document: TextDocument, range: Range, reindents: boolean): boolean {
     const text = document.getText()
+
+    if (!text.includes(IGNORE_CONTENT_DIRECTIVE)) return false
+
     const rangeStart = document.offsetAt(range.start)
     const rangeEnd = document.offsetAt(range.end)
 
