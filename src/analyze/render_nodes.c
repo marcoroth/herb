@@ -318,8 +318,45 @@ static pm_node_t* find_keyword_value_node(
   return keyword.value_node;
 }
 
+typedef struct {
+  const uint8_t* source;
+  bool found;
+} heredoc_search_T;
+
+static pm_visit_result_t search_heredoc(const pm_node_t* node, void* data) {
+  heredoc_search_T* search = (heredoc_search_T*) data;
+  pm_location_t opening = { 0 };
+
+  switch (node->type) {
+    case PM_STRING_NODE: opening = ((const pm_string_node_t*) node)->opening_loc; break;
+    case PM_INTERPOLATED_STRING_NODE: opening = ((const pm_interpolated_string_node_t*) node)->opening_loc; break;
+    case PM_X_STRING_NODE: opening = ((const pm_x_string_node_t*) node)->opening_loc; break;
+    case PM_INTERPOLATED_X_STRING_NODE: opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc; break;
+    default: return PM_VISIT_DESCEND;
+  }
+
+  if (opening.length >= 2 && search->source[opening.start] == '<' && search->source[opening.start + 1] == '<') {
+    search->found = true;
+    return PM_VISIT_STOP;
+  }
+
+  return PM_VISIT_DESCEND;
+}
+
+static bool contains_heredoc(pm_node_t* node, const uint8_t* erb_content_source) {
+  heredoc_search_T search = { .source = erb_content_source, .found = false };
+  pm_visit_node(node, search_heredoc, &search);
+
+  return search.found;
+}
+
 static bool append_existing_locals(hb_buffer_T* buffer, pm_node_t* locals_value, const uint8_t* erb_content_source) {
   if (!locals_value || locals_value->type == PM_NIL_NODE) { return false; }
+
+  if (locals_value->type == PM_IMPLICIT_NODE) {
+    hb_buffer_append(buffer, "**locals");
+    return true;
+  }
 
   if (locals_value->type == PM_HASH_NODE) {
     pm_hash_node_t* hash = (pm_hash_node_t*) locals_value;
@@ -890,7 +927,11 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
 
       char* key = extract_string_value(assoc->key, allocator);
-      if (!key) { continue; }
+
+      if (!key) {
+        hb_array_pointer_append(&kept_elements, element);
+        continue;
+      }
 
       bool is_other_target = !string_equals(key, "partial") && is_exclusive_render_option(key);
 
@@ -903,7 +944,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       hb_allocator_dealloc(allocator, key);
     }
 
-    if (hb_array_size(&stray_assocs) > 0) {
+    if (hb_array_size(&stray_assocs) > 0 && !contains_heredoc((pm_node_t*) keyword_hash, erb_content_source)) {
       hb_buffer_T keywords_buffer;
       hb_buffer_T suggestion_buffer;
       hb_buffer_init(&keywords_buffer, 64, allocator);

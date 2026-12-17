@@ -9,7 +9,7 @@ options: {render_nodes: true}
     ├── @ ERBRenderNode (location: (1:0)-(1:75))
     │   ├── errors: (1 error)
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:75))
-    │   │       ├── message: "Wrap `title` in `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { **supplied_locals, title: @title }` instead. Keyword arguments outside `locals:` are ignored."
+    │   │       ├── message: "Wrap `title` in `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { **supplied_locals, title: @title }` instead. Outside `locals:`, these keyword arguments are ignored."
     │   │       ├── keywords: "title"
     │   │       └── suggestion: "partial: \"card\", locals: { **supplied_locals, title: @title }"
     │   │

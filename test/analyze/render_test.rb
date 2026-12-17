@@ -469,5 +469,35 @@ module Analyze
         <%= render partial: "card", collection: @cards, locals: { user: @user }, body: @body %>
       HTML
     end
+
+    test "render with missing locals error keeps a dynamic key outside the locals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", body: @body, option => @cards %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a shorthand locals variable in the suggestion" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals:, body: @body %>
+      HTML
+    end
+
+    test "render with a heredoc in the existing locals raises no missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { description: <<~TEXT }, body: @body
+        hello
+        TEXT
+        %>
+      HTML
+    end
+
+    test "render with a heredoc in a stray keyword raises no missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title: <<~TEXT
+        hello
+        TEXT
+        %>
+      HTML
+    end
   end
 end
