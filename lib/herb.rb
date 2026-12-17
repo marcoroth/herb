@@ -35,14 +35,10 @@ require_relative "herb/visitor"
 begin
   major, minor, _patch = RUBY_VERSION.split(".") #: [String, String, String]
 
-  if RUBY_PATCHLEVEL == -1
+  begin
+    require_relative "herb/#{major}.#{minor}/herb"
+  rescue LoadError
     require_relative "herb/herb"
-  else
-    begin
-      require_relative "herb/#{major}.#{minor}/herb"
-    rescue LoadError
-      require_relative "herb/herb"
-    end
   end
 rescue LoadError => e
   raise LoadError, <<~MESSAGE
