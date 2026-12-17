@@ -134,6 +134,14 @@ module Engine
         test "the word escape in a value" do
           assert_optimized_snapshot('<%= tag.div "escape: false & more" %>')
         end
+
+        test "false still escapes the string an inline block returns" do
+          assert_optimized_snapshot('<%= tag.div(title: "a&b", escape: false) { "c<d" } %>')
+        end
+
+        test "false with content in both an argument and an inline block" do
+          assert_optimized_snapshot('<%= tag.div("x<y", escape: false) { "c<d" } %>')
+        end
       end
 
       describe "helpers" do

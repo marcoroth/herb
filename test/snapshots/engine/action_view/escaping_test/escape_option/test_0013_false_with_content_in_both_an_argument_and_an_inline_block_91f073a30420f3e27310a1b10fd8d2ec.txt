@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0013_false with content in both an argument and an inline block"
+input: "{source: \"<%= tag.div(\\\"x<y\\\", escape: false) { \\\"c<d\\\" } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div>c&lt;d</div>'.freeze

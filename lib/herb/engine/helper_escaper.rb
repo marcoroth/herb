@@ -16,8 +16,9 @@ module Herb
     #
     # `tag` and `turbo_frame_tag` take an `escape:` option, and `content_tag` takes the same thing
     # as its fourth argument. Action View leaves the strings alone when it is `false` or `nil`,
-    # except for a double quote in an attribute value, which it always replaces. The content of
-    # `javascript_tag` is never escaped.
+    # except for a double quote in an attribute value, which it always replaces, and the string an
+    # inline block returns, which `capture` escapes before the helper reads the option. The content
+    # of `javascript_tag` is never escaped.
     #
     class HelperEscaper < Herb::Visitor
       OPTION_SOURCES = [
@@ -34,13 +35,14 @@ module Herb
 
         return super unless open_tag.is_a?(Herb::AST::ERBOpenTagNode)
 
-        escape = escape?(node.element_source.to_s, open_tag.content&.value.to_s)
+        code = open_tag.content&.value.to_s
+        escape = escape?(node.element_source.to_s, code)
 
         open_tag.children.each { |child| escape_value(child, escape) if child.is_a?(Herb::AST::HTMLAttributeNode) }
 
         return visit_all(node.body) unless node.close_tag.is_a?(Herb::AST::HTMLVirtualCloseTagNode)
 
-        escape_content(node.body) if escape
+        escape_content(node.body) if escape || block_content?(code)
       end
 
       #: (Herb::AST::HTMLAttributeNode) -> void
@@ -129,15 +131,27 @@ module Herb
         nil
       end
 
+      #: (String) -> bool
+      def block_content?(code)
+        found = call(code)
+
+        return false unless found
+
+        found.block.is_a?(Prism::BlockNode)
+      end
+
       #: (String) -> Array[Prism::Node]
       def arguments(code)
-        return [] unless Helpers.prism_available?
+        call(code)&.arguments&.arguments || []
+      end
 
-        call = Prism.parse(code).value.statements.body.first
+      #: (String) -> Prism::CallNode?
+      def call(code)
+        return unless Helpers.prism_available?
 
-        return [] unless call.is_a?(Prism::CallNode)
+        found = Prism.parse(code).value.statements.body.first
 
-        call.arguments&.arguments || []
+        found if found.is_a?(Prism::CallNode)
       end
     end
   end
