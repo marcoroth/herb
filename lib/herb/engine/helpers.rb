@@ -6,14 +6,6 @@ module Herb
     module Helpers
       NESTED_ATTRIBUTE_VALUE_PREFIX = "::Herb::Engine.nested_attribute_value(" #: String
 
-      ENTITIES = {
-        "&amp;" => "&",
-        "&lt;" => "<",
-        "&gt;" => ">",
-        "&quot;" => '"',
-        "&#39;" => "'",
-      }.freeze #: Hash[String, String]
-
       #: (untyped) -> bool
       def self.nil_attribute?(node)
         literal = attribute_literal(node)
@@ -53,7 +45,7 @@ module Herb
 
       #: (String) -> String
       def self.unescape(text)
-        text.gsub(/&(?:amp|lt|gt|quot|#39);/, ENTITIES)
+        text.gsub(/&#?\w+;/) { |entity| Engine::UNESCAPE_TABLE.fetch(entity, entity) }
       end
 
       #: (String) -> bool

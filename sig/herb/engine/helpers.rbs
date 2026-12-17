@@ -5,8 +5,6 @@ module Herb
     module Helpers
       NESTED_ATTRIBUTE_VALUE_PREFIX: String
 
-      ENTITIES: Hash[String, String]
-
       # : (untyped) -> bool
       def self.nil_attribute?: (untyped) -> bool
 

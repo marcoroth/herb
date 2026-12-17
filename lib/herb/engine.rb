@@ -72,6 +72,8 @@ module Herb
       "\t" => "&#9;"
     ).freeze
 
+    UNESCAPE_TABLE = ESCAPE_TABLE.invert.freeze
+
     def initialize(input, properties = {})
       @context = Visitor::Context.new(
         file_path: properties[:filename],
