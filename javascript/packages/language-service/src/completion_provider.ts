@@ -119,6 +119,7 @@ interface RenderArgument {
   prefix: string
   locals: boolean
   written: Set<string>
+  topLevelWritten: Set<string>
   partial: string | null
   valueFor: string | null
 }
@@ -744,20 +745,21 @@ export class CompletionProvider {
     if (scan.quoted) return null
 
     const shorthand = args.match(RENDER_POSITIONAL_ARGUMENT)?.[1] ?? null
+    const topLevelWritten = this.writtenKeys(this.topLevelText(args))
     const partial = args.match(RENDER_PARTIAL_ARGUMENT)?.[1] ?? shorthand
 
     if (scan.openBrace === -1) {
       const key = args.match(KEY_POSITION)
       const locals = shorthand !== null
 
-      if (key) return { prefix: key[1], locals, written: this.writtenKeys(args), partial, valueFor: null }
+      if (key) return { prefix: key[1], locals, written: this.writtenKeys(args), topLevelWritten, partial, valueFor: null }
 
       const value = args.match(VALUE_POSITION)
 
       if (!value) return null
       if (!locals && !this.takesExpression(value[1])) return null
 
-      return { prefix: value[2], locals, written: this.writtenKeys(args), partial, valueFor: value[1] }
+      return { prefix: value[2], locals, written: this.writtenKeys(args), topLevelWritten, partial, valueFor: value[1] }
     }
 
     if (!LOCALS_HASH.test(args.slice(0, scan.openBrace))) return null
@@ -765,13 +767,13 @@ export class CompletionProvider {
     const inside = args.slice(scan.openBrace + 1)
     const key = inside.match(KEY_POSITION)
 
-    if (key) return { prefix: key[1], locals: true, written: this.writtenKeys(inside), partial, valueFor: null }
+    if (key) return { prefix: key[1], locals: true, written: this.writtenKeys(inside), topLevelWritten, partial, valueFor: null }
 
     const value = inside.match(VALUE_POSITION)
 
     if (!value) return null
 
-    return { prefix: value[2], locals: true, written: this.writtenKeys(inside), partial, valueFor: value[1] }
+    return { prefix: value[2], locals: true, written: this.writtenKeys(inside), topLevelWritten, partial, valueFor: value[1] }
   }
 
   private takesExpression(option: string): boolean {
@@ -803,6 +805,30 @@ export class CompletionProvider {
     return { quoted: quote !== null, openBrace: open.at(-1) ?? -1 }
   }
 
+  private topLevelText(text: string): string {
+    let result = ""
+    let depth = 0
+    let quote: string | null = null
+
+    for (let index = 0; index < text.length; index++) {
+      const character = text[index]
+
+      if (quote) {
+        if (character === "\\") index++
+        else if (character === quote) quote = null
+
+        continue
+      }
+
+      if (character === `"` || character === `'`) quote = character
+      else if (character === "{" || character === "[" || character === "(") depth++
+      else if (character === "}" || character === "]" || character === ")") depth = Math.max(0, depth - 1)
+      else if (depth === 0) result += character
+    }
+
+    return result
+  }
+
   private writtenKeys(text: string): Set<string> {
     return new Set([...text.matchAll(WRITTEN_KEY)].map(match => match[1]))
   }
@@ -811,7 +837,7 @@ export class CompletionProvider {
     const options = HELPER_REGISTRY[RENDER_HELPER]?.options ?? []
     const range = this.prefixRange(argument.prefix, position, document)
     const separator = this.separatorBefore(range.start, document)
-    const exclusiveWritten = options.some(option => option.exclusive && argument.written.has(option.name))
+    const exclusiveWritten = options.some(option => option.exclusive && argument.topLevelWritten.has(option.name))
 
     const items: CompletionItem[] = options
       .filter(option => !argument.written.has(option.name))

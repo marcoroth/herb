@@ -982,6 +982,18 @@ describe("CompletionProvider", () => {
         expect(labels).toContain("locals")
       })
 
+      it("still offers render targets when only a `locals:` hash names one", () => {
+        expect(labelsIn(`<%= render locals: { html: "x" }, te`)).toEqual(["template"])
+      })
+
+      it("still offers render targets when only a string value names one", () => {
+        expect(labelsIn(`<%= render layout: "html: x", te`)).toEqual(["template"])
+      })
+
+      it("does not offer another render target after a top-level one that follows a `locals:` hash", () => {
+        expect(labelsIn(`<%= render locals: { title: "x" }, html: "x", te`)).toEqual([])
+      })
+
       it("does not offer a render target that matches the prefix after `partial:`", () => {
         expect(labelsIn(`<%= render partial: "posts/card", te`)).toEqual([])
       })
