@@ -386,6 +386,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor<ScriptInterp
   }
 }
 
+// TODO: The Action View checks assume Rails' default `ActiveSupport::JSON::Encoding.escape_html_entities_in_json = true`. An application that turns it off gets `</script>` through a bare `.to_json`, so the `<%==` advice and autofix are unsafe there. We might want a config option for it, or to mark the bare `.to_json` autofix as unsafe.
 export class ERBNoUnsafeScriptInterpolationRule extends ParserRule<ScriptInterpolationAutofixContext> {
   static ruleName = "erb-no-unsafe-script-interpolation"
   static introducedIn = this.version("0.9.0")
