@@ -1,10 +1,10 @@
 import { FormatPrinter } from "./format-printer.js"
-import { convertIndentation } from "@herb-tools/printer"
+import { IdentityPrinter, convertIndentation } from "@herb-tools/printer"
 import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
 import { resolveFormatOptions } from "./options.js"
-import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, readPreservedBodies, restorePreservedBodyLines } from "./format-ignore.js"
+import { findPreservedBodyElements, hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, matchPreservedBodies, readPreservedBodies, restorePreservedBodyLines } from "./format-ignore.js"
 
 import type { Config } from "@herb-tools/config"
 import type { RewriteContext } from "@herb-tools/rewriter"
@@ -128,13 +128,14 @@ export class Formatter {
   }
 
   private print(input: string, result: ParseResult, options: FormatOptions, filePath?: string): FormatResult {
+    let source = input
     const resolvedOptions = resolveFormatOptions({ ...this.options, ...options })
 
     let node = result.value
     let preservedBodies: Map<HTMLElementNode, string> | undefined
 
     if (resolvedOptions.preRewriters.length > 0) {
-      preservedBodies = readPreservedBodies(node, input)
+      preservedBodies = readPreservedBodies(node, source)
 
       const context: RewriteContext = {
         filePath,
@@ -148,9 +149,39 @@ export class Formatter {
           console.error(`Pre-format rewriter "${rewriter.name}" failed:`, error)
         }
       }
+
+      const matchedPreservedBodies = matchPreservedBodies(node, preservedBodies)
+
+      const rewriteErrors = node.recursiveErrors()
+
+      if (rewriteErrors.length > 0) {
+        return { output: input, skipped: "parse-errors", errorCount: rewriteErrors.length }
+      }
+
+      if (!matchedPreservedBodies) return { output: input, skipped: null, errorCount: 0 }
+
+      const rewrittenSource = IdentityPrinter.print(node)
+      const reparsed = this.parse(rewrittenSource)
+      const reparseErrors = reparsed.recursiveErrors()
+
+      if (reparseErrors.length > 0) {
+        return { output: input, skipped: "parse-errors", errorCount: reparseErrors.length }
+      }
+
+      const rewrittenElements = findPreservedBodyElements(node)
+      const reparsedElements = findPreservedBodyElements(reparsed.value)
+
+      if (rewrittenElements.length !== reparsedElements.length) return { output: input, skipped: null, errorCount: 0 }
+
+      preservedBodies = new Map(reparsedElements.map((element, index) => [
+        element,
+        matchedPreservedBodies.get(rewrittenElements[index])!,
+      ]))
+      source = rewrittenSource
+      node = reparsed.value
     }
 
-    let formatted = new FormatPrinter(input, resolvedOptions, this.herb, preservedBodies).print(node)
+    let formatted = new FormatPrinter(source, resolvedOptions, this.herb, preservedBodies).print(node)
 
     if (resolvedOptions.postRewriters.length > 0) {
       const context: RewriteContext = {

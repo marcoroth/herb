@@ -190,6 +190,13 @@ describe("@herb-tools/formatter - content preserving tags", () => {
           return node
         }, input)).toEqual(input)
       })
+
+      test("leaves the template alone when a rewriter produces a node with parse errors", () => {
+        const input = `<p   >x</p>\n${source}`
+        const invalid = Herb.parse("<div><%").value
+
+        expect(formatWith(() => invalid, input)).toEqual(input)
+      })
     })
 
     test("leaves the template alone when no character is left for an internal placeholder", () => {
