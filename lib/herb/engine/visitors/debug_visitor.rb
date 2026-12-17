@@ -5,15 +5,13 @@ require_relative "../../visitor"
 require_relative "../../visitor/context_aware"
 require_relative "../../visitor/diagnostics"
 require_relative "../../action_view/helper_registry"
+require_relative "../../html/elements"
 
 module Herb
   class Engine
     class DebugVisitor < Herb::Visitor
       include Herb::Visitor::ContextAware
       include Herb::Visitor::Diagnostics
-
-      HEAD_ELEMENTS = ["base", "link", "meta", "noscript", "script", "style", "template", "title"].freeze #: Array[String]
-      private_constant :HEAD_ELEMENTS
 
       required_parser_option track_locations: true
 
@@ -490,13 +488,13 @@ module Herb
         call = statements.first
 
         return false unless statements.size == 1 && call.is_a?(Prism::CallNode) && call.block.nil?
-        return HEAD_ELEMENTS.include?(call.name.to_s) if tag_builder?(call.receiver)
+        return Herb::HTML::Elements::METADATA_ELEMENTS.include?(call.name.to_s) if tag_builder?(call.receiver)
         return false if call.receiver
 
         helper = Herb::ActionView::HelperRegistry.get(call.name.to_s)
         return false unless helper
 
-        HEAD_ELEMENTS.include?(helper.tag_name) || helper.output == :void
+        Herb::HTML::Elements::METADATA_ELEMENTS.include?(helper.tag_name) || helper.output == :void
       rescue LoadError
         false
       end

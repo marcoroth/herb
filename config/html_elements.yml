@@ -76,6 +76,7 @@ elements:
   - name: "base"
     description: "Document base URL"
     void: true
+    metadata: true
 
   - name: "basefont"
     description: "Default document font"
@@ -297,6 +298,7 @@ elements:
   - name: "link"
     description: "External resource link"
     void: true
+    metadata: true
 
   - name: "listing"
     description: "Preformatted code listing"
@@ -331,6 +333,7 @@ elements:
   - name: "meta"
     description: "Metadata"
     void: true
+    metadata: true
 
   - name: "meter"
     description: "Scalar measurement"
@@ -360,6 +363,7 @@ elements:
 
   - name: "noscript"
     description: "No-script fallback"
+    metadata: true
 
   - name: "object"
     description: "Embedded object"
@@ -431,6 +435,7 @@ elements:
 
   - name: "script"
     description: "Script"
+    metadata: true
 
   - name: "search"
     description: "Search section"
@@ -474,6 +479,7 @@ elements:
 
   - name: "style"
     description: "Style information"
+    metadata: true
 
   - name: "sub"
     description: "Subscript"
@@ -500,6 +506,7 @@ elements:
 
   - name: "template"
     description: "Content template"
+    metadata: true
 
   - name: "textarea"
     description: "Text area"
@@ -521,6 +528,7 @@ elements:
 
   - name: "title"
     description: "Document title"
+    metadata: true
 
   - name: "tr"
     description: "Table row"

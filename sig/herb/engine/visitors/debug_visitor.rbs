@@ -7,8 +7,6 @@ module Herb
 
       include Herb::Visitor::Diagnostics
 
-      HEAD_ELEMENTS: Array[String]
-
       # : () -> bool
       def self.reads_erb_source?: () -> bool
 
