@@ -26,36 +26,103 @@ module Herb
       )
 
       def initialize(project_path)
-        @project_path = Pathname.new(project_path)
+        @project_path = Pathname.new(project_path).cleanpath
         @view_root = find_view_root
         @helper_registry = load_helper_registry
         @custom_helpers = Set.new
+        @analyses = {} #: Hash[String, Result]
+        @parsed_asts = nil #: Hash[String, untyped]?
+        @reachable_files = {} #: Hash[String, Array[String]]
+        @partial_index = nil #: PartialIndex?
+      end
+
+      #: () -> void
+      def clear_cache!
+        @analyses.clear
+        @parsed_asts&.clear
+        @reachable_files.clear
+        @partial_index = nil
+
+        nil
+      end
+
+      #: (String | Pathname) -> Set[String]?
+      def invalidate(file_path)
+        path = resolve_path(file_path)
+        targets = invalidation_targets(path)
+
+        targets.each do |target|
+          @analyses.delete(target)
+          @parsed_asts&.delete(target)
+        end
+
+        if partial_index_affected?(path)
+          @partial_index = nil
+          @reachable_files.clear
+
+          return nil
+        end
+
+        affected = targets.dup
+
+        @reachable_files.delete_if do |entry, files|
+          next false unless files.any? { |file| targets.include?(file) }
+
+          affected.add(entry)
+          true
+        end
+
+        affected
+      end
+
+      #: [T] () { () -> T } -> T
+      def with_parsed_ast_cache
+        return yield if @parsed_asts
+
+        begin
+          @parsed_asts = {} #: Hash[String, untyped]
+          yield
+        ensure
+          @parsed_asts = nil
+        end
       end
 
       def analyze(file_path)
-        file_path = @project_path.join(file_path).to_s unless Pathname.new(file_path).absolute?
-        source = File.read(file_path)
+        file_path = resolve_path(file_path)
 
-        ast = ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, prism_program: true, track_whitespace: true, iteration_nodes: true).value
+        @analyses[file_path] ||= begin
+          source = File.read(file_path)
+          ast = parse_template(file_path, source)
 
-        known_helpers = @custom_helpers.dup
-        component_methods_for(file_path).each { |m| known_helpers.add(m) }
+          known_helpers = @custom_helpers.dup
+          component_methods_for(file_path).each { |m| known_helpers.add(m) }
 
-        locals = RubyLocalsIndex.from_document(ast, source)
+          locals = RubyLocalsIndex.from_document(ast, source)
 
-        collector = DependencyCollector.new(@helper_registry, known_helpers, locals.assignment_names.to_set | guarded_locals(source))
-        ast.accept(collector)
+          collector = DependencyCollector.new(@helper_registry, known_helpers, locals.assignment_names.to_set | guarded_locals(source))
+          ast.accept(collector)
 
-        Result.new(
-          file: file_path,
-          instance_variables: collector.instance_variables.to_a.sort,
-          constants: collector.constants.to_a.sort,
-          locals_declared: collector.locals_declared.to_a.sort,
-          locals_received: collector.locals_received,
-          render_calls: collector.render_calls,
-          helper_calls: collector.helper_calls.to_a.sort,
-          unknown_calls: collector.unknown_calls.to_a.sort
-        )
+          render_calls = collector.render_calls.each do |call|
+            call[:locals]&.freeze
+            call[:within]&.each do |block|
+              block[:parameters]&.freeze
+              block.freeze
+            end
+            call[:within]&.freeze
+            call.freeze
+          end.freeze
+
+          Result.new(
+            file: file_path,
+            instance_variables: collector.instance_variables.to_a.sort.freeze,
+            constants: collector.constants.to_a.sort.freeze,
+            locals_declared: collector.locals_declared.to_a.sort.freeze,
+            locals_received: collector.locals_received.freeze,
+            render_calls: render_calls,
+            helper_calls: collector.helper_calls.to_a.sort.freeze,
+            unknown_calls: collector.unknown_calls.to_a.sort.freeze
+          )
+        end
       end
 
       def affected_templates(entry_point, state)
@@ -67,18 +134,18 @@ module Herb
       end
 
       def state_flow(entry_point, state)
-        trace = trace_state(entry_point, state)
+        with_parsed_ast_cache do
+          trace = trace_state(entry_point, state)
 
-        return nil unless trace
+          return nil unless trace
 
-        flow_node(trace, trace[:entry_point], nil, Set.new)
+          flow_node(trace, trace[:entry_point], nil, Set.new)
+        end
       end
 
       def affected_nodes(file_path, state, conditions_only: false)
-        file_path = @project_path.join(file_path).to_s unless Pathname.new(file_path).absolute?
-        source = File.read(file_path)
-
-        ast = ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true, iteration_nodes: true).value
+        file_path = resolve_path(file_path)
+        ast = parse_template(file_path)
 
         nodes_in(ast, state, conditions_only: conditions_only)
       end
@@ -91,17 +158,19 @@ module Herb
       end
 
       def dependency_index(file_path)
-        file_path = @project_path.join(file_path).to_s unless Pathname.new(file_path).absolute?
-        result = analyze(file_path)
+        with_parsed_ast_cache do
+          file_path = resolve_path(file_path)
+          result = analyze(file_path)
 
-        index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
+          index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
 
-        (result.instance_variables + result.constants + result.locals_declared).each do |state|
-          nodes = affected_nodes(file_path, state)
-          index[state] = nodes if nodes.any?
+          (result.instance_variables + result.constants + result.locals_declared).each do |state|
+            nodes = affected_nodes(file_path, state)
+            index[state] = nodes if nodes.any?
+          end
+
+          index
         end
-
-        index
       end
 
       # @rbs!
@@ -113,6 +182,8 @@ module Herb
       ].freeze
 
       def scan_helpers!
+        @analyses.clear
+
         scan_routes!
         scan_helper_methods!
 
@@ -370,7 +441,7 @@ module Herb
       end
 
       def trace_state(entry_point, state)
-        entry_point = @project_path.join(entry_point).to_s unless Pathname.new(entry_point).absolute?
+        entry_point = resolve_path(entry_point)
 
         all = {} #: Hash[String, Result]
         reachable = collect_reachable_files(entry_point)
@@ -472,33 +543,94 @@ module Herb
       end
 
       def collect_reachable_files(entry_point)
-        reachable = Set.new([entry_point]) #: Set[String]
-        queue = [entry_point]
-        index = partial_index
+        entry_point = resolve_path(entry_point)
 
-        while (file = queue.shift)
-          result = analyze(file)
+        @reachable_files[entry_point] ||= begin
+          reachable = Set.new([entry_point]) #: Set[String]
+          queue = [entry_point]
+          index = partial_index
 
-          result.render_calls.each do |call|
-            partial_files = index.resolve(call[:partial], file)
+          while (file = queue.shift)
+            result = analyze(file)
 
-            partial_files.each do |partial_file|
-              unless reachable.include?(partial_file)
-                reachable.add(partial_file)
-                queue << partial_file
+            result.render_calls.each do |call|
+              partial_files = index.resolve(call[:partial], file)
+
+              partial_files.each do |partial_file|
+                unless reachable.include?(partial_file)
+                  reachable.add(partial_file)
+                  queue << partial_file
+                end
               end
             end
           end
-        end
 
-        reachable.to_a
+          reachable.to_a.freeze
+        end
+      end
+
+      def resolve_path(file_path)
+        pathname = Pathname.new(file_path)
+        path = (pathname.absolute? ? pathname : @project_path.join(pathname)).cleanpath.to_s
+
+        path.frozen? ? path : path.dup.freeze
+      end
+
+      def parse_template(file_path, source = nil)
+        return @parsed_asts[file_path] if @parsed_asts&.key?(file_path)
+
+        source ||= File.read(file_path)
+        ast = ::Herb.parse(
+          source,
+          render_nodes: true,
+          strict_locals: true,
+          prism_nodes: true,
+          prism_program: true,
+          track_whitespace: true,
+          iteration_nodes: true
+        ).value
+
+        @parsed_asts[file_path] = ast if @parsed_asts
+
+        ast
       end
 
       def component_methods_for(template_path)
-        rb_path = template_path.sub(/\.html\.erb\z/, ".rb").sub(/\.erb\z/, ".rb")
+        rb_path = component_rb_path(template_path)
         return [] unless File.exist?(rb_path)
 
         extract_helper_methods(rb_path)
+      end
+
+      def component_rb_path(template_path)
+        template_path.sub(/\.html\.erb\z/, ".rb").sub(/\.erb\z/, ".rb")
+      end
+
+      def invalidation_targets(path)
+        return Set.new([path]) unless path.end_with?(".rb")
+
+        targets = Set.new([path.sub(/\.rb\z/, ".html.erb"), path.sub(/\.rb\z/, ".erb")])
+
+        @analyses.each_key do |template_path|
+          targets.add(template_path) if component_rb_path(template_path) == path
+        end
+
+        @reachable_files.each_value do |files|
+          files.each do |template_path|
+            targets.add(template_path) if component_rb_path(template_path) == path
+          end
+        end
+
+        targets
+      end
+
+      def partial_index_affected?(path)
+        index = @partial_index
+
+        return false unless index
+        return false unless PartialResolution::EXTENSIONS.any? { |extension| path.end_with?(extension) }
+
+        index.templates.include?(path) != File.exist?(path)
       end
 
       def partial_index
