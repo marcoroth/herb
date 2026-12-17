@@ -126,4 +126,36 @@ describe("actionview-no-implicit-partial", () => {
   test("does not flag a ternary between literal partial names", () => {
     expectNoOffenses(`<%= render card_view? ? "card_view" : "table_view" %>`)
   })
+
+  test("does not flag a component collection", () => {
+    expectNoOffenses(`<%= render view_config.document_component.with_collection(@presenters, counter_offset: 0) %>`)
+  })
+
+  test("does not flag a render that passes a block", () => {
+    expectNoOffenses(`<%= render card do %>content<% end %>`)
+  })
+
+  test("does not flag a render that passes a brace block", () => {
+    expectNoOffenses(`<%= render(card) { "content" } %>`)
+  })
+
+  test("does not flag a render inside a component template", () => {
+    expectNoOffenses(`<%= render card %>`, { fileName: "app/components/card_list_component.html.erb" })
+  })
+
+  test("does not flag a render inside a nested component template on Windows", () => {
+    expectNoOffenses(`<%= render @row %>`, { fileName: "C:\\app\\app\\components\\table\\table_component.html.erb" })
+  })
+
+  test("flags a render in a view folder named components", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(`<%= render card %>`, { fileName: "app/views/components/_list.html.erb" })
+  })
+
+  test("flags a render in a view template", () => {
+    expectInfo(message("@products"))
+
+    assertOffenses(`<%= render @products %>`, { fileName: "app/views/products/index.html.erb" })
+  })
 })

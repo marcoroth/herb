@@ -1,6 +1,7 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import { constructsObject, isStaticPartialPath, rootReceiver } from "../utils/prism-rule-utils.js"
+import { isComponentTemplate } from "../utils/file-utils.js"
 import { renderPartialExpression } from "@herb-tools/analysis"
 
 import { isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
@@ -21,6 +22,7 @@ class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
 
     if (!call || !source) return
     if (!isERBOutputNode(node)) return
+    if (this.passesBlock(node, call)) return
 
     const expression = renderPartialExpression(call)
 
@@ -38,8 +40,25 @@ class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
     )
   }
 
+  private rendersComponentCollection(node: PrismNode): boolean {
+    let current: PrismNode | undefined = node
+
+    while (current) {
+      if (isPrismNodeType(current, "CallNode") && current.name === "with_collection") return true
+
+      current = current.receiver ?? undefined
+    }
+
+    return false
+  }
+
+  private passesBlock(node: ERBRenderNode, call: PrismNode): boolean {
+    return node.end_node !== null || isPrismNodeType(call.block, "BlockNode")
+  }
+
   private isRenderableObject(node: PrismNode): boolean {
     if (constructsObject(node)) return true
+    if (this.rendersComponentCollection(node)) return true
 
     const root = rootReceiver(node)
 
@@ -68,6 +87,8 @@ export class ActionViewNoImplicitPartialRule extends ParserRule {
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
+    if (isComponentTemplate(context?.fileName)) return []
+
     const visitor = new ActionViewNoImplicitPartialVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
