@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { isERBCommentNode, isERBOutputNode, isNode, HTMLTextNode } from "@herb-tools/core"
+import { isERBCommentNode, isERBOutputNode, isNode, isPrismNodeType, HTMLTextNode } from "@herb-tools/core"
 
 import type { ERBIterationBlockNode, ERBRenderNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
@@ -102,10 +102,20 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
   private literalAsName(render: ERBRenderNode, name: string): string | null {
     if (!/^[a-z_]\w*$/.test(name)) return null
 
-    const content = render.content?.value ?? ""
-    const literal = new RegExp(`(?:\\bas:|:as\\s*=>)\\s*(?::${name}|"${name}"|'${name}')(?!\\w)`)
+    const call = render.prismNode
+    if (!isPrismNodeType(call, "CallNode")) return null
+    for (const argument of call.arguments_?.arguments_ ?? []) {
+      if (!isPrismNodeType(argument, "KeywordHashNode")) continue
+      for (const element of argument.elements ?? []) {
+        if (!isPrismNodeType(element, "AssocNode")) continue
+        if (!isPrismNodeType(element.key, "SymbolNode") || element.key.unescaped?.value !== "as") continue
+        const value = element.value
+        if (!isPrismNodeType(value, "SymbolNode") && !isPrismNodeType(value, "StringNode")) return null
+        return value.unescaped?.value === name ? name : null
+      }
+    }
 
-    return literal.test(content) ? name : null
+    return null
   }
 
   private collectionLocalNameFor(partial: string): string {
@@ -132,6 +142,7 @@ export class ActionViewPreferCollectionRenderRule extends ParserRule {
     return {
       iteration_nodes: true,
       render_nodes: true,
+      prism_nodes: true,
     }
   }
 

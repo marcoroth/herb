@@ -1,5 +1,8 @@
 import dedent from "dedent"
-import { describe, test } from "vitest"
+import { describe, test, expect } from "vitest"
+import { Herb } from "@herb-tools/node-wasm"
+import { Config } from "@herb-tools/config"
+import { Linter } from "../../src/linter.js"
 
 import { ActionViewNoImplicitPartialRule } from "../../src/rules/actionview-no-implicit-partial.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
@@ -139,8 +142,19 @@ describe("actionview-no-implicit-partial", () => {
     expectNoOffenses(`<%= render(card) { "content" } %>`)
   })
 
+  test("does not flag a render that forwards a block", () => {
+    expectNoOffenses(`<%= render(card, &block) %>`)
+  })
+
   test("does not flag a render inside a component template", () => {
     expectNoOffenses(`<%= render card %>`, { fileName: "app/components/card_list_component.html.erb" })
+  })
+
+  test("does not flag a component template relative to a nested configuration root", () => {
+    const config = Config.fromObject({ framework: "actionview" }, { projectPath: "/project/app/components" })
+    const linter = new Linter(Herb, [ActionViewNoImplicitPartialRule], config)
+
+    expect(linter.lint(`<%= render card %>`, { fileName: "card.html.erb" }).offenses).toHaveLength(0)
   })
 
   test("does not flag a render inside a nested component template on Windows", () => {

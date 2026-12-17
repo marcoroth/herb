@@ -228,6 +228,15 @@ describe("actionview-prefer-collection-render", () => {
     `)
   })
 
+  it("does not treat a comment as the literal value of a dynamic `as:`", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "user", object: user, as: person # as: :person
+        %>
+      <% end %>
+    `)
+  })
+
   it("does not flag a named partial rendered with an object and extra locals", () => {
     expectNoOffenses(dedent`
       <% @users.each do |user| %>
