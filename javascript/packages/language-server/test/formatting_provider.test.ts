@@ -502,12 +502,30 @@ describe('FormattingProvider', () => {
       expect(result).toContain('<p>x</p>')
     })
 
-    it('formats a selection inside the element when a custom opener takes the directive', async () => {
-      formattingProvider['config'] = { ...formattingProvider['config'], parserOptions: { erb_openers: ['# '] } } as unknown as Config
-
+    describe('when a custom opener takes the directive', () => {
       const input = `<div>${directive}\n<p   >x</p>\n</div>\n`
+      const formatted = '<div>\n  <%#  herb:formatter ignore:content %>\n\n  <p>x</p>\n</div>\n'
 
-      expect(await formatSelection(input, '<p   >x</p>')).toBe(`<div>${directive}\n<p>x</p>\n</div>\n`)
+      beforeEach(() => {
+        formattingProvider['config'] = Config.fromObject({ parser: { erb_openers: ['# '] } }, { projectPath: '/test/project' })
+      })
+
+      it('formats a selection inside the element', async () => {
+        expect(await formatSelection(input, '<p   >x</p>')).toBe(`<div>${directive}\n<p>x</p>\n</div>\n`)
+      })
+
+      it('formats the element when the selection holds all of it', async () => {
+        expect(await formatSelection(input, input.trimEnd())).toBe(formatted)
+      })
+
+      it('formats the element when formatting the document', async () => {
+        vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({})
+        vi.mocked(documents.get).mockReturnValue(TextDocument.create('file:///test/file.erb', 'erb', 1, input))
+
+        const edits = await formattingProvider.formatDocument({ textDocument: { uri: 'file:///test/file.erb' }, options: { tabSize: 2, insertSpaces: true } })
+
+        expect(TextDocument.applyEdits(TextDocument.create('file:///test/file.erb', 'erb', 1, input), edits)).toBe(formatted)
+      })
     })
 
     it('formats a selection outside of the preserved element', async () => {

@@ -223,6 +223,7 @@ export class FormattingProvider {
 
     return {
       ...this.config,
+      parserOptions: this.config.parserOptions,
       formatter: {
         ...projectFormatter,
         indentWidth: settings?.formatter?.indentWidth ?? projectFormatter.indentWidth,
