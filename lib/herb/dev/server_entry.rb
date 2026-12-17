@@ -11,6 +11,7 @@ module Herb
       REQUIRED_KEYS = ["pid", "port", "project", "started_at"].freeze #: Array[String]
 
       KINDS = ["standalone", "embedded"].freeze #: Array[String]
+      LOCK_ATTEMPTS = 50 #: Integer
 
       attr_reader :pid #: Integer
       attr_reader :port #: Integer
@@ -25,6 +26,7 @@ module Herb
         @project = project
         @started_at = started_at
         @kind = KINDS.include?(kind.to_s) ? kind.to_s : "standalone"
+        @lock_file = nil #: File?
       end
 
       #: () -> bool
@@ -47,14 +49,40 @@ module Herb
       end
 
       #: () -> void
+      def lock
+        FileUtils.mkdir_p(ServerEntry.servers_dir)
+        lock_file = File.open(lock_path, File::RDWR | File::CREAT, 0o644)
+        @lock_file = lock_file
+
+        LOCK_ATTEMPTS.times do
+          break if lock_file.flock(File::LOCK_EX | File::LOCK_NB)
+
+          sleep 0.01
+        end
+      rescue SystemCallError
+        @lock_file&.close
+        @lock_file = nil
+        FileUtils.rm_f(lock_path)
+      end
+
+      #: () -> void
       def remove
-        File.delete(file_path)
-      rescue StandardError
-        nil
+        [file_path, lock_path].each do |path|
+          File.delete(path)
+        rescue StandardError
+          nil
+        end
+
+        @lock_file&.close
+        @lock_file = nil
       end
 
       #: () -> bool
       def alive?
+        held = self.class.lock_held?(lock_path)
+
+        return held && self.class.process_alive?(pid) unless held.nil?
+
         self.class.process_alive?(pid) && self.class.port_listening?(port)
       end
 
@@ -152,6 +180,15 @@ module Herb
           false
         end
 
+        #: (String) -> bool?
+        def lock_held?(path)
+          File.open(path, File::RDWR) do |file|
+            !file.flock(File::LOCK_EX | File::LOCK_NB)
+          end
+        rescue SystemCallError
+          nil
+        end
+
         #: (Integer?) -> bool
         def port_listening?(port)
           return false unless port
@@ -169,6 +206,7 @@ module Herb
           return if entry && load_file(path)&.to_hash != entry.to_hash
 
           File.delete(path)
+          FileUtils.rm_f("#{path.delete_suffix(".json")}.lock")
         rescue StandardError
           nil
         end
@@ -196,6 +234,11 @@ module Herb
       #: (?String) -> String
       def file_path(directory = ServerEntry.servers_dir)
         File.join(directory, "#{pid}.json")
+      end
+
+      #: () -> String
+      def lock_path
+        File.join(ServerEntry.servers_dir, "#{pid}.lock")
       end
 
       #: (String) -> String

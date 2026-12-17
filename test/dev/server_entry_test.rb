@@ -13,6 +13,10 @@ module Dev
       File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
     end
 
+    def lock_path
+      File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock")
+    end
+
     def free_port
       server = TCPServer.new("127.0.0.1", 0)
       server.addr[1]
@@ -88,6 +92,67 @@ module Dev
           listener.close
         end
       end
+    end
+
+    test "an entry with a released lock is stale even when its process and port are alive" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+        File.write(lock_path, "")
+
+        begin
+          assert_nil Herb::Dev::ServerEntry.find_by_project(root)
+          refute File.exist?(entry_path)
+          refute File.exist?(lock_path)
+        ensure
+          entry.remove
+          listener.close
+        end
+      end
+    end
+
+    test "an entry with a held lock is found without a listener on its port" do
+      Dir.mktmpdir do |root|
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: root)
+        entry.lock
+        entry.save
+
+        begin
+          assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+        ensure
+          entry.remove
+        end
+      end
+    end
+
+    test "removing an entry releases and removes its lock" do
+      entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      entry.lock
+      entry.save
+
+      assert Herb::Dev::ServerEntry.lock_held?(lock_path)
+
+      entry.remove
+
+      refute File.exist?(lock_path)
+      refute File.exist?(entry_path)
+    end
+
+    test "a lock that cannot be taken leaves no lock file behind" do
+      entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      open = File.method(:open)
+      failing_open = lambda do |*args, **options, &block|
+        file = open.call(*args, **options, &block)
+        file.define_singleton_method(:flock) { |*| raise Errno::ENOLCK }
+        file
+      end
+
+      File.stub(:open, failing_open) { entry.lock }
+
+      refute File.exist?(lock_path)
+    ensure
+      entry&.remove
     end
 
     test "a stale entry replaced while it is probed keeps the replacement" do
