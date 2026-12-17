@@ -137,15 +137,46 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       }
     })
 
-    test("preserves the body from the tree a pre-rewriter returns", () => {
-      const prepend = {
-        name: "prepend",
-        rewrite: (node: Node) => Herb.parse(`<p>before</p>\n${IdentityPrinter.print(node)}`, { track_whitespace: true }).value,
-      } as unknown as ASTRewriter
+    describe("with pre-rewriters", () => {
+      const gappedBody = `${directive}\n<b   >x</b>\n`
+      const source = `<div>${gappedBody}</div>`
 
-      const result = new Formatter(Herb, { indentWidth: 2, maxLineLength: 80, preRewriters: [prepend] }).format(`<div>${body}</div>`)
+      function formatWith(rewrite: (node: Node) => Node, input = source) {
+        const rewriter = { name: "test", rewrite } as unknown as ASTRewriter
 
-      expect(result).toEqual(`<p>before</p>\n\n<div>${body}</div>`)
+        return new Formatter(Herb, { indentWidth: 2, maxLineLength: 80, preRewriters: [rewriter] }).format(input)
+      }
+
+      test("preserves the body when the rewriter returns a new tree", () => {
+        const result = formatWith(node => Herb.parse(`<p>before</p>\n${IdentityPrinter.print(node)}`).value)
+
+        expect(result).toEqual(`<p>before</p>\n\n<div>${gappedBody}</div>`)
+      })
+
+      test("preserves the body when the rewriter changes the tree in place", () => {
+        const result = formatWith(node => {
+          (node as any).children = Herb.parse(`<p>before</p>\n${IdentityPrinter.print(node)}`, { track_whitespace: true }).value.children
+
+          return node
+        })
+
+        expect(result).toEqual(`<p>before</p>\n\n<div>${gappedBody}</div>`)
+      })
+
+      test("preserves the body when the rewriter only reprints the tree", () => {
+        expect(formatWith(node => Herb.parse(IdentityPrinter.print(node)).value)).toEqual(source)
+      })
+
+      test("leaves the template alone when the rewriter removes a preserved element", () => {
+        const input = `<p   >x</p>\n${source}`
+        const result = formatWith(node => {
+          (node as any).children = (node as any).children.filter((child: any) => child.tag_name?.value !== "div")
+
+          return node
+        }, input)
+
+        expect(result).toEqual(input)
+      })
     })
 
     test("leaves the template alone when no character is left for an internal placeholder", () => {

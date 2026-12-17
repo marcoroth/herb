@@ -133,6 +133,38 @@ export function getPreservedBodyTags(element: HTMLElementNode): { open: Token, c
   return { open, close }
 }
 
+/**
+ * List the elements with a `herb:formatter ignore:content` directive in document order.
+ */
+export function findPreservedBodyElements(node: Node): HTMLElementNode[] {
+  const elements: HTMLElementNode[] = []
+
+  class PreservedBodyElementVisitor extends Visitor {
+    visitHTMLElementNode(element: HTMLElementNode): void {
+      if (getPreservedBodyTags(element)) {
+        elements.push(element)
+      } else {
+        super.visitHTMLElementNode(element)
+      }
+    }
+  }
+
+  new PreservedBodyElementVisitor().visit(node)
+
+  return elements
+}
+
+/**
+ * The text between the open and close tag of an element with a `herb:formatter ignore:content` directive.
+ */
+export function preservedBodySource(element: HTMLElementNode, source: string): string | null {
+  const tags = getPreservedBodyTags(element)
+
+  if (!tags) return null
+
+  return source.slice(stringIndexFromByteOffset(source, tags.open.range.to), stringIndexFromByteOffset(source, tags.close.range.from))
+}
+
 export interface PreservedElementSpan {
   start: number
   bodyStart: number

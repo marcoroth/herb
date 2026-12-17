@@ -3,7 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
-import { findLastOpenTagStart, getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
+import { findLastOpenTagStart, findPreservedBodyElements, getPreservedBodyTags, hasMultilinePreservedBody, preservedBodySource } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
@@ -207,6 +207,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private preservedBodies: PreservedBody[] = []
   private preservedBodyMarker: string | null | undefined
   private preservedBodyMarkerMissing = false
+  private originalPreservedBodies?: string[]
+  private preservedBodySources = new Map<HTMLElementNode, string>()
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
   private inlineFlowContext = new Map<Node, { before: boolean, after: boolean }>()
@@ -219,11 +221,16 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private herb?: HerbBackend
   private erbBlockTagNameCache = new Map<Node, string | null>()
 
-  constructor(source: string, options: Required<FormatOptions>, herb?: HerbBackend) {
+  /**
+   * @param preservedBodies - The bodies of the elements with a `herb:formatter ignore:content` directive, read from
+   * `source` in document order before pre-rewriters changed the tree.
+   */
+  constructor(source: string, options: Required<FormatOptions>, herb?: HerbBackend, preservedBodies?: string[]) {
     super()
 
     this.herb = herb
     this.source = source
+    this.originalPreservedBodies = preservedBodies
     this.indentWidth = options.indentWidth
     this.maxLineLength = options.maxLineLength
     this.textFlow = new TextFlowEngine(this)
@@ -249,6 +256,16 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.inlineFlowContext.clear()
     this.erbBlockTagNameCache.clear()
     this.spacingAnalyzer.clear()
+
+    this.preservedBodySources.clear()
+
+    if (this.originalPreservedBodies) {
+      const elements = findPreservedBodyElements(node)
+
+      if (elements.length !== this.originalPreservedBodies.length) return this.source
+
+      elements.forEach((element, index) => this.preservedBodySources.set(element, this.originalPreservedBodies![index]))
+    }
 
     this.collectInlineFlowContext(node, false, false)
 
@@ -1776,9 +1793,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     if (existing) return existing
 
-    const tags = getPreservedBodyTags(node)
+    const source = this.preservedBodySources.get(node) ?? preservedBodySource(node, this.source)
 
-    if (!tags) return null
+    if (source === null) return null
 
     if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source)
 
@@ -1790,10 +1807,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       return null
     }
 
-    const start = stringIndexFromByteOffset(this.source, tags.open.range.to)
-    const end = stringIndexFromByteOffset(this.source, tags.close.range.from)
-
-    const source = this.source.slice(start, end)
     const placeholder = `${marker}${this.preservedBodies.length}`.padEnd(source.length - 1, marker) + marker
     const preserved = { element: node, source, placeholder }
 

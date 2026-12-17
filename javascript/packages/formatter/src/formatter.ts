@@ -1,10 +1,10 @@
 import { FormatPrinter } from "./format-printer.js"
-import { IdentityPrinter, convertIndentation } from "@herb-tools/printer"
+import { convertIndentation } from "@herb-tools/printer"
 import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
 import { resolveFormatOptions } from "./options.js"
-import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, restorePreservedBodyLines } from "./format-ignore.js"
+import { findPreservedBodyElements, hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, preservedBodySource, restorePreservedBodyLines } from "./format-ignore.js"
 
 import type { Config } from "@herb-tools/config"
 import type { RewriteContext } from "@herb-tools/rewriter"
@@ -124,8 +124,11 @@ export class Formatter {
     const resolvedOptions = resolveFormatOptions({ ...this.options, ...options })
 
     let node = result.value
+    let preservedBodies: string[] | undefined
 
     if (resolvedOptions.preRewriters.length > 0) {
+      preservedBodies = findPreservedBodyElements(node).map(element => preservedBodySource(element, input) ?? "")
+
       const context: RewriteContext = {
         filePath,
         baseDir: process.cwd() // TODO: format() shouldn't depend on node internals
@@ -140,19 +143,7 @@ export class Formatter {
       }
     }
 
-    let source = input
-
-    if (node !== result.value) {
-      const rewritten = IdentityPrinter.print(node)
-      const reparsed = this.parse(rewritten)
-
-      if (reparsed.recursiveErrors().length === 0) {
-        source = rewritten
-        node = reparsed.value
-      }
-    }
-
-    let formatted = new FormatPrinter(source, resolvedOptions, this.herb).print(node)
+    let formatted = new FormatPrinter(input, resolvedOptions, this.herb, preservedBodies).print(node)
 
     if (resolvedOptions.postRewriters.length > 0) {
       const context: RewriteContext = {
