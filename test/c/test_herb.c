@@ -331,6 +331,26 @@ TEST(test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  const char* source = "<%= javascript_tag do %><% x ><% end %>";
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+  AST_HTML_ELEMENT_NODE_T* element = hb_array_pointer_get(document->children, 0);
+  AST_CDATA_NODE_T* cdata = hb_array_pointer_get(element->body, 0);
+  AST_NODE_T* erb = hb_array_pointer_get(cdata->children, 0);
+  MALFORMED_ERB_CLOSING_TAG_ERROR_T* error = hb_array_pointer_get(erb->errors, 0);
+
+  ck_assert_int_eq(error->base.type, MALFORMED_ERB_CLOSING_TAG_ERROR);
+  ck_assert_ptr_eq(error->closing_tag->value.data, source + 29);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -347,6 +367,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
   tcase_add_test(herb, test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored);
+  tcase_add_test(herb, test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source);
 
   return herb;
 }

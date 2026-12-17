@@ -335,6 +335,13 @@ bool token_split(
   return true;
 }
 
+void token_rebase(token_T* token, const char* from, const char* to, size_t length) {
+  if (token == NULL || token->value.data == NULL) { return; }
+  if (token->value.data < from || token->value.data >= from + length) { return; }
+
+  token->value.data = (char*) to + (token->value.data - from);
+}
+
 bool token_value_empty(const token_T* token) {
   return token == NULL || hb_string_is_empty(token->value);
 }
