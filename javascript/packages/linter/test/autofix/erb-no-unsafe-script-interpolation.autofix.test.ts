@@ -1,0 +1,80 @@
+import { describe, test, expect, beforeAll } from "vitest"
+import dedent from "dedent"
+import { Herb } from "@herb-tools/node-wasm"
+import { Linter } from "../../src/linter.js"
+import { ERBNoUnsafeScriptInterpolationRule } from "../../src/rules/erb-no-unsafe-script-interpolation.js"
+
+describe("erb-no-unsafe-script-interpolation autofix", () => {
+  beforeAll(async () => {
+    await Herb.load()
+  })
+
+  test("outputs to_json raw in Action View", () => {
+    const input = dedent`
+      <script>
+        i18n.defaultLocale = <%= I18n.default_locale.to_json %>;
+        i18n.locale = <%= I18n.locale.to_json %>;
+      </script>
+    `
+
+    const expected = dedent`
+      <script>
+        i18n.defaultLocale = <%== I18n.default_locale.to_json %>;
+        i18n.locale = <%== I18n.locale.to_json %>;
+      </script>
+    `
+
+    const linter = new Linter(Herb, [ERBNoUnsafeScriptInterpolationRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(2)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("outputs json_escape raw in Hanami", () => {
+    const input = `<script>var data = <%= json_escape(data.to_json) %>;</script>`
+    const expected = `<script>var data = <%== json_escape(data.to_json) %>;</script>`
+
+    const linter = new Linter(Herb, [ERBNoUnsafeScriptInterpolationRule])
+    const result = linter.autofix(input, { framework: "hanami" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("outputs script-safe to_json with <%= in Erubi", () => {
+    const input = `<script>var data = <%== data.to_json(script_safe: true) %>;</script>`
+    const expected = `<script>var data = <%= data.to_json(script_safe: true) %>;</script>`
+
+    const linter = new Linter(Herb, [ERBNoUnsafeScriptInterpolationRule])
+    const result = linter.autofix(input, { framework: "ruby", templateEngine: "erubi" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("leaves unserialized output for a manual fix", () => {
+    const input = `<script>var name = "<%= user.name %>";</script>`
+
+    const linter = new Linter(Herb, [ERBNoUnsafeScriptInterpolationRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("leaves raw to_json without script_safe for a manual fix in Hanami", () => {
+    const input = `<script>var data = <%== data.to_json %>;</script>`
+
+    const linter = new Linter(Herb, [ERBNoUnsafeScriptInterpolationRule])
+    const result = linter.autofix(input, { framework: "hanami" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+})

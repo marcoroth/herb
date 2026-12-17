@@ -8,7 +8,7 @@ Only insert expressions (`<%=` or `<%==`) inside `<script>` tags, never statemen
 
 ## Rationale
 
-ERB statement tags inside `<script>` tags execute Ruby code but produce no output into the JavaScript context, which is rarely intentional. If you need to interpolate a value into JavaScript, use expression tags (`<%= %>`) with `.to_json` for safe serialization. If you need conditional logic, restructure the template to keep control flow outside the `<script>` tag.
+ERB statement tags inside `<script>` tags execute Ruby code but produce no output into the JavaScript context, which is rarely intentional. If you need to interpolate a value into JavaScript, use an output tag with `.to_json` for safe serialization, written as `<%== value.to_json %>` in Action View (see [`erb-no-unsafe-script-interpolation`](./erb-no-unsafe-script-interpolation.md)). If you need conditional logic, restructure the template to keep control flow outside the `<script>` tag.
 
 Exceptions: `<% end %>` is allowed (for closing blocks), ERB comments (`<%# %>`) are allowed, and `<script type="text/html">` allows statement tags since it contains HTML templates, not JavaScript.
 
