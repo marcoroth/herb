@@ -120,13 +120,27 @@ describe("CLI Binary", () => {
     expect(result.stdout).toContain('</div>')
   })
 
+  it.each(["stdin", "file"])("keeps trimmed inline content intact when adding the final newline (%s)", async (mode) => {
+    const source = '<%- if true -%><span>Alice</span><%- end -%>'
+    const file = "test-format.html.erb"
+
+    if (mode === "file") await writeFile(file, source)
+
+    const result = mode === "file"
+      ? await execBinary(["--force", file])
+      : await execBinary(["--force"], source)
+
+    expectExitCode(result, 0)
+    expect(mode === "file" ? await readFile(file, "utf-8") : result.stdout).toBe(source + "\n")
+  })
+
   it("should return stdin unchanged when formatting is disabled", async () => {
     const configFile = "test-dir/.herb.yml"
     const input = '<div class="test"><div><%= user.name %></div></div>'
 
     await mkdir("test-dir", { recursive: true })
     await writeFile(configFile, dedent`
-      version: 0.11.2
+      version: 0.11.3
       formatter:
         enabled: false
     `)
@@ -144,7 +158,7 @@ describe("CLI Binary", () => {
 
     await mkdir("test-dir", { recursive: true })
     await writeFile(configFile, dedent`
-      version: 0.11.2
+      version: 0.11.3
       formatter:
         enabled: false
     `)
@@ -538,7 +552,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.2
+      version: 0.11.3
       formatter:
         enabled: true
       files:
@@ -567,7 +581,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.2
+      version: 0.11.3
       formatter:
         enabled: true
       files:

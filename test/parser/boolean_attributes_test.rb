@@ -45,5 +45,12 @@ module Parser
         </div>
       HTML
     end
+
+    test "boolean attribute as the last attribute of a raw text element with track_whitespace" do
+      assert_parsed_snapshot(<<~HTML, track_whitespace: true)
+        <iframe allowtransparency>
+        </iframe>
+      HTML
+    end
   end
 end

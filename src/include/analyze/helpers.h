@@ -8,6 +8,7 @@
 #include "../ast/ast_nodes.h"
 #include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
+#include "../location/source_offsets.h"
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
 
@@ -33,7 +34,12 @@ bool has_then_keyword(analyzed_ruby_T* analyzed);
 bool has_inline_case_condition(analyzed_ruby_T* analyzed);
 bool has_inline_pattern_match(analyzed_ruby_T* analyzed, hb_string_T content);
 bool inline_condition_keyword_offset(const analyzed_ruby_T* analyzed, uint32_t* offset);
-bool control_role_split_offset(const analyzed_ruby_T* analyzed, uint32_t* offset);
+bool control_role_split_offset(
+  const analyzed_ruby_T* analyzed,
+  const parser_options_T* options,
+  hb_allocator_T* allocator,
+  uint32_t* offset
+);
 
 bool has_error_message(analyzed_ruby_T* anlayzed, const char* message);
 
@@ -51,7 +57,7 @@ void check_erb_node_for_missing_end(const AST_NODE_T* node, hb_allocator_T* allo
 hb_array_T* extract_parameters_from_prism(
   pm_parameters_node_t* parameters,
   pm_parser_t* parser,
-  const char* source,
+  const source_offsets_T* source_offsets,
   size_t source_base_offset,
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
@@ -76,7 +82,7 @@ bool append_static_output_node(
 
 hb_array_T* extract_block_arguments_from_erb_node(
   const AST_ERB_CONTENT_NODE_T* erb_node,
-  const char* source,
+  const source_offsets_T* source_offsets,
   hb_array_T** errors,
   hb_allocator_T* allocator
 );

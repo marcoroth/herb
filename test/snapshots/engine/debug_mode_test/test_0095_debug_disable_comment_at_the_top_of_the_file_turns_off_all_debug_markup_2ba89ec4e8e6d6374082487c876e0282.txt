@@ -1,0 +1,12 @@
+---
+source: "Engine::DebugModeTest#test_0095_debug disable comment at the top of the file turns off all debug markup"
+input: "{source: \"<%# herb:debug disable %>\\n<div>\\n  <%= @name %>\\n  <% @rows.each do |row| %><%= row %><% end %>\\n</div>\\n<%= @outside %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new;
+ _buf << '<div>
+  '.freeze; _buf << (@name).to_s; _buf << '
+  '.freeze;   @rows.each do |row| ; _buf << (row).to_s; end; _buf << '
+</div>
+'.freeze; _buf << (@outside).to_s; _buf << '
+'.freeze;
+_buf.to_s

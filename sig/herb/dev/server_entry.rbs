@@ -77,6 +77,9 @@ module Herb
 
       # : () -> String
       def file_path: () -> String
+
+      # : () -> String
+      def temp_file_path: () -> String
     end
   end
 end

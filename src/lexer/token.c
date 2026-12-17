@@ -14,9 +14,38 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void record_erb_token(lexer_T* lexer, const token_T* token) {
+  lexer_erb_tokens_T* erb_tokens = lexer->erb_tokens;
+
+  if (token->type == TOKEN_EOF) {
+    if (token->range.from >= lexer->source.length) { erb_tokens->complete = true; }
+    return;
+  }
+
+  if (token->type != TOKEN_ERB_START && token->type != TOKEN_ERB_CONTENT && token->type != TOKEN_ERB_END) { return; }
+  if (token->value.length > token->range.to) { return; }
+
+  uint32_t from = token->range.to - token->value.length;
+
+  if (from < erb_tokens->recorded_until) { return; }
+
+  token_T recorded = *token;
+  recorded.range.from = from;
+
+  hb_array_append(&erb_tokens->tokens, &recorded);
+  erb_tokens->recorded_until = recorded.range.to;
+}
+
+static token_T* token_acquire(lexer_T* lexer) {
+  lexer_token_pool_T* pool = lexer->token_pool;
+
+  if (pool && pool->size > 0) { return pool->tokens[--pool->size]; }
+
+  return hb_allocator_alloc(lexer->allocator, sizeof(token_T));
+}
+
 token_T* token_init(hb_string_T value, const token_type_T type, lexer_T* lexer) {
-  hb_allocator_T* allocator = lexer->allocator;
-  token_T* token = hb_allocator_alloc(allocator, sizeof(token_T));
+  token_T* token = token_acquire(lexer);
 
   if (!token) { return NULL; }
 
@@ -38,6 +67,8 @@ token_T* token_init(hb_string_T value, const token_type_T type, lexer_T* lexer) 
     lexer->current_line,
     lexer->current_column
   );
+
+  if (lexer->erb_tokens) { record_erb_token(lexer, token); }
 
   lexer->previous_line = lexer->current_line;
   lexer->previous_column = lexer->current_column;
@@ -320,4 +351,26 @@ void token_free(token_T* token, hb_allocator_T* allocator) {
   if (token->owns_value) { hb_allocator_dealloc(allocator, (void*) token->value.data); }
 
   hb_allocator_dealloc(allocator, token);
+}
+
+void token_release(token_T* token, lexer_T* lexer) {
+  if (!token) { return; }
+
+  lexer_token_pool_T* pool = lexer->token_pool;
+
+  if (!pool || pool->size == LEXER_TOKEN_POOL_CAPACITY || token->owns_value) {
+    token_free(token, lexer->allocator);
+
+    return;
+  }
+
+  pool->tokens[pool->size++] = token;
+}
+
+void token_pool_free(lexer_token_pool_T* pool, hb_allocator_T* allocator) {
+  if (!pool) { return; }
+
+  while (pool->size > 0) {
+    token_free(pool->tokens[--pool->size], allocator);
+  }
 }

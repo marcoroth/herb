@@ -102,7 +102,7 @@ jobject NodesArrayFromCArray(JNIEnv* env, hb_array_T* array, const parser_option
   jobject javaList = (*env)->NewObject(env, arrayListClass, arrayListConstructor, (jint) hb_array_size(array));
 
   for (size_t i = 0; i < hb_array_size(array); i++) {
-    AST_NODE_T* child_node = (AST_NODE_T*) hb_array_get(array, i);
+    AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
 
     if (child_node) {
       jobject nodeObj = NodeFromCStruct(env, child_node, options);

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0012_tag.div with a splat after another attribute"
+input: "{source: \"<%= tag.div(class: \\\"primary\\\", **attrs) do %>x<% end %>\", locals: {attrs: {title: \"\\\"<&>\", aria: {label: \"Search\"}, hidden: true}}, options: {action_view_helpers: true}}"
+---
+<div class="primary" title="&quot;&lt;&amp;&gt;" aria-label="Search" hidden="hidden">x</div>

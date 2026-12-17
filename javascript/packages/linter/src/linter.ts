@@ -378,6 +378,30 @@ export class Linter {
   }
 
   /**
+   * Check whether a rule runs on a file, from its configured path patterns and its default excludes.
+   * Without a config only the default excludes apply, and an absolute file name has no project to be
+   * relative to, so `**` is allowed to cross dot directories in it, UNC paths included. A leading `./`
+   * is dropped, since picomatch does not match it against `**`. On Windows the file name may use
+   * backslashes, which picomatch only accepts as separators when told it runs on Windows, so a
+   * leading `.\` is dropped there too.
+   */
+  private isRuleEnabledForFile(rule: Rule, fileName: string): boolean {
+    const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude ?? []
+
+    if (this.config) {
+      const explicitlySelected = !!this.onlyRules || this.allRules
+
+      return this.config.isRuleEnabledForPath(rule.ruleName, fileName, { defaultExclude, explicitlySelected })
+    }
+
+    const windows = typeof process !== "undefined" && process.platform === "win32"
+    const matchPath = fileName.replace(windows ? /^(?:\.[\\/])+/ : /^(?:\.\/)+/, "")
+    const dot = /^(?:\/|\\\\|[A-Za-z]:[\\/])/.test(matchPath)
+
+    return !defaultExclude.some(pattern => picomatch.isMatch(matchPath, pattern, { dot, windows }))
+  }
+
+  /**
    * Execute a single rule and return its unbound offenses.
    * Handles rule type checking (Lexer/Parser/Source) and isEnabled checks.
    */
@@ -389,8 +413,6 @@ export class Linter {
     source: string,
     context?: Partial<LintContext>
   ): UnboundLintOffense[] {
-    const ruleName = rule.ruleName
-
     if (!this.onlyRules && !this.allRules && !this.appliesToFramework(rule, context?.framework)) {
       return []
     }
@@ -399,22 +421,8 @@ export class Linter {
       return []
     }
 
-    if (this.config && context?.fileName && !this.onlyRules && !this.allRules) {
-      if (!this.config.isRuleEnabledForPath(ruleName, context.fileName)) {
-        return []
-      }
-    }
-
-    if (context?.fileName && !this.config?.linter?.rules?.[ruleName]?.exclude) {
-      const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude
-
-      if (defaultExclude && defaultExclude.length > 0) {
-        const isExcluded = defaultExclude.some(pattern => picomatch.isMatch(context.fileName!, pattern))
-
-        if (isExcluded) {
-          return []
-        }
-      }
+    if (context?.fileName && !this.isRuleEnabledForFile(rule, context.fileName)) {
+      return []
     }
 
     let isEnabled = true
@@ -619,10 +627,11 @@ export class Linter {
 
     const regularRules = this.rules.filter(ruleClass => !deferredRuleNames.has(ruleClass.ruleName))
     const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: new ruleClass() }))
+    const framework = context?.framework ?? this.config?.framework
 
     const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share([
       {},
-      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, context?.framework ?? this.config?.framework)),
+      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, framework)),
     ])
 
     const parseResult = this.parseCache.get(source, baseParserOptions)
@@ -698,7 +707,7 @@ export class Linter {
       ignoreCounterComments: context?.ignoreCounterComments,
       indentWidth: context?.indentWidth ?? this.config?.formatter?.indentWidth,
       indentStyle: context?.indentStyle ?? this.config?.formatter?.indentStyle,
-      framework: context?.framework ?? this.config?.framework,
+      framework,
       templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? this.backendEnvironment,
       herb: context?.herb ?? this.herb

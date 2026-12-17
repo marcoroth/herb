@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0017_tag.div with splats inside data and aria hashes"
+input: "{source: \"<%= tag.div(data: { **data_attrs }, aria: { **aria_attrs }) %>\", locals: {data_attrs: {controller: \"hello\"}, aria_attrs: {label: \"Search\"}}, options: {action_view_helpers: true}}"
+---
+<div data-controller="hello" aria-label="Search"></div>

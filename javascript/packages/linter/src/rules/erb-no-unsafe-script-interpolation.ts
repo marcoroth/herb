@@ -9,12 +9,13 @@ import {
   isERBNode,
   isERBOutputNode,
   isHTMLOpenTagNode,
+  isPrismNodeType,
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, HTMLElementNode, Node, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
 
-const SAFE_METHOD_NAMES = new Set([
+const SERIALIZE_METHOD_NAMES = new Set([
   "to_json",
   "json_escape",
 ])
@@ -24,21 +25,56 @@ const ESCAPE_JAVASCRIPT_METHOD_NAMES = new Set([
   "escape_javascript",
 ])
 
-class SafeCallDetector extends PrismVisitor {
-  public hasSafeCall = false
+class EscapeJavascriptCallDetector extends PrismVisitor {
   public hasEscapeJavascriptCall = false
 
   visitCallNode(node: PrismNode): void {
-    if (SAFE_METHOD_NAMES.has(node.name)) {
-      this.hasSafeCall = true
-    }
-
     if (ESCAPE_JAVASCRIPT_METHOD_NAMES.has(node.name)) {
       this.hasEscapeJavascriptCall = true
     }
 
     this.visitChildNodes(node)
   }
+}
+
+function isSerializedOutput(node: PrismNode | null | undefined): boolean {
+  if (!node) return false
+
+  if (isPrismNodeType(node, "ProgramNode")) {
+    return isSerializedOutput(node.statements)
+  }
+
+  if (isPrismNodeType(node, "StatementsNode")) {
+    return node.body.length === 1 && isSerializedOutput(node.body[0])
+  }
+
+  if (isPrismNodeType(node, "ParenthesesNode")) {
+    return isSerializedOutput(node.body)
+  }
+
+  if (isPrismNodeType(node, "IfNode")) {
+    return isSerializedOutput(node.statements) && isSerializedOutput(node.subsequent)
+  }
+
+  if (isPrismNodeType(node, "ElseNode")) {
+    return isSerializedOutput(node.statements)
+  }
+
+  if (!isPrismNodeType(node, "CallNode")) return false
+
+  if (SERIALIZE_METHOD_NAMES.has(node.name)) return true
+
+  if (node.name === "html_safe" && node.receiver) {
+    return isSerializedOutput(node.receiver)
+  }
+
+  if (node.name === "raw" && !node.receiver) {
+    const args: PrismNode[] = node.arguments_?.arguments_ ?? []
+
+    return args.length === 1 && isSerializedOutput(args[0])
+  }
+
+  return false
 }
 
 class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
@@ -69,30 +105,36 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
 
   private checkNodesForUnsafeOutput(nodes: Node[]): void {
     for (const child of nodes) {
-      if (!isERBNode(child)) continue
-      if (!isERBOutputNode(child)) continue
-
-      const erbContent = child as ERBContentNode
-      const prismNode = erbContent.prismNode
-      const detector = new SafeCallDetector()
-
-      if (prismNode) detector.visit(prismNode)
-      if (detector.hasSafeCall) continue
-
-      if (detector.hasEscapeJavascriptCall) {
-        this.addOffense(
-          "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position.",
-          child.location,
-        )
-
-        continue
+      if (isERBNode(child) && isERBOutputNode(child)) {
+        this.checkOutputNode(child as ERBContentNode)
       }
 
-      this.addOffense(
-        "Unsafe ERB output in `<script>` tag. Use `.to_json` to safely serialize values into JavaScript.",
-        child.location,
-      )
+      this.checkNodesForUnsafeOutput(child.compactChildNodes())
     }
+  }
+
+  private checkOutputNode(node: ERBContentNode): void {
+    const prismNode = node.prismNode
+
+    if (isSerializedOutput(prismNode)) return
+
+    const detector = new EscapeJavascriptCallDetector()
+
+    if (prismNode) detector.visit(prismNode)
+
+    if (detector.hasEscapeJavascriptCall) {
+      this.addOffense(
+        "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position.",
+        node.location,
+      )
+
+      return
+    }
+
+    this.addOffense(
+      "Unsafe ERB output in `<script>` tag. Use `.to_json` to safely serialize values into JavaScript.",
+      node.location,
+    )
   }
 }
 

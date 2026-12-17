@@ -300,6 +300,10 @@ export class HotReload implements HotReloadHandler {
     }
 
     if (document.querySelector(DEBUG_MODE_META)) {
+      if (invalidate.debug_disabled) {
+        this.reload(invalidate.file, "debug markup is disabled in this template, so it may be on the page")
+      }
+
       return
     }
 

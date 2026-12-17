@@ -36,6 +36,10 @@ fn format_string_value(value: &str) -> String {
   format!("\"{}\"", escape_string(value)).green().to_string()
 }
 
+fn format_location(location: &Option<Location>) -> String {
+  location.map(|location| location.to_string()).unwrap_or_else(|| "∅".to_string())
+}
+
 fn format_token_value(token: &Option<Token>) -> String {
   token.as_ref().map(|t| t.tree_inspect()).unwrap_or_else(|| "∅".magenta().to_string())
 }
@@ -193,7 +197,7 @@ fn inspect_node_field<T: Node + ?Sized>(node: &T, prefix: &str) -> String {
 
 pub trait Node {
   fn node_type(&self) -> &str;
-  fn location(&self) -> &Location;
+  fn location(&self) -> Option<&Location>;
   fn errors(&self) -> &[AnyError];
   fn child_nodes(&self) -> Vec<&dyn Node>;
   fn recursive_errors(&self) -> Vec<&dyn ErrorNode>;
@@ -205,7 +209,7 @@ pub trait ERBNode {
   fn tag_opening(&self) -> &Option<Token>;
   fn content(&self) -> &Option<Token>;
   fn tag_closing(&self) -> &Option<Token>;
-  fn location(&self) -> &Location;
+  fn location(&self) -> Option<&Location>;
 }
 
 #[derive(Debug, Clone)]
@@ -224,10 +228,10 @@ impl AnyNode {
     }
   }
 
-  pub fn location(&self) -> &Location {
+  pub fn location(&self) -> Option<&Location> {
     match self {
       <%- nodes.each do |node| -%>
-      AnyNode::<%= node.name %>(n) => &n.location,
+      AnyNode::<%= node.name %>(n) => n.location.as_ref(),
       <%- end -%>
     }
   }
@@ -276,7 +280,7 @@ impl Node for AnyNode {
     self.node_type()
   }
 
-  fn location(&self) -> &Location {
+  fn location(&self) -> Option<&Location> {
     self.location()
   }
 
@@ -305,7 +309,7 @@ impl Node for AnyNode {
 #[derive(Debug, Clone)]
 pub struct <%= node.name %> {
   pub node_type: String,
-  pub location: Location,
+  pub location: Option<Location>,
   pub errors: Vec<AnyError>,
   <%- node.fields.each do |field| -%>
   <%- case field -%>
@@ -366,8 +370,8 @@ impl Node for <%= node.name %> {
     &self.node_type
   }
 
-  fn location(&self) -> &Location {
-    &self.location
+  fn location(&self) -> Option<&Location> {
+    self.location.as_ref()
   }
 
   fn errors(&self) -> &[AnyError] {
@@ -437,7 +441,7 @@ impl Node for <%= node.name %> {
     output.push_str(&format!("{} {} {}\n",
       "@".white(),
       "<%= node.name %>".yellow().bold(),
-      format!("(location: {})", self.location).dimmed()
+      format!("(location: {})", format_location(&self.location)).dimmed()
     ));
     output.push_str(&format_errors_field(&self.errors, &<%- if node.fields.any? -%>"│   "<%- else -%>"  "<%- end -%>.white().to_string()));
     <%- if node.fields.any? -%>
@@ -553,8 +557,8 @@ impl ERBNode for <%= node.name %> {
     &self.tag_closing
   }
 
-  fn location(&self) -> &Location {
-    &self.location
+  fn location(&self) -> Option<&Location> {
+    self.location.as_ref()
   }
 }
 
