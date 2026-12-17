@@ -87,9 +87,7 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     })
 
     test("keeps a herb:disable comment on its line before a preserved inline element", () => {
-      const source = `<p>${disable}<span>${body}</span></p>`
-
-      expectFormatted(source, source)
+      expectFormatted(`<p>${disable}<span>${body}</span></p>`, `<p>\n  ${disable}<span>${body}</span>\n</p>`)
     })
 
     test("keeps a herb:disable comment in the open tag of a preserved element", () => {
@@ -109,12 +107,12 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     })
 
     test("does not insert a herb:disable comment into an attribute that contains the tag name", () => {
-      const text = `<p>${disable}<span title="a <span b">${body}</span></p>`
-      const erb = `<p>${disable}<span title="<%= '<span' %>">${body}</span></p>`
+      const text = `${disable}<span title="a <span b">${body}</span>`
+      const erb = `${disable}<span title="<%= '<span' %>">${body}</span>`
       const nested = `<p>${disable}<b title='"<b'>x</b><span title="<b>">${body}</span></p>`
 
-      expectFormatted(text, text)
-      expectFormatted(erb, erb)
+      expectFormatted(`<p>${text}</p>`, `<p>\n  ${text}\n</p>`)
+      expectFormatted(`<p>${erb}</p>`, `<p>\n  ${erb}\n</p>`)
       expect(formatter.format(nested)).toContain(`>${body}</span>`)
     })
 
@@ -147,15 +145,9 @@ describe("@herb-tools/formatter - content preserving tags", () => {
         return new Formatter(Herb, { indentWidth: 2, maxLineLength: 80, preRewriters: [rewriter] }).format(input)
       }
 
-      test("preserves the body when the rewriter returns a new tree", () => {
-        const result = formatWith(node => Herb.parse(`<p>before</p>\n${IdentityPrinter.print(node)}`).value)
-
-        expect(result).toEqual(`<p>before</p>\n\n<div>${gappedBody}</div>`)
-      })
-
-      test("preserves the body when the rewriter changes the tree in place", () => {
+      test("preserves the body when the rewriter changes other parts of the tree", () => {
         const result = formatWith(node => {
-          (node as any).children = Herb.parse(`<p>before</p>\n${IdentityPrinter.print(node)}`, { track_whitespace: true }).value.children
+          (node as any).children.unshift(...Herb.parse("<p>before</p>\n").value.children)
 
           return node
         })
@@ -163,8 +155,17 @@ describe("@herb-tools/formatter - content preserving tags", () => {
         expect(result).toEqual(`<p>before</p>\n\n<div>${gappedBody}</div>`)
       })
 
-      test("preserves the body when the rewriter only reprints the tree", () => {
-        expect(formatWith(node => Herb.parse(IdentityPrinter.print(node)).value)).toEqual(source)
+      test("keeps each body with its element when the rewriter reorders them", () => {
+        const first = `<div id="a">${directive}\nA   a\n</div>`
+        const second = `<div id="b">${directive}\nB   b\n</div>`
+
+        const result = formatWith(node => {
+          (node as any).children.reverse()
+
+          return node
+        }, `${first}\n\n${second}\n`)
+
+        expect(result).toEqual(`${second}\n\n${first}`)
       })
 
       test("formats the template when the rewriter removes a preserved element", () => {
@@ -177,32 +178,17 @@ describe("@herb-tools/formatter - content preserving tags", () => {
         expect(result).toEqual("<p>x</p>")
       })
 
-      describe("when the rewriter reorders preserved elements", () => {
-        const first = `<div id="a">${directive}\nA   a\n</div>`
-        const second = `<div id="b">${directive}\nB   b\n</div>`
-        const reordered = `${second}\n\n${first}`
-
-        test("keeps each body with its element in the same tree", () => {
-          const result = formatWith(node => {
-            (node as any).children.reverse()
-
-            return node
-          }, `${first}\n\n${second}\n`)
-
-          expect(result).toEqual(reordered)
-        })
-
-        test("keeps each body with its element in a new tree", () => {
-          const result = formatWith(() => Herb.parse(`${second}\n\n${first}\n`).value, `${first}\n\n${second}\n`)
-
-          expect(result).toEqual(reordered)
-        })
-      })
-
-      test("leaves the template alone when the rewriter changes the text of a preserved body", () => {
+      test("leaves the template alone when the rewriter replaces a preserved element", () => {
         const input = `<p   >x</p>\n${source}`
+        const reparse = (node: Node) => Herb.parse(IdentityPrinter.print(node)).value
 
-        expect(formatWith(() => Herb.parse(`<p>x</p>\n<div>${directive}\n<b>changed</b>\n</div>`).value, input)).toEqual(input)
+        expect(formatWith(reparse, input)).toEqual(input)
+
+        expect(formatWith(node => {
+          (node as any).children = reparse(node).children
+
+          return node
+        }, input)).toEqual(input)
       })
     })
 

@@ -1,6 +1,4 @@
-import { HTMLCloseTagNode, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode, stringIndexFromByteOffset } from "@herb-tools/core"
-
-import { IdentityPrinter } from "@herb-tools/printer"
+import { HTMLCloseTagNode, Visitor, isERBCommentNode, isERBNode, isERBStrictLocalsNode, isHTMLOpenTagNode, isNode, isPureWhitespaceNode, stringIndexFromByteOffset } from "@herb-tools/core"
 
 import type { Node, ERBNode, HTMLElementNode, Token } from "@herb-tools/core"
 
@@ -53,66 +51,6 @@ function startsWithIgnoreContentComment(body: Node[]): boolean {
   }
 
   return false
-}
-
-/**
- * Find where the last HTML open tag before `position` starts, skipping attribute values, HTML comments, ERB tags
- * and the contents of raw text elements.
- */
-export function findLastOpenTagStart(line: string, position: number): number {
-  let start = -1
-  let tagName = ""
-  let insideTag = false
-  let insideComment = false
-  let quote: string | null = null
-
-  for (let index = 0; index < position; index++) {
-    if (line.startsWith("<%", index)) {
-      const end = line.indexOf("%>", index)
-
-      if (end < 0) return -1
-
-      index = end + 1
-      continue
-    }
-
-    if (insideComment) {
-      if (line.startsWith("-->", index)) insideComment = false
-      continue
-    }
-
-    if (!insideTag && line.startsWith("<!--", index)) {
-      insideComment = true
-      continue
-    }
-
-    const character = line[index]
-
-    if (quote) {
-      if (character === quote) quote = null
-    } else if (insideTag) {
-      if (character === `"` || character === "'") quote = character
-      if (character === ">") {
-        insideTag = false
-
-        if (RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName)) {
-          const closingTag = new RegExp(`</${tagName}`, "ig")
-          closingTag.lastIndex = index + 1
-          const close = closingTag.exec(line)?.index ?? -1
-
-          if (close < 0 || close >= position) return -1
-
-          index = close
-        }
-      }
-    } else if (character === "<" && /[a-z]/i.test(line[index + 1] ?? "")) {
-      start = index
-      tagName = (/^[a-z][^\s/>]*/i.exec(line.slice(index + 1))?.[0] ?? "").toLowerCase()
-      insideTag = true
-    }
-  }
-
-  return insideTag ? -1 : start
 }
 
 export function hasMultilinePreservedBody(element: HTMLElementNode): boolean {
@@ -174,40 +112,19 @@ export function readPreservedBodies(node: Node, source: string): Map<HTMLElement
   return new Map(findPreservedBodyElements(node).map(element => [element, preservedBodySource(element, source) ?? ""]))
 }
 
-function withoutWhitespace(text: string): string {
-  return text.replace(/\s+/g, "")
-}
-
 /**
- * Give each marked element of a rewritten tree the body it had before rewriting. An element the rewriter kept
- * gets its own body. An element the rewriter replaced gets the unclaimed body with the same text apart from
- * whitespace, because a tree parsed without `track_whitespace` prints whitespace differently.
- * Returns null when an element has no such body.
+ * Give each marked element of a rewritten tree the body it had before rewriting.
+ * Returns null when a pre-rewriter replaced a marked element, because its new body can't be traced back to the source.
  */
 export function matchPreservedBodies(node: Node, bodies: Map<HTMLElementNode, string>): Map<HTMLElementNode, string> | null {
-  const elements = findPreservedBodyElements(node)
-  const unclaimed = new Map(bodies)
   const matched = new Map<HTMLElementNode, string>()
 
-  for (const element of elements) {
-    const body = unclaimed.get(element)
+  for (const element of findPreservedBodyElements(node)) {
+    const body = bodies.get(element)
 
-    if (body === undefined) continue
+    if (body === undefined) return null
 
     matched.set(element, body)
-    unclaimed.delete(element)
-  }
-
-  for (const element of elements) {
-    if (matched.has(element)) continue
-
-    const text = withoutWhitespace(element.body.map(child => IdentityPrinter.print(child)).join(""))
-    const original = [...unclaimed.keys()].find(candidate => withoutWhitespace(unclaimed.get(candidate)!) === text)
-
-    if (!original) return null
-
-    matched.set(element, unclaimed.get(original)!)
-    unclaimed.delete(original)
   }
 
   return matched

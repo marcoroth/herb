@@ -49,6 +49,7 @@ export class HerbDisableCollector extends Visitor {
       const child = array[index]
 
       if (!isHerbDisableComment(child)) continue
+      if (this.precedesMultilinePreservedBody(array, index)) continue
 
       const anchor = this.findAnchor(array, index, parentNode)
 
@@ -61,6 +62,25 @@ export class HerbDisableCollector extends Visitor {
 
       array.splice(index, 1)
     }
+  }
+
+  /**
+   * A multi-line preserved body ends its output line on a later source line, so a comment before it on the same
+   * line stays in place instead of moving to the end of the output line.
+   */
+  private precedesMultilinePreservedBody(array: Node[], herbDisableIndex: number): boolean {
+    const line = array[herbDisableIndex].location.start.line
+    const finder = new MultilinePreservedBodyFinder(line)
+
+    for (const sibling of array.slice(herbDisableIndex + 1)) {
+      if (sibling.location.start.line !== line) break
+
+      finder.visit(sibling)
+
+      if (finder.found) return true
+    }
+
+    return false
   }
 
   private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | null {
@@ -96,5 +116,24 @@ export class HerbDisableCollector extends Visitor {
     }
 
     return null
+  }
+}
+
+class MultilinePreservedBodyFinder extends Visitor {
+  found = false
+
+  constructor(private line: number) {
+    super()
+  }
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    if (node.location.start.line !== this.line) return
+
+    if (hasMultilinePreservedBody(node)) {
+      this.found = true
+      return
+    }
+
+    super.visitHTMLElementNode(node)
   }
 }

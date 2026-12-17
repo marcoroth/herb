@@ -3,7 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
-import { findLastOpenTagStart, getPreservedBodyTags, hasMultilinePreservedBody, matchPreservedBodies, preservedBodySource } from "./format-ignore.js"
+import { getPreservedBodyTags, hasMultilinePreservedBody, matchPreservedBodies, preservedBodySource } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
@@ -205,6 +205,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private elementStack: HTMLElementNode[] = []
   private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
   private preservedBodies: PreservedBody[] = []
+  private preservedBodiesByElement = new Map<HTMLElementNode, PreservedBody>()
   private preservedBodyMarker: string | null | undefined
   private preservedBodyMarkerMissing = false
   private originalPreservedBodies?: Map<HTMLElementNode, string>
@@ -251,6 +252,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.indentLevel = 0
     this.stringLineCount = 0
     this.preservedBodies = []
+    this.preservedBodiesByElement.clear()
     this.preservedBodyMarkerMissing = false
     this.nodeIsMultiline.clear()
     this.inlineFlowContext.clear()
@@ -356,8 +358,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       const outputLine = this.findOutputLineForHerbDisable(entry)
 
       if (outputLine >= 0 && outputLine < this.lines.length) {
-        if (this.spliceBeforePreservedElement(entry, outputLine)) continue
-
         const currentLine = this.lines[outputLine].trimEnd()
         const separator = currentLine.endsWith(" ") ? "" : " "
         this.lines[outputLine] = currentLine + separator + entry.commentText
@@ -367,32 +367,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (documentRootComments.length > 0) {
       this.lines.unshift(...documentRootComments, "")
     }
-  }
-
-  /**
-   * The end of an output line is on a later source line when the line holds a multi-line
-   * preserved body, so a comment that applies to the first line has to go before that element.
-   */
-  private spliceBeforePreservedElement(entry: CollectedHerbDisable, outputLine: number): boolean {
-    const line = this.lines[outputLine]
-    const commentLine = entry.node.location.start.line
-
-    const preserved = this.preservedBodies.find(({ element, placeholder }) =>
-      hasMultilinePreservedBody(element) &&
-      element.location.start.line === commentLine &&
-      element.location.start.column > entry.node.location.start.column &&
-      line.includes(placeholder)
-    )
-
-    if (!preserved) return false
-
-    const openTagStart = findLastOpenTagStart(line, line.indexOf(preserved.placeholder))
-
-    if (openTagStart < 0) return false
-
-    this.lines[outputLine] = line.slice(0, openTagStart) + entry.commentText + line.slice(openTagStart)
-
-    return true
   }
 
   private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
@@ -1789,7 +1763,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   // --- Utility methods ---
 
   private preservedBody(node: HTMLElementNode): PreservedBody | null {
-    const existing = this.preservedBodies.find(({ element }) => element === node)
+    const existing = this.preservedBodiesByElement.get(node)
 
     if (existing) return existing
 
@@ -1811,6 +1785,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const preserved = { element: node, source, placeholder }
 
     this.preservedBodies.push(preserved)
+    this.preservedBodiesByElement.set(node, preserved)
 
     return preserved
   }
