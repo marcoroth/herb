@@ -33,6 +33,12 @@ This is a naming collision rather than a mistake. A partial is free to take a lo
 
 Locals already written inside a `locals:` hash are never reported.
 
+### Render targets are not reported
+
+The options that pick what to render instead of a partial, `template:`, `file:`, `inline:`, `body:`, `plain:`, `html:` and `renderable:`, are not reported. In the shorthand form they are locals like any other, and nobody reads `render "card", body: "Hello"` as rendering the text `Hello`. Next to `partial:` they never take effect, because Action View checks for `partial:` first. `render partial: "card", body: "Hello"` renders the partial and drops `body` without an error, exactly as it drops `title`. Herb's parser reports that call as a keyword missing its `locals:` hash, so switching forms is still caught, and names like `body`, `html` and `plain` are common enough as locals that reporting them here would mostly be noise.
+
+`partial:` and `locals:` are not reported by this rule either. Herb's parser already reports both when they are passed to the shorthand form.
+
 ## Examples
 
 ### ✅ Good
@@ -47,6 +53,10 @@ Locals already written inside a `locals:` hash are never reported.
 
 ```erb
 <%= render "card", title: "Featured", product: @product %>
+```
+
+```erb
+<%= render "card", title: "Featured", body: "Hello" %>
 ```
 
 ### 🚫 Bad

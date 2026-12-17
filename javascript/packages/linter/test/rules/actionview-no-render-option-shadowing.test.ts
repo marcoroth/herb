@@ -78,8 +78,12 @@ describe("actionview-no-render-option-shadowing", () => {
     expectNoOffenses(`<%= render "card", title: "Hi", user: @user %>`)
   })
 
-  test("does not flag mutually exclusive render target names", () => {
-    expectNoOffenses(`<%= render "card", template: "page", file: "page", inline: "page", body: "page", plain: "page", html: "page", renderable: page %>`)
+  test.each(["template", "file", "inline", "body", "plain", "html", "renderable"])("does not flag a local named after the `%s:` render target", (name) => {
+    expectNoOffenses(`<%= render "card", ${name}: value %>`)
+  })
+
+  test("does not flag render target names alongside ordinary locals", () => {
+    expectNoOffenses(`<%= render "card", title: @title, body: "Hello" %>`)
   })
 
   test("does not flag a render without locals", () => {
