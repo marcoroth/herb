@@ -72,6 +72,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     if (!partial) return null
     const expression = render.prismNode && renderPartialExpression(render.prismNode)
     if (!expression || !isStaticPartialPath(expression.node)) return null
+    if (isPrismNodeType(expression.node, "IfNode")) return null
 
     const localName = this.blockArgumentLocalName(render, keywords, partial, blockArgument)
     if (!localName) return null

@@ -180,6 +180,14 @@ describe("actionview-prefer-collection-render", () => {
     `)
   })
 
+  it("does not replace conditional partial paths with a literal path", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: compact? ? "compact" : "user", object: user %>
+      <% end %>
+    `)
+  })
+
   it("flags a named partial rendered with the block argument as its object", () => {
     const html = dedent`
       <% @users.each do |user| %>
