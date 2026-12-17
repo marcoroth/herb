@@ -84,11 +84,13 @@ module Herb
       end
 
       # @rbs!
-      #   attr_writer self.servers_dir: String?
+      #   self.@servers_dir: String?
 
       class << self
-        # @rbs skip
-        attr_writer :servers_dir
+        #: (String?) -> void
+        def servers_dir=(path)
+          @servers_dir = path && File.expand_path(path).freeze
+        end
 
         #: () -> String
         def servers_dir

@@ -46,7 +46,10 @@ module Herb
       # : () -> bool
       def stop!: () -> bool
 
-      attr_writer self.servers_dir: String?
+      self.@servers_dir: String?
+
+      # : (String?) -> void
+      def self.servers_dir=: (String?) -> void
 
       # : () -> String
       def self.servers_dir: () -> String

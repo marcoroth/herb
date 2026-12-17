@@ -216,6 +216,16 @@ module Dev
       Herb::Dev::ServerEntry.servers_dir = previous
     end
 
+    test "a relative registry folder is stored as an absolute frozen path" do
+      previous = Herb::Dev::ServerEntry.servers_dir
+      Herb::Dev::ServerEntry.servers_dir = "tmp/registry"
+
+      assert_equal File.expand_path("tmp/registry"), Herb::Dev::ServerEntry.servers_dir
+      assert_predicate Herb::Dev::ServerEntry.servers_dir, :frozen?
+    ensure
+      Herb::Dev::ServerEntry.servers_dir = previous
+    end
+
     test "the registry lives in the home directory unless told otherwise" do
       previous = Herb::Dev::ServerEntry.servers_dir
       Herb::Dev::ServerEntry.servers_dir = nil
