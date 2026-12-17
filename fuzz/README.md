@@ -12,7 +12,7 @@ fuzz
 ├── fuzz.mk               make targets, included from the top-level Makefile
 ├── lex.c                 herb_lex
 ├── parse.c               herb_parse with the default options
-├── parse_options.c       herb_parse with options taken from the first two input bytes
+├── parse_options.c       herb_parse with options taken from the first two input bytes, then pretty prints the AST
 ├── extract.c             Ruby and HTML extraction
 ├── diff.c                herb_diff between the two halves of the input
 ├── run.sh                starts an AFL++ run inside the container
@@ -27,7 +27,7 @@ fuzz
 
 `fuzz.c` copies the input into a NUL-terminated buffer and passes it to the `harness()` function of the target it is linked with. Every harness parses with the malloc allocator. The arena turns every free into a no-op, so AddressSanitizer could not see use-after-free or invalid free bugs in tokens and AST nodes behind it. The parser timeout is disabled so that the same input always takes the same path. Every target uses the templates in `examples/` as its seed corpus. The fuzzers are built with AddressSanitizer and UndefinedBehaviorSanitizer, and undefined behavior stops the run like a crash does.
 
-`parse_options` reads the first two bytes of the input as a bit set of parser options and parses the rest. Each bit toggles one of `action_view_helpers`, `analyze`, `dot_notation_tags`, `herb_directives`, `html`, `iteration_nodes`, `prism_nodes`, `prism_nodes_deep`, `prism_program`, `render_nodes`, `strict`, `strict_locals`, `track_locations`, `track_whitespace` and `transform_conditionals`. The last bit enables the custom ERB openers `graphql` and `sql`. Several code paths only run when options are combined, which is why this target exists next to `parse`.
+`parse_options` reads the first two bytes of the input as a bit set of parser options and parses the rest. Each bit toggles one of `action_view_helpers`, `analyze`, `dot_notation_tags`, `herb_directives`, `html`, `iteration_nodes`, `prism_nodes`, `prism_nodes_deep`, `prism_program`, `render_nodes`, `strict`, `strict_locals`, `track_locations`, `track_whitespace` and `transform_conditionals`. The last bit enables the custom ERB openers `graphql` and `sql`. Several code paths only run when options are combined, which is why this target exists next to `parse`. It also pretty prints the parsed document, so the printer sees every node and error type the options can produce. The OSS-Fuzz build compiles a fixed list of targets, so new code paths go into an existing target and not a new one.
 
 `diff` parses the first and second half of the input and diffs the two documents. An odd input length also turns on `track_whitespace_changes`.
 
@@ -72,6 +72,23 @@ The merge takes about two minutes and keeps around 4,000 files.
 The `Fuzz` workflow first runs every herb-corpus template through each target with `fuzz-check-<target>`, then seeds the target from herb-corpus and fuzzes it with libFuzzer for ten minutes. The check runs each file in full and stops at the first crash. It is needed because the merge in `fuzz-seed-<target>` skips inputs that crash and still succeeds. It runs every night, on pushes to `main` and on demand, where the duration can be changed. Because it runs on Linux, it also reports leaks. When the check or the fuzzer finds a crash, leak or timeout, the job fails and uploads the input as an artifact. On `main`, `tools/report.sh` then opens an issue labeled `fuzz` for the target with the sanitizer report, or comments on the open one, so a crash that keeps happening does not open a new issue every night.
 
 Herb is also fuzzed by [OSS-Fuzz](https://github.com/google/oss-fuzz/tree/master/projects/herb), which builds the project once a day from `main`. ClusterFuzz only fuzzes the last build that passed, so while the build fails, changes on `main` are not fuzzed and nothing reports it. The `OSS-Fuzz` workflow runs every morning after those builds and reads the latest one from the [build status](https://oss-fuzz-build-logs.storage.googleapis.com/index.html#herb). When it failed, `tools/oss_fuzz.sh` opens an issue labeled `fuzz` with the end of the build log, or comments on the open one once per build. When a build passes again, it closes the issue.
+
+### OSS-Fuzz links
+
+The pages marked with a login only open for the Google accounts listed in `project.yaml`. Dated reports use the day of the build in the form `YYYYMMDD`.
+
+| Page | Link |
+|---|---|
+| Project configuration (`project.yaml`, `Dockerfile`, `build.sh`) | [google/oss-fuzz/projects/herb](https://github.com/google/oss-fuzz/tree/master/projects/herb) |
+| Daily build status | [Build status](https://oss-fuzz-build-logs.storage.googleapis.com/index.html#herb) |
+| Build history as JSON | [Builds](https://oss-fuzz-build-logs.storage.googleapis.com/status.json), [coverage builds](https://oss-fuzz-build-logs.storage.googleapis.com/status-coverage.json), [introspector builds](https://oss-fuzz-build-logs.storage.googleapis.com/status-introspector.json) |
+| Build log | `https://oss-fuzz-build-logs.storage.googleapis.com/log-<build_id>.txt`, with the build ID from the JSON |
+| Crashes and testcases (login) | [ClusterFuzz testcases](https://oss-fuzz.com/testcases?project=herb) |
+| Fuzzer statistics (login) | [ClusterFuzz fuzzer stats](https://oss-fuzz.com/fuzzer-stats) |
+| Coverage report | `https://storage.googleapis.com/oss-fuzz-coverage/herb/reports/YYYYMMDD/linux/index.html`, the latest one is linked from [`herb.json`](https://storage.googleapis.com/oss-fuzz-coverage/latest_report_info/herb.json) |
+| Fuzz Introspector | [Project profile](https://introspector.oss-fuzz.com/project-profile?project=herb), the full report is at `https://storage.googleapis.com/oss-fuzz-introspector/herb/inspector-report/YYYYMMDD/fuzz_report.html` |
+| Bug reports and build failure issues | [OSS-Fuzz issue tracker](https://issues.oss-fuzz.com/issues?q=herb) |
+| Documentation | [OSS-Fuzz docs](https://google.github.io/oss-fuzz/), with a guide to [reproducing crashes](https://google.github.io/oss-fuzz/advanced-topics/reproducing/) |
 
 ## Out-of-bounds reads
 
