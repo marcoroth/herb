@@ -445,5 +445,17 @@ module Analyze
         <%= render "card", template: "page", body: @body, html: @html %>
       HTML
     end
+
+    test "render with missing locals error keeps a locals variable in the suggestion" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: supplied_locals, body: @body %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a splatted locals hash in the suggestion" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { **supplied_locals }, title: @title %>
+      HTML
+    end
   end
 end

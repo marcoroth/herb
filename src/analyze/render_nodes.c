@@ -318,6 +318,36 @@ static pm_node_t* find_keyword_value_node(
   return keyword.value_node;
 }
 
+static bool append_existing_locals(hb_buffer_T* buffer, pm_node_t* locals_value, const uint8_t* erb_content_source) {
+  if (!locals_value || locals_value->type == PM_NIL_NODE) { return false; }
+
+  if (locals_value->type == PM_HASH_NODE) {
+    pm_hash_node_t* hash = (pm_hash_node_t*) locals_value;
+
+    for (size_t index = 0; index < hash->elements.size; index++) {
+      pm_node_t* element = hash->elements.nodes[index];
+
+      if (index > 0) { hb_buffer_append(buffer, ", "); }
+      hb_buffer_append_with_length(
+        buffer,
+        (const char*) (erb_content_source + element->location.start),
+        element->location.length
+      );
+    }
+
+    return hash->elements.size > 0;
+  }
+
+  hb_buffer_append(buffer, "**");
+  hb_buffer_append_with_length(
+    buffer,
+    (const char*) (erb_content_source + locals_value->location.start),
+    locals_value->location.length
+  );
+
+  return true;
+}
+
 static pm_hash_node_t* find_locals_hash(pm_keyword_hash_node_t* keyword_hash, hb_allocator_T* allocator) {
   if (!keyword_hash) { return NULL; }
 
@@ -888,14 +918,18 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       );
       hb_buffer_append(&suggestion_buffer, ", locals: { ");
 
+      bool has_existing_locals = append_existing_locals(
+        &suggestion_buffer,
+        find_keyword_value_node(erb_content_source, keyword_hash, "locals", allocator),
+        erb_content_source
+      );
+
       for (size_t index = 0; index < hb_array_size(&stray_assocs); index++) {
         pm_assoc_node_t* assoc = hb_array_pointer_get(&stray_assocs, index);
         char* key = extract_string_value(assoc->key, allocator);
 
-        if (index > 0) {
-          hb_buffer_append(&keywords_buffer, ", ");
-          hb_buffer_append(&suggestion_buffer, ", ");
-        }
+        if (index > 0) { hb_buffer_append(&keywords_buffer, ", "); }
+        if (index > 0 || has_existing_locals) { hb_buffer_append(&suggestion_buffer, ", "); }
 
         hb_buffer_append(&keywords_buffer, key);
         hb_buffer_append_with_length(
