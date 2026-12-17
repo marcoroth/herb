@@ -80,6 +80,12 @@ module Herb
       # : (Array[String]) -> Array[String]
       def asset_watch_paths: (Array[String]) -> Array[String]
 
+      # : (Array[String]) -> Hash[String, String]
+      def link_targets_for: (Array[String]) -> Hash[String, String]
+
+      # : (String) -> String
+      def project_path_for: (String) -> String
+
       # : (String) -> String
       def relative_for: (String) -> String
 

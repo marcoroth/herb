@@ -216,6 +216,45 @@ module Dev
       end
     end
 
+    test "reports a change in a symlinked directory under the path inside the project" do
+      Dir.mktmpdir do |base|
+        base = File.realpath(base)
+        root = File.join(base, "project")
+        shared = File.join(base, "shared_views")
+
+        FileUtils.mkdir_p([File.join(root, "app"), shared])
+        File.symlink(shared, File.join(root, "linked"))
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        target = write(base, "shared_views/card.html.erb", "<p>Hi</p>")
+
+        watcher.send(:handle, RawEvent.new("created", target))
+
+        assert_equal [File.join(root, "app"), File.join(root, "linked")], watcher.watch_paths
+        reported = events.map { |event| [event.kind, event.path, event.relative_path] }
+
+        assert_equal [[:added, File.join(root, "linked/card.html.erb"), "linked/card.html.erb"]], reported
+      end
+    end
+
+    test "leaves paths alone when a symlinked directory points inside the project" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        FileUtils.mkdir_p(File.join(root, "app/views"))
+        File.symlink(File.join(root, "app/views"), File.join(root, "views"))
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        path = write(root, "app/views/index.html.erb", "<p>Hi</p>")
+
+        watcher.send(:handle, RawEvent.new("created", path))
+
+        assert_equal ["app/views/index.html.erb"], events.map(&:relative_path)
+      end
+    end
+
     test "watches only the directories it is given" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)

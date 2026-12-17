@@ -44,6 +44,7 @@ module Herb
         @include_patterns = config.file_include_patterns
         @exclude_patterns = config.file_exclude_patterns
         @watch_paths = resolve_watch_paths(watch_paths) #: Array[String]
+        @link_targets = link_targets_for(@watch_paths) #: Hash[String, String]
         @file_states = {} #: Hash[String, String]
         @assets = Assets.new
         @thread = nil #: Thread?
@@ -170,6 +171,29 @@ module Herb
         [builds]
       end
 
+      #: (Array[String]) -> Hash[String, String]
+      def link_targets_for(paths)
+        paths.each_with_object({}) do |path, targets|
+          target = File.realpath(path)
+
+          next if target == path
+          next if target == @root || target.start_with?("#{@root}/")
+
+          targets[target] = path
+        rescue SystemCallError
+          nil
+        end
+      end
+
+      #: (String) -> String
+      def project_path_for(path)
+        @link_targets.each do |target, linked|
+          return "#{linked}#{path.delete_prefix(target)}" if path == target || path.start_with?("#{target}/")
+        end
+
+        path
+      end
+
       #: (String) -> String
       def relative_for(path)
         path.delete_prefix("#{@root}/")
@@ -177,7 +201,7 @@ module Herb
 
       #: (Cruise::Event) -> void
       def handle(raw)
-        path = raw.path
+        path = project_path_for(raw.path)
         relative_path = relative_for(path)
 
         return handle_asset(path, relative_path) if @config.path_included?(relative_path, Assets::PATTERNS)
