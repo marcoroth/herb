@@ -1142,16 +1142,6 @@ module Engine
       assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
     end
 
-    test "standalone meta link and base content erb expressions do NOT get debug spans" do
-      template = <<~ERB
-        <meta name="description" content="<%= @description %>">
-        <link rel="canonical" href="<%= canonical_url %>">
-        <base href="<%= base_href %>">
-      ERB
-
-      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
-    end
-
     test "ordinary body output in a partial still gets debug span" do
       template = "<div><%= @name %></div>"
 

@@ -253,7 +253,7 @@ module Herb
         code = erb_node.content.value.strip
         erb_code = "#{opening} #{code} %>"
 
-        return erb_node if complex_rails_helper?(code) || head_content_output?(code)
+        return erb_node if complex_rails_helper?(code)
 
         position = erb_node.location&.start&.to_one_based
 
