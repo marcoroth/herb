@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "minitest/mock"
 require "socket"
 require "tmpdir"
 
@@ -9,7 +10,7 @@ require_relative "../../lib/herb/dev/server_entry"
 module Dev
   class ServerEntryTest < Minitest::Spec
     def entry_path
-      File.join(Herb::Dev::ServerEntry::SERVERS_DIR, "#{Process.pid}.json")
+      File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
     end
 
     def free_port
@@ -111,6 +112,127 @@ module Dev
           replacement.remove
         end
       end
+    end
+
+    test "a directory among the entries does not stop a scan" do
+      directory = File.join(Herb::Dev::ServerEntry.servers_dir, "1.json")
+      FileUtils.mkdir_p(directory)
+
+      begin
+        assert_equal [], Herb::Dev::ServerEntry.all
+        assert File.directory?(directory)
+      ensure
+        Dir.rmdir(directory)
+      end
+    end
+
+    test "an entry the scan has no permission to read is skipped and kept" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+        read = File.method(:read)
+
+        begin
+          File.stub(:read, ->(path, *args) { path == entry_path ? raise(Errno::EACCES) : read.call(path, *args) }) do
+            assert_equal [], Herb::Dev::ServerEntry.all
+          end
+
+          assert_equal entry.to_json, File.read(entry_path)
+        ensure
+          entry.remove
+          listener.close
+        end
+      end
+    end
+
+    test "a read error that may pass fails the scan and keeps the entry" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+        read = File.method(:read)
+
+        begin
+          File.stub(:read, ->(path, *args) { path == entry_path ? raise(Errno::EMFILE) : read.call(path, *args) }) do
+            assert_raises(Errno::EMFILE) { Herb::Dev::ServerEntry.all }
+          end
+
+          assert_equal entry.to_json, File.read(entry_path)
+        ensure
+          entry.remove
+          listener.close
+        end
+      end
+    end
+
+    test "an entry that cannot be parsed is removed by a scan" do
+      File.write(entry_path, '{"pid":')
+
+      assert_equal [], Herb::Dev::ServerEntry.all
+      refute File.exist?(entry_path)
+    end
+
+    test "a stale entry replaced by one that cannot be parsed yet keeps the replacement" do
+      Dir.mktmpdir do |root|
+        stale_port = free_port
+        registry = Class.new(Herb::Dev::ServerEntry) do
+          define_singleton_method(:port_listening?) do |port|
+            next super(port) unless port == stale_port
+
+            File.write(File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json"), '{"pid":')
+            false
+          end
+        end
+        Herb::Dev::ServerEntry.new(pid: Process.pid, port: stale_port, project: root).save
+
+        begin
+          registry.all
+
+          assert_equal '{"pid":', File.read(entry_path)
+        ensure
+          FileUtils.rm_f(entry_path)
+        end
+      end
+    end
+
+    test "a registry folder with glob characters in its name is scanned as a literal path" do
+      previous = Herb::Dev::ServerEntry.servers_dir
+
+      Dir.mktmpdir do |root|
+        Herb::Dev::ServerEntry.servers_dir = File.join(root, "registry[1]")
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+
+        begin
+          assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+        ensure
+          entry.remove
+          listener.close
+        end
+      end
+    ensure
+      Herb::Dev::ServerEntry.servers_dir = previous
+    end
+
+    test "a relative registry folder is stored as an absolute frozen path" do
+      previous = Herb::Dev::ServerEntry.servers_dir
+      Herb::Dev::ServerEntry.servers_dir = "tmp/registry"
+
+      assert_equal File.expand_path("tmp/registry"), Herb::Dev::ServerEntry.servers_dir
+      assert_predicate Herb::Dev::ServerEntry.servers_dir, :frozen?
+    ensure
+      Herb::Dev::ServerEntry.servers_dir = previous
+    end
+
+    test "the registry lives in the home directory unless told otherwise" do
+      previous = Herb::Dev::ServerEntry.servers_dir
+      Herb::Dev::ServerEntry.servers_dir = nil
+
+      assert_equal File.expand_path("~/.herb/dev-servers"), Herb::Dev::ServerEntry.servers_dir
+    ensure
+      Herb::Dev::ServerEntry.servers_dir = previous
     end
   end
 end

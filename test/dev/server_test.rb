@@ -62,7 +62,7 @@ module Dev
 
     test "a server that cannot register itself releases its port" do
       port = Herb::Dev::Server.find_available_port(65_000)
-      blocked_entry = File.join(Herb::Dev::ServerEntry::SERVERS_DIR, "#{Process.pid}.json")
+      blocked_entry = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
       FileUtils.mkdir_p(blocked_entry)
 
       begin

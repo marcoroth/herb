@@ -63,7 +63,7 @@ module Dev
             refute_nil embedded
             assert_equal port, embedded.server.port
             assert_nil Herb::Dev::ServerEntry.find_by_project(other_project)
-            refute File.exist?(File.join(Herb::Dev::ServerEntry::SERVERS_DIR, "#{unrelated}.json"))
+            refute File.exist?(File.join(Herb::Dev::ServerEntry.servers_dir, "#{unrelated}.json"))
           ensure
             Herb::Dev.shutdown
             entry.remove

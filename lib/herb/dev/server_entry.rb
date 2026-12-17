@@ -34,11 +34,16 @@ module Herb
 
       #: () -> void
       def save
-        FileUtils.mkdir_p(SERVERS_DIR)
-        File.write(temp_file_path, to_json)
-        File.rename(temp_file_path, file_path)
-      ensure
-        FileUtils.rm_f(temp_file_path)
+        directory = ServerEntry.servers_dir
+        temp_path = temp_file_path(directory)
+
+        begin
+          FileUtils.mkdir_p(directory)
+          File.write(temp_path, to_json)
+          File.rename(temp_path, file_path(directory))
+        ensure
+          FileUtils.rm_f(temp_path)
+        end
       end
 
       #: () -> void
@@ -78,13 +83,33 @@ module Herb
         false
       end
 
+      # @rbs!
+      #   self.@servers_dir: String?
+
       class << self
+        #: (String?) -> void
+        def servers_dir=(path)
+          @servers_dir = path && File.expand_path(path).freeze
+        end
+
+        #: () -> String
+        def servers_dir
+          @servers_dir || SERVERS_DIR
+        end
+
         #: () -> Array[ServerEntry]
         def all
-          FileUtils.mkdir_p(SERVERS_DIR)
+          directory = ServerEntry.servers_dir
+          FileUtils.mkdir_p(directory)
 
-          Dir.glob(File.join(SERVERS_DIR, "*.json")).filter_map do |path|
-            entry = load_file(path)
+          Dir.glob("*.json", base: directory).filter_map do |name|
+            path = File.join(directory, name)
+
+            begin
+              entry = load_file(path)
+            rescue Errno::ENOENT, Errno::EISDIR, Errno::EACCES
+              next
+            end
 
             if entry&.alive?
               entry
@@ -161,26 +186,21 @@ module Herb
             started_at: data["started_at"],
             kind: data["kind"] || "standalone"
           )
-        rescue JSON::ParserError, Errno::ENOENT, Errno::EACCES
-          begin
-            File.delete(path)
-          rescue StandardError
-            nil
-          end
+        rescue JSON::ParserError
           nil
         end
       end
 
       private
 
-      #: () -> String
-      def file_path
-        File.join(SERVERS_DIR, "#{pid}.json")
+      #: (?String) -> String
+      def file_path(directory = ServerEntry.servers_dir)
+        File.join(directory, "#{pid}.json")
       end
 
-      #: () -> String
-      def temp_file_path
-        "#{file_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
+      #: (String) -> String
+      def temp_file_path(directory)
+        "#{file_path(directory)}.#{Process.pid}.#{Thread.current.object_id}.tmp"
       end
     end
   end
