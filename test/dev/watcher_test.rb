@@ -20,6 +20,10 @@ module Dev
       end
     end
 
+    def summary(events)
+      events.map { |event| [event.kind, event.relative_path] }
+    end
+
     def write(root, relative_path, content)
       path = File.join(root, relative_path)
 
@@ -126,6 +130,45 @@ module Dev
       end
     end
 
+    test "a removed directory reports the templates it held as removed" do
+      with_watcher do |root, watcher, events|
+        write(root, "lib/a.html.erb", "a")
+        write(root, "lib/sub/b.html.erb", "b")
+        watcher.index
+
+        FileUtils.rm_rf(File.join(root, "lib"))
+        watcher.send(:handle, RawEvent.new("modified", File.join(root, "lib")))
+
+        assert_equal [[:removed, "lib/a.html.erb"], [:removed, "lib/sub/b.html.erb"]], summary(events).sort
+        assert_empty watcher.file_states
+      end
+    end
+
+    test "a directory moved into place reports its templates as added" do
+      with_watcher do |root, watcher, events|
+        watcher.index
+        write(root, "moved/a.html.erb", "a")
+        write(root, "moved/notes.txt", "not a template")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
+
+        assert_equal [[:added, "moved/a.html.erb"]], summary(events)
+      end
+    end
+
+    test "a directory event inside an excluded or hidden directory emits nothing" do
+      with_watcher do |root, watcher, events|
+        watcher.index
+        write(root, "tmp/cache/a.html.erb", "a")
+        write(root, ".git/objects/a.html.erb", "a")
+
+        watcher.send(:handle, RawEvent.new("created", File.join(root, "tmp/cache")))
+        watcher.send(:handle, RawEvent.new("created", File.join(root, ".git/objects")))
+
+        assert_empty events
+      end
+    end
+
     test "an excluded path emits nothing" do
       with_watcher do |root, watcher, events|
         path = write(root, "node_modules/thing/index.html.erb", "<p>Hi</p>")
@@ -194,6 +237,25 @@ module Dev
       end
     end
 
+    test "keeps watching a hidden directory that an include pattern matches at any depth" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        FileUtils.mkdir_p(File.join(root, "app"))
+        FileUtils.mkdir_p(File.join(root, ".templates"))
+        FileUtils.mkdir_p(File.join(root, ".git"))
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - "**/.templates/**/*.html.erb"
+        YAML
+
+        expected = [".templates", "app"].map { |directory| File.join(root, directory) }
+
+        assert_equal expected, watcher_for(root, nil).watch_paths
+      end
+    end
+
     test "watches the project root by default when it holds a template itself" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)
@@ -252,6 +314,70 @@ module Dev
         watcher.send(:handle, RawEvent.new("created", path))
 
         assert_equal ["app/views/index.html.erb"], events.map(&:relative_path)
+      end
+    end
+
+    test "follows a top-level directory created after it started" do
+      with_watcher do |root, watcher, events|
+        FileUtils.mkdir_p(File.join(root, "app"))
+        watcher.send(:relayout)
+        watcher.index
+
+        write(root, "components/card.html.erb", "<p>card</p>")
+
+        assert watcher.send(:layout_changed?)
+
+        watcher.send(:relayout)
+
+        assert_equal [File.join(root, "app"), File.join(root, "components")], watcher.watch_paths
+        assert_equal [[:added, "components/card.html.erb"]], summary(events)
+        refute watcher.send(:layout_changed?)
+      end
+    end
+
+    test "falls back to the project root when a template appears there after it started" do
+      with_watcher do |root, watcher, events|
+        FileUtils.mkdir_p(File.join(root, "app"))
+        watcher.send(:relayout)
+        watcher.index
+
+        write(root, "index.html", "<p>root</p>")
+        watcher.send(:relayout)
+
+        assert_equal [root], watcher.watch_paths
+        assert_equal [[:added, "index.html"]], summary(events)
+      end
+    end
+
+    test "drops a top-level directory deleted after it started" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/views/index.html.erb", "<p>app</p>")
+        write(root, "lib/card.html.erb", "<p>card</p>")
+        watcher.send(:relayout)
+        watcher.index
+        events.clear
+
+        FileUtils.rm_rf(File.join(root, "lib"))
+
+        assert watcher.send(:layout_changed?)
+
+        watcher.send(:relayout)
+
+        assert_equal [File.join(root, "app")], watcher.watch_paths
+        assert_equal [[:removed, "lib/card.html.erb"]], summary(events)
+      end
+    end
+
+    test "never relayouts the directories it is given" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+        views = File.join(root, "app/views")
+
+        FileUtils.mkdir_p(views)
+        watcher = watcher_for(root, [views])
+        FileUtils.mkdir_p(File.join(root, "components"))
+
+        refute watcher.send(:layout_changed?)
       end
     end
 

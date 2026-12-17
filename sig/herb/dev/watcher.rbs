@@ -19,6 +19,8 @@ module Herb
     class Watcher
       KINDS: Array[String]
 
+      LAYOUT_INTERVAL: Float
+
       class Event < Data
         attr_reader kind(): Symbol
 
@@ -74,6 +76,12 @@ module Herb
       # : (String) -> bool
       def ignored_directory?: (String) -> bool
 
+      # : (Array[String], Array[String]) -> bool
+      def overlapping_prefix?: (Array[String], Array[String]) -> bool
+
+      # : (String) -> bool
+      def hidden_directory_included?: (String) -> bool
+
       # : (Array[String]) -> Array[String]
       def narrow: (Array[String]) -> Array[String]
 
@@ -88,6 +96,33 @@ module Herb
 
       # : (String) -> String
       def relative_for: (String) -> String
+
+      # : () -> Thread
+      def listen: () -> Thread
+
+      # : () -> void
+      def close_listener: () -> void
+
+      # : (Array[String]) -> Array[[String, Integer?]]
+      def layout_for: (Array[String]) -> Array[[ String, Integer? ]]
+
+      # : () -> bool
+      def layout_changed?: () -> bool
+
+      # : () -> void
+      def relayout: () -> void
+
+      # : (String) -> bool
+      def directory_change?: (String) -> bool
+
+      # : (String) -> bool
+      def tracked_under?: (String) -> bool
+
+      # : (String) -> void
+      def reconcile: (String) -> void
+
+      # : (String) -> Array[String]
+      def templates_under: (String) -> Array[String]
 
       # : (Cruise::Event) -> void
       def handle: (Cruise::Event) -> void

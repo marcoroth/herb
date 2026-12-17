@@ -24,6 +24,7 @@ module Herb
     #
     class Watcher
       KINDS = ["created", "modified", "renamed", "removed"].freeze #: Array[String]
+      LAYOUT_INTERVAL = 1.0 #: Float
 
       Event = Data.define(
         :kind,          #: Symbol
@@ -43,8 +44,11 @@ module Herb
         @on_event = on_event
         @include_patterns = config.file_include_patterns
         @exclude_patterns = config.file_exclude_patterns
+        @requested_watch_paths = watch_paths
         @watch_paths = resolve_watch_paths(watch_paths) #: Array[String]
         @link_targets = link_targets_for(@watch_paths) #: Hash[String, String]
+        @layout = layout_for(@watch_paths) #: Array[[String, Integer?]]
+        @listener = nil #: Thread?
         @file_states = {} #: Hash[String, String]
         @assets = Assets.new
         @thread = nil #: Thread?
@@ -73,11 +77,21 @@ module Herb
       def run
         Herb.ensure_installed("cruise")
 
-        Cruise.watch(*@watch_paths, only: KINDS) do |raw|
+        until @stopped
+          listener = listen
+
+          sleep(LAYOUT_INTERVAL) until @stopped || !listener.alive? || layout_changed?
+
+          crashed = !listener.alive?
+          close_listener
+
           break if @stopped
 
-          handle(raw)
+          relayout
+          sleep(LAYOUT_INTERVAL) if crashed
         end
+      ensure
+        close_listener
       end
 
       #: () -> Thread
@@ -91,6 +105,7 @@ module Herb
       #: () -> void
       def stop
         @stopped = true
+        close_listener
         @thread&.kill
         @thread = nil
       end
@@ -140,11 +155,33 @@ module Herb
       end
 
       #: (String) -> bool
-      def ignored_directory?(entry)
-        return false if @include_patterns.any? { |pattern| @config.literal_prefix_segments(pattern).first == entry }
-        return true if entry.start_with?(".")
+      def ignored_directory?(relative)
+        segments = relative.split("/")
 
-        @exclude_patterns.any? { |pattern| pattern.split("/") == [entry, "**", "*"] }
+        return false if @include_patterns.any? { |pattern| overlapping_prefix?(@config.literal_prefix_segments(pattern), segments) }
+        return true if segments.any? { |segment| segment.start_with?(".") && !hidden_directory_included?(segment) }
+
+        @exclude_patterns.any? do |pattern|
+          excluded = pattern.split("/")
+
+          excluded.last(2) == ["**", "*"] && segments.first(excluded.length - 2) == excluded[0...-2]
+        end
+      end
+
+      #: (Array[String], Array[String]) -> bool
+      def overlapping_prefix?(prefix, segments)
+        return false if prefix.empty?
+
+        length = [prefix.length, segments.length].min
+
+        prefix.first(length) == segments.first(length)
+      end
+
+      #: (String) -> bool
+      def hidden_directory_included?(segment)
+        @include_patterns.any? do |pattern|
+          pattern.split("/").any? { |part| part.start_with?(".") && File.fnmatch?(part, segment, File::FNM_DOTMATCH) }
+        end
       end
 
       #: (Array[String]) -> Array[String]
@@ -173,7 +210,9 @@ module Herb
 
       #: (Array[String]) -> Hash[String, String]
       def link_targets_for(paths)
-        paths.each_with_object({}) do |path, targets|
+        targets = {} #: Hash[String, String]
+
+        paths.each do |path|
           target = File.realpath(path)
 
           next if target == path
@@ -183,6 +222,8 @@ module Herb
         rescue SystemCallError
           nil
         end
+
+        targets
       end
 
       #: (String) -> String
@@ -199,9 +240,119 @@ module Herb
         path.delete_prefix("#{@root}/")
       end
 
+      #: () -> Thread
+      def listen
+        paths = @watch_paths
+
+        @listener = Thread.new do
+          Cruise.watch(*paths, only: KINDS) { |raw| handle(raw) }
+        end
+
+        @listener.report_on_exception = false
+        @listener.name = "herb-dev-listener"
+        @listener
+      end
+
+      #: () -> void
+      def close_listener
+        listener = @listener
+        @listener = nil
+
+        return unless listener
+
+        listener.kill
+        listener.join
+      rescue StandardError
+        nil
+      end
+
+      #: (Array[String]) -> Array[[String, Integer?]]
+      def layout_for(paths)
+        paths.map do |path|
+          [path, File.stat(path).ino]
+        rescue SystemCallError
+          [path, nil]
+        end
+      end
+
+      #: () -> bool
+      def layout_changed?
+        return false unless @requested_watch_paths.nil?
+
+        layout_for(resolve_watch_paths(nil)) != @layout
+      end
+
+      #: () -> void
+      def relayout
+        previous = @layout
+
+        @watch_paths = resolve_watch_paths(@requested_watch_paths)
+        @link_targets = link_targets_for(@watch_paths)
+        @layout = layout_for(@watch_paths)
+
+        ((previous - @layout) | (@layout - previous)).map(&:first).uniq.each { |path| reconcile(path) }
+      end
+
+      #: (String) -> bool
+      def directory_change?(path)
+        return File.exist?(path) ? false : tracked_under?(path) unless File.directory?(path)
+        return true if path == @root
+
+        path.start_with?("#{@root}/") && !ignored_directory?(relative_for(path))
+      end
+
+      #: (String) -> bool
+      def tracked_under?(path)
+        @file_states.each_key.any? { |tracked| tracked.start_with?("#{path}/") }
+      end
+
+      #: (String) -> void
+      def reconcile(directory)
+        prefix = directory == @root ? "#{@root}/" : "#{directory}/"
+
+        removed = @file_states.each_key.select { |path| path.start_with?(prefix) && !File.exist?(path) }
+
+        removed.each do |path|
+          @on_event.call(Event.new(kind: :removed, path: path, relative_path: relative_for(path), previous: @file_states.delete(path), current: nil))
+        end
+
+        templates_under(directory).each do |path|
+          next if @file_states.key?(path)
+
+          event = normalize("created", path, relative_for(path))
+
+          @on_event.call(event) if event
+        end
+      end
+
+      #: (String) -> Array[String]
+      def templates_under(directory)
+        return [] unless File.directory?(directory)
+
+        candidates =
+          if directory == @root
+            Dir.children(@root).map { |entry| File.join(@root, entry) }
+          else
+            Dir.glob("**/*", base: directory).map { |entry| File.join(directory, entry) }
+          end
+
+        candidates.select do |path|
+          relative_path = relative_for(path)
+
+          File.file?(path) &&
+            @config.path_included?(relative_path, @include_patterns) &&
+            !@config.path_excluded?(relative_path, @exclude_patterns, @include_patterns)
+        end
+      rescue SystemCallError
+        []
+      end
+
       #: (Cruise::Event) -> void
       def handle(raw)
         path = project_path_for(raw.path)
+
+        return reconcile(path) if directory_change?(path)
+
         relative_path = relative_for(path)
 
         return handle_asset(path, relative_path) if @config.path_included?(relative_path, Assets::PATTERNS)
