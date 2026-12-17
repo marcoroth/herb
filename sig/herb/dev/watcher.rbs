@@ -71,6 +71,9 @@ module Herb
       def default_watch_paths: () -> Array[String]
 
       # : (String) -> bool
+      def contains_root?: (String) -> bool
+
+      # : (String) -> bool
       def root_template?: (String) -> bool
 
       # : (String) -> bool

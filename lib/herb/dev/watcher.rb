@@ -139,11 +139,21 @@ module Herb
 
           next unless File.directory?(path)
           next if ignored_directory?(entry)
+          next if contains_root?(path)
 
           path
         end
       rescue SystemCallError
         [@root]
+      end
+
+      #: (String) -> bool
+      def contains_root?(path)
+        target = File.realpath(path)
+
+        target == @root || @root.start_with?("#{target}/")
+      rescue SystemCallError
+        false
       end
 
       #: (String) -> bool
@@ -228,6 +238,8 @@ module Herb
 
       #: (String) -> String
       def project_path_for(path)
+        return path if path == @root || path.start_with?("#{@root}/")
+
         @link_targets.each do |target, linked|
           return "#{linked}#{path.delete_prefix(target)}" if path == target || path.start_with?("#{target}/")
         end

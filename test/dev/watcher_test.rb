@@ -381,6 +381,44 @@ module Dev
       end
     end
 
+    test "skips a symlinked directory that points at the project or above it" do
+      Dir.mktmpdir do |base|
+        base = File.realpath(base)
+        root = File.join(base, "project")
+
+        FileUtils.mkdir_p(File.join(root, "app"))
+        File.symlink(base, File.join(root, "parent"))
+        File.symlink(root, File.join(root, "itself"))
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        path = write(root, "app/index.html.erb", "<p>Hi</p>")
+
+        watcher.send(:handle, RawEvent.new("created", path))
+
+        assert_equal [File.join(root, "app")], watcher.watch_paths
+        assert_equal ["app/index.html.erb"], events.map(&:relative_path)
+      end
+    end
+
+    test "keeps paths inside the project when a symlinked directory points above it" do
+      Dir.mktmpdir do |base|
+        base = File.realpath(base)
+        root = File.join(base, "project")
+
+        FileUtils.mkdir_p(File.join(root, "app"))
+        File.symlink(base, File.join(root, "parent"))
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root, watch_paths: [File.join(root, "parent"), File.join(root, "app")]) { |event| events << event }
+        path = write(root, "app/index.html.erb", "<p>Hi</p>")
+
+        watcher.send(:handle, RawEvent.new("created", path))
+
+        assert_equal ["app/index.html.erb"], events.map(&:relative_path)
+      end
+    end
+
     test "watches only the directories it is given" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)
