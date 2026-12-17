@@ -1,7 +1,7 @@
 import dedent from "dedent"
-import { describe, test, expect, beforeEach, afterEach } from "vitest"
+import { describe, test, expect, beforeEach, afterEach, vi } from "vitest"
 import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs"
-import { join } from "path"
+import { join, sep } from "path"
 import { tmpdir } from "os"
 
 import { Config, resolveSeverity } from "../src/config.js"
@@ -804,6 +804,104 @@ describe("@herb-tools/config", () => {
       const config = Config.fromObject(configOptions, { projectPath: testDir })
 
       expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb")).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches default excludes against the project-relative path", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({}, { projectPath })
+      const options = { defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "user_mailer", "welcome.html.erb"), options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/user_mailer/welcome.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "home", "index.html.erb"), options)).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches absolute paths written with forward slashes", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({}, { projectPath })
+      const filePath = join(projectPath, "app", "views", "user_mailer", "welcome.html.erb").split(sep).join("/")
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", filePath, { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(false)
+    })
+
+    test("isRuleEnabledForPath ignores default excludes above the project path", () => {
+      const projectPath = join(tmpdir(), "views", "billing_mailer", "project")
+      const config = Config.fromObject({}, { projectPath })
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "home", "index.html.erb"), { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches default excludes across dot directories for paths outside the project", () => {
+      const config = Config.fromObject({}, { projectPath: join(tmpdir(), "project") })
+      const filePath = join(tmpdir(), ".dotted", "other", "app", "views", "user_mailer", "welcome.html.erb")
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", filePath, { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(false)
+    })
+
+    test("isRuleEnabledForPath skips default excludes when the rule configures its own exclude", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-no-self-closing": {
+              exclude: ["app/views/legacy/**/*"]
+            }
+          }
+        }
+      }, { projectPath })
+      const options = { defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "user_mailer", "welcome.html.erb"), options)).toBe(true)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "legacy", "old.html.erb"), options)).toBe(false)
+    })
+
+    test("isRuleEnabledForPath runs an explicitly selected rule whatever its enabled state", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-tag-name-lowercase": {
+              enabled: false
+            }
+          }
+        }
+      }, { projectPath: testDir })
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb")).toBe(false)
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb", { explicitlySelected: true })).toBe(true)
+    })
+
+    test("isRuleEnabledForPath keeps the path patterns of an explicitly selected rule", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-tag-name-lowercase": {
+              enabled: false,
+              exclude: ["app/views/legacy/**/*"]
+            },
+            "html-no-self-closing": {
+              enabled: false,
+              only: ["app/views/**/*"]
+            }
+          }
+        }
+      }, { projectPath: testDir })
+      const options = { explicitlySelected: true, defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/legacy/old.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "lib/templates/email.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/user_mailer/welcome.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/home/index.html.erb", options)).toBe(true)
+    })
+
+    test("isRuleEnabledForPath skips linter excludes for an explicitly selected rule", () => {
+      const config = Config.fromObject({
+        linter: {
+          exclude: ["app/views/generated/**/*"]
+        }
+      }, { projectPath: testDir })
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/generated/page.html.erb")).toBe(false)
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/generated/page.html.erb", { explicitlySelected: true })).toBe(true)
     })
 
     test("isRuleEnabledForPath returns true when path matches rule-specific only", () => {
@@ -1632,6 +1730,92 @@ describe("@herb-tools/config", () => {
       expect(defaultPatterns).toContain("**/*.html")
       expect(defaultPatterns).toContain("**/*.rhtml")
       expect(defaultPatterns).toContain("**/*.turbo_stream.erb")
+    })
+  })
+
+  describe("isTemplateFormatIncludedForTool", () => {
+    const configWith = (include: string[]) => Config.fromObject({ formatter: { include } }, { projectPath: testDir })
+
+    test.each([
+      "a.html.erb", "a.html+phone.erb", "a.turbo_stream.erb", "a.html.herb", "a.herb", "a.html", "a.rhtml", "a.xml.erb",
+      ".storybook/a.html.erb", "../a.html.erb", "a.HTML.ERB",
+    ])("accepts %s without any configuration", (file) => {
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+    })
+
+    test.each([
+      "a.text.erb", "a.text+phone.erb", "a.js.erb", "a.yml.erb", "a.sh.erb", "a.toml.erb", "mailers/a.text.erb",
+      "template.erb", "Dockerfile.erb", "mailers/template.erb", "script.js",
+    ])("rejects %s when only broad patterns match it", (file) => {
+      const config = configWith(["**/*.erb", "**/*", "mailers/**/*.erb"])
+
+      expect(config.isPathIncludedForTool(file, "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool(file, "formatter")).toBe(false)
+    })
+
+    test.each([
+      ["a.text.erb", "**/*.text.erb"],
+      ["a.text+phone.erb", "**/*.text+*.erb"],
+      ["a.js.erb", "**/*.{js,css}.erb"],
+      ["mailers/a.text.erb", "mailers/a.text.erb"],
+      ["mailers/a.text.erb", "./mailers/a.text.erb"],
+      ["mailers/template.erb", "mailers/template.erb"],
+      ["mailers/template.erb", "mailers/**/+([^.]).erb"],
+      ["script.js", "script.js"],
+      ["script.js", "**/*.js"],
+    ])("accepts %s when %s singles it out", (file, pattern) => {
+      expect(configWith([pattern]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [pattern])).toBe(true)
+    })
+
+    test("resolves absolute paths against the project", () => {
+      const file = join(testDir, "mailers/a.text.erb")
+
+      expect(configWith(["**/*.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(false)
+      expect(configWith(["mailers/*.text.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [file])).toBe(true)
+    })
+
+    test("applies a pattern that names the format to files outside the project", () => {
+      const config = configWith(["../shared/**/*.erb", "**/*.text.erb"])
+
+      expect(config.isTemplateFormatIncludedForTool(join(testDir, "../shared/a.text.erb"), "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool(join(testDir, "../shared/a.js.erb"), "formatter")).toBe(false)
+      expect(config.isTemplateFormatIncludedForTool("../shared/a.text.erb", "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool("../shared/a.js.erb", "formatter")).toBe(false)
+    })
+
+    test("matches an absolute include pattern against the absolute path only", () => {
+      const target = join(testDir, "sub/message.text.erb")
+      const other = join(testDir, "sub/sub/message.text.erb")
+      const workingDirectory = vi.spyOn(process, "cwd").mockReturnValue(join(testDir, "sub"))
+
+      try {
+        for (const include of [target, join(testDir, "sub/*.text.erb")]) {
+          const config = configWith(["**/*.erb", include])
+
+          expect(config.isTemplateFormatIncludedForTool(target, "formatter")).toBe(true)
+          expect(config.isTemplateFormatIncludedForTool("sub/message.text.erb", "formatter")).toBe(true)
+          expect(config.isTemplateFormatIncludedForTool(other, "formatter")).toBe(false)
+        }
+      } finally {
+        workingDirectory.mockRestore()
+      }
+    })
+
+    test("matches requested patterns against the path as given", () => {
+      const file = join(testDir, "mailers/a.text.erb")
+      const globbedRoot = `${testDir.slice(0, -1)}*`
+
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [`${globbedRoot}/mailers/*.text.erb`])).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [`${globbedRoot}/mailers/*.erb`])).toBe(false)
+    })
+
+    test("only reads the patterns of the given tool", () => {
+      const config = configWith(["**/*.text.erb"])
+
+      expect(config.isTemplateFormatIncludedForTool("a.text.erb", "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool("a.text.erb", "linter")).toBe(false)
     })
   })
 

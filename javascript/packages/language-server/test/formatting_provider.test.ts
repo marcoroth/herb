@@ -2,7 +2,7 @@ import dedent from 'dedent'
 
 import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest'
 
-import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, Range, Position } from 'vscode-languageserver/node'
+import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, Range, Position, TextDocumentSaveReason } from 'vscode-languageserver/node'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
 import { FormattingProvider } from '../src/formatting_provider'
@@ -57,6 +57,7 @@ describe('FormattingProvider', () => {
         indentWidth: 2,
         maxLineLength: 80
       },
+      isTemplateFormatIncludedForTool: () => true,
       isFormatterEnabledForPath: () => true
     } as unknown as Config
   })
@@ -251,6 +252,51 @@ describe('FormattingProvider', () => {
       const result = await formattingProvider.formatDocument(params)
 
       expect(result[0].newText.endsWith('\n')).toBe(true)
+    })
+  })
+
+  describe('non-HTML templates', () => {
+    const source = '<div><p>   Not formatted   </p></div>\n'
+
+    const format = async (file: string, include: string[]) => {
+      const uri = `file:///test/project/${file}`
+
+      vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(null as any)
+      vi.mocked(documents.get).mockReturnValue(TextDocument.create(uri, 'erb', 1, source))
+
+      formattingProvider['config'] = Config.fromObject({ formatter: { enabled: true, include } }, { projectPath: '/test/project' })
+
+      const edits = await formattingProvider.formatDocument({ textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } })
+      const rangeEdits = await formattingProvider.formatRange({ textDocument: { uri }, range: Range.create(0, 0, 1, 0), options: { tabSize: 2, insertSpaces: true } })
+      const saveEdits = await formattingProvider.formatOnSave(documents.get(uri)!, TextDocumentSaveReason.Manual)
+
+      expect(saveEdits).toEqual(edits)
+      expect(rangeEdits).toHaveLength(edits.length)
+
+      return edits
+    }
+
+    it('should leave a template alone when no pattern names its format', async () => {
+      expect(await format('message.text.erb', [])).toEqual([])
+      expect(await format('message.text.erb', ['**/*.erb'])).toEqual([])
+      expect(await format('template.erb', [])).toEqual([])
+      expect(await format('template.erb', ['**/*.erb'])).toEqual([])
+    })
+
+    it('should format a template when a pattern names its format', async () => {
+      expect(await format('message.text.erb', ['**/*.text.erb'])).toHaveLength(1)
+      expect(await format('template.erb', ['**/+([^.]).erb'])).toHaveLength(1)
+    })
+
+    it('should match patterns against the decoded document path', async () => {
+      const include = ['mailers/my message.text.erb']
+
+      expect(await format('mailers/my%20message.text.erb', include)).toHaveLength(1)
+      expect(await format('mailers/my%20other%20message.text.erb', include)).toEqual([])
+    })
+
+    it('should format an HTML template', async () => {
+      expect(await format('page.html.erb', [])).toHaveLength(1)
     })
   })
 

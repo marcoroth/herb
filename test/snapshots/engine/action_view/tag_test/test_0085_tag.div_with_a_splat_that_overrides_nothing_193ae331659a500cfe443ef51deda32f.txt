@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0085_tag.div with a splat that overrides nothing"
+input: "{source: \"<%= tag.div(id: \\\"a\\\", **attrs) %>\", locals: {attrs: {title: \"t\"}}, options: {action_view_helpers: true}}"
+---
+<div id="a" title="t"></div>

@@ -75,7 +75,8 @@ export class AnalysisService {
         lintOffenses: result.lintOffenses as LintOffense[] || [],
         linterDisabled: result.linterDisabled as boolean || false,
         formatterIssues: result.formatterIssues as boolean || false,
-        formatterDisabled: result.formatterDisabled as boolean || false
+        formatterDisabled: result.formatterDisabled as boolean || false,
+        formatterSkipped: result.formatterSkipped as boolean || false
       }
     } catch (error: any) {
       if (error.killed) {
@@ -99,7 +100,8 @@ export class AnalysisService {
             lintOffenses: result.lintOffenses as LintOffense[] || [],
             linterDisabled: result.linterDisabled as boolean || false,
             formatterIssues: result.formatterIssues as boolean || false,
-            formatterDisabled: result.formatterDisabled as boolean || false
+            formatterDisabled: result.formatterDisabled as boolean || false,
+            formatterSkipped: result.formatterSkipped as boolean || false
           }
         } catch {
           return { status: 'failed', errors: 1, lintWarnings: 0, lintErrors: 0, lintOffenses: [], linterDisabled: false, formatterIssues: false, formatterDisabled: false }

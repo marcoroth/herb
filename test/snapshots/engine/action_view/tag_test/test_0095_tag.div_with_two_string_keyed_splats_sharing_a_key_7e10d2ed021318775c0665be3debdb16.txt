@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0095_tag.div with two string keyed splats sharing a key"
+input: "{source: \"<%= tag.div(**first, **second) %>\", locals: {first: {\"id\" => \"a\"}, second: {\"id\" => \"b\"}}, options: {action_view_helpers: true}}"
+---
+<div id="b"></div>

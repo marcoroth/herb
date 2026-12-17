@@ -1,0 +1,6 @@
+---
+source: "Engine::DebugModeTest#test_0107_partial that renders a table row from a helper does NOT get debug span with a debug disable comment"
+input: "{source: \"<%= tag.tr tag.td(\\\"Ada\\\"), id: \\\"row_1\\\" %><%# herb:debug disable %>\", options: {visitors: [#<Herb::Engine::DebugVisitor>], filename: \"app/views/people/_row.html.erb\"}}"
+---
+_buf = ::String.new; _buf << (tag.tr tag.td("Ada"), id: "row_1").to_s;
+_buf.to_s

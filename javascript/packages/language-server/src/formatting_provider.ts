@@ -8,6 +8,7 @@ import { Project } from "./project"
 import { UserSettings } from "./user_settings"
 import { Capabilities } from "./capabilities"
 import { Config } from "@herb-tools/config"
+import { pathFromUri } from "@herb-tools/language-service"
 import { isConfigDocument } from "./utils"
 
 const OPEN_CONFIG_ACTION = 'Open .herb.yml'
@@ -191,7 +192,7 @@ export class FormattingProvider {
       return []
     }
 
-    const filePath = document.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(document.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       this.connection.console.log(`[Formatting] Skipping: file not in formatter config`)
@@ -206,10 +207,11 @@ export class FormattingProvider {
     if (isConfigDocument(filePath)) return false
     if (!this.config) return true
 
+    const relativePath = filePath.replace(this.project.root + '/', '')
+    if (!this.config.isTemplateFormatIncludedForTool(relativePath, 'formatter')) return false
+
     const hasConfigFile = Config.exists(this.config.projectPath)
     if (!hasConfigFile) return true
-
-    const relativePath = filePath.replace('file://', '').replace(this.project.root + '/', '')
 
     return this.config.isFormatterEnabledForPath(relativePath)
   }
@@ -303,7 +305,7 @@ export class FormattingProvider {
       return []
     }
 
-    const filePath = params.textDocument.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(params.textDocument.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       return []
@@ -427,7 +429,7 @@ export class FormattingProvider {
       return []
     }
 
-    const filePath = params.textDocument.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(params.textDocument.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       return []

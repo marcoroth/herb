@@ -16,14 +16,14 @@ static bool document_has_anonymous_keyword_rest(AST_DOCUMENT_NODE_T* document) {
   if (!document || !document->children) { return false; }
 
   for (size_t index = 0; index < hb_array_size(document->children); index++) {
-    AST_NODE_T* child = hb_array_get(document->children, index);
+    AST_NODE_T* child = hb_array_pointer_get(document->children, index);
     if (!child || child->type != AST_ERB_STRICT_LOCALS_NODE) { continue; }
 
     AST_ERB_STRICT_LOCALS_NODE_T* strict_locals_node = (AST_ERB_STRICT_LOCALS_NODE_T*) child;
     if (!strict_locals_node->locals) { continue; }
 
     for (size_t local_index = 0; local_index < hb_array_size(strict_locals_node->locals); local_index++) {
-      AST_RUBY_PARAMETER_NODE_T* local = hb_array_get(strict_locals_node->locals, local_index);
+      AST_RUBY_PARAMETER_NODE_T* local = hb_array_pointer_get(strict_locals_node->locals, local_index);
       if (local && string_equals(local->kind.data, "keyword_rest") && local->name == NULL) { return true; }
     }
   }
@@ -75,7 +75,7 @@ static void parse_erb_content_errors(
       allocator
     );
 
-    hb_array_append_lazy(&erb_node->errors, parse_error, allocator);
+    hb_array_pointer_append_lazy(&erb_node->errors, parse_error, allocator);
   }
 
   pm_parser_free(parser);
@@ -120,6 +120,6 @@ void herb_analyze_parse_errors(
 
     RUBY_PARSE_ERROR_T* parse_error =
       ruby_parse_error_from_prism_error(error, (AST_NODE_T*) document, source, extracted_ruby->parser, allocator);
-    hb_array_append_lazy(&document->base.errors, parse_error, allocator);
+    hb_array_pointer_append_lazy(&document->base.errors, parse_error, allocator);
   }
 }

@@ -1,0 +1,26 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0062_state directive without the ERB comment closing"
+input: "<%# herb:state (open: false) "
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(1:29))
+└── children: (1 item)
+    └── @ HerbStateDirectiveNode (location: (1:0)-(1:29))
+        ├── errors: (1 error)
+        │   └── @ UnclosedERBTagError (location: (1:0)-(1:29))
+        │       ├── message: "ERB tag `<%#` at (1:0) is missing closing `%>`."
+        │       └── opening_tag: "<%#" (location: (1:0)-(1:3))
+        │
+        ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+        ├── content: " herb:state (open: false) " (location: (1:3)-(1:29))
+        ├── tag_closing: ∅
+        ├── key: "state" (location: (1:9)-(1:14))
+        ├── signature: "(open: false)" (location: (1:15)-(1:28))
+        └── states: (1 item)
+            └── @ HerbStateDeclarationNode (location: (1:16)-(1:27))
+                ├── name: "open" (location: (1:16)-(1:20))
+                ├── default_value:
+                │   └── @ RubyLiteralNode (location: (1:22)-(1:27))
+                │       └── content: "false"
+                │
+                └── kind: "boolean"

@@ -739,6 +739,9 @@ function findCharacterReferenceAtPosition(lineText: string, character: number): 
 
     if (match[1]) {
       const codepoint = parseInt(match[1], 16)
+
+      if (codepoint > 0x10ffff) return null
+
       return {
         reference,
         start,
@@ -751,6 +754,9 @@ function findCharacterReferenceAtPosition(lineText: string, character: number): 
 
     if (match[2]) {
       const codepoint = parseInt(match[2], 10)
+
+      if (codepoint > 0x10ffff) return null
+
       return {
         reference,
         start,

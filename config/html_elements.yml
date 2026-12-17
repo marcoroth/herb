@@ -39,10 +39,13 @@ elements:
   - name: "a"
     description: "Hyperlink"
     inline: true
+    categories: ["flow", "phrasing", "interactive", "palpable"]
+    conditional_categories: ["phrasing"]
 
   - name: "abbr"
     description: "Abbreviation"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "acronym"
     description: "Acronym"
@@ -51,6 +54,7 @@ elements:
 
   - name: "address"
     description: "Contact information"
+    categories: ["flow", "palpable"]
 
   - name: "applet"
     description: "Embedded Java applet"
@@ -59,23 +63,30 @@ elements:
   - name: "area"
     description: "Image map area"
     void: true
+    categories: ["flow", "phrasing"]
 
   - name: "article"
     description: "Article content"
+    categories: ["flow", "sectioning", "palpable"]
 
   - name: "aside"
     description: "Sidebar content"
+    categories: ["flow", "sectioning", "palpable"]
 
   - name: "audio"
     description: "Audio content"
+    categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
+    conditional_categories: ["palpable"]
 
   - name: "b"
     description: "Bold text"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "base"
     description: "Document base URL"
     void: true
+    categories: ["metadata"]
 
   - name: "basefont"
     description: "Default document font"
@@ -84,10 +95,12 @@ elements:
 
   - name: "bdi"
     description: "Bidirectional isolation"
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "bdo"
     description: "Bidirectional override"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "bgsound"
     description: "Background sound"
@@ -105,24 +118,30 @@ elements:
 
   - name: "blockquote"
     description: "Block quotation"
+    categories: ["flow", "palpable"]
 
   - name: "body"
     description: "Document body"
+    categories: []
 
   - name: "br"
     description: "Line break"
     void: true
     inline: true
+    categories: ["flow", "phrasing"]
 
   - name: "button"
     description: "Clickable button"
     inline: true
+    categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "form-associated", "palpable"]
 
   - name: "canvas"
     description: "Drawing surface"
+    categories: ["flow", "phrasing", "embedded", "palpable"]
 
   - name: "caption"
     description: "Table caption"
+    categories: []
 
   - name: "center"
     description: "Centered block"
@@ -131,40 +150,52 @@ elements:
   - name: "cite"
     description: "Citation"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "code"
     description: "Code fragment"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "col"
     description: "Table column"
     void: true
+    categories: []
 
   - name: "colgroup"
     description: "Table column group"
+    categories: []
 
   - name: "data"
     description: "Machine-readable value"
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "datalist"
     description: "Predefined options"
+    categories: ["flow", "phrasing"]
 
   - name: "dd"
     description: "Description details"
+    categories: []
 
   - name: "del"
     description: "Deleted text"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
+    conditional_categories: ["phrasing"]
 
   - name: "details"
     description: "Disclosure widget"
+    categories: ["flow", "interactive", "palpable"]
 
   - name: "dfn"
     description: "Definition term"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "dialog"
     description: "Dialog box"
+    categories: ["flow"]
 
   - name: "dir"
     description: "Directory list"
@@ -172,29 +203,37 @@ elements:
 
   - name: "div"
     description: "Generic container"
+    categories: ["flow", "palpable"]
 
   - name: "dl"
     description: "Description list"
+    categories: ["flow", "palpable"]
 
   - name: "dt"
     description: "Description term"
+    categories: []
 
   - name: "em"
     description: "Emphasis"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "embed"
     description: "Embedded content"
     void: true
+    categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
 
   - name: "fieldset"
     description: "Form field group"
+    categories: ["flow", "listed", "form-associated", "palpable"]
 
   - name: "figcaption"
     description: "Figure caption"
+    categories: []
 
   - name: "figure"
     description: "Self-contained content"
+    categories: ["flow", "palpable"]
 
   - name: "font"
     description: "Font styling"
@@ -202,9 +241,11 @@ elements:
 
   - name: "footer"
     description: "Footer"
+    categories: ["flow", "palpable"]
 
   - name: "form"
     description: "Input form"
+    categories: ["flow", "palpable"]
 
   - name: "frame"
     description: "Frame within a frame set"
@@ -217,59 +258,78 @@ elements:
 
   - name: "h1"
     description: "Heading level 1"
+    categories: ["flow", "heading", "palpable"]
 
   - name: "h2"
     description: "Heading level 2"
+    categories: ["flow", "heading", "palpable"]
 
   - name: "h3"
     description: "Heading level 3"
+    categories: ["flow", "heading", "palpable"]
 
   - name: "h4"
     description: "Heading level 4"
+    categories: ["flow", "heading", "palpable"]
 
   - name: "h5"
     description: "Heading level 5"
+    categories: ["flow", "heading", "palpable"]
 
   - name: "h6"
     description: "Heading level 6"
+    categories: ["flow", "heading", "palpable"]
 
   - name: "head"
     description: "Document head"
+    categories: []
 
   - name: "header"
     description: "Header"
+    categories: ["flow", "palpable"]
 
   - name: "hgroup"
     description: "Heading group"
+    categories: ["flow", "palpable"]
 
   - name: "hr"
     description: "Horizontal rule"
     void: true
     inline: true
+    categories: ["flow"]
 
   - name: "html"
     description: "Document root"
+    categories: []
 
   - name: "i"
     description: "Italic text"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "iframe"
     description: "Inline frame"
+    categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
 
   - name: "img"
     description: "Image"
     void: true
     inline: true
+    categories: ["flow", "phrasing", "embedded", "interactive", "form-associated", "palpable"]
+    conditional_categories: ["interactive"]
 
   - name: "input"
     description: "Input control"
     void: true
     inline: true
+    categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "resettable", "form-associated", "palpable"]
+    conditional_categories: ["interactive", "palpable"]
 
   - name: "ins"
     description: "Inserted text"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
+    conditional_categories: ["phrasing"]
 
   - name: "isindex"
     description: "Single-line prompt"
@@ -278,6 +338,7 @@ elements:
   - name: "kbd"
     description: "Keyboard input"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "keygen"
     description: "Key pair generator"
@@ -287,16 +348,21 @@ elements:
   - name: "label"
     description: "Form label"
     inline: true
+    categories: ["flow", "phrasing", "interactive", "palpable"]
 
   - name: "legend"
     description: "Fieldset legend"
+    categories: []
 
   - name: "li"
     description: "List item"
+    categories: []
 
   - name: "link"
     description: "External resource link"
     void: true
+    categories: ["metadata", "flow", "phrasing"]
+    conditional_categories: ["flow", "phrasing"]
 
   - name: "listing"
     description: "Preformatted code listing"
@@ -305,14 +371,18 @@ elements:
 
   - name: "main"
     description: "Main content"
+    categories: ["flow", "palpable"]
 
   - name: "map"
     description: "Image map"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
+    conditional_categories: ["phrasing"]
 
   - name: "mark"
     description: "Highlighted text"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "marquee"
     description: "Scrolling text"
@@ -320,9 +390,12 @@ elements:
 
   - name: "math"
     description: "MathML content"
+    categories: ["flow", "phrasing", "embedded", "palpable"]
 
   - name: "menu"
     description: "Menu"
+    categories: ["flow", "palpable"]
+    conditional_categories: ["palpable"]
 
   - name: "menuitem"
     description: "Menu command"
@@ -331,9 +404,12 @@ elements:
   - name: "meta"
     description: "Metadata"
     void: true
+    categories: ["metadata", "flow", "phrasing"]
+    conditional_categories: ["flow", "phrasing"]
 
   - name: "meter"
     description: "Scalar measurement"
+    categories: ["flow", "phrasing", "labelable", "palpable"]
 
   - name: "multicol"
     description: "Multi-column layout"
@@ -341,6 +417,7 @@ elements:
 
   - name: "nav"
     description: "Navigation"
+    categories: ["flow", "sectioning", "palpable"]
 
   - name: "nextid"
     description: "Document identifier"
@@ -360,26 +437,35 @@ elements:
 
   - name: "noscript"
     description: "No-script fallback"
+    categories: ["metadata", "flow", "phrasing"]
 
   - name: "object"
     description: "Embedded object"
     inline: true
+    categories: ["flow", "phrasing", "embedded", "interactive", "listed", "form-associated", "palpable"]
+    conditional_categories: ["interactive"]
 
   - name: "ol"
     description: "Ordered list"
+    categories: ["flow", "palpable"]
+    conditional_categories: ["palpable"]
 
   - name: "optgroup"
     description: "Option group"
+    categories: []
 
   - name: "option"
     description: "Select option"
+    categories: []
 
   - name: "output"
     description: "Output result"
     inline: true
+    categories: ["flow", "phrasing", "listed", "labelable", "resettable", "form-associated", "palpable"]
 
   - name: "p"
     description: "Paragraph"
+    categories: ["flow", "palpable"]
 
   - name: "param"
     description: "Object parameter"
@@ -388,6 +474,7 @@ elements:
 
   - name: "picture"
     description: "Responsive image"
+    categories: ["flow", "phrasing", "embedded", "palpable"]
 
   - name: "plaintext"
     description: "Plain text to the end of the document"
@@ -396,13 +483,16 @@ elements:
   - name: "pre"
     description: "Preformatted text"
     whitespace_preserving: true
+    categories: ["flow", "palpable"]
 
   - name: "progress"
     description: "Progress indicator"
+    categories: ["flow", "phrasing", "labelable", "palpable"]
 
   - name: "q"
     description: "Inline quotation"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "rb"
     description: "Ruby base"
@@ -410,9 +500,11 @@ elements:
 
   - name: "rp"
     description: "Ruby parenthesis"
+    categories: []
 
   - name: "rt"
     description: "Ruby text"
+    categories: []
 
   - name: "rtc"
     description: "Ruby text container"
@@ -420,41 +512,52 @@ elements:
 
   - name: "ruby"
     description: "Ruby annotation"
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "s"
     description: "Strikethrough text"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "samp"
     description: "Sample output"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "script"
     description: "Script"
+    categories: ["metadata", "flow", "phrasing", "script-supporting"]
 
   - name: "search"
     description: "Search section"
+    categories: ["flow", "palpable"]
 
   - name: "section"
     description: "Document section"
+    categories: ["flow", "sectioning", "palpable"]
 
   - name: "select"
     description: "Select control"
     inline: true
+    categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "resettable", "form-associated", "palpable"]
 
   - name: "selectedcontent"
     description: "Selected content placeholder"
+    categories: []
 
   - name: "slot"
     description: "Web component slot"
+    categories: ["flow", "phrasing"]
 
   - name: "small"
     description: "Small text"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "source"
     description: "Media source"
     void: true
+    categories: []
 
   - name: "spacer"
     description: "Spacing"
@@ -463,6 +566,7 @@ elements:
   - name: "span"
     description: "Inline container"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "strike"
     description: "Struck text"
@@ -471,63 +575,82 @@ elements:
   - name: "strong"
     description: "Strong importance"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "style"
     description: "Style information"
+    categories: ["metadata", "flow"]
 
   - name: "sub"
     description: "Subscript"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "summary"
     description: "Disclosure summary"
+    categories: []
 
   - name: "sup"
     description: "Superscript"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "svg"
     description: "SVG content"
+    categories: ["flow", "phrasing", "embedded", "palpable"]
 
   - name: "table"
     description: "Table"
+    categories: ["flow", "palpable"]
 
   - name: "tbody"
     description: "Table body"
+    categories: []
 
   - name: "td"
     description: "Table cell"
+    categories: []
 
   - name: "template"
     description: "Content template"
+    categories: ["metadata", "flow", "phrasing", "script-supporting"]
 
   - name: "textarea"
     description: "Text area"
     whitespace_preserving: true
     inline: true
+    categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "resettable", "form-associated", "palpable"]
 
   - name: "tfoot"
     description: "Table footer"
+    categories: []
 
   - name: "th"
     description: "Table header cell"
+    categories: ["interactive"]
+    conditional_categories: ["interactive"]
 
   - name: "thead"
     description: "Table header"
+    categories: []
 
   - name: "time"
     description: "Date/time"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "title"
     description: "Document title"
+    categories: ["metadata"]
 
   - name: "tr"
     description: "Table row"
+    categories: []
 
   - name: "track"
     description: "Text track"
     void: true
+    categories: []
 
   - name: "tt"
     description: "Teletype text"
@@ -537,21 +660,27 @@ elements:
   - name: "u"
     description: "Underline"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "ul"
     description: "Unordered list"
+    categories: ["flow", "palpable"]
+    conditional_categories: ["palpable"]
 
   - name: "var"
     description: "Variable"
     inline: true
+    categories: ["flow", "phrasing", "palpable"]
 
   - name: "video"
     description: "Video content"
+    categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
 
   - name: "wbr"
     description: "Word break opportunity"
     void: true
     inline: true
+    categories: ["flow", "phrasing"]
 
   - name: "xmp"
     description: "Preformatted example text"

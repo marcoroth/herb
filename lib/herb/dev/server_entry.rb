@@ -2,6 +2,7 @@
 
 require "json"
 require "fileutils"
+require "socket"
 
 module Herb
   module Dev
@@ -34,7 +35,10 @@ module Herb
       #: () -> void
       def save
         FileUtils.mkdir_p(SERVERS_DIR)
-        File.write(file_path, to_json)
+        File.write(temp_file_path, to_json)
+        File.rename(temp_file_path, file_path)
+      ensure
+        FileUtils.rm_f(temp_file_path)
       end
 
       #: () -> void
@@ -46,7 +50,7 @@ module Herb
 
       #: () -> bool
       def alive?
-        self.class.process_alive?(pid)
+        self.class.process_alive?(pid) && self.class.port_listening?(port)
       end
 
       #: () -> Hash[Symbol, untyped]
@@ -55,7 +59,7 @@ module Herb
       end
 
       #: (*untyped) -> String
-      def to_json(*)
+      def to_json(*_args)
         JSON.generate(to_hash)
       end
 
@@ -85,11 +89,7 @@ module Herb
             if entry&.alive?
               entry
             else
-              begin
-                File.delete(path)
-              rescue StandardError
-                nil
-              end
+              delete_stale(path, entry)
               nil
             end
           end
@@ -127,7 +127,26 @@ module Herb
           false
         end
 
+        #: (Integer?) -> bool
+        def port_listening?(port)
+          return false unless port
+
+          Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
+          true
+        rescue SystemCallError, IOError
+          false
+        end
+
         private
+
+        #: (String, ServerEntry?) -> void
+        def delete_stale(path, entry)
+          return if entry && load_file(path)&.to_hash != entry.to_hash
+
+          File.delete(path)
+        rescue StandardError
+          nil
+        end
 
         #: (String) -> ServerEntry?
         def load_file(path)
@@ -157,6 +176,11 @@ module Herb
       #: () -> String
       def file_path
         File.join(SERVERS_DIR, "#{pid}.json")
+      end
+
+      #: () -> String
+      def temp_file_path
+        "#{file_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
       end
     end
   end
