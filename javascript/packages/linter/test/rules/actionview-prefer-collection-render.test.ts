@@ -172,6 +172,14 @@ describe("actionview-prefer-collection-render", () => {
     `)
   })
 
+  it("does not replace a dynamic partial path with a literal path", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render partial: @user_partial, object: user %>
+      <% end %>
+    `)
+  })
+
   it("flags a named partial rendered with the block argument as its object", () => {
     const html = dedent`
       <% @users.each do |user| %>

@@ -1,5 +1,7 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { isStaticPartialPath } from "../utils/prism-rule-utils.js"
+import { renderPartialExpression } from "@herb-tools/analysis"
 import { isERBCommentNode, isERBOutputNode, isNode, isPrismNodeType, HTMLTextNode } from "@herb-tools/core"
 
 import type { ERBIterationBlockNode, ERBRenderNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -68,6 +70,8 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
 
     const partial = keywords.partial?.value
     if (!partial) return null
+    const expression = render.prismNode && renderPartialExpression(render.prismNode)
+    if (!expression || !isStaticPartialPath(expression.node)) return null
 
     const localName = this.blockArgumentLocalName(render, keywords, partial, blockArgument)
     if (!localName) return null
