@@ -67,7 +67,7 @@ The wrapper is a real cost. A `<span>` is not valid everywhere an ERB tag can ap
 
 Inside a `<table>`, the parser moves a `<span>` out of the table when it sits directly in `table`, `thead`, `tbody`, `tfoot`, `tr` or `colgroup`. Output tags directly inside those elements are not wrapped. Output tags inside a cell are.
 
-An output tag that calls a helper writing an element that belongs in `<head>`, such as `csrf_meta_tags`, `stylesheet_link_tag`, `javascript_importmap_tags` or `tag.meta`, is not wrapped either, wherever it appears. Herb's Action View helper registry says which element each helper writes. Helpers that write nothing, like `turbo_refreshes_with`, are not wrapped for the same reason. `content_for` without a block is not wrapped either, like `yield`, since the visitor cannot know what the captured content is.
+An output tag that is a single call to a helper writing an element that belongs in `<head>`, such as `csrf_meta_tags`, `stylesheet_link_tag`, `javascript_importmap_tags` or `tag.meta`, is not wrapped either, wherever it appears. Herb's Action View helper registry says which element each helper writes. The call has to be the whole tag. `<%= @page.csrf_meta_tags %>` or a helper combined with other code, as in `<%= javascript_include_tag "application" if signed_in? %>`, keeps its span, so in a partial rendered into `<head>` those tags need the opt-out comment described below. Helpers that write nothing, like `turbo_refreshes_with`, are not wrapped for the same reason. `content_for` without a block is not wrapped either, like `yield`, since the visitor cannot know what the captured content is.
 
 ## Opting out
 
