@@ -9,7 +9,7 @@ options: {render_nodes: true}
     ├── @ ERBRenderNode (location: (1:0)-(1:105))
     │   ├── errors: (1 error)
     │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:105))
-    │   │       ├── message: "Wrap `template, file, inline, body, plain, html, renderable` in `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r }` instead. Without `locals:`, these keyword arguments are ignored."
+    │   │       ├── message: "Wrap `template, file, inline, body, plain, html, renderable` in `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r }` instead. Keyword arguments outside `locals:` are ignored."
     │   │       ├── keywords: "template, file, inline, body, plain, html, renderable"
     │   │       └── suggestion: "partial: \"card\", locals: { template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r }"
     │   │

@@ -457,5 +457,17 @@ module Analyze
         <%= render partial: "card", locals: { **supplied_locals }, title: @title %>
       HTML
     end
+
+    test "render with missing locals error next to a locals hash" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { user: @user }, title: @title %>
+      HTML
+    end
+
+    test "render with missing locals error next to a locals hash keeps the other render keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, locals: { user: @user }, body: @body %>
+      HTML
+    end
   end
 end

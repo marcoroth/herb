@@ -872,7 +872,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
   }
 
-  if (has_keyword_partial && partial && keyword_hash && hb_array_size(locals) == 0) {
+  if (has_keyword_partial && !has_positional_partial && partial && keyword_hash) {
     hb_array_T stray_assocs;
     hb_array_T kept_elements;
     hb_array_pointer_init(&stray_assocs, keyword_hash->elements.size, allocator);
