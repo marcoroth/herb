@@ -83,7 +83,6 @@ const EXPRESSION_TYPES = new Set(["array", "object"])
 const WRITTEN_KEY = /\b(\w+)\s*(?::(?!:)|=>)/g
 const SPACER_KEYWORD = "spacer_template"
 const LOCALS_KEYWORD = "locals"
-const RENDER_TARGETS = new Set(["partial", "template", "file", "inline", "body", "plain", "html", "renderable"])
 const RENDER_HELPER = "render"
 const RENDER_SORT = "!!"
 
@@ -812,11 +811,11 @@ export class CompletionProvider {
     const options = HELPER_REGISTRY[RENDER_HELPER]?.options ?? []
     const range = this.prefixRange(argument.prefix, position, document)
     const separator = this.separatorBefore(range.start, document)
-    const targetWritten = [...argument.written].some(name => RENDER_TARGETS.has(name))
+    const exclusiveWritten = options.some(option => option.exclusive && argument.written.has(option.name))
 
     const items: CompletionItem[] = options
       .filter(option => !argument.written.has(option.name))
-      .filter(option => !(targetWritten && RENDER_TARGETS.has(option.name)))
+      .filter(option => !(exclusiveWritten && option.exclusive))
       .filter(option => option.name.startsWith(argument.prefix))
       .map((option, index) => ({
         label: option.name,
