@@ -619,5 +619,35 @@ module Analyze
         <%= render "partial" => "card", "locals" => { subtitle: "Hello" }, title: @title %>
       HTML
     end
+
+    test "render with a positional and a keyword partial and populated locals and conflicting partial error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", partial: "other", locals: { subtitle: 1 }, title: 2 %>
+      HTML
+    end
+
+    test "render with an overridden keyword that calls a method and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: 1 }, collection: audit(), **{ collection: [:tile] }, title: 2 %>
+      HTML
+    end
+
+    test "render with an overridden literal keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: [:card], **{ collection: [:tile] }, title: 2 %>
+      HTML
+    end
+
+    test "render with a shorthand partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial:, title: 1 %>
+      HTML
+    end
+
+    test "render with a shorthand partial keyword in a literal splat and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render **{ partial: }, title: 1 %>
+      HTML
+    end
   end
 end

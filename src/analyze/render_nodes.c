@@ -187,6 +187,14 @@ static void append_ruby_string_argument(
 ) {
   if (!node) { return; }
 
+  if (node->type == PM_IMPLICIT_NODE) {
+    size_t length = node->location.length;
+    if (length > 0 && erb_content_source[node->location.start + length - 1] == ':') { length--; }
+
+    hb_buffer_append_with_length(buffer, (const char*) (erb_content_source + node->location.start), length);
+    return;
+  }
+
   char* value = node->type == PM_SYMBOL_NODE ? NULL : extract_string_value(node, allocator);
 
   if (!value) {
@@ -323,7 +331,7 @@ static keyword_result_T find_keyword_value(
   if (!assoc) { return result; }
 
   result.value_node = assoc->value;
-  result.value = extract_string_value(assoc->value, allocator);
+  result.value = extract_string_value(assoc->value->type == PM_IMPLICIT_NODE ? assoc->key : assoc->value, allocator);
 
   if (!result.value) { result.value = extract_source_expression(erb_content_source, assoc->value, allocator); }
 
@@ -348,6 +356,51 @@ static bool has_splat_after(hb_array_T* keyword_elements, size_t index) {
   }
 
   return false;
+}
+
+static bool is_side_effect_free(pm_node_t* node) {
+  if (!node) { return true; }
+
+  switch (node->type) {
+    case PM_STRING_NODE:
+    case PM_SYMBOL_NODE:
+    case PM_INTEGER_NODE:
+    case PM_FLOAT_NODE:
+    case PM_RATIONAL_NODE:
+    case PM_IMAGINARY_NODE:
+    case PM_NIL_NODE:
+    case PM_TRUE_NODE:
+    case PM_FALSE_NODE:
+    case PM_SELF_NODE:
+    case PM_LOCAL_VARIABLE_READ_NODE:
+    case PM_INSTANCE_VARIABLE_READ_NODE: return true;
+
+    case PM_ARRAY_NODE: {
+      pm_node_list_t* elements = &((pm_array_node_t*) node)->elements;
+
+      for (size_t index = 0; index < elements->size; index++) {
+        if (!is_side_effect_free(elements->nodes[index])) { return false; }
+      }
+
+      return true;
+    }
+
+    case PM_HASH_NODE: {
+      pm_node_list_t* elements = &((pm_hash_node_t*) node)->elements;
+
+      for (size_t index = 0; index < elements->size; index++) {
+        pm_node_t* element = elements->nodes[index];
+        if (element->type != PM_ASSOC_NODE) { return false; }
+
+        pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
+        if (!is_side_effect_free(assoc->key) || !is_side_effect_free(assoc->value)) { return false; }
+      }
+
+      return true;
+    }
+
+    default: return false;
+  }
 }
 
 typedef struct {
@@ -966,7 +1019,7 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     }
   }
 
-  if (has_keyword_partial && partial && keyword_hash) {
+  if (has_keyword_partial && !has_positional_partial && partial && keyword_hash) {
     hb_array_T stray_assocs;
     hb_array_T kept_elements;
     hb_array_pointer_init(&stray_assocs, hb_array_size(keyword_elements), allocator);
@@ -1019,7 +1072,10 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
       if (element->type != PM_ASSOC_NODE) { continue; }
 
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
-      if (is_overridden_keyword(keyword_elements, assoc, allocator)) { continue; }
+      if (is_overridden_keyword(keyword_elements, assoc, allocator)) {
+        if (!dynamic_argument && !is_side_effect_free(assoc->value)) { dynamic_argument = assoc->value; }
+        continue;
+      }
 
       char* key = extract_string_value(assoc->key, allocator);
 

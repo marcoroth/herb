@@ -1,0 +1,62 @@
+---
+source: "Analyze::RenderTest#test_0103_render with an overridden keyword that calls a method and dynamic missing locals error"
+input: |2-
+<%= render partial: "card", locals: { subtitle: 1 }, collection: audit(), **{ collection: [:tile] }, title: 2 %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:112))
+    │   ├── errors: (2 errors)
+    │   │   ├── @ RenderDuplicateKeywordError (location: (1:0)-(1:112))
+    │   │   │   ├── message: "`collection:` is passed to `render` more than once. Only the last value, `[:tile]`, is used, so remove the others."
+    │   │   │   ├── keyword: "collection"
+    │   │   │   └── value: "[:tile]"
+    │   │   │
+    │   │   └── @ RenderDynamicMissingLocalsError (location: (1:0)-(1:112))
+    │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Outside `locals:`, these keyword arguments are ignored. The full `render` call can't be suggested because of `audit()`."
+    │   │       ├── keywords: "title"
+    │   │       └── dynamic_argument: "audit()"
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render partial: "card", locals: { subtitle: 1 }, collection: audit(), **{ collection: [:tile] }, title: 2 " (location: (1:3)-(1:110))
+    │   ├── tag_closing: "%>" (location: (1:110)-(1:112))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:112))
+    │   │       ├── partial: "card" (location: (1:20)-(1:26))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: "[:tile]" (location: (1:90)-(1:97))
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: (1 item)
+    │   │       │   └── @ RubyRenderLocalNode (location: (1:38)-(1:49))
+    │   │       │       ├── name: "subtitle" (location: (1:38)-(1:47))
+    │   │       │       └── value:
+    │   │       │           └── @ RubyLiteralNode (location: (1:48)-(1:49))
+    │   │       │               └── content: "1"
+    │   │       │
+    │   │       │
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:112)-(2:0))
+        └── content: "\n"
