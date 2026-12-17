@@ -34,7 +34,7 @@ module Herb
 
       #: () -> void
       def save
-        FileUtils.mkdir_p(SERVERS_DIR)
+        FileUtils.mkdir_p(ServerEntry.servers_dir)
         File.write(temp_file_path, to_json)
         File.rename(temp_file_path, file_path)
       ensure
@@ -78,12 +78,23 @@ module Herb
         false
       end
 
+      # @rbs!
+      #   attr_writer self.servers_dir: String?
+
       class << self
+        # @rbs skip
+        attr_writer :servers_dir
+
+        #: () -> String
+        def servers_dir
+          @servers_dir || SERVERS_DIR
+        end
+
         #: () -> Array[ServerEntry]
         def all
-          FileUtils.mkdir_p(SERVERS_DIR)
+          FileUtils.mkdir_p(ServerEntry.servers_dir)
 
-          Dir.glob(File.join(SERVERS_DIR, "*.json")).filter_map do |path|
+          Dir.glob(File.join(ServerEntry.servers_dir, "*.json")).filter_map do |path|
             entry = load_file(path)
 
             if entry&.alive?
@@ -161,12 +172,7 @@ module Herb
             started_at: data["started_at"],
             kind: data["kind"] || "standalone"
           )
-        rescue JSON::ParserError, Errno::ENOENT, Errno::EACCES
-          begin
-            File.delete(path)
-          rescue StandardError
-            nil
-          end
+        rescue JSON::ParserError, SystemCallError
           nil
         end
       end
@@ -175,7 +181,7 @@ module Herb
 
       #: () -> String
       def file_path
-        File.join(SERVERS_DIR, "#{pid}.json")
+        File.join(ServerEntry.servers_dir, "#{pid}.json")
       end
 
       #: () -> String

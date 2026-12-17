@@ -238,7 +238,7 @@ module Herb
 
         puts "  #{fg("Herb:".ljust(11), 245)}#{fg(Herb::VERSION, 250)}"
         puts "  #{fg("Project:".ljust(11), 245)}#{fg(expanded_path, 250)}"
-        puts "  #{fg("PID:".ljust(11), 245)}#{fg(Process.pid, 250)} #{fg("(#{File.join(Herb::Dev::ServerEntry::SERVERS_DIR, "#{Process.pid}.json")})", 241)}"
+        puts "  #{fg("PID:".ljust(11), 245)}#{fg(Process.pid, 250)} #{fg("(#{File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")})", 241)}"
 
         if config.config_path
           relative_config = config.config_path.to_s.delete_prefix("#{expanded_path}/")
