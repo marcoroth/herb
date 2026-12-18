@@ -140,13 +140,6 @@ module Herb
           current.leave
         end
 
-        #: [T] (T) -> T
-        def self.leave_with(value)
-          leave
-
-          value
-        end
-
         #: [T] (String?, ?String?) { () -> T } -> T
         def self.render(template, digest = nil)
           enter_render(template, digest)

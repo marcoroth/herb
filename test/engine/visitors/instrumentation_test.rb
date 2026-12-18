@@ -43,6 +43,10 @@ module Engine
       "a conditional inside a block output tag" => "<%= wrap do %>\n  <% if true %>\n    <%= wrap do %>\n      y\n    <% end %>\n  <% else %>\n    n\n  <% end %>\n<% end %>\n",
       "statements on consecutive lines" => "<% total = 1 %>\n<% if total %>\n  yes\n<% end %>\n",
       "a loop that ends the template" => "<% i = 0 %>\n<% while i < 2 %>\n  <%= wrap do %>\n    <%= i %>\n  <% end %>\n  <% i += 1 %>\n<% end %>\n",
+      "a render statement" => "A\n<% render \"silent\" %>\n<% total = 1 %>\n<%= total %>\n",
+      "the line after a render statement" => "<% render \"silent\" %>\n<%= __LINE__ %>\n",
+      "a block comment split across tags" => "<%\n=begin %>\n  note\n<%\n=end %>\n<p>x</p>\n",
+      "a block comment before a block" => "<%\n=begin\nnote\n=end\n[1].each do |n| %>\n<%= n %>\n<% end %>\n",
     }.freeze
 
     class Context
@@ -50,6 +54,16 @@ module Engine
         yield
 
         "|"
+      end
+
+      def fail_after
+        yield
+
+        raise ArgumentError
+      end
+
+      def render(*)
+        ""
       end
     end
 
@@ -160,6 +174,29 @@ module Engine
         test "renders #{name} the same as an uninstrumented escaping template" do
           assert_equal render(source, instrument: false, escape: true), render(source, escape: true)
         end
+      end
+    end
+
+    describe "what it leaves behind" do
+      def depth_after_raise(source)
+        compiled = compile(source)
+        depth = nil
+
+        Herb::Engine::Runtime::Session.capture do
+          assert_raises(ArgumentError) { Context.new.instance_eval(compiled) }
+
+          depth = Herb::Engine::Runtime::Session.stack.size
+        end
+
+        depth
+      end
+
+      test "leaves the tag of an output block that raises" do
+        assert_equal 0, depth_after_raise("<%= fail_after do %>a<% end %>")
+      end
+
+      test "leaves the tag of a statement block that raises" do
+        assert_equal 0, depth_after_raise("<% fail_after do %>a<% end %>")
       end
     end
 

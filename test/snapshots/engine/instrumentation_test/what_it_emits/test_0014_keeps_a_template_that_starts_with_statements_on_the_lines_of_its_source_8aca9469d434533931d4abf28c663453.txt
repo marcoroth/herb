@@ -3,8 +3,8 @@ source: "Engine::InstrumentationTest::what it emits#test_0014_keeps a template t
 input: "{source: \"<% total = 1 %>\\n<% if total %>\\n  <%= total %>\\n<% end %>\\n\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
 ---
 _buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 1, 0, nil, end_line: 1, end_column: 15); begin; total = 1; ensure; ::Herb::Engine::Runtime::Session.leave; end 
- ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 2, 0, nil, end_line: 4, end_column: 9); if total 
+ ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 2, 0, nil, end_line: 4, end_column: 9); begin; if total 
  _buf << '  '.freeze; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 3, 2, nil, end_line: 3, end_column: 14) { total }).to_s; _buf << '
-'.freeze; end; ::Herb::Engine::Runtime::Session.leave 
+'.freeze; end; ensure; ::Herb::Engine::Runtime::Session.leave; end 
  ensure; ::Herb::Engine::Runtime::Session.leave_render; end ;
 _buf.to_s

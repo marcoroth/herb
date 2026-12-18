@@ -82,6 +82,14 @@ module Herb
 
       def framed_from_inside: (untyped node) -> untyped
 
+      def framed_statement: (untyped node, untyped opening, untyped closing) -> untyped
+
+      def opened: (untyped node, untyped opening) -> untyped
+
+      def closed: (untyped node, untyped closing) -> untyped
+
+      def block_comment?: (untyped node) -> untyped
+
       def recoded: (untyped node, untyped value) -> untyped
 
       def block?: (untyped node) -> untyped

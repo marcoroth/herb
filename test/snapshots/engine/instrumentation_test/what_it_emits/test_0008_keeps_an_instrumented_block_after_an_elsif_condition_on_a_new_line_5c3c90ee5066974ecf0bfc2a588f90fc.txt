@@ -3,13 +3,13 @@ source: "Engine::InstrumentationTest::what it emits#test_0008_keeps an instrumen
 input: "{source: \"<div>\\n  <% if condition %>\\n    <%= render(menu) do %>\\n    <% end %>\\n  <% elsif !metered? && active? %>\\n    <%= render(other) do %>\\n    <% end %>\\n  <% end %>\\n</div>\\n\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
 ---
 _buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; _buf << '<div>
-'.freeze;   ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 2, 2, nil, end_line: 8, end_column: 11); if condition 
- _buf << '    '.freeze; _buf << (::Herb::Engine::Runtime::Session.leave_with((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 3, 4, nil, end_line: 4, end_column: 13); render(menu) do; _buf << '
-'.freeze;     end)) )
+'.freeze;   ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 2, 2, nil, end_line: 8, end_column: 11); begin; if condition 
+ _buf << '    '.freeze; _buf << ((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 3, 4, nil, end_line: 4, end_column: 13); begin; render(menu) do; _buf << '
+'.freeze;     end; ensure; ::Herb::Engine::Runtime::Session.leave; end) )
    elsif !metered? && active? 
- _buf << '    '.freeze; _buf << (::Herb::Engine::Runtime::Session.leave_with((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 6, 4, nil, end_line: 7, end_column: 13); render(other) do; _buf << '
-'.freeze;     end)) )
-   end; ::Herb::Engine::Runtime::Session.leave 
+ _buf << '    '.freeze; _buf << ((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 6, 4, nil, end_line: 7, end_column: 13); begin; render(other) do; _buf << '
+'.freeze;     end; ensure; ::Herb::Engine::Runtime::Session.leave; end) )
+   end; ensure; ::Herb::Engine::Runtime::Session.leave; end 
  _buf << '</div>
 '.freeze; ensure; ::Herb::Engine::Runtime::Session.leave_render; end ;
 _buf.to_s

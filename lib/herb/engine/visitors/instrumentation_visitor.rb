@@ -152,7 +152,7 @@ module Herb
           [enter_node(node), node, leave_node(node)]
         elsif erb_outputs?(node)
           [replacing(node, wrapped_output(node))]
-        elsif erb_statement?(node)
+        elsif erb_statement?(node) && !block_comment?(node)
           [replacing(node, wrapped_statement(node))]
         else
           [node]
@@ -192,24 +192,45 @@ module Herb
       end
 
       def framed_from_inside(node)
-        return nil unless block?(node)
+        return nil unless node.content && node.tag_closing
+        return nil if block_comment?(node)
+
+        if erb_outputs?(node)
+          opening = "(#{SESSION}.enter(#{position(node)}); begin;"
+          closing = "; ensure; #{SESSION}.leave; end)"
+        else
+          opening = "#{SESSION}.enter(#{position(node)}); begin;"
+          closing = "; ensure; #{SESSION}.leave; end"
+        end
+
+        return framed_statement(node, opening, closing) unless block?(node)
 
         end_node = node.end_node
 
-        return nil unless node.content && node.tag_closing && end_node.content && end_node.tag_closing
-        return nil if spans_lines?(code(end_node))
+        return nil unless end_node.content && end_node.tag_closing
+        return nil if spans_lines?(code(end_node)) || block_comment?(end_node)
 
-        if erb_outputs?(node)
-          opening = "#{SESSION}.leave_with((#{SESSION}.enter(#{position(node)});"
-          closing = "))"
-        else
-          opening = "#{SESSION}.enter(#{position(node)});"
-          closing = "; #{SESSION}.leave"
+        opened(node, opening).tap do |copy|
+          copy.instance_variable_set(:@end_node, closed(end_node, closing))
         end
+      end
 
-        recoded(node, node.content.value.sub(/\A\s*/) { |space| "#{space}#{opening} " }).tap do |copy|
-          copy.instance_variable_set(:@end_node, recoded(end_node, end_node.content.value.sub(/\s*\z/) { |space| "#{closing}#{space}" }))
-        end
+      def framed_statement(node, opening, closing)
+        return nil if erb_outputs?(node) || spans_lines?(code(node))
+
+        closed(opened(node, opening), closing)
+      end
+
+      def opened(node, opening)
+        recoded(node, node.content.value.sub(/\A\s*/) { |space| "#{space}#{opening} " })
+      end
+
+      def closed(node, closing)
+        recoded(node, node.content.value.sub(/\s*\z/) { |space| "#{closing}#{space}" })
+      end
+
+      def block_comment?(node)
+        node.content.value.match?(/^=(begin|end)\b/)
       end
 
       def recoded(node, value)
