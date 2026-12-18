@@ -56,7 +56,13 @@ export class CustomRewriterLoader {
    * Discovers custom rewriter files in the project
    */
   async discoverRewriterFiles(): Promise<string[]> {
-    const allFiles: string[] = []
+    const files = await this.discoverRewriterFilesWithBaseDir()
+
+    return files.map(({ path }) => path)
+  }
+
+  private async discoverRewriterFilesWithBaseDir(): Promise<Array<{ path: string, baseDir: string }>> {
+    const allFiles = new Map<string, string>()
 
     for (const baseDir of this.baseDirs) {
       for (const pattern of this.patterns) {
@@ -66,7 +72,9 @@ export class CustomRewriterLoader {
             absolute: true
           })
 
-          allFiles.push(...files.sort())
+          for (const file of files.sort()) {
+            if (!allFiles.has(file)) allFiles.set(file, baseDir)
+          }
         } catch (error) {
           if (!this.silent) {
             console.warn(`Warning: Failed to search pattern "${pattern}": ${error}`)
@@ -75,7 +83,7 @@ export class CustomRewriterLoader {
       }
     }
 
-    return [...new Set(allFiles)]
+    return [...allFiles].map(([path, baseDir]) => ({ path, baseDir }))
   }
 
   /**
@@ -116,17 +124,17 @@ export class CustomRewriterLoader {
   /**
    * Loads all custom rewriters and returns detailed information about each rewriter
    */
-  async loadRewritersWithInfo(): Promise<{rewriters: RewriterClass[], rewriterInfo: Array<{ name: string, path: string }>, duplicateWarnings: string[]}> {
-    const rewriterFiles = await this.discoverRewriterFiles()
+  async loadRewritersWithInfo(): Promise<{rewriters: RewriterClass[], rewriterInfo: Array<{ name: string, path: string, baseDir: string }>, duplicateWarnings: string[]}> {
+    const rewriterFiles = await this.discoverRewriterFilesWithBaseDir()
 
     if (rewriterFiles.length === 0) {
       return { rewriters: [], rewriterInfo: [], duplicateWarnings: [] }
     }
 
     const duplicateWarnings: string[] = []
-    const loaded = new Map<string, { rewriter: RewriterClass, path: string }>()
+    const loaded = new Map<string, { rewriter: RewriterClass, path: string, baseDir: string }>()
 
-    for (const filePath of rewriterFiles) {
+    for (const { path: filePath, baseDir } of rewriterFiles) {
       const rewriters = await this.loadRewriterFile(filePath)
 
       for (const RewriterClass of rewriters) {
@@ -141,7 +149,7 @@ export class CustomRewriterLoader {
           loaded.delete(rewriterName)
         }
 
-        loaded.set(rewriterName, { rewriter: RewriterClass, path: filePath })
+        loaded.set(rewriterName, { rewriter: RewriterClass, path: filePath, baseDir })
       }
     }
 
@@ -149,7 +157,7 @@ export class CustomRewriterLoader {
 
     return {
       rewriters: entries.map(([, entry]) => entry.rewriter),
-      rewriterInfo: entries.map(([name, entry]) => ({ name, path: entry.path })),
+      rewriterInfo: entries.map(([name, entry]) => ({ name, path: entry.path, baseDir: entry.baseDir })),
       duplicateWarnings
     }
   }

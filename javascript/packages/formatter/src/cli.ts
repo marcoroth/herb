@@ -26,7 +26,9 @@ export class CLI {
   protected projectPath: string = process.cwd()
 
   protected relativeToProject(filePath: string, projectRoot: string): string {
-    return filePath.startsWith(projectRoot + '/') ? filePath.slice(projectRoot.length + 1) : filePath
+    const relativePath = relative(projectRoot, filePath)
+
+    return relativePath.startsWith('..') || isAbsolute(relativePath) ? filePath : relativePath
   }
 
   protected determineProjectPath(patterns: string[]): void {
@@ -278,11 +280,7 @@ export class CLI {
         const loader = new CustomRewriterLoader({ baseDir: rewriterDirectories })
         const { rewriters: customRewriters, rewriterInfo, duplicateWarnings } = await loader.loadRewritersWithInfo()
 
-        const rewriterBaseDirs = new Map(rewriterInfo.map(({ name, path }) => {
-          const directories = rewriterDirectories.filter(directory => path.startsWith(directory + '/'))
-
-          return [name, directories.sort((a, b) => b.length - a.length)[0] ?? baseDir]
-        }))
+        const rewriterBaseDirs = new Map(rewriterInfo.map(info => [info.name, info.baseDir] as const))
 
         if (customRewriters.length > 0) {
           console.error(colorize(`\nLoaded ${customRewriters.length} custom ${pluralize(customRewriters.length, 'rewriter')}:`, "green"))
