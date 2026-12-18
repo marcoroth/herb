@@ -29,7 +29,7 @@ export function moduleReferencesIn(source: string): string[] {
   const references: string[] = []
 
   for (const declaration of source.split(/^(?=(?:import|export)\b)/m)) {
-    const match = declaration.match(/^(?:import|export)\s+(type\s+)?(?:[^'"]*?from\s+)?["']([^"']+)["']/)
+    const match = declaration.match(/^(?:import|export)\s+(type\s+(?!from\s*["']))?(?:[^'"]*?from\s+)?["']([^"']+)["']/)
 
     if (match === null) continue
     if (match[1]) continue
@@ -41,8 +41,17 @@ export function moduleReferencesIn(source: string): string[] {
   return references
 }
 
+function resolveModule(root: string, module: string): string | null {
+  const base = module.replace(/\.js$/, "")
+
+  if (existsSync(join(root, `${base}.ts`))) return base
+  if (existsSync(join(root, base, "index.ts"))) return join(base, "index")
+
+  return null
+}
+
 function sourceOf(root: string, module: string): string | null {
-  const file = join(root, `${module.replace(/\.js$/, "")}.ts`)
+  const file = join(root, `${module}.ts`)
 
   return existsSync(file) ? readFileSync(file, "utf-8") : null
 }
@@ -52,8 +61,9 @@ export function reachableFrom(root: string, entry: string): string[] {
   const queue = [entry]
 
   while (queue.length > 0) {
-    const module = queue.pop()!.replace(/\.js$/, "")
+    const module = resolveModule(root, queue.pop()!)
 
+    if (module === null) continue
     if (seen.has(module)) continue
 
     seen.add(module)

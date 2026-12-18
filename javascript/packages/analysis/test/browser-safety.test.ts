@@ -60,6 +60,14 @@ describe("browser safety", () => {
       expect(moduleReferencesIn(`import { type } from "node:fs"`)).toEqual(["node:fs"])
     })
 
+    test("counts a default import named type, which is also a value", () => {
+      expect(moduleReferencesIn(`import type from "./adapter.js"`)).toEqual(["./adapter.js"])
+    })
+
+    test("ignores a type-only default import, which has a binding after the keyword", () => {
+      expect(moduleReferencesIn(`import type Stats from "node:fs"`)).toEqual([])
+    })
+
     test("a type-only declaration without a from clause does not swallow the next import", () => {
       const source = [`export type { Stats }`, `import { readFileSync } from "node:fs"`].join("\n")
 
