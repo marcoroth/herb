@@ -414,7 +414,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     if (index === -1) return false
 
-    this.lines[index] = this.lines[index].replace(sentinel, entry.commentText)
+    this.lines[index] = this.lines[index].replace(sentinel, () => entry.commentText)
 
     return true
   }

@@ -105,6 +105,12 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       expectFormatted(source, source)
     })
 
+    test("keeps a herb:disable comment with replacement patterns on the opening tag of an inline element", () => {
+      const source = `<p>Some text <span id="a"><%# herb:disable html-tag-name-lowercase $' $& %><em>${body}</em></span> more</p>`
+
+      expectFormatted(source, source)
+    })
+
     test("keeps a herb:disable comment on the opening tag when the preserved element is nested", () => {
       const source = `<p>Some text <span id="a">${disable}<strong><em>${body}</em></strong></span> more</p>`
 
