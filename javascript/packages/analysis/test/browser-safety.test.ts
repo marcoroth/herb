@@ -1,17 +1,39 @@
 import { describe, test, expect } from "vitest"
 
 import { readFileSync, existsSync } from "node:fs"
-import { join } from "node:path"
+import { join, dirname, normalize } from "node:path"
+import { builtinModules } from "node:module"
 
 const SOURCE = join(__dirname, "..", "src")
 
-const NODE_BUILTIN = /^(node:|(fs|path|os|url|crypto|util|stream|http|https|net|zlib|child_process|worker_threads|module|process)$)/
+const BUILTINS = new Set(builtinModules)
+
+export function isNodeBuiltin(reference: string): boolean {
+  if (reference.startsWith("node:")) return true
+  if (reference.startsWith(".") || reference.startsWith("/")) return false
+
+  return BUILTINS.has(reference) || BUILTINS.has(reference.split("/")[0])
+}
+
+function everySpecifierIsTypeOnly(declaration: string): boolean {
+  const braces = declaration.match(/\{([^}]*)\}/)
+
+  if (braces === null) return false
+
+  const specifiers = braces[1].split(",").map(specifier => specifier.trim()).filter(specifier => specifier.length > 0)
+
+  return specifiers.length > 0 && specifiers.every(specifier => /^type\s/.test(specifier))
+}
 
 export function moduleReferencesIn(source: string): string[] {
   const references: string[] = []
 
-  for (const match of source.matchAll(/^(?:import|export)\s+(type\s+)?(?:[^'"]*?from\s+)?["']([^"']+)["']/gm)) {
+  for (const declaration of source.split(/^(?=(?:import|export)\b)/m)) {
+    const match = declaration.match(/^(?:import|export)\s+(type\s+)?(?:[^'"]*?from\s+)?["']([^"']+)["']/)
+
+    if (match === null) continue
     if (match[1]) continue
+    if (everySpecifierIsTypeOnly(match[0])) continue
 
     references.push(match[2])
   }
@@ -41,7 +63,9 @@ function reachableFrom(entry: string): string[] {
     if (source === null) continue
 
     for (const reference of moduleReferencesIn(source)) {
-      if (reference.startsWith("./")) queue.push(reference.slice(2))
+      if (!reference.startsWith(".")) continue
+
+      queue.push(normalize(join(dirname(module), reference)))
     }
   }
 
@@ -56,7 +80,7 @@ function nodeBuiltinsUnder(entry: string): Record<string, string[]> {
 
     if (source === null) continue
 
-    const builtins = moduleReferencesIn(source).filter(reference => NODE_BUILTIN.test(reference))
+    const builtins = moduleReferencesIn(source).filter(reference => isNodeBuiltin(reference))
 
     if (builtins.length > 0) offenders[module] = builtins
   }
@@ -100,6 +124,37 @@ describe("browser safety", () => {
 
     test("ignores a type-only re-export", () => {
       expect(moduleReferencesIn(`export type { Stats } from "node:fs"`)).toEqual([])
+    })
+    test("a type-only declaration without a from clause does not swallow the next import", () => {
+      const source = [`export type { Stats }`, `import { readFileSync } from "node:fs"`].join("\n")
+
+      expect(moduleReferencesIn(source)).toEqual(["node:fs"])
+    })
+
+    test("ignores an inline type-only specifier, which the compiler also erases", () => {
+      expect(moduleReferencesIn(`import { type Stats } from "node:fs"`)).toEqual([])
+    })
+
+    test("counts a declaration that mixes a type-only specifier with a real one", () => {
+      expect(moduleReferencesIn(`import { type Stats, readFileSync } from "node:fs"`)).toEqual(["node:fs"])
+    })
+  })
+
+  describe("isNodeBuiltin", () => {
+    test("recognises a built-in subpath", () => {
+      expect(isNodeBuiltin("fs/promises")).toBe(true)
+      expect(isNodeBuiltin("timers/promises")).toBe(true)
+    })
+
+    test("recognises a built-in the hand-written list left out", () => {
+      expect(isNodeBuiltin("events")).toBe(true)
+      expect(isNodeBuiltin("buffer")).toBe(true)
+      expect(isNodeBuiltin("assert")).toBe(true)
+    })
+
+    test("leaves a relative reference and a workspace package alone", () => {
+      expect(isNodeBuiltin("./render-graph")).toBe(false)
+      expect(isNodeBuiltin("@herb-tools/core")).toBe(false)
     })
   })
 })
