@@ -37,15 +37,36 @@ function isTypeOnlyExport(node: ts.ExportDeclaration): boolean {
   return clause.elements.length > 0 && clause.elements.every(element => element.isTypeOnly)
 }
 
+function unwrapExpression(node: ts.Expression): ts.Expression {
+  let current = node
+
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isTypeAssertionExpression(current) ||
+    ts.isNonNullExpression(current)
+  ) {
+    current = current.expression
+  }
+
+  return current
+}
+
 function callReference(node: ts.CallExpression): string | null {
-  const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword
-  const required = ts.isIdentifier(node.expression) && node.expression.text === "require"
+  const callee = unwrapExpression(node.expression)
+  const dynamic = callee.kind === ts.SyntaxKind.ImportKeyword
+  const required = ts.isIdentifier(callee) && callee.text === "require"
 
   if (!dynamic && !required) return null
 
   const argument = node.arguments[0]
 
-  return argument !== undefined && ts.isStringLiteralLike(argument) ? argument.text : null
+  if (argument === undefined) return null
+
+  const literal = unwrapExpression(argument)
+
+  return ts.isStringLiteralLike(literal) ? literal.text : null
 }
 
 export function moduleReferencesIn(source: string): string[] {

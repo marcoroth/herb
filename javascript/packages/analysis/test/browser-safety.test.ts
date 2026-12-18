@@ -80,6 +80,18 @@ describe("browser safety", () => {
       expect(moduleReferencesIn(`require("events")`)).toEqual(["events"])
     })
 
+    test("counts a dynamic import whose specifier is parenthesised", () => {
+      expect(moduleReferencesIn(`export const load = () => import(("node:fs"))`)).toEqual(["node:fs"])
+    })
+
+    test("counts a dynamic import whose specifier carries an erased assertion", () => {
+      expect(moduleReferencesIn(`export const load = () => import("node:fs" as string)`)).toEqual(["node:fs"])
+    })
+
+    test("leaves a call that only looks like require alone", () => {
+      expect(moduleReferencesIn(`const fs = notRequire("node:fs")`)).toEqual([])
+    })
+
     test("ignores an import type node, which the compiler erases", () => {
       expect(moduleReferencesIn(`type Handle = import("node:fs").Stats`)).toEqual([])
     })
