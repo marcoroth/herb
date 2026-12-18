@@ -31,7 +31,7 @@ The implicit form is common Rails, so this reports at `info`: it is guidance for
 ::: tip Component renders are not reported
 `render FlashComponent.new(...)` and `render Primer::Alpha::Banner.new(...)` call `render_in` on the object rather than looking up a partial, so there is no partial name to write. Any render whose object is built from a constant is left alone, and so is any render whose call chain constructs an object with `.new`, which covers the factory helpers component libraries use: `render component("ui/modal").new(title: t(".title"))`.
 
-This also covers a local assigned from a constructor and rendered in the following Ruby statement or consecutive simple render calls. It does not infer the type of an unknown local or carry an assignment across intervening control flow.
+A local assigned directly from a constructor whose class name ends in `Component` (such as `Admin::BannerComponent.new`) is also exempt in the following Ruby statement or consecutive simple render calls. Other constructors, such as `Post.new`, do not exempt a local. This uses a naming convention, not type inference, and does not carry assignments across intervening control flow.
 :::
 
 Renders that name a partial, including with a dynamic name, are not reported here. See [`actionview-no-dynamic-partial-path`](./actionview-no-dynamic-partial-path.md).

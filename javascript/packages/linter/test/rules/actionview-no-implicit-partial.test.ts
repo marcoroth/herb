@@ -137,6 +137,22 @@ describe("local component renders", () => {
     `)
   })
 
+  test("flags a locally constructed record", () => {
+    expectInfo(message("post"))
+
+    assertOffenses(dedent`
+      <% post = Post.new %>
+      <%= render post %>
+    `)
+  })
+
+  test("does not flag a namespaced component assigned to a local", () => {
+    expectNoOffenses(dedent`
+      <% banner = Admin::BannerComponent.new %>
+      <%= render banner %>
+    `)
+  })
+
   test("flags a local that was reassigned to a record", () => {
     expectInfo(message("card"))
 

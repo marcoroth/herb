@@ -8,6 +8,16 @@ import { isERBOutputNode, isPrismNodeType, locationFromByteOffset, PrismVisitor 
 import type { ERBRenderNode, ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
+function constructsComponent(node: PrismNode): boolean {
+  if (!isPrismNodeType(node, "CallNode") || node.name !== "new") return false
+
+  const receiver = node.receiver
+
+  if (!isPrismNodeType(receiver, "ConstantReadNode") && !isPrismNodeType(receiver, "ConstantPathNode")) return false
+
+  return receiver.name?.endsWith("Component") ?? false
+}
+
 class ConstructedRenderCollector extends PrismVisitor {
   readonly offsets = new Set<number>()
 
@@ -16,7 +26,7 @@ class ConstructedRenderCollector extends PrismVisitor {
 
     for (const statement of node.body) {
       if (isPrismNodeType(statement, "LocalVariableWriteNode")) {
-        binding = constructsObject(statement.value) ? statement.name : null
+        binding = constructsComponent(statement.value) ? statement.name : null
 
         continue
       }
