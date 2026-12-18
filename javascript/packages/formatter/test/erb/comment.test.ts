@@ -834,6 +834,15 @@ describe("@herb-tools/formatter", () => {
       `)
     })
 
+    test("keeps a comment on the opening line of a case/in", () => {
+      expectFormattedToMatch(dedent`
+        <% case value %><%# rubocop:disable Style/StringLiterals %>
+        <% in Integer %>
+          <%= value %>
+        <% end %>
+      `)
+    })
+
     test("keeps a comment on the opening line of a content-preserving block", () => {
       expectFormattedToMatch(dedent`
         <%= content_tag :pre do %><%# rubocop:disable Style/StringLiterals %>

@@ -1293,7 +1293,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => this.visitAll(node.children))
+      this.withIndent(() => this.visitStatements(node.children, node))
       this.visitAll(node.conditions)
 
       if (node.else_clause) this.visit(node.else_clause)
