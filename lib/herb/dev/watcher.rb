@@ -25,6 +25,8 @@ module Herb
     class Watcher
       KINDS = ["created", "modified", "renamed", "removed"].freeze #: Array[String]
       LAYOUT_INTERVAL = 1.0 #: Float
+      CLOSE_TIMEOUT = 2.0 #: Float
+      REMOVAL_KINDS = ["removed", "renamed"].freeze #: Array[String]
 
       Event = Data.define(
         :kind,          #: Symbol
@@ -201,7 +203,7 @@ module Herb
       #: (String) -> bool
       def hidden_directory_included?(segment)
         @include_patterns.any? do |pattern|
-          pattern.split("/").any? { |part| part.start_with?(".") && File.fnmatch?(part, segment, File::FNM_DOTMATCH) }
+          pattern.split("/").any? { |part| part.start_with?(".") && File.fnmatch?(part, segment, File::FNM_DOTMATCH | File::FNM_EXTGLOB) }
         end
       end
 
@@ -327,7 +329,7 @@ module Herb
         return unless listener
 
         listener.kill
-        listener.join
+        listener.join(CLOSE_TIMEOUT)
       rescue StandardError
         nil
       end
@@ -419,7 +421,7 @@ module Herb
           if directory == @root
             Dir.children(@root).map { |entry| File.join(@root, entry) }
           else
-            files_under(directory, {})
+            files_under(directory, [])
           end
 
         candidates.select do |path|
@@ -433,21 +435,20 @@ module Herb
         []
       end
 
-      #: (String, Hash[String, bool]) -> Array[String]
-      def files_under(directory, visited)
+      #: (String, Array[String]) -> Array[String]
+      def files_under(directory, ancestors)
         real = File.realpath(directory)
 
-        return [] if visited.key?(real)
-
-        visited[real] = true
+        return [] if ancestors.include?(real)
+        return [] if contains_root?(directory)
 
         Dir.children(directory).flat_map do |entry|
           path = File.join(directory, entry)
 
           next [path] unless File.directory?(path)
-          next [] if File.symlink?(path) && contains_root?(path)
+          next [] if ignored_directory?(relative_for(path))
 
-          files_under(path, visited)
+          files_under(path, ancestors + [real])
         end
       rescue SystemCallError
         []
@@ -490,9 +491,7 @@ module Herb
 
       #: (String, String, String) -> Event?
       def normalize(kind, path, relative_path)
-        if kind == "removed" || (kind == "renamed" && @file_states.key?(path) && !File.exist?(path))
-          return nil unless @file_states.key?(path)
-
+        if REMOVAL_KINDS.include?(kind) && @file_states.key?(path) && !File.exist?(path)
           previous = @file_states.delete(path)
 
           return Event.new(kind: :removed, path: path, relative_path: relative_path, previous: previous, current: nil)

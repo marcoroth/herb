@@ -328,6 +328,25 @@ module Dev
       end
     end
 
+    test "keeps watching a hidden directory that a brace include names" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        FileUtils.mkdir_p(File.join(root, "app"))
+        FileUtils.mkdir_p(File.join(root, ".templates"))
+        FileUtils.mkdir_p(File.join(root, ".git"))
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - ".{templates,shared}/**/*.html.erb"
+        YAML
+
+        expected = [".templates", "app"].map { |directory| File.join(root, directory) }
+
+        assert_equal expected, watcher_for(root, nil).watch_paths
+      end
+    end
+
     test "watches the project root by default when it holds a template itself" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)
@@ -493,6 +512,89 @@ module Dev
         watcher.stop
 
         assert_empty(Thread.list.select { |thread| thread.name == "herb-dev-listener" && thread.alive? })
+      end
+    end
+
+    test "a removal for a file that exists again is ignored" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "app/views/index.html.erb", "<p>Hi</p>")
+        watcher.index
+        write(root, "app/views/index.html.erb", "<p>Hello</p>")
+
+        watcher.send(:handle, RawEvent.new("created", path))
+        watcher.send(:handle, RawEvent.new("removed", path))
+
+        assert_equal [[:changed, "app/views/index.html.erb"]], summary(events)
+        assert_equal "<p>Hello</p>", watcher.file_states[path]
+      end
+    end
+
+    test "stop gives up on a listener stuck delivering an event" do
+      with_watcher do |_root, watcher, _events|
+        stuck = Thread.new { Thread.handle_interrupt(Object => :never) { sleep } }
+        sleep(0.05)
+
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        watcher.send(:close, stuck)
+        elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+        assert_operator elapsed, :<, Herb::Dev::Watcher::CLOSE_TIMEOUT + 1
+      ensure
+        stuck&.wakeup
+        stuck&.join(1)
+      end
+    end
+
+    test "a directory event for a link to the project reads nothing" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/views/index.html.erb", "<p>Hi</p>")
+        watcher.index
+        File.symlink(root, File.join(root, "linked"))
+
+        watcher.send(:handle, RawEvent.new("created", File.join(root, "linked")))
+
+        assert_equal [], summary(events)
+      end
+    end
+
+    test "an excluded alias does not hide the directory it points at" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            exclude:
+              - "moved/alias/**/*"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        watcher.index
+        FileUtils.mkdir_p(File.join(root, "moved"))
+        File.symlink(File.join(root, "moved/shared"), File.join(root, "moved/alias"))
+        write(root, "moved/shared/card.html.erb", "<p>card</p>")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
+
+        assert_equal [[:added, "moved/shared/card.html.erb"]], summary(events)
+      end
+    end
+
+    test "skips excluded directories when it walks a directory" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            exclude:
+              - "moved/vendor/**/*"
+        YAML
+
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| event }
+        write(root, "moved/card.html.erb", "<p>card</p>")
+        write(root, "moved/vendor/pkg/index.html.erb", "<p>pkg</p>")
+
+        assert_equal [File.join(root, "moved/card.html.erb")], watcher.send(:files_under, File.join(root, "moved"), [])
       end
     end
 

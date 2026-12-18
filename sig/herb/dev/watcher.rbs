@@ -21,6 +21,10 @@ module Herb
 
       LAYOUT_INTERVAL: Float
 
+      CLOSE_TIMEOUT: Float
+
+      REMOVAL_KINDS: Array[String]
+
       class Event < Data
         attr_reader kind(): Symbol
 
@@ -145,8 +149,8 @@ module Herb
       # : (String) -> Array[String]
       def templates_under: (String) -> Array[String]
 
-      # : (String, Hash[String, bool]) -> Array[String]
-      def files_under: (String, Hash[String, bool]) -> Array[String]
+      # : (String, Array[String]) -> Array[String]
+      def files_under: (String, Array[String]) -> Array[String]
 
       # : () -> void
       def refresh_assets: () -> void
