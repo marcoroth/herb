@@ -25,8 +25,8 @@ const pluralize = (count: number, singular: string, plural: string = singular + 
 export class CLI {
   protected projectPath: string = process.cwd()
 
-  protected relativeToProject(filePath: string): string {
-    return filePath.startsWith(this.projectPath + '/') ? filePath.slice(this.projectPath.length + 1) : filePath
+  protected relativeToProject(filePath: string, projectRoot: string): string {
+    return filePath.startsWith(projectRoot + '/') ? filePath.slice(projectRoot.length + 1) : filePath
   }
 
   protected determineProjectPath(patterns: string[]): void {
@@ -273,14 +273,22 @@ export class CLI {
 
         allRewriterClasses.push(...builtinRewriters)
 
-        const loader = new CustomRewriterLoader({ baseDir: [...new Set([resolve(this.projectPath), baseDir])] })
+        const projectRoot = Config.findProjectRootSync(this.projectPath)
+        const rewriterDirectories = [...new Set([projectRoot, baseDir])]
+        const loader = new CustomRewriterLoader({ baseDir: rewriterDirectories })
         const { rewriters: customRewriters, rewriterInfo, duplicateWarnings } = await loader.loadRewritersWithInfo()
+
+        const rewriterBaseDirs = new Map(rewriterInfo.map(({ name, path }) => {
+          const directories = rewriterDirectories.filter(directory => path.startsWith(directory + '/'))
+
+          return [name, directories.sort((a, b) => b.length - a.length)[0] ?? baseDir]
+        }))
 
         if (customRewriters.length > 0) {
           console.error(colorize(`\nLoaded ${customRewriters.length} custom ${pluralize(customRewriters.length, 'rewriter')}:`, "green"))
 
           for (const { name, path } of rewriterInfo) {
-            const relativePath = this.relativeToProject(path)
+            const relativePath = this.relativeToProject(path, projectRoot)
 
             console.error(colorize(`  • ${name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
           }
@@ -318,7 +326,7 @@ export class CLI {
 
           const instance = new RewriterClass()
           try {
-            await instance.initialize({ baseDir })
+            await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
             preRewriters.push(instance)
           } catch (error) {
             warnings.push(`Failed to initialize pre-format rewriter "${name}": ${error}`)
@@ -343,7 +351,7 @@ export class CLI {
           const instance = new RewriterClass()
 
           try {
-            await instance.initialize({ baseDir })
+            await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
 
             postRewriters.push(instance)
           } catch (error) {
@@ -361,7 +369,7 @@ export class CLI {
               const customPath = customRewriterPaths.get(rewriter.name)
 
               if (customPath) {
-                const relativePath = this.relativeToProject(customPath)
+                const relativePath = this.relativeToProject(customPath, projectRoot)
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
               } else {
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (built-in)`, "dim"))
@@ -378,7 +386,7 @@ export class CLI {
               const customPath = customRewriterPaths.get(rewriter.name)
 
               if (customPath) {
-                const relativePath = this.relativeToProject(customPath)
+                const relativePath = this.relativeToProject(customPath, projectRoot)
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
               } else {
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (built-in)`, "dim"))

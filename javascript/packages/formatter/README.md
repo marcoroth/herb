@@ -349,6 +349,6 @@ formatter:
 
 You can create custom rewriters by placing them in `.herb/rewriters/` and referencing them in your config.
 
-They are loaded from `.herb/rewriters/` in the project root. When you pass `--config-file`, the `.herb/rewriters/` folder next to that config file is loaded as well, so a config that lives in a subdirectory can add its own custom rewriters on top of the project's. If both folders define a rewriter with the same name, the one next to the config file is used.
+They are loaded from `.herb/rewriters/` in the project root. When you pass `--config-file`, the `.herb/rewriters/` folder next to that config file is loaded as well, so a config that lives in a subdirectory can add its own custom rewriters on top of the project's. If both folders define a rewriter with the same name, the one next to the config file is used. Each custom rewriter is initialized with the folder it was loaded from as its `baseDir`.
 
 For detailed documentation on creating and using rewriters, see the [Rewriter Documentation](/projects/rewriter).
