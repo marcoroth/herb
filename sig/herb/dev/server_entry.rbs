@@ -86,6 +86,9 @@ module Herb
       # : (String, ServerEntry?) -> void
       private def self.delete_stale: (String, ServerEntry?) -> void
 
+      # : (String) -> void
+      private def self.remove_unheld_lock: (String) -> void
+
       # : (String) -> ServerEntry?
       private def self.load_file: (String) -> ServerEntry?
 
@@ -96,6 +99,12 @@ module Herb
 
       # : () -> String
       def lock_path: () -> String
+
+      # : () -> File?
+      def take_lock: () -> File?
+
+      # : (File) -> bool
+      def locks_current_file?: (File) -> bool
 
       # : (String) -> String
       def temp_file_path: (String) -> String

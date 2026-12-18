@@ -51,17 +51,16 @@ module Herb
       #: () -> void
       def lock
         FileUtils.mkdir_p(ServerEntry.servers_dir)
-        lock_file = File.new(lock_path, File::RDWR | File::CREAT, 0o644)
-        @lock_file = lock_file
 
         LOCK_ATTEMPTS.times do
-          break if lock_file.flock(File::LOCK_EX | File::LOCK_NB)
+          @lock_file = take_lock
+          return if @lock_file
 
           sleep 0.01
         end
+
+        FileUtils.rm_f(lock_path)
       rescue SystemCallError
-        @lock_file&.close
-        @lock_file = nil
         FileUtils.rm_f(lock_path)
       end
 
@@ -182,8 +181,8 @@ module Herb
 
         #: (String) -> bool?
         def lock_held?(path)
-          File.open(path, File::RDWR) do |file|
-            !file.flock(File::LOCK_EX | File::LOCK_NB)
+          File.open(path, File::RDONLY) do |file|
+            !file.flock(File::LOCK_SH | File::LOCK_NB)
           end
         rescue SystemCallError
           nil
@@ -206,8 +205,17 @@ module Herb
           return if entry && load_file(path)&.to_hash != entry.to_hash
 
           File.delete(path)
-          FileUtils.rm_f("#{path.delete_suffix(".json")}.lock")
+          remove_unheld_lock("#{path.delete_suffix(".json")}.lock")
         rescue StandardError
+          nil
+        end
+
+        #: (String) -> void
+        def remove_unheld_lock(path)
+          File.open(path, File::RDONLY) do |file|
+            File.delete(path) if file.flock(File::LOCK_EX | File::LOCK_NB)
+          end
+        rescue SystemCallError
           nil
         end
 
@@ -239,6 +247,29 @@ module Herb
       #: () -> String
       def lock_path
         File.join(ServerEntry.servers_dir, "#{pid}.lock")
+      end
+
+      #: () -> File?
+      def take_lock
+        lock_file = File.new(lock_path, File::RDWR | File::CREAT, 0o644)
+
+        return lock_file if lock_file.flock(File::LOCK_EX | File::LOCK_NB) && locks_current_file?(lock_file)
+
+        lock_file.close
+        nil
+      rescue SystemCallError
+        lock_file&.close
+        raise
+      end
+
+      #: (File) -> bool
+      def locks_current_file?(lock_file)
+        path_stat = File.stat(lock_path)
+        file_stat = lock_file.stat
+
+        path_stat.dev == file_stat.dev && path_stat.ino == file_stat.ino
+      rescue Errno::ENOENT
+        false
       end
 
       #: (String) -> String

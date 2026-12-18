@@ -126,6 +126,55 @@ module Dev
       end
     end
 
+    test "a lock check from another scan does not make a stale entry look alive" do
+      Dir.mktmpdir do |root|
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: root)
+        entry.save
+        File.write(lock_path, "")
+
+        File.open(lock_path, File::RDONLY) do |other_scan|
+          other_scan.flock(File::LOCK_SH)
+
+          assert_nil Herb::Dev::ServerEntry.find_by_project(root)
+        end
+      ensure
+        entry&.remove
+      end
+    end
+
+    test "a server that cannot take its lock falls back to the process and port check" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        File.write(lock_path, "")
+
+        File.open(lock_path, File::RDONLY) do |stalled_scan|
+          stalled_scan.flock(File::LOCK_SH)
+          entry.lock
+        end
+
+        entry.save
+
+        refute File.exist?(lock_path)
+        assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+      ensure
+        entry&.remove
+        listener&.close
+      end
+    end
+
+    test "removing a stale entry keeps a lock file another server holds" do
+      server_entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      server_entry.lock
+      File.write(entry_path, '{"pid":')
+
+      assert_equal [], Herb::Dev::ServerEntry.all
+      refute File.exist?(entry_path)
+      assert Herb::Dev::ServerEntry.lock_held?(lock_path)
+    ensure
+      server_entry&.remove
+    end
+
     test "removing an entry releases and removes its lock" do
       entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
       entry.lock
