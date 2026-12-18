@@ -15,6 +15,7 @@ export interface FileStatus {
   linterDisabled?: boolean
   formatterIssues?: boolean
   formatterDisabled?: boolean
+  formatterSkipped?: boolean
 }
 
 export interface StatusGroup {
@@ -155,4 +156,5 @@ export interface AnalysisResult {
   linterDisabled: boolean
   formatterIssues: boolean
   formatterDisabled: boolean
+  formatterSkipped?: boolean
 }

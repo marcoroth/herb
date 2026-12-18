@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0027_link_to with dasherized string key from a nil local"
+input: "{source: \"<%= link_to \\\"Cart\\\", \\\"/cart\\\", \\\"data-turbo-permanent\\\": permanent %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {permanent: nil}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = (permanent)).nil?; _buf << ' data-turbo-permanent="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' href="/cart">Cart</a>'.freeze;
+_buf.to_s

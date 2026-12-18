@@ -356,7 +356,7 @@ static void assert_replayed_extraction_matches(const char* source, const hb_stri
   lexer_apply_erb_openers(&lexer, &options);
 
   lexer_erb_tokens_T erb_tokens = { 0 };
-  hb_narray_init(&erb_tokens.tokens, sizeof(token_T), 8, &allocator);
+  hb_array_init(&erb_tokens.tokens, sizeof(token_T), 8, &allocator);
   lexer.erb_tokens = &erb_tokens;
 
   parser_T parser = { 0 };

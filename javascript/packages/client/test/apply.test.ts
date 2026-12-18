@@ -396,3 +396,68 @@ describe("applying a value that carries entities", () => {
     expect(document.querySelector("li")!.getAttribute("title")).toBe("100% & rising &nbsp")
   })
 })
+
+describe("an attribute set to nil", () => {
+  const PRESENT = `<!--herb-region:${FILE}:aaaaaaaa:0--><div class="on" data-turbo-permanent="true" data-herb-slot="0:attribute:class 1:attribute:data-turbo-permanent">Cart</div><!--/herb-region:${FILE}-->`
+  const ABSENT = `<!--herb-region:${FILE}:aaaaaaaa:0--><div data-herb-slot="0:attribute:data-turbo-permanent">Cart</div><!--/herb-region:${FILE}-->`
+  const PARKED_ATTRIBUTE = `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1--><p class="" data-herb-slot="2:attribute:class">Open</p></template>`
+
+  beforeEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  test("is removed from the element", () => {
+    const index = mounted(PRESENT)
+
+    const report = index.apply(payload(FILE, { 0: null, 1: null }))
+
+    const element = document.querySelector("div")!
+
+    expect(report.applied).toBe(2)
+    expect(report.deferred).toEqual([])
+    expect(element.hasAttribute("class")).toBe(false)
+    expect(element.hasAttribute("data-turbo-permanent")).toBe(false)
+  })
+
+  test("counts as applied already when the page left it out", () => {
+    const index = mounted(ABSENT)
+
+    const report = index.apply(payload(FILE, { 0: null }))
+
+    expect(report.applied).toBe(0)
+    expect(report.deferred).toEqual([])
+    expect(document.querySelector("div")!.hasAttribute("data-turbo-permanent")).toBe(false)
+  })
+
+  test("comes back when an empty value follows", () => {
+    const index = mounted(ABSENT)
+
+    const report = index.apply(payload(FILE, { 0: "" }))
+
+    expect(report.applied).toBe(1)
+    expect(document.querySelector("div")!.getAttribute("data-turbo-permanent")).toBe("")
+  })
+
+  test("is left out of a branch built from parked markup", () => {
+    const index = mounted(COND_FALSE + PARKED_ATTRIBUTE)
+
+    const report = index.apply(payload(FILE, { 0: { branch: 1, slots: { 2: null } } }))
+
+    const paragraph = document.querySelector("p")!
+
+    expect(report.deferred).toEqual([])
+    expect(index.slot(FILE, 0)?.branch).toBe(1)
+    expect(paragraph.textContent).toBe("Open")
+    expect(paragraph.hasAttribute("class")).toBe(false)
+  })
+
+  test("is refused when the template only partly wrote the attribute", () => {
+    const index = mounted(`<!--herb-region:${FILE}:aaaaaaaa:0--><div class="card active" data-herb-slot="0:attribute_interpolation:class"></div><!--/herb-region:${FILE}-->`)
+
+    const report = index.apply(payload(FILE, { 0: null }))
+
+    expect(report.applied).toBe(0)
+    expect(report.deferred).toEqual([{ file: FILE, occurrence: 0, index: 0, reason: "partial-attribute" }])
+    expect(document.querySelector("div")?.getAttribute("class")).toBe("card active")
+  })
+})

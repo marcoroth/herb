@@ -2,7 +2,7 @@
 source: "Engine::DebugModeTest#test_0068_debug disable comment works on non-content_for blocks"
 input: "{source: \"<%= some_helper do # herb:debug disable %>\\n  <div><%= \\\"Hello\\\" %></div>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
 ---
-_buf = ::String.new; _buf << (some_helper do; _buf << '
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.record_compile_diagnostics("unknown", [{ message: "A `# herb:debug disable` comment inside a block's opening tag is deprecated and will stop working in a future version.", severity: :warning, code: "debug-disable-inside-tag", origin: "Herb Compiler", suggestion: "Move it into its own `<%# herb:debug disable %>` tag at the top of the block.", line: 1, column: 0, end_line: 1, end_column: 42 }].freeze); _buf << (some_helper do; _buf << '
   <div>'.freeze; _buf << ("Hello").to_s; _buf << '</div>
 '.freeze; end )
 _buf.to_s

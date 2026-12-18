@@ -82,4 +82,15 @@ describe("html-no-unescaped-entities autofix", () => {
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
   })
+
+  test("preserves hex references with an uppercase X", () => {
+    const input = '<div>&#X3C; b & c</div>'
+    const expected = '<div>&#X3C; b &amp; c</div>'
+
+    const linter = new Linter(Herb, [HTMLNoUnescapedEntitiesRule])
+    const result = linter.autofix(input, undefined, undefined, { includeUnsafe: true })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+  })
 })

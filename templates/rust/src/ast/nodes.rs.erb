@@ -70,7 +70,7 @@ unsafe fn convert_errors(errors_array: *mut hb_array_T) -> Vec<AnyError> {
   let mut errors = Vec::with_capacity(count);
 
   for index in 0..count {
-    let error_base_ptr = hb_array_get(errors_array, index) as *const ERROR_T;
+    let error_base_ptr = hb_array_pointer_get(errors_array, index) as *const ERROR_T;
     if error_base_ptr.is_null() {
       continue;
     }
@@ -139,7 +139,7 @@ unsafe fn convert_children(children_array: *mut hb_array_T, context: &ConvertCon
   let mut children = Vec::with_capacity(count);
 
   for index in 0..count {
-    let child_ptr = hb_array_get(children_array, index);
+    let child_ptr = hb_array_pointer_get(children_array, index);
     if !child_ptr.is_null() {
       if let Some(node) = convert_node(child_ptr as *const c_void, context) {
         children.push(node);

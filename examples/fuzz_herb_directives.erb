@@ -1,0 +1,24 @@
+{{<%# herb:state (open: false, count: 0, title: "", tags: [], meta: {}, ratio: 1.5, tone: :warm, note: nil) %>
+<%# herb:slots client %>
+<%# herb:debug %>
+<%# herb:formatter ignore %>
+<%# herb:linter ignore %>
+<%# herb:disable html-tag-name-lowercase, erb-no-unused-expressions %>
+<%# herb:disable all %>
+
+<div data-open="<%= open %>">
+  <% @items.each do |item| %>
+    <%# herb:key item.id %>
+    <li><%= item.name %></li>
+  <% end %>
+</div>
+
+<%# herb:state (open) %>
+<%# herb:state open: false %>
+<%# herb:state (*rest, &block) %>
+<%# herb:state (1 +) %>
+<%# herb:state () %>
+<%# herb:state  (a: 1)%>
+<%# herb:slots server %>
+<%# herb:unknown %>
+<%# herb: %>

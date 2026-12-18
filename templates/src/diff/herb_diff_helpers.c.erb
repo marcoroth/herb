@@ -28,7 +28,7 @@ const AST_NODE_T* herb_diff_find_child_by_hash(
   const size_t count = hb_array_size(children);
 
   for (size_t index = 0; index < count; index++) {
-    const AST_NODE_T* child = (const AST_NODE_T*) hb_array_get(children, index);
+    const AST_NODE_T* child = (const AST_NODE_T*) hb_array_pointer_get(children, index);
     herb_hash_T child_hash = herb_hash_map_get(hash_map, child);
 
     if (child_hash == target_hash) { return child; }

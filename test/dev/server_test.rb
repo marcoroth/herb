@@ -32,8 +32,45 @@ module Dev
       Herb::Dev::Server::Client.new(socket: FakeSocket.new, version: 13, mutex: Mutex.new, role: role)
     end
 
+    def handshake_response(server, origin: nil)
+      listener = TCPServer.new("127.0.0.1", 0)
+      client = TCPSocket.new("127.0.0.1", listener.addr[1])
+      handler = Thread.new(listener.accept) { |socket| server.send(:handle_connection, socket) }
+
+      request = [
+        "GET / HTTP/1.1",
+        "Host: localhost:#{Herb::Dev::Server::DEFAULT_PORT}",
+        "Upgrade: websocket",
+        "Connection: Upgrade",
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+        "Sec-WebSocket-Version: 13"
+      ]
+      request << "Origin: #{origin}" if origin
+
+      client.write("#{request.join("\r\n")}\r\n\r\n")
+      client.wait_readable(5)
+      client.readpartial(4096)
+    ensure
+      client&.close
+      handler&.join(5)
+      listener&.close
+    end
+
     def register(server, client)
       server.instance_variable_get(:@clients) << client
+    end
+
+    test "a server that cannot register itself releases its port" do
+      port = Herb::Dev::Server.find_available_port(65_000)
+      blocked_entry = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
+      FileUtils.mkdir_p(blocked_entry)
+
+      begin
+        assert_raises(Errno::EISDIR) { Herb::Dev::Server.new(port: port).start }
+        assert Herb::Dev::Server.port_available?(port)
+      ensure
+        Dir.rmdir(blocked_entry)
+      end
     end
 
     test "the welcome payload reports what the server was told is broken" do
@@ -136,6 +173,84 @@ module Dev
 
       refute_empty browser.socket.written
       assert_empty app.socket.written
+    end
+
+    test "a handshake without an origin is accepted" do
+      assert_match(%r{\AHTTP/1\.1 101}, handshake_response(build_server))
+    end
+
+    test "a handshake from a loopback page is accepted" do
+      server = build_server
+
+      ["http://localhost:3000", "https://app.localhost", "http://127.0.0.1:3000", "http://[::1]:3000"].each do |origin|
+        assert_match(%r{\AHTTP/1\.1 101}, handshake_response(server, origin: origin), origin)
+      end
+    end
+
+    test "a handshake from an allowed origin is accepted" do
+      server = Herb::Dev::Server.new(port: 0, project_path: "/tmp/project", allowed_origins: ["https://app.example.com/"])
+
+      assert_match(%r{\AHTTP/1\.1 101}, handshake_response(server, origin: "https://app.example.com"))
+    end
+
+    test "a handshake from a .test page is accepted" do
+      server = build_server
+
+      ["http://myapp.test", "https://admin.myapp.test:3000"].each do |origin|
+        assert_match(%r{\AHTTP/1\.1 101}, handshake_response(server, origin: origin), origin)
+      end
+    end
+
+    test "a wildcard allows every subdomain" do
+      server = Herb::Dev::Server.new(port: 0, project_path: "/tmp/project", allowed_origins: ["http://*.lvh.me:3000"])
+
+      ["http://tenant.lvh.me:3000", "http://admin.tenant.lvh.me:3000", "http://Tenant.LVH.me:3000"].each do |origin|
+        assert server.allowed_origin?(origin), origin
+      end
+    end
+
+    test "a wildcard keeps the domain itself, other hosts, schemes and ports out" do
+      server = Herb::Dev::Server.new(port: 0, project_path: "/tmp/project", allowed_origins: ["http://*.lvh.me:3000"])
+
+      [
+        "http://lvh.me:3000",
+        "http://evil-lvh.me:3000",
+        "http://tenant.lvh.me.example.com:3000",
+        "https://tenant.lvh.me:3000",
+        "http://tenant.lvh.me"
+      ].each do |origin|
+        refute server.allowed_origin?(origin), origin
+      end
+    end
+
+    test "a wildcard without a domain allows nothing" do
+      server = Herb::Dev::Server.new(port: 0, project_path: "/tmp/project", allowed_origins: ["*", "http://*", "http://*.", "http://*.*"])
+
+      ["http://example.com", "http://example.com.", "http://app.example.com"].each do |origin|
+        refute server.allowed_origin?(origin), origin
+      end
+    end
+
+    test "a handshake from any other page is refused without a welcome" do
+      server = build_server
+
+      ["https://evil.example.com", "null", "http://localhost.example.com", "http://127.0.0.1.example.com", "http://myapp.test.example.com", "http://mytest"].each do |origin|
+        response = nil
+
+        assert_output("", /refused/) { response = handshake_response(server, origin: origin) }
+        assert_equal "HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n", response, origin
+      end
+    end
+
+    test "a refused origin is logged once" do
+      server = build_server
+
+      _, logged = capture_io do
+        handshake_response(server, origin: "https://evil.example.com")
+        handshake_response(server, origin: "https://evil.example.com")
+      end
+
+      assert_equal 1, logged.scan("https://evil.example.com").size
     end
   end
 end
