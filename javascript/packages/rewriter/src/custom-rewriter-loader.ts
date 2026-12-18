@@ -6,10 +6,10 @@ import type { RewriterClass } from "./type-guards.js"
 
 export interface CustomRewriterLoaderOptions {
   /**
-   * Base directory to search for custom rewriters
+   * Base directory, or directories, to search for custom rewriters
    * Defaults to current working directory
    */
-  baseDir?: string
+  baseDir?: string | string[]
 
   /**
    * Glob patterns to search for custom rewriter files
@@ -41,12 +41,13 @@ const DEFAULT_PATTERNS = [
  * ```
  */
 export class CustomRewriterLoader {
-  private baseDir: string
+  private baseDirs: string[]
   private patterns: string[]
   private silent: boolean
 
   constructor(options: CustomRewriterLoaderOptions = {}) {
-    this.baseDir = options.baseDir || process.cwd()
+    const baseDirs = [options.baseDir ?? []].flat()
+    this.baseDirs = baseDirs.length > 0 ? baseDirs : [process.cwd()]
     this.patterns = options.patterns || DEFAULT_PATTERNS
     this.silent = options.silent || false
   }
@@ -57,17 +58,19 @@ export class CustomRewriterLoader {
   async discoverRewriterFiles(): Promise<string[]> {
     const allFiles: string[] = []
 
-    for (const pattern of this.patterns) {
-      try {
-        const files = await glob(pattern, {
-          cwd: this.baseDir,
-          absolute: true
-        })
+    for (const baseDir of this.baseDirs) {
+      for (const pattern of this.patterns) {
+        try {
+          const files = await glob(pattern, {
+            cwd: baseDir,
+            absolute: true
+          })
 
-        allFiles.push(...files)
-      } catch (error) {
-        if (!this.silent) {
-          console.warn(`Warning: Failed to search pattern "${pattern}": ${error}`)
+          allFiles.push(...files.sort())
+        } catch (error) {
+          if (!this.silent) {
+            console.warn(`Warning: Failed to search pattern "${pattern}": ${error}`)
+          }
         }
       }
     }
@@ -105,20 +108,9 @@ export class CustomRewriterLoader {
    * Loads all custom rewriters from the project
    */
   async loadRewriters(): Promise<RewriterClass[]> {
-    const rewriterFiles = await this.discoverRewriterFiles()
+    const { rewriters } = await this.loadRewritersWithInfo()
 
-    if (rewriterFiles.length === 0) {
-      return []
-    }
-
-    const allRewriters: RewriterClass[] = []
-
-    for (const filePath of rewriterFiles) {
-      const rewriters = await this.loadRewriterFile(filePath)
-      allRewriters.push(...rewriters)
-    }
-
-    return allRewriters
+    return rewriters
   }
 
   /**
@@ -131,37 +123,35 @@ export class CustomRewriterLoader {
       return { rewriters: [], rewriterInfo: [], duplicateWarnings: [] }
     }
 
-    const allRewriters: RewriterClass[] = []
-    const rewriterInfo: Array<{ name: string, path: string }> = []
     const duplicateWarnings: string[] = []
-    const seenNames = new Map<string, string>()
+    const loaded = new Map<string, { rewriter: RewriterClass, path: string }>()
 
     for (const filePath of rewriterFiles) {
       const rewriters = await this.loadRewriterFile(filePath)
 
       for (const RewriterClass of rewriters) {
-        const instance = new RewriterClass()
-        const rewriterName = instance.name
+        const rewriterName = new RewriterClass().name
+        const previous = loaded.get(rewriterName)
 
-        if (seenNames.has(rewriterName)) {
-          const firstPath = seenNames.get(rewriterName)!
-
+        if (previous) {
           duplicateWarnings.push(
-            `Custom rewriter "${rewriterName}" is defined in multiple files: "${firstPath}" and "${filePath}". The later one will be used.`
+            `Custom rewriter "${rewriterName}" is defined in multiple files: "${previous.path}" and "${filePath}". The later one will be used.`
           )
-        } else {
-          seenNames.set(rewriterName, filePath)
+
+          loaded.delete(rewriterName)
         }
 
-        allRewriters.push(RewriterClass)
-        rewriterInfo.push({
-          name: rewriterName,
-          path: filePath
-        })
+        loaded.set(rewriterName, { rewriter: RewriterClass, path: filePath })
       }
     }
 
-    return { rewriters: allRewriters, rewriterInfo, duplicateWarnings }
+    const entries = [...loaded.entries()]
+
+    return {
+      rewriters: entries.map(([, entry]) => entry.rewriter),
+      rewriterInfo: entries.map(([name, entry]) => ({ name, path: entry.path })),
+      duplicateWarnings
+    }
   }
 
   /**

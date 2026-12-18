@@ -167,5 +167,72 @@ describe("CLI", () => {
       expectExitCode(result, 0)
       expect(normalizeStderr(result.stderr)).toMatchSnapshot()
     })
+
+    describe("with --config-file in a subdirectory", () => {
+      const strictDir = join(testDir, "lint/strict")
+      const strictConfigPath = join(strictDir, ".herb.yml")
+
+      async function writeRewriter(directory: string, fileName: string, rewriterName: string, marker: string) {
+        await mkdir(join(directory, ".herb/rewriters"), { recursive: true })
+
+        await writeFile(join(directory, `.herb/rewriters/${fileName}`), dedent`
+          class StringRewriter {
+            async initialize() {}
+          }
+
+          export default class Rewriter extends StringRewriter {
+            get name() { return "${rewriterName}" }
+            get description() { return "Appends ${marker}" }
+
+            rewrite(formatted) {
+              return formatted + "<!-- ${marker} -->"
+            }
+          }
+        `)
+      }
+
+      async function writeProject(postRewriters: string[]) {
+        await mkdir(strictDir, { recursive: true })
+
+        await writeFile(configPath, dedent`
+          formatter:
+            enabled: true
+        `)
+
+        const postList = postRewriters.map(name => `      - ${name}`).join("\n")
+
+        await writeFile(strictConfigPath, `formatter:\n  enabled: true\n  rewriter:\n    post:\n${postList}\n`)
+
+        const testFile = join(testDir, "test.html.erb")
+        await writeFile(testFile, `<div>test</div>`)
+
+        return testFile
+      }
+
+      it("loads custom rewriters next to the config file on top of the project root's", async () => {
+        const testFile = await writeProject(["append-root", "append-strict"])
+
+        await writeRewriter(testDir, "append-root.mjs", "append-root", "root")
+        await writeRewriter(strictDir, "append-strict.mjs", "append-strict", "strict")
+
+        const result = await execBinary([testFile, "--config-file", strictConfigPath])
+
+        expectExitCode(result, 0)
+        expect(normalizeStderr(result.stderr)).toMatchSnapshot()
+        expect(await readFile(testFile, "utf-8")).toBe(`<div>test</div><!-- root --><!-- strict -->\n`)
+      })
+
+      it("prefers a custom rewriter next to the config file over a project root rewriter of the same name", async () => {
+        const testFile = await writeProject(["append-marker"])
+
+        await writeRewriter(testDir, "append-marker.mjs", "append-marker", "root")
+        await writeRewriter(strictDir, "append-marker.mjs", "append-marker", "strict")
+
+        const result = await execBinary([testFile, "--config-file", strictConfigPath])
+
+        expectExitCode(result, 0)
+        expect(await readFile(testFile, "utf-8")).toBe(`<div>test</div><!-- strict -->\n`)
+      })
+    })
   })
 })

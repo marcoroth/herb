@@ -25,6 +25,10 @@ const pluralize = (count: number, singular: string, plural: string = singular + 
 export class CLI {
   protected projectPath: string = process.cwd()
 
+  protected relativeToProject(filePath: string): string {
+    return filePath.startsWith(this.projectPath + '/') ? filePath.slice(this.projectPath.length + 1) : filePath
+  }
+
   protected determineProjectPath(patterns: string[]): void {
     const pattern = patterns[0]
 
@@ -269,14 +273,14 @@ export class CLI {
 
         allRewriterClasses.push(...builtinRewriters)
 
-        const loader = new CustomRewriterLoader({ baseDir })
+        const loader = new CustomRewriterLoader({ baseDir: [...new Set([resolve(this.projectPath), baseDir])] })
         const { rewriters: customRewriters, rewriterInfo, duplicateWarnings } = await loader.loadRewritersWithInfo()
 
         if (customRewriters.length > 0) {
           console.error(colorize(`\nLoaded ${customRewriters.length} custom ${pluralize(customRewriters.length, 'rewriter')}:`, "green"))
 
           for (const { name, path } of rewriterInfo) {
-            const relativePath = config.projectPath ? path.replace(config.projectPath + '/', '') : path
+            const relativePath = this.relativeToProject(path)
 
             console.error(colorize(`  • ${name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
           }
@@ -357,7 +361,7 @@ export class CLI {
               const customPath = customRewriterPaths.get(rewriter.name)
 
               if (customPath) {
-                const relativePath = config.projectPath ? customPath.replace(config.projectPath + '/', '') : customPath
+                const relativePath = this.relativeToProject(customPath)
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
               } else {
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (built-in)`, "dim"))
@@ -374,7 +378,7 @@ export class CLI {
               const customPath = customRewriterPaths.get(rewriter.name)
 
               if (customPath) {
-                const relativePath = config.projectPath ? customPath.replace(config.projectPath + '/', '') : customPath
+                const relativePath = this.relativeToProject(customPath)
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
               } else {
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (built-in)`, "dim"))
