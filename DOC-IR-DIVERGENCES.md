@@ -128,6 +128,17 @@ element it annotated (`<DIV> <%# herb:disable rule-one %>` →
 `<DIV>Content.</DIV> <%# herb:disable rule-one %>`), reverses stacked comments,
 and hoists repeated `herb:disable all` comments to the top of the document.
 
+**Measured 2026-12-18.** The corpus holds 76 inputs with a `herb:disable`
+comment. The engines differ on 16 of them. On **4 of those 16 the classic
+engine is not idempotent**: formatting twice moves the comment again, and
+stacked comments come back in a different order, because the placement is
+recovered by searching the rendered output for `<tagname` and the first match
+wins. The Doc-IR engine is idempotent on all 76.
+
+Those 4 cannot be matched at all, in the strict sense: there is no single
+classic output to match. The other 12 could be, by reproducing the search, at
+the cost of the same instability. So §B is not a task left undone either.
+
 ### C. Control flow and blocks authored on one line stay inline
 
 ```erb
@@ -343,11 +354,26 @@ Two inline elements with only a space between them are not a fill run, so
 they are joined as block parts, with a hard line break. The rendering is the
 same, but the line fits and should stay as authored.
 
-Tried and reverted on 2026-12-18: dropping the `hasText` requirement from the
-flow-run test does fix this shape, and costs 17 exact matches, 19 layout-only
-diffs and one idempotency failure elsewhere. One input is not worth that. A
-narrower test, matching only a run whose items are all inline atoms, is the
-way in.
+This family is larger than one input: several of the diffs left unclassified in
+the table above are the same shape, including `<span>` and `<label>` bodies
+holding only inline atoms or only ERB outputs, which the classic engine joins
+onto one line.
+
+Both candidate fixes were measured on 2026-12-18 and both lose overall:
+
+| | current | drop `hasText` | all-atomic runs flow |
+| --- | --- | --- | --- |
+| Exact match | **1073** | 1034 | 1054 |
+| Content diffs | 98 | 100 | **94** |
+| Layout-only diffs | **26** | 62 | 47 |
+| Idempotency failures | **0** | 1 | 1 |
+
+The narrower rule, admitting a run whose items are all inline atoms, is the
+better of the two and does cut content diffs, but it moves wrap points across
+many more inputs than it fixes and still costs idempotency. Fixing this
+properly means joining such a body only when the whole element fits, which is
+a group decision rather than a fill-run decision, so it belongs in
+`lowerElement` and not in the flow-run test.
 
 ## Other limitations
 
