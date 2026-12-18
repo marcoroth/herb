@@ -109,6 +109,7 @@ module Herb
       BRANCHLESS_KEYWORDS = [:end, :case_opening].freeze #: Array[Symbol]
       CHAIN_OPENINGS = [:opening, :case_opening].freeze #: Array[Symbol]
       DUPLICATION_LIMIT = 4 #: Integer
+      MULTI_SOURCE_HELPERS = [:javascript_include_tag, :stylesheet_link_tag].freeze #: Array[Symbol]
 
       required_parser_option action_view_helpers: true, transform_conditionals: true
       experimental "Compile-time optimizations are experimental. Output may differ from standard Action View rendering."
@@ -172,7 +173,7 @@ module Herb
 
           next unless children.is_a?(Array)
 
-          children.map! { |child| declined_helper(child) || (@literals && folded_literal(child)) || child }
+          children.replace(optimized_children(children))
         end
       end
 
@@ -287,6 +288,69 @@ module Herb
         @output_contexts.last || :html_content
       end
 
+      #: (Array[untyped]) -> Array[untyped]
+      def optimized_children(children)
+        result = [] #: Array[untyped]
+        index = 0
+
+        while index < children.length
+          child = children[index]
+          replacement = declined_helper(child)
+
+          if replacement
+            result << replacement
+            index += 1 + repeated_outputs_length(children, index)
+          else
+            result << ((@literals && folded_literal(child)) || child)
+            index += 1
+          end
+        end
+
+        result
+      end
+
+      #: (Array[untyped], Integer) -> Integer
+      def repeated_outputs_length(children, index)
+        element = children[index]
+        repeats = (1...asset_source_count(element.open_tag)).take_while { |repeat|
+          separator = children[index + (2 * repeat) - 1]
+
+          separator.is_a?(Herb::AST::HTMLTextNode) && separator.content == "\n" &&
+            same_helper_output?(children[index + (2 * repeat)], element)
+        }
+
+        2 * repeats.length
+      end
+
+      #: (untyped, Herb::AST::HTMLElementNode) -> bool
+      def same_helper_output?(node, element)
+        return false unless node.is_a?(Herb::AST::HTMLElementNode)
+        return false unless node.element_source == element.element_source
+
+        open_tag = node.open_tag
+        original = element.open_tag
+
+        return false unless open_tag.is_a?(Herb::AST::ERBOpenTagNode) && original.is_a?(Herb::AST::ERBOpenTagNode)
+
+        open_tag.content&.value == original.content&.value
+      end
+
+      #: (Herb::AST::ERBOpenTagNode) -> Integer
+      def asset_source_count(open_tag)
+        return 1 unless Helpers.prism_available?
+
+        call = Prism.parse(open_tag.content&.value.to_s).value.statements.body.first
+
+        return 1 unless call.is_a?(Prism::CallNode)
+        return 1 unless MULTI_SOURCE_HELPERS.include?(call.name)
+
+        arguments = call.arguments&.arguments || []
+
+        sources = arguments.take_while { |argument| !argument.is_a?(Prism::KeywordHashNode) }.length
+
+        sources.positive? ? sources : 1
+      end
+
       #: (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
       def declined_helper(node)
         return unless @helpers
@@ -341,36 +405,34 @@ module Herb
 
         arguments = call_arguments(call)
 
-        splat_after_impure_argument?(arguments) || unresolved_srcset?(call, arguments)
+        reordered_splat?(arguments) || unresolved_image_options?(call, arguments)
       end
 
       #: (Prism::CallNode) -> Array[Prism::Node]
       def call_arguments(call)
         (call.arguments&.arguments || []).flat_map { |argument|
-          argument.is_a?(Prism::KeywordHashNode) ? argument.elements : [argument]
+          argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode) ? argument.elements : [argument]
         }
       end
 
       #: (Array[Prism::Node]) -> bool
-      def splat_after_impure_argument?(arguments)
-        impure = false
+      def reordered_splat?(arguments)
+        arguments.each_with_index.any? { |argument, index|
+          next false unless argument.is_a?(Prism::AssocSplatNode)
 
-        arguments.each do |argument|
-          if argument.is_a?(Prism::AssocSplatNode)
-            return true if impure
-          elsif !pure_expression?(argument)
-            impure = true
-          end
-        end
+          earlier = arguments.take(index).grep_v(Prism::AssocSplatNode)
 
-        false
+          earlier.any? { |value| !pure_expression?(value) } ||
+            (!pure_expression?(argument.value) && earlier.any? { |value| !literal_expression?(value) })
+        }
       end
 
       #: (Prism::CallNode, Array[Prism::Node]) -> bool
-      def unresolved_srcset?(call, arguments)
+      def unresolved_image_options?(call, arguments)
         return false unless call.name == :image_tag
 
         arguments.any? { |argument|
+          next true if argument.is_a?(Prism::AssocSplatNode)
           next false unless argument.is_a?(Prism::AssocNode)
 
           key = argument.key
@@ -382,12 +444,23 @@ module Herb
       #: (Prism::Node?) -> bool
       def pure_expression?(node)
         case node
-        when nil, Prism::StringNode, Prism::SymbolNode, Prism::IntegerNode, Prism::FloatNode,
-             Prism::NilNode, Prism::TrueNode, Prism::FalseNode, Prism::InstanceVariableReadNode,
-             Prism::LocalVariableReadNode, Prism::ConstantReadNode, Prism::ConstantPathNode
-          true
+        when Prism::InstanceVariableReadNode, Prism::LocalVariableReadNode, Prism::ConstantReadNode then true
+        when Prism::ConstantPathNode then node.parent.nil? || pure_expression?(node.parent)
         when Prism::ArrayNode, Prism::HashNode then node.elements.all? { |element| pure_expression?(element) }
         when Prism::AssocNode then pure_expression?(node.key) && pure_expression?(node.value)
+        else
+          literal_expression?(node)
+        end
+      end
+
+      #: (Prism::Node?) -> bool
+      def literal_expression?(node)
+        case node
+        when nil, Prism::StringNode, Prism::SymbolNode, Prism::IntegerNode, Prism::FloatNode,
+             Prism::NilNode, Prism::TrueNode, Prism::FalseNode
+          true
+        when Prism::ArrayNode, Prism::HashNode then node.elements.all? { |element| literal_expression?(element) }
+        when Prism::AssocNode then literal_expression?(node.key) && literal_expression?(node.value)
         else
           false
         end

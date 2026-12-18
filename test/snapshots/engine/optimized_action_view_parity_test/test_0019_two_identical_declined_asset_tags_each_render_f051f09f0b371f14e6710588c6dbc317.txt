@@ -1,0 +1,8 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0019_two identical declined asset tags each render"
+input: "{source: \"<%= stylesheet_link_tag \\\"a\\\", nonce: nonce, **options %>\\n<%= stylesheet_link_tag \\\"a\\\", nonce: nonce, **options %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (stylesheet_link_tag "a", nonce: nonce, **options).to_s; _buf << '
+'.freeze; _buf << (stylesheet_link_tag "a", nonce: nonce, **options).to_s; _buf << '
+'.freeze;
+_buf.to_s

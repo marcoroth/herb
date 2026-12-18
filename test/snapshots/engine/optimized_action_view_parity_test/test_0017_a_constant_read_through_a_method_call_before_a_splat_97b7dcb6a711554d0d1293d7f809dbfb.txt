@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0017_a constant read through a method call before a splat"
+input: "{source: \"<%= tag.div(class: settings::VALUE, **attrs) %>\", locals: {settings: Engine::OptimizedActionViewParityTest::Settings, attrs: {id: \"a\"}}, type: \"rendered\"}"
+---
+<div class="v" id="a"></div>

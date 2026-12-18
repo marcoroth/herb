@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0019_two identical declined asset tags each render"
+input: "{source: \"<%= stylesheet_link_tag \\\"a\\\", nonce: nonce, **options %>\\n<%= stylesheet_link_tag \\\"a\\\", nonce: nonce, **options %>\\n\", locals: {nonce: \"n\", options: {}}, type: \"rendered\"}"
+---
+<link rel="stylesheet" href="/stylesheets/a.css" nonce="n" />
+<link rel="stylesheet" href="/stylesheets/a.css" nonce="n" />

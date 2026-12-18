@@ -15,6 +15,10 @@ module Engine
 
     ReActionViewHerb = ReActionView::Template::Handlers::Herb::Herb
 
+    module Settings
+      VALUE = "v"
+    end
+
     def assert_matches_erubi(template, locals = {})
       assert_compiled_snapshot(template, visitors: [Herb::Engine::OptimizeVisitor.new])
 
@@ -100,6 +104,44 @@ module Engine
           <%= content_tag :li do %>A<% end -%>
           x
         </ul>
+      ERB
+    end
+
+    test "an image_tag srcset in an explicit options hash" do
+      assert_matches_erubi(%(<%= image_tag "a.png", { srcset: ["a2.png 2x"] } %>))
+    end
+
+    test "an image_tag srcset from an options splat" do
+      assert_matches_erubi(%(<%= image_tag "a.png", **{ srcset: { "a2.png" => "2x" } } %>))
+    end
+
+    test "an image_tag size from an options splat" do
+      assert_matches_erubi(%(<%= image_tag "a.png", **options %>), { options: { size: "16x16" } })
+    end
+
+    test "an attribute evaluated before a splat in an explicit options hash" do
+      assert_matches_erubi(<<~ERB)
+        <% attributes = { class: "a" } %>
+        <%= content_tag :details, { class: ["base", attributes.delete(:class)].join(" "), **attributes } do %>x<% end %>
+      ERB
+    end
+
+    test "a splat that changes an attribute read before it" do
+      assert_matches_erubi(%(<% @css = "old" %><%= tag.div(class: @css, **(@css = "new"; {})) %>))
+    end
+
+    test "a constant read through a method call before a splat" do
+      assert_matches_erubi(%(<%= tag.div(class: settings::VALUE, **attrs) %>), { settings: Settings, attrs: { id: "a" } })
+    end
+
+    test "a declined asset tag with several sources renders each source once" do
+      assert_matches_erubi(%(<p><%= javascript_include_tag "a", "b", nonce: nonce, **options %></p>), { nonce: "n", options: { defer: true } })
+    end
+
+    test "two identical declined asset tags each render" do
+      assert_matches_erubi(<<~ERB, { nonce: "n", options: {} })
+        <%= stylesheet_link_tag "a", nonce: nonce, **options %>
+        <%= stylesheet_link_tag "a", nonce: nonce, **options %>
       ERB
     end
   end

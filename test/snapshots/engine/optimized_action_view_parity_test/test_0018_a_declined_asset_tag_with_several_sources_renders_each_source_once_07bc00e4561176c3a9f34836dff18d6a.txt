@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0018_a declined asset tag with several sources renders each source once"
+input: "{source: \"<p><%= javascript_include_tag \\\"a\\\", \\\"b\\\", nonce: nonce, **options %></p>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<p>'.freeze; _buf << (javascript_include_tag "a", "b", nonce: nonce, **options).to_s; _buf << '</p>'.freeze;
+_buf.to_s

@@ -109,6 +109,8 @@ module Herb
 
       DUPLICATION_LIMIT: Integer
 
+      MULTI_SOURCE_HELPERS: Array[Symbol]
+
       # : () -> Array[String]
       def self.helper_sources: () -> Array[String]
 
@@ -162,6 +164,18 @@ module Herb
       # : () -> Symbol
       def current_output_context: () -> Symbol
 
+      # : (Array[untyped]) -> Array[untyped]
+      def optimized_children: (Array[untyped]) -> Array[untyped]
+
+      # : (Array[untyped], Integer) -> Integer
+      def repeated_outputs_length: (Array[untyped], Integer) -> Integer
+
+      # : (untyped, Herb::AST::HTMLElementNode) -> bool
+      def same_helper_output?: (untyped, Herb::AST::HTMLElementNode) -> bool
+
+      # : (Herb::AST::ERBOpenTagNode) -> Integer
+      def asset_source_count: (Herb::AST::ERBOpenTagNode) -> Integer
+
       # : (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
       def declined_helper: (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
 
@@ -172,13 +186,16 @@ module Herb
       def call_arguments: (Prism::CallNode) -> Array[Prism::Node]
 
       # : (Array[Prism::Node]) -> bool
-      def splat_after_impure_argument?: (Array[Prism::Node]) -> bool
+      def reordered_splat?: (Array[Prism::Node]) -> bool
 
       # : (Prism::CallNode, Array[Prism::Node]) -> bool
-      def unresolved_srcset?: (Prism::CallNode, Array[Prism::Node]) -> bool
+      def unresolved_image_options?: (Prism::CallNode, Array[Prism::Node]) -> bool
 
       # : (Prism::Node?) -> bool
       def pure_expression?: (Prism::Node?) -> bool
+
+      # : (Prism::Node?) -> bool
+      def literal_expression?: (Prism::Node?) -> bool
 
       # : (Herb::AST::Node?) -> Herb::AST::LiteralNode?
       def folded_literal: (Herb::AST::Node?) -> Herb::AST::LiteralNode?
