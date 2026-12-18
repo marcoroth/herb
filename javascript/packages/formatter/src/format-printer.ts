@@ -199,6 +199,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private indentLevel: number = 0
   private inlineMode: boolean = false
   private capturingNodes: boolean = false
+  private captureDepth: number = 0
   private preserveInlineWhitespace: boolean = false
   private inContentPreservingContext: boolean = false
   private inConditionalOpenTagContext: boolean = false
@@ -505,6 +506,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     this.lines = []
     this.stringLineCount = 0
+    this.captureDepth++
 
     try {
       callback()
@@ -513,6 +515,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.lines = previousLines
       this.inlineMode = previousInlineMode
       this.stringLineCount = previousStringLineCount
+      this.captureDepth--
     }
   }
 
@@ -792,13 +795,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.elementStack.pop()
   }
 
-
   private recordOpenTagOutputLocation(node: Node | null): void {
-    if (this.capturingNodes || !node || !isHTMLOpenTagNode(node) || this.lines.length === 0) return
+    if (this.capturingNodes || this.captureDepth > 0 || !node || !isHTMLOpenTagNode(node) || this.lines.length === 0) return
+
     const line = this.lines.length - 1
 
     this.openTagOutputLocations.set(node, { line, column: this.lines[line].length })
   }
+
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode) {
     this.trackBoundary(node, () => {
       if (node.open_conditional) {
@@ -1009,6 +1013,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         if (shouldAddSpacing) {
           this.lines.splice(childStartLine, 0, "")
           this.stringLineCount++
+
+          for (const location of this.openTagOutputLocations.values()) {
+            if (location.line >= childStartLine) location.line++
+          }
         }
       }
 

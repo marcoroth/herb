@@ -90,6 +90,21 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       expectFormatted(`<p>${disable}<span>${body}</span></p>`, `<p>\n  ${disable}<span>${body}</span>\n</p>`)
     })
 
+    test("keeps a herb:disable comment on the opening tag after a blank line is added before the element", () => {
+      const nested = "<div>\n    <div>x</div>\n  </div>"
+      const source = `<div>\n  <h1>Title</h1>\n  ${nested}\n  <p id="a">${disable}<span>${body}</span></p>\n</div>`
+      const expected = `<div>\n  <h1>Title</h1>\n\n  ${nested}\n\n  <p id="a"> ${disable}<span>${body}</span></p>\n</div>`
+
+      expectFormatted(source, expected)
+    })
+
+    test("keeps a herb:disable comment after an element rendered inline before a preserved body", () => {
+      const source = `<p>Some text <span id="a">${disable}<em>${body}</em></span> more</p>`
+      const expected = `<p>Some text <span id="a"><em>${body}</em></span> more</p> ${disable}`
+
+      expectFormatted(source, expected)
+    })
+
     test("keeps a herb:disable comment in the open tag of a preserved element", () => {
       const source = `<div ${disable} hidden>${body}</div>`
 
