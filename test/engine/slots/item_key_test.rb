@@ -71,10 +71,6 @@ module Engine
         view.instance_eval(source)
       end
 
-      def unmarked(html)
-        html.gsub(/<!--.*?-->/m, "").gsub(/ data-herb-slot="[^"]*"/, "")
-      end
-
       test "a key reading a local the loop body assigns first renders each item under that key" do
         assert_snapshot_matches(render(ASSIGNED_FIRST), "item_key_test-assigned-first")
       end
@@ -84,7 +80,7 @@ module Engine
       end
 
       test "moving the assignment ahead of the item leaves the rendered markup as it was" do
-        assert_equal unmarked(render(KEYED_FROM_PARAMETER)), unmarked(render(ASSIGNED_FIRST))
+        assert_equal render(KEYED_FROM_PARAMETER), render(ASSIGNED_FIRST)
       end
 
       test "the values key each item by the local the loop body assigns first" do
