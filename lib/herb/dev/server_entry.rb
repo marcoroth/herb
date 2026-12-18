@@ -103,10 +103,10 @@ module Herb
       #: () -> bool
       def stop!
         Process.kill("INT", pid)
-        remove
+        unpublish
         true
       rescue Errno::ESRCH
-        remove
+        unpublish
         false
       end
 
@@ -139,7 +139,7 @@ module Herb
             end
 
             if entry&.alive?
-              entry
+              entry if published?(path, entry)
             else
               delete_stale(path, entry)
               nil
@@ -188,6 +188,25 @@ module Herb
           nil
         end
 
+        #: (String) -> void
+        def remove_unheld_lock(path)
+          File.open(path, File::RDONLY) do |file|
+            File.delete(path) if file.flock(File::LOCK_EX | File::LOCK_NB) && same_file?(path, file)
+          end
+        rescue SystemCallError
+          nil
+        end
+
+        #: (String, File) -> bool
+        def same_file?(path, file)
+          path_stat = File.stat(path)
+          file_stat = file.stat
+
+          path_stat.dev == file_stat.dev && path_stat.ino == file_stat.ino
+        rescue Errno::ENOENT
+          false
+        end
+
         #: (Integer?) -> bool
         def port_listening?(port)
           return false unless port
@@ -202,7 +221,7 @@ module Herb
 
         #: (String, ServerEntry?) -> void
         def delete_stale(path, entry)
-          return if entry && load_file(path)&.to_hash != entry.to_hash
+          return if entry && !published?(path, entry)
 
           File.delete(path)
           remove_unheld_lock("#{path.delete_suffix(".json")}.lock")
@@ -210,13 +229,11 @@ module Herb
           nil
         end
 
-        #: (String) -> void
-        def remove_unheld_lock(path)
-          File.open(path, File::RDONLY) do |file|
-            File.delete(path) if file.flock(File::LOCK_EX | File::LOCK_NB)
-          end
+        #: (String, ServerEntry) -> bool
+        def published?(path, entry)
+          load_file(path)&.to_hash == entry.to_hash
         rescue SystemCallError
-          nil
+          false
         end
 
         #: (String) -> ServerEntry?
@@ -239,6 +256,15 @@ module Herb
 
       private
 
+      #: () -> void
+      def unpublish
+        File.delete(file_path)
+      rescue StandardError
+        nil
+      ensure
+        ServerEntry.remove_unheld_lock(lock_path)
+      end
+
       #: (?String) -> String
       def file_path(directory = ServerEntry.servers_dir)
         File.join(directory, "#{pid}.json")
@@ -253,23 +279,13 @@ module Herb
       def take_lock
         lock_file = File.new(lock_path, File::RDWR | File::CREAT, 0o644)
 
-        return lock_file if lock_file.flock(File::LOCK_EX | File::LOCK_NB) && locks_current_file?(lock_file)
+        return lock_file if lock_file.flock(File::LOCK_EX | File::LOCK_NB) && ServerEntry.same_file?(lock_path, lock_file)
 
         lock_file.close
         nil
       rescue SystemCallError
         lock_file&.close
         raise
-      end
-
-      #: (File) -> bool
-      def locks_current_file?(lock_file)
-        path_stat = File.stat(lock_path)
-        file_stat = lock_file.stat
-
-        path_stat.dev == file_stat.dev && path_stat.ino == file_stat.ino
-      rescue Errno::ENOENT
-        false
       end
 
       #: (String) -> String

@@ -175,6 +175,64 @@ module Dev
       server_entry&.remove
     end
 
+    test "an entry removed by another scan during the lock check is not returned" do
+      Dir.mktmpdir do |root|
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: root)
+        entry.save
+        File.write(lock_path, "")
+
+        cleanup_by_other_scan = lambda do |_path|
+          File.delete(entry_path)
+          true
+        end
+
+        Herb::Dev::ServerEntry.stub(:lock_held?, cleanup_by_other_scan) do
+          assert_nil Herb::Dev::ServerEntry.find_by_project(root)
+        end
+      ensure
+        entry&.remove
+      end
+    end
+
+    test "removing a stale entry keeps a lock file that replaced the one it locked" do
+      File.write(lock_path, "")
+      old_lock = File.new(lock_path, File::RDONLY)
+      File.delete(lock_path)
+      File.write(lock_path, "")
+      open_file = File.method(:open)
+
+      open_old_lock = lambda do |path, *args, **options, &block|
+        path == lock_path && block ? block.call(old_lock) : open_file.call(path, *args, **options, &block)
+      end
+
+      File.stub(:open, open_old_lock) do
+        Herb::Dev::ServerEntry.remove_unheld_lock(lock_path)
+      end
+
+      assert File.exist?(lock_path)
+    ensure
+      old_lock&.close
+      FileUtils.rm_f(lock_path)
+    end
+
+    test "stopping a server leaves its held lock to the server" do
+      child = Process.spawn("sleep", "30")
+      entry = Herb::Dev::ServerEntry.new(pid: child, port: free_port, project: "/tmp/project")
+      entry.save
+      child_lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.lock")
+
+      File.open(child_lock_path, File::RDWR | File::CREAT) do |held_lock|
+        held_lock.flock(File::LOCK_EX)
+
+        assert entry.stop!
+        refute File.exist?(File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.json"))
+        assert File.exist?(child_lock_path)
+      end
+    ensure
+      Process.wait(child) if child
+      entry&.remove
+    end
+
     test "removing an entry releases and removes its lock" do
       entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
       entry.lock

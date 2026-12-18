@@ -80,19 +80,28 @@ module Herb
       # : (String) -> bool?
       def self.lock_held?: (String) -> bool?
 
+      # : (String) -> void
+      def self.remove_unheld_lock: (String) -> void
+
+      # : (String, File) -> bool
+      def self.same_file?: (String, File) -> bool
+
       # : (Integer?) -> bool
       def self.port_listening?: (Integer?) -> bool
 
       # : (String, ServerEntry?) -> void
       private def self.delete_stale: (String, ServerEntry?) -> void
 
-      # : (String) -> void
-      private def self.remove_unheld_lock: (String) -> void
+      # : (String, ServerEntry) -> bool
+      private def self.published?: (String, ServerEntry) -> bool
 
       # : (String) -> ServerEntry?
       private def self.load_file: (String) -> ServerEntry?
 
       private
+
+      # : () -> void
+      def unpublish: () -> void
 
       # : (?String) -> String
       def file_path: (?String) -> String
@@ -102,9 +111,6 @@ module Herb
 
       # : () -> File?
       def take_lock: () -> File?
-
-      # : (File) -> bool
-      def locks_current_file?: (File) -> bool
 
       # : (String) -> String
       def temp_file_path: (String) -> String
