@@ -252,6 +252,15 @@ export function printDocToString(doc: Doc, options: LayoutOptions): string {
         break
 
       case "widthExempt":
+        if (lineSuffixes.length > 0) {
+          commands.push([indent, mode, current])
+
+          for (let i = lineSuffixes.length - 1; i >= 0; i--) commands.push(lineSuffixes[i])
+
+          lineSuffixes.length = 0
+          break
+        }
+
         commands.push([indent, mode, current.contents])
         break
 
