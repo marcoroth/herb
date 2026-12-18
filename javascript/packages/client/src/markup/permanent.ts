@@ -1,5 +1,5 @@
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
-import { currentHTML, hostOf, rangeOf } from "./anchors"
+import { hostOf, rangeOf } from "./anchors"
 
 import type { SlotAnchor } from "../types"
 
@@ -29,15 +29,19 @@ export function matchesAroundPermanent(anchor: SlotAnchor, html: string, normali
     return false
   }
 
-  const incoming = rangeOf(anchor).createContextualFragment(html)
-
-  let current = currentHTML(anchor)
+  const range = rangeOf(anchor)
+  const incoming = range.createContextualFragment(html)
+  const current = range.cloneContents()
 
   for (const element of incoming.querySelectorAll(PERMANENT_SELECTOR)) {
-    const kept = live.get(element.id)
+    if (!live.has(element.id)) {
+      continue
+    }
 
-    if (kept) {
-      current = current.replace(kept.outerHTML, () => element.outerHTML)
+    const copy = current.getElementById(element.id)
+
+    if (copy?.matches(PERMANENT_SELECTOR)) {
+      copy.replaceWith(element.cloneNode(true))
     }
   }
 
@@ -45,14 +49,28 @@ export function matchesAroundPermanent(anchor: SlotAnchor, html: string, normali
 
   holder.content.append(incoming)
 
-  return normalize(current) === normalize(holder.innerHTML)
+  return normalize(serialized(current)) === normalize(holder.innerHTML)
 }
 
-export function keepPermanent(anchor: SlotAnchor, fragment: DocumentFragment): HTMLElement | null {
+function serialized(fragment: DocumentFragment): string {
+  const holder = document.createElement("div")
+
+  holder.append(fragment)
+
+  return holder.innerHTML
+}
+
+export interface KeptPermanent {
+  focused: HTMLElement | null
+  kept: Element[]
+}
+
+export function keepPermanent(anchor: SlotAnchor, fragment: DocumentFragment): KeptPermanent {
   const incoming = fragment.querySelectorAll(PERMANENT_SELECTOR)
+  const kept: Element[] = []
 
   if (incoming.length === 0) {
-    return null
+    return { focused: null, kept }
   }
 
   const live = permanentElements(anchor)
@@ -60,19 +78,20 @@ export function keepPermanent(anchor: SlotAnchor, fragment: DocumentFragment): H
 
   let focused: HTMLElement | null = null
 
-  for (const element of incoming) {
-    const kept = live.get(element.id)
+  for (const placeholder of incoming) {
+    const element = live.get(placeholder.id)
 
-    if (!kept || !fragment.contains(element)) {
+    if (!element || !fragment.contains(placeholder)) {
       continue
     }
 
-    if (active instanceof HTMLElement && kept.contains(active)) {
+    if (active instanceof HTMLElement && element.contains(active)) {
       focused = active
     }
 
-    element.replaceWith(kept)
+    placeholder.replaceWith(element)
+    kept.push(element)
   }
 
-  return focused
+  return { focused, kept }
 }

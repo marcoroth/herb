@@ -140,6 +140,65 @@ describe("a slot inside a permanent element", () => {
   })
 })
 
+describe("a slot kept inside a permanent element", () => {
+  const WRAPPED = `<div id="post_body_editor" data-herb-permanent=""><!--herb-slot:1-->server<!--/herb-slot:1--></div>`
+  const ANCHORED = `<div id="post_body_editor" data-herb-permanent=""><span data-herb-slot="1:child">server</span></div>`
+
+  test("stays registered when the slot around it updates", () => {
+    const index = mounted(`<div class="field"><!--herb-slot:0--><label>Body</label>${WRAPPED}<!--/herb-slot:0--></div>`)
+    const inner = index.slot(FILE, 1)
+
+    const report = index.apply(payload({ 0: `<label>Body</label>${WRAPPED}<p class="error">can't be blank</p>` }))
+
+    expect(report.applied).toBe(1)
+    expect(index.slot(FILE, 1)).toBe(inner)
+    expect(inner?.parent).toBe(index.slot(FILE, 0))
+    expect(index.slot(FILE, 0)?.children).toEqual([inner])
+    expect(index.apply(payload({ 1: "other" }))).toEqual({ applied: 0, deferred: [] })
+  })
+
+  test("stays registered when it is anchored on an element", () => {
+    const index = mounted(`<div class="field"><!--herb-slot:0--><label>Body</label>${ANCHORED}<!--/herb-slot:0--></div>`)
+    const inner = index.slot(FILE, 1)
+
+    index.apply(payload({ 0: `<label>Body</label>${ANCHORED}<p class="error">can't be blank</p>` }))
+
+    expect(index.slot(FILE, 1)).toBe(inner)
+    expect(inner?.parent).toBe(index.slot(FILE, 0))
+    expect(index.apply(payload({ 1: "other" }))).toEqual({ applied: 0, deferred: [] })
+  })
+
+  test("is linked to the slot that replaces its parent", () => {
+    const field = (error: string) => `<!--herb-slot:2--><label>Body</label>${WRAPPED}${error}<!--/herb-slot:2-->`
+    const index = mounted(`<div class="field"><!--herb-slot:0-->${field("")}<!--/herb-slot:0--></div>`)
+    const inner = index.slot(FILE, 1)
+
+    index.apply(payload({ 0: field(`<p class="error">can't be blank</p>`) }))
+
+    const parent = index.slot(FILE, 2)
+
+    expect(index.slot(FILE, 1)).toBe(inner)
+    expect(inner?.parent).toBe(parent)
+    expect(parent?.children).toEqual([inner])
+    expect(index.slot(FILE, 0)?.children).toEqual([parent])
+  })
+})
+
+describe("a script in the same slot as a permanent element", () => {
+  test("writes nothing when its text holds the element's markup", () => {
+    const typed = `<div id="post_body_editor" data-herb-permanent=""><div class="toolbar"></div><div contenteditable="true">typed</div></div>`
+    const script = `<script type="text/plain">${typed}</script>`
+    const index = mounted(`<div class="field"><!--herb-slot:0-->${script}${FIELD}<!--/herb-slot:0--></div>`)
+    const editor = document.getElementById("post_body_editor")!
+
+    typeInto(editor)
+
+    expect(editor.outerHTML).toBe(typed)
+    expect(index.apply(payload({ 0: `${script}${FIELD}` })).applied).toBe(0)
+    expect(document.getElementById("post_body_editor")).toBe(editor)
+  })
+})
+
 describe("a block around a permanent element", () => {
   test("is covered by its interior when only the permanent element differs", () => {
     const index = mounted(`<!--herb-slot:0:block--><form><!--herb-slot:1-->${FIELD}<!--/herb-slot:1--></form><!--/herb-slot:0-->`)

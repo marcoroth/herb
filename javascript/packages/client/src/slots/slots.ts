@@ -32,7 +32,7 @@ import { applyPayload } from "./apply"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
-import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { anchorNodeOf, anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
@@ -380,6 +380,14 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
+  private relink(retained: Set<Slot>): void {
+    for (const slot of retained) {
+      if (!slot.parent || !retained.has(slot.parent)) {
+        this.index.relink(slot)
+      }
+    }
+  }
+
   private rewrite(range: Range, source: DocumentFragment, context: ScanContext): ScanResult {
     const adopted = adoptedInto(source, range.startContainer)
     const added = [...adopted.childNodes]
@@ -575,11 +583,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     })
 
-    this.index.forgetChildren(slot)
-
     const range = this.rangeOf(slot)
     const replacement = range.createContextualFragment(html)
-    const focused = keepPermanent(slot.anchor, replacement)
+    const { focused, kept } = keepPermanent(slot.anchor, replacement)
+    const retained = new Set(descendantsOf(slot).filter((descendant) => kept.some((element) => element.contains(anchorNodeOf(descendant)))))
+
+    this.index.forgetChildren(slot, retained)
 
     if (slot.anchor.kind === "element") {
       const element = slot.anchor.element
@@ -589,15 +598,16 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       focused?.focus()
       this.index.forget(slot)
 
-      if (!parent) {
-        return this.scan([])
-      }
+      const result = parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
 
-      return this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item })
+      this.relink(retained)
+
+      return result
     }
 
     const result = this.rewrite(range, replacement, { region: slot.region, slot, item: slot.item })
 
+    this.relink(retained)
     focused?.focus()
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
 

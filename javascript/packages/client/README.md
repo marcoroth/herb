@@ -149,6 +149,8 @@ Put the attribute on an element that holds everything the widget adds. Markup th
 
 The element is moved and not rebuilt, but it leaves the document for a moment, so a custom element gets `disconnectedCallback` and `connectedCallback` when the markup around it changes.
 
+A permanent element is only kept when the slot around it is written with new markup. When a conditional switches branches or a keyed collection item is built again, the markup comes from the server's copy, so a widget inside an `<% if %>` or a collection item starts over in those cases.
+
 ## Setting state
 
 `apply` answers what to do with values once you have them. `state` is how a page asks for them.
