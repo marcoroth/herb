@@ -35,9 +35,11 @@ module Herb
     # decided at render time rather than compiled in, adding a producer never means recompiling a
     # template, and Herb never has to ship a class per thing worth watching.
     #
-    # A tag that opens a block, or that assigns to a local, is framed from the outside rather than
-    # wrapped, because wrapping either one would change what the template means: a block would lose
-    # its body, and an assignment would bind inside the wrapper instead of the template.
+    # A tag that opens a block, or that assigns to a local, is framed instead of wrapped, because
+    # wrapping either one would change what the template means. A block would lose its body, and an
+    # assignment would bind inside the wrapper instead of the template. A block is framed inside its
+    # own opening and `end` tags, so the compiler trims the whitespace around them exactly as it
+    # would without instrumentation.
     #
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
@@ -143,6 +145,10 @@ module Herb
         return [node] if literal?(node)
 
         if framed?(node)
+          framed_block = framed_from_inside(node)
+
+          return [replacing(node, framed_block)] if framed_block
+
           [enter_node(node), node, leave_node(node)]
         elsif erb_outputs?(node)
           [replacing(node, wrapped_output(node))]
@@ -183,6 +189,31 @@ module Herb
         ASSIGNMENT_NODES.any? { |name| ::Prism.const_defined?(name) && parsed.is_a?(::Prism.const_get(name)) }
       rescue StandardError
         false
+      end
+
+      def framed_from_inside(node)
+        return nil unless block?(node)
+
+        end_node = node.end_node
+
+        return nil unless node.content && node.tag_closing && end_node.content && end_node.tag_closing
+        return nil if spans_lines?(code(end_node))
+
+        if erb_outputs?(node)
+          opening = "(#{SESSION}.enter(#{position(node)});"
+          closing = ").tap { #{SESSION}.leave }"
+        else
+          opening = "#{SESSION}.enter(#{position(node)});"
+          closing = "; #{SESSION}.leave"
+        end
+
+        recoded(node, node.content.value.sub(/\A\s*/) { |space| "#{space}#{opening} " }).tap do |copy|
+          copy.instance_variable_set(:@end_node, recoded(end_node, end_node.content.value.sub(/\s*\z/) { |space| "#{closing}#{space}" }))
+        end
+      end
+
+      def recoded(node, value)
+        node.dup.tap { |copy| copy.instance_variable_set(:@content, token("TOKEN_ERB_CONTENT", value, node.content)) }
       end
 
       def block?(node)
@@ -285,17 +316,24 @@ module Herb
       end
 
       def rewrapped(node, code)
-        erb_node(node, node.tag_opening.value, code, closing: node.tag_closing&.value || "%>")
+        erb_node(node, node.tag_opening.value, code, closing: node.tag_closing&.value || "%>", tokens: node)
       end
 
-      def erb_node(node, opening, code, closing: "%>")
+      def erb_node(node, opening, code, closing: "%>", tokens: nil)
         Herb::AST::ERBContentNode.build(
-          tag_opening: Herb::Token.from("TOKEN_ERB_START", opening),
-          content: Herb::Token.from("TOKEN_ERB_CONTENT", " #{code} "),
-          tag_closing: Herb::Token.from("TOKEN_ERB_END", closing),
+          tag_opening: token("TOKEN_ERB_START", opening, tokens&.tag_opening),
+          content: token("TOKEN_ERB_CONTENT", " #{code} ", tokens&.content),
+          tag_closing: token("TOKEN_ERB_END", closing, tokens&.tag_closing),
           valid: true,
           location: node.location
         )
+      end
+
+      #: (String, String, Herb::Token?) -> Herb::Token
+      def token(type, value, original)
+        return Herb::Token.from(type, value) unless original
+
+        Herb::Token.from(type, value, location: original.location, range: original.range)
       end
     end
   end

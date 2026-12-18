@@ -33,7 +33,25 @@ module Engine
       "an output tag followed by a newline" => %(<%= "x" %>\n<p></p>\n),
       "a literal tag" => %(<%% x %><%%= y %>\n),
       "an output inside literal tags" => %(<%% if a %><%= "y" %><%% end %>),
+      "a block output tag" => "<%= wrap do %>\n  <p>x</p>\n<% end %>\n",
+      "nested block output tags" => "<%= wrap do %>\n  <p>\n    <%= wrap do %>\n      <b>x</b>\n    <% end %>\n  </p>\n<% end %>\n",
+      "a block output tag in the middle of a line" => "<p>a <%= wrap do %>b<% end %> c</p>\n<p>a <%= wrap do %>\n  b\n<% end %> c</p>\n",
+      "a block output tag with trim markers" => "<div>\n  <%- total = 1 -%>\n  <%= wrap do -%>\n    x\n  <%- end -%>\n</div>\n",
+      "a raw block output tag" => "<div>\n  <%== wrap do %>\n    x\n  <% end %>\n</div>\n",
+      "a block output tag that assigns a local" => "<%= label = wrap do %>x<% end %>\n<%= label %>\n",
+      "a loop inside a block output tag" => "<%= wrap do %>\n  <% [1, 2].each do |n| %>\n    <%= wrap do %>\n      <%= n %>\n    <% end %>\n  <% end %>\n<% end %>\n",
+      "a conditional inside a block output tag" => "<%= wrap do %>\n  <% if true %>\n    <%= wrap do %>\n      y\n    <% end %>\n  <% else %>\n    n\n  <% end %>\n<% end %>\n",
+      "statements on consecutive lines" => "<% total = 1 %>\n<% if total %>\n  yes\n<% end %>\n",
+      "a loop that ends the template" => "<% i = 0 %>\n<% while i < 2 %>\n  <%= wrap do %>\n    <%= i %>\n  <% end %>\n  <% i += 1 %>\n<% end %>\n",
     }.freeze
+
+    class Context
+      def wrap
+        yield
+
+        "|"
+      end
+    end
 
     def instrumented(source)
       assert_compiled_snapshot(source, filename: FILENAME, visitors: [Herb::Engine::InstrumentationVisitor.new])
@@ -46,7 +64,7 @@ module Engine
     end
 
     def render(source, instrument: true, **)
-      Object.new.instance_eval(compile(source, instrument: instrument, **))
+      Context.new.instance_eval(compile(source, instrument: instrument, **))
     end
 
     describe "what it emits" do
@@ -122,6 +140,14 @@ module Engine
 
       test "leaves a literal tag alone" do
         instrumented(%(<%% if admin? %><%= secret %><%% end %>))
+      end
+
+      test "frames a block output tag inside its own tags" do
+        instrumented("<%= wrap do %>\n  <p>\n    <%= wrap do %>\n      <b>x</b>\n    <% end %>\n  </p>\n<% end %>\n")
+      end
+
+      test "keeps a template that starts with statements on the lines of its source" do
+        instrumented("<% total = 1 %>\n<% if total %>\n  <%= total %>\n<% end %>\n")
       end
     end
 
