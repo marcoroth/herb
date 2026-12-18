@@ -2735,7 +2735,7 @@ describe("CLI Output Formatting", () => {
       writeFileSync(join(tempDir, "app/views/widgets/test.html.erb"), `<div>hello world</div>\n`)
     }
 
-    test("loads custom rules next to the config file given with --config-file", () => {
+    test("loads custom rules next to the config file given with --config-file on top of the project root's", () => {
       try {
         writeProjectWithSubdirectoryConfig()
 
@@ -2746,9 +2746,9 @@ describe("CLI Output Formatting", () => {
           join(tempDir, "lint/strict/.herb.yml")
         )
 
-        expect(output).toContain("Loaded 1 custom rule")
+        expect(output).toContain("Loaded 2 custom rules")
         expect(output).toContain("Text contains 'world'")
-        expect(output).not.toContain("Text contains 'hello'")
+        expect(output).toContain("Text contains 'hello'")
         expect(exitCode).toBe(1)
       } finally {
         if (existsSync(tempDir)) {
@@ -2775,7 +2775,53 @@ describe("CLI Output Formatting", () => {
         )
 
         expect(output.match(/Text contains 'world'/g)?.length).toBe(11)
+        expect(output.match(/Text contains 'hello'/g)?.length).toBe(11)
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("prefers a custom rule next to the config file over a project root rule of the same name", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+        rmSync(join(tempDir, "lint/strict/.herb"), { recursive: true, force: true })
+        writeRule(join(tempDir, "lint/strict"), "no-hello", "world")
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        expect(output).toContain("Loaded 1 custom rule")
+        expect(output).toContain("Text contains 'world'")
         expect(output).not.toContain("Text contains 'hello'")
+        expect(output.match(/Text contains 'world'/g)?.length).toBe(1)
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("loads custom rules next to the config file when --config-file names its folder", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--config-file",
+          join(tempDir, "lint/strict")
+        )
+
+        expect(output).toContain("Text contains 'world'")
+        expect(output).toContain("Text contains 'hello'")
         expect(exitCode).toBe(1)
       } finally {
         if (existsSync(tempDir)) {

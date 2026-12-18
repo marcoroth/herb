@@ -3,27 +3,29 @@ export * from "./index.js"
 export { CustomRuleLoader } from "./custom-rule-loader.js"
 export type { CustomRuleLoaderOptions } from "./custom-rule-loader.js"
 
-import { existsSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { dirname, resolve } from "node:path"
 import { Config } from "@herb-tools/config"
 
 import { CustomRuleLoader } from "./custom-rule-loader.js"
 import type { RuleClass } from "./types.js"
 
 /**
- * The directory custom rules are loaded from for a lint run: the one holding
- * the config file passed with `--config-file` when it has a `.herb/rules/`
- * folder of its own, otherwise the project root. Like `Config.load`, a path
- * that does not end in `.herb.yml` is taken as the directory holding the
- * config file.
+ * The directories custom rules are loaded from for a lint run. Rules always
+ * come from the project root. With `--config-file`, the directory holding that
+ * config file is searched too, and its rules win over root rules of the same
+ * name. Like `Config.load`, a path that does not end in `.herb.yml` resolves
+ * to the nearest directory holding one.
  */
-export function customRulesBaseDir(projectPath?: string, configPath?: string): string | undefined {
-  if (!configPath) return projectPath
+export function customRuleDirectories(projectPath?: string, configPath?: string): string[] {
+  const directories = projectPath ? [resolve(projectPath)] : []
 
-  const resolved = resolve(configPath)
-  const configDir = resolved.endsWith(Config.configPath) ? dirname(resolved) : resolved
+  if (configPath) {
+    const resolved = resolve(configPath)
 
-  return existsSync(join(configDir, ".herb/rules")) ? configDir : projectPath
+    directories.push(resolved.endsWith(Config.configPath) ? dirname(resolved) : Config.findProjectRootSync(resolved))
+  }
+
+  return [...new Set(directories)]
 }
 
 /**
@@ -31,7 +33,7 @@ export function customRulesBaseDir(projectPath?: string, configPath?: string): s
  * Only available in Node.js environments.
  */
 export async function loadCustomRules(options?: {
-  baseDir?: string
+  baseDir?: string | string[]
   patterns?: string[]
   silent?: boolean
 }): Promise<{

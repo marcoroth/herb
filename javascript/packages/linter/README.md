@@ -865,7 +865,7 @@ You can override the `defaultConfig` getter to customize these defaults, as show
 
 Custom rules are loaded automatically by default. Use `--no-custom-rules` to disable them.
 
-They are loaded from `.herb/rules/` in the project root. When you pass `--config-file` and there is a `.herb/rules/` folder next to that config file, they are loaded from that folder instead, so a config that lives in a subdirectory, such as a stricter setup for part of an app, can keep its own custom rules. Without such a folder, they still come from the project root.
+They are loaded from `.herb/rules/` in the project root. When you pass `--config-file`, the `.herb/rules/` folder next to that config file is loaded as well, so a config that lives in a subdirectory, such as a stricter setup for part of an app, can add its own custom rules on top of the project's. If both folders define a rule with the same name, the one next to the config file is used.
 
 When custom rules are loaded, the linter will display them:
 
