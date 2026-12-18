@@ -36,19 +36,19 @@ made that way.
 
 | Metric | Value |
 | --- | --- |
-| Corpus (unique inputs) | 1323 |
-| Compared (parse ok, not scaffold/ignored) | 1205 |
-| **Exact match with the classic engine** | **1101 (91.4%)** |
-| Exact + blank-line-policy-only diffs | 1109 (92.0%) |
+| Corpus (unique inputs) | 1372 |
+| Compared (parse ok, not scaffold/ignored) | 1254 |
+| **Exact match with the classic engine** | **1126 (89.8%)** |
+| Exact + blank-line-policy-only diffs | 1134 (90.4%) |
 | Blank-line-only diffs (§A) | 8 |
 | Layout-only diffs (same content, different line breaks) | 20 |
-| Content diffs | 76 |
+| Content diffs | 100 |
 | Engine crashes | 0 |
-| **Idempotency failures** (format∘format ≠ format) | **0 / 1205** |
-| Reparse-structure diffs, Doc-IR | 132 |
-| Reparse-structure diffs, classic engine | 166 |
-| **Doc-IR-only reparse diffs** | **1** (§E block bodies, deliberate) |
-| Corpus wall-time, classic / Doc-IR | 227ms / 186ms |
+| **Idempotency failures** (format∘format ≠ format) | **0 / 1254** |
+| Reparse-structure diffs, Doc-IR | 150 |
+| Reparse-structure diffs, classic engine | 173 |
+| **Doc-IR-only reparse diffs** | **14** (12 §P, 1 §E block bodies, 1 unrelated) |
+| Corpus wall-time, classic / Doc-IR | 289ms / 232ms |
 | Inputs with an overlong line, classic / Doc-IR | 94 / 90 |
 
 Measured on 381 real templates in a production Rails application, formatted
@@ -60,8 +60,9 @@ both numbers are worth reading.
 How to read it:
 
 - **Spike-only reparse diffs** is the regression signal: inputs where the
-  spike changes the parsed structure and the classic printer does not. The
-  one remaining is deliberate (the block-element half of §E).
+  spike changes the parsed structure and the classic printer does not. Of the
+  fourteen, twelve are §P, one is the block-element half of §E and one is
+  unrelated to either.
 - **Reparse-structure diffs** that both printers share are whitespace at
   block boundaries (`</p>.` → `</p>\n.`), a normalization both perform.
 - **The exact-match rate** moves with the corpus and says little alone.
@@ -70,10 +71,9 @@ Where the diffs come from. Layout-only and blank-only are complete counts;
 the content column is the 60-sample cap the report writes, so it shows the
 distribution and not the totals.
 
-These are complete counts, not samples. The harness writes every divergence
-when `SAMPLE_CAP=Infinity` is set (see Reproduce), and each one was assigned to
-a section by matching the source and the two outputs, with three assigned by
-hand where the patterns missed.
+These counts were taken at the 1101-exact state, before the merge with main
+brought #2911 and #3012 and before §P was implemented. They are kept because
+the distribution still holds, but the totals no longer match the table above.
 
 | Section | Content (76) | Layout-only (20) | Blank-only (8) |
 | --- | --- | --- | --- |
@@ -662,6 +662,49 @@ content diffs, idempotency and both reparse counts unchanged. This also covers
 the single-line forms carrying a trailing Ruby comment, where the collapsed
 output matches the classic engine byte for byte.
 
+### P. Elements marked `herb:formatter ignore:content`, **mostly fixed (2026-12-18)**
+
+`<%# herb:formatter ignore:content %>` arrived on main in #3012 after this
+branch forked. The Doc-IR engine did not implement it, so it reformatted bodies
+the directive exists to leave alone. That was the largest single correctness
+problem the merge exposed: of the eighteen Doc-IR-only reparse diffs measured
+right after merging, sixteen were this.
+
+`LowerOptions` now takes a `preservedBodies` map, `lowerElement` emits a marked
+element's body with `literalText`, and both `DocIREngine` and the replay harness
+build the map with `readPreservedBodies`. Bodies are now byte-exact. That moved
+1105 exact to 1123 and 120 content diffs to 103.
+
+The layout around the body took a second change. A preserved body is content,
+not a layout decision, so it should drive neither the width calculation nor
+break propagation. `widthExempt` is a doc node that layout prints but never
+measures, and `propagateBreaks` does not descend into it, so the literal
+newlines of a preserved body no longer force every ancestor group to break.
+Flattening had to be skipped as well for any element containing a preserved
+body, because `renderFlat` otherwise baked the body back into a measured
+string, which is the same trap as §T.
+
+Of the two, stopping break propagation is what paid. Together they moved 1123
+exact to 1126 and 103 content diffs to 100.
+
+Twelve directive-bearing inputs still diverge, and inspecting them shows the
+residue is not all layout. The `herb:disable` comment moves across the
+preserved boundary:
+
+```erb
+<p>Some text <span id="a"><%# herb:disable html-tag-name-lowercase %><em><%# herb:formatter ignore:content %>
+A
+   B  <%=x%>
+</em></span> more</p>
+
+classic keeps the disable comment before `<em>`; Doc-IR emits
+<em><%# herb:formatter ignore:content %> <%# herb:disable html-tag-name-lowercase %>
+```
+
+That is §B's `lineSuffix` placement interacting with preservation, a separate
+defect from the layout one, and it only became visible once the bodies
+themselves were correct.
+
 ## Other limitations
 
 - `HTMLConditionalElementNode` (an element with conditional open *and* close
@@ -680,10 +723,11 @@ experimental on the engine itself and reached through `formatter.printer` or
 
 What is settled:
 
-- The output matches on 91.4% of the corpus and 59.6% of a real application's
+- The output matches on 89.8% of the corpus and 59.6% of a real application's
   templates, with zero crashes and zero idempotency failures on both.
 - Doc-IR changes the reparsed structure in fewer places than the classic
-  engine (132 against 166), and only one of those is not shared.
+  engine (150 against 173), though fourteen of those are not shared, which §P
+  has to bring back down.
 - The blank-line policy (§A), previously the largest divergence, now matches,
   and both engines read one rule set.
 
@@ -709,16 +753,14 @@ What still needs a decision before the default can flip:
 Each of these is a case where matching the classic engine means reproducing
 behavior that is either rendering-changing or not a formatting fixpoint, so
 they are offered as fixes and not closed as gaps. Every defect this report
-once listed on the Doc-IR side (§S, §T, §U, §V, §W, §X, §Y, §Z) is now fixed,
-so what remains is the three policy questions above and nothing else. A
-complete classification of all 104 remaining divergences, not a sample, puts
-every one of them in a category this report argues for.
+once listed on the Doc-IR side (§S, §T, §U, §V, §W, §X, §Y, §Z) is fixed, and
+§P is mostly fixed. Besides the three policy questions above, the open Doc-IR
+work is §P's residue, which is what the Doc-IR-only reparse count of 14
+measures: some parent-flow cases and the `herb:disable` relocation across a
+preserved boundary.
 
-Doc-IR also produces fewer overlong lines than the classic engine, 90 inputs
-and 149 lines against 94 and 156, both with a worst case of 153 columns over
-the limit. Only four inputs overrun the width where the classic engine does
-not, and all four are the documented consequence of a category above, three
-from §C keeping an authored one-liner and one from the single §L edge space
-pushing an 80-column line to 81. An overrun that no category accounts for
-would be a defect, so this is the objective form of the claim that nothing
-is left mislabelled as policy.
+Doc-IR also produced fewer overlong lines than the classic engine when last
+measured, 90 inputs and 149 lines against 94 and 156, with four inputs
+overrunning the width where the classic engine does not, all four a documented
+consequence of §C or §L. That audit predates the merge with main and wants
+re-running.

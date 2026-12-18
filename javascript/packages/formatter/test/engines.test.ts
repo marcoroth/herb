@@ -6,7 +6,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Formatter } from "../src/formatter.js"
 import { ClassicEngine, DocIREngine, DEFAULT_ENGINE, resolveEngine, availableEngines } from "../src/engines/index.js"
 
-import type { FormatterEngine, FormatterEngineContext } from "../src/engine.js"
+import type { FormatterEngine, FormatterEngineContext, FormatterEngineResult } from "../src/engine.js"
 
 describe("@herb-tools/formatter - engines", () => {
   beforeAll(async () => {
@@ -46,15 +46,15 @@ describe("@herb-tools/formatter - engines", () => {
       readonly name = "uppercase"
       readonly experimental = true
 
-      print({ source }: FormatterEngineContext): string {
-        return source.toUpperCase()
+      print({ source }: FormatterEngineContext): FormatterEngineResult {
+        return { output: source.toUpperCase() }
       }
     }
 
     const engine = new UppercaseEngine()
     const result = engine.print({ node: Herb.parse("<div>hi</div>").value, source: "<div>hi</div>", options: { indentWidth: 2, indentStyle: "space", maxLineLength: 80, printer: "classic", preRewriters: [], postRewriters: [] }, herb: Herb })
 
-    expect(result).toBe("<DIV>HI</DIV>")
+    expect(result.output).toBe("<DIV>HI</DIV>")
   })
 
   test("the engine choice reaches Formatter.format", () => {

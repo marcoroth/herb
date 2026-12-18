@@ -88,6 +88,7 @@ export type Doc =
   | IfBreakDoc
   | LineSuffixDoc
   | BreakParentDoc
+  | WidthExemptDoc
 
 // --- Builders ---
 
@@ -129,10 +130,21 @@ export function join(separator: Doc, docs: Doc[]): Doc[] {
   return result
 }
 
+export interface WidthExemptDoc {
+  type: "widthExempt"
+  contents: Doc
+}
+
 // --- Type guards ---
 
 export function isDocCommand(doc: Doc): doc is Exclude<Doc, string | Doc[]> {
   return typeof doc === "object" && doc !== null && !Array.isArray(doc)
+}
+
+/** Wrap contents that layout prints but never measures, for an atom no choice
+ *  of breaks can shorten. */
+export function widthExempt(contents: Doc): WidthExemptDoc {
+  return { type: "widthExempt", contents }
 }
 
 /** Split a string containing newlines into literal-line separated parts. */

@@ -1,6 +1,6 @@
 import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, TextEdit, Range, Position, TextDocumentSaveReason } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { Formatter, defaultFormatOptions } from "@herb-tools/formatter"
+import { Formatter, IGNORE_CONTENT_DIRECTIVE, defaultFormatOptions, findPreservedElements } from "@herb-tools/formatter"
 import { ASTRewriter, StringRewriter } from "@herb-tools/rewriter"
 import { CustomRewriterLoader, builtinRewriters, isASTRewriterClass, isStringRewriterClass } from "@herb-tools/rewriter/loader"
 import { Documents } from "./documents"
@@ -225,6 +225,7 @@ export class FormattingProvider {
 
     return {
       ...this.config,
+      parserOptions: this.config.parserOptions,
       formatter: {
         ...projectFormatter,
         indentWidth: settings?.formatter?.indentWidth ?? projectFormatter.indentWidth,
@@ -356,6 +357,12 @@ export class FormattingProvider {
         minIndentLevel = 0
       }
 
+      if (this.changesPreservedElement(document, params.range, minIndentLevel > 0)) {
+        this.connection.console.log(`[Formatting] Skipping range: it would change an element with a herb:formatter ignore:content directive`)
+
+        return []
+      }
+
       let textToFormat = rangeText
 
       if (minIndentLevel > 0) {
@@ -395,6 +402,26 @@ export class FormattingProvider {
 
       return []
     }
+  }
+
+  /**
+   * A selection is formatted on its own and indented again afterwards, so a preserved element only
+   * stays unchanged when the selection holds all of it and no line is indented again.
+   */
+  private changesPreservedElement(document: TextDocument, range: Range, reindents: boolean): boolean {
+    const text = document.getText()
+
+    if (!text.includes(IGNORE_CONTENT_DIRECTIVE)) return false
+
+    const rangeStart = document.offsetAt(range.start)
+    const rangeEnd = document.offsetAt(range.end)
+
+    return findPreservedElements(this.project.herbBackend.parse(text, this.config?.parserOptions ?? {}).value, text).some(({ start, bodyStart, bodyEnd, end }) => {
+      if (rangeEnd <= bodyStart || rangeStart >= bodyEnd) return false
+      if (rangeStart > start || rangeEnd < end) return true
+
+      return reindents && text.slice(bodyStart, bodyEnd).includes("\n")
+    })
   }
 
   async formatRange(params: DocumentRangeFormattingParams): Promise<TextEdit[]> {

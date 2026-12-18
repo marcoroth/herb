@@ -1,12 +1,14 @@
 import { IdentityPrinter } from "@herb-tools/printer"
-import { Visitor, Node, ERBCommentNode, ERBContentNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
+import { Visitor, Node, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
 import { isHerbDisableComment } from "./format-helpers.js"
+import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
 export interface CollectedHerbDisable {
   node: ERBContentNode | ERBCommentNode
   anchor: Node | null
   parentNode: Node
   commentText: string
+  shouldStayOnOpeningTag: boolean
 }
 
 /**
@@ -19,6 +21,16 @@ export interface CollectedHerbDisable {
  */
 export class HerbDisableCollector extends Visitor {
   readonly collected: CollectedHerbDisable[] = []
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    if (getPreservedBodyTags(node)) {
+      if (node.open_tag && !hasMultilinePreservedBody(node)) this.visit(node.open_tag)
+      if (node.close_tag) this.visit(node.close_tag)
+      return
+    }
+
+    super.visitHTMLElementNode(node)
+  }
 
   visitChildNodes(node: Node): void {
     this.processArraysOnNode(node)
@@ -39,17 +51,43 @@ export class HerbDisableCollector extends Visitor {
 
       if (!isHerbDisableComment(child)) continue
 
+      const precedesPreservedBody = this.precedesMultilinePreservedBody(array, index)
       const anchor = this.findAnchor(array, index, parentNode)
+      const anchorsOpeningTag = isNode(parentNode, HTMLElementNode) && anchor === parentNode.open_tag
+      const openingTagHasAttributes = isNode(anchor, HTMLOpenTagNode) && anchor.children.some(child => isNode(child, HTMLAttributeNode))
+      const shouldStayOnOpeningTag = precedesPreservedBody && anchorsOpeningTag && openingTagHasAttributes
+
+      if (precedesPreservedBody && !shouldStayOnOpeningTag) continue
 
       this.collected.push({
         node: child,
         anchor,
         parentNode,
         commentText: IdentityPrinter.print(child).trim(),
+        shouldStayOnOpeningTag,
       })
 
       array.splice(index, 1)
     }
+  }
+
+  /**
+   * A multi-line preserved body ends its output line on a later source line, so a comment before it on the same
+   * line stays in place instead of moving to the end of the output line.
+   */
+  private precedesMultilinePreservedBody(array: Node[], herbDisableIndex: number): boolean {
+    const line = array[herbDisableIndex].location.start.line
+    const finder = new MultilinePreservedBodyFinder(line)
+
+    for (const sibling of array.slice(herbDisableIndex + 1)) {
+      if (sibling.location.start.line !== line) break
+
+      finder.visit(sibling)
+
+      if (finder.found) return true
+    }
+
+    return false
   }
 
   private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | null {
@@ -85,5 +123,24 @@ export class HerbDisableCollector extends Visitor {
     }
 
     return null
+  }
+}
+
+class MultilinePreservedBodyFinder extends Visitor {
+  found = false
+
+  constructor(private line: number) {
+    super()
+  }
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    if (node.location.start.line !== this.line) return
+
+    if (hasMultilinePreservedBody(node)) {
+      this.found = true
+      return
+    }
+
+    super.visitHTMLElementNode(node)
   }
 }

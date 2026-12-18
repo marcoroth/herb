@@ -1,4 +1,4 @@
-import type { DocumentNode, HerbBackend, Node } from "@herb-tools/core"
+import type { DocumentNode, HerbBackend, HTMLElementNode, Node } from "@herb-tools/core"
 import type { FormatOptions } from "./options.js"
 
 /**
@@ -13,6 +13,20 @@ export interface FormatterEngineContext {
   options: Required<FormatOptions>
   /** The parser backend, for engines that reparse while printing. */
   herb?: HerbBackend
+  /** Element bodies captured before pre-format rewriters ran, for
+   *  `<%# herb:formatter ignore:content %>`. */
+  preservedBodies?: Map<HTMLElementNode, string>
+}
+
+/**
+ * What an engine hands back to `Formatter`.
+ */
+export interface FormatterEngineResult {
+  /** The formatted source. */
+  output: string
+  /** True when the engine returned the source unchanged instead of printing it,
+   *  which `Formatter` reports as a non-skip with no changes. */
+  returnedSource?: boolean
 }
 
 /**
@@ -27,5 +41,5 @@ export interface FormatterEngine {
   readonly name: string
   /** True while the engine is not ready to be anyone's default. */
   readonly experimental: boolean
-  print(context: FormatterEngineContext): string
+  print(context: FormatterEngineContext): FormatterEngineResult
 }

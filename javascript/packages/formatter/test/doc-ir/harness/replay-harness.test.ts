@@ -19,7 +19,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import type { FormatOptions } from "../../../src/options.js"
 import { FormatPrinter } from "../../../src/format-printer.js"
 import { isScaffoldTemplate } from "../../../src/scaffold-template-detector.js"
-import { hasFormatterIgnoreDirective } from "../../../src/format-ignore.js"
+import { hasFormatterIgnoreDirective, readPreservedBodies } from "../../../src/format-ignore.js"
 import { printWithDocIR } from "../../../src/doc-ir/lower.js"
 
 import { isNode, isToken } from "@herb-tools/core"
@@ -192,7 +192,11 @@ describe.skipIf(!HARNESS_ENABLED)("doc-ir replay harness", () => {
       start = performance.now()
 
       try {
-        spike = printWithDocIR(Herb.parse(entry.source).value, { ...options, source: entry.source })
+        spike = (() => {
+          const parsed = Herb.parse(entry.source).value
+
+          return printWithDocIR(parsed, { ...options, source: entry.source, preservedBodies: readPreservedBodies(parsed, entry.source) })
+        })()
       } catch (error) {
         counts["spike-error"]++
 
@@ -225,7 +229,11 @@ describe.skipIf(!HARNESS_ENABLED)("doc-ir replay harness", () => {
 
       // Idempotency: formatting the spike output again must be a fixpoint.
       try {
-        const second = printWithDocIR(Herb.parse(spike).value, { ...options, source: spike })
+        const second = (() => {
+          const reparsed = Herb.parse(spike).value
+
+          return printWithDocIR(reparsed, { ...options, source: spike, preservedBodies: readPreservedBodies(reparsed, spike) })
+        })()
 
         if (second === spike) {
           idempotent++

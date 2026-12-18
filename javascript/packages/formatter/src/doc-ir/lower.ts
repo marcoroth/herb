@@ -87,7 +87,7 @@ import {
 } from "../comment-helpers.js"
 
 import type { Doc } from "./doc.js"
-import { group, indent, line, softline, hardline, fill, join, lineSuffix, literalText } from "./doc.js"
+import { group, indent, line, softline, hardline, fill, join, lineSuffix, literalText, widthExempt } from "./doc.js"
 import { printDocToString, propagateBreaks } from "./layout.js"
 import { SpacingAnalyzer } from "../spacing-analyzer.js"
 import { classifyChildren, SourceIndex, GapKind, GapContext, SourcePosition } from "./gaps.js"
@@ -98,6 +98,9 @@ export interface LowerOptions {
   /** Source text; enables exact gap classification where the parser drops
    *  whitespace nodes (open tags, attribute-position control flow). */
   source?: string
+  /** Bodies to emit verbatim, for elements carrying
+   *  `<%# herb:formatter ignore:content %>`. */
+  preservedBodies?: Map<HTMLElementNode, string>
 }
 
 interface Boundaries {
@@ -541,6 +544,30 @@ export class Lowerer {
     return rendered.includes("\n") ? null : rendered
   }
 
+  private containsPreservedBody(node: Node): boolean {
+    const bodies = this.options.preservedBodies
+
+    if (!bodies || bodies.size === 0) return false
+
+    for (const element of bodies.keys()) {
+      if (element === node) return true
+
+      const outer = node.location
+      const inner = element.location
+
+      if (!outer || !inner) continue
+
+      const afterStart = inner.start.line > outer.start.line
+        || (inner.start.line === outer.start.line && inner.start.column >= outer.start.column)
+      const beforeEnd = inner.end.line < outer.end.line
+        || (inner.end.line === outer.end.line && inner.end.column <= outer.end.column)
+
+      if (afterStart && beforeEnd) return true
+    }
+
+    return false
+  }
+
   private openTagSpansLines(node: Node): boolean {
     if (!isNode(node, HTMLElementNode)) return false
 
@@ -556,7 +583,7 @@ export class Lowerer {
   private addUnitsToBuilder(builder: FillBuilder, node: Node, separator: Doc | null, atomize = false): void {
     let units = this.flowUnits(node)
 
-    if (atomize && isNode(node, HTMLElementNode)) {
+    if (atomize && isNode(node, HTMLElementNode) && !this.containsPreservedBody(node)) {
       const flat = this.renderFlat(units[0])
 
       if (flat !== null) units = [flat]
@@ -1195,6 +1222,15 @@ export class Lowerer {
       const closeDoc = node.close_tag ? this.lowerNode(node.close_tag) : ""
 
       if (node.is_void && !node.close_tag) return openDoc
+
+      const directiveBody = this.options.preservedBodies?.get(node)
+
+      if (directiveBody !== undefined) {
+        const flatOpen = this.renderFlat(openDoc)
+        const open = flatOpen !== null && flatOpen.length <= this.options.maxLineLength ? flatOpen : openDoc
+
+        return [open, widthExempt(literalText(directiveBody)), closeDoc]
+      }
 
       if (isContentPreserving(node)) {
         // Keep the open tag flat when it fits on its own (breaking next to

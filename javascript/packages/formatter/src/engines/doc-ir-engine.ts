@@ -1,7 +1,8 @@
 import { printWithDocIR } from "../doc-ir/lower.js"
+import { readPreservedBodies } from "../format-ignore.js"
 
 import type { DocumentNode } from "@herb-tools/core"
-import type { FormatterEngine, FormatterEngineContext } from "../engine.js"
+import type { FormatterEngine, FormatterEngineContext, FormatterEngineResult } from "../engine.js"
 
 /**
  * Experimental engine built on a layout intermediate representation: the AST is
@@ -16,11 +17,14 @@ export class DocIREngine implements FormatterEngine {
   readonly name = "doc-ir"
   readonly experimental = true
 
-  print({ node, source, options }: FormatterEngineContext): string {
-    return printWithDocIR(node as DocumentNode, {
+  print({ node, source, options, preservedBodies }: FormatterEngineContext): FormatterEngineResult {
+    const output = printWithDocIR(node as DocumentNode, {
       indentWidth: options.indentWidth,
       maxLineLength: options.maxLineLength,
       source,
+      preservedBodies: preservedBodies ?? readPreservedBodies(node, source),
     })
+
+    return { output }
   }
 }

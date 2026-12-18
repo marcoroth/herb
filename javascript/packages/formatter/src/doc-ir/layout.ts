@@ -83,6 +83,8 @@ export function propagateBreaks(doc: Doc): void {
 
         return doc.breakParent === true
       }
+      case "widthExempt":
+        return false
       case "indent":
         return visit(doc.contents)
       case "fill": {
@@ -143,6 +145,8 @@ function fits(next: Command, restCommands: Command[], width: number, groupModeMa
     switch (doc.type) {
       case "indent":
         commands.push([indent, mode, doc.contents])
+        break
+      case "widthExempt":
         break
       case "group": {
         if (mustBeFlat && doc.breakParent) return false
@@ -245,6 +249,10 @@ export function printDocToString(doc: Doc, options: LayoutOptions): string {
     switch (current.type) {
       case "indent":
         commands.push([makeIndent(indent, options), mode, current.contents])
+        break
+
+      case "widthExempt":
+        commands.push([indent, mode, current.contents])
         break
 
       case "group": {
