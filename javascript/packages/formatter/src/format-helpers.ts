@@ -347,21 +347,6 @@ export function isOwnLineERBTag(node: Node): boolean {
 }
 
 /**
- * Check whether `child` starts on the same source line the parent's opening tag ended on.
- *
- * The first statement of an ERB block or control-flow body has no previous sibling to
- * compare against, so a comment written right after the opening tag (`<% if x %><%# why %>`)
- * is recognized by comparing it with the opening tag's own `tag_closing` token instead.
- */
-export function startsOnOpeningTagLine(child: Node, parentNode: Node): boolean {
-  const closing = (parentNode as { tag_closing?: { location?: { end?: { line?: number } } } }).tag_closing
-  const closingLine = closing?.location?.end?.line
-  const childLine = child.location?.start?.line
-
-  return typeof closingLine === "number" && typeof childLine === "number" && closingLine === childLine
-}
-
-/**
  * Check if a node should be appended to the last line (for adjacent inline elements and punctuation)
  */
 export function shouldAppendToLastLine(child: Node, siblings: Node[], index: number): boolean {

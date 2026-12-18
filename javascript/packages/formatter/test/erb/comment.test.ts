@@ -791,6 +791,41 @@ describe("@herb-tools/formatter", () => {
       `, { passes: 2 })
     })
 
+    test("keeps a comment on the opening line of a block with text and ERB in its body", () => {
+      expectFormattedToMatch(dedent`
+        <% items.each do |item| %><%# rubocop:disable Style/StringLiterals %>
+          hello <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a render block", () => {
+      expectFormattedToMatch(dedent`
+        <%= render CardComponent.new do |card| %><%# rubocop:disable Style/StringLiterals %>
+          hello <%= card.title %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("moves a multi-line comment after the opening tag into the body", () => {
+      const source = dedent`
+        <% if x %><%# a
+          b %>
+          <%= y %>
+        <% end %>
+      `
+
+      expect(formatter.format(source)).toEqual(dedent`
+        <% if x %>
+          <%#
+            a
+            b
+          %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
     test("still moves a comment that sits on its own line inside a block", () => {
       expectFormattedToMatch(dedent`
         <% if ready? %>

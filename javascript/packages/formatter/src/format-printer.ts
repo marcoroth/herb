@@ -61,7 +61,7 @@ import {
   startsWithWhitespace,
   isNonWhitespaceNode,
   shouldAppendToLastLine,
-  startsOnOpeningTagLine,
+  isMultilineERBComment,
   shouldPreserveUserSpacing,
   countBlankLines,
   normalizeBlankLineCount,
@@ -851,7 +851,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * would start inserting blank lines into ERB that never had them.
    */
   private visitStatements(statements: Node[], openingTag: Node | null = null) {
-    this.visitElementChildren(statements, null, { allowBlankLines: false, followsTag: openingTag })
+    this.visitElementChildren(this.appendOpeningLineComment(statements, openingTag), null, { allowBlankLines: false })
   }
 
   /**
@@ -859,8 +859,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    *
    * Tracks line positions and immediately splices blank lines after rendering each child.
    */
-  private visitElementChildren(body: Node[], parentElement: HTMLElementNode | null, options: { allowBlankLines?: boolean, followsTag?: Node | null } = {}) {
-    const { allowBlankLines = true, followsTag = null } = options
+  private visitElementChildren(body: Node[], parentElement: HTMLElementNode | null, options: { allowBlankLines?: boolean } = {}) {
+    const { allowBlankLines = true } = options
 
     let lastMeaningfulNode: Node | null = null
     let hasHandledSpacing = false
@@ -882,13 +882,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
 
       if (!isNonWhitespaceNode(child)) continue
-
-      if (followsTag && lastMeaningfulNode === null && this.followsOpeningTag(child, followsTag)) {
-        this.appendChildToLastLine(child, body, index)
-        lastMeaningfulNode = child
-        hasHandledSpacing = false
-        continue
-      }
 
       const textFlowResult = this.visitTextFlowRunInChildren(body, index, lastMeaningfulNode, hasHandledSpacing)
 
@@ -924,14 +917,22 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   }
 
   /**
-   * Check whether a comment written directly after an ERB opening tag has to stay on that
-   * tag's line. `shouldAppendToLastLine` cannot decide this for the first statement of a
-   * block body, because there is no previous sibling to compare source positions with.
+   * Appends a single-line ERB comment written right after an opening tag to the line that tag was printed on, and
+   * returns the body that is left to print. A comment on the same line as code applies to that line only, so moving
+   * it into the body would change what a `rubocop:disable` or similar directive covers.
    */
-  private followsOpeningTag(child: Node, openingTag: Node): boolean {
-    if (!isNode(child, ERBCommentNode)) return false
+  private appendOpeningLineComment(body: Node[], openingTag: Node | null): Node[] {
+    if (!isERBNode(openingTag) || !openingTag.tag_closing) return body
 
-    return startsOnOpeningTagLine(child, openingTag)
+    const index = body.findIndex(child => isNonWhitespaceNode(child))
+    const child = body[index]
+
+    if (!child || !isNode(child, ERBCommentNode) || isMultilineERBComment(child)) return body
+    if (child.location.start.line !== openingTag.tag_closing.location.end.line) return body
+
+    this.appendChildToLastLine(child, body, index)
+
+    return body.slice(index + 1)
   }
 
   private visitTextFlowRunInChildren(body: Node[], index: number, lastMeaningfulNode: Node | null, hasHandledSpacing: boolean): ChildVisitResult | null {
@@ -1237,12 +1238,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.printERBNode(node)
 
         this.withIndent(() => {
-          const hasTextFlow = this.textFlow.isInTextFlowContext(node.body)
+          const body = this.appendOpeningLineComment(node.body, node)
 
-          if (hasTextFlow) {
-            this.textFlow.visitTextFlowChildren(node.body)
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
           } else {
-            this.visitElementChildren(node.body, null)
+            this.visitElementChildren(body, null)
           }
         })
 
@@ -1306,12 +1307,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.visitPreservedERBBlockBody(node)
       } else {
         const visitBody = () => {
-          const hasTextFlow = this.textFlow.isInTextFlowContext(node.body)
+          const body = this.appendOpeningLineComment(node.body, node)
 
-          if (hasTextFlow) {
-            this.textFlow.visitTextFlowChildren(node.body)
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
           } else {
-            this.visitElementChildren(node.body, null, { followsTag: node })
+            this.visitElementChildren(body, null)
           }
         }
 
