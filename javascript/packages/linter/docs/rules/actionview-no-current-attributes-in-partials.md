@@ -6,8 +6,6 @@
 
 Disallow reading or assigning `Current` attributes inside partials. A partial is any template whose filename begins with an underscore (e.g. `_card.html.erb`). Pass the values the partial needs in as locals instead.
 
-**Default:** Disabled (opt-in)
-
 ## Rationale
 
 `Current` is a subclass of `ActiveSupport::CurrentAttributes`, which holds request-wide state such as the signed-in user or account. A partial that reads `Current.user` has an input that does not appear in its `render` call or in its strict locals declaration, so its dependencies are hidden from everyone who renders it.

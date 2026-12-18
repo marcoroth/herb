@@ -95,11 +95,12 @@ function isCurrentConstant(node: PrismNode | null | undefined): node is PrismNod
 export class ActionViewNoCurrentAttributesInPartialsRule extends ParserRule {
   static ruleName = "actionview-no-current-attributes-in-partials"
   static introducedIn = this.version("unreleased")
+  static defaultEnabledIn = this.version("unreleased")
 
   get defaultConfig(): FullRuleConfig {
     return {
-      enabled: false,
-      severity: "warning",
+      enabled: true,
+      severity: "error",
       frameworks: ["actionview"],
     }
   }
