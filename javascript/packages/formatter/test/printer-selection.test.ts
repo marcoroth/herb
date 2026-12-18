@@ -7,41 +7,35 @@ import { Formatter } from "../src"
 import type { Config } from "@herb-tools/config"
 
 // These tests need one input the two printers demonstrably disagree on, to
-// prove the selection actually took effect. The blank-line policy is the
-// right choice: the classic printer inserts a blank line between siblings
-// when one of them is multiline, the Doc-IR printer only preserves authored
-// blank lines (DOC-IR-DIVERGENCES.md §A). That is a decided policy
-// difference awaiting arbitration, so it will not drift out from under this
-// test until the default flips.
+// prove the selection actually took effect.
 //
-// The previous discriminator here — four attributes on a line that fits,
-// which the classic printer used to break one-per-line — stopped working
-// when upstream #1834 adopted width-only attribute wrapping and the two
-// printers converged.
+// Two earlier discriminators have been retired as the printers converged:
+// four attributes on a line that fits, which stopped discriminating when
+// upstream #1834 adopted width-only attribute wrapping, and the blank-line
+// policy, which stopped discriminating once the Doc-IR engine began sharing
+// `SpacingAnalyzer` with the classic engine.
+//
+// The current one is DOC-IR-DIVERGENCES.md §C: control flow the author wrote
+// on a single source line. The classic engine expands it, the Doc-IR engine
+// keeps the authored line. That is a decided policy difference awaiting
+// arbitration, so it will not drift out from under this test.
 const source = dedent`
   <div>
-    <p>a
-    multi</p>
-    <p>b</p>
+    <%= tag.span do %>stays on one line<% end %>
   </div>
 `
 
 const classicOutput = dedent`
   <div>
-    <p>
-      a multi
-    </p>
-
-    <p>b</p>
+    <%= tag.span do %>
+      stays on one line
+    <% end %>
   </div>
 `
 
 const docIROutput = dedent`
   <div>
-    <p>
-      a multi
-    </p>
-    <p>b</p>
+    <%= tag.span do %>stays on one line<% end %>
   </div>
 `
 

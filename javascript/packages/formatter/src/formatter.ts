@@ -1,7 +1,6 @@
-import { FormatPrinter } from "./format-printer.js"
 import { convertIndentation } from "@herb-tools/printer"
 import { BYTE_ORDER_MARK } from "@herb-tools/core"
-import { printWithDocIR } from "./doc-ir/lower.js"
+import { resolveEngine } from "./engines/index.js"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
 import { resolveFormatOptions } from "./options.js"
@@ -142,13 +141,12 @@ export class Formatter {
       }
     }
 
-    let formatted = resolvedOptions.printer === "doc-ir"
-      ? printWithDocIR(node, {
-          indentWidth: resolvedOptions.indentWidth,
-          maxLineLength: resolvedOptions.maxLineLength,
-          source: input,
-        })
-      : new FormatPrinter(input, resolvedOptions, this.herb).print(node)
+    let formatted = resolveEngine(resolvedOptions.printer).print({
+      node,
+      source: input,
+      options: resolvedOptions,
+      herb: this.herb,
+    })
 
     if (resolvedOptions.postRewriters.length > 0) {
       const context: RewriteContext = {

@@ -16,6 +16,7 @@ import { describe, test, beforeAll } from "vitest"
 import { readFileSync, writeFileSync } from "node:fs"
 import { Herb } from "@herb-tools/node-wasm"
 
+import type { FormatOptions } from "../../../src/options.js"
 import { FormatPrinter } from "../../../src/format-printer.js"
 import { isScaffoldTemplate } from "../../../src/scaffold-template-detector.js"
 import { hasFormatterIgnoreDirective } from "../../../src/format-ignore.js"
@@ -158,10 +159,12 @@ describe.skipIf(!HARNESS_ENABLED)("doc-ir replay harness", () => {
     for (const entry of entries) {
       const options = {
         indentWidth: entry.indentWidth,
+        indentStyle: "space",
         maxLineLength: entry.maxLineLength,
+        printer: "classic",
         preRewriters: [],
         postRewriters: [],
-      }
+      } satisfies Required<FormatOptions>
 
       const probe = Herb.parse(entry.source)
 

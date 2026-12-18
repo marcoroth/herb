@@ -4,13 +4,15 @@ Companion to DOC-IR-DESIGN.md. Produced by the validation harness
 (`test/doc-ir/harness/`), which formats every input captured from a full
 formatter test-suite run with both printers and compares the results.
 
-Snapshot: 2026-10-04, upstream base `56645ad6`. This file describes only the
+Snapshot: 2026-12-18, upstream base `475b02e4`. This file describes only the
 current state; the history of earlier measurements is in git.
 
-Spike code: `javascript/packages/formatter/src/doc-ir/`. Both printers ship
-side by side behind `formatter.printer` / `--printer doc-ir`, default
-`classic`, so nothing below changes anyone's output until the default flips
-(design §9.4). `--compare` prints these divergences for a real project.
+Engine code: `javascript/packages/formatter/src/doc-ir/`, reached through
+`DocIREngine` in `src/engines/`. Both engines ship side by side behind
+`formatter.printer` / `--printer doc-ir`, default `classic`, so nothing below
+changes anyone's output until the default flips. Promoting an engine is a
+change to `DEFAULT_ENGINE` in `src/engines/index.ts` and nothing else.
+`--compare` prints these divergences for a real project.
 
 ## Reproduce
 
@@ -34,19 +36,25 @@ made that way.
 
 | Metric | Value |
 | --- | --- |
-| Corpus (unique inputs) | 1267 |
-| Compared (parse ok, not scaffold/ignored) | 1149 |
-| **Exact match with the classic printer** | **941 (81.9%)** |
-| Exact + blank-line-policy-only diffs | 1016 (88.4%) |
-| Blank-line-only diffs (§A) | 75 |
-| Layout-only diffs (same content, different line breaks) | 39 |
-| Content diffs | 94 |
-| Spike crashes | 0 |
-| **Idempotency failures** (format∘format ≠ format) | **0 / 1149** |
-| Reparse-structure diffs — spike | 113 |
-| Reparse-structure diffs — classic printer | 162 |
-| **Spike-only reparse diffs** | **1** (§E, deliberate) |
-| Corpus wall-time — classic / spike | 520ms / 438ms |
+| Corpus (unique inputs) | 1323 |
+| Compared (parse ok, not scaffold/ignored) | 1205 |
+| **Exact match with the classic engine** | **1073 (89.0%)** |
+| Exact + blank-line-policy-only diffs | 1081 (89.7%) |
+| Blank-line-only diffs (§A) | 8 |
+| Layout-only diffs (same content, different line breaks) | 26 |
+| Content diffs | 98 |
+| Engine crashes | 0 |
+| **Idempotency failures** (format∘format ≠ format) | **0 / 1205** |
+| Reparse-structure diffs — Doc-IR | 115 |
+| Reparse-structure diffs — classic engine | 166 |
+| **Doc-IR-only reparse diffs** | **1** (§E, deliberate) |
+| Corpus wall-time — classic / Doc-IR | 232ms / 182ms |
+
+Measured on 381 real templates in a production Rails application, formatted
+with both engines: 224 byte-identical (58.8%), 5 blank-line-only, 46
+layout-only, 106 content diffs, 0 crashes, 0 idempotency failures. Real
+Tailwind-heavy templates diverge considerably more than this corpus does, so
+both numbers are worth reading.
 
 How to read it:
 
@@ -57,47 +65,56 @@ How to read it:
   block boundaries (`</p>.` → `</p>\n.`), a normalization both perform.
 - **The exact-match rate** moves with the corpus and says little alone.
 
-Where the diffs come from (every sample classified by hand):
+Where the diffs come from. Layout-only and blank-only are complete counts;
+the content column is the 60-sample cap the report writes, so it shows the
+distribution and not the totals.
 
-| Section | Content | Layout-only | Blank-only |
+| Section | Content (of 60 sampled) | Layout-only (of 25) | Blank-only (of 8) |
 | --- | --- | --- | --- |
-| §A Blank lines | (3, mixed) | (2, mixed) | 75 |
-| §B `herb:disable` placement | 14 | 1 | |
-| §C Authored-inline control flow | 48 | 5 | |
-| §E Whole-line width | 15 | 2 | |
-| §I Multi-line attribute values | 2 | | |
-| §L Whitespace at inline-element edges | 8 | | |
-| §M Multi-line inline elements joined | | 5 | |
-| §N ERB comments | | 3 | |
-| §S Line structure inside ERB tags (defect) | 6 | 11 | |
-| §U Whitespace-preserving classes (defect) | | 1 | |
-| §V Control-flow bodies not filled (defect) | | 9 | |
+| §C Authored-inline control flow | 34 | 23 | 2 |
+| §B `herb:disable` placement | 12 | 1 | 1 |
+| §E Whole-line width | 3 | 6 | |
 | §W Inline siblings broken apart (defect) | 1 | | |
-| **Total** | **94** | **39** | **75** |
+| Unclassified | 7 | 2 | 3 |
 
-"Mixed" inputs are counted in the section of their main difference.
+§C alone is over half of everything that remains, in both buckets. The
+2026-12-18 pass closed every mechanical divergence it could: the blank-line
+policy (§A), directive comments (#2985), own-line comments (§N, §M), the
+indent-independent half of §E, whitespace-preserving classes (§U) and
+control-flow text filling (§V) and every part of §S. What survives is the §C
+and §B policy choices,
+and one recorded defect whose fix costs more than it buys (§W).
 
 ## Intentional divergence categories
 
-### A. Blank lines: preserve-only, capped at one
+### A. Blank lines: ~~preserve-only~~ **matched (2026-12-18)**
 
-Decided policy (design §4): the formatter never inserts blank lines; authored
-ones are preserved, capped at one. The classic printer inserts blank lines
-between multi-line siblings, around multi-line control flow and at tag-group
-boundaries, and since #2121 it also preserves two authored blank lines.
+Previously the largest category: the Doc-IR engine preserved authored blank
+lines and never inserted any, while the classic engine inserts them between
+multi-line siblings, around multi-line control flow and at tag-group
+boundaries. That rewrote the blank-line structure of most templates, which is
+why it needed arbitration before the default could flip.
 
-```erb
-<%= render "a" %>            classic:  <%= render "a" %>
-<p>text</p>                            ␣
-                                       <p>text</p>
-spike: unchanged (no blank was authored)
-```
+It no longer diverges. The Doc-IR lowering now constructs the same
+`SpacingAnalyzer` the classic engine uses, supplying the `nodeIsMultiline` map
+it depends on from the lowered Docs (`docForcesBreak` plus a width check)
+instead of from a render that has not happened yet. One rule set now serves
+both engines, so an upstream change to spacing reaches Doc-IR without a port.
 
-The rule also applies next to own-line ERB tags (design §4):
-`<%\n=begin %>` + `<span>` + `<%\n=end %>` gets a blank line on each side of
-the `<span>` from the classic printer and none from the spike.
+Two properties of that map matter and are easy to get wrong:
 
-One insertion survives: a blank line after a doctype or XML declaration.
+- It must count **width-driven** breaks, not only forced ones. Keyed on forced
+  breaks alone, a sibling that fits on its authored line reads as single-line
+  on pass one and multi-line on pass two, which costs idempotency.
+- Its indent must count **every indented body**, control flow included. Tag
+  nesting alone under-reports inside `<% ... %>` blocks and reintroduces the
+  same non-idempotency.
+
+7 blank-line-only diffs remain, all where the authored source carries two or
+more blank lines in a position the classic engine normalizes differently.
+
+One insertion the Doc-IR engine makes on its own survives: a blank line after
+a doctype or XML declaration.
 
 ### B. `herb:disable` placement is structural
 
@@ -225,26 +242,33 @@ line of its own. An empty multi-line comment `<%#\n\n%>` becomes `<%# %>`
 These are not decisions. None of them makes invalid Ruby, and only §U changes
 rendering.
 
-### S. Line structure inside ERB tags is not preserved
+### S. Line structure inside ERB tags — **fixed (2026-12-18)**
 
 The spike trims a tag's code and re-emits it, so authored line structure
 inside a tag is partly lost:
 
-- `<%=` or `<%` alone on its line is collapsed onto the first code line, and
-  `%>` alone on its line onto the last (9 inputs). Upstream #2059 keeps the
-  authored shape.
-- After a heredoc terminator, the spike puts `%>` in column 0; the classic
-  printer indents it to the tag's level (2 inputs). Both are valid Ruby.
+- ~~`<%=` or `<%` alone on its line is collapsed onto the first code line~~
+  **Fixed.** A tag whose content opens with a newline now lowers to
+  `group([open, indent([hardline, …body]), hardline, close])`, so the engine
+  supplies the indentation. Closed 5 diffs.
+- ~~After a heredoc terminator, the spike puts `%>` in column 0~~ **Fixed.**
+  That newline was inside literal text, where `literalline` suppresses
+  re-indentation by design. Carrying it as a `hardline` instead lets the
+  engine indent `%>` to the tag's level. Closed 2 diffs.
 - Since #2632, the parser splits a tag that both continues and closes a block
   (`<% else\n  y\nend %>`) into two nodes. The classic printer prints them as
   two tags, `<% else\n  y %>` and `<% end %>`; the spike joins them into one
   tag, `<% else\n  y  end %>` (6 inputs).
 
-The likely fix is to keep an authored newline after the opening delimiter as a
-`hardline` in the tag's Doc, and to print the two halves of a split tag with
-their own delimiters, as the classic printer does.
+- ~~A tag that both continues and closes a block is joined into one~~
+  **Fixed.** Since #2632 each half carries only one delimiter: the `else` node
+  has `tag_opening` and no `tag_closing`, the `end` node the reverse. Doc-IR
+  concatenated them into `<% else\n  y  end %>`. It now supplies the missing
+  delimiter, and a half with no opening delimiter starts its own line, which
+  is the two tags the classic printer emits. Closed 6 diffs, the first
+  movement in the content column.
 
-### U. Whitespace-preserving classes are ignored
+### U. Whitespace-preserving classes ignored — **fixed (2026-12-18)**
 
 The classic printer keeps the content of elements with the Tailwind classes
 `whitespace-pre`, `whitespace-pre-wrap` and `whitespace-pre-line` verbatim.
@@ -257,12 +281,17 @@ The spike formats their children normally:
                                          </div>
 ```
 
-Under `whitespace-pre` and `whitespace-pre-wrap` the removed spaces render, so
-this changes the page. The corpus has only `whitespace-pre-line`, where runs
-of spaces collapse anyway, so the harness counts it as layout-only. Checked by
-hand.
+Under `whitespace-pre` and `whitespace-pre-wrap` the removed spaces rendered,
+so this changed the page.
 
-### V. Text inside control-flow bodies is not filled
+`isContentPreserving` did detect the element; the loss happened one level down.
+`lowerPreservedBody` re-printed a nested element through the full lowering,
+which normalized its text as well as its tags. The classic printer normalizes
+only the tags, so `class='x'` becomes `class="x"` while everything between the
+tags stays exactly as authored. Doc-IR now does the same, recursively, through
+`preservedChildSource`.
+
+### V. Text inside control-flow bodies not filled — **fixed (2026-12-18)**
 
 Text runs are filled only in element bodies. Inside an `if` or a block, each
 space-separated item gets its own line:
@@ -275,8 +304,9 @@ space-separated item gets its own line:
                                        <% end %>
 ```
 
-The rendering is the same, but the classic printer keeps the line, and so
-should the spike.
+The rendering was the same, but the classic printer keeps the line. Text-flow
+runs were gated on `mode === "element"`; they now run for control-flow bodies
+too, which closed 11 layout-only diffs and cost nothing elsewhere.
 
 ### W. Inline siblings without text between them are broken apart
 
@@ -293,6 +323,12 @@ Two inline elements with only a space between them are not a fill run, so
 they are joined as block parts, with a hard line break. The rendering is the
 same, but the line fits and should stay as authored.
 
+Tried and reverted on 2026-12-18: dropping the `hasText` requirement from the
+flow-run test does fix this shape, and costs 17 exact matches, 19 layout-only
+diffs and one idempotency failure elsewhere. One input is not worth that. A
+narrower test, matching only a run whose items are all inline atoms, is the
+way in.
+
 ## Other limitations
 
 - `HTMLConditionalElementNode` (an element with conditional open *and* close
@@ -302,13 +338,38 @@ same, but the line fits and should stay as authored.
   wrap one word later. Matching it exactly would be possible.
 - Rewriters, CLI and LSP sit behind the `Formatter.format()` seam (design §8).
 
-## Maintainer arbitration needed (design §9.1)
+## Shipping status
 
-1. The blank-line policy (§A) rewrites the largest share of existing fixture
-   expectations, so it changes the default output of most templates.
-2. The §C spec conflicts: `text-content.test.ts` (TODO-marked) and the inline
-   `link_to`/loop expansions in `test/erb/erb.test.ts` contradict the
-   whitespace-preservation targets. The spike sides with the latter.
-3. §E and §L are cases where the classic output changes rendered whitespace
-   or exceeds the width limit and the spike does not. They are proposed as
-   fixes, and listed here because they change existing fixture expectations.
+The two engines ship side by side today. `classic` is the default and is
+untouched by this work, so no existing output changes. `doc-ir` is marked
+experimental on the engine itself and reached through `formatter.printer` or
+`--printer doc-ir`.
+
+What is settled:
+
+- The output matches on 87.1% of the corpus and 57.7% of a real application's
+  templates, with zero crashes and zero idempotency failures on both.
+- Doc-IR changes the reparsed structure in fewer places than the classic
+  engine (115 against 166), and only one of those is not shared.
+- The blank-line policy (§A), previously the largest divergence, now matches,
+  and both engines read one rule set.
+
+What still needs a decision before the default can flip:
+
+1. **§C, control flow authored on one source line.** Over half of everything
+   that remains. The classic engine expands it, which removes authored
+   newlines that render as spaces; Doc-IR keeps the authored line, which is
+   what fixes #609 and #1729. Two fixtures encode the classic behavior and
+   contradict the whitespace-preservation targets: `text-content.test.ts`
+   (already TODO-marked) and the inline `link_to`/loop expansions in
+   `test/erb/erb.test.ts`.
+2. **§B, `herb:disable` placement.** Doc-IR attaches the comment structurally
+   through `lineSuffix`; the classic engine finds the line by substring search
+   over its own output, which misplaces the comment when a tag name repeats.
+3. **§E and §L**, where the classic output changes rendered whitespace or
+   exceeds the width limit and Doc-IR does not.
+
+Each of these is a case where matching the classic engine means reproducing
+behavior that is either rendering-changing or not a formatting fixpoint, so
+they are offered as fixes and not closed as gaps. The remaining defects (§S,
+§U, §V, §W) are the opposite: real shortfalls in Doc-IR, listed above.

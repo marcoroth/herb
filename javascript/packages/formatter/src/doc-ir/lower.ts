@@ -61,6 +61,7 @@ import {
   getTagName,
   getCombinedAttributeName,
   isNode,
+  isCommentNode,
   isERBCommentNode,
   isInlineRubyCommentNode,
   TOKEN_LIST_ATTRIBUTES,
@@ -87,7 +88,8 @@ import {
 
 import type { Doc } from "./doc.js"
 import { group, indent, line, softline, hardline, fill, join, lineSuffix, literalText } from "./doc.js"
-import { printDocToString } from "./layout.js"
+import { printDocToString, propagateBreaks } from "./layout.js"
+import { SpacingAnalyzer } from "../spacing-analyzer.js"
 import { classifyChildren, SourceIndex, GapKind, GapContext, SourcePosition } from "./gaps.js"
 
 export interface LowerOptions {
@@ -101,6 +103,7 @@ export interface LowerOptions {
 interface Boundaries {
   openEnd?: SourcePosition
   closeStart?: SourcePosition
+  parent?: HTMLElementNode | null
 }
 
 type ChildMode = "element" | "control-flow" | "attributes"
@@ -240,10 +243,73 @@ class FillBuilder {
   }
 }
 
+/**
+ * Whether a lowered Doc is already committed to spanning several lines, before
+ * any width measurement. This is the Doc-IR answer to the classic printer's
+ * `nodeIsMultiline` side-channel, which it can only fill in while rendering.
+ */
+function docForcesBreak(doc: Doc): boolean {
+  if (typeof doc === "string") return false
+  if (Array.isArray(doc)) return doc.some(docForcesBreak)
+
+  switch (doc.type) {
+    case "hardline":
+    case "literalline":
+    case "breakParent":
+      return true
+    case "group":
+      return doc.breakParent === true || docForcesBreak(doc.contents)
+    case "indent":
+    case "lineSuffix":
+      return docForcesBreak(doc.contents)
+    case "fill":
+      return doc.parts.some(docForcesBreak)
+    default:
+      return false
+  }
+}
+
+/**
+ * The classic engine keeps an open tag on one line when its only attribute is
+ * `class` and that value will not be token-wrapped, whatever the finished
+ * line's length (`AttributeRenderer.shouldRenderInline`).
+ *
+ * `wouldClassAttributeBeMultiline` only consults the indent for a value over 60
+ * characters with no ERB in it, so the other answers hold at any depth and
+ * lowering is allowed to make them.
+ * @param significant the open tag's significant children
+ */
+function keepsOpenTagOnOneLine(significant: Node[]): boolean {
+  if (significant.length !== 1) return false
+
+  const attr = significant[0]
+
+  if (!isNode(attr, HTMLAttributeNode)) return false
+  if (!attr.name || getCombinedAttributeName(attr.name) !== "class") return false
+  if (!isNode(attr.value, HTMLAttributeValueNode)) return false
+
+  const raw = attr.value.children.map(child => IdentityPrinter.print(child)).join("")
+  const normalized = raw.replace(/[\t\r\f\n ]+/g, " ").trim()
+
+  if (/\r?\n/.test(raw) && normalized.length > 80) {
+    if (raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean).length > 1) return false
+  }
+
+  return /<%/.test(raw) || normalized.length <= 60
+}
+
+function breaksLine(gap: GapKind): boolean {
+  return gap === "line" || gap === "blank"
+}
+
 export class Lowerer {
   private options: LowerOptions
   private tagNameStack: string[] = []
   private sourceIndex: SourceIndex | undefined
+  private bodyDepth = 0
+  private nodeIsMultiline = new Map<Node, boolean>()
+  private docCache = new Map<Node, Doc>()
+  private spacingAnalyzer = new SpacingAnalyzer(this.nodeIsMultiline)
 
   constructor(options: LowerOptions) {
     this.options = options
@@ -261,6 +327,11 @@ export class Lowerer {
   // --- Entry point ---
 
   lowerDocument(node: DocumentNode): Doc {
+    this.bodyDepth = 0
+    this.nodeIsMultiline.clear()
+    this.docCache.clear()
+    this.spacingAnalyzer.clear()
+
     let children = node.children
     const parts: Doc[] = []
     const first = children[0]
@@ -334,6 +405,7 @@ export class Lowerer {
   private isFlowItemAt(items: Node[], gaps: GapKind[], trailing: GapKind, index: number): boolean {
     const node = items[index]
 
+    if (this.isOwnLineComment(items, gaps, trailing, index)) return false
     if (this.isFlowItem(node)) return true
     if (!this.isControlFlowItem(node)) return false
 
@@ -341,6 +413,24 @@ export class Lowerer {
     const after = index + 1 < gaps.length ? gaps[index + 1] : trailing
 
     return before === "glued" || after === "glued"
+  }
+
+  /**
+   * A comment the author put on a line of its own stays there. Comments
+   * annotate the lines around them, so folding one into a text flow moves the
+   * annotation away from what it describes.
+   * @param items the significant siblings
+   * @param gaps the classified gaps before each sibling
+   * @param trailing the gap between the last sibling and the closing boundary
+   * @param index position of the sibling being classified
+   */
+  private isOwnLineComment(items: Node[], gaps: GapKind[], trailing: GapKind, index: number): boolean {
+    if (!isCommentNode(items[index])) return false
+
+    const before = gaps[index]
+    const after = index + 1 < gaps.length ? gaps[index + 1] : trailing
+
+    return breaksLine(before) && breaksLine(after)
   }
 
   private isAtomicFlowItemAt(items: Node[], gaps: GapKind[], trailing: GapKind, index: number): boolean {
@@ -362,7 +452,74 @@ export class Lowerer {
   private flowUnits(node: Node): Doc[] {
     if (isNode(node, HTMLTextNode)) return this.textWords(node)
 
-    return [this.lowerNode(node)]
+    return [this.lowerNodeCached(node)]
+  }
+
+  private lowerNodeCached(node: Node): Doc {
+    const cached = this.docCache.get(node)
+
+    if (cached !== undefined) return cached
+
+    const doc = this.lowerNode(node)
+
+    this.docCache.set(node, doc)
+
+    return doc
+  }
+
+  /**
+   * Fill in the multiline answer the spacing rules need, from the lowered Doc
+   * instead of from a render that has not happened yet.
+   * @param node the sibling to classify
+   */
+  private recordMultiline(node: Node): boolean {
+    const cached = this.nodeIsMultiline.get(node)
+
+    if (cached !== undefined) return cached
+
+    this.nodeIsMultiline.set(node, false)
+
+    const depth = this.bodyDepth * this.options.indentWidth
+    const doc = this.lowerNodeCached(node)
+
+    propagateBreaks(doc)
+
+    const breaks = docForcesBreak(doc) || this.breaksOnWidth(doc, depth)
+
+    this.nodeIsMultiline.set(node, breaks)
+
+    return breaks
+  }
+
+  /**
+   * Whether a Doc with no forced break still has to break because it does not
+   * fit. Measuring the flat rendering keeps the answer independent of the line
+   * structure the author happened to write, so reformatting cannot flip it.
+   * @param doc the lowered sibling
+   * @param indentLength columns the sibling is indented by
+   */
+  private breaksOnWidth(doc: Doc, indentLength: number): boolean {
+    const flat = this.renderFlat(doc)
+
+    if (flat === null) return true
+
+    return indentLength + flat.length > this.options.maxLineLength
+  }
+
+  /**
+   * Whether the classic printer would open a blank line before `items[index]`.
+   * Delegates to the shared {@link SpacingAnalyzer} so both engines read one
+   * rule set.
+   * @param items the significant siblings
+   * @param index position of the sibling about to be emitted
+   * @param parent the element holding the siblings, when there is one
+   */
+  private insertsBlankLine(items: Node[], index: number, parent: HTMLElementNode | null): boolean {
+    if (index <= 0) return false
+
+    for (const item of items) this.recordMultiline(item)
+
+    return this.spacingAnalyzer.shouldAddSpacingBetweenSiblings(parent, items, index)
   }
 
   /**
@@ -403,6 +560,16 @@ export class Lowerer {
   }
 
   private lowerChildren(children: Node[], mode: ChildMode, boundaries: Boundaries = {}): LoweredChildren {
+    this.bodyDepth++
+
+    try {
+      return this.lowerChildrenAtDepth(children, mode, boundaries)
+    } finally {
+      this.bodyDepth--
+    }
+  }
+
+  private lowerChildrenAtDepth(children: Node[], mode: ChildMode, boundaries: Boundaries = {}): LoweredChildren {
     const { items, gaps, trailing } = classifyChildren(children, this.gapContext(boundaries))
 
     const out: Doc[] = []
@@ -458,7 +625,13 @@ export class Lowerer {
         return [hardline, hardline]
       }
 
-      return gap === "blank" ? [hardline, hardline] : hardline
+      if (gap === "blank") return [hardline, hardline]
+
+      if (mode === "element" && this.insertsBlankLine(items, index, boundaries.parent ?? null)) {
+        return [hardline, hardline]
+      }
+
+      return hardline
     }
 
     let index = 0
@@ -490,7 +663,7 @@ export class Lowerer {
 
       // Text-flow runs (element mode): consecutive flow items connected by
       // non-blank gaps, containing both text and something atomic.
-      if (mode === "element" && this.isFlowItemAt(items, gaps, trailing, index)) {
+      if (mode !== "attributes" && this.isFlowItemAt(items, gaps, trailing, index)) {
         let end = index + 1
 
         while (end < items.length && this.isFlowItemAt(items, gaps, trailing, end) && gaps[end] !== "blank" && !isHerbDisableComment(items[end])) {
@@ -643,8 +816,12 @@ export class Lowerer {
   // --- ERB tags ---
 
   private erbTagString(node: ERBTagLike, withFormatting = true): string {
-    const open = node.tag_opening?.value ?? ""
-    const close = node.tag_closing?.value ?? ""
+    // A tag that both continues and closes a block (`<% else\n y\nend %>`)
+    // parses as two nodes since #2632, each holding one delimiter. Supplying
+    // the missing one prints them as the two tags the classic printer emits,
+    // instead of running them together into a single tag.
+    const open = node.tag_opening?.value ?? "<%"
+    const close = node.tag_closing?.value ?? "%>"
     const content = node.content?.value ?? ""
 
     if (!withFormatting) return open + content + close
@@ -663,7 +840,56 @@ export class Lowerer {
   }
 
   private erbTagDoc(node: ERBTagLike): Doc {
+    // The second half of a tag split by #2632 carries no opening delimiter.
+    // It is printed as a tag of its own, so it starts its own line.
+    if (node.tag_opening === undefined || node.tag_opening === null) {
+      return [hardline, this.erbTagDocInner(node)]
+    }
+
+    return this.erbTagDocInner(node)
+  }
+
+  private erbTagDocInner(node: ERBTagLike): Doc {
+    const expanded = this.authorExpandedERBTag(node)
+
+    if (expanded !== null) return expanded
+
+    const content = node.content?.value ?? ""
+
+    // A heredoc terminator must be alone on its line, so the closing tag goes
+    // on the next one. Carrying that newline as a `hardline` instead of inside
+    // literal text lets the engine indent `%>` to the tag's own level, which
+    // is where the classic printer puts it.
+    if (content.trim() && endsWithHeredocTerminator(content)) {
+      const open = node.tag_opening?.value ?? "<%"
+      const close = node.tag_closing?.value ?? "%>"
+
+      return [literalText(`${open} ${content.trim()}`), hardline, close]
+    }
+
     return literalText(this.erbTagString(node))
+  }
+
+  /**
+   * A tag the author opened on a line of its own (`<%=` then the code on the
+   * next line) keeps that shape, with the layout engine supplying the
+   * indentation. Collapsing it onto one line is what upstream #2059 stopped
+   * the classic printer doing.
+   * @param node the ERB tag
+   */
+  private authorExpandedERBTag(node: ERBTagLike): Doc | null {
+    const raw = node.content?.value ?? ""
+
+    if (!/^[ \t]*\r?\n/.test(raw) || !raw.trim()) return null
+
+    const open = node.tag_opening?.value ?? "<%"
+    const close = node.tag_closing?.value ?? "%>"
+    const lines = raw.replace(/^[ \t]*\r?\n/, "").replace(/\s+$/, "").split(/\r?\n/)
+    const widths = lines.filter(line => line.trim()).map(line => line.match(/^[ \t]*/)![0].length)
+    const dedent = widths.length > 0 ? Math.min(...widths) : 0
+    const body = lines.map(line => line.slice(dedent))
+
+    return group([open, indent([hardline, join(hardline, body)]), hardline, close])
   }
 
   private lowerERBComment(node: ERBCommentNode | ERBContentNode): Doc {
@@ -951,6 +1177,7 @@ export class Lowerer {
       const body = this.lowerChildren(node.body, "element", {
         openEnd: node.open_tag?.location?.end,
         closeStart: node.close_tag?.location?.start,
+        parent: node,
       })
 
       if (body.empty) {
@@ -975,11 +1202,20 @@ export class Lowerer {
 
       // Block-level child elements always put the parent body on its own
       // lines (matching the current formatter's element layout).
-      const hasBlockChild = classifyChildren(node.body, this.gapContext()).items
+      const classified = classifyChildren(node.body, this.gapContext())
+      const hasBlockChild = classified.items
         .some(child => isNode(child, HTMLElementNode) && !isInlineElement(getTagName(child)))
 
+      // A body that is nothing but comments on their own lines keeps them
+      // there, including inside an inline element where fitting would
+      // otherwise collapse the whole thing onto one line.
+      const onlyOwnLineComments = classified.items.length > 0
+        && classified.items.every(child => isCommentNode(child))
+        && breaksLine(body.leadingGap)
+        && breaksLine(body.trailingGap)
+
       const collapseEligible = body.singleFillRun && (body.leadingGap === "glued" || body.leadingGap === "space")
-      const forceBreak = (!inline && authoredMultiline && !collapseEligible) || hasBlockChild
+      const forceBreak = (!inline && authoredMultiline && !collapseEligible) || hasBlockChild || onlyOwnLineComments
 
       return group([
         openDoc,
@@ -994,19 +1230,25 @@ export class Lowerer {
   }
 
   private lowerPreservedBody(body: Node[]): Doc {
-    const raw = body.map(child => {
-      if (isNode(child, HTMLElementNode)) {
-        // Match the current formatter: nested elements inside pre/script/…
-        // are re-printed (quote normalization etc.), text is verbatim.
-        const doc = this.lowerElement(child)
+    return literalText(body.map(child => this.preservedChildSource(child)).join(""))
+  }
 
-        return printDocToString(doc, { indentWidth: this.options.indentWidth, maxLineLength: Number.MAX_SAFE_INTEGER })
-      }
+  /**
+   * Source for one child of a content-preserving element. The classic printer
+   * normalizes a nested element's own tags, so `class='x'` becomes
+   * `class="x"`, and leaves everything between them exactly as authored. Text
+   * is verbatim at every depth, which is the whole point of the context.
+   * @param node the child to render
+   */
+  private preservedChildSource(node: Node): string {
+    if (!isNode(node, HTMLElementNode)) return IdentityPrinter.print(node)
 
-      return IdentityPrinter.print(child)
-    }).join("")
+    const flat = { indentWidth: this.options.indentWidth, maxLineLength: Number.MAX_SAFE_INTEGER }
+    const open = node.open_tag ? printDocToString(this.lowerNode(node.open_tag), flat) : ""
+    const close = node.close_tag ? printDocToString(this.lowerNode(node.close_tag), flat) : ""
+    const inner = node.body.map(child => this.preservedChildSource(child)).join("")
 
-    return literalText(raw)
+    return open + inner + close
   }
 
   private lowerConditionalElement(node: HTMLConditionalElementNode): Doc {
@@ -1039,6 +1281,12 @@ export class Lowerer {
 
     if (significant.length === 0) {
       return `<${tagName}${selfClosing ? " />" : ">"}`
+    }
+
+    if (keepsOpenTagOnOneLine(significant)) {
+      const attrs = significant.map(child => this.lowerNode(child))
+
+      return [`<${tagName}`, " ", ...attrs, selfClosing ? " />" : ">"]
     }
 
     const parts: Doc[][] = []

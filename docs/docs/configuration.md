@@ -461,12 +461,27 @@ formatter:
 - **`indentWidth`**: Number (default: `2`) - Spaces per indent level
 - **`indentStyle`**: `"space"` or `"tab"` (default: `"space"`) <Badge type="tip" text="^0.11.0" /> - Character used for indentation
 - **`maxLineLength`**: Number (default: `80`) - Maximum line length
+- `printer`: Which formatting engine renders the output. _(default: `classic`)_ <Badge type="warning" text="experimental" />
 - **`include`**: Array of glob patterns - Additional patterns to format (additive to defaults)
 - **`exclude`**: Array of glob patterns - Additional patterns to exclude from formatting (additive to defaults)
 
 ::: warning Experimental Feature
 The formatter is currently experimental. Enable it in `.herb.yml` and test thoroughly before using in production.
 :::
+
+### Formatting Engines
+
+The `printer` option selects which engine renders the formatted output. `classic` is the engine that has shipped since the formatter was introduced and remains the default, so leaving the option unset keeps today's behavior.
+
+`doc-ir` is an experimental second engine built on a layout intermediate representation. It lowers the document to a description of where line breaks may occur, then a single generic pass chooses the concrete layout by measuring against `maxLineLength`. Its output already matches `classic` on most inputs and it is faster, but a known set of constructs still differ, so it is opt-in and not recommended for production use yet.
+
+```yaml [.herb.yml]
+formatter:
+  enabled: true
+  printer: doc-ir
+```
+
+To see what would change in a project before switching, run `herb-format --compare`, which formats every file with both engines and prints a unified diff without writing anything.
 
 ## Top-Level File Configuration
 
