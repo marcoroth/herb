@@ -3,7 +3,7 @@
 Design document for rewriting `@herb-tools/formatter`'s printing core around a
 document intermediate representation (Doc-IR), replacing direct string emission.
 
-Status: **spike / draft** — not yet proposed upstream.
+Status: **spike / draft**, not yet proposed upstream.
 
 ## 1. Problem
 
@@ -12,22 +12,22 @@ The current `FormatPrinter` is a visitor that writes strings directly into a
 representation between "AST" and "final text", every layout question is
 answered by one of:
 
-- **Speculative rendering** — render a subtree to a string, measure it, throw
+- **Speculative rendering**. Render a subtree to a string, measure it, throw
   it away (`capture()`, `tryRenderInlineFull()`), including monkey-patching
   `this.push`/`this.visit` to no-ops (`captureNodes()`). Subtrees are
   re-analyzed once per ancestor: superlinear.
-- **Mutable side-channels** — `nodeIsMultiline` is populated *during* rendering
+- **Mutable side-channels**. `nodeIsMultiline` is populated *during* rendering
   and consumed by `SpacingAnalyzer`, making spacing decisions depend on render
   order. Speculative passes write to the same maps as the real pass.
-- **Post-hoc output mutation** — blank lines are `splice()`d into the line
+- **Post-hoc output mutation**. Blank lines are `splice()`d into the line
   buffer after the fact; `herb:disable` comments are re-attached by
   substring-searching the rendered output for `<tagname` (first match wins).
-- **String sniffing** — regexes over already-rendered text
+- **String sniffing**. Regexes over already-rendered text
   (`endsWithERBTag(currentLine)`, punctuation heuristics) recover information
   the AST had and the printer discarded.
 
-"Is this node glued to its neighbor?" — the question underlying the
-significant-whitespace bug family (#1729, #469, #855, #931, #609, …) — is
+"Is this node glued to its neighbor?", the question underlying the
+significant-whitespace bug family (#1729, #469, #855, #931, #609, …), is
 re-derived independently at several sites with different answers
 (`shouldAppendToLastLine`, `tryMergeAtomicAfterText`,
 `tryRenderChildrenInline`).
@@ -36,9 +36,9 @@ The bug tracker (26 open formatter issues) is dominated by consequences of
 this design, and fixes are whack-a-mole: each one adds another local heuristic.
 
 Evidence accumulated while this spike was in flight (2026-07-13 → 07-30):
-three upstream fixes in exactly this area — #1863 (glued content
+three upstream fixes in exactly this area, #1863 (glued content
 boundaries), #1884 (inline-element edge punctuation), #1895 (ERB in
-attribute position) — grew `formatter/src` by **+502 lines**, concentrated
+attribute position), grew `formatter/src` by **+502 lines**, concentrated
 in the modules this design replaces (`format-printer.ts` +214,
 `text-flow-helpers.ts` +141, `text-flow-analyzer.ts` +97). Those fixes are
 real (they subsume an earlier local patch on this branch), but the growth
@@ -52,7 +52,7 @@ Formatting becomes a two-phase pipeline:
 Herb AST  ──lower──▶  Doc  ──layout──▶  string
 ```
 
-The **Doc** is a small algebraic data type describing *possible* layouts —
+The **Doc** is a small algebraic data type describing *possible* layouts,
 where breaks may occur, what indentation applies when they do, which parts
 must stay atomic. A single generic **layout function** then chooses the
 concrete layout by measuring against `maxLineLength`. All formatting *policy*
@@ -100,12 +100,12 @@ Semantics worth calling out:
   primitive.
 - **`hardline` propagates**: a hard break inside a group forces the group to
   break (`propagateBreaks` pass). This replaces the `nodeIsMultiline`
-  side-channel — "will this child render multiline?" stops being a question
+  side-channel, so "will this child render multiline?" stops being a question
   anyone needs to ask, because the parent group's fate follows mechanically
   from its contents.
 - **`lineSuffix`** solves `herb:disable` exactly: lower the comment as a
   line-suffix attached at its anchor's position in the Doc, and it lands at
-  the end of whatever output line the anchor ends up on — no searching
+  the end of whatever output line the anchor ends up on, with no searching
   rendered output, no ambiguity with repeated tags.
 
 The layout function (`printDocToString`) is ~150–250 lines, is entirely
@@ -139,7 +139,7 @@ break, each governed by its own group.
 - An attribute value containing a newline in the source forces the
   attribute-per-line form: lowered as a `breakParent` in the open-tag group.
 - Long `class` values keep being token-wrapped. The value lowers to its own
-  nested group — quotes act like brackets:
+  nested group, since quotes act like brackets:
 
   ```ts
   group(['class="', indent([softline, fill(join(line, tokens))]), softline, '"'])
@@ -157,7 +157,7 @@ break, each governed by its own group.
   ```
 
   The wrap width for value tokens is whatever remains at the value's indent
-  level — the current code's `−6` constant is this value-indentation cost
+  level, and the current code's `−6` constant is this value-indentation cost
   made explicit by structure instead of arithmetic. The 80/60 minimum-length
   constants disappear; fitting decides.
 - Values containing ERB are never token-wrapped (unchanged).
@@ -171,7 +171,7 @@ fill(["Hello", line, ["<em>", "world", "</em>", ","], line, "welcome"])
 
 Words and atomic inline runs become fill parts; whitespace significance
 determines whether the separator is `line` (breakable space) or `""`
-(glued — e.g. `<%= name %>'s`). The four adjacency predicates collapse into
+(glued, for example `<%= name %>'s`). The four adjacency predicates collapse into
 one decision made once, during lowering.
 
 ### ERB control flow
@@ -187,7 +187,7 @@ group([
 ```
 
 Control flow that must stay multiline uses `hardline` (and thereby forces
-ancestors to break — the current `hasComplexERBControlFlow` heuristic becomes
+ancestors to break, so the current `hasComplexERBControlFlow` heuristic becomes
 structural). Control flow allowed to inline in attribute position uses `line`
 within a group instead.
 
@@ -218,7 +218,7 @@ Lower the raw source slice with `literalline` separators. No special
 
 **Decided (2026-07-13, spike owner):** the formatter never inserts blank
 lines. It preserves authored blank lines, capped at one. This retires the
-current `SpacingAnalyzer` insertion heuristics wholesale — the multiline-
+current `SpacingAnalyzer` insertion heuristics wholesale, because the multiline-
 sibling rule, the same-tag "tag group" boundary rule, the spaceable-container
 distinction, and the blank lines forced around multiline ERB control-flow
 blocks. (Verified against the current formatter: all four behaviors reproduce
@@ -252,7 +252,7 @@ spec.
 
 **Correctness.**
 - Whitespace significance decided once, by one classifier, with a dedicated
-  test suite — versus four divergent ad-hoc predicates.
+  test suite, against four divergent ad-hoc predicates.
 - `herb:disable` placement is structural (`lineSuffix`), eliminating the
   output-grepping class of bugs.
 - No render-order-dependent state; layout is a pure function of the Doc.
@@ -269,7 +269,7 @@ spec.
   Expected net deletion of code, with the remaining code stratified into
   pure, independently testable functions.
 - `capture`, `captureNodes`, `trackBoundary`, `pushToLastLine`,
-  `nodeIsMultiline`, line `splice()` — all cease to exist.
+  `nodeIsMultiline`, line `splice()` all cease to exist.
 
 **Testability & debuggability.**
 - The Doc is inspectable: a failing case can be debugged by printing the IR
@@ -289,13 +289,13 @@ spec.
 Goal: prove the pipeline end-to-end against the existing fixture corpus
 without touching the current formatter.
 
-1. **`doc.ts`** — IR types + builder helpers (`group`, `indent`, `line`, …).
-2. **`layout.ts`** — `propagateBreaks` + `fits` + `printDocToString`.
+1. **`doc.ts`**. IR types + builder helpers (`group`, `indent`, `line`, …).
+2. **`layout.ts`**. `propagateBreaks` + `fits` + `printDocToString`.
    Port semantics from Prettier's `document` package (MIT); no dependency.
-3. **`gaps.ts`** — whitespace-significance classifier over Herb AST siblings.
-4. **`lower.ts`** — AST → Doc for a vertical slice: elements, attributes,
+3. **`gaps.ts`**. Whitespace-significance classifier over Herb AST siblings.
+4. **`lower.ts`**. AST → Doc for a vertical slice: elements, attributes,
    text flow, ERB content tags, `if/else/end`.
-5. **Validation harness** — run the existing dedent fixtures through the
+5. **Validation harness**. Run the existing dedent fixtures through the
    spike; report exact-match rate vs. current formatter output, and diff
    categories (intentional divergence vs. regression). Auto-check
    idempotency and reparse-equality for every fixture.
@@ -307,21 +307,21 @@ maintainer review.
 
 ## 8. Non-goals (this spike)
 
-- Embedded Ruby (Prism-based) formatting of ERB content — separate decision.
-- Rewriters, CLI, LSP integration — unchanged; the rewrite is behind the
+- Embedded Ruby (Prism-based) formatting of ERB content, a separate decision.
+- Rewriters, CLI, LSP integration stay unchanged; the rewrite is behind the
   existing `Formatter.format()` seam.
-- Config surface changes (new options) — noted where the design makes them
+- Config surface changes (new options), noted where the design makes them
   cheap, but not added.
 
 ## 9. Open questions (need maintainer/human input)
 
-1. Which current fixture expectations are spec vs. accident — arbitration
+1. Which current fixture expectations are spec vs. accident, where arbitration
    needed where the spike diverges.
-2. ~~Blank-line policy~~ — **resolved**: preserve-only, cap 1 (see §4).
+2. ~~Blank-line policy~~, **resolved**: preserve-only, cap 1 (see §4).
    Existing fixtures that expect inserted blank lines will diverge by design;
    this is the largest intentional-divergence category for maintainer review,
    since it changes current default output for most templates.
-3. ~~Attribute-count rules~~ — **resolved**: dropped. Attribute wrapping is
+3. ~~Attribute-count rules~~, **resolved**: dropped. Attribute wrapping is
    purely width-driven (Prettier semantics): the open-tag group breaks iff it
    exceeds `maxLineLength`, regardless of attribute count. The `>3 attributes
    → always break` rule and its speculative counting inside ERB conditionals
@@ -331,15 +331,15 @@ maintainer review.
    Attribute *ordering* is intentionally untouched by the printer: sorting
    (like the existing Tailwind class sorter) belongs in pre-format AST
    rewriters, where an attribute-order rewriter could be added later without
-   printer changes — noting that ERB control flow interleaved with attributes
+   printer changes, noting that ERB control flow interleaved with attributes
    constrains safe reordering.
-4. ~~Rollout~~ — **revised (2026-07-14)**: originally "replace outright, no
+4. ~~Rollout~~, **revised (2026-07-14)**: originally "replace outright, no
    compatibility flag". Superseded by an opt-in knob:
    `formatter.printer: classic | doc-ir` in `.herb.yml` (default `classic`),
    `--printer doc-ir` on the CLI, and `--compare` (formats with both
    printers and prints a unified diff, writes nothing). This decouples
    merging from the fixture arbitration in §9.1: the branch merges green
    with `classic` as default, users opt in, and the arbitration happens
-   when the default flips — at which point the classic printer and the
+   when the default flips, at which point the classic printer and the
    knob are deleted (the big-bang endgame is preserved on
    `feature/formatter-doc-ir-big-bang`).

@@ -11,7 +11,7 @@
  * walk as fallback.
  *
  * Content-preserving contexts (pre/script/style/textarea) never reach the
- * classifier — lowering copies their raw source verbatim.
+ * classifier, because lowering copies their raw source verbatim.
  */
 
 import { isNode, isPureWhitespaceNode } from "@herb-tools/core"
@@ -52,7 +52,8 @@ export class SourceIndex {
 
   /** Parser columns count UTF-8 bytes; convert to a character column. */
   private charColumn(lineText: string, byteColumn: number): number {
-    // Fast path: ASCII line — byte column equals character column.
+    // Fast path for an ASCII line, where the byte column equals the
+    // character column.
     // eslint-disable-next-line no-control-regex
     if (!/[^\x00-\x7f]/.test(lineText)) return byteColumn
 

@@ -75,7 +75,7 @@ describe("doc-ir lowering", () => {
     expect(format(source)).toEqual(source)
   })
 
-  // Case B (#1729) — inline if participates in text flow
+  // Case B (#1729), inline if participates in text flow
   test("keeps inline if content on one visual line", () => {
     const source = dedent`
       <p>
