@@ -1,0 +1,9 @@
+---
+source: "Engine::DebugModeTest#test_0098_debug disable comment after the first element keeps the debug markup"
+input: "{source: \"<div><%= @name %></div>\\n<%# herb:debug disable %>\\n<%= @outside %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<div data-herb-debug-outline-type="view" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown"><span data-herb-debug-outline-type="erb-output" data-herb-debug-erb="&lt;%= @name %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="1" data-herb-debug-column="6" style="display: contents;">'.freeze; _buf << (@name).to_s; _buf << '</span></div>
+'.freeze;
+ _buf << '<span data-herb-debug-outline-type="erb-output" data-herb-debug-erb="&lt;%= @outside %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="3" data-herb-debug-column="1" style="display: contents;">'.freeze; _buf << (@outside).to_s; _buf << '</span>
+'.freeze;
+_buf.to_s

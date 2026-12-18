@@ -3,6 +3,7 @@
 require_relative "../test_helper"
 require_relative "../snapshot_utils"
 require_relative "../../lib/herb/engine"
+require_relative "../../lib/herb/engine/inline_render/visitor"
 require_relative "../../lib/herb/engine/visitors/instrumentation_visitor"
 
 module Engine
@@ -649,6 +650,179 @@ module Engine
       assert_snapshot_matches(compiled, "debug_mode_test-0")
     end
 
+    test "output tag followed by a debug disable comment does NOT get debug span" do
+      template = <<~ERB
+        <%= tag.td "Ada", id: "cell_1" %><%# herb:debug disable %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_cell.html.erb")
+    end
+
+    test "debug disable comment leaves the other output tags on the line wrapped" do
+      template = <<~ERB
+        <p><%= @first %><%= @name %><%# herb:debug disable %><%= @last %></p>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment after spaces on the same line" do
+      template = <<~ERB
+        <%= @name %>  <%#   herb:debug   disable   %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment on the next line keeps the debug span" do
+      template = <<~ERB
+        <%= @name %>
+        <%# herb:debug disable %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment after other content keeps the debug span" do
+      template = <<~ERB
+        <%= @name %> and <%# herb:debug disable %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "raw output tag followed by a debug disable comment does NOT get debug span" do
+      template = <<~ERB
+        <%== @name %><%# herb:debug disable %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment before the end of a conditional" do
+      template = <<~ERB
+        <% if @name %><%= @name %><%# herb:debug disable %><% else %><%= @other %><% end %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment with trim markers" do
+      template = <<~ERB
+        <%= @name -%><%#- herb:debug disable -%>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "comment that only mentions debug disable keeps the debug span" do
+      template = <<~ERB
+        <%= @name %><%# herb:debug disable later %>
+        <%= @name %><%# no herb:debug disable %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "Ruby comment inside an output tag keeps the debug span" do
+      template = <<~ERB
+        <%= @name # herb:debug disable %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable text inside a string keeps the debug span" do
+      template = <<~ERB
+        <%= foo("# herb:debug disable") %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment right after a block opening" do
+      template = <<~ERB
+        <%= content_for :head do %><%# herb:debug disable %>
+          <%= @name %>
+          <% if @title %><%= @title %><% end %>
+        <% end %>
+        <%= @outside %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment on the first line of a block" do
+      template = <<~ERB
+        <%= content_for :head do %>
+          <%# herb:debug disable %>
+          <%= @name %>
+        <% end %>
+        <%= @outside %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment later in a block keeps the debug spans" do
+      template = <<~ERB
+        <%= content_for :head do %>
+          <%= @name %>
+          <%# herb:debug disable %>
+          <%= @title %>
+        <% end %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment is read when directives are parsed as nodes" do
+      template = <<~ERB
+        <%= @first %><%# herb:debug disable %>
+        <%= content_for :head do %>
+          <%# herb:debug disable %>
+          <%= @name %>
+        <% end %>
+        <%= @outside %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { herb_directives: true })
+    end
+
+    test "debug disable comment at the start of a tag helper block with action_view_helpers" do
+      template = <<~ERB
+        <%= tag.div do %>
+          <%# herb:debug disable %>
+          <%= @name %>
+        <% end %>
+        <p><%= @outside %></p>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { action_view_helpers: true })
+    end
+
+    test "output tag directly inside a table row does NOT get debug span" do
+      assert_compiled_snapshot(%(<table><tr><%= @cells %></tr></table>), visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "output tag in a loop directly inside a table body does NOT get debug span" do
+      template = <<~ERB
+        <table>
+          <tbody>
+            <% @rows.each do |row| %>
+              <%= tag.tr row %>
+            <% end %>
+          </tbody>
+        </table>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "output tag inside a table cell keeps the debug span" do
+      assert_compiled_snapshot(%(<table><tr><td><%= @name %></td></tr></table>), visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
     describe "marking which render a tag came from" do
       def visitors_for(node:, instrument: true)
         visitors = [Herb::Engine::DebugVisitor.new(node: node)]
@@ -703,6 +877,307 @@ module Engine
       test "leaves the marker empty when nothing is instrumenting the render" do
         assert_rendered_snapshot("no instrumentation", node: true, instrument: false)
       end
+    end
+
+    test "escapes quotes in the file name of debug attributes" do
+      compiled = Herb::Engine.new(
+        "<div><%= 1 %></div>",
+        filename: %(app/views/x" onmouseover="alert(1).html.erb),
+        visitors: [Herb::Engine::DebugVisitor.new]
+      ).src
+
+      _buf = nil
+
+      assert_snapshot_matches(eval(compiled), "debug_mode_test-1")
+    end
+
+    test "debug disable comment on a tag helper block with action_view_helpers" do
+      template = <<~ERB
+        <%= tag.div do # herb:debug disable %>
+          <%= @name %>
+          <p><%= @title %></p>
+        <% end %>
+        <p><%= @outside %></p>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { action_view_helpers: true })
+    end
+
+    test "tag helper block without a debug disable comment keeps the debug spans with action_view_helpers" do
+      template = <<~ERB
+        <%= tag.div do %>
+          <%= @name %>
+        <% end %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { action_view_helpers: true })
+    end
+
+    test "debug disable comment on the first line of a block with CRLF line endings" do
+      template = "<%= content_for :head do %>\r\n  <%# herb:debug disable %>\r\n  <%= @name %>\r\n<% end %>\r\n"
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment at the top of the file turns off all debug markup" do
+      template = <<~ERB
+        <%# herb:debug disable %>
+        <div>
+          <%= @name %>
+          <% @rows.each do |row| %><%= row %><% end %>
+        </div>
+        <%= @outside %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment at the top of the file after strict locals and other comments" do
+      template = <<~ERB
+        <%# locals: (name:) %>
+        <%# A note. %>
+
+        <%# herb:debug disable %>
+        <div><%= name %></div>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment at the top of the file after parsed strict locals and directives" do
+      template = <<~ERB
+        <%# locals: (name:) %>
+        <%# herb:slots %>
+        <%# herb:debug disable %>
+        <div><%= name %></div>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { strict_locals: true, herb_directives: true })
+    end
+
+    test "debug disable comment after the first element keeps the debug markup" do
+      template = <<~ERB
+        <div><%= @name %></div>
+        <%# herb:debug disable %>
+        <%= @outside %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+    end
+
+    test "debug disable comment at the top of an inlined partial only covers that partial" do
+      Dir.mktmpdir do |directory|
+        views = File.join(directory, "app", "views", "people")
+        FileUtils.mkdir_p(views)
+        File.write(File.join(views, "_cell.html.erb"), "<%# herb:debug disable %>\n<b><%= @inside %></b>\n")
+
+        engine = Herb::Engine.new(
+          %(<div><%= render "people/cell" %><%= @outside %></div>),
+          filename: File.join(views, "index.html.erb"),
+          project_path: directory,
+          visitors: [Herb::Engine::InlineRender::Visitor.new, Herb::Engine::DebugVisitor.new]
+        )
+
+        assert_equal ["&lt;%= @outside %&gt;"], engine.src.scan(/data-herb-debug-erb="([^"]*)"/).flatten
+        assert_equal 1, engine.src.scan("(@inside)").size
+      end
+    end
+
+    test "debug disable comment inside a block opening reports a deprecation" do
+      template = <<~ERB
+        <div>
+          <%= content_for :head do # herb:debug disable %>
+            <%= @name %>
+          <% end %>
+        </div>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      engine = Herb::Engine.new(template, visitors: [visitor], filename: FILENAME)
+      diagnostic = visitor.diagnostics.first
+
+      assert_equal 1, visitor.diagnostics.size
+      assert_equal :warning, diagnostic.severity
+      assert_equal "debug-disable-inside-tag", diagnostic.code
+      assert_equal "A `# herb:debug disable` comment inside a block's opening tag is deprecated and will stop working in a future version.", diagnostic.message
+      assert_equal "Move it into its own `<%# herb:debug disable %>` tag at the top of the block.", diagnostic.suggestion
+      assert_equal [2, 2], [diagnostic.location.start.line, diagnostic.location.start.column]
+      assert_equal [2, 50], [diagnostic.location.end.line, diagnostic.location.end.column]
+      assert_equal 0, engine.src.scan("<span").size
+    end
+
+    test "debug disable comment inside a tag helper block opening reports a deprecation with action_view_helpers" do
+      visitor = Herb::Engine::DebugVisitor.new
+      Herb::Engine.new("<%= tag.div do # herb:debug disable %>\n  <%= @name %>\n<% end %>", visitors: [visitor], parser_options: { action_view_helpers: true })
+
+      assert_equal ["debug-disable-inside-tag"], visitor.diagnostics.map(&:code)
+    end
+
+    test "debug disable comment in its own tag reports nothing" do
+      template = <<~ERB
+        <%= content_for :head do %>
+          <%# herb:debug disable %>
+          <%= @name %>
+        <% end %>
+        <%= @outside %><%# herb:debug disable %>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      Herb::Engine.new(template, visitors: [visitor])
+
+      assert_equal [], visitor.diagnostics
+    end
+
+    test "debug disable comment does not change the output without the debug visitor" do
+      with_comment = %(<p><%= @name %><%# herb:debug disable %></p>)
+      without_comment = %(<p><%= @name %></p>)
+
+      assert_equal Herb::Engine.new(without_comment).src, Herb::Engine.new(with_comment).src
+    end
+
+    test "partial with a table row root does NOT get a debug span around its cells" do
+      assert_compiled_snapshot(%(<tr id="row_1"><%= tag.td "Ada" %></tr>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_row.html.erb")
+    end
+
+    test "partial with a table cell root keeps the debug span around its value" do
+      assert_compiled_snapshot(%(<td><%= @value %></td>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_cell.html.erb")
+    end
+
+    test "partial that renders a table cell from a helper keeps the debug span without a debug disable comment" do
+      assert_compiled_snapshot(%(<%= tag.td "Ada", id: "cell_1" %>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_cell.html.erb")
+    end
+
+    test "partial that renders a table row from a helper does NOT get debug span with a debug disable comment" do
+      assert_compiled_snapshot(%(<%= tag.tr tag.td("Ada"), id: "row_1" %><%# herb:debug disable %>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/_row.html.erb")
+    end
+
+    test "output tag with a debug disable comment inside a div does NOT get debug span" do
+      assert_compiled_snapshot(%(<div><%= @x %><%# herb:debug disable %></div>), visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/people/show.html.erb")
+    end
+
+    test "head partial with a debug disable comment at the top of the file does NOT get debug markup" do
+      template = <<~ERB
+        <%# herb:debug disable %>
+        <title><%= @page_title %></title>
+        <%= vite_stylesheet_tag "application", "data-turbo-track": "reload" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "app/views/layouts/_head.html.erb")
+    end
+
+    test "debug disable text inside a multi-line string of a block opening keeps the debug spans" do
+      template = <<~ERB
+        <%= some_helper("first
+        # herb:debug disable
+        last") do %>
+          <%= @name %>
+        <% end %>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      engine = Herb::Engine.new(template, visitors: [visitor])
+
+      assert_equal [], visitor.diagnostics
+      assert_equal ["&lt;%= @name %&gt;"], engine.src.scan(/data-herb-debug-erb="([^"]*)"/).flatten
+    end
+
+    test "debug disable comment on an earlier line of a block opening still works" do
+      template = <<~ERB
+        <%= some_helper "first", # herb:debug disable
+              id: 1 do |item| %>
+          <%= @name %>
+        <% end %>
+      ERB
+
+      visitor = Herb::Engine::DebugVisitor.new
+      engine = Herb::Engine.new(template, visitors: [visitor])
+
+      assert_equal ["debug-disable-inside-tag"], visitor.diagnostics.map(&:code)
+      assert_equal 0, engine.src.scan("<span").size
+    end
+
+    test "debug disable comment with a dash after the argument keeps the debug span" do
+      template = <<~ERB
+        <%= @first %><%# herb:debug disable- %>
+        <%= @name %><%# herb:debug disable--%>
+        <%= @last %><%# herb:debug disable -%>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new])
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], parser_options: { herb_directives: true })
+    end
+
+    test "head helpers in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= csrf_meta_tags %>
+        <%= javascript_include_tag "application", defer: true %>
+        <%= stylesheet_link_tag "application" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "more head helpers in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= csp_meta_tag %>
+        <%= javascript_importmap_tags %>
+        <%= javascript_inline_importmap_tag %>
+        <%= javascript_import_module_tag "application" %>
+        <%= favicon_link_tag %>
+        <%= auto_discovery_link_tag(:rss, articles_url) %>
+        <%= preload_link_tag "fonts/inter.woff2" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "tag helper head elements in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= tag.meta charset: "utf-8" %>
+        <%= tag.title %>
+        <%= tag.link rel: "canonical", href: canonical_url %>
+        <%= tag.base href: "/" %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "ordinary body output in a partial still gets debug span" do
+      template = "<div><%= @name %></div>"
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_card.html.erb")
+    end
+
+    test "content_for reads in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= content_for(:head) %>
+        <%= content_for :meta_tags %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
+    end
+
+    test "output that only starts with a head helper still gets debug spans" do
+      template = <<~ERB
+        <%= javascript_include_tag("application") + raw("<div>") %>
+        <%= @page.csrf_meta_tags %>
+        <%= tag.div "content" %>
+        <%= builder.tag.meta %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_card.html.erb")
+    end
+
+    test "turbo and action cable head helpers in a partial do NOT get debug spans" do
+      template = <<~ERB
+        <%= action_cable_meta_tag %>
+        <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+        <%= turbo_refresh_method_tag :morph %>
+        <%= turbo_page_requires_reload_tag %>
+        <%= turbo_include_tags %>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
     end
   end
 end

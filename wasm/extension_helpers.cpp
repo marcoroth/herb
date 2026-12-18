@@ -95,7 +95,7 @@ val CreateLexResult(hb_array_T* tokens, const std::string& source) {
 
   if (tokens) {
     for (size_t i = 0; i < hb_array_size(tokens); i++) {
-      token_T* token = (token_T*)hb_array_get(tokens, i);
+      token_T* token = (token_T*) hb_array_pointer_get(tokens, i);
       if (token) {
         tokensArray.call<void>("push", CreateToken(token, &HERB_DEFAULT_PARSER_OPTIONS));
       }
@@ -137,6 +137,7 @@ val CreateParseResult(AST_DOCUMENT_NODE_T *root, const std::string& source, pars
   options_object.set("prism_program", val(options->prism_program));
   options_object.set("dot_notation_tags", val(options->dot_notation_tags));
   options_object.set("html", val(options->html));
+  options_object.set("ruby_version", options->ruby_version[0] != '\0' ? val(std::string(options->ruby_version)) : val::null());
 
   result.set("options", options_object);
   result.set("error_count", options->error_count != nullptr ? val(*options->error_count) : val::null());

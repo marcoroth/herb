@@ -4,12 +4,13 @@ import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath }
 
 import { existsSync, statSync } from "fs"
 import { resolve, relative } from "path"
+import { setFlagsFromString } from "node:v8"
 import { colorize } from "@herb-tools/highlighter"
 import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
 
 import { Linter } from "./linter.js"
 import { rules } from "./rules.js"
-import { loadCustomRules as loadCustomRulesFromDisk } from "./loader.js"
+import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
 import { isStructuredFormat } from "./cli/output-format.js"
 import { FileProcessor } from "./cli/file-processor.js"
@@ -25,6 +26,7 @@ import type { RuleClass } from "./types.js"
 export * from "./cli/index.js"
 
 const NOT_FAILING_TIP_THRESHOLD = 10
+const WASM_SIGILL_WORKAROUND_FLAG = "--no-wasm-generic-wrapper"
 
 export class CLI {
   protected argumentParser = new ArgumentParser()
@@ -129,6 +131,8 @@ export class CLI {
       ignore: filesConfig.exclude || []
     })
 
+    files.sort()
+
     if (explicitFile && files.length === 0) {
       if (!force) {
         this.exitWithInfo(`⚠️  File ${explicitFile} is excluded by configuration patterns. Use --force to lint it anyway.`, formatOption)
@@ -216,6 +220,8 @@ export class CLI {
   }
 
   async run() {
+    setFlagsFromString(WASM_SIGILL_WORKAROUND_FLAG)
+
     await Herb.load()
 
     const startTime = Date.now()
@@ -376,6 +382,8 @@ export class CLI {
 
       const disableFailingContext: ProcessingContext = {
         projectPath: this.projectPath,
+        configPath: configFile,
+        loadCustomRules,
         config,
         jobs,
       }
@@ -438,7 +446,7 @@ export class CLI {
       let customRules: RuleClass[] | undefined = undefined
       if (loadCustomRules) {
         try {
-          const result = await loadCustomRulesFromDisk({ baseDir: this.projectPath, silent: true })
+          const result = await loadCustomRulesFromDisk({ baseDir: customRuleDirectories(this.projectPath, configFile), silent: true })
           customRules = result.rules
         } catch {
           // Ignore custom rule loading failures — updateCounters skips unknown rules.
@@ -528,7 +536,7 @@ export class CLI {
       }
 
       if (only) {
-        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, loadCustomRules }, formatOption, this.additionalRuleNames())
+        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption, this.additionalRuleNames())
 
         if (unknownRules.length > 0) {
           const messages = unknownRules.map(({ name, suggestion }) => {
@@ -654,7 +662,7 @@ export class CLI {
       const shouldFail = DIAGNOSTIC_SEVERITIES.some(severity => counts[severity] > 0 && meetsSeverityThreshold(severity, effectiveFailLevel))
 
       if (shouldFail) {
-        process.exit(1)
+        process.exitCode = 1
       }
 
     } catch (error) {

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0047_tag.div with hash rocket symbol key and dynamic value"
+input: "{source: \"<%= tag.div \\\"Content\\\", :title => title %>\", locals: {title: \"Saved\"}, options: {action_view_helpers: true}}"
+---
+<div title="Saved">Content</div>

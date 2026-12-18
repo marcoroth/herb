@@ -4,7 +4,7 @@ import { Config } from "@herb-tools/config"
 import { Worker } from "node:worker_threads"
 
 import { rules } from "../rules.js"
-import { loadCustomRules } from "../loader.js"
+import { loadCustomRules, customRuleDirectories } from "../loader.js"
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -89,6 +89,13 @@ export interface ProcessingResult {
 const PARALLEL_FILE_THRESHOLD = 10
 
 /**
+ * Upper bound for the default number of workers. Each worker loads its own
+ * WASM parser and config, so on machines with many cores the startup cost of
+ * one worker per core outweighs the extra parallelism.
+ */
+const MAX_DEFAULT_JOBS = 8
+
+/**
  * Maximum Levenshtein distance for suggesting a rule name for an unknown rule.
  * Keeps typo suggestions while staying silent for names that aren't close to any rule.
  */
@@ -111,7 +118,7 @@ export class FileProcessor {
 
     try {
       const result = await loadCustomRules({
-        baseDir: context.projectPath,
+        baseDir: customRuleDirectories(context.projectPath, context.configPath),
         silent: isStructuredFormat(formatOption)
       })
 
@@ -634,12 +641,12 @@ export class FileProcessor {
   }
 
   /**
-   * Returns the default number of parallel jobs based on available CPU cores.
-   * Returns 1 if parallelism detection fails.
+   * Returns the default number of parallel jobs based on available CPU cores,
+   * capped at MAX_DEFAULT_JOBS. Returns 1 if parallelism detection fails.
    */
   static defaultJobs(): number {
     try {
-      return availableParallelism()
+      return Math.min(availableParallelism(), MAX_DEFAULT_JOBS)
     } catch {
       return 1
     }

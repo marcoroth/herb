@@ -2,7 +2,7 @@ import dedent from 'dedent'
 
 import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest'
 
-import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, Range, Position } from 'vscode-languageserver/node'
+import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, Range, Position, TextDocumentSaveReason } from 'vscode-languageserver/node'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
 import { FormattingProvider } from '../src/formatting_provider'
@@ -11,6 +11,7 @@ import { Documents } from '../src/documents'
 import { UserSettings } from '../src/user_settings'
 import { Capabilities } from '../src/capabilities'
 
+import { HTMLNoDuplicateAttributesRule, Linter } from '@herb-tools/linter'
 import { Herb } from '@herb-tools/node-wasm'
 import { Config } from '@herb-tools/config'
 
@@ -56,6 +57,7 @@ describe('FormattingProvider', () => {
         indentWidth: 2,
         maxLineLength: 80
       },
+      isTemplateFormatIncludedForTool: () => true,
       isFormatterEnabledForPath: () => true
     } as unknown as Config
   })
@@ -170,6 +172,23 @@ describe('FormattingProvider', () => {
       expect(result[0].newText).toBe(expected)
     })
 
+    it('keeps herb:disable on the opening tag when formatting preserved content', async () => {
+      const disable = '<%# herb:disable html-no-duplicate-attributes %>'
+      const preserved = '<%# herb:formatter ignore:content %>\nA\nB\n'
+      const input = `<p id="a" id="b">${disable}<span>${preserved}</span></p>\n`
+      const document = TextDocument.create('file:///test/file.erb', 'erb', 1, input)
+
+      vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({})
+      vi.mocked(documents.get).mockReturnValue(document)
+
+      const edits = await formattingProvider.formatDocument(params)
+      const formatted = TextDocument.applyEdits(document, edits)
+      const linter = new Linter(Herb, [HTMLNoDuplicateAttributesRule])
+
+      expect(formatted).toContain(`<p id="a" id="b"> ${disable}`)
+      expect(linter.lint(formatted).offenses).toHaveLength(0)
+    })
+
     it('should return empty array when document is not found', async () => {
       vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({} as any)
       vi.mocked(documents.get).mockReturnValue(undefined)
@@ -233,6 +252,51 @@ describe('FormattingProvider', () => {
       const result = await formattingProvider.formatDocument(params)
 
       expect(result[0].newText.endsWith('\n')).toBe(true)
+    })
+  })
+
+  describe('non-HTML templates', () => {
+    const source = '<div><p>   Not formatted   </p></div>\n'
+
+    const format = async (file: string, include: string[]) => {
+      const uri = `file:///test/project/${file}`
+
+      vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(null as any)
+      vi.mocked(documents.get).mockReturnValue(TextDocument.create(uri, 'erb', 1, source))
+
+      formattingProvider['config'] = Config.fromObject({ formatter: { enabled: true, include } }, { projectPath: '/test/project' })
+
+      const edits = await formattingProvider.formatDocument({ textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } })
+      const rangeEdits = await formattingProvider.formatRange({ textDocument: { uri }, range: Range.create(0, 0, 1, 0), options: { tabSize: 2, insertSpaces: true } })
+      const saveEdits = await formattingProvider.formatOnSave(documents.get(uri)!, TextDocumentSaveReason.Manual)
+
+      expect(saveEdits).toEqual(edits)
+      expect(rangeEdits).toHaveLength(edits.length)
+
+      return edits
+    }
+
+    it('should leave a template alone when no pattern names its format', async () => {
+      expect(await format('message.text.erb', [])).toEqual([])
+      expect(await format('message.text.erb', ['**/*.erb'])).toEqual([])
+      expect(await format('template.erb', [])).toEqual([])
+      expect(await format('template.erb', ['**/*.erb'])).toEqual([])
+    })
+
+    it('should format a template when a pattern names its format', async () => {
+      expect(await format('message.text.erb', ['**/*.text.erb'])).toHaveLength(1)
+      expect(await format('template.erb', ['**/+([^.]).erb'])).toHaveLength(1)
+    })
+
+    it('should match patterns against the decoded document path', async () => {
+      const include = ['mailers/my message.text.erb']
+
+      expect(await format('mailers/my%20message.text.erb', include)).toHaveLength(1)
+      expect(await format('mailers/my%20other%20message.text.erb', include)).toEqual([])
+    })
+
+    it('should format an HTML template', async () => {
+      expect(await format('page.html.erb', [])).toHaveLength(1)
     })
   })
 
@@ -448,6 +512,103 @@ describe('FormattingProvider', () => {
         expect(result[0].newText).toBe('<p>Hello</p>')
         expect(result[0].newText.endsWith('\n')).toBe(false)
       }
+    })
+  })
+
+  describe('formatRange with a herb:formatter ignore:content directive', () => {
+    const directive = '<%# herb:formatter ignore:content %>'
+
+    const formatSelection = async (input: string, selection: string, settings: any = {}) => {
+      vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(settings)
+
+      const document = TextDocument.create('file:///test/file.html.erb', 'erb', 1, input)
+      vi.mocked(documents.get).mockReturnValue(document)
+
+      const start = input.indexOf(selection)
+
+      expect(start).toBeGreaterThanOrEqual(0)
+
+      const edits = await formattingProvider.formatRange({
+        textDocument: { uri: 'file:///test/file.html.erb' },
+        range: { start: document.positionAt(start), end: document.positionAt(start + selection.length) },
+        options: { tabSize: 2, insertSpaces: true }
+      })
+
+      return TextDocument.applyEdits(document, edits)
+    }
+
+    it('leaves a selection inside the preserved element alone', async () => {
+      const input = `<p>📋 é</p>\n<div>${directive}\n1. Name:   a\n   2. Status: b\n</div>\n`
+
+      expect(await formatSelection(input, '1. Name:   a\n   2. Status: b')).toBe(input)
+    })
+
+    it('leaves a selection alone that cuts through the preserved element', async () => {
+      const input = `<div>${directive}\na\n   b\n</div>\n<p   >x</p>\n`
+
+      expect(await formatSelection(input, '   b\n</div>\n<p   >x</p>')).toBe(input)
+    })
+
+    it('leaves an indented selection alone that would indent the preserved lines again', async () => {
+      const input = `<main>\n\t<section>\n\t\t<div   >${directive}\n\t \ta\n\t\t\tb\n\t\t</div>\n\t</section>\n</main>\n`
+      const selection = input.slice(input.indexOf('\t\t<div'), input.indexOf('\n\t</section>'))
+
+      expect(await formatSelection(input, selection, { formatter: { indentStyle: 'tab' } })).toBe(input)
+    })
+
+    it('formats a selection that holds the whole element without indentation', async () => {
+      const body = `${directive}\na\n   b\n`
+      const input = `<div   hidden  >${body}</div>\n<p   >x</p>`
+
+      const result = await formatSelection(input, input)
+
+      expect(result).toContain(`<div hidden>${body}</div>`)
+      expect(result).toContain('<p>x</p>')
+    })
+
+    describe('when a custom opener takes the directive', () => {
+      const input = `<div>${directive}\n<p   >x</p>\n</div>\n`
+      const formatted = '<div>\n  <%#  herb:formatter ignore:content %>\n\n  <p>x</p>\n</div>\n'
+
+      beforeEach(() => {
+        formattingProvider['config'] = Config.fromObject({ parser: { erb_openers: ['# '] } }, { projectPath: '/test/project' })
+      })
+
+      it('formats a selection inside the element', async () => {
+        expect(await formatSelection(input, '<p   >x</p>')).toBe(`<div>${directive}\n<p>x</p>\n</div>\n`)
+      })
+
+      it('formats the element when the selection holds all of it', async () => {
+        expect(await formatSelection(input, input.trimEnd())).toBe(formatted)
+      })
+
+      it('formats the element when formatting the document', async () => {
+        vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({})
+        vi.mocked(documents.get).mockReturnValue(TextDocument.create('file:///test/file.html.erb', 'erb', 1, input))
+
+        const edits = await formattingProvider.formatDocument({ textDocument: { uri: 'file:///test/file.html.erb' }, options: { tabSize: 2, insertSpaces: true } })
+
+        expect(TextDocument.applyEdits(TextDocument.create('file:///test/file.html.erb', 'erb', 1, input), edits)).toBe(formatted)
+      })
+
+      it('still honors the file-wide ignore directive in the default ERB syntax', async () => {
+        const input = '<%# herb:formatter ignore %>\n<div   >x</div>\n'
+        const document = TextDocument.create('file:///test/file.html.erb', 'erb', 1, input)
+
+        vi.mocked(userSettings.getDocumentSettings).mockResolvedValue({})
+        vi.mocked(documents.get).mockReturnValue(document)
+
+        const edits = await formattingProvider.formatDocument({ textDocument: { uri: document.uri }, options: { tabSize: 2, insertSpaces: true } })
+
+        expect(TextDocument.applyEdits(document, edits)).toBe(input)
+      })
+    })
+
+    it('formats a selection outside of the preserved element', async () => {
+      const preserved = `<div>${directive}\na\n   b\n</div>`
+      const input = `${preserved}\n<p   >x</p>\n`
+
+      expect(await formatSelection(input, '<p   >x</p>')).toBe(`${preserved}\n<p>x</p>\n`)
     })
   })
 

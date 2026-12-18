@@ -20,6 +20,7 @@ docs/docs/linter/rules/
 
 # Prerequisites
 *.d
+.cflags
 
 # Object files
 *.o
@@ -130,6 +131,7 @@ javascript/packages/core/src/html-entities.json
 javascript/packages/core/src/node-type-guards.ts
 javascript/packages/core/src/nodes.ts
 javascript/packages/core/src/visitor.ts
+javascript/packages/dev-tools/src/dev-server/trusted-hosts.ts
 javascript/packages/node/extension/error_helpers.cpp
 javascript/packages/node/extension/error_helpers.h
 javascript/packages/node/extension/nodes.cpp
@@ -137,6 +139,7 @@ javascript/packages/node/extension/nodes.h
 javascript/packages/node/extension/parser_options_helpers.cpp
 javascript/packages/node/extension/parser_options_helpers.h
 lib/herb/action_view/helper_registry.rb
+lib/herb/dev/trusted_hosts.rb
 lib/herb/engine/slots/component_definitions.rb
 lib/herb/engine/slots/state_kinds.rb
 lib/herb/engine/slots/state_operators.rb
@@ -178,6 +181,7 @@ src/include/ast/ast_nodes.h
 src/include/ast/ast_pretty_print.h
 src/include/errors.h
 src/include/parser/parser_options.h
+src/include/prism_version.h
 src/include/lib/hb_foreach.h
 src/parser/match_tags.c
 src/visitor.c
@@ -196,6 +200,8 @@ java/lib/*.jar
 # Rust Build Artifacts
 rust/target/
 rust/vendor/
+rust/herb-config/vendor/
+rust/herb-highlighter/vendor/
 rust/Cargo.lock
 
 # NX Monorepo
@@ -230,3 +236,7 @@ compile_flags.txt
 .github/pull_request.md
 javascript/packages/formatter/test-explicit-config/
 javascript/packages/formatter/test-no-config/
+
+/build/fuzz.*
+/build/libfuzzer/
+/fuzz/output/

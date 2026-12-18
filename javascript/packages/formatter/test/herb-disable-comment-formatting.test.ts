@@ -1,6 +1,7 @@
-import { describe, test, expect, beforeAll } from "vitest"
-import { Herb } from "@herb-tools/node-wasm"
+import { beforeAll, describe, expect, test } from "vitest"
+
 import { Formatter } from "../src"
+import { Herb } from "@herb-tools/node-wasm"
 import { createExpectFormattedToMatch } from "./helpers"
 import dedent from "dedent"
 
@@ -16,6 +17,34 @@ describe("herb:disable comment formatting", () => {
       maxLineLength: 80,
     })
     expectFormattedToMatch = createExpectFormattedToMatch(formatter)
+  })
+
+  test("keeps a suppression on its ERB block opening tag", () => {
+    expectFormattedToMatch(dedent`
+      <% content_for :scripts do %> <%# herb:disable erb-prefer-direct-output %>
+        <%= "script" %>
+      <% end %>
+    `, { passes: 3 })
+  })
+
+  test("keeps suppressions on repeated ERB opening tags in source order", () => {
+    const source = dedent`
+      <% if condition %>
+        <%= "first" %>
+      <% end %>
+
+      <% if condition %> <%# herb:disable erb-prefer-explicit-conditionals %> <%# herb:disable all %>
+        <%= "second" %>
+      <% end %>
+    `
+
+    expectFormattedToMatch(source, { passes: 3 })
+  })
+
+  test("keeps a suppression on a normalized ERB opening tag", () => {
+    const source = `<%  if condition  %> <%# herb:disable all %>\n  <%= "value" %>\n<% end %>`
+
+    expect(formatter.format(source)).toBe(`<% if condition %> <%# herb:disable all %>\n  <%= "value" %>\n<% end %>`)
   })
 
   test("should keep herb:disable comment inline after opening tag", () => {
@@ -781,6 +810,44 @@ describe("herb:disable comment formatting", () => {
           <span></span>
         </p>
       </section>
+    `)
+  })
+
+  test("keeps herb:disable on the html_safe line after a sibling element", () => {
+    const source = dedent`
+      <div>
+        <span></span>
+      </div>
+      <span><%= message.html_safe %></span> <%# herb:disable erb-no-unsafe-raw %>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <div>
+        <span></span>
+      </div>
+
+      <span><%= message.html_safe %></span> <%# herb:disable erb-no-unsafe-raw %>
+    `)
+  })
+
+  test("keeps herb:disable on a wrapped element when another element has the same source", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 40 })
+
+    const source = dedent`
+      <div>
+        <section>12345678901234567890</section> <%# herb:disable some-rule %>
+      </div>
+      <section>12345678901234567890</section>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <div>
+        <section>
+          12345678901234567890
+        </section> <%# herb:disable some-rule %>
+      </div>
+
+      <section>12345678901234567890</section>
     `)
   })
 })

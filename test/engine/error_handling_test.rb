@@ -293,7 +293,7 @@ module Engine
         <% if true # some comment %> true <% else %> false <% end %>
       ERB
 
-      assert_error_snapshot(template, validators: false)
+      assert_evaluated_snapshot(template, validators: false)
     end
 
     test "tags spanning erb control flow boundaries are recognized as conditional elements" do

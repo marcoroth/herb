@@ -49,6 +49,11 @@ module Engine
       test "turbo_frame_tag with data attributes" do
         assert_optimized_snapshot('<%= turbo_frame_tag "tray", data: { controller: "frame" } do %>Content<% end %>')
       end
+
+      # TODO: Attribute ordering (src before id vs after)
+      test "turbo_frame_tag with a splat" do
+        assert_optimized_mismatch_snapshot('<%= turbo_frame_tag "tray", **attrs do %>x<% end %>', { attrs: { src: "/tray", loading: "lazy" } })
+      end
     end
   end
 end

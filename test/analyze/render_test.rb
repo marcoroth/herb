@@ -289,5 +289,137 @@ module Analyze
         <%= render "shared/album_card", state: { on: true, off: false, count: 42, offset: -1, label: "hi", tone: :warm, note: nil, ratio: 1.5, tags: [1, 2], meta: { x: 1 }, greeting: "hi \#{name}" } %>
       HTML
     end
+
+    test "render with an interpolated partial string" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#{user_kind}" %>
+      HTML
+    end
+
+    test "render with an interpolated partial string and implicit locals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#{user_kind}", user: user %>
+      HTML
+    end
+
+    test "render with an interpolated partial string and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#{user_kind}", locals: { user: user } %>
+      HTML
+    end
+
+    test "render with a partial string interpolating an instance variable without braces" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/actions/\#@user_kind", user: user %>
+      HTML
+    end
+
+    test "render with a single quoted partial string containing interpolation syntax" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render 'profiles/actions/\#{user_kind}', user: user %>
+      HTML
+    end
+
+    test "render with adjacent partial string literals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "profiles/" "actions", user: user %>
+      HTML
+    end
+
+    test "render with adjacent partial string literals in the partial keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "profiles/" "actions", locals: { user: user } %>
+      HTML
+    end
+
+    test "render with an interpolated partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "profiles/actions/\#{user_kind}", user: user %>
+      HTML
+    end
+
+    test "render with interpolated positional and keyword partials" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "cards/\#{kind}", partial: "profiles/\#{user_kind}" %>
+      HTML
+    end
+
+    test "render with an interpolated layout without block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render layout: "layouts/\#{theme}" %>
+      HTML
+    end
+
+    test "render partial with a state hash and a stray keyword leaves the state out of the missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, herb_directives: true)
+        <%= render partial: "shared/album_card", album: album, state: { open: modal_open } %>
+      HTML
+    end
+
+    test "render with missing locals error keeps shorthand and hash rocket keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title:, :subtitle => "Hello" %>
+      HTML
+    end
+
+    test "render with a single quoted partial holding double quotes and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render 'cards/"featured"', locals: { title: @title } %>
+      HTML
+    end
+
+    test "render with a single quoted partial keyword holding interpolation syntax and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: 'cards/\#{kind}', user: user %>
+      HTML
+    end
+
+    test "render with a partial name wrapped in double quotes and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render '"card"', locals: {} %>
+      HTML
+    end
+
+    test "render with a percent literal partial and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render %(cards/\#{kind}), locals: { title: @title } %>
+      HTML
+    end
+
+    test "render with adjacent single and double quoted partial strings and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render 'cards/' "\#{kind}", locals: { title: @title } %>
+      HTML
+    end
+
+    test "render with a variable partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: name, user: user %>
+      HTML
+    end
+
+    test "render with a symbol partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: :card, user: user %>
+      HTML
+    end
+
+    test "render with missing locals error keeps the other render keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, as: :card, title: @title %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a keyword splat" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title: @title, **options %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a keyword splat before the stray keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", **options, title: @title %>
+      HTML
+    end
   end
 end
