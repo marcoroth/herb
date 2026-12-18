@@ -46,14 +46,40 @@ module Herb
         def self.writes(code)
           names = [] #: Array[String]
 
-          walk(Prism.parse(code).value) do |node|
-            case node
-            when Prism::LocalVariableWriteNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode, Prism::LocalVariableAndWriteNode, Prism::LocalVariableTargetNode
-              names << node.name.to_s
+          collect_writes(Prism.parse(code).value, [], names)
+
+          names.uniq
+        end
+
+        #: (Prism::Node?, Array[String], Array[String]) -> void
+        def self.collect_writes(node, shadowed, names)
+          case node
+          when nil, Prism::DefNode, Prism::ClassNode, Prism::ModuleNode, Prism::SingletonClassNode
+            return
+          when Prism::BlockNode, Prism::LambdaNode
+            shadowed += parameters(node.parameters)
+          when Prism::LocalVariableWriteNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode, Prism::LocalVariableAndWriteNode, Prism::LocalVariableTargetNode
+            names << node.name.to_s unless shadowed.include?(node.name.to_s)
+          end
+
+          node.compact_child_nodes.each { |child| collect_writes(child, shadowed, names) }
+        end
+
+        #: (Prism::Node?) -> Array[String]
+        def self.parameters(node)
+          names = [] #: Array[String]
+
+          walk(node) do |child|
+            case child
+            when Prism::RequiredParameterNode, Prism::OptionalParameterNode, Prism::RequiredKeywordParameterNode, Prism::OptionalKeywordParameterNode, Prism::BlockLocalVariableNode
+              names << child.name.to_s
+            when Prism::RestParameterNode, Prism::KeywordRestParameterNode, Prism::BlockParameterNode
+              name = child.name
+              names << name.to_s if name
             end
           end
 
-          names.uniq
+          names
         end
 
         #: (String) -> bool

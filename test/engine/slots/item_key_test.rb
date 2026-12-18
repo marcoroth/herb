@@ -50,6 +50,25 @@ module Engine
         </ul>
       ERB
 
+      ASSIGNED_IN_OUTPUT = <<~ERB
+        <ul>
+          <% @items.each do |item| %>
+            <%= (record = item.record).title %>
+            <li id="row-<%= record.id %>">x</li>
+          <% end %>
+        </ul>
+      ERB
+
+      SHADOWED_IN_BLOCK = <<~ERB
+        <ul>
+          <% @items.each do |item| %>
+            <li id="row-<%= item.record.id %>">
+              <% [item.record.title].each { |item| item = item.upcase } %>
+            </li>
+          <% end %>
+        </ul>
+      ERB
+
       ReActionViewHerb = ReActionView::Template::Handlers::Herb::Herb
 
       def view
@@ -95,12 +114,14 @@ module Engine
         assert_equal ["1", "2"], values(SEVERAL_ASSIGNED_FIRST)[:slots][0][:items].keys
       end
 
-      test "a key reading a local the loop body assigns after the item has started rendering does not compile" do
+      def diagnostics(template)
         visitor = Herb::Engine::Slots::Visitor.new(mode: :server, fatal: false)
-        Herb::Engine.new(ASSIGNED_LATER, visitors: [visitor], filename: FILE)
+        Herb::Engine.new(template, visitors: [visitor], filename: FILE)
 
-        diagnostics = visitor.diagnostics.map { |diagnostic| [diagnostic.code, diagnostic.message, diagnostic.suggestion, diagnostic.location.start.line] }
+        visitor.diagnostics.map { |diagnostic| [diagnostic.code, diagnostic.message, diagnostic.suggestion, diagnostic.location.start.line] }
+      end
 
+      test "a key reading a local the loop body assigns after the item has started rendering does not compile" do
         assert_equal [
           [
             "herb-slots-key",
@@ -108,7 +129,23 @@ module Engine
             "Assign `record` at the top of the loop body, or spell the key from the block parameter.",
             4
           ]
-        ], diagnostics
+        ], diagnostics(ASSIGNED_LATER)
+      end
+
+      test "a key reading a local an output tag assigns before the item does not compile" do
+        assert_equal [
+          [
+            "herb-slots-key",
+            "The key `\"row-\#{record.id}\"` reads `record`, which the loop body assigns after the item has started rendering. Each item opens with a marker carrying its key, so the key is evaluated before anything in the item renders.",
+            "Assign `record` at the top of the loop body, or spell the key from the block parameter.",
+            3
+          ]
+        ], diagnostics(ASSIGNED_IN_OUTPUT)
+      end
+
+      test "a block parameter shadowing the key's local is not an assignment to it" do
+        assert_equal [], diagnostics(SHADOWED_IN_BLOCK)
+        assert_equal ["row-1", "row-2"], values(SHADOWED_IN_BLOCK)[:slots][0][:items].keys
       end
     end
   end

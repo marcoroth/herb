@@ -1874,7 +1874,7 @@ module Herb
 
         #: (untyped) -> bool
         def erb_node_with_code?(node)
-          node.type.to_s.start_with?("AST_ERB_") && node.respond_to?(:content) && !erb_comment_node?(node) && !erb_outputs?(node)
+          node.type.to_s.start_with?("AST_ERB_") && node.respond_to?(:content) && !erb_comment_node?(node)
         end
 
         #: (untyped) -> String
