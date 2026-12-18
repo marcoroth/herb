@@ -1,5 +1,5 @@
 ---
-source: "Analyze::HerbDirectivesTest#test_0077_unclosed state directive at the end of the file"
+source: "Analyze::HerbDirectivesTest#test_0079_unclosed state directive at the end of the file"
 input: "<%# herb:state (open: false)"
 options: {herb_directives: true}
 ---

@@ -1,5 +1,5 @@
 ---
-source: "Analyze::HerbDirectivesTest#test_0076_unclosed directive at the end of the file"
+source: "Analyze::HerbDirectivesTest#test_0078_unclosed directive at the end of the file"
 input: "<%#herb:slots   client  "
 options: {herb_directives: true, strict_directives: true}
 ---

@@ -433,11 +433,66 @@ static bool is_single_space(const directive_content_T* content, const size_t sta
 }
 
 static bool content_has_newline(const directive_content_T* content, const size_t start, const size_t end) {
-  for (size_t offset = start; offset < end; offset++) {
-    if (content->bytes[offset] == '\n') { return true; }
+  size_t offset = start;
+
+  while (offset < end) {
+    char character = content->bytes[offset];
+
+    if (character == '"' || character == '\'') {
+      offset = skip_quoted(content, offset, end);
+
+      continue;
+    }
+
+    if (character == '\n') { return true; }
+
+    offset++;
   }
 
   return false;
+}
+
+static void append_arguments_on_one_line(
+  hb_buffer_T* buffer,
+  const directive_content_T* content,
+  const size_t start,
+  const size_t end
+) {
+  size_t offset = start;
+
+  while (offset < end) {
+    char character = content->bytes[offset];
+
+    if (character == '"' || character == '\'') {
+      size_t closing = skip_quoted(content, offset, end);
+
+      hb_buffer_append_with_length(buffer, content->bytes + offset, closing - offset);
+      offset = closing;
+
+      continue;
+    }
+
+    if (!is_whitespace(character)) {
+      hb_buffer_append_with_length(buffer, content->bytes + offset, 1);
+      offset++;
+
+      continue;
+    }
+
+    size_t run_end = offset;
+
+    while (run_end < end && is_whitespace(content->bytes[run_end])) {
+      run_end++;
+    }
+
+    if (content_has_newline(content, offset, run_end)) {
+      hb_buffer_append(buffer, " ");
+    } else {
+      hb_buffer_append_with_length(buffer, content->bytes + offset, run_end - offset);
+    }
+
+    offset = run_end;
+  }
 }
 
 static bool find_non_canonical_range(
@@ -468,6 +523,9 @@ static bool find_non_canonical_range(
   } else if (erb_node->tag_closing && !token_value_equals(erb_node->tag_closing, hb_string(CANONICAL_TAG_CLOSING))) {
     *start = erb_node->tag_closing->location.start;
     *end = erb_node->tag_closing->location.end;
+  } else if (has_arguments && content_has_newline(content, arguments_start, arguments_end)) {
+    *start = content_position(content, arguments_start);
+    *end = content_position(content, arguments_end);
   } else {
     return false;
   }
@@ -490,12 +548,7 @@ static void report_non_canonical_state(
   position_T start;
   position_T end;
 
-  if (!find_non_canonical_range(erb_node, content, key, signature_start, signature_end, &start, &end)) {
-    if (!content_has_newline(content, signature_start, signature_end)) { return; }
-
-    start = content_position(content, signature_start);
-    end = content_position(content, signature_end);
-  }
+  if (!find_non_canonical_range(erb_node, content, key, signature_start, signature_end, &start, &end)) { return; }
 
   hb_buffer_T found;
   hb_buffer_T expected;
@@ -559,7 +612,7 @@ static void report_non_canonical_directive(
 
   if (has_arguments) {
     hb_buffer_append(&expected, " ");
-    hb_buffer_append_with_length(&expected, content->bytes + arguments_start, arguments_end - arguments_start);
+    append_arguments_on_one_line(&expected, content, arguments_start, arguments_end);
   }
 
   hb_buffer_append(&expected, " " CANONICAL_TAG_CLOSING);

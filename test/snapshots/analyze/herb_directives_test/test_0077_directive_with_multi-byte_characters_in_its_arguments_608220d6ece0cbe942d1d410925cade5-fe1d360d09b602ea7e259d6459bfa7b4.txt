@@ -1,5 +1,5 @@
 ---
-source: "Analyze::HerbDirectivesTest#test_0075_directive with multi-byte characters in its arguments"
+source: "Analyze::HerbDirectivesTest#test_0077_directive with multi-byte characters in its arguments"
 input: |2-
 <%#  herb:key names["grüß"] %>
 options: {herb_directives: true, strict_directives: true}

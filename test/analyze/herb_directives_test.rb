@@ -460,6 +460,20 @@ module Analyze
       HTML
     end
 
+    test "directive with a line break inside its arguments" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:disable html-tag-name-lowercase,
+          html-no-self-closing %>
+      HTML
+    end
+
+    test "directive with a line break inside a quoted argument" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:key "first
+        second" %>
+      HTML
+    end
+
     test "directive with a key that runs into its arguments" do
       assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#herb:disablehtml-tag-name-lowercase %>

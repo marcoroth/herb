@@ -12,7 +12,7 @@ A directive is an ERB comment that Herb gives a meaning to, such as `herb:disabl
 
 With a single spelling, every tool reads a directive the same way, and a search for it finds every use.
 
-Only the gaps around the arguments are checked. Spacing inside the arguments belongs to the directive, like the Ruby expression of a `herb:key`.
+Inside the arguments, only line breaks are reported, and the autofix joins the lines with a single space. Other spacing inside the arguments belongs to the directive, like the Ruby expression of a `herb:key`, and a line break inside a quoted string is kept.
 
 ## Examples
 
@@ -45,6 +45,11 @@ Only the gaps around the arguments are checked. Spacing inside the arguments bel
 
 ```erb
 <%= tag.td "Ada" %><%# herb:debug   disable %>
+```
+
+```erb
+<%# herb:disable html-tag-name-lowercase,
+  html-no-self-closing %>
 ```
 
 ## Autofix

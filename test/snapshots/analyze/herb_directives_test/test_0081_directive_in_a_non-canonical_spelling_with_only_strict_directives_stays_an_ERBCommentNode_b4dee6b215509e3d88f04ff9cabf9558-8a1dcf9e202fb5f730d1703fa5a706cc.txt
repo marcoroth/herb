@@ -1,5 +1,5 @@
 ---
-source: "Analyze::HerbDirectivesTest#test_0079_directive in a non-canonical spelling with only strict_directives stays an ERBCommentNode"
+source: "Analyze::HerbDirectivesTest#test_0081_directive in a non-canonical spelling with only strict_directives stays an ERBCommentNode"
 input: |2-
 <%#herb:slots   client%>
 options: {strict_directives: true}

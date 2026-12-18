@@ -1,5 +1,5 @@
 ---
-source: "Analyze::HerbDirectivesTest#test_0074_directive with a key that runs into its arguments"
+source: "Analyze::HerbDirectivesTest#test_0076_directive with a key that runs into its arguments"
 input: |2-
 <%#herb:disablehtml-tag-name-lowercase %>
 options: {herb_directives: true, strict_directives: true}
