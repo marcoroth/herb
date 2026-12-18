@@ -120,13 +120,27 @@ describe("CLI Binary", () => {
     expect(result.stdout).toContain('</div>')
   })
 
+  it.each(["stdin", "file"])("keeps trimmed inline content intact when adding the final newline (%s)", async (mode) => {
+    const source = '<%- if true -%><span>Alice</span><%- end -%>'
+    const file = "test-format.html.erb"
+
+    if (mode === "file") await writeFile(file, source)
+
+    const result = mode === "file"
+      ? await execBinary(["--force", file])
+      : await execBinary(["--force"], source)
+
+    expectExitCode(result, 0)
+    expect(mode === "file" ? await readFile(file, "utf-8") : result.stdout).toBe(source + "\n")
+  })
+
   it("should return stdin unchanged when formatting is disabled", async () => {
     const configFile = "test-dir/.herb.yml"
     const input = '<div class="test"><div><%= user.name %></div></div>'
 
     await mkdir("test-dir", { recursive: true })
     await writeFile(configFile, dedent`
-      version: 0.11.0
+      version: 0.11.3
       formatter:
         enabled: false
     `)
@@ -136,6 +150,24 @@ describe("CLI Binary", () => {
     expectExitCode(result, 0)
     expect(result.stdout).toBe(input)
     expect(result.stderr).toContain("Formatter is disabled in .herb.yml configuration.")
+  })
+
+  it("should return large stdin unchanged to a pipe when formatting is disabled", async () => {
+    const configFile = "test-dir/.herb.yml"
+    const input = '<div class="test"><div><%= user.name %></div></div>\n'.repeat(4000)
+
+    await mkdir("test-dir", { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.11.3
+      formatter:
+        enabled: false
+    `)
+
+    const result = await execBinary(["--config-file", configFile], input)
+
+    expectExitCode(result, 0)
+    expect(result.stdout.length).toBe(input.length)
+    expect(result.stdout).toBe(input)
   })
 
   it("should format HTML/ERB from file", async () => {
@@ -190,6 +222,105 @@ describe("CLI Binary", () => {
     expect(result.stdout).not.toContain("⚠️")
     expect(result.stdout).not.toContain("Experimental")
     expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+  })
+
+  it("should suppress the experimental preview message with --quiet", async () => {
+    const input = '<div class="test"><p>Hello</p></div>'
+    const result = await execBinary(["--quiet"], input)
+
+    expectExitCode(result, 0)
+    expect(result.stderr).not.toContain("Experimental Preview")
+    expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+  })
+
+  it("should suppress the experimental preview message with -q", async () => {
+    const input = '<div class="test"><p>Hello</p></div>'
+    const result = await execBinary(["-q"], input)
+
+    expectExitCode(result, 0)
+    expect(result.stderr).not.toContain("Experimental Preview")
+    expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+  })
+
+  it("should suppress the config file notice with --quiet", async () => {
+    const directory = "test-quiet-config"
+    const configFile = join(directory, ".herb.yml")
+    const input = '<div class="test"><p>Hello</p></div>'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.10.3
+      formatter:
+        enabled: true
+    `)
+
+    try {
+      const result = await execBinary(["--quiet", "--config-file", configFile], input)
+
+      expectExitCode(result, 0)
+      expect(result.stderr).not.toContain("Using Herb config file")
+      expect(result.stderr).not.toContain("Experimental Preview")
+      expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should keep the misnamed config warning with --quiet", async () => {
+    const directory = "test-quiet-misnamed"
+    const configFile = join(directory, ".herb.yml")
+    const input = '<div class="test"><p>Hello</p></div>'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.10.3
+      formatter:
+        enabled: true
+    `)
+    await writeFile(join(directory, ".herb.yaml"), "")
+
+    try {
+      const result = await execBinary(["--quiet", "--config-file", configFile], input)
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain(`⚠ Ignoring ${resolve(directory, ".herb.yaml")}: Herb only reads \`.herb.yml\``)
+      expect(result.stderr).not.toContain("Using Herb config file")
+      expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should keep the forcing warning with --quiet", async () => {
+    const directory = "test-quiet-force"
+    const configFile = join(directory, ".herb.yml")
+    const input = '<div class="test"><p>Hello</p></div>'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.10.3
+      formatter:
+        enabled: false
+    `)
+
+    try {
+      const result = await execBinary(["--quiet", "--force", "--config-file", configFile], input)
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain("⚠️  Forcing formatter run (disabled in .herb.yml)")
+      expect(result.stderr).not.toContain("Experimental Preview")
+      expect(result.stderr).not.toContain("Using Herb config file")
+      expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should show --quiet option in help", async () => {
+    const result = await execBinary(["--help"])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("-q, --quiet")
   })
 
   it("should format empty input from stdin when no args provided", async () => {
@@ -421,7 +552,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.0
+      version: 0.11.3
       formatter:
         enabled: true
       files:
@@ -450,7 +581,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.0
+      version: 0.11.3
       formatter:
         enabled: true
       files:

@@ -39,7 +39,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   error_init(&<%= error.human %>->base, <%= error.type %>, start, end);
 
   <%- if error.message_arguments.any? -%>
-  const char* message_template = "<%= error.message_template %>";
+  const char* message_template = "<%= error.message_template.gsub(/[\\"]/) { |character| "\\#{character}" } %>";
 
   <%- error.message_arguments.each_with_index do |argument, i| -%>
   <%- if error.message_template.scan(/%(?:zu|llu|lf|ld|[sdulf])/)[i] == "%s" -%>
@@ -69,7 +69,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
   <%- end -%>
   <%= error.human %>->base.message = hb_string_copy(hb_string(message), allocator);
   <%- else -%>
-  <%= error.human %>->base.message = hb_string_copy(hb_string("<%= error.message_template %>"), allocator);
+  <%= error.human %>->base.message = hb_string_copy(hb_string("<%= error.message_template.gsub(/[\\"]/) { |character| "\\#{character}" } %>"), allocator);
   <%- end -%>
 
   <%- error.fields.each do |field| -%>
@@ -94,7 +94,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
 void append_<%= error.human %>(<%= (arguments + ["hb_array_T** errors", "const struct PARSER_OPTIONS_STRUCT* options"]).join(", ") %>) {
   if (parser_options_errors_exceeded(options)) { return; }
 
-  hb_array_append_lazy(errors, <%= error.human %>_init(<%= arguments.map { |argument| argument.split(" ").last.strip }.join(", ") %>), allocator);
+  hb_array_pointer_append_lazy(errors, <%= error.human %>_init(<%= arguments.map { |argument| argument.split(" ").last.strip }.join(", ") %>), allocator);
 
   parser_options_increment_error_count(options);
 }
@@ -164,6 +164,27 @@ void error_free(ERROR_T* error, hb_allocator_T* allocator) {
   }
 }
 
+void error_rebase_tokens(ERROR_T* error, const char* from, const char* to, size_t length) {
+  if (!error) { return; }
+
+  switch (error->type) {
+    <%- errors.each do |error| -%>
+    <%- token_fields = error.fields.select { |field| field.is_a?(Herb::Template::TokenField) } -%>
+    <%- if token_fields.any? -%>
+    case <%= error.type %>: {
+      <%= error.struct_type %>* typed = (<%= error.struct_type %>*) error;
+      <%- token_fields.each do |field| -%>
+      token_rebase(typed-><%= field.name %>, from, to, length);
+      <%- end -%>
+      break;
+    }
+    <%- else -%>
+    case <%= error.type %>: break;
+    <%- end -%>
+    <%- end -%>
+  }
+}
+
 #ifndef HERB_EXCLUDE_PRETTYPRINT
 
 void error_pretty_print_array(
@@ -193,7 +214,7 @@ void error_pretty_print_array(
 
   if (indent < 20) {
     for (size_t i = 0; i < hb_array_size(array); i++) {
-      ERROR_T* child = hb_array_get(array, i);
+      ERROR_T* child = hb_array_pointer_get(array, i);
       pretty_print_indent(buffer, indent);
       pretty_print_indent(buffer, relative_indent + 1);
 

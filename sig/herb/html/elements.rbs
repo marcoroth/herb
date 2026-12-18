@@ -14,6 +14,8 @@ module Herb
       WHITESPACE_PRESERVING_ELEMENTS: Array[String]
 
       INLINE_ELEMENTS: Array[String]
+
+      METADATA_ELEMENTS: Array[String]
     end
   end
 end

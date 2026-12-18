@@ -2,6 +2,7 @@
 #include "../include/errors.h"
 #include "../include/lexer/lexer.h"
 #include "../include/lexer/token.h"
+#include "../include/lexer/token_matchers.h"
 #include "../include/parser/parser_helpers.h"
 
 #include <ctype.h>
@@ -17,21 +18,30 @@ static bool current_token_is_dot(parser_T* parser) {
 static void consume_dot_notation_loop(parser_T* parser, token_T* tag_name, hb_array_T** errors) {
   while (current_token_is_dot(parser)) {
     token_T* dot = parser_advance(parser);
-    token_T* segment = parser_consume_expected(parser, TOKEN_IDENTIFIER, errors);
 
-    if (segment == NULL || segment->value.length == 0) {
-      if (segment) { token_free(segment, parser->allocator); }
-      token_free(dot, parser->allocator);
+    if (!token_is(parser, TOKEN_IDENTIFIER) || parser->current_token->value.length == 0) {
+      append_unexpected_token_error(
+        TOKEN_IDENTIFIER,
+        parser->current_token,
+        parser->current_token->location.start,
+        parser->current_token->location.end,
+        parser->allocator,
+        errors,
+        &parser->options
+      );
+
+      token_release(dot, parser->lexer);
       break;
     }
 
-    uint32_t new_length = (uint32_t) (segment->value.data + segment->value.length - tag_name->value.data);
-    tag_name->value.length = new_length;
+    token_T* segment = parser_advance(parser);
+
+    tag_name->value.length = segment->range.to - tag_name->range.from;
     tag_name->location.end = segment->location.end;
     tag_name->range.to = segment->range.to;
 
-    token_free(segment, parser->allocator);
-    token_free(dot, parser->allocator);
+    token_release(segment, parser->lexer);
+    token_release(dot, parser->lexer);
   }
 }
 
@@ -40,18 +50,18 @@ bool parser_lookahead_is_valid_dot_notation_open_tag(parser_T* parser) {
   token_T* name = lexer_next_token(&lexer_copy);
 
   if (name == NULL || name->type != TOKEN_IDENTIFIER) {
-    if (name) { token_free(name, parser->allocator); }
+    if (name) { token_release(name, parser->lexer); }
     return false;
   }
 
   bool first_is_upper = name->value.length > 0 && isupper((unsigned char) name->value.data[0]);
-  token_free(name, parser->allocator);
+  token_release(name, parser->lexer);
   token_T* next = lexer_next_token(&lexer_copy);
 
   if (next == NULL) { return true; }
 
   bool is_dot = token_is_dot(next);
-  token_free(next, parser->allocator);
+  token_release(next, parser->lexer);
 
   if (!is_dot) { return true; }
   if (!parser->options.dot_notation_tags) { return true; }
@@ -61,17 +71,17 @@ bool parser_lookahead_is_valid_dot_notation_open_tag(parser_T* parser) {
 
   while (next != NULL) {
     if (next->type != TOKEN_IDENTIFIER || next->value.length == 0) {
-      token_free(next, parser->allocator);
+      token_release(next, parser->lexer);
       return true;
     }
 
-    token_free(next, parser->allocator);
+    token_release(next, parser->lexer);
     next = lexer_next_token(&lexer_copy);
 
     if (next == NULL) { return true; }
 
     is_dot = token_is_dot(next);
-    token_free(next, parser->allocator);
+    token_release(next, parser->lexer);
 
     if (!is_dot) { return true; }
 

@@ -8,6 +8,7 @@
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_string.h"
 #include "../include/prism/herb_prism_node.h"
+#include "../include/prism/prism_helpers.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
@@ -26,7 +27,7 @@ static pm_node_t* find_ternary_statement(analyzed_ruby_T* analyzed) {
   if (statement->type != PM_IF_NODE) { return NULL; }
   pm_if_node_t* if_node = (pm_if_node_t*) statement;
 
-  if (if_node->if_keyword_loc.start == NULL && if_node->subsequent != NULL) { return statement; }
+  if (!herb_prism_location_assigned(if_node->if_keyword_loc) && if_node->subsequent != NULL) { return statement; }
 
   return NULL;
 }
@@ -49,11 +50,11 @@ static body_info_T extract_statements_body_info(
   pm_node_t* first = statements->body.nodes[0];
   pm_node_t* last = statements->body.nodes[statements->body.size - 1];
 
-  const uint8_t* start = first->location.start;
-  const uint8_t* end = last->location.end;
+  const uint8_t* parser_start = pm_parser_start(analyzed->parser);
+  size_t source_length = (size_t) (pm_parser_end(analyzed->parser) - parser_start);
 
-  const uint8_t* parser_start = analyzed->parser.start;
-  size_t source_length = (size_t) (analyzed->parser.end - parser_start);
+  const uint8_t* start = herb_prism_location_start_pointer(parser_start, first->location);
+  const uint8_t* end = herb_prism_location_end_pointer(parser_start, last->location);
 
   if (start < parser_start || end > parser_start + source_length) { return info; }
 
@@ -83,14 +84,16 @@ static body_info_T extract_statements_body_info(
   return info;
 }
 
-static char* extract_condition_source(pm_if_node_t* if_node, hb_allocator_T* allocator) {
+static char* extract_condition_source(const uint8_t* source, pm_if_node_t* if_node, hb_allocator_T* allocator) {
   pm_node_t* predicate = if_node->predicate;
 
   if (!predicate) { return NULL; }
 
-  size_t length = (size_t) (predicate->location.end - predicate->location.start);
-
-  return hb_allocator_strndup(allocator, (const char*) predicate->location.start, length);
+  return hb_allocator_strndup(
+    allocator,
+    (const char*) (source + predicate->location.start),
+    predicate->location.length
+  );
 }
 
 static bool append_branch_statement(
@@ -136,13 +139,13 @@ static bool append_branch_statement(
     HERB_PRISM_NODE_EMPTY,
     erb_node->base.location.start,
     erb_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
   if (!branch_erb_node) { return false; }
 
-  hb_array_append(statements, (AST_NODE_T*) branch_erb_node);
+  hb_array_pointer_append(statements, (AST_NODE_T*) branch_erb_node);
 
   return true;
 }
@@ -156,14 +159,15 @@ AST_NODE_T* transform_ternary_expression(
   pm_else_node_t* else_node = (pm_else_node_t*) if_node->subsequent;
   if (!else_node) { return NULL; }
 
-  char* condition_source = extract_condition_source(if_node, allocator);
+  char* condition_source =
+    extract_condition_source(pm_parser_start(erb_node->analyzed_ruby->parser), if_node, allocator);
   if (!condition_source) { return NULL; }
 
   position_T start = erb_node->base.location.start;
   position_T end = erb_node->base.location.end;
 
-  hb_array_T* true_statements = hb_array_init(1, allocator);
-  hb_array_T* false_statements = hb_array_init(1, allocator);
+  hb_array_T* true_statements = hb_array_pointer_new(1, allocator);
+  hb_array_T* false_statements = hb_array_pointer_new(1, allocator);
 
   if (!append_branch_statement(true_statements, if_node->statements, erb_node, static_node_type, allocator)) {
     return NULL;
@@ -184,7 +188,7 @@ AST_NODE_T* transform_ternary_expression(
     false_statements,
     end,
     end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
@@ -207,8 +211,15 @@ AST_NODE_T* transform_ternary_expression(
   token_T* end_content = create_synthetic_token(allocator, " end ", TOKEN_ERB_CONTENT, end, end);
   token_T* end_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
 
-  AST_ERB_END_NODE_T* end_node =
-    ast_erb_end_node_init(end_opening, end_content, end_closing, end, end, hb_array_init(0, allocator), allocator);
+  AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
+    end_opening,
+    end_content,
+    end_closing,
+    end,
+    end,
+    hb_array_pointer_new(0, allocator),
+    allocator
+  );
 
   herb_prism_node_T empty_prism_node = HERB_PRISM_NODE_EMPTY;
 
@@ -223,7 +234,7 @@ AST_NODE_T* transform_ternary_expression(
     end_node,
     start,
     end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
@@ -236,7 +247,7 @@ static void transform_ternary_array(
   if (!array || !context) { return; }
 
   for (size_t i = 0; i < hb_array_size(array); i++) {
-    AST_NODE_T* child = hb_array_get(array, i);
+    AST_NODE_T* child = hb_array_pointer_get(array, i);
     if (!child) { continue; }
     if (child->type != AST_ERB_CONTENT_NODE) { continue; }
 
@@ -250,7 +261,7 @@ static void transform_ternary_array(
     AST_NODE_T* replacement =
       transform_ternary_expression(erb_node, (pm_if_node_t*) ternary_node, static_node_type, context->allocator);
     if (replacement) {
-      hb_array_set(array, i, replacement);
+      hb_array_pointer_set(array, i, replacement);
       ast_node_free(child, context->allocator);
     }
   }

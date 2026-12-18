@@ -12,10 +12,12 @@ import { A11yNoVisuallyHiddenInteractiveElementsRule } from "./rules/a11y-no-vis
 import { A11ySVGHasAccessibleTextRule } from "./rules/a11y-svg-has-accessible-text.js"
 
 import { ActionViewNoContentArgumentWithBlockRule } from "./rules/actionview-no-content-argument-with-block.js"
+import { ActionViewNoDuplicateYieldRule } from "./rules/actionview-no-duplicate-yield.js"
 import { ActionViewNoDynamicPartialPathRule } from "./rules/actionview-no-dynamic-partial-path.js"
 import { ActionViewNoHelperShadowingRule } from "./rules/actionview-no-helper-shadowing.js"
 import { ActionViewNoImplicitPartialRule } from "./rules/actionview-no-implicit-partial.js"
 import { ActionViewNoImplicitPolymorphicURLRule } from "./rules/actionview-no-implicit-polymorphic-url.js"
+import { ActionViewNoLocalAssignsRule } from "./rules/actionview-no-local-assigns.js"
 import { ActionViewNoMistypedLocalsRule } from "./rules/actionview-no-mistyped-locals.js"
 import { ActionViewNoRedundantLocalAssignsRule } from "./rules/actionview-no-redundant-local-assigns.js"
 import { ActionViewNoRenderOptionShadowingRule } from "./rules/actionview-no-render-option-shadowing.js"
@@ -26,6 +28,7 @@ import { ActionViewNoUnnecessaryHTMLSafeRule } from "./rules/actionview-no-unnec
 import { ActionViewNoUnnecessaryTagAttributesRule } from "./rules/actionview-no-unnecessary-tag-attributes.js"
 import { ActionViewNoUnusedStrictLocalsRule } from "./rules/actionview-no-unused-strict-locals.js"
 import { ActionViewNoVoidElementContentRule } from "./rules/actionview-no-void-element-content.js"
+import { ActionViewNoWildcardStrictLocalsRule } from "./rules/actionview-no-wildcard-strict-locals.js"
 import { ActionViewPreferCollectionRenderRule } from "./rules/actionview-prefer-collection-render.js"
 import { ActionViewPreferFormWithRule } from "./rules/actionview-prefer-form-with.js"
 import { ActionViewPreferLinkToHelperRule } from "./rules/actionview-prefer-link-to-helper.js"
@@ -66,6 +69,7 @@ import { ERBNoSilentTagInAttributeNameRule } from "./rules/erb-no-silent-tag-in-
 import { ERBNoSleepRule } from "./rules/erb-no-sleep.js"
 import { ERBNoStatementInScriptRule } from "./rules/erb-no-statement-in-script.js"
 import { ERBNoThenInControlFlowRule } from "./rules/erb-no-then-in-control-flow.js"
+import { ERBNoTrailingCommentRule } from "./rules/erb-no-trailing-comment.js"
 import { ERBNoTrailingWhitespaceRule } from "./rules/erb-no-trailing-whitespace.js"
 import { ERBNoUnsafeJSAttributeRule } from "./rules/erb-no-unsafe-js-attribute.js"
 import { ERBNoUnsafeRawRule } from "./rules/erb-no-unsafe-raw.js"
@@ -79,6 +83,7 @@ import { ERBPreferDoEndBlocksRule } from "./rules/erb-prefer-do-end-blocks.js"
 import { ERBPreferEachOverMapRule } from "./rules/erb-prefer-each-over-map.js"
 import { ERBPreferExplicitConditionalsRule } from "./rules/erb-prefer-explicit-conditionals.js"
 import { ERBPreferImageTagHelperRule } from "./rules/erb-prefer-image-tag-helper.js"
+import { ERBRequireTemplateFormatRule } from "./rules/erb-require-template-format.js"
 import { ERBRequireTrailingNewlineRule } from "./rules/erb-require-trailing-newline.js"
 import { ERBRequireWhitespaceRule } from "./rules/erb-require-whitespace-inside-tags.js"
 import { ERBRightTrimRule } from "./rules/erb-right-trim.js"
@@ -87,6 +92,7 @@ import { ERBStrictLocalsRequiredRule } from "./rules/erb-strict-locals-required.
 
 import { HerbComponentRequiresSlotsRule } from "./rules/herb-component-requires-slots.js"
 import { HerbConfigFrameworkOptionRule } from "./rules/herb-config-framework-option.js"
+import { HerbDebugValidDirectiveRule } from "./rules/herb-debug-valid-directive.js"
 import { HerbDisableCommentMalformedRule } from "./rules/herb-disable-comment-malformed.js"
 import { HerbDisableCommentMissingRulesRule } from "./rules/herb-disable-comment-missing-rules.js"
 import { HerbDisableCommentNoDuplicateRulesRule } from "./rules/herb-disable-comment-no-duplicate-rules.js"
@@ -191,10 +197,12 @@ export const rules: RuleClass[] = [
   A11ySVGHasAccessibleTextRule,
 
   ActionViewNoContentArgumentWithBlockRule,
+  ActionViewNoDuplicateYieldRule,
   ActionViewNoDynamicPartialPathRule,
   ActionViewNoHelperShadowingRule,
   ActionViewNoImplicitPartialRule,
   ActionViewNoImplicitPolymorphicURLRule,
+  ActionViewNoLocalAssignsRule,
   ActionViewNoMistypedLocalsRule,
   ActionViewNoRedundantLocalAssignsRule,
   ActionViewNoRenderOptionShadowingRule,
@@ -205,6 +213,7 @@ export const rules: RuleClass[] = [
   ActionViewNoUnnecessaryTagAttributesRule,
   ActionViewNoUnusedStrictLocalsRule,
   ActionViewNoVoidElementContentRule,
+  ActionViewNoWildcardStrictLocalsRule,
   ActionViewPreferCollectionRenderRule,
   ActionViewPreferFormWithRule,
   ActionViewPreferLinkToHelperRule,
@@ -245,6 +254,7 @@ export const rules: RuleClass[] = [
   ERBNoSleepRule,
   ERBNoStatementInScriptRule,
   ERBNoThenInControlFlowRule,
+  ERBNoTrailingCommentRule,
   ERBNoTrailingWhitespaceRule,
   ERBNoUnsafeJSAttributeRule,
   ERBNoUnsafeRawRule,
@@ -258,6 +268,7 @@ export const rules: RuleClass[] = [
   ERBPreferEachOverMapRule,
   ERBPreferExplicitConditionalsRule,
   ERBPreferImageTagHelperRule,
+  ERBRequireTemplateFormatRule,
   ERBRequireTrailingNewlineRule,
   ERBRequireWhitespaceRule,
   ERBRightTrimRule,
@@ -266,6 +277,7 @@ export const rules: RuleClass[] = [
 
   HerbComponentRequiresSlotsRule,
   HerbConfigFrameworkOptionRule,
+  HerbDebugValidDirectiveRule,
   HerbDisableCommentMalformedRule,
   HerbDisableCommentMissingRulesRule,
   HerbDisableCommentNoDuplicateRulesRule,

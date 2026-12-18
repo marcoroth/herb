@@ -175,7 +175,7 @@ module Herb
     end
 
     def self.js(value)
-      value.to_s.gsub(/[\\'"<>&\n\r\t\f\b]/) do |char|
+      value.to_s.gsub(/[\\'"`$<>&\n\r\t\f\b]/) do |char|
         case char
         when "\n" then "\\n"
         when "\r" then "\\r"
@@ -198,6 +198,56 @@ module Herb
       value.is_a?(::String) || value.is_a?(::Symbol) ? value.to_s : value.to_json
     end
 
+    def self.spaced_attributes(value)
+      string = value.to_s
+
+      string.empty? ? string : raw(" #{string}")
+    end
+
+    def self.attribute_overridden?(name, splats, grouped: true, keys: nil, truthy: false)
+      token = [keys == :string ? ::String : ::Symbol, name]
+
+      splats.any? do |hash, prefix|
+        hash.any? { |key, value| (!truthy || value) && splat_key_covers?(splat_key_token(key, prefix, keys), prefix, token, grouped) }
+      end
+    end
+
+    def self.splat_attributes(hash, prefix, names, splats, keys: nil)
+      kind = keys == :string ? ::String : ::Symbol
+      later_groups = splats.filter_map { |_other, other_prefix| [kind, other_prefix] if other_prefix }
+
+      hash.reject do |key, value|
+        token = splat_key_token(key, prefix, keys)
+
+        (prefix.nil? && later_groups.include?(token)) ||
+          names.any? { |name, grouped, falsy| (!falsy || !value) && splat_key_covers?(token, prefix, [kind, name], grouped) } ||
+          splats.any? { |other, other_prefix|
+            other.each_key.any? { |other_key| splat_key_covers?(splat_key_token(other_key, other_prefix, keys), other_prefix, token, !prefix.nil?) }
+          }
+      end
+    end
+
+    def self.splat_key_token(key, prefix, keys)
+      kind = if !key.is_a?(::Symbol) && !key.is_a?(::String)
+               ::Object
+             elsif keys == :string
+               ::String
+             elsif keys == :symbol
+               ::Symbol
+             else
+               key.class
+             end
+
+      [kind, prefix ? "#{prefix}-#{key.to_s.tr("_", "-")}" : key.to_s]
+    end
+
+    def self.splat_key_covers?(token, prefix, other, grouped)
+      return true if token == other
+      return false unless grouped && prefix.nil? && token[0] == other[0]
+
+      ["data", "aria"].include?(token[1]) && other[1].start_with?("#{token[1]}-")
+    end
+
     protected
 
     #: () -> untyped
@@ -213,6 +263,12 @@ module Herb
       with_buffer { @src << " << '" << text << @text_end }
     end
 
+    def add_generated_text(text)
+      return add_text(text) unless text.include?("\n")
+
+      add_code("#{@bufvar} << ::Herb::Engine.raw(#{escaped_string_literal(text)})")
+    end
+
     def add_code(code)
       terminate_expression
 
@@ -220,8 +276,6 @@ module Herb
         @src << "\n" << code
         @src << "\n" unless code.end_with?("\n")
       else
-        @src.chomp! if @src.end_with?("\n") && code.start_with?(" ") && !code.end_with?("\n")
-
         @src << " " unless code.match?(/\A\n+\z/)
         @src << code
 
@@ -257,6 +311,16 @@ module Herb
       else
         with_buffer { @src << " << #{escapefunc}((" << code << trailing_newline(code) << "))" }
       end
+    end
+
+    def add_context_aware_expression_block(indicator, code, context)
+      escapefunc = context_escape_function(context)
+
+      return add_expression_block(indicator, code) if escapefunc.nil?
+
+      @_expression_block_open_paren = true
+
+      with_buffer { @src << " << #{escapefunc}((" << code << trailing_newline(code) }
     end
 
     def context_escape_function(context)
@@ -336,7 +400,7 @@ module Herb
       @src << postamble
     end
 
-    def with_buffer(&)
+    def with_buffer(&block)
       if @chain_appends
         @src << "; " << @bufvar unless @buffer_on_stack
         yield

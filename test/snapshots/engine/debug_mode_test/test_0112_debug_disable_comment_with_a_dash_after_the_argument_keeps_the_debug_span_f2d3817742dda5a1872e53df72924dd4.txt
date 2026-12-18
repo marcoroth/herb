@@ -1,0 +1,9 @@
+---
+source: "Engine::DebugModeTest#test_0112_debug disable comment with a dash after the argument keeps the debug span"
+input: "{source: \"<%= @first %><%# herb:debug disable- %>\\n<%= @name %><%# herb:debug disable--%>\\n<%= @last %><%# herb:debug disable -%>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<span data-herb-debug-outline-type="erb-output view" data-herb-debug-erb="&lt;%= @first %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="1" data-herb-debug-column="1" style="display: contents;">'.freeze; _buf << (@first).to_s; _buf << '</span>
+<span data-herb-debug-outline-type="erb-output view" data-herb-debug-erb="&lt;%= @name %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="2" data-herb-debug-column="1" style="display: contents;">'.freeze; _buf << (@name).to_s; _buf << '</span>
+'.freeze; _buf << (@last).to_s; _buf << '
+'.freeze;
+_buf.to_s

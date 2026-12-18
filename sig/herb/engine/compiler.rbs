@@ -11,6 +11,8 @@ module Herb
 
       RAW_TEXT_ELEMENTS: Array[String]
 
+      OMITTABLE_ATTRIBUTE_VALUE: String
+
       attr_reader tokens: untyped
 
       def initialize: (untyped engine, ?untyped options) -> untyped
@@ -35,11 +37,55 @@ module Herb
 
       def visit_html_attribute_value_node: (untyped node) -> untyped
 
+      def attribute_escaping?: () -> untyped
+
+      def contains_erb_output?: (untyped node) -> untyped
+
+      # : (untyped) -> bool
+      def erb_output_node?: (untyped) -> bool
+
       def visit_erb_open_tag_node: (untyped node) -> untyped
+
+      # : (untyped) -> void
+      def visit_erb_open_tag_child: (untyped) -> void
+
+      # : (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
+      def visit_omittable_attribute: (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
+
+      # : (Herb::AST::HTMLAttributeNode) -> void
+      def omit_attribute: (Herb::AST::HTMLAttributeNode) -> void
 
       def visit_html_virtual_close_tag_node: (untyped node) -> untyped
 
       def visit_ruby_literal_node: (untyped node) -> untyped
+
+      def visit_ruby_html_attributes_splat_node: (untyped node) -> untyped
+
+      def visit_erb_open_tag_children: (untyped children, ?untyped call_source) -> untyped
+
+      def splat_helper: () -> untyped
+
+      def name_overriders: (untyped index, untyped name, untyped locals, untyped fallbacks) -> untyped
+
+      def grouped_attribute?: (untyped name, untyped flat_keys) -> untyped
+
+      def attribute_keywords: (untyped call_source) -> untyped
+
+      def literal_key: (untyped node) -> untyped
+
+      def add_slot_anchors: (untyped anchors, untyped guards) -> untyped
+
+      def static_attribute_value: (untyped node) -> untyped
+
+      def add_attributes_splat: (untyped content) -> untyped
+
+      def attribute_splat: (untyped node) -> untyped
+
+      def static_attribute_name: (untyped node) -> untyped
+
+      def splat_pairs: (untyped splats) -> untyped
+
+      def attribute_splat_local: () -> untyped
 
       def visit_html_close_tag_node: (untyped node) -> untyped
 
@@ -64,6 +110,8 @@ module Herb
       def visit_erb_content_node: (untyped node) -> untyped
 
       def visit_erb_comment_node: (untyped node) -> untyped
+
+      def visit_erb_strict_locals_node: (untyped node) -> untyped
 
       def visit_erb_control_node: (untyped node) ?{ (?) -> untyped } -> untyped
 
@@ -105,9 +153,9 @@ module Herb
 
       def visit_erb_block_end_node: (untyped node, ?escaped: untyped) -> untyped
 
-      def case_parts: (untyped node) -> untyped
+      def visit_erb_case_parts: (untyped node) -> untyped
 
-      def visit_erb_control_with_parts: (untyped node, *untyped parts) -> untyped
+      def visit_erb_control_with_parts: (untyped node, *untyped parts) ?{ (?) -> untyped } -> untyped
 
       private
 
@@ -126,12 +174,21 @@ module Herb
 
       def process_erb_tag: (untyped node, ?skip_comment_check: untyped) -> untyped
 
+      # : () -> void
+      def pad_trimmed_close_tag_newline!: () -> void
+
+      # : (bool) -> void
+      def settle_close_tag_padding!: (bool) -> void
+
+      # : (Integer) -> void
+      def drop_unused_close_tag_padding!: (Integer) -> void
+
       # : (untyped, ?extra: Integer) -> void
       def keep_span_line_count: (untyped, ?extra: Integer) -> void
 
       def keep_line_count: (untyped node, ?extra: untyped, ?at: untyped, ?absorbed: untyped, ?raw: untyped) -> untyped
 
-      def add_text: (untyped text) -> untyped
+      def add_text: (untyped text, ?generated: untyped) -> untyped
 
       def add_code: (untyped code) -> untyped
 
@@ -147,9 +204,14 @@ module Herb
 
       def process_erb_output: (untyped node, untyped opening, untyped code) -> untyped
 
+      # : () -> void
+      def restore_pending_comment_trim!: () -> void
+
       def indicator_for: (untyped type) -> untyped
 
       def context_aware_context?: (untyped context) -> untyped
+
+      def context_escaped?: (untyped context) -> untyped
 
       def should_escape_output?: (untyped opening) -> untyped
 
@@ -182,13 +244,19 @@ module Herb
 
       def emits_nothing?: (untyped token) -> untyped
 
+      # : (Array[untyped]) -> bool
+      def empty_text?: (Array[untyped]) -> bool
+
+      # : () -> Integer
+      def preceding_emitting_index: () -> Integer
+
       def last_text_token: () -> untyped
 
       def extract_leading_space: () -> untyped
 
       def leading_space_follows_newline?: () -> untyped
 
-      def preceding_text_ends_with_newline?: () -> untyped
+      def preceding_token_value_ends_with_newline?: () -> untyped
 
       def extract_and_remove_leading_space!: () -> untyped
 
@@ -204,6 +272,15 @@ module Herb
 
       # : (bool) -> void
       def settle_pending_trim_newline!: (bool) -> void
+
+      # : (Array[untyped]) -> void
+      def skip_case_children: (Array[untyped]) -> void
+
+      # : (untyped) -> bool
+      def follows_trimmed_statement_tag?: (untyped) -> bool
+
+      # : () -> void
+      def drop_pending_trim_newline!: () -> void
 
       def save_pending_leading_whitespace!: (untyped whitespace) -> untyped
 

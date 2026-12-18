@@ -48,8 +48,8 @@ module Herb
         end
 
         #: () { (Herb::AST::Node, Herb::AST::Node) -> void } -> void
-        def each(&)
-          @originals.each(&)
+        def each(&block)
+          @originals.each(&block)
 
           nil
         end

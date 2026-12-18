@@ -26,6 +26,7 @@
 #include "../include/location/location.h"
 #include "../include/location/position.h"
 #include "../include/parser/parser.h"
+#include "../include/prism/prism_helpers.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
@@ -34,34 +35,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-static analyzed_ruby_T* herb_analyze_ruby(hb_string_T source) {
-  analyzed_ruby_T* analyzed = init_analyzed_ruby(source);
+static analyzed_ruby_T* herb_analyze_ruby(hb_string_T source, const parser_options_T* options) {
+  analyzed_ruby_T* analyzed = init_analyzed_ruby(source, options);
 
-  pm_visit_node(analyzed->root, search_if_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_block_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_case_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_case_match_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_while_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_for_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_until_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_begin_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_unless_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_when_nodes, analyzed);
-  pm_visit_node(analyzed->root, search_in_nodes, analyzed);
+  if (analyzed->valid) { return analyzed; }
 
-  search_unexpected_elsif_nodes(analyzed);
-  search_unexpected_else_nodes(analyzed);
-  search_unexpected_end_nodes(analyzed);
-  search_unexpected_when_nodes(analyzed);
-  search_unexpected_in_nodes(analyzed);
-
-  search_unexpected_rescue_nodes(analyzed);
-  search_unexpected_ensure_nodes(analyzed);
-  search_yield_nodes(analyzed->root, analyzed);
-  search_then_keywords(analyzed->root, analyzed);
-  search_unexpected_block_closing_nodes(analyzed);
-
-  if (!analyzed->valid) { pm_visit_node(analyzed->root, search_unclosed_control_flows, analyzed); }
+  pm_visit_node(analyzed->root, search_control_flow_nodes, analyzed);
+  search_unexpected_keyword_errors(analyzed);
+  pm_visit_node(analyzed->root, search_unclosed_control_flows, analyzed);
 
   return analyzed;
 }
@@ -82,7 +63,7 @@ static bool analyze_erb_content(const AST_NODE_T* node, void* data) {
     hb_string_T opening = erb_content_node->tag_opening->value;
 
     if (!erb_opening_is_custom(opening)) {
-      analyzed_ruby_T* analyzed = herb_analyze_ruby(erb_content_node->content->value);
+      analyzed_ruby_T* analyzed = herb_analyze_ruby(erb_content_node->content->value, options);
 
       erb_content_node->parsed = true;
       erb_content_node->valid = analyzed->valid;
@@ -162,7 +143,7 @@ static bool control_type_matches_any(control_type_t type, const control_type_t* 
 static AST_ERB_CONTENT_NODE_T* get_erb_content_at(hb_array_T* array, size_t index) {
   if (index >= hb_array_size(array)) { return NULL; }
 
-  AST_NODE_T* node = hb_array_get(array, index);
+  AST_NODE_T* node = hb_array_pointer_get(array, index);
 
   if (!node || node->type != AST_ERB_CONTENT_NODE) { return NULL; }
 
@@ -193,7 +174,7 @@ static void collect_children_until(
   size_t stop_count
 ) {
   while (*index < hb_array_size(array)) {
-    AST_NODE_T* child = hb_array_get(array, *index);
+    AST_NODE_T* child = hb_array_pointer_get(array, *index);
 
     if (!child) { break; }
 
@@ -203,7 +184,7 @@ static void collect_children_until(
       if (stop_count > 0 && control_type_matches_any(child_type, stop_types, stop_count)) { break; }
     }
 
-    hb_array_append(destination, child);
+    hb_array_pointer_append(destination, child);
 
     (*index)++;
   }
@@ -216,16 +197,16 @@ static AST_ERB_END_NODE_T* build_end_node(AST_ERB_CONTENT_NODE_T* end_erb, hb_al
   end_erb->base.errors = NULL;
 
   AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
-    token_copy(end_erb->tag_opening, allocator),
-    token_copy(end_erb->content, allocator),
-    token_copy(end_erb->tag_closing, allocator),
+    end_erb->tag_opening,
+    end_erb->content,
+    end_erb->tag_closing,
     erb_content_start_position(end_erb),
     erb_content_end_position(end_erb),
     end_errors,
     allocator
   );
 
-  ast_node_free((AST_NODE_T*) end_erb, allocator);
+  free_replaced_erb_node(end_erb, allocator);
 
   return end_node;
 }
@@ -316,9 +297,9 @@ static size_t process_case_structure(
   AST_ERB_CONTENT_NODE_T* erb_node = get_erb_content_at(array, index);
   if (!erb_node) { return index; }
 
-  hb_array_T* when_conditions = hb_array_init(8, allocator);
-  hb_array_T* in_conditions = hb_array_init(8, allocator);
-  hb_array_T* non_when_non_in_children = hb_array_init(8, allocator);
+  hb_array_T* when_conditions = hb_array_pointer_new(8, allocator);
+  hb_array_T* in_conditions = hb_array_pointer_new(8, allocator);
+  hb_array_T* non_when_non_in_children = hb_array_pointer_new(8, allocator);
 
   analyzed_ruby_T* analyzed = erb_node->analyzed_ruby;
   bool has_inline_when = has_case_node(analyzed) && has_when_node(analyzed);
@@ -346,19 +327,26 @@ static size_t process_case_structure(
 
   index++;
 
-  const control_type_t prelude_stop[] = { CONTROL_TYPE_WHEN, CONTROL_TYPE_IN, CONTROL_TYPE_END };
-  collect_children_until(
-    array,
-    &index,
-    non_when_non_in_children,
-    prelude_stop,
-    sizeof(prelude_stop) / sizeof(prelude_stop[0])
-  );
+  hb_array_T* inline_statements = NULL;
+
+  if (has_inline_when || has_inline_in) {
+    inline_statements = hb_array_pointer_new(8, allocator);
+    control_type_t inline_type = has_inline_when ? CONTROL_TYPE_WHEN : CONTROL_TYPE_IN;
+    index = process_block_children(node, array, index, inline_statements, context, inline_type);
+  } else {
+    const control_type_t prelude_stop[] = { CONTROL_TYPE_WHEN, CONTROL_TYPE_IN, CONTROL_TYPE_END };
+    collect_children_until(
+      array,
+      &index,
+      non_when_non_in_children,
+      prelude_stop,
+      sizeof(prelude_stop) / sizeof(prelude_stop[0])
+    );
+  }
 
   // Create a synthetic when/in node for inline when/in (e.g., <% case variable when "a" %>),
   if (has_inline_when || has_inline_in) {
-    hb_array_T* statements = non_when_non_in_children;
-    non_when_non_in_children = hb_array_init(8, allocator);
+    hb_array_T* statements = inline_statements;
 
     position_T start_position = condition_content ? condition_content->location.start
                                                   : (erb_node->tag_closing ? erb_node->tag_closing->location.end
@@ -367,7 +355,7 @@ static size_t process_case_structure(
       erb_node->tag_closing ? erb_node->tag_closing->location.end : erb_node->content->location.end;
 
     if (hb_array_size(statements) > 0) {
-      AST_NODE_T* last_child = hb_array_last(statements);
+      AST_NODE_T* last_child = hb_array_pointer_last(statements);
       end_position = last_child->location.end;
     }
 
@@ -388,11 +376,11 @@ static size_t process_case_structure(
         statements,
         start_position,
         end_position,
-        hb_array_init(0, allocator),
+        hb_array_pointer_new(0, allocator),
         allocator
       );
 
-      hb_array_append(when_conditions, synthetic_node);
+      hb_array_pointer_append(when_conditions, synthetic_node);
     } else {
       AST_NODE_T* synthetic_node = (AST_NODE_T*) ast_erb_in_node_init(
         NULL,
@@ -402,11 +390,11 @@ static size_t process_case_structure(
         statements,
         start_position,
         end_position,
-        hb_array_init(0, allocator),
+        hb_array_pointer_new(0, allocator),
         allocator
       );
 
-      hb_array_append(in_conditions, synthetic_node);
+      hb_array_pointer_append(in_conditions, synthetic_node);
     }
   }
 
@@ -414,11 +402,11 @@ static size_t process_case_structure(
     AST_ERB_CONTENT_NODE_T* next_erb = get_erb_content_at(array, index);
 
     if (!next_erb) {
-      AST_NODE_T* next_node = hb_array_get(array, index);
+      AST_NODE_T* next_node = hb_array_pointer_get(array, index);
 
       if (!next_node) { break; }
 
-      hb_array_append(non_when_non_in_children, next_node);
+      hb_array_pointer_append(non_when_non_in_children, next_node);
       index++;
       continue;
     }
@@ -426,7 +414,7 @@ static size_t process_case_structure(
     control_type_t next_type = detect_control_type(next_erb);
 
     if (next_type == CONTROL_TYPE_WHEN || next_type == CONTROL_TYPE_IN) {
-      hb_array_T* statements = hb_array_init(8, allocator);
+      hb_array_T* statements = hb_array_pointer_new(8, allocator);
       index++;
       index = process_block_children(node, array, index, statements, context, next_type);
 
@@ -441,9 +429,9 @@ static size_t process_case_structure(
 
       if (next_type == CONTROL_TYPE_WHEN) {
         condition_node = (AST_NODE_T*) ast_erb_when_node_init(
-          token_copy(next_erb->tag_opening, allocator),
-          token_copy(next_erb->content, allocator),
-          token_copy(next_erb->tag_closing, allocator),
+          next_erb->tag_opening,
+          next_erb->content,
+          next_erb->tag_closing,
           then_keyword,
           statements,
           cond_start,
@@ -453,9 +441,9 @@ static size_t process_case_structure(
         );
       } else {
         condition_node = (AST_NODE_T*) ast_erb_in_node_init(
-          token_copy(next_erb->tag_opening, allocator),
-          token_copy(next_erb->content, allocator),
-          token_copy(next_erb->tag_closing, allocator),
+          next_erb->tag_opening,
+          next_erb->content,
+          next_erb->tag_closing,
           then_keyword,
           statements,
           cond_start,
@@ -465,14 +453,14 @@ static size_t process_case_structure(
         );
       }
 
-      ast_node_free((AST_NODE_T*) next_erb, allocator);
-      hb_array_append(next_type == CONTROL_TYPE_WHEN ? when_conditions : in_conditions, condition_node);
+      free_replaced_erb_node(next_erb, allocator);
+      hb_array_pointer_append(next_type == CONTROL_TYPE_WHEN ? when_conditions : in_conditions, condition_node);
       continue;
     }
 
     if (next_type == CONTROL_TYPE_ELSE || next_type == CONTROL_TYPE_END) { break; }
 
-    hb_array_append(non_when_non_in_children, (AST_NODE_T*) next_erb);
+    hb_array_pointer_append(non_when_non_in_children, (AST_NODE_T*) next_erb);
     index++;
   }
 
@@ -481,7 +469,7 @@ static size_t process_case_structure(
   AST_ERB_CONTENT_NODE_T* next_erb = NULL;
 
   if (peek_control_type(array, index, &next_type, &next_erb) && next_type == CONTROL_TYPE_ELSE) {
-    hb_array_T* else_children = hb_array_init(8, allocator);
+    hb_array_T* else_children = hb_array_pointer_new(8, allocator);
     index++;
 
     index = process_block_children(node, array, index, else_children, context, CONTROL_TYPE_CASE);
@@ -490,9 +478,9 @@ static size_t process_case_structure(
     next_erb->base.errors = NULL;
 
     else_clause = ast_erb_else_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       else_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -500,7 +488,7 @@ static size_t process_case_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   const control_type_t end_types[] = { CONTROL_TYPE_END };
@@ -515,10 +503,10 @@ static size_t process_case_structure(
   } else if (else_clause) {
     end_position = else_clause->base.location.end;
   } else if (hb_array_size(when_conditions) > 0) {
-    AST_NODE_T* last_when = hb_array_last(when_conditions);
+    AST_NODE_T* last_when = hb_array_pointer_last(when_conditions);
     end_position = last_when->location.end;
   } else if (hb_array_size(in_conditions) > 0) {
-    AST_NODE_T* last_in = hb_array_last(in_conditions);
+    AST_NODE_T* last_in = hb_array_pointer_last(in_conditions);
     end_position = last_in->location.end;
   }
 
@@ -543,7 +531,7 @@ static size_t process_case_structure(
 
     token_free(split_case_content, allocator);
     ast_node_free((AST_NODE_T*) erb_node, allocator);
-    hb_array_append(output_array, (AST_NODE_T*) case_match_node);
+    hb_array_pointer_append(output_array, (AST_NODE_T*) case_match_node);
     hb_array_free(&when_conditions);
     return index;
   }
@@ -565,7 +553,7 @@ static size_t process_case_structure(
 
   token_free(split_case_content, allocator);
   ast_node_free((AST_NODE_T*) erb_node, allocator);
-  hb_array_append(output_array, (AST_NODE_T*) case_node);
+  hb_array_pointer_append(output_array, (AST_NODE_T*) case_node);
   hb_array_free(&in_conditions);
 
   return index;
@@ -581,7 +569,7 @@ static size_t process_begin_structure(
   hb_allocator_T* allocator = context->allocator;
   AST_ERB_CONTENT_NODE_T* erb_node = get_erb_content_at(array, index);
   if (!erb_node) { return index; }
-  hb_array_T* children = hb_array_init(8, allocator);
+  hb_array_T* children = hb_array_pointer_new(8, allocator);
 
   index++;
   index = process_block_children(node, array, index, children, context, CONTROL_TYPE_BEGIN);
@@ -600,7 +588,7 @@ static size_t process_begin_structure(
   }
 
   if (peek_control_type(array, index, &next_type, &next_erb) && next_type == CONTROL_TYPE_ELSE) {
-    hb_array_T* else_children = hb_array_init(8, allocator);
+    hb_array_T* else_children = hb_array_pointer_new(8, allocator);
     index++;
 
     index = process_block_children(node, array, index, else_children, context, CONTROL_TYPE_BEGIN);
@@ -609,9 +597,9 @@ static size_t process_begin_structure(
     next_erb->base.errors = NULL;
 
     else_clause = ast_erb_else_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       else_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -619,11 +607,11 @@ static size_t process_begin_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   if (peek_control_type(array, index, &next_type, &next_erb) && next_type == CONTROL_TYPE_ENSURE) {
-    hb_array_T* ensure_children = hb_array_init(8, allocator);
+    hb_array_T* ensure_children = hb_array_pointer_new(8, allocator);
     index++;
 
     const control_type_t ensure_stop[] = { CONTROL_TYPE_END };
@@ -633,9 +621,9 @@ static size_t process_begin_structure(
     next_erb->base.errors = NULL;
 
     ensure_clause = ast_erb_ensure_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       ensure_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -643,7 +631,7 @@ static size_t process_begin_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   const control_type_t end_types[] = { CONTROL_TYPE_END };
@@ -667,9 +655,9 @@ static size_t process_begin_structure(
   erb_node->base.errors = NULL;
 
   AST_ERB_BEGIN_NODE_T* begin_node = ast_erb_begin_node_init(
-    token_copy(erb_node->tag_opening, allocator),
-    token_copy(erb_node->content, allocator),
-    token_copy(erb_node->tag_closing, allocator),
+    erb_node->tag_opening,
+    erb_node->content,
+    erb_node->tag_closing,
     HERB_PRISM_NODE_EMPTY,
     children,
     rescue_clause,
@@ -682,8 +670,8 @@ static size_t process_begin_structure(
     allocator
   );
 
-  ast_node_free((AST_NODE_T*) erb_node, allocator);
-  hb_array_append(output_array, (AST_NODE_T*) begin_node);
+  free_replaced_erb_node(erb_node, allocator);
+  hb_array_pointer_append(output_array, (AST_NODE_T*) begin_node);
 
   return index;
 }
@@ -698,7 +686,7 @@ static size_t process_block_structure(
   hb_allocator_T* allocator = context->allocator;
   AST_ERB_CONTENT_NODE_T* erb_node = get_erb_content_at(array, index);
   if (!erb_node) { return index; }
-  hb_array_T* children = hb_array_init(8, allocator);
+  hb_array_T* children = hb_array_pointer_new(8, allocator);
 
   index++;
   index = process_block_children(node, array, index, children, context, CONTROL_TYPE_BLOCK);
@@ -717,7 +705,7 @@ static size_t process_block_structure(
   }
 
   if (peek_control_type(array, index, &next_type, &next_erb) && next_type == CONTROL_TYPE_ELSE) {
-    hb_array_T* else_children = hb_array_init(8, allocator);
+    hb_array_T* else_children = hb_array_pointer_new(8, allocator);
     index++;
 
     index = process_block_children(node, array, index, else_children, context, CONTROL_TYPE_BLOCK);
@@ -726,9 +714,9 @@ static size_t process_block_structure(
     next_erb->base.errors = NULL;
 
     else_clause = ast_erb_else_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       else_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -736,11 +724,11 @@ static size_t process_block_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   if (peek_control_type(array, index, &next_type, &next_erb) && next_type == CONTROL_TYPE_ENSURE) {
-    hb_array_T* ensure_children = hb_array_init(8, allocator);
+    hb_array_T* ensure_children = hb_array_pointer_new(8, allocator);
     index++;
 
     const control_type_t ensure_stop[] = { CONTROL_TYPE_END, CONTROL_TYPE_BLOCK_CLOSE };
@@ -750,9 +738,9 @@ static size_t process_block_structure(
     next_erb->base.errors = NULL;
 
     ensure_clause = ast_erb_ensure_node_init(
-      token_copy(next_erb->tag_opening, allocator),
-      token_copy(next_erb->content, allocator),
-      token_copy(next_erb->tag_closing, allocator),
+      next_erb->tag_opening,
+      next_erb->content,
+      next_erb->tag_closing,
       ensure_children,
       erb_content_start_position(next_erb),
       erb_content_end_position(next_erb),
@@ -760,7 +748,7 @@ static size_t process_block_structure(
       allocator
     );
 
-    ast_node_free((AST_NODE_T*) next_erb, allocator);
+    free_replaced_erb_node(next_erb, allocator);
   }
 
   const control_type_t end_types[] = { CONTROL_TYPE_BLOCK_CLOSE, CONTROL_TYPE_END };
@@ -779,7 +767,7 @@ static size_t process_block_structure(
   } else if (rescue_clause) {
     end_position = rescue_clause->base.location.end;
   } else if (hb_array_size(children) > 0) {
-    AST_NODE_T* last_child = hb_array_last(children);
+    AST_NODE_T* last_child = hb_array_pointer_last(children);
     end_position = last_child->location.end;
   }
 
@@ -789,7 +777,7 @@ static size_t process_block_structure(
   // Filter out "incomplete block" Prism errors since we've matched the block with its end tag.
   if (block_errors) {
     for (size_t error_index = hb_array_size(block_errors); error_index > 0; error_index--) {
-      ERROR_T* error = hb_array_get(block_errors, error_index - 1);
+      ERROR_T* error = hb_array_pointer_get(block_errors, error_index - 1);
       if (!error || error->type != RUBY_PARSE_ERROR) { continue; }
 
       RUBY_PARSE_ERROR_T* parse_error = (RUBY_PARSE_ERROR_T*) error;
@@ -803,12 +791,12 @@ static size_t process_block_structure(
   }
 
   hb_array_T* block_arguments =
-    extract_block_arguments_from_erb_node(erb_node, context->source, &block_errors, allocator);
+    extract_block_arguments_from_erb_node(erb_node, context->source_offsets, &block_errors, allocator);
 
   AST_ERB_BLOCK_NODE_T* block_node = ast_erb_block_node_init(
-    token_copy(erb_node->tag_opening, allocator),
-    token_copy(erb_node->content, allocator),
-    token_copy(erb_node->tag_closing, allocator),
+    erb_node->tag_opening,
+    erb_node->content,
+    erb_node->tag_closing,
     HERB_PRISM_NODE_EMPTY,
     children,
     block_arguments,
@@ -822,8 +810,8 @@ static size_t process_block_structure(
     allocator
   );
 
-  ast_node_free((AST_NODE_T*) erb_node, allocator);
-  hb_array_append(output_array, (AST_NODE_T*) block_node);
+  free_replaced_erb_node(erb_node, allocator);
+  hb_array_pointer_append(output_array, (AST_NODE_T*) block_node);
 
   return index;
 }
@@ -839,7 +827,7 @@ static size_t process_generic_structure(
   hb_allocator_T* allocator = context->allocator;
   AST_ERB_CONTENT_NODE_T* erb_node = get_erb_content_at(array, index);
   if (!erb_node) { return index; }
-  hb_array_T* children = hb_array_init(8, allocator);
+  hb_array_T* children = hb_array_pointer_new(8, allocator);
 
   index++;
   index = process_block_children(node, array, index, children, context, initial_type);
@@ -871,8 +859,8 @@ static size_t process_generic_structure(
   AST_NODE_T* control_node = create_control_node(erb_node, children, subsequent, end_node, initial_type, allocator);
 
   if (control_node) {
-    ast_node_free((AST_NODE_T*) erb_node, allocator);
-    hb_array_append(output_array, control_node);
+    free_replaced_erb_node(erb_node, allocator);
+    hb_array_pointer_append(output_array, control_node);
   } else {
     hb_array_free(&children);
   }
@@ -894,7 +882,7 @@ static size_t process_subsequent_block(
   if (!erb_node) { return index; }
 
   control_type_t type = detect_control_type(erb_node);
-  hb_array_T* children = hb_array_init(8, allocator);
+  hb_array_T* children = hb_array_pointer_new(8, allocator);
 
   index++;
 
@@ -903,7 +891,7 @@ static size_t process_subsequent_block(
   AST_NODE_T* subsequent_node = create_control_node(erb_node, children, NULL, NULL, type, allocator);
 
   if (subsequent_node) {
-    ast_node_free((AST_NODE_T*) erb_node, allocator);
+    free_replaced_erb_node(erb_node, allocator);
   } else {
     hb_array_free(&children);
   }
@@ -960,12 +948,12 @@ static size_t process_block_children(
   control_type_t parent_type
 ) {
   while (index < hb_array_size(array)) {
-    AST_NODE_T* child = hb_array_get(array, index);
+    AST_NODE_T* child = hb_array_pointer_get(array, index);
 
     if (!child) { break; }
 
     if (child->type != AST_ERB_CONTENT_NODE) {
-      hb_array_append(children_array, child);
+      hb_array_pointer_append(children_array, child);
       index++;
       continue;
     }
@@ -976,10 +964,12 @@ static size_t process_block_children(
     if (is_terminator_type(parent_type, child_type)) { break; }
 
     if (is_compound_control_type(child_type)) {
-      hb_array_T* temp_array = hb_array_init(1, context->allocator);
+      hb_array_T* temp_array = hb_array_pointer_new(1, context->allocator);
       size_t new_index = process_control_structure(node, array, index, temp_array, context, child_type);
 
-      if (hb_array_size(temp_array) > 0) { hb_array_append(children_array, hb_array_first(temp_array)); }
+      if (hb_array_size(temp_array) > 0) {
+        hb_array_pointer_append(children_array, hb_array_pointer_first(temp_array));
+      }
 
       hb_array_free(&temp_array);
 
@@ -987,7 +977,7 @@ static size_t process_block_children(
       continue;
     }
 
-    hb_array_append(children_array, child);
+    hb_array_pointer_append(children_array, child);
     index++;
   }
 
@@ -1022,9 +1012,10 @@ static AST_ERB_CONTENT_NODE_T* erb_content_part_node(
   token_T* tag_opening,
   token_T* content,
   token_T* tag_closing,
+  const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
-  analyzed_ruby_T* analyzed = herb_analyze_ruby(content->value);
+  analyzed_ruby_T* analyzed = herb_analyze_ruby(content->value, options);
 
   position_T start_position = tag_opening ? tag_opening->location.start : content->location.start;
   position_T end_position = tag_closing ? tag_closing->location.end : content->location.end;
@@ -1039,20 +1030,25 @@ static AST_ERB_CONTENT_NODE_T* erb_content_part_node(
     HERB_PRISM_NODE_EMPTY,
     start_position,
     end_position,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
 
-static void append_control_role_parts(AST_ERB_CONTENT_NODE_T* erb_node, hb_array_T* output, hb_allocator_T* allocator) {
+static void append_control_role_parts(
+  AST_ERB_CONTENT_NODE_T* erb_node,
+  hb_array_T* output,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
   token_T* tag_opening = token_copy(erb_node->tag_opening, allocator);
   token_T* content = erb_node->content;
   bool split_content = false;
 
   while (true) {
-    analyzed_ruby_T* analyzed = split_content ? herb_analyze_ruby(content->value) : erb_node->analyzed_ruby;
+    analyzed_ruby_T* analyzed = split_content ? herb_analyze_ruby(content->value, options) : erb_node->analyzed_ruby;
     uint32_t offset = 0;
-    bool split = control_role_split_offset(analyzed, &offset);
+    bool split = control_role_split_offset(analyzed, options, allocator, &offset);
 
     if (split_content) { free_analyzed_ruby(analyzed); }
     if (!split) { break; }
@@ -1062,7 +1058,7 @@ static void append_control_role_parts(AST_ERB_CONTENT_NODE_T* erb_node, hb_array
 
     if (!token_split(content, offset, allocator, &head, &tail)) { break; }
 
-    hb_array_append(output, (AST_NODE_T*) erb_content_part_node(tag_opening, head, NULL, allocator));
+    hb_array_pointer_append(output, (AST_NODE_T*) erb_content_part_node(tag_opening, head, NULL, options, allocator));
 
     if (split_content) { token_free(content, allocator); }
 
@@ -1073,14 +1069,14 @@ static void append_control_role_parts(AST_ERB_CONTENT_NODE_T* erb_node, hb_array
 
   token_T* last_content = split_content ? content : token_copy(content, allocator);
 
-  hb_array_append(
+  hb_array_pointer_append(
     output,
     (AST_NODE_T*)
-      erb_content_part_node(tag_opening, last_content, token_copy(erb_node->tag_closing, allocator), allocator)
+      erb_content_part_node(tag_opening, last_content, token_copy(erb_node->tag_closing, allocator), options, allocator)
   );
 }
 
-static bool needs_control_role_split(const AST_NODE_T* item) {
+static bool needs_control_role_split(const AST_NODE_T* item, const analyze_ruby_context_T* context) {
   if (!item || item->type != AST_ERB_CONTENT_NODE) { return false; }
 
   const AST_ERB_CONTENT_NODE_T* erb_node = (const AST_ERB_CONTENT_NODE_T*) item;
@@ -1092,7 +1088,7 @@ static bool needs_control_role_split(const AST_NODE_T* item) {
 
   uint32_t offset = 0;
 
-  return control_role_split_offset(erb_node->analyzed_ruby, &offset);
+  return control_role_split_offset(erb_node->analyzed_ruby, context->options, context->allocator, &offset);
 }
 
 static hb_array_T* split_control_role_tags(hb_array_T* array, analyze_ruby_context_T* context) {
@@ -1100,7 +1096,7 @@ static hb_array_T* split_control_role_tags(hb_array_T* array, analyze_ruby_conte
   bool found = false;
 
   for (size_t index = 0; index < size; index++) {
-    if (needs_control_role_split(hb_array_get(array, index))) {
+    if (needs_control_role_split(hb_array_pointer_get(array, index), context)) {
       found = true;
       break;
     }
@@ -1109,23 +1105,40 @@ static hb_array_T* split_control_role_tags(hb_array_T* array, analyze_ruby_conte
   if (!found) { return NULL; }
 
   hb_allocator_T* allocator = context->allocator;
-  hb_array_T* split = hb_array_init(size + 1, allocator);
+  hb_array_T* split = hb_array_pointer_new(size + 1, allocator);
 
   for (size_t index = 0; index < size; index++) {
-    AST_NODE_T* item = hb_array_get(array, index);
+    AST_NODE_T* item = hb_array_pointer_get(array, index);
 
-    if (!needs_control_role_split(item)) {
-      hb_array_append(split, item);
+    if (!needs_control_role_split(item, context)) {
+      hb_array_pointer_append(split, item);
       continue;
     }
 
     AST_ERB_CONTENT_NODE_T* erb_node = (AST_ERB_CONTENT_NODE_T*) item;
 
-    append_control_role_parts(erb_node, split, allocator);
+    append_control_role_parts(erb_node, split, context->options, allocator);
     ast_node_free(item, allocator);
   }
 
   return split;
+}
+
+static bool needs_rewrite(const hb_array_T* array) {
+  size_t size = hb_array_size(array);
+
+  for (size_t index = 0; index < size; index++) {
+    AST_NODE_T* item = hb_array_pointer_get(array, index);
+
+    if (!item) { return true; }
+    if (item->type != AST_ERB_CONTENT_NODE) { continue; }
+
+    control_type_t type = detect_control_type((AST_ERB_CONTENT_NODE_T*) item);
+
+    if (is_compound_control_type(type) || type == CONTROL_TYPE_YIELD) { return true; }
+  }
+
+  return false;
 }
 
 hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby_context_T* context) {
@@ -1133,17 +1146,18 @@ hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby
   hb_array_T* split = split_control_role_tags(array, context);
 
   if (split) { array = split; }
+  if (array && !needs_rewrite(array)) { return array; }
 
-  hb_array_T* new_array = hb_array_init(hb_array_size(array), allocator);
+  hb_array_T* new_array = hb_array_pointer_new(hb_array_size(array), allocator);
   size_t index = 0;
 
   while (index < hb_array_size(array)) {
-    AST_NODE_T* item = hb_array_get(array, index);
+    AST_NODE_T* item = hb_array_pointer_get(array, index);
 
     if (!item) { break; }
 
     if (item->type != AST_ERB_CONTENT_NODE) {
-      hb_array_append(new_array, item);
+      hb_array_pointer_append(new_array, item);
       index++;
       continue;
     }
@@ -1160,17 +1174,17 @@ hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby
       AST_NODE_T* yield_node = create_control_node(erb_node, NULL, NULL, NULL, type, allocator);
 
       if (yield_node) {
-        ast_node_free((AST_NODE_T*) erb_node, allocator);
-        hb_array_append(new_array, yield_node);
+        free_replaced_erb_node(erb_node, allocator);
+        hb_array_pointer_append(new_array, yield_node);
       } else {
-        hb_array_append(new_array, item);
+        hb_array_pointer_append(new_array, item);
       }
 
       index++;
       continue;
     }
 
-    hb_array_append(new_array, item);
+    hb_array_pointer_append(new_array, item);
     index++;
   }
 
@@ -1179,14 +1193,19 @@ hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby
   return new_array;
 }
 
-static tag_helper_scope_T* tag_helper_scope_init(const char* source, hb_allocator_T* allocator) {
+static extracted_ruby_T* extracted_ruby_init(
+  const char* source,
+  const lexer_erb_tokens_T* erb_tokens,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
   if (!source) { return NULL; }
 
-  tag_helper_scope_T* scope = hb_allocator_alloc(allocator, sizeof(tag_helper_scope_T));
+  extracted_ruby_T* scope = hb_allocator_alloc(allocator, sizeof(extracted_ruby_T));
 
   if (!scope) { return NULL; }
 
-  memset(scope, 0, sizeof(tag_helper_scope_T));
+  memset(scope, 0, sizeof(extracted_ruby_T));
 
   if (!hb_buffer_init(&scope->buffer, strlen(source), allocator)) {
     hb_allocator_dealloc(allocator, scope);
@@ -1194,13 +1213,16 @@ static tag_helper_scope_T* tag_helper_scope_init(const char* source, hb_allocato
     return NULL;
   }
 
-  herb_extract_ruby_options_T extract_options = {
-    .semicolons = true,
-    .comments = false,
-    .preserve_positions = true,
-  };
+  herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
+  extract_options.erb_openers = options ? options->erb_openers : NULL;
+  extract_options.erb_opener_count = options ? options->erb_opener_count : 0;
+  extract_options.close_trailing_comments = true;
 
-  herb_extract_ruby_to_buffer_with_options(source, &scope->buffer, &extract_options, allocator);
+  if (erb_tokens && erb_tokens->complete) {
+    herb_extract_ruby_from_erb_tokens(source, &erb_tokens->tokens, &scope->buffer, &extract_options);
+  } else {
+    herb_extract_ruby_to_buffer_with_options(source, &scope->buffer, &extract_options, allocator);
+  }
 
   if (!scope->buffer.value || scope->buffer.length == 0) {
     hb_buffer_free(&scope->buffer);
@@ -1209,14 +1231,19 @@ static tag_helper_scope_T* tag_helper_scope_init(const char* source, hb_allocato
     return NULL;
   }
 
-  pm_options_partial_script_set(&scope->options, true);
-  pm_parser_init(&scope->parser, (const uint8_t*) scope->buffer.value, scope->buffer.length, &scope->options);
+  scope->arena = pm_arena_new();
+  scope->options = pm_options_new();
+  pm_options_partial_script_set(scope->options, true);
+  herb_prism_options_set_ruby_version(scope->options, options);
+  scope->parser =
+    pm_parser_new(scope->arena, (const uint8_t*) scope->buffer.value, scope->buffer.length, scope->options);
 
-  scope->root = pm_parse(&scope->parser);
+  scope->root = pm_parse(scope->parser);
 
   if (!scope->root) {
-    pm_parser_free(&scope->parser);
-    pm_options_free(&scope->options);
+    pm_parser_free(scope->parser);
+    pm_arena_free(scope->arena);
+    pm_options_free(scope->options);
     hb_buffer_free(&scope->buffer);
     hb_allocator_dealloc(allocator, scope);
 
@@ -1226,12 +1253,12 @@ static tag_helper_scope_T* tag_helper_scope_init(const char* source, hb_allocato
   return scope;
 }
 
-static void tag_helper_scope_free(tag_helper_scope_T* scope, hb_allocator_T* allocator) {
+static void extracted_ruby_free(extracted_ruby_T* scope, hb_allocator_T* allocator) {
   if (!scope) { return; }
 
-  pm_node_destroy(&scope->parser, scope->root);
-  pm_parser_free(&scope->parser);
-  pm_options_free(&scope->options);
+  pm_parser_free(scope->parser);
+  pm_arena_free(scope->arena);
+  pm_options_free(scope->options);
   hb_buffer_free(&scope->buffer);
   hb_allocator_dealloc(allocator, scope);
 }
@@ -1239,19 +1266,27 @@ static void tag_helper_scope_free(tag_helper_scope_T* scope, hb_allocator_T* all
 void herb_analyze_parse_tree(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
+  const lexer_erb_tokens_T* erb_tokens,
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
   analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = allocator };
   herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
 
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
+
+  source_offsets_T source_offsets;
+  source_offsets_init(&source_offsets, source, &scratch_allocator);
+
+  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, erb_tokens, options, &scratch_allocator);
+
   analyze_ruby_context_T context = {
     .document = document,
     .parent = NULL,
-    .ruby_context_stack = hb_array_init(8, allocator),
-    .tag_helper_scope = NULL,
+    .extracted_ruby = extracted_ruby,
     .allocator = allocator,
     .source = source,
+    .source_offsets = &source_offsets,
     .options = options,
   };
 
@@ -1276,12 +1311,7 @@ void herb_analyze_parse_tree(
   }
 
   if (options && options->action_view_helpers) {
-    context.tag_helper_scope = tag_helper_scope_init(source, allocator);
-
     herb_visit_node((AST_NODE_T*) document, transform_tag_helper_nodes, &context);
-
-    tag_helper_scope_free(context.tag_helper_scope, allocator);
-    context.tag_helper_scope = NULL;
   }
 
   herb_transform_conditional_elements(document, allocator);
@@ -1296,9 +1326,10 @@ void herb_analyze_parse_tree(
 
   herb_visit_node((AST_NODE_T*) document, detect_invalid_erb_structures, &invalid_context);
 
-  herb_analyze_parse_errors(document, source, options, allocator);
+  herb_analyze_parse_errors(document, source, extracted_ruby, options, allocator);
 
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 
-  hb_array_free(&context.ruby_context_stack);
+  extracted_ruby_free(extracted_ruby, &scratch_allocator);
+  source_offsets_free(&source_offsets);
 }

@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeAll } from "vitest"
+import { describe, test, expect, beforeAll, afterAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
 import dedent from "dedent"
 
@@ -33,9 +33,102 @@ describe("CLI Output Formatting", () => {
     }
   }
 
+  function runSeparately(...args: (string | Record<string, string>)[]): { stdout: string, stderr: string, status: number | null } {
+    const { spawnSync } = require("child_process")
+    const env = typeof args[args.length - 1] === "object" ? args.pop() as Record<string, string> : {}
+
+    const { stdout, stderr, status } = spawnSync("bin/herb-lint", [...args as string[], "--no-timing"], {
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined, ...env }
+    })
+
+    return { stdout, stderr, status }
+  }
+
+  const outputDirectories: string[] = []
+
+  afterAll(() => {
+    const { rmSync } = require("fs")
+
+    for (const directory of outputDirectories) rmSync(directory, { recursive: true, force: true })
+  })
+
+  function outputDirectory(): string {
+    const { mkdtempSync } = require("fs")
+    const { join } = require("path")
+    const { tmpdir } = require("os")
+
+    const directory = mkdtempSync(join(tmpdir(), "herb-lint-"))
+    outputDirectories.push(directory)
+
+    return directory
+  }
+
   function firstOffense(output: string): string {
     return output.split("\u23AF".repeat(10))[0].trim()
   }
+
+  test("lints Action View helpers using the project config", () => {
+    const { spawnSync } = require("child_process")
+    const { writeFileSync } = require("fs")
+    const { join, resolve } = require("path")
+    const cwd = outputDirectory()
+    const rule = "a11y-avoid-generic-link-text"
+
+    writeFileSync(join(cwd, ".herb.yml"), dedent`
+      framework: actionview
+      linter:
+        rules:
+          all:
+            enabled: false
+          ${rule}:
+            enabled: true
+    ` + "\n")
+    writeFileSync(join(cwd, "guide.html.erb"), '<%= link_to "Learn more", "/guide" %>\n')
+
+    const { status, stdout, stderr, error } = spawnSync(process.execPath, [
+      resolve("bin/herb-lint"), "--json", "--no-timing", "--fail-level", "warning",
+    ], {
+      cwd,
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+    })
+
+    expect(error).toBeUndefined()
+    expect(status, stderr).toBe(1)
+    expect(JSON.parse(stdout).offenses).toMatchObject([{ code: rule, severity: "warning" }])
+  })
+
+  test("writes complete large JSON reports to piped stdout", () => {
+    const { openSync, closeSync, readFileSync, writeFileSync } = require("fs")
+    const { join } = require("path")
+    const { spawnSync } = require("child_process")
+    const directory = outputDirectory()
+    const filename = join(directory, "large.html.erb")
+    const reportPath = join(directory, "report.json")
+
+    writeFileSync(filename, '<div id="first" id="second"></div>\n'.repeat(300))
+
+    const args = [filename, "--force", "--all-rules", "--format", "json", "--no-timing"]
+    const env = { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+    const descriptor = openSync(reportPath, "w")
+    let redirected
+
+    try {
+      redirected = spawnSync("bin/herb-lint", args, { env, stdio: ["ignore", descriptor, "pipe"] })
+    } finally {
+      closeSync(descriptor)
+    }
+
+    const expected = readFileSync(reportPath, "utf-8")
+    const piped = runSeparately(filename, "--force", "--all-rules", "--format", "json")
+
+    expect(redirected.status).toBe(1)
+    expect(piped.status).toBe(1)
+    expect(Buffer.byteLength(expected)).toBeGreaterThan(64 * 1024)
+    expect(piped.stdout.length).toBe(expected.length)
+    expect(JSON.parse(piped.stdout)).toEqual(JSON.parse(expected))
+  }, 30_000)
 
   test("formats detailed error output correctly", () => {
     const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--no-wrap-lines")
@@ -259,15 +352,269 @@ describe("CLI Output Formatting", () => {
   test("rejects --github with --json format", () => {
     const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--json", "--github")
 
-    expect(output).toBe("Error: --github cannot be used with --json format. JSON format is already structured for programmatic consumption.")
+    expect(output).toBe("Error: --github cannot be used with --format json on stdout. Use --output-file to write the report to a file.")
     expect(exitCode).toBe(1)
   })
 
   test("rejects --github with --format=json", () => {
     const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--format=json", "--github")
 
-    expect(output).toBe("Error: --github cannot be used with --json format. JSON format is already structured for programmatic consumption.")
+    expect(output).toBe("Error: --github cannot be used with --format json on stdout. Use --output-file to write the report to a file.")
     expect(exitCode).toBe(1)
+  })
+
+  describe("JUnit output", () => {
+    test("formats JUnit output with a testcase per offense, failing only at the fail level", () => {
+      const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--format", "junit")
+
+      expect(output).toMatchSnapshot()
+      expect(exitCode).toBe(1)
+    })
+
+    test("formats JUnit output with a passing testcase for a clean file", () => {
+      const { output, exitCode } = runLinter("clean-file.html.erb", "--format", "junit")
+
+      expect(output).toMatchSnapshot()
+      expect(exitCode).toBe(0)
+    })
+
+    test("rejects --github with --format junit on stdout", () => {
+      const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--format", "junit", "--github")
+
+      expect(output).toBe("Error: --github cannot be used with --format junit on stdout. Use --output-file to write the report to a file.")
+      expect(exitCode).toBe(1)
+    })
+
+    test.each([["--format", "junit"], ["--json"]])("keeps GitHub Actions annotations detected from the environment out of %s on stdout", (...args) => {
+      const { stdout, status } = runSeparately("test/fixtures/test-file-with-errors.html.erb", ...args, { GITHUB_ACTIONS: "true" })
+
+      expect(stdout).toBe(runSeparately("test/fixtures/test-file-with-errors.html.erb", ...args).stdout)
+      expect(status).toBe(1)
+    })
+
+    test("fails offenses that fail the run even when --log-level hides them", () => {
+      const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--format", "junit", "--only", "html-img-require-alt", "--fail-level", "warning", "--log-level", "error")
+
+      expect(output).toMatchSnapshot()
+      expect(exitCode).toBe(1)
+    })
+
+    test("reports a pattern without matching files as an error", () => {
+      const { output, exitCode } = runLinter("does-not-exist-*.html.erb", "--format", "junit")
+
+      expect(output).toMatchSnapshot()
+      expect(exitCode).toBe(1)
+    })
+
+    test("reports a missing config file as an error", () => {
+      const { output, exitCode } = runLinter("clean-file.html.erb", "--format", "junit", "--config-file", "does-not-exist/.herb.yml")
+
+      expect(output).toMatchSnapshot()
+      expect(exitCode).toBe(1)
+    })
+
+    test("reports a disabled linter as a skipped testcase", () => {
+      const { writeFileSync } = require("fs")
+      const { join } = require("path")
+
+      const configFile = join(outputDirectory(), ".herb.yml")
+      writeFileSync(configFile, "linter:\n  enabled: false\n")
+
+      const { output, exitCode } = runLinter("clean-file.html.erb", "--format", "junit", "--config-file", configFile)
+
+      expect(output).toMatchSnapshot()
+      expect(exitCode).toBe(0)
+    })
+
+    test("writes a JUnit report to a file next to the human output", () => {
+      const { readFileSync } = require("fs")
+      const { join } = require("path")
+
+      const junitPath = join(outputDirectory(), "herb-lint.xml")
+      const combined = runLinter("test-file-with-errors.html.erb", "--format", "simple", "--format", "junit", "-o", junitPath)
+
+      expect(combined.output).toBe(runLinter("test-file-with-errors.html.erb", "--simple").output)
+      expect(readFileSync(junitPath, "utf-8")).toBe(`${runLinter("test-file-with-errors.html.erb", "--format", "junit").output}\n`)
+      expect(combined.exitCode).toBe(1)
+    })
+
+    test("fails the JUnit report on offenses the JSON report leaves out below --log-level", () => {
+      const { readFileSync } = require("fs")
+      const { join } = require("path")
+
+      const directory = outputDirectory()
+      const junitPath = join(directory, "herb-lint.xml")
+      const jsonPath = join(directory, "herb-lint.json")
+
+      const args = ["test/fixtures/test-file-with-errors.html.erb", "--only", "html-img-require-alt", "--fail-level", "warning", "--log-level", "error"]
+      const { status } = runSeparately(...args, "--format", "junit", "-o", junitPath, "--format", "json", "-o", jsonPath)
+
+      expect(readFileSync(junitPath, "utf-8")).toBe(runSeparately(...args, "--format", "junit").stdout)
+      expect(JSON.parse(readFileSync(jsonPath, "utf-8"))).toEqual(JSON.parse(runSeparately(...args, "--json").stdout))
+      expect(status).toBe(1)
+    })
+  })
+
+  describe("Multiple outputs", () => {
+    const { readFileSync, writeFileSync } = require("fs")
+    const { join } = require("path")
+
+    function report(path: string): unknown {
+      return JSON.parse(readFileSync(path, "utf-8"))
+    }
+
+    function jsonOnStdout(...args: string[]): unknown {
+      return JSON.parse(runSeparately(...args, "--json").stdout)
+    }
+
+    function unwritablePath(): string {
+      const blocker = join(outputDirectory(), "not-a-directory")
+      writeFileSync(blocker, "")
+
+      return join(blocker, "herb-lint.json")
+    }
+
+    test("writes structured formats to files while printing the human format to stdout", () => {
+      const jsonPath = join(outputDirectory(), "reports", "herb-lint.json")
+
+      const simple = runSeparately("test/fixtures/test-file-with-errors.html.erb", "--simple")
+      const combined = runSeparately("test/fixtures/test-file-with-errors.html.erb", "--format", "simple", "--format", "json", "--output-file", jsonPath)
+
+      expect(combined.stdout).toBe(simple.stdout)
+      expect(combined.status).toBe(1)
+
+      expect(report(jsonPath)).toEqual(jsonOnStdout("test/fixtures/test-file-with-errors.html.erb"))
+    })
+
+    test.each([
+      [["--format=json", "--output-file=PATH"]],
+      [["--json", "-oPATH"]],
+    ])("accepts the inline option syntax %j", (args) => {
+      const jsonPath = join(outputDirectory(), "herb-lint.json")
+
+      const { stdout, status } = runSeparately("test/fixtures/test-file-with-errors.html.erb", ...args.map(arg => arg.replace("PATH", jsonPath)))
+
+      expect(stdout).toBe("")
+      expect(report(jsonPath)).toEqual(jsonOnStdout("test/fixtures/test-file-with-errors.html.erb"))
+      expect(status).toBe(1)
+    })
+
+    test("prints nothing to stdout when every format is written to a file", () => {
+      const jsonPath = join(outputDirectory(), "herb-lint.json")
+
+      const { stdout, status } = runSeparately("test/fixtures/test-file-with-errors.html.erb", "--format", "json", "-o", jsonPath)
+
+      expect(stdout).toBe("")
+      expect(report(jsonPath)).toEqual(jsonOnStdout("test/fixtures/test-file-with-errors.html.erb"))
+      expect(status).toBe(1)
+    })
+
+    test("prints only GitHub Actions annotations when every format is written to a file", () => {
+      const jsonPath = join(outputDirectory(), "herb-lint.json")
+
+      const { stdout, status } = runSeparately("test/fixtures/test-file-with-errors.html.erb", "--format", "json", "-o", jsonPath, { GITHUB_ACTIONS: "true" })
+
+      expect(stdout).toMatchSnapshot()
+      expect(report(jsonPath)).toEqual(jsonOnStdout("test/fixtures/test-file-with-errors.html.erb"))
+      expect(status).toBe(1)
+    })
+
+    test("writes the error to structured output files when the run fails early", () => {
+      const jsonPath = join(outputDirectory(), "herb-lint.json")
+
+      const { status } = runSeparately("test/fixtures/test-file-with-errors.html.erb", "--only", "html-img-require-altt", "--format", "simple", "--format", "json", "-o", jsonPath)
+
+      expect(report(jsonPath)).toEqual(jsonOnStdout("test/fixtures/test-file-with-errors.html.erb", "--only", "html-img-require-altt"))
+      expect(status).toBe(1)
+    })
+
+    test.each([
+      [["-o", "herb-lint.json"], "Error: --output-file must come after the --format it applies to (e.g., --format json --output-file herb-lint.json)."],
+      [["--format", "detailed", "-o", "herb-lint.txt"], "Error: --output-file only supports the json and junit formats, but it follows --format detailed."],
+      [["--format", "jsonn", "-o", "herb-lint.json"], "Error: --output-file only supports the json and junit formats, but it follows --format jsonn."],
+      [["--format", "json", "-o", "a.json", "-o", "b.json"], "Error: --format json can only be written to one --output-file. Pass --format json again for another file."],
+      [["--format", "json", "-o", "herb-lint.json", "--json", "-o", "./herb-lint.json"], "Error: --output-file ./herb-lint.json is used for more than one format."],
+      [["--format", "json", "-o", '""'], `Error: --output-file needs a file path, but got "". Leave out --output-file to write to stdout.`],
+      [["--format", "json", "-o", "-"], `Error: --output-file needs a file path, but got "-". Leave out --output-file to write to stdout.`],
+      [["--format=json", "--output-file="], `Error: --output-file needs a file path, but got "". Leave out --output-file to write to stdout.`],
+    ])("rejects %j", (args, message) => {
+      const { output, exitCode } = runLinter("test-file-with-errors.html.erb", ...args)
+
+      expect(output).toBe(message)
+      expect(exitCode).toBe(1)
+    })
+
+    test.each([
+      [["--format", "detailed", "--json"], "json"],
+      [["--json", "--simple"], "json"],
+      [["--format", "json", "--simple"], "simple"],
+      [["--format", "json", "--format", "simple"], "simple"],
+    ])("keeps the existing precedence when %j are all left on stdout", (args, format) => {
+      const { output } = runLinter("test-file-with-errors.html.erb", ...args)
+
+      expect(output).toBe(runLinter("test-file-with-errors.html.erb", `--${format}`).output)
+    })
+
+    test("reports an output file that can't be written without losing the other outputs", () => {
+      const brokenPath = unwritablePath()
+      const jsonPath = join(outputDirectory(), "herb-lint.json")
+
+      const { stdout, stderr, status } = runSeparately("test/fixtures/test-file-with-errors.html.erb", "--format", "simple", "--format", "json", "-o", brokenPath, "--format", "json", "-o", jsonPath)
+
+      expect(stdout).toBe(runSeparately("test/fixtures/test-file-with-errors.html.erb", "--simple").stdout)
+      expect(stderr).toContain(`✗ Could not write --output-file ${brokenPath}:`)
+      expect(report(jsonPath)).toEqual(jsonOnStdout("test/fixtures/test-file-with-errors.html.erb"))
+      expect(status).toBe(1)
+    })
+
+    test("fails an otherwise clean run when an output file can't be written", () => {
+      const brokenPath = unwritablePath()
+
+      const { stderr, status } = runSeparately("test/fixtures/clean-file.html.erb", "--format", "json", "-o", brokenPath)
+
+      expect(stderr).toContain(`✗ Could not write --output-file ${brokenPath}:`)
+      expect(status).toBe(1)
+    })
+
+    test("writes reports and keeps stdout empty when the linter is disabled", () => {
+      const directory = outputDirectory()
+      const configFile = join(directory, ".herb.yml")
+      const jsonPath = join(directory, "herb-lint.json")
+
+      writeFileSync(configFile, "linter:\n  enabled: false\n")
+
+      const { stdout, stderr, status } = runSeparately("test/fixtures/clean-file.html.erb", "--config-file", configFile, "--format", "json", "-o", jsonPath)
+
+      expect(stdout).toBe("")
+      expect(stderr).toBe("Linter is disabled in .herb.yml configuration. Use --force to lint anyway.\n")
+      expect(report(jsonPath)).toEqual(jsonOnStdout("test/fixtures/clean-file.html.erb", "--config-file", configFile))
+      expect(status).toBe(0)
+    })
+
+    test("fails a run with nothing to lint when an output file can't be written", () => {
+      const directory = outputDirectory()
+      const configFile = join(directory, ".herb.yml")
+
+      writeFileSync(configFile, "linter:\n  enabled: false\n")
+
+      const { stderr, status } = runSeparately("test/fixtures/clean-file.html.erb", "--config-file", configFile, "--format", "json", "-o", unwritablePath())
+
+      expect(stderr).toContain("✗ Could not write --output-file")
+      expect(status).toBe(1)
+    })
+
+    test.each([
+      [["test/fixtures/clean-file.html.erb", "--config-file", "does-not-exist/.herb.yml"]],
+      [["test/fixtures/does-not-exist-*.html.erb"]],
+    ])("writes an error report next to the human output for %j", (args) => {
+      const jsonPath = join(outputDirectory(), "herb-lint.json")
+
+      const { stderr, status } = runSeparately(...args, "--format", "detailed", "--format", "json", "-o", jsonPath)
+
+      expect(stderr).toMatchSnapshot()
+      expect(report(jsonPath)).toEqual(jsonOnStdout(...args))
+      expect(status).toBe(1)
+    })
   })
 
   test("--no-github disables GitHub Actions annotations", () => {
@@ -417,6 +764,37 @@ describe("CLI Output Formatting", () => {
         expect(output).toContain("Forcing linter on excluded file")
         expect(output).toContain("Missing required")
         expect(exitCode).toBe(1)
+      } finally {
+        try { unlinkSync(configPath) } catch {}
+      }
+    })
+
+    test("keeps excluded file notices out of JSON on stdout and writes a report for a skipped file", () => {
+      const { readFileSync } = require("fs")
+      const { join } = require("path")
+
+      const run = (...args: string[]) => runSeparately("test/fixtures/test-file-with-errors.html.erb", ...args)
+
+      try {
+        writeFileSync(configPath, dedent`
+          framework: ruby
+
+          linter:
+            exclude:
+              - "test-file-with-errors.html.erb"
+        `)
+
+        const forced = run("--force", "--json")
+
+        expect(JSON.parse(forced.stdout)).toMatchSnapshot()
+        expect(forced.stderr).toMatchSnapshot()
+
+        const jsonPath = join(outputDirectory(), "herb-lint.json")
+        const skipped = run("--format", "simple", "--format", "json", "-o", jsonPath)
+
+        expect(skipped.stdout).toMatchSnapshot()
+        expect(JSON.parse(readFileSync(jsonPath, "utf-8"))).toEqual(JSON.parse(run("--json").stdout))
+        expect(skipped.status).toBe(0)
       } finally {
         try { unlinkSync(configPath) } catch {}
       }
@@ -1243,7 +1621,7 @@ describe("CLI Output Formatting", () => {
       }
     })
 
-    test("ignores rule-level exclude patterns from .herb.yml", () => {
+    test("keeps rule-level exclude patterns from .herb.yml", () => {
       try {
         writeFileSync(configPath, dedent`
           framework: ruby
@@ -1260,8 +1638,8 @@ describe("CLI Output Formatting", () => {
 
         const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--only", "html-tag-name-lowercase")
 
-        expect(output).toContain("html-tag-name-lowercase")
-        expect(exitCode).toBe(1)
+        expect(output).not.toContain("html-tag-name-lowercase")
+        expect(exitCode).toBe(0)
       } finally {
         try { unlinkSync(configPath) } catch {}
       }
@@ -1580,7 +1958,7 @@ describe("CLI Output Formatting", () => {
       }
     })
 
-    test("ignores rule-level exclude patterns from .herb.yml", () => {
+    test("keeps rule-level exclude patterns from .herb.yml", () => {
       try {
         writeFileSync(configPath, dedent`
           framework: ruby
@@ -1595,10 +1973,9 @@ describe("CLI Output Formatting", () => {
         const withoutAllRules = runLinter("test-file-with-errors.html.erb", "--simple")
         expect(withoutAllRules.output).not.toContain("html-tag-name-lowercase")
 
-        const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--all-rules")
+        const { output } = runLinter("test-file-with-errors.html.erb", "--simple", "--all-rules")
 
-        expect(output).toContain("html-tag-name-lowercase")
-        expect(exitCode).toBe(1)
+        expect(output).not.toContain("html-tag-name-lowercase")
       } finally {
         try { unlinkSync(configPath) } catch {}
       }
@@ -2151,7 +2528,7 @@ describe("CLI Output Formatting", () => {
         mkdirSync(join(tempDir, "app/views"), { recursive: true })
 
         writeFileSync(join(tempDir, ".herb.yml"), dedent`
-          version: 0.11.0
+          version: 0.11.3
           linter:
             enabled: true
         `)
@@ -2177,7 +2554,7 @@ describe("CLI Output Formatting", () => {
         mkdirSync(join(tempDir, "app/views"), { recursive: true })
 
         writeFileSync(join(tempDir, ".herb.yml"), dedent`
-          version: 0.11.0
+          version: 0.11.3
           linter:
             enabled: true
         `)
@@ -2227,7 +2604,7 @@ describe("CLI Output Formatting", () => {
         mkdirSync(join(tempDir, "app/views/widgets"), { recursive: true })
 
         writeFileSync(join(tempDir, ".herb.yml"), dedent`
-          version: 0.11.0
+          version: 0.11.3
           linter:
             enabled: true
         `)
@@ -2277,7 +2654,7 @@ describe("CLI Output Formatting", () => {
         mkdirSync(join(tempDir, "app/views/widgets"), { recursive: true })
 
         writeFileSync(join(tempDir, ".herb.yml"), dedent`
-          version: 0.11.0
+          version: 0.11.3
           linter:
             enabled: true
         `)
@@ -2474,7 +2851,7 @@ describe("CLI Output Formatting", () => {
         mkdirSync(join(tempDir, "app/views"), { recursive: true })
 
         writeFileSync(join(tempDir, ".herb.yml"), dedent`
-          version: 0.11.0
+          version: 0.11.3
           linter:
             enabled: true
         `)
@@ -2509,7 +2886,7 @@ describe("CLI Output Formatting", () => {
         mkdirSync(join(tempDir, "app/views"), { recursive: true })
 
         writeFileSync(join(tempDir, ".herb.yml"), dedent`
-          version: 0.11.0
+          version: 0.11.3
           linter:
             enabled: true
         `)
@@ -2639,6 +3016,38 @@ describe("CLI Output Formatting", () => {
         expect(configContent).toContain("html-no-unknown-tag")
         expect(configContent).toMatch(/html-no-unknown-tag[\s\S]*enabled:\s*false/)
         expect(configContent).not.toContain("a11y-no-accesskey-attribute")
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("disables new Action View rules that have offenses", () => {
+      try {
+        mkdirSync(join(tempDir, "app/views/items"), { recursive: true })
+
+        writeFileSync(join(tempDir, ".herb.yml"), dedent`
+          version: 0.10.4
+          framework: actionview
+          linter:
+            enabled: true
+        `)
+
+        writeFileSync(join(tempDir, "app/views/items/index.html.erb"), dedent`
+          <% @items.each do |item| %>
+            <%= render "item", item: item %>
+          <% end %>
+        ` + "\n")
+
+        writeFileSync(join(tempDir, "app/views/items/_item.html.erb"), `<p><%= item.name %></p>\n`)
+
+        const { exitCode } = runUpgrade(tempDir)
+
+        expect(exitCode).toBe(0)
+
+        const configContent = readFileSync(join(tempDir, ".herb.yml"), "utf-8")
+        expect(configContent).toMatch(/actionview-prefer-collection-render:\s*enabled:\s*false/)
       } finally {
         if (existsSync(tempDir)) {
           rmSync(tempDir, { recursive: true, force: true })

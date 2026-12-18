@@ -2,6 +2,6 @@
 source: "Engine::ActionView::StylesheetLinkTagTest#test_0013_stylesheet_link_tag with multiple sources and media"
 input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", \\\"admin\\\", media: \\\"all\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
 ---
-_buf = ::String.new; _buf << '<link rel="stylesheet" href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("application"))); _buf << '" media="all" />
-<link rel="stylesheet" href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("admin"))); _buf << '" media="all" />'.freeze;
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("application"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' media="all" />
+<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("admin"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' media="all" />'.freeze;
 _buf.to_s

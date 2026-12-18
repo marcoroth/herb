@@ -46,6 +46,14 @@ module Herb
       # : () -> bool
       def stop!: () -> bool
 
+      self.@servers_dir: String?
+
+      # : (String?) -> void
+      def self.servers_dir=: (String?) -> void
+
+      # : () -> String
+      def self.servers_dir: () -> String
+
       # : () -> Array[ServerEntry]
       def self.all: () -> Array[ServerEntry]
 
@@ -64,13 +72,22 @@ module Herb
       # : (Integer?) -> bool
       def self.process_alive?: (Integer?) -> bool
 
+      # : (Integer?) -> bool
+      def self.port_listening?: (Integer?) -> bool
+
+      # : (String, ServerEntry?) -> void
+      private def self.delete_stale: (String, ServerEntry?) -> void
+
       # : (String) -> ServerEntry?
       private def self.load_file: (String) -> ServerEntry?
 
       private
 
-      # : () -> String
-      def file_path: () -> String
+      # : (?String) -> String
+      def file_path: (?String) -> String
+
+      # : (String) -> String
+      def temp_file_path: (String) -> String
     end
   end
 end

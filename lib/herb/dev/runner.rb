@@ -23,9 +23,10 @@ module Herb
       HIDE_CURSOR = "\e[?25l" #: String
       SHOW_CURSOR = "\e[?25h" #: String
 
-      #: (?path: String) -> void
-      def initialize(path: ".")
+      #: (?path: String, ?port: Integer?) -> void
+      def initialize(path: ".", port: nil)
         @path = path
+        @port = port
       end
 
       #: () -> void
@@ -146,7 +147,12 @@ module Herb
 
       #: () -> bool
       def interactive?
-        $stdout.tty?
+        $stdout.tty? && !process_manager?
+      end
+
+      #: () -> bool
+      def process_manager?
+        ENV.key?("PS")
       end
 
       #: (String) -> void
@@ -209,6 +215,8 @@ module Herb
 
       #: () -> Integer
       def find_port
+        return @port if @port
+
         port = Herb::Dev::Server::DEFAULT_PORT
         port_owner = Herb::Dev::ServerEntry.find_by_port(port)
 
@@ -230,7 +238,7 @@ module Herb
 
         puts "  #{fg("Herb:".ljust(11), 245)}#{fg(Herb::VERSION, 250)}"
         puts "  #{fg("Project:".ljust(11), 245)}#{fg(expanded_path, 250)}"
-        puts "  #{fg("PID:".ljust(11), 245)}#{fg(Process.pid, 250)} #{fg("(#{File.join(Herb::Dev::ServerEntry::SERVERS_DIR, "#{Process.pid}.json")})", 241)}"
+        puts "  #{fg("PID:".ljust(11), 245)}#{fg(Process.pid, 250)} #{fg("(#{File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")})", 241)}"
 
         if config.config_path
           relative_config = config.config_path.to_s.delete_prefix("#{expanded_path}/")

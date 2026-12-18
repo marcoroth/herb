@@ -104,6 +104,7 @@ pub trait Printer: Visitor + Default {
       }
 
       PrintInput::Node(node) => {
+        ensure_locations(node.location().is_some(), node.node_type())?;
         ensure_printable(!options.ignore_errors && !node.recursive_errors().is_empty(), node.node_type())?;
 
         self.context().reset();
@@ -113,6 +114,8 @@ pub trait Printer: Visitor + Default {
       }
 
       PrintInput::Document(document) => {
+        ensure_locations(document.location.is_some(), &document.node_type)?;
+
         self.context().reset();
         self.visit_document_node(document);
 
@@ -120,6 +123,7 @@ pub trait Printer: Visitor + Default {
       }
 
       PrintInput::ParseResult(result) => {
+        ensure_locations(result.options.track_locations, &result.value.node_type)?;
         ensure_printable(!options.ignore_errors && !result.recursive_errors().is_empty(), "DocumentNode")?;
 
         self.context().reset();
@@ -175,13 +179,19 @@ pub trait Printer: Visitor + Default {
         let before: Vec<&AnyNode> = node
           .children
           .iter()
-          .filter(|child| is_position_before(&child.location().end, &tag_name.location.start, true))
+          .filter(|child| match (child.location(), tag_name.location) {
+            (Some(child_location), Some(tag_name_location)) => is_position_before(&child_location.end, &tag_name_location.start, true),
+            _ => false,
+          })
           .collect();
 
         let after: Vec<&AnyNode> = node
           .children
           .iter()
-          .filter(|child| is_position_after(&child.location().start, &tag_name.location.end, true))
+          .filter(|child| match (child.location(), tag_name.location) {
+            (Some(child_location), Some(tag_name_location)) => is_position_after(&child_location.start, &tag_name_location.end, true),
+            _ => false,
+          })
           .collect();
 
         for child in before {
@@ -573,6 +583,19 @@ pub trait Printer: Visitor + Default {
   fn emit_ruby_render_keywords(&mut self, _node: &RubyRenderKeywordsNode) {}
   fn emit_ruby_parameter(&mut self, _node: &RubyParameterNode) {}
   fn emit_herb_state_declaration(&mut self, _node: &HerbStateDeclarationNode) {}
+}
+
+fn ensure_locations(tracked_locations: bool, node_type: &str) -> Result<(), PrintError> {
+  if !tracked_locations {
+    return Err(PrintError {
+      message: format!(
+        "Cannot print the node ({node_type}) since it was parsed with `track_locations: false`. \
+         The printer needs source locations, so re-parse the source with `track_locations: true`."
+      ),
+    });
+  }
+
+  Ok(())
 }
 
 fn ensure_printable(has_errors: bool, node_type: &str) -> Result<(), PrintError> {

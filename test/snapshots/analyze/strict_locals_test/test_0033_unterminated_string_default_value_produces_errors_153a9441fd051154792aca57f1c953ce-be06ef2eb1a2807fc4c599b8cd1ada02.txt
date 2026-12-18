@@ -8,19 +8,19 @@ options: {strict_locals: true}
 └── children: (2 items)
     ├── @ ERBStrictLocalsNode (location: (1:0)-(1:40))
     │   ├── errors: (3 errors)
-    │   │   ├── @ RubyParseError (location: (2:1)-(2:1))
+    │   │   ├── @ RubyParseError (location: (2:0)-(2:0))
     │   │   │   ├── message: "string_literal_eof: unterminated string meets end of file"
     │   │   │   ├── error_message: "unterminated string meets end of file"
     │   │   │   ├── diagnostic_id: "string_literal_eof"
     │   │   │   └── level: "syntax"
     │   │   │
-    │   │   ├── @ RubyParseError (location: (2:1)-(2:1))
+    │   │   ├── @ RubyParseError (location: (2:0)-(2:0))
     │   │   │   ├── message: "def_params_term_paren: unexpected end-of-input; expected a `)` to close the parameters"
     │   │   │   ├── error_message: "unexpected end-of-input; expected a `)` to close the parameters"
     │   │   │   ├── diagnostic_id: "def_params_term_paren"
     │   │   │   └── level: "syntax"
     │   │   │
-    │   │   └── @ RubyParseError (location: (2:1)-(2:1))
+    │   │   └── @ RubyParseError (location: (2:0)-(2:0))
     │   │       ├── message: "unexpected_token_close_context: unexpected end-of-input, assuming it is closing the parent top level context"
     │   │       ├── error_message: "unexpected end-of-input, assuming it is closing the parent top level context"
     │   │       ├── diagnostic_id: "unexpected_token_close_context"

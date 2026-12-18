@@ -1,7 +1,7 @@
 import dedent from "dedent"
-import { describe, test, expect, beforeEach, afterEach } from "vitest"
+import { describe, test, expect, beforeEach, afterEach, vi } from "vitest"
 import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs"
-import { join } from "path"
+import { join, sep } from "path"
 import { tmpdir } from "os"
 
 import { Config, resolveSeverity } from "../src/config.js"
@@ -35,12 +35,12 @@ describe("@herb-tools/config", () => {
     })
 
     test("can be instantiated", () => {
-      const config = new Config(testDir, { version: "0.11.0" })
+      const config = new Config(testDir, { version: "0.11.3" })
       expect(config).toBeInstanceOf(Config)
     })
 
     test("sets correct config path", () => {
-      const config = new Config(testDir, { version: "0.11.0" })
+      const config = new Config(testDir, { version: "0.11.3" })
       expect(config.path).toBe(join(testDir, ".herb.yml"))
     })
   })
@@ -66,14 +66,14 @@ describe("@herb-tools/config", () => {
 
     test("returns true when config file exists", () => {
       const configPath = join(testDir, ".herb.yml")
-      writeFileSync(configPath, "version: 0.11.0\n")
+      writeFileSync(configPath, "version: 0.11.3\n")
 
       expect(Config.exists(testDir)).toBe(true)
     })
 
     test("handles explicit .herb.yml path", () => {
       const configPath = join(testDir, ".herb.yml")
-      writeFileSync(configPath, "version: 0.11.0\n")
+      writeFileSync(configPath, "version: 0.11.3\n")
 
       expect(Config.exists(configPath)).toBe(true)
     })
@@ -83,7 +83,7 @@ describe("@herb-tools/config", () => {
     test("reads raw YAML content from config file", () => {
       const configPath = join(testDir, ".herb.yml")
       const yamlContent = dedent`
-        version: 0.11.0
+        version: 0.11.3
         linter:
           enabled: true
           rules:
@@ -98,7 +98,7 @@ describe("@herb-tools/config", () => {
 
     test("handles explicit .herb.yml path", () => {
       const configPath = join(testDir, ".herb.yml")
-      const yamlContent = "version: 0.11.0\n"
+      const yamlContent = "version: 0.11.3\n"
       writeFileSync(configPath, yamlContent)
 
       const rawYaml = Config.readRawYaml(configPath)
@@ -163,6 +163,13 @@ describe("@herb-tools/config", () => {
 
       expect(config.config.version).toBe("1.0.0")
     })
+
+    test("keeps the framework when rebuilt from options", () => {
+      const config = Config.fromObject({ framework: "actionview" }, { projectPath: testDir })
+      const rebuilt = Config.fromObject(config.options, { projectPath: testDir })
+
+      expect(rebuilt.framework).toBe("actionview")
+    })
   })
 
   describe("Config.createConfigYamlString", () => {
@@ -203,7 +210,7 @@ describe("@herb-tools/config", () => {
   describe("Config.applyMutationToYamlString", () => {
     test("applies mutation to existing YAML", () => {
       const existingYaml = dedent`
-        version: 0.11.0
+        version: 0.11.3
         linter:
           enabled: true
       `
@@ -218,7 +225,7 @@ describe("@herb-tools/config", () => {
 
       const updatedYaml = Config.applyMutationToYamlString(existingYaml, mutation)
 
-      expect(updatedYaml).toContain("version: 0.11.0")
+      expect(updatedYaml).toContain("version: 0.11.3")
       expect(updatedYaml).toContain("enabled: true")
       expect(updatedYaml).toContain("html-tag-name-lowercase:")
       expect(updatedYaml).toContain("enabled: false")
@@ -226,7 +233,7 @@ describe("@herb-tools/config", () => {
 
     test("merges rules without overwriting existing rules", () => {
       const existingYaml = dedent`
-        version: 0.11.0
+        version: 0.11.3
         linter:
           rules:
             html-img-require-alt:
@@ -249,7 +256,7 @@ describe("@herb-tools/config", () => {
 
     test("updates existing rule configuration", () => {
       const existingYaml = dedent`
-        version: 0.11.0
+        version: 0.11.3
         linter:
           rules:
             html-tag-name-lowercase:
@@ -289,6 +296,18 @@ describe("@herb-tools/config", () => {
       expect(parsed).toHaveProperty("version")
       expect(parsed).toHaveProperty("linter")
       expect(parsed.linter).toHaveProperty("enabled", true)
+    })
+
+    test("parserOptions is empty without a parser section", () => {
+      const config = Config.fromObject({}, { projectPath: testDir })
+
+      expect(config.parserOptions).toEqual({})
+    })
+
+    test("parserOptions includes the configured ruby_version", () => {
+      const config = Config.fromObject({ parser: { ruby_version: "3.4", erb_openers: ["graphql"] } }, { projectPath: testDir })
+
+      expect(config.parserOptions).toEqual({ erb_openers: ["graphql"], ruby_version: "3.4" })
     })
 
     test("getConfiguredSeverity returns default severity when not configured", () => {
@@ -785,6 +804,104 @@ describe("@herb-tools/config", () => {
       const config = Config.fromObject(configOptions, { projectPath: testDir })
 
       expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb")).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches default excludes against the project-relative path", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({}, { projectPath })
+      const options = { defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "user_mailer", "welcome.html.erb"), options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/user_mailer/welcome.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "home", "index.html.erb"), options)).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches absolute paths written with forward slashes", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({}, { projectPath })
+      const filePath = join(projectPath, "app", "views", "user_mailer", "welcome.html.erb").split(sep).join("/")
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", filePath, { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(false)
+    })
+
+    test("isRuleEnabledForPath ignores default excludes above the project path", () => {
+      const projectPath = join(tmpdir(), "views", "billing_mailer", "project")
+      const config = Config.fromObject({}, { projectPath })
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "home", "index.html.erb"), { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(true)
+    })
+
+    test("isRuleEnabledForPath matches default excludes across dot directories for paths outside the project", () => {
+      const config = Config.fromObject({}, { projectPath: join(tmpdir(), "project") })
+      const filePath = join(tmpdir(), ".dotted", "other", "app", "views", "user_mailer", "welcome.html.erb")
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", filePath, { defaultExclude: ["**/views/**/*_mailer/**/*"] })).toBe(false)
+    })
+
+    test("isRuleEnabledForPath skips default excludes when the rule configures its own exclude", () => {
+      const projectPath = join(tmpdir(), ".worktrees", "project")
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-no-self-closing": {
+              exclude: ["app/views/legacy/**/*"]
+            }
+          }
+        }
+      }, { projectPath })
+      const options = { defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "user_mailer", "welcome.html.erb"), options)).toBe(true)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", join(projectPath, "app", "views", "legacy", "old.html.erb"), options)).toBe(false)
+    })
+
+    test("isRuleEnabledForPath runs an explicitly selected rule whatever its enabled state", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-tag-name-lowercase": {
+              enabled: false
+            }
+          }
+        }
+      }, { projectPath: testDir })
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb")).toBe(false)
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/home/index.html.erb", { explicitlySelected: true })).toBe(true)
+    })
+
+    test("isRuleEnabledForPath keeps the path patterns of an explicitly selected rule", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-tag-name-lowercase": {
+              enabled: false,
+              exclude: ["app/views/legacy/**/*"]
+            },
+            "html-no-self-closing": {
+              enabled: false,
+              only: ["app/views/**/*"]
+            }
+          }
+        }
+      }, { projectPath: testDir })
+      const options = { explicitlySelected: true, defaultExclude: ["**/views/**/*_mailer/**/*"] }
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/legacy/old.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "lib/templates/email.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/user_mailer/welcome.html.erb", options)).toBe(false)
+      expect(config.isRuleEnabledForPath("html-no-self-closing", "app/views/home/index.html.erb", options)).toBe(true)
+    })
+
+    test("isRuleEnabledForPath skips linter excludes for an explicitly selected rule", () => {
+      const config = Config.fromObject({
+        linter: {
+          exclude: ["app/views/generated/**/*"]
+        }
+      }, { projectPath: testDir })
+
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/generated/page.html.erb")).toBe(false)
+      expect(config.isRuleEnabledForPath("html-tag-name-lowercase", "app/views/generated/page.html.erb", { explicitlySelected: true })).toBe(true)
     })
 
     test("isRuleEnabledForPath returns true when path matches rule-specific only", () => {
@@ -1616,17 +1733,103 @@ describe("@herb-tools/config", () => {
     })
   })
 
+  describe("isTemplateFormatIncludedForTool", () => {
+    const configWith = (include: string[]) => Config.fromObject({ formatter: { include } }, { projectPath: testDir })
+
+    test.each([
+      "a.html.erb", "a.html+phone.erb", "a.turbo_stream.erb", "a.html.herb", "a.herb", "a.html", "a.rhtml", "a.xml.erb",
+      ".storybook/a.html.erb", "../a.html.erb", "a.HTML.ERB",
+    ])("accepts %s without any configuration", (file) => {
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+    })
+
+    test.each([
+      "a.text.erb", "a.text+phone.erb", "a.js.erb", "a.yml.erb", "a.sh.erb", "a.toml.erb", "mailers/a.text.erb",
+      "template.erb", "Dockerfile.erb", "mailers/template.erb", "script.js",
+    ])("rejects %s when only broad patterns match it", (file) => {
+      const config = configWith(["**/*.erb", "**/*", "mailers/**/*.erb"])
+
+      expect(config.isPathIncludedForTool(file, "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool(file, "formatter")).toBe(false)
+    })
+
+    test.each([
+      ["a.text.erb", "**/*.text.erb"],
+      ["a.text+phone.erb", "**/*.text+*.erb"],
+      ["a.js.erb", "**/*.{js,css}.erb"],
+      ["mailers/a.text.erb", "mailers/a.text.erb"],
+      ["mailers/a.text.erb", "./mailers/a.text.erb"],
+      ["mailers/template.erb", "mailers/template.erb"],
+      ["mailers/template.erb", "mailers/**/+([^.]).erb"],
+      ["script.js", "script.js"],
+      ["script.js", "**/*.js"],
+    ])("accepts %s when %s singles it out", (file, pattern) => {
+      expect(configWith([pattern]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [pattern])).toBe(true)
+    })
+
+    test("resolves absolute paths against the project", () => {
+      const file = join(testDir, "mailers/a.text.erb")
+
+      expect(configWith(["**/*.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(false)
+      expect(configWith(["mailers/*.text.erb"]).isTemplateFormatIncludedForTool(file, "formatter")).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [file])).toBe(true)
+    })
+
+    test("applies a pattern that names the format to files outside the project", () => {
+      const config = configWith(["../shared/**/*.erb", "**/*.text.erb"])
+
+      expect(config.isTemplateFormatIncludedForTool(join(testDir, "../shared/a.text.erb"), "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool(join(testDir, "../shared/a.js.erb"), "formatter")).toBe(false)
+      expect(config.isTemplateFormatIncludedForTool("../shared/a.text.erb", "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool("../shared/a.js.erb", "formatter")).toBe(false)
+    })
+
+    test("matches an absolute include pattern against the absolute path only", () => {
+      const target = join(testDir, "sub/message.text.erb")
+      const other = join(testDir, "sub/sub/message.text.erb")
+      const workingDirectory = vi.spyOn(process, "cwd").mockReturnValue(join(testDir, "sub"))
+
+      try {
+        for (const include of [target, join(testDir, "sub/*.text.erb")]) {
+          const config = configWith(["**/*.erb", include])
+
+          expect(config.isTemplateFormatIncludedForTool(target, "formatter")).toBe(true)
+          expect(config.isTemplateFormatIncludedForTool("sub/message.text.erb", "formatter")).toBe(true)
+          expect(config.isTemplateFormatIncludedForTool(other, "formatter")).toBe(false)
+        }
+      } finally {
+        workingDirectory.mockRestore()
+      }
+    })
+
+    test("matches requested patterns against the path as given", () => {
+      const file = join(testDir, "mailers/a.text.erb")
+      const globbedRoot = `${testDir.slice(0, -1)}*`
+
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [`${globbedRoot}/mailers/*.text.erb`])).toBe(true)
+      expect(configWith([]).isTemplateFormatIncludedForTool(file, "formatter", [`${globbedRoot}/mailers/*.erb`])).toBe(false)
+    })
+
+    test("only reads the patterns of the given tool", () => {
+      const config = configWith(["**/*.text.erb"])
+
+      expect(config.isTemplateFormatIncludedForTool("a.text.erb", "formatter")).toBe(true)
+      expect(config.isTemplateFormatIncludedForTool("a.text.erb", "linter")).toBe(false)
+    })
+  })
+
   describe("Config.configVersion", () => {
     test("is undefined when not provided", () => {
-      const config = new Config(testDir, { version: "0.11.0" })
+      const config = new Config(testDir, { version: "0.11.3" })
 
       expect(config.configVersion).toBeUndefined()
     })
 
     test("preserves explicit configVersion", () => {
-      const config = new Config(testDir, { version: "0.11.0" }, "0.8.0")
+      const config = new Config(testDir, { version: "0.11.3" }, "0.8.0")
 
-      expect(config.version).toBe("0.11.0")
+      expect(config.version).toBe("0.11.3")
       expect(config.configVersion).toBe("0.8.0")
     })
 
@@ -1645,16 +1848,16 @@ describe("@herb-tools/config", () => {
     test("load preserves user config version from .herb.yml", async () => {
       createTestFile(testDir, ".herb.yml", "version: 0.8.0\n\nlinter:\n  enabled: true\n")
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
-      expect(config.version).toBe("0.11.0")
+      expect(config.version).toBe("0.11.3")
       expect(config.configVersion).toBe("0.8.0")
     })
 
     test("load defaults configVersion to undefined when .herb.yml has no version", async () => {
       createTestFile(testDir, ".herb.yml", "linter:\n  enabled: true\n")
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.configVersion).toBeUndefined()
     })
@@ -1662,7 +1865,7 @@ describe("@herb-tools/config", () => {
     test("load defaults configVersion to undefined when no .herb.yml exists", async () => {
       createTestFile(testDir, ".git/HEAD", "ref: refs/heads/main\n")
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.configVersion).toBeUndefined()
     })
@@ -1671,7 +1874,7 @@ describe("@herb-tools/config", () => {
   describe("engine configuration", () => {
     test("keeps the documented engine options", async () => {
       createTestFile(testDir, ".herb.yml", dedent`
-        version: 0.11.0
+        version: 0.11.3
 
         engine:
           optimize: true
@@ -1680,7 +1883,7 @@ describe("@herb-tools/config", () => {
             security: false
       `)
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.config.engine).toEqual({
         optimize: true,
@@ -1696,7 +1899,7 @@ describe("@herb-tools/config", () => {
 
     test("accepts engine options the JavaScript tools don't know about", async () => {
       createTestFile(testDir, ".herb.yml", dedent`
-        version: 0.11.0
+        version: 0.11.3
 
         engine:
           slots: true
@@ -1704,7 +1907,7 @@ describe("@herb-tools/config", () => {
             timeout: 5
       `)
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.config.engine).toMatchObject({
         slots: true,
@@ -1713,9 +1916,9 @@ describe("@herb-tools/config", () => {
     })
 
     test("accepts an empty engine section without dropping the defaults", async () => {
-      createTestFile(testDir, ".herb.yml", "version: 0.11.0\n\nengine:\n")
+      createTestFile(testDir, ".herb.yml", "version: 0.11.3\n\nengine:\n")
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.config.engine).toEqual({
         validators: {
@@ -1728,18 +1931,18 @@ describe("@herb-tools/config", () => {
     })
 
     test("accepts an engine section with no options", async () => {
-      createTestFile(testDir, ".herb.yml", "version: 0.11.0\n\nengine: {}\n")
+      createTestFile(testDir, ".herb.yml", "version: 0.11.3\n\nengine: {}\n")
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.isLinterEnabled).toBe(true)
     })
 
     test("rejects an engine section that isn't a mapping", async () => {
-      createTestFile(testDir, ".herb.yml", "version: 0.11.0\n\nengine: true\n")
+      createTestFile(testDir, ".herb.yml", "version: 0.11.3\n\nengine: true\n")
 
       await expect(
-        Config.load(testDir, { version: "0.11.0", silent: true })
+        Config.load(testDir, { version: "0.11.3", silent: true })
       ).rejects.toThrow(/at "engine"/)
     })
   })
@@ -1747,7 +1950,7 @@ describe("@herb-tools/config", () => {
   describe("YAML anchors and aliases", () => {
     test("loads configuration using YAML anchors and aliases", async () => {
       createTestFile(testDir, ".herb.yml", dedent`
-        version: 0.11.0
+        version: 0.11.3
 
         files:
           include: &patterns
@@ -1756,7 +1959,7 @@ describe("@herb-tools/config", () => {
           exclude: *patterns
       `)
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
       const files = config.getFilesConfigForTool("linter")
 
       expect(files.include).toContain("**/*.custom.erb")
@@ -1769,7 +1972,7 @@ describe("@herb-tools/config", () => {
   describe("YAML merge keys", () => {
     test("merges a mapping that uses a merge key", async () => {
       createTestFile(testDir, ".herb.yml", dedent`
-        version: 0.11.0
+        version: 0.11.3
 
         linter:
           rules:
@@ -1779,7 +1982,7 @@ describe("@herb-tools/config", () => {
               <<: *disabled
       `)
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.isRuleDisabled("html-tag-name-lowercase")).toBe(true)
       expect(config.isRuleDisabled("html-no-self-closing")).toBe(true)
@@ -1789,7 +1992,7 @@ describe("@herb-tools/config", () => {
   describe("anchor definition keys", () => {
     test("ignores `x-` prefixed keys used to declare anchors", async () => {
       createTestFile(testDir, ".herb.yml", dedent`
-        version: 0.11.0
+        version: 0.11.3
 
         x-defaults: &defaults
           enabled: false
@@ -1799,7 +2002,7 @@ describe("@herb-tools/config", () => {
           indentWidth: 2
       `)
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.isFormatterEnabled).toBe(false)
       expect(config.config.formatter?.indentWidth).toBe(2)
@@ -1807,17 +2010,17 @@ describe("@herb-tools/config", () => {
     })
 
     test("still rejects unknown top-level keys without the prefix", async () => {
-      createTestFile(testDir, ".herb.yml", "version: 0.11.0\ndefaults: true\n")
+      createTestFile(testDir, ".herb.yml", "version: 0.11.3\ndefaults: true\n")
 
       await expect(
-        Config.load(testDir, { version: "0.11.0", silent: true })
+        Config.load(testDir, { version: "0.11.3", silent: true })
       ).rejects.toThrow()
     })
   })
 
   describe("Config.aliasedMutationTargets", () => {
     const shared = dedent`
-      version: 0.11.0
+      version: 0.11.3
 
       linter:
         enabled: &flag true
@@ -1840,7 +2043,7 @@ describe("@herb-tools/config", () => {
 
     test("reports nothing when the anchor is never aliased", () => {
       const unaliased = dedent`
-        version: 0.11.0
+        version: 0.11.3
 
         linter:
           enabled: &flag true
@@ -1850,7 +2053,7 @@ describe("@herb-tools/config", () => {
     })
 
     test("reports nothing for a config without anchors", () => {
-      const plain = "version: 0.11.0\n\nlinter:\n  enabled: true\n"
+      const plain = "version: 0.11.3\n\nlinter:\n  enabled: true\n"
 
       expect(Config.aliasedMutationTargets(plain, { linter: { enabled: false } })).toEqual([])
     })
@@ -1866,7 +2069,7 @@ describe("@herb-tools/config", () => {
 
   describe("version skew", () => {
     const invalidForOlderVersions = dedent`
-      version: 0.11.0
+      version: 0.11.3
       unknown_key: value
     `
 
@@ -1875,7 +2078,7 @@ describe("@herb-tools/config", () => {
 
       await expect(
         Config.load(testDir, { version: "0.9.2", silent: true })
-      ).rejects.toThrow('This configuration declares version 0.11.0, but Herb 0.9.2 is running')
+      ).rejects.toThrow('This configuration declares version 0.11.3, but Herb 0.9.2 is running')
     })
 
     test("suggests upgrading to the declared version", async () => {
@@ -1883,7 +2086,7 @@ describe("@herb-tools/config", () => {
 
       await expect(
         Config.load(testDir, { version: "0.9.2", silent: true })
-      ).rejects.toThrow('Upgrade Herb to 0.11.0 or newer')
+      ).rejects.toThrow('Upgrade Herb to 0.11.3 or newer')
     })
 
     test("keeps the underlying validation error", async () => {
@@ -1901,7 +2104,7 @@ describe("@herb-tools/config", () => {
       `)
 
       await expect(
-        Config.load(testDir, { version: "0.11.0", silent: true })
+        Config.load(testDir, { version: "0.11.3", silent: true })
       ).rejects.toThrow(/^(?!.*declares version)/s)
     })
 
@@ -1909,7 +2112,7 @@ describe("@herb-tools/config", () => {
       createTestFile(testDir, ".herb.yml", invalidForOlderVersions)
 
       await expect(
-        Config.load(testDir, { version: "0.11.0", silent: true })
+        Config.load(testDir, { version: "0.11.3", silent: true })
       ).rejects.toThrow(/^(?!.*declares version)/s)
     })
 
@@ -1922,11 +2125,11 @@ describe("@herb-tools/config", () => {
     })
 
     test("doesn't report a skew for a valid config", async () => {
-      createTestFile(testDir, ".herb.yml", "version: 0.11.0\n\nlinter:\n  enabled: true\n")
+      createTestFile(testDir, ".herb.yml", "version: 0.11.3\n\nlinter:\n  enabled: true\n")
 
       const config = await Config.load(testDir, { version: "0.9.2", silent: true })
 
-      expect(config.configVersion).toBe("0.11.0")
+      expect(config.configVersion).toBe("0.11.3")
     })
   })
 
@@ -1950,7 +2153,7 @@ describe("@herb-tools/config", () => {
         }
       })
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.linter?.rules?.["new-rule-a"]?.enabled).toBe(false)
       expect(config.linter?.rules?.["new-rule-b"]?.enabled).toBe(false)
@@ -1977,7 +2180,7 @@ describe("@herb-tools/config", () => {
         }
       })
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
       expect(config.linter?.rules?.["existing-rule"]?.enabled).toBe(false)
       expect(config.linter?.rules?.["new-rule"]?.enabled).toBe(false)
@@ -1995,12 +2198,12 @@ describe("@herb-tools/config", () => {
 
       const { readFileSync, writeFileSync } = await import("fs")
       let content = readFileSync(configPath, "utf-8")
-      content = content.replace(/^version:\s*.+$/m, "version: 0.11.0")
+      content = content.replace(/^version:\s*.+$/m, "version: 0.11.3")
       writeFileSync(configPath, content, "utf-8")
 
-      const config = await Config.load(testDir, { version: "0.11.0", silent: true })
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
-      expect(config.configVersion).toBe("0.11.0")
+      expect(config.configVersion).toBe("0.11.3")
     })
   })
 })

@@ -1,0 +1,6 @@
+---
+source: "Engine::EscapeTest::style block#test_0003_nil cssfunc"
+input: "{source: \"<style><%= helper do %>content<% end %></style>\", options: {cssfunc: nil}}"
+---
+_buf = ::String.new; _buf << '<style>'.freeze; _buf << (helper do; _buf << 'content'.freeze; end); _buf << '</style>'.freeze;
+_buf.to_s

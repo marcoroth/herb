@@ -38,6 +38,23 @@ describe("ERBCommentSyntax", () => {
     `)
   })
 
+  test("when code follows a strict locals declaration", () => {
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
+      <% # locals: (user:)
+        name = user.name %>
+    `)
+  })
+
+  test("shouldn't flag escaped ERB tags since they output literal text", () => {
+    expectNoOffenses(dedent`
+      <%% # shown as text %>
+      <%% # shown as text
+        x = 1 %>
+    `)
+  })
+
   test("when the ERB comment syntax is incorrect", () => {
     expectError("Use `<%#` instead of `<% #`. Ruby comments immediately after ERB tags can cause parsing issues.")
 
@@ -117,6 +134,60 @@ describe("ERBCommentSyntax", () => {
 
     assertOffenses(dedent`
       <%    # comment with many spaces %>
+    `)
+  })
+
+  test("when code follows the comment in a tag alone on its line", () => {
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+    expectError("Move the comment in `<%= #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
+      <% # set up the name
+        name = user.name %>
+      <%= # show the name
+        user.name %>
+    `)
+  })
+
+  test("when code follows the comment in a tag that shares its line", () => {
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
+      <p>Hi <% # set up the name
+        name = user.name %><%= name %></p>
+    `)
+  })
+
+  test("when code follows the comment in a tag with trim markers", () => {
+    expectError("Move the comment in `<%- #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
+      <%- # set up the name
+        name = user.name %>
+      <% # set up the title
+        title = user.title -%>
+    `)
+  })
+
+  test("when a comment line is mixed into the code", () => {
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
+      <% # set up the name
+        name = user.name
+        # and the title
+        title = user.title
+      %>
+    `)
+  })
+
+  test("when code follows a herb:disable comment", () => {
+    expectError("Move the comment in `<% #` into its own `<%#` tag. Changing the tag to `<%#` would also comment out the code after the comment.")
+
+    assertOffenses(dedent`
+      <% # herb:disable erb-no-output-control-flow
+        name = user.name %>
     `)
   })
 })

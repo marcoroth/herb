@@ -1,0 +1,17 @@
+---
+source: "Analyze::ActionView::UrlHelper::LinkToTest#test_0056_link_to followed by another statement"
+input: |2-
+<%= link_to("Click me", "/path"); other %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(1:42))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " link_to("Click me", "/path"); other " (location: (1:3)-(1:40))
+    │   ├── tag_closing: "%>" (location: (1:40)-(1:42))
+    │   ├── parsed: true
+    │   └── valid: true
+    │
+    └── @ HTMLTextNode (location: (1:42)-(2:0))
+        └── content: "\n"

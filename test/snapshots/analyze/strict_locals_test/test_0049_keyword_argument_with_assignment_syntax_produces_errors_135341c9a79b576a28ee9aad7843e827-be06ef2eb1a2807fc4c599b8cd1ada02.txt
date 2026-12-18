@@ -26,7 +26,7 @@ options: {strict_locals: true}
     │   │   │   ├── diagnostic_id: "unexpected_token_ignore"
     │   │   │   └── level: "syntax"
     │   │   │
-    │   │   └── @ RubyParseError (location: (1:33)-(2:1))
+    │   │   └── @ RubyParseError (location: (1:33)-(2:0))
     │   │       ├── message: "unexpected_token_ignore: unexpected 'end', ignoring it"
     │   │       ├── error_message: "unexpected 'end', ignoring it"
     │   │       ├── diagnostic_id: "unexpected_token_ignore"

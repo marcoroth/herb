@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0102_image_tag with a string-keyed splat carrying src"
+input: "{source: \"<%= image_tag \\\"/logo.png\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {\"src\" => \"/other.png\"}}}}"
+---
+_buf = ::String.new; _buf << '<img'.freeze; _herb_attributes_1 = {**(attrs || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["src", false]], [], keys: :symbol)))).to_s; unless (__herb_attribute = (image_path("/logo.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
+_buf.to_s

@@ -1,11 +1,12 @@
 [package]
 name = "herb-config"
-version = "0.11.0"
+version = "0.11.3"
 edition = "2021"
 authors = ["Marco Roth <marco.roth@intergga.ch>"]
 description = "Shared configuration utilities for Herb tools"
 license = "MIT"
 repository = "https://github.com/marcoroth/herb"
+include = ["src/**/*", "vendor/**/*", "build.rs", "Cargo.toml"]
 
 [lib]
 name = "herb_config"
@@ -20,7 +21,7 @@ globset = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
-yerba = { version = "0.9.0", default-features = false, optional = true }
+yerba = { version = "0.10.0", default-features = false, optional = true }
 
 [dev-dependencies]
 serde_yaml = "0.9"

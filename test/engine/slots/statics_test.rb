@@ -120,7 +120,7 @@ module Engine
         )
       end
 
-      test "parks no item template for an unkeyed collection, which has no addressable items" do
+      test "parks an item template for an unkeyed collection, which is addressed by position" do
         assert_evaluated_snapshot("<ul><% @items.each do |item| %><li><%= item %></li><% end %></ul>", { "@items" => ["a", "b"] }, options)
       end
 
@@ -195,6 +195,113 @@ module Engine
         ).src
 
         assert_snapshot_matches(evaluate_herb_source(source, { "@a" => false }), "rendered with no delivery asked for")
+      end
+
+      test "wraps a branch inside an svg in a foreign root, so the client parses it as SVG" do
+        assert_evaluated_snapshot(%(<svg><% if @a %><circle r="4"/><title>t</title><% end %></svg>), { "@a" => false }, options)
+      end
+
+      test "wraps a keyed collection's item template inside an svg in a foreign root" do
+        assert_evaluated_snapshot(
+          %(<svg><g><% @items.each do |item| %><circle id="<%= item %>" r="4"/><% end %></g></svg>),
+          { "@items" => [] },
+          options
+        )
+      end
+
+      test "wraps a keyed element inside an svg in a foreign root" do
+        assert_evaluated_snapshot(%(<%# herb:slots %>\n<svg><g herb-key="<%= @id %>"><circle r="4"/><text><%= @name %></text></g></svg>), { "@id" => "a", "@name" => "Marco" }, options)
+      end
+
+      test "wraps a branch inside a math element in a foreign root" do
+        assert_evaluated_snapshot(%(<math><mrow><% if @a %><mi>x</mi><mspace/><% end %></mrow></math>), { "@a" => false }, options)
+      end
+
+      test "does not wrap a branch inside a foreignObject, which holds HTML" do
+        assert_evaluated_snapshot(%(<svg><foreignObject><% if @a %><b>x</b><% end %></foreignObject></svg>), { "@a" => false }, options)
+      end
+
+      test "does not wrap a branch inside an HTML integration point of MathML" do
+        assert_evaluated_snapshot(%(<math><mtext><% if @a %><b>x</b><% end %></mtext></math>), { "@a" => false }, options)
+      end
+
+      test "closes a block tag helper inside a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= tag.div id: "a" do %>Open<% end %><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false },
+          options
+        )
+      end
+
+      test "closes a block content_tag inside a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= content_tag :section, id: "a" do %>Open<% end %><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false },
+          options
+        )
+      end
+
+      test "closes a block tag helper before the sibling that follows it in a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= tag.div id: "a" do %>Open<% end %><p>After</p><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false },
+          options
+        )
+      end
+
+      test "closes a block tag helper in a collection's item template" do
+        assert_evaluated_snapshot("<ul><% @items.each do |item| %><%= tag.li do %><%= item %><% end %><% end %></ul>", { "@items" => [] }, options)
+      end
+
+      test "closes a keyed block tag helper" do
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :client)
+
+        Herb::Engine.new(%(<%# herb:slots %>\n<div><%= tag.section "herb-key": @id do %><b><%= @name %></b><% end %></div>), visitors: [visitor], filename: "app/views/test.html.erb")
+
+        assert_equal({ "0:item" => %(<!--herb-branch:0:item--><section><b data-herb-slot="1:child"></b></section>) }, visitor.statics)
+      end
+
+      test "keeps a conditional whose branches differ only in where a block tag helper closes" do
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :client)
+
+        Herb::Engine.new(
+          "<div><% if @a %><%= tag.b do %><%= @x %><% end %>!<% else %><%= tag.b do %><%= @x %>!<% end %><% end %></div>",
+          visitors: [visitor],
+          filename: "app/views/test.html.erb"
+        )
+
+        assert_equal [:conditional, :child, :child], visitor.slots.map(&:type)
+      end
+
+      test "writes hash rocket tag helper attributes with an equals sign in a parked branch" do
+        assert_evaluated_snapshot(
+          %(<div><% if @open %><%= tag.div "Open", "data-turbo-frame" => "modal", :class => "panel", :title => @title %><% else %><p>Closed</p><% end %></div>),
+          { "@open" => false, "@title" => "Saved" },
+          options
+        )
+      end
+
+      test "leaves a helper attribute set to nil out of a parked branch" do
+        assert_evaluated_snapshot(%(<div><% if @open %><%= tag.div id: "a", class: nil, data: { turbo_permanent: nil } do %>Open<% end %><% else %><p>Closed</p><% end %></div>), { "@open" => false }, options)
+      end
+
+      test "renders a helper attribute that is nil at render time without it, and keeps its anchor and parked placeholder" do
+        assert_evaluated_snapshot(%(<div><% if @open %><%= tag.div "Open", class: @css_class, data: { turbo_permanent: @permanent } %><% else %><p>Closed</p><% end %></div>), { "@open" => true, "@css_class" => nil, "@permanent" => nil }, options)
+      end
+
+      test "the values payload carries nil for a helper attribute that is nil at render time" do
+        template = %(<div><%= tag.div "Saved", class: @css_class, data: { turbo_permanent: @permanent } %></div>)
+        source = Herb::Engine::Slots::DynamicsCompiler.new(template, filename: "app/views/test.html.erb").src
+
+        assert_equal({ 0 => nil, 1 => nil }, evaluate_herb_source(source, { "@css_class" => nil, "@permanent" => nil })[:slots])
+        assert_equal({ 0 => "", 1 => "false" }, evaluate_herb_source(source, { "@css_class" => "", "@permanent" => false })[:slots])
+      end
+
+      test "the values payload carries nil for a helper attribute in a branch that is nil at render time" do
+        template = %(<div><% if @open %><%= tag.p "Open", class: @css_class %><% else %><p>Closed</p><% end %></div>)
+        source = Herb::Engine::Slots::DynamicsCompiler.new(template, filename: "app/views/test.html.erb").src
+
+        assert_equal({ 0 => { branch: 0, slots: { 1 => nil } } }, evaluate_herb_source(source, { "@open" => true, "@css_class" => nil })[:slots])
       end
     end
   end
