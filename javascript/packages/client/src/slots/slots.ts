@@ -240,7 +240,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private unkept(region: Region): Slot[] {
-    return [...region.slots.values()].filter((slot) => {
+    return this.slotsWithin(region.slots).filter((slot) => {
       if (!connected(slot.anchor)) {
         return false
       }
@@ -255,6 +255,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
       return false
     })
+  }
+
+  private slotsWithin(slots: SlotMap): Slot[] {
+    return [...slots.values()].flatMap((slot) => [slot, ...[...slot.items.values()].flatMap((item) => this.slotsWithin(item.slots))])
   }
 
   private contains(holder: Slot, node: Node): boolean {
@@ -1043,7 +1047,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
         if (live.anchor.kind === "range") {
           live.items.clear()
           live.items.set(previous ?? "", { key: previous ?? "", start: live.anchor.start, end: live.anchor.end, slots: new Map(), collection: live })
-          live.anchor.start.data = keyedSlotMarker(live.index, previous ?? "")
+          live.anchor.start.data = keyedSlotMarker(live.index, previous)
         }
 
         live.key = previous
@@ -1096,6 +1100,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     blankSlots(fragment)
     blankSeeds(fragment)
+    unkeySlots(fragment)
     fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
 
     return fragment

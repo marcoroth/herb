@@ -210,8 +210,8 @@ export function unkeySlots(fragment: DocumentFragment): void {
   for (const open of slotOpeners(fragment)) {
     const marker = parseMarker(open.data.trim())
 
-    if (marker?.kind === "slot-open" && marker.type === "keyed" && marker.key) {
-      open.data = keyedSlotMarker(marker.index, "")
+    if (marker?.kind === "slot-open" && marker.type === "keyed" && marker.key !== undefined) {
+      open.data = keyedSlotMarker(marker.index, null)
     }
   }
 }

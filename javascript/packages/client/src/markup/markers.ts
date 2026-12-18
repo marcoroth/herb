@@ -180,7 +180,11 @@ export function itemMarker(index: number, key: string): string {
   return `herb-item:${index}:${key}`
 }
 
-export function keyedSlotMarker(index: number, key: string): string {
+export function keyedSlotMarker(index: number, key: string | null): string {
+  if (key === null) {
+    return `herb-slot:${index}:keyed`
+  }
+
   return `herb-slot:${index}:keyed:${key}`
 }
 

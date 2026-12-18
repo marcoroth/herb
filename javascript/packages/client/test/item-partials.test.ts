@@ -268,3 +268,55 @@ describe("a partial holding a keyed slot", () => {
     expect(report.deferred).toEqual([])
   })
 })
+
+describe("a partial holding a keyed slot under an empty key", () => {
+  const CARD = "app/views/admin/subscriptions/_card.html.erb"
+
+  test("fills a new row's keyed slot", () => {
+    const index = mounted(table(row(14, "Ada", `<!--herb-region:${CARD}:eeeeeeee:0--><!--herb-slot:0:keyed:--><p class="card" data-herb-slot="1:child">Ada's card</p><!--/herb-slot:0--><!--/herb-region:${CARD}-->`)))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: { template: CARD, version: "eeeeeeee", occurrence: 0, slots: { 0: { key: "", slots: { 1: "Ada's card" } } } } }],
+      ["15", { 1: "Grace", 2: { template: CARD, version: "eeeeeeee", occurrence: 1, slots: { 0: { key: "", slots: { 1: "Grace's card" } } } } }],
+    ]))
+
+    expect([...document.querySelectorAll(".card")].map((card) => card.textContent)).toEqual(["Ada's card", "Grace's card"])
+    expect(report.deferred).toEqual([])
+  })
+})
+
+describe("a partial holding a collection with slots of its own in each row", () => {
+  const LIST = "app/views/admin/subscriptions/_flags.html.erb"
+
+  function flags(rows: string, occurrence: number): string {
+    return `<!--herb-region:${LIST}:ffffffff:${occurrence}--><ul class="flags"><!--herb-slot:0:collection-->${rows}<!--/herb-slot:0--></ul><!--/herb-region:${LIST}-->`
+  }
+
+  function flagValues(items: Record<string, PayloadSlots>, occurrence: number): Payload {
+    return { template: LIST, version: "ffffffff", occurrence, slots: { 0: { items, order: Object.keys(items) } } }
+  }
+
+  test("shows a conditional inside an inner row", () => {
+    const index = mounted(table(row(14, "Ada", flags(`<!--herb-item:0:x--><li><!--herb-slot:1:conditional--><!--herb-branch:1:0--><b>on</b><!--/herb-slot:1--></li><!--/herb-item:0-->`, 0))))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: flagValues({ x: { 1: { branch: 0, slots: {} } } }, 0) }],
+      ["15", { 1: "Grace", 2: flagValues({ y: { 1: { branch: 0, slots: {} } } }, 1) }],
+    ]))
+
+    expect([...document.querySelectorAll(".flags")].map((list) => list.textContent)).toEqual(["on", "on"])
+    expect(report.deferred).toEqual([])
+  })
+
+  test("fills a keyed slot inside an inner row under the same key", () => {
+    const index = mounted(table(row(14, "Ada", flags(`<!--herb-item:0:x--><li><!--herb-slot:1:keyed:k--><span data-herb-slot="2:child">x</span><!--/herb-slot:1--></li><!--/herb-item:0-->`, 0))))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: flagValues({ x: { 1: { key: "k", slots: { 2: "x" } } } }, 0) }],
+      ["15", { 1: "Grace", 2: flagValues({ y: { 1: { key: "k", slots: { 2: "y" } } } }, 1) }],
+    ]))
+
+    expect([...document.querySelectorAll(".flags")].map((list) => list.textContent)).toEqual(["x", "y"])
+    expect(report.deferred).toEqual([])
+  })
+})

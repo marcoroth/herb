@@ -2,7 +2,7 @@ import { ITEM_STATICS } from "../markup/markers"
 
 import { buildSubtree } from "./build"
 import { connected, markers, outerRange } from "../markup/anchors"
-import { attributeNames, blankSeeds, blankSlots } from "../markup/fragments"
+import { attributeNames, blankSeeds, blankSlots, unkeySlots } from "../markup/fragments"
 import { itemMarker, itemStaticsKey, parseMarker } from "../markup/markers"
 
 import type { Journal } from "./journal"
@@ -149,6 +149,7 @@ export class Collections {
 
     blankSlots(fragment)
     blankSeeds(fragment)
+    unkeySlots(fragment)
 
     return fragment
   }

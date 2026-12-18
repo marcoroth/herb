@@ -11,7 +11,7 @@
 
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
 
-import { blankSlots, fillSlots, parkedBranches } from "../markup/fragments"
+import { blankSlots, fillSlots, parkedBranches, unkeySlots } from "../markup/fragments"
 import { parseStaticsKey } from "../markup/markers"
 import { staticsElements } from "../markup/anchors"
 import { parseStaticsIdentity } from "../markup/markers"
@@ -131,6 +131,7 @@ export class Statics {
 
   blanked(fragment: DocumentFragment): DocumentFragment {
     blankSlots(fragment)
+    unkeySlots(fragment)
 
     return fragment
   }
