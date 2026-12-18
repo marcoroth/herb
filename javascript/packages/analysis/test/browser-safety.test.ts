@@ -68,6 +68,34 @@ describe("browser safety", () => {
       expect(moduleReferencesIn(`import type Stats from "node:fs"`)).toEqual([])
     })
 
+    test("counts a namespace import", () => {
+      expect(moduleReferencesIn(`import * as fs from "node:fs"`)).toEqual(["node:fs"])
+    })
+
+    test("counts a dynamic import, which reaches the module at runtime", () => {
+      expect(moduleReferencesIn(`export const load = () => import("node:fs")`)).toEqual(["node:fs"])
+    })
+
+    test("counts a require call", () => {
+      expect(moduleReferencesIn(`require("events")`)).toEqual(["events"])
+    })
+
+    test("ignores an import type node, which the compiler erases", () => {
+      expect(moduleReferencesIn(`type Handle = import("node:fs").Stats`)).toEqual([])
+    })
+
+    test("ignores a declaration written inside a comment", () => {
+      const source = ["/*", `export { readFileSync } from "node:fs"`, "*/"].join("\n")
+
+      expect(moduleReferencesIn(source)).toEqual([])
+    })
+
+    test("ignores a declaration written inside a template string", () => {
+      const source = ["const example = `", `import { readFileSync } from "node:fs"`, "`"].join("\n")
+
+      expect(moduleReferencesIn(source)).toEqual([])
+    })
+
     test("a type-only declaration without a from clause does not swallow the next import", () => {
       const source = [`export type { Stats }`, `import { readFileSync } from "node:fs"`].join("\n")
 

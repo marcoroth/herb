@@ -2,6 +2,8 @@ import { readFileSync, existsSync } from "node:fs"
 import { join, dirname, normalize } from "node:path"
 import { builtinModules } from "node:module"
 
+import ts from "typescript"
+
 const BUILTINS = new Set(builtinModules)
 
 export function isNodeBuiltin(reference: string): boolean {
@@ -11,32 +13,60 @@ export function isNodeBuiltin(reference: string): boolean {
   return BUILTINS.has(reference) || BUILTINS.has(reference.split("/")[0])
 }
 
-function everySpecifierIsTypeOnly(declaration: string): boolean {
-  const clause = declaration.match(/^(?:import|export)\s+([\s\S]*?)\s*from\s*["']/)
+function isTypeOnlyImport(node: ts.ImportDeclaration): boolean {
+  const clause = node.importClause
 
-  if (clause === null) return false
+  if (clause === undefined) return false
+  if (clause.isTypeOnly) return true
+  if (clause.name !== undefined) return false
 
-  const braces = clause[1].trim()
+  const bindings = clause.namedBindings
 
-  if (!braces.startsWith("{") || !braces.endsWith("}")) return false
+  if (bindings === undefined || ts.isNamespaceImport(bindings)) return false
 
-  const specifiers = braces.slice(1, -1).split(",").map(specifier => specifier.trim()).filter(specifier => specifier.length > 0)
+  return bindings.elements.length > 0 && bindings.elements.every(element => element.isTypeOnly)
+}
 
-  return specifiers.length > 0 && specifiers.every(specifier => /^type\s/.test(specifier))
+function isTypeOnlyExport(node: ts.ExportDeclaration): boolean {
+  if (node.isTypeOnly) return true
+
+  const clause = node.exportClause
+
+  if (clause === undefined || ts.isNamespaceExport(clause)) return false
+
+  return clause.elements.length > 0 && clause.elements.every(element => element.isTypeOnly)
+}
+
+function callReference(node: ts.CallExpression): string | null {
+  const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword
+  const required = ts.isIdentifier(node.expression) && node.expression.text === "require"
+
+  if (!dynamic && !required) return null
+
+  const argument = node.arguments[0]
+
+  return argument !== undefined && ts.isStringLiteralLike(argument) ? argument.text : null
 }
 
 export function moduleReferencesIn(source: string): string[] {
+  const file = ts.createSourceFile("module.ts", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   const references: string[] = []
 
-  for (const declaration of source.split(/^(?=(?:import|export)\b)/m)) {
-    const match = declaration.match(/^(?:import|export)\s+(type\s+(?!from\s*["']))?(?:[^'"]*?from\s+)?["']([^"']+)["']/)
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      if (!isTypeOnlyImport(node)) references.push(node.moduleSpecifier.text)
+    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier !== undefined && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      if (!isTypeOnlyExport(node)) references.push(node.moduleSpecifier.text)
+    } else if (ts.isCallExpression(node)) {
+      const reference = callReference(node)
 
-    if (match === null) continue
-    if (match[1]) continue
-    if (everySpecifierIsTypeOnly(match[0])) continue
+      if (reference !== null) references.push(reference)
+    }
 
-    references.push(match[2])
+    ts.forEachChild(node, visit)
   }
+
+  visit(file)
 
   return references
 }
