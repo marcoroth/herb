@@ -36,20 +36,24 @@ made that way.
 
 | Metric | Value |
 | --- | --- |
-| Corpus (unique inputs) | 1372 |
-| Compared (parse ok, not scaffold/ignored) | 1254 |
-| **Exact match with the classic engine** | **1126 (89.8%)** |
-| Exact + blank-line-policy-only diffs | 1134 (90.4%) |
+| Corpus (unique inputs) | 1386 |
+| Compared (parse ok, not scaffold/ignored) | 1268 |
+| **Exact match with the classic engine** | **1154 (91.0%)** |
+| Exact + blank-line-policy-only diffs | 1162 (91.6%) |
 | Blank-line-only diffs (§A) | 8 |
-| Layout-only diffs (same content, different line breaks) | 20 |
-| Content diffs | 100 |
+| Layout-only diffs (same content, different line breaks) | 19 |
+| Content diffs | 87 |
 | Engine crashes | 0 |
-| **Idempotency failures** (format∘format ≠ format) | **0 / 1254** |
-| Reparse-structure diffs, Doc-IR | 150 |
-| Reparse-structure diffs, classic engine | 173 |
-| **Doc-IR-only reparse diffs** | **14** (12 §P, 1 §E block bodies, 1 unrelated) |
-| Corpus wall-time, classic / Doc-IR | 289ms / 232ms |
-| Inputs with an overlong line, classic / Doc-IR | 94 / 90 |
+| **Idempotency failures** (format∘format ≠ format) | **0 / 1268** |
+| Reparse-structure diffs, Doc-IR | 140 |
+| Reparse-structure diffs, classic engine | 174 |
+| **Doc-IR-only reparse diffs** | **5** (3 §E width, 1 §C, 1 edge fixture) |
+| Corpus wall-time, classic / Doc-IR | 237ms / 196ms |
+| Inputs with an overlong line, classic / Doc-IR | 118 / 106 |
+| Overlong only in Doc-IR / only in classic | 5 / 17 |
+
+Taken after merging main through #3103, with §O matched, §P's comment
+relocation closed and §N's authored break kept.
 
 Measured on 381 real templates in a production Rails application, formatted
 with both engines: 227 byte-identical (59.6%), 5 blank-line-only, 49
@@ -60,43 +64,62 @@ both numbers are worth reading.
 How to read it:
 
 - **Spike-only reparse diffs** is the regression signal: inputs where the
-  spike changes the parsed structure and the classic printer does not. Of the
-  fourteen, twelve are §P, one is the block-element half of §E and one is
-  unrelated to either.
+  spike changes the parsed structure and the classic printer does not. Five are
+  left and none of them is an open Doc-IR defect. Three are §E, the width rule:
+  the parent of a preserved body breaks where the classic engine emits a line
+  of 109 to 117 characters against a limit of 80, and Doc-IR's own lines there
+  are 98 to 106. One is §C in attribute position. One is a fixture built from
+  noncharacters, where the classic engine returns its input unchanged.
 - **Reparse-structure diffs** that both printers share are whitespace at
   block boundaries (`</p>.` → `</p>\n.`), a normalization both perform.
 - **The exact-match rate** moves with the corpus and says little alone.
+- **Overlong lines** are counted per input against that input's own
+  `maxLineLength`. The worst single overflow is +6362 on both engines, one
+  shared input holding an unbreakable atom, so the comparative figure is the
+  asymmetry: 5 inputs overflow only under Doc-IR, worst +34, against 17 only
+  under the classic engine, worst +79. The 5 are 3 §C and 2 §P.
 
 Where the diffs come from. Layout-only and blank-only are complete counts;
 the content column is the 60-sample cap the report writes, so it shows the
 distribution and not the totals.
 
-These counts were taken at the 1101-exact state, before the merge with main
-brought #2911 and #3012 and before §P was implemented. They are kept because
-the distribution still holds, but the totals no longer match the table above.
+These are complete counts at the 1141-exact state, every sample kept, with no
+60-sample cap on the content column. Earlier revisions of this table were taken
+from the capped sample and understated the content totals.
 
-| Section | Content (76) | Layout-only (20) | Blank-only (8) |
+| Section | Content (87) | Layout-only (19) | Blank-only (8) |
 | --- | --- | --- | --- |
-| §C Control flow and blocks authored on one line | 41 | 11 | 3 |
-| §B `herb:disable` placement | 14 | 1 | 1 |
-| §L Whitespace at inline-element edges | 11 | 1 | |
-| §E Inline body kept glued, block body broken | 8 | | |
+| §C Control flow and blocks authored on one line | 43 | 11 | 3 |
+| §B `herb:disable` placement | 20 | 1 | 1 |
+| §L Whitespace at inline-element edges | 12 | 1 | |
+| §E Inline body kept glued, block body broken | 7 | | |
 | §I Multi-line attribute values | 2 | | |
 | §A Classic blank-line counts | | | 4 |
-| §N ERB comment bodies | | 3 | |
-| §M Multi-line inline elements joined | | 4 | |
+| §M Multi-line inline elements joined | | 6 | |
+| Unclassified | 3 | | |
 
 Every remaining divergence belongs to a category this report already argues
-for. §C is the largest by a wide margin, at 41 of the 76 content diffs counting
-its attribute form, after the element half of it was matched.
+for. §C and §B together are three quarters of the content column. Of the 20
+§B inputs, 7 differ only in where the comment lands; on the other 13 the
+classic engine also collapses the element the comment annotates, because a
+`lineSuffix` is not measured against the line width, and in doing so it loses a
+space that renders (see below).
+
+The three unclassified content diffs are not a fifth category. The classifier
+reads shapes out of the source text, and these fall outside the patterns it
+knows: a `begin`/`rescue` chain written on one line (§C, whose regex does not
+list `begin`), an over-long `class` attribute the classic engine leaves
+overrunning the width (§E), and authored newlines inside an inline `span` (§L).
+Each belongs to a category already argued for here.
 
 The 2026-12-18 pass closed every mechanical divergence it could find: the
 blank-line policy (§A), directive comments (#2985), own-line comments (§N, §M),
 both the indent-independent and the open-tag halves of §E,
 whitespace-preserving classes (§U), control-flow text filling (§V), every part
-of §S, §T, §W, §X, §Y, §Z, and the element half of §C. What survives is policy
-only, the §B and §L choices, the block-element half of §E and the control-flow
-half of §C. No Doc-IR defect is left open.
+of §S, §T, §W, §X, §Y, §Z, §O, §P, §N's authored breaks, and the element half
+of §C. What survives is policy only, the §B and §L choices, the block-element
+and width halves of §E and the control-flow half of §C. No Doc-IR defect is
+left open.
 
 The complete classification above comes from replaying with every sample kept
 and bucketing the result:
@@ -210,6 +233,28 @@ attached during lowering and there is no search to misfire. #2911 therefore
 retires one of the four shapes from the classic engine and leaves three, and
 the 16 engine disagreements and 4 classic idempotency failures above are
 unchanged by it.
+
+**A second classic defect, found 2026-12-18.** When a leading `herb:disable`
+comment is lifted off an element's opening tag, the classic engine joins the
+text runs that surrounded it with no separator, so a space that renders is
+lost. Formatting
+
+```erb
+<div> <%# herb:disable a %>
+  One sentence.
+  <%# herb:disable b %>
+  Two sentence.
+</div>
+```
+
+gives `<div>One sentence.Two sentence.</div> <%# herb:disable b %> <%# herb:disable a %>`.
+The rendered text changes from `One sentence. Two sentence.` to
+`One sentence.Two sentence.`. Without the leading comment the same body is
+joined correctly as `One sentence. Two sentence.`, so the loss comes from the
+comment-lifting path and not from text flow. The same input also never reaches
+a fixed point: the two comments swap places on every pass, so the output
+oscillates with period two indefinitely. The Doc-IR engine preserves the
+authored structure and both spaces, and is idempotent on it.
 
 ### C. Control flow and blocks authored on one line stay inline
 
@@ -414,12 +459,46 @@ Inline elements are laid out by width; their authored line breaks are
 whitespace, which collapses to one space when the element fits. The classic
 printer keeps the authored lines. Both render the same.
 
-### N. ERB comments (layout-only)
+### N. ERB comments, **matched for authored breaks (2026-12-18)**
 
-A single-line ERB comment followed by text joins the text's fill in the spike
-(`<%# … %> Some text that wraps…`); the classic printer puts the comment on a
-line of its own. An empty multi-line comment `<%#\n\n%>` becomes `<%# %>`
-(spike) or `<%#  %>` (classic).
+A single-line ERB comment used to join a following text fill unconditionally,
+so `<div><%# note %>` with the text on the next line collapsed onto one line
+while the classic engine kept the authored break. The comment is text-flow
+content, but the newline an author put after it is not noise, so a text run no
+longer extends across a line gap on either side of a single-line comment. A
+comment and text authored on one line still share it, and a glued output tag
+still collapses with the text that follows it, which is the §C element rule.
+Exact match went 1153 to 1154, layout-only diffs 20 to 19 and the Doc-IR-only
+reparse count 6 to 5.
+
+What is left in this category is the empty multi-line comment `<%#\n\n%>`,
+which becomes `<%# %>` in the spike and `<%#  %>`, with two spaces, in the
+classic engine, and the collapsing of a multi-line comment onto one line, which
+the classic engine does and the spike does not.
+
+### O. Comments on an ERB opening tag's line, **matched (2026-12-18)**
+
+A single-line ERB comment written directly after the opening tag of an ERB
+block or a control-flow branch stays on that line, because a `rubocop:disable`
+or `herb:disable` written beside code covers that line only, while the same
+directive on its own line covers everything to the end of the file. #3103 added
+the rule to the classic engine; the Doc-IR engine now matches it.
+
+The engine already had the mechanism, for `herb:disable` comments specifically,
+so matching meant widening it to any single-line comment whose gap to an ERB
+opening tag holds no newline, and leaving element opening tags alone, since
+`<div><%# c %>` still moves the comment into the body. Three things had to go
+with it. The authored gap decides the separator, so a glued comment stays
+glued and a spaced one keeps its space. `leadingGap` is read past the comments
+the lowering consumed, so the body still starts on its own indented line
+instead of being pulled up onto the tag's. And `lowerCase` now emits the
+consumed comments even when they are the whole lead body, which is the shape
+`<% case x %><%# c %>` takes.
+
+Exact match went 1136 to 1141 and layout-only diffs 24 to 20, with the
+regression signal unchanged at 14 and idempotency still perfect. Multi-line
+comments are excluded, as in the classic engine, so the `<%#\n multi\n%>`
+collapsing difference stays in §N.
 
 ## Known defects of the spike
 
@@ -662,7 +741,7 @@ content diffs, idempotency and both reparse counts unchanged. This also covers
 the single-line forms carrying a trailing Ruby comment, where the collapsed
 output matches the classic engine byte for byte.
 
-### P. Elements marked `herb:formatter ignore:content`, **mostly fixed (2026-12-18)**
+### P. Elements marked `herb:formatter ignore:content`, **fixed except for parent flow (2026-12-18)**
 
 `<%# herb:formatter ignore:content %>` arrived on main in #3012 after this
 branch forked. The Doc-IR engine did not implement it, so it reformatted bodies
@@ -687,9 +766,12 @@ string, which is the same trap as §T.
 Of the two, stopping break propagation is what paid. Together they moved 1123
 exact to 1126 and 103 content diffs to 100.
 
-Twelve directive-bearing inputs still diverge, and inspecting them shows the
-residue is not all layout. The `herb:disable` comment moves across the
-preserved boundary:
+A third change closed the comment relocation, which was the bulk of what was
+left. A `herb:disable` comment becomes a `lineSuffix`, and a `lineSuffix` is
+flushed at the next newline in the output. When the comment sits immediately
+before an element whose body is preserved, that newline is the first one inside
+the preserved body, so the comment crossed the boundary and landed inside
+content the directive exists to leave alone:
 
 ```erb
 <p>Some text <span id="a"><%# herb:disable html-tag-name-lowercase %><em><%# herb:formatter ignore:content %>
@@ -697,13 +779,34 @@ A
    B  <%=x%>
 </em></span> more</p>
 
-classic keeps the disable comment before `<em>`; Doc-IR emits
-<em><%# herb:formatter ignore:content %> <%# herb:disable html-tag-name-lowercase %>
+classic keeps the disable comment before `<em>`; Doc-IR emitted
+<em> <%# herb:disable html-tag-name-lowercase %><%# herb:formatter ignore:content %>
 ```
 
-That is §B's `lineSuffix` placement interacting with preservation, a separate
-defect from the layout one, and it only became visible once the bodies
-themselves were correct.
+Two cases needed separating. A comment glued or spaced to a following preserved
+element must stay where it was authored, because no newline stands between it
+and the preserved content. A comment separated from one by a newline or a blank
+line is safe, because the suffix flushes at that newline, before the preserved
+region begins, so it still moves to its anchor's line as §B describes.
+Suppressing both broke idempotency on one input, where the first pass had
+already moved a comment onto a `</p>` line and the second pass then read it as
+sitting before the preserved element. Keying on the authored gap holds both
+ends: exact match went 1142 to 1153, content diffs 98 to 87, and the Doc-IR-only
+reparse count 13 to 6, with idempotency intact.
+
+The same mechanism relocated a comment authored inside the open tag of a
+preserved element, where the classic engine leaves the tag verbatim. The open
+tag of an element with a preserved body now keeps its comments in place. That
+is worth one input on its own.
+
+What remains of §P is three inputs, and measuring them moved them out of this
+section. An element holding a preserved body cannot be flattened into its
+parent's text run, so the parent breaks around it. The classic engine keeps it
+inline, and its first line is then 109 to 117 characters against a limit of 80,
+where the spike's longest is 98 to 106. Matching it means overrunning the
+configured width, so these three belong to §E and not to a defect here.
+Removing the flattening guard to match was measured anyway and is worse on both
+counts, 1153 exact to 1152 and the reparse count 6 to 7, so the guard stays.
 
 ## Other limitations
 
@@ -723,11 +826,11 @@ experimental on the engine itself and reached through `formatter.printer` or
 
 What is settled:
 
-- The output matches on 89.8% of the corpus and 59.6% of a real application's
-  templates, with zero crashes and zero idempotency failures on both.
+- The output matches on 91.0% of the corpus and 59.6% of a real application's
+  templates, with zero crashes and zero idempotency failures on both. The
+  real-application figure predates the merge with main.
 - Doc-IR changes the reparsed structure in fewer places than the classic
-  engine (150 against 173), though fourteen of those are not shared, which §P
-  has to bring back down.
+  engine (140 against 174), and only five of those are not shared.
 - The blank-line policy (§A), previously the largest divergence, now matches,
   and both engines read one rule set.
 
@@ -752,15 +855,15 @@ What still needs a decision before the default can flip:
 
 Each of these is a case where matching the classic engine means reproducing
 behavior that is either rendering-changing or not a formatting fixpoint, so
-they are offered as fixes and not closed as gaps. Every defect this report
-once listed on the Doc-IR side (§S, §T, §U, §V, §W, §X, §Y, §Z) is fixed, and
-§P is mostly fixed. Besides the three policy questions above, the open Doc-IR
-work is §P's residue, which is what the Doc-IR-only reparse count of 14
-measures: some parent-flow cases and the `herb:disable` relocation across a
-preserved boundary.
+they are offered as fixes and not closed as gaps. Every defect this report once
+listed on the Doc-IR side (§S, §T, §U, §V, §W, §X, §Y, §Z) is fixed, §O and the
+authored-break half of §N are matched, and §P is fixed. No open Doc-IR defect
+is left: all five remaining Doc-IR-only reparse diffs resolve to §E, §C or a
+fixture the classic engine declines to format. What is left is the three policy
+questions above.
 
-Doc-IR also produced fewer overlong lines than the classic engine when last
-measured, 90 inputs and 149 lines against 94 and 156, with four inputs
-overrunning the width where the classic engine does not, all four a documented
-consequence of §C or §L. That audit predates the merge with main and wants
-re-running.
+Doc-IR also produces fewer overlong lines than the classic engine, 106 inputs
+and 165 lines against 118 and 180, re-measured after the merge through #3103.
+Read per input, 5 overrun the width only under Doc-IR, worst +34, against 17
+only under the classic engine, worst +79. All 5 are a documented consequence of
+§C or §P, so the audit turns up no undocumented width defect.
