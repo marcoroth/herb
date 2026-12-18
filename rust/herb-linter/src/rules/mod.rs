@@ -91,6 +91,7 @@ pub mod erb_strict_locals_required;
 pub mod file_utils;
 pub mod herb_component_requires_slots;
 pub mod herb_config_framework_option;
+pub mod herb_debug_valid_directive;
 pub mod herb_disable_comment_base;
 pub mod herb_disable_comment_malformed;
 pub mod herb_disable_comment_missing_rules;
@@ -289,6 +290,7 @@ pub fn all_rules() -> Vec<AnyRule> {
     parser_rule!(erb_no_method_definitions::ERBNoMethodDefinitionsRule),
     source_rule!(erb_require_template_format::ERBRequireTemplateFormatRule),
     parser_rule!(erb_strict_locals_required::ERBStrictLocalsRequiredRule),
+    parser_rule!(herb_debug_valid_directive::HerbDebugValidDirectiveRule),
     parser_rule!(herb_disable_comment_malformed::HerbDisableCommentMalformedRule),
     parser_rule!(herb_disable_comment_missing_rules::HerbDisableCommentMissingRulesRule),
     parser_rule!(herb_disable_comment_valid_rule_name::HerbDisableCommentValidRuleNameRule),

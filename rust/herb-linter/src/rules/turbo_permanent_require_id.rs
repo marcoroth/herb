@@ -1,7 +1,7 @@
 use crate::location::RequiredLocation;
-use crate::utils::tag_utils::{get_attribute_in, is_nil_attribute_value};
+use crate::utils::tag_utils::{filter_html_attribute_nodes, get_attribute_in, get_attribute_name, is_nil_attribute_value};
 
-use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLOpenTagNode};
+use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLAttributeNode, HTMLOpenTagNode};
 use herb::Visitor;
 
 rule_visitor!(TurboPermanentRequireIdVisitor);
@@ -11,8 +11,16 @@ define_parser_rule!(TurboPermanentRequireIdRule, "turbo-permanent-require-id", E
 );
 
 impl TurboPermanentRequireIdVisitor {
+  fn is_omitted_by_action_view(attribute: &HTMLAttributeNode) -> bool {
+    is_nil_attribute_value(attribute) && attribute.value.as_ref().is_none_or(|value| value.open_quote.is_none())
+  }
+
   fn check_children(&mut self, children: &[AnyNode]) {
-    if let Some(turbo_permanent_attribute) = get_attribute_in(children, "data-turbo-permanent") {
+    let turbo_permanent_attribute = filter_html_attribute_nodes(children)
+      .into_iter()
+      .find(|attribute| get_attribute_name(attribute).as_deref() == Some("data-turbo-permanent") && !Self::is_omitted_by_action_view(attribute));
+
+    if let Some(turbo_permanent_attribute) = turbo_permanent_attribute {
       let id_attribute = get_attribute_in(children, "id");
 
       if !id_attribute.is_some_and(|attribute| !is_nil_attribute_value(attribute)) {

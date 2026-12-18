@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0065_tag.div with data attribute from a false local"
+input: "{source: \"<%= tag.div \\\"Saved\\\", data: { turbo_permanent: permanent } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {permanent: false}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (permanent)).nil?; _buf << ' data-turbo-permanent="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.nested_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '>Saved</div>'.freeze;
+_buf.to_s

@@ -252,6 +252,41 @@ describe("pairing schema and invalidate", () => {
   })
 })
 
+describe("a file without regions or debug markers", () => {
+  const settle = (overrides: Partial<InvalidateMessage>, page = "") => {
+    document.head.innerHTML = `<meta name="herb-debug-mode" content="true">`
+    document.body.innerHTML = page
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    try {
+      new HotReload({ runtime: () => runtime, reload }).onInvalidate(invalidate({ version: null, ...overrides }))
+    } finally {
+      runtime.stop()
+      document.head.innerHTML = ""
+    }
+
+    return reload
+  }
+
+  test("reloads when the file disables debug markup", () => {
+    expect(settle({ debug_disabled: true })).toHaveBeenCalledTimes(1)
+  })
+
+  test("leaves the page alone when the file keeps its debug markup", () => {
+    expect(settle({ debug_disabled: false })).not.toHaveBeenCalled()
+  })
+
+  test("leaves the page alone when the server does not say", () => {
+    expect(settle({})).not.toHaveBeenCalled()
+  })
+
+  test("reloads once when the file still has a debug marker on the page", () => {
+    expect(settle({ debug_disabled: true }, `<p data-herb-debug-file-relative-path="${FILE}"></p>`)).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("capability notes", () => {
   test("says why it fell back, once, through the sink", () => {
     const reported: string[] = []

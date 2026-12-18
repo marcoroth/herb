@@ -6,6 +6,7 @@ authors = ["Marco Roth <marco.roth@intergga.ch>"]
 description = "Shared configuration utilities for Herb tools"
 license = "MIT"
 repository = "https://github.com/marcoroth/herb"
+include = ["src/**/*", "vendor/**/*", "build.rs", "Cargo.toml"]
 
 [lib]
 name = "herb_config"

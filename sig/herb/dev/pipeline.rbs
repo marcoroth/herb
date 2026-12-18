@@ -15,6 +15,12 @@ module Herb
     class Pipeline
       STATES: Array[Symbol]
 
+      DEBUG_DISABLE_TAG: Regexp
+
+      DEBUG_DISABLE_COMMENT: Regexp
+
+      DEBUG_DISABLE: Regexp
+
       class Failure < Struct[untyped]
         attr_accessor mode(): untyped
 
@@ -81,8 +87,11 @@ module Herb
       # : (String, Watcher::Event, untyped, Classifier::Classification) -> Hash[Symbol, untyped]
       def schema_for: (String, Watcher::Event, untyped, Classifier::Classification) -> Hash[Symbol, untyped]
 
-      # : (String, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
-      def invalidate_for: (String, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
+      # : (Watcher::Event, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
+      def invalidate_for: (Watcher::Event, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
+
+      # : (Watcher::Event) -> bool
+      def debug_disabled?: (Watcher::Event) -> bool
 
       # : (String, Classifier::Classification, untyped) -> Symbol
       def scope_for: (String, Classifier::Classification, untyped) -> Symbol

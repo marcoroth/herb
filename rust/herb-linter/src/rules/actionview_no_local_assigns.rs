@@ -191,7 +191,7 @@ impl ActionViewNoLocalAssignsRule {
 
     if local.is_some() && read.kind == ReadKind::Presence {
       return format!(
-        "`{code}` checks whether a caller passed strict local `{name}`, which the declaration cannot express. Check `{name}` itself when an omitted `{name}` and one passed as `nil` can be treated the same, or {KEEP_WITH_DISABLE} if the template needs to tell them apart."
+        "`{code}` checks whether a caller passed strict local `{name}`, which the declaration cannot express. Check `!{name}.nil?` instead when an omitted `{name}` and one passed as `nil` can be treated the same, or {KEEP_WITH_DISABLE} if the template needs to tell them apart."
       );
     }
 

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0086_tag.div with a dynamic attribute overridden by a splat"
+input: "{source: \"<%= tag.div(id: name, **attrs) %>\", locals: {name: \"a\", attrs: {id: \"b\"}}, options: {action_view_helpers: true}}"
+---
+<div id="b"></div>

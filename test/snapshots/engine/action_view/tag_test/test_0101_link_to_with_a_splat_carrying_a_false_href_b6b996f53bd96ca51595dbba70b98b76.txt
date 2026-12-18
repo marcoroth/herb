@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0101_link_to with a splat carrying a false href"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {href: false}}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; _herb_attributes_1 = convert_options_to_data_attributes(nil, {**(attrs || {})}); _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["href", false, true]], [], keys: :string)))).to_s; unless ::Herb::Engine.attribute_overridden?("href", [[_herb_attributes_1, nil]], grouped: false, keys: :string, truthy: true); _buf << ' href="/"'.freeze; end; _buf << '>Home</a>'.freeze;
+_buf.to_s

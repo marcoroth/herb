@@ -133,7 +133,7 @@ void pretty_print_array(
 
   if (indent < 20) {
     for (size_t i = 0; i < hb_array_size(array); i++) {
-      AST_NODE_T* child = hb_array_get(array, i);
+      AST_NODE_T* child = hb_array_pointer_get(array, i);
       pretty_print_indent(buffer, indent);
       pretty_print_indent(buffer, relative_indent + 1);
 

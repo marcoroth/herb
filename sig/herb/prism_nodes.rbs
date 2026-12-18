@@ -1,0 +1,99 @@
+# Generated from lib/herb/prism_nodes.rb with RBS::Inline
+
+module Herb
+  # Turns a Prism node the parser serialized into a node of the `prism` gem the application loaded.
+  #
+  # The parser links its own copy of Prism and serializes each node with it. `Prism.load` only
+  # reads a serialization written by the exact same Prism release, so an application with a
+  # different `prism` gem in its bundle cannot read it. For that case the native extension also
+  # hands over the buffer and options it gave Prism, plus the node's id, type and byte range.
+  # Parsing the same buffer with the same options again gives the same tree, and the node is
+  # picked out of it. The tree is loaded against the template, so locations and slices match the
+  # nodes `Prism.load` returns:
+  #
+  #   1. by `node_id`, when both Prisms share an AST version, since Prism promises identical
+  #      node ids for identical source and options within one AST version
+  #   2. by byte range and node type otherwise
+  #
+  # When neither finds the node, `load` raises `VersionMismatchError` and names both versions.
+  #
+  # `load_result` returns the whole `Prism::ParseResult` for the program of a `DocumentNode`, the
+  # same as `Prism.load`, so callers can read its comments. A tag's serialization only carries
+  # the comments inside that tag, which a re-parse of the whole buffer cannot reproduce, so
+  # `load_result` raises `ArgumentError` for those and `load` stays the method for tag nodes.
+  module PrismNodes
+    class VersionMismatchError < StandardError
+    end
+
+    class Index < Data
+      attr_reader by_id(): Hash[Integer, untyped]
+
+      attr_reader by_range(): Hash[[ Integer, Integer ], Array[untyped]]
+
+      def self.new: (Hash[Integer, untyped] by_id, Hash[[ Integer, Integer ], Array[untyped]] by_range) -> instance
+                  | (by_id: Hash[Integer, untyped], by_range: Hash[[ Integer, Integer ], Array[untyped]]) -> instance
+
+      def self.members: () -> [ :by_id, :by_range ]
+
+      def members: () -> [ :by_id, :by_range ]
+    end
+
+    class Reference < Data
+      attr_reader node_id(): Integer
+
+      attr_reader type(): Symbol
+
+      attr_reader start_offset(): Integer
+
+      attr_reader length(): Integer
+
+      attr_reader source(): Hash[Symbol, untyped]
+
+      def self.new: (Integer node_id, Symbol type, Integer start_offset, Integer length, Hash[Symbol, untyped] source) -> instance
+                  | (node_id: Integer, type: Symbol, start_offset: Integer, length: Integer, source: Hash[Symbol, untyped]) -> instance
+
+      def self.members: () -> [ :node_id, :type, :start_offset, :length, :source ]
+
+      def members: () -> [ :node_id, :type, :start_offset, :length, :source ]
+    end
+
+    # : (String, String) -> untyped
+    def self.load: (String, String) -> untyped
+
+    # : (String, String) -> untyped
+    def self.load_result: (String, String) -> untyped
+
+    # : () -> bool
+    def self.serialization_compatible?: () -> bool
+
+    # : () -> bool
+    def self.ast_compatible?: () -> bool
+
+    # : (String, String) -> untyped
+    def self.reparsed: (String, String) -> untyped
+
+    # : (Index, Reference) -> untyped
+    def self.found_by_id: (Index, Reference) -> untyped
+
+    # : (String) -> Reference?
+    def self.reference_for: (String) -> Reference?
+
+    # : (String, Hash[Symbol, untyped]) -> Index?
+    def self.index_for: (String, Hash[Symbol, untyped]) -> Index?
+
+    # : (String, Hash[Symbol, untyped]) -> untyped
+    def self.result_for: (String, Hash[Symbol, untyped]) -> untyped
+
+    # : (String, Hash[Symbol, untyped]) -> Index?
+    def self.build_index: (String, Hash[Symbol, untyped]) -> Index?
+
+    # : (untyped) -> Index
+    def self.index_nodes: (untyped) -> Index
+
+    # : (Hash[Symbol, untyped]) -> String?
+    def self.dump: (Hash[Symbol, untyped]) -> String?
+
+    # : () -> String
+    def self.mismatch_message: () -> String
+  end
+end

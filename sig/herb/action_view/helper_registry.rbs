@@ -569,8 +569,19 @@ module Herb
 
       attr_reader skip_wrapping_for: Array[String]
 
-      # : (String, String, String?, String, Array[String]) -> void
-      def initialize: (String, String, String?, String, Array[String]) -> void
+      attr_reader splat_override: Symbol?
+
+      # : (String, String, String?, String, Array[String], ?Symbol?) -> void
+      def initialize: (String, String, String?, String, Array[String], ?Symbol?) -> void
+    end
+
+    class HelperSplat
+      attr_reader key_type: Symbol?
+
+      attr_reader options_transform: String?
+
+      # : (Symbol?, String?) -> void
+      def initialize: (Symbol?, String?) -> void
     end
 
     class HelperContent
@@ -629,6 +640,8 @@ module Herb
 
       attr_reader content: HelperContent?
 
+      attr_reader splat: HelperSplat?
+
       attr_reader arguments: Array[HelperArgument]
 
       attr_reader options: Array[HelperOption]
@@ -639,8 +652,8 @@ module Herb
 
       attr_reader aliases: Array[String]
 
-      # : (name: String, type: Symbol, source: String, gem: String, output: Symbol, visibility: String, receiver: String, tag_name: String?, is_void: bool, supports_block: bool, preferred_for_tag: bool, supported: bool, detect_style: Symbol, description: String, signature: String, documentation_url: String, implicit_attribute: HelperImplicitAttribute?, content: HelperContent?, arguments: Array[HelperArgument], options: Array[HelperOption], block_arguments: Array[HelperBlockArgument], special_behaviors: Array[Symbol], aliases: Array[String]) -> void
-      def initialize: (name: String, type: Symbol, source: String, gem: String, output: Symbol, visibility: String, receiver: String, tag_name: String?, is_void: bool, supports_block: bool, preferred_for_tag: bool, supported: bool, detect_style: Symbol, description: String, signature: String, documentation_url: String, implicit_attribute: HelperImplicitAttribute?, content: HelperContent?, arguments: Array[HelperArgument], options: Array[HelperOption], block_arguments: Array[HelperBlockArgument], special_behaviors: Array[Symbol], aliases: Array[String]) -> void
+      # : (name: String, type: Symbol, source: String, gem: String, output: Symbol, visibility: String, receiver: String, tag_name: String?, is_void: bool, supports_block: bool, preferred_for_tag: bool, supported: bool, detect_style: Symbol, description: String, signature: String, documentation_url: String, implicit_attribute: HelperImplicitAttribute?, content: HelperContent?, splat: HelperSplat?, arguments: Array[HelperArgument], options: Array[HelperOption], block_arguments: Array[HelperBlockArgument], special_behaviors: Array[Symbol], aliases: Array[String]) -> void
+      def initialize: (name: String, type: Symbol, source: String, gem: String, output: Symbol, visibility: String, receiver: String, tag_name: String?, is_void: bool, supports_block: bool, preferred_for_tag: bool, supported: bool, detect_style: Symbol, description: String, signature: String, documentation_url: String, implicit_attribute: HelperImplicitAttribute?, content: HelperContent?, splat: HelperSplat?, arguments: Array[HelperArgument], options: Array[HelperOption], block_arguments: Array[HelperBlockArgument], special_behaviors: Array[Symbol], aliases: Array[String]) -> void
 
       # : () -> bool
       def void?: () -> bool

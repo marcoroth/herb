@@ -543,7 +543,10 @@ impl Linter {
     if !self.config.has_rule_exclude(rule.name()) {
       let default_exclude = rule.default_exclude();
 
-      if !default_exclude.is_empty() && herb_config::is_path_matching(file_name, default_exclude) {
+      // a leading `./` names the working directory, which no pattern spells out
+      let match_path = file_name.trim_start_matches("./");
+
+      if !default_exclude.is_empty() && herb_config::is_path_matching(match_path, default_exclude) {
         return false;
       }
     }

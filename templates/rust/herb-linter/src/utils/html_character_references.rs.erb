@@ -1,11 +1,35 @@
-static NAMED_CHARACTER_REFERENCES: &[&str] = &[
-<%- html_character_references.each do |name| -%>
-  <%= name.inspect %>,
+<%-
+  rust_string = lambda do |value|
+    escaped = value.each_char.map do |character|
+      code_point = character.ord
+
+      if character == "\\" || character == '"' || code_point < 0x20 || code_point > 0x7e
+        format('\u{%x}', code_point)
+      else
+        character
+      end
+    end
+
+    %("#{escaped.join}")
+  end
+-%>
+static NAMED_CHARACTER_REFERENCES: &[(&str, &str)] = &[
+<%- html_character_references.each do |name, characters| -%>
+  (<%= rust_string.call(name) %>, <%= rust_string.call(characters) %>),
 <%- end -%>
 ];
 
 pub fn is_named_character_reference(name: &str) -> bool {
-  NAMED_CHARACTER_REFERENCES.binary_search(&name).is_ok()
+  named_character_reference(name).is_some()
+}
+
+/// The characters a named reference stands for, so text can be compared the way
+/// a browser renders it.
+pub fn named_character_reference(name: &str) -> Option<&'static str> {
+  NAMED_CHARACTER_REFERENCES
+    .binary_search_by_key(&name, |(reference, _)| *reference)
+    .ok()
+    .map(|index| NAMED_CHARACTER_REFERENCES[index].1)
 }
 
 pub fn is_valid_character_reference(text: &str) -> bool {
@@ -13,11 +37,11 @@ pub fn is_valid_character_reference(text: &str) -> bool {
     return false;
   }
 
-  if let Some(rest) = text.strip_prefix("&#x").and_then(|rest| rest.strip_suffix(';')) {
-    return !rest.is_empty() && rest.chars().all(|character| character.is_ascii_hexdigit());
-  }
-
   if let Some(rest) = text.strip_prefix("&#").and_then(|rest| rest.strip_suffix(';')) {
+    if let Some(digits) = rest.strip_prefix(['x', 'X']) {
+      return !digits.is_empty() && digits.chars().all(|character| character.is_ascii_hexdigit());
+    }
+
     return !rest.is_empty() && rest.chars().all(|character| character.is_ascii_digit());
   }
 

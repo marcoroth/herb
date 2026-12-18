@@ -71,5 +71,11 @@ module Analyze::ActionView::AssetTagHelper
         <%= image_tag "icon.png", size: "32x32", alt: "Icon", class: "avatar" %>
       HTML
     end
+
+    test "image_tag with a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "logo.png", **attrs %>
+      HTML
+    end
   end
 end

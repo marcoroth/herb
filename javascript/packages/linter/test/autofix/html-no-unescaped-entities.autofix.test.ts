@@ -77,4 +77,14 @@ describe("html-no-unescaped-entities autofix", () => {
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(1)
   })
+
+  test("preserves hex references with an uppercase X", () => {
+    const input = '<div>&#X3C; b & c</div>'
+    const expected = '<div>&#X3C; b &amp; c</div>'
+
+    const result = unsafeAutofix(input)
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+  })
 })

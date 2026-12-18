@@ -4,7 +4,7 @@ import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
 
-import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
+import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter, isControlFlowGluedToOutput } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
 
 import type { ERBNode, HerbBackend } from "@herb-tools/core"
@@ -918,7 +918,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private visitTextFlowRunInChildren(body: Node[], index: number, lastMeaningfulNode: Node | null, hasHandledSpacing: boolean): ChildVisitResult | null {
     const child = body[index]
 
-    if (!isTextFlowNode(child)) return null
+    if (!isTextFlowNode(child) && !isControlFlowGluedToOutput(body, index)) return null
 
     const run = this.textFlow.collectTextFlowRun(body, index)
 
@@ -1048,7 +1048,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitHTMLAttributeNode(node: HTMLAttributeNode) {
     this.attributeRenderer.indentLevel = this.indentLevel
-    this.pushWithIndent(this.attributeRenderer.renderAttribute(node, this.currentTagName))
+    const attribute = this.attributeRenderer.renderAttribute(node, this.currentTagName)
+
+    if (this.inlineMode) {
+      this.push(` ${attribute}`)
+    } else {
+      this.pushWithIndent(attribute)
+    }
   }
 
   visitHTMLAttributeNameNode(node: HTMLAttributeNameNode) {
@@ -1538,6 +1544,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (isNode(node.open_tag, HTMLConditionalOpenTagNode)) {
       return false
     }
+
+    if (this.inContentPreservingContext) return true
 
     const openTag = node.open_tag
     const children = openTag?.children || []

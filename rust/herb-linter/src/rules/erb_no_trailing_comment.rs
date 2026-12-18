@@ -12,6 +12,34 @@ const INLINE_COMMENT: u32 = 0;
 
 const BREAKING_MESSAGE: &str = "A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line.";
 const FRAGILE_MESSAGE: &str = "Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line.";
+const BREAKING_DEBUG_DISABLE_MESSAGE: &str = "A `# herb:debug disable` comment inside an ERB tag is deprecated, and it also comments out the code that the template engine appends after the tag. Move it into its own `<%# herb:debug disable %>` tag right after this one.";
+const DEBUG_DISABLE_MESSAGE: &str =
+  "A `# herb:debug disable` comment inside an ERB tag is deprecated. Move it into its own `<%# herb:debug disable %>` tag right after this one.";
+
+/// Mirrors `/^#[ \t]*herb:debug[ \t]+disable[ \t]*$/`.
+fn is_debug_disable_comment(comment: &str) -> bool {
+  let Some(rest) = comment.strip_prefix('#') else {
+    return false;
+  };
+
+  let rest = rest.trim_start_matches([' ', '\t']);
+
+  let Some(rest) = rest.strip_prefix("herb:debug") else {
+    return false;
+  };
+
+  let trimmed = rest.trim_start_matches([' ', '\t']);
+
+  if trimmed.len() == rest.len() {
+    return false;
+  }
+
+  let Some(rest) = trimmed.strip_prefix("disable") else {
+    return false;
+  };
+
+  rest.trim_end_matches([' ', '\t']).is_empty()
+}
 
 pub struct ERBNoTrailingCommentRule;
 
@@ -131,10 +159,24 @@ impl NoTrailingCommentVisitor<'_> {
 
     let location = Self::comment_location(&content_token.location.required().start, &content, &comment);
 
+    let is_debug_disable = is_debug_disable_comment(&content[comment.start..comment.end]);
+
+    let message = match (breaks, is_debug_disable) {
+      (true, true) => BREAKING_DEBUG_DISABLE_MESSAGE,
+      (false, true) => DEBUG_DISABLE_MESSAGE,
+      (true, false) => BREAKING_MESSAGE,
+      (false, false) => FRAGILE_MESSAGE,
+    };
+
+    let tags = if is_debug_disable { vec!["deprecated".to_string()] } else { Vec::new() };
+
     let offense = if breaks {
-      UnboundOffense::new(self.rule_name, BREAKING_MESSAGE, location)
+      UnboundOffense::with_tags(self.rule_name, message, location, tags)
     } else {
-      UnboundOffense::with_severity(self.rule_name, FRAGILE_MESSAGE, location, Severity::Warning)
+      UnboundOffense {
+        severity: Some(Severity::Warning),
+        ..UnboundOffense::with_tags(self.rule_name, message, location, tags)
+      }
     };
 
     self.offenses.push(offense.not_autofixable());

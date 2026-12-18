@@ -12,10 +12,11 @@ use crate::utils::tag_utils::{get_attribute_name, get_tag_name_from_element};
 
 use herb::nodes::*;
 use herb::prism::PrismNode;
+use herb::ruby_reference_collector::RubyReferenceCollector;
 use herb::{ParseResult, Visitor};
 use herb_config::{Severity, SeverityConfig};
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub struct HerbStateValidReadsRule;
 
@@ -147,6 +148,40 @@ fn prism_predicate_read(node: &PrismNode) -> Option<PredicateCall> {
   })
 }
 
+/// Collects the names a Ruby expression reads, so a state that only appears in
+/// a string, a symbol or a hash key does not count as read.
+fn state_read_names(node: &PrismNode) -> HashSet<String> {
+  let mut collector = RubyReferenceCollector::default();
+  let mut read_writes: Vec<String> = Vec::new();
+
+  collect_read_writes(node, &mut read_writes);
+  collector.visit(node);
+
+  let mut names: HashSet<String> = read_writes.into_iter().collect();
+
+  for reference in collector.local_reads.iter().chain(collector.bare_calls.iter()) {
+    names.insert(reference.name.strip_suffix('?').unwrap_or(&reference.name).to_string());
+  }
+
+  names
+}
+
+/// An operator write reads the variable before it writes it back.
+fn collect_read_writes(node: &PrismNode, names: &mut Vec<String>) {
+  if matches!(
+    node.node_type.as_str(),
+    "LocalVariableOperatorWriteNode" | "LocalVariableAndWriteNode" | "LocalVariableOrWriteNode"
+  ) {
+    if let Some(name) = node.name.as_deref().filter(|name| !name.is_empty()) {
+      names.push(name.to_string());
+    }
+  }
+
+  for child in &node.children {
+    collect_read_writes(child, names);
+  }
+}
+
 fn equality_sides<'a>(node: &'a PrismNode) -> Option<(&'a PrismNode, &'a PrismNode, String)> {
   if !node.is("CallNode") {
     return None;
@@ -234,60 +269,6 @@ fn predicate_advice(kind: &str, name: &str) -> String {
   format!("Ask {joined}, ")
 }
 
-/// Strips the quoted values of `herb_*` hash arguments, which name states but
-/// do not read them.
-fn without_action_hash_values(expression: &str) -> String {
-  const KEYS: &[&str] = &[
-    "herb_set",
-    "herb_toggle",
-    "herb_increment",
-    "herb_decrement",
-    "herb_reset",
-    "herb_into",
-    "herb_name",
-    "herb_by",
-  ];
-
-  let mut result = expression.to_string();
-
-  for key in KEYS {
-    loop {
-      let Some(start) = result.find(key) else { break };
-
-      let after_key = start + key.len();
-      let rest = &result[after_key..];
-
-      let after_separator = if let Some(stripped) = rest.strip_prefix(':') {
-        after_key + (rest.len() - stripped.len())
-      } else {
-        let trimmed = rest.trim_start();
-
-        match trimmed.strip_prefix("=>") {
-          Some(_) => after_key + (rest.len() - trimmed.len()) + 2,
-          None => break,
-        }
-      };
-
-      let value = result[after_separator..].trim_start();
-      let value_start = after_separator + (result[after_separator..].len() - value.len());
-
-      let quote = match value.chars().next() {
-        Some(quote @ ('"' | '\'')) => quote,
-        _ => break,
-      };
-
-      let closing = match result[value_start + 1..].find(quote) {
-        Some(closing) => value_start + 1 + closing + 1,
-        None => break,
-      };
-
-      result.replace_range(start..closing, "");
-    }
-  }
-
-  result
-}
-
 struct StateValidReadsVisitor {
   rule_name: &'static str,
   offenses: Vec<UnboundOffense>,
@@ -324,12 +305,22 @@ impl StateValidReadsVisitor {
       .collect()
   }
 
-  fn first_mentioned(&self, expression: &str, names: &[String]) -> String {
-    names
-      .iter()
-      .find(|candidate| mentions_any_state(expression, &[(*candidate).clone()]))
-      .cloned()
-      .unwrap_or_else(|| names[0].clone())
+  /// Which of the declared states an expression reads. Without a Ruby parse of
+  /// the expression this falls back to matching the source text.
+  fn states_read_by(&self, node: Option<&PrismNode>, source: &str, names: &[String]) -> Vec<String> {
+    let Some(node) = node else {
+      return names.iter().filter(|name| mentions_any_state(source, &[(*name).clone()])).cloned().collect();
+    };
+
+    let read = state_read_names(node);
+
+    names.iter().filter(|name| read.contains(*name)).cloned().collect()
+  }
+
+  fn parse_ruby(&self, source: &str) -> Option<PrismNode> {
+    let result = herb::parse_ruby(source).ok()?;
+
+    herb::prism::deserialize(&result.serialize(), source)
   }
 
   fn computed_value_offense(&self, expression: &str, name: &str) -> String {
@@ -505,7 +496,9 @@ impl StateValidReadsVisitor {
 
     let subject_text = self.slice_of(subject);
 
-    if !mentions_any_state(&subject_text, &names) {
+    let reads = self.states_read_by(Some(subject), &subject_text, &names);
+
+    if reads.is_empty() {
       return;
     }
 
@@ -517,12 +510,7 @@ impl StateValidReadsVisitor {
       Some(declaration) => declaration,
 
       None => {
-        let mentioned = bare.as_ref().map(|bare| bare.name.clone()).or_else(|| {
-          names
-            .iter()
-            .find(|candidate| mentions_any_state(&subject_text, &[(*candidate).clone()]))
-            .cloned()
-        });
+        let mentioned = bare.as_ref().map(|bare| bare.name.clone()).or_else(|| reads.first().cloned());
 
         let example = match mentioned {
           Some(mentioned) => format!(", like `case {mentioned}`"),
@@ -598,14 +586,14 @@ impl StateValidReadsVisitor {
   fn check_mixed_interpolation(&mut self, node: &HTMLAttributeNode) {
     let children = node.value.as_ref().map(|value| value.children.clone()).unwrap_or_default();
 
-    let outputs: Vec<String> = children
+    let outputs: Vec<&ERBContentNode> = children
       .iter()
       .filter_map(|child| match child {
         AnyNode::ERBContentNode(erb) => {
           let tag = erb.tag_opening.as_ref().map(|token| token.value.as_str());
 
           if tag == Some("<%=") || tag == Some("<%==") {
-            Some(erb.content.as_ref().map(|token| token.value.trim().to_string()).unwrap_or_default())
+            Some(erb.as_ref())
           } else {
             None
           }
@@ -625,12 +613,14 @@ impl StateValidReadsVisitor {
       return;
     }
 
-    let read = outputs
-      .into_iter()
-      .find(|expression| !expression.is_empty() && mentions_any_state(expression, &names));
+    let output = outputs.into_iter().find(|candidate| {
+      let expression = candidate.content.as_ref().map(|token| token.value.as_str()).unwrap_or_default();
 
-    let read = match read {
-      Some(read) => read,
+      !self.states_read_by(candidate.prism(), expression, &names).is_empty()
+    });
+
+    let read = match output {
+      Some(output) => output.content.as_ref().map(|token| token.value.trim().to_string()).unwrap_or_default(),
       None => return,
     };
 
@@ -678,7 +668,7 @@ impl StateValidReadsVisitor {
 
           let reader_text = self.slice_of(reader);
 
-          let read = names.iter().find(|candidate| mentions_any_state(&reader_text, &[(*candidate).clone()]));
+          let read = self.states_read_by(Some(reader), &reader_text, names).into_iter().next();
 
           let reads = match read {
             Some(read) => format!("the state `{read}`"),
@@ -797,13 +787,14 @@ impl StateValidReadsVisitor {
     }
 
     let spelled = self.slice_of(predicate);
+    let reads = self.states_read_by(Some(predicate), &spelled, names);
 
-    if mentions_any_state(&spelled, names) {
+    if !reads.is_empty() {
       if self.stood_in_content {
         return ReadKind::State;
       }
 
-      let name = self.first_mentioned(&spelled, names);
+      let name = reads[0].clone();
       let location = self.location_of(predicate);
 
       let message = if context == "value" {
@@ -1201,7 +1192,13 @@ impl Visitor for StateValidReadsVisitor {
 
     let expression = node.content.as_ref().map(|token| token.value.trim().to_string()).unwrap_or_default();
 
-    if expression.is_empty() || !mentions_any_state(&without_action_hash_values(&expression), &names) {
+    if expression.is_empty() {
+      return;
+    }
+
+    let reads = self.states_read_by(node.prism(), &expression, &names);
+
+    if reads.is_empty() {
       return;
     }
 
@@ -1233,8 +1230,7 @@ impl Visitor for StateValidReadsVisitor {
       return;
     }
 
-    let name = self.first_mentioned(&expression, &names);
-    let message = self.computed_value_offense(&expression, &name);
+    let message = self.computed_value_offense(&expression, &reads[0]);
 
     self.add_offense(message, node.location.required());
   }
@@ -1248,7 +1244,14 @@ impl Visitor for StateValidReadsVisitor {
 
     let expression = node.content.trim().to_string();
 
-    if expression.is_empty() || !mentions_any_state(&expression, &names) {
+    if expression.is_empty() {
+      return;
+    }
+
+    let parsed = self.parse_ruby(&expression);
+    let reads = self.states_read_by(parsed.as_ref(), &expression, &names);
+
+    if reads.is_empty() {
       return;
     }
 
@@ -1270,8 +1273,7 @@ impl Visitor for StateValidReadsVisitor {
       return;
     }
 
-    let name = self.first_mentioned(&expression, &names);
-    let message = self.computed_value_offense(&expression, &name);
+    let message = self.computed_value_offense(&expression, &reads[0]);
 
     self.add_offense(message, node.location.required());
   }
