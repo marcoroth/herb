@@ -534,7 +534,7 @@ export class CLI {
       }
 
       if (only) {
-        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, loadCustomRules }, formatOption, this.additionalRuleNames())
+        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption, this.additionalRuleNames())
 
         if (unknownRules.length > 0) {
           const messages = unknownRules.map(({ name, suggestion }) => {

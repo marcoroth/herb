@@ -2830,6 +2830,30 @@ describe("CLI Output Formatting", () => {
       }
     })
 
+    test("accepts --only for a custom rule next to the config file", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--only",
+          "no-world",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        expect(output).not.toContain("Unknown rule")
+        expect(output).toContain("Text contains 'world'")
+        expect(output).not.toContain("Text contains 'hello'")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
     test("loads custom rules from the project root without --config-file", () => {
       try {
         writeProjectWithSubdirectoryConfig()
