@@ -6,6 +6,8 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectInfo, assertOffenses } = createLinterTest(ActionViewNoRenderOptionShadowingRule)
 
+const blockMessage = (name: string) => `\`${name}:\` is passed to the partial as a local, but \`${name}:\` is also a \`render\` option. The shorthand \`render "partial", ... do\` form turns every keyword into a local, while \`render layout: "...", ... do\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { ${name}: ... }\` hash so it can only be read as a local.`
+
 const message = (name: string) => `\`${name}:\` is passed to the partial as a local, but \`${name}:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { ${name}: ... }\` hash so it can only be read as a local.`
 
 const RENDER_OPTIONS = [
@@ -59,11 +61,19 @@ describe("actionview-no-render-option-shadowing", () => {
     assertOffenses(`<% render "card", layout: "wide" %>`)
   })
 
-  test("flags a shadowing local in a render with a block", () => {
-    expectInfo(message("layout"))
+  test("points a render with a block at the `layout:` form", () => {
+    expectInfo(blockMessage("layout"))
 
     assertOffenses(dedent`
       <%= render "card", layout: "wide" do %>
+        Hello
+      <% end %>
+    `)
+  })
+
+  test("does not flag a block render that already uses the `layout:` form", () => {
+    expectNoOffenses(dedent`
+      <%= render layout: "card", locals: { body: "Hello" } do %>
         Hello
       <% end %>
     `)

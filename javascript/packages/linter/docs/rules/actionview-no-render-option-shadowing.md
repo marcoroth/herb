@@ -33,6 +33,18 @@ This is a naming collision, not a mistake. A partial is free to take a local cal
 
 Locals already written inside a `locals:` hash are never reported.
 
+### With a block
+
+A `render` with a block has a different keyword form. Action View renders the `layout:` value as the partial and yields the block inside it, so `render partial: "...", locals: { ... } do` raises instead of rendering the partial. The explicit form of a block call names the partial with `layout:`:
+
+```erb
+<%= render layout: "products/card", locals: { body: "Hello" } do %>
+  <p>Featured</p>
+<% end %>
+```
+
+It renders the same partial with the same locals as `render "products/card", body: "Hello" do`, and the message for a block call points at this form.
+
 ### Every option is reported
 
 The options that pick what to render instead of a partial, such as `template:`, `body:` or `html:`, are reported as well. Next to `partial:` they never take effect, because Action View checks for `partial:` first, so `render partial: "products/card", body: "Hello"` renders the partial and drops `body`. They are still `render` options, and a local with the same name reads as one. Writing the local inside `locals:` makes the call mean the same thing whichever form it is written in.

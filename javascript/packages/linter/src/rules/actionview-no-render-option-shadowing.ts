@@ -24,10 +24,12 @@ class ActionViewNoRenderOptionShadowingVisitor extends BaseRuleVisitor {
   private checkRender(node: ERBRenderNode): void {
     if (!this.isShorthandForm(node)) return
 
+    const hasBlock = Boolean(node.prismNode?.block)
+
     for (const local of node.keywords?.locals ?? []) {
       if (!isRubyRenderLocalNode(local)) continue
 
-      this.checkLocal(local)
+      this.checkLocal(local, hasBlock)
     }
   }
 
@@ -43,14 +45,17 @@ class ActionViewNoRenderOptionShadowingVisitor extends BaseRuleVisitor {
     return !isPrismNodeType(first, "KeywordHashNode")
   }
 
-  private checkLocal(local: RubyRenderLocalNode): void {
+  private checkLocal(local: RubyRenderLocalNode, hasBlock: boolean): void {
     const name = local.name?.value
 
     if (!name) return
     if (!RENDER_OPTIONS.has(name)) return
 
+    const shorthand = hasBlock ? `render "partial", ... do` : `render "partial", ...`
+    const keywordForm = hasBlock ? `render layout: "...", ... do` : `render partial: "...", ...`
+
     this.addOffense(
-      `\`${name}:\` is passed to the partial as a local, but \`${name}:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { ${name}: ... }\` hash so it can only be read as a local.`,
+      `\`${name}:\` is passed to the partial as a local, but \`${name}:\` is also a \`render\` option. The shorthand \`${shorthand}\` form turns every keyword into a local, while \`${keywordForm}\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { ${name}: ... }\` hash so it can only be read as a local.`,
       local.name!.location,
     )
   }
