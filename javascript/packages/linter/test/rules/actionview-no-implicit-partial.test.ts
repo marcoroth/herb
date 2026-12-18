@@ -127,3 +127,51 @@ describe("actionview-no-implicit-partial", () => {
     expectNoOffenses(`<%= render card_view? ? "card_view" : "table_view" %>`)
   })
 })
+
+describe("local component renders", () => {
+  test("does not flag an immediately assigned component or its render block", () => {
+    expectNoOffenses(dedent`
+      <% card = CardComponent.new %>
+      <%= render card %>
+      <%= render card do %>content<% end %>
+    `)
+  })
+
+  test("flags a locally constructed record", () => {
+    expectInfo(message("post"))
+
+    assertOffenses(dedent`
+      <% post = Post.new %>
+      <%= render post %>
+    `)
+  })
+
+  test("does not flag a namespaced component assigned to a local", () => {
+    expectNoOffenses(dedent`
+      <% banner = Admin::BannerComponent.new %>
+      <%= render banner %>
+    `)
+  })
+
+  test("flags a local that was reassigned to a record", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <% card = @product %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not infer a component assignment made in a conditional", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = @product %>
+      <% if show_details? %>
+        <% card = CardComponent.new %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+})
