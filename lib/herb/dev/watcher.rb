@@ -370,7 +370,9 @@ module Herb
       def refresh(directory)
         reconcile(directory)
 
-        @config.find_files(directory).each do |path|
+        candidates = directory == @root ? @config.find_files(@root) : templates_under(directory)
+
+        candidates.each do |path|
           event = normalize("modified", path, relative_for(path))
 
           @on_event.call(event) if event

@@ -496,6 +496,32 @@ module Dev
       end
     end
 
+    test "keeps excluded templates out when it relayouts" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            exclude:
+              - "app/private/**/*"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        write(root, "app/views/index.html.erb", "<p>Hi</p>")
+        write(root, "app/private/secret.html.erb", "<p>secret</p>")
+        relayout(watcher)
+        watcher.index
+        events.clear
+
+        write(root, "components/card.html.erb", "<p>card</p>")
+        relayout(watcher)
+
+        assert_equal [[:added, "components/card.html.erb"]], summary(events)
+        refute watcher.file_states.key?(File.join(root, "app/private/secret.html.erb"))
+      end
+    end
+
     test "never relayouts the directories it is given" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)
