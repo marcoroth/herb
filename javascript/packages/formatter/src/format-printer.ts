@@ -924,15 +924,21 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private appendOpeningLineComment(body: Node[], openingTag: Node | null): Node[] {
     if (!isERBNode(openingTag) || !openingTag.tag_closing) return body
 
-    const index = body.findIndex(child => isNonWhitespaceNode(child))
-    const child = body[index]
+    const openingLine = openingTag.tag_closing.location.end.line
+    let remainingStart = 0
 
-    if (!child || !isNode(child, ERBCommentNode) || isMultilineERBComment(child)) return body
-    if (child.location.start.line !== openingTag.tag_closing.location.end.line) return body
+    for (let index = 0; index < body.length; index++) {
+      const child = body[index]
 
-    this.appendChildToLastLine(child, body, index)
+      if (!isNonWhitespaceNode(child)) continue
+      if (!isNode(child, ERBCommentNode) || isMultilineERBComment(child)) break
+      if (child.location.start.line !== openingLine) break
 
-    return body.slice(index + 1)
+      this.appendChildToLastLine(child, body, index)
+      remainingStart = index + 1
+    }
+
+    return remainingStart === 0 ? body : body.slice(remainingStart)
   }
 
   private visitTextFlowRunInChildren(body: Node[], index: number, lastMeaningfulNode: Node | null, hasHandledSpacing: boolean): ChildVisitResult | null {
@@ -1334,7 +1340,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const raw = node.body.map(child => IdentityPrinter.print(child)).join("")
     const lines = raw.split("\n")
 
-    if (lines.length > 0 && lines[0].trim() === "") lines.shift()
+    if (lines.length > 0 && lines[0].trim() !== "") this.pushToLastLine(lines[0])
+
+    lines.shift()
+
     if (lines.length > 0 && lines[lines.length - 1].trim() === "") lines.pop()
 
     lines.forEach(line => this.push(line))

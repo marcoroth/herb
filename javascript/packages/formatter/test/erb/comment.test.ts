@@ -826,6 +826,22 @@ describe("@herb-tools/formatter", () => {
       `)
     })
 
+    test("keeps every comment on the opening line of a block", () => {
+      expectFormattedToMatch(dedent`
+        <% if x %><%# explanation %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a content-preserving block", () => {
+      expectFormattedToMatch(dedent`
+        <%= content_tag :pre do %><%# rubocop:disable Style/StringLiterals %>
+          text
+        <% end %>
+      `)
+    })
+
     test("still moves a comment that sits on its own line inside a block", () => {
       expectFormattedToMatch(dedent`
         <% if ready? %>
