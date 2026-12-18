@@ -370,9 +370,7 @@ fn dynamic_prefix_of(value: &str) -> Option<String> {
 }
 
 fn partial_path_segment(value: &str) -> bool {
-  value
-    .chars()
-    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '/' || c == '-')
+  value.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '/' || c == '-')
 }
 
 pub fn is_interpolated_partial(value: &str) -> bool {

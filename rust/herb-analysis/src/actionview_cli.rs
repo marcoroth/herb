@@ -10,8 +10,9 @@ use herb_analysis::ruby_render_references;
 use herb_analysis::state_flow::{FlowNode, StateFlow};
 
 fn actionview_configured(project_path: &Path) -> Result<(), String> {
-  let Ok(config) = herb_config::Config::load(project_path, None) else {
-    return Ok(());
+  let config = match herb_config::Config::load(project_path, None) {
+    Ok(config) => config,
+    Err(error) => return Err(format!("unreadable ({error})")),
   };
 
   match config.config.framework {
@@ -148,10 +149,15 @@ fn missing_format(file: &str) -> bool {
 fn static_branches(expression: &str) -> Vec<String> {
   let mut found: Vec<String> = Vec::new();
 
-  let mut rest = match expression.split_once('?') {
-    Some((_, branches)) => branches,
-    None => expression,
+  let Some((_, branches)) = expression.split_once('?') else {
+    return found;
   };
+
+  if branches.contains('+') {
+    return found;
+  }
+
+  let mut rest = branches;
 
   while let Some(start) = rest.find(['"', '\'']) {
     let quote = rest.as_bytes()[start] as char;

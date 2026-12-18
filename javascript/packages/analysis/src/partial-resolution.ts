@@ -157,11 +157,13 @@ export function variantOf(filePath: string): string | null {
 }
 
 export function withoutTemplateExtension(partialName: string): string {
-  for (const extension of PARTIAL_EXTENSIONS) {
-    if (partialName.endsWith(extension)) return partialName.slice(0, -extension.length)
-  }
+  const matches = PARTIAL_EXTENSIONS.filter(extension => partialName.endsWith(extension))
 
-  return partialName
+  if (matches.length === 0) return partialName
+
+  const longest = matches.reduce((best, extension) => (extension.length > best.length ? extension : best))
+
+  return partialName.slice(0, -longest.length)
 }
 
 export function isTemplatePath(filePath: string): boolean {

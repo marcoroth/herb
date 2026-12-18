@@ -48,26 +48,26 @@ export async function buildPartialIndex(herb: HerbBackend, projectPath: string):
   const filesByName = new Map<string, string[]>()
   const variants: PartialDeclaration[] = []
 
+  const declarationsByFile = new Map<string, PartialDeclaration>()
+
   for (const file of files.sort()) {
     const name = partialNameForFile(file, viewRoot)
     if (name === null) continue
 
     filesByName.set(name, [...(filesByName.get(name) ?? []), file])
 
-    const isVariant = templateVariant(file) !== null
-    const existing = declarations.get(name)
-    const outranks = !existing || outranksTemplate(file, existing.file)
-
-    if (!outranks && !isVariant) continue
-
     const declaration = declarationFromFile(herb, projectPath, file)
     if (!declaration) continue
 
-    if (outranks) declarations.set(name, declaration)
-    if (isVariant) variants.push(declaration)
+    declarationsByFile.set(file, declaration)
+
+    const existing = declarations.get(name)
+
+    if (!existing || outranksTemplate(file, existing.file)) declarations.set(name, declaration)
+    if (templateVariant(file) !== null) variants.push(declaration)
   }
 
-  const index = new PartialIndex([viewRoot], declarations, new Map(), filesByName)
+  const index = new PartialIndex([viewRoot], declarations, new Map(), filesByName, declarationsByFile)
 
   for (const declaration of variants) index.update(declaration)
 

@@ -440,7 +440,7 @@ module Herb
       end
 
       def print_file_lists(result)
-        formatless = result.partial_files.values.select { |file| missing_format?(file) }.sort
+        formatless = find_erb_files.select { |file| missing_format?(file) }.sort
 
         if formatless.any?
           puts "\n"
@@ -1279,7 +1279,10 @@ module Herb
 
       #: (String) -> Array[String]
       def static_branches(expression)
-        branches = expression.split("?", 2).last.to_s
+        head, branches = expression.split("?", 2)
+
+        return [] if branches.nil? || head.nil?
+        return [] if branches.include?("+")
 
         branches.scan(/["']([^"'\#]+)["']/).flatten.uniq
       end

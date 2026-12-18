@@ -96,7 +96,7 @@ module Herb
 
         #: (String) -> String
         def without_template_extension(partial_name)
-          extension = EXTENSIONS.find { |candidate| partial_name.end_with?(candidate) }
+          extension = EXTENSIONS.select { |candidate| partial_name.end_with?(candidate) }.max_by(&:length)
 
           extension ? partial_name.delete_suffix(extension) : partial_name
         end
@@ -164,10 +164,7 @@ module Herb
 
           return files.first unless variant
 
-          matching = files.select { |file| template_variant(file) == variant }
-          preferred = matching.min_by { |file| [template_rank(File.basename(file).sub("#{VARIANT_SEPARATOR}#{variant}", "")), file] }
-
-          preferred || files.first
+          files.find { |file| template_variant(file) == variant } || files.first
         end
 
         #: (String, String | Pathname) -> String?

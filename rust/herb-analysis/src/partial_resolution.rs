@@ -103,7 +103,9 @@ pub fn variant_of(file: &str) -> Option<String> {
 pub fn without_template_extension(partial_name: &str) -> &str {
   EXTENSIONS
     .iter()
-    .find_map(|extension| partial_name.strip_suffix(extension))
+    .filter(|extension| partial_name.ends_with(*extension))
+    .max_by_key(|extension| extension.len())
+    .and_then(|extension| partial_name.strip_suffix(extension))
     .unwrap_or(partial_name)
 }
 
@@ -299,16 +301,9 @@ pub fn preferred_for<'a>(files: &'a [String], source_file: Option<&str>) -> Opti
     return files.first();
   };
 
-  let marker = format!("{VARIANT_SEPARATOR}{variant}");
-
   files
     .iter()
-    .filter(|file| template_variant(file).as_deref() == Some(variant.as_str()))
-    .min_by_key(|file| {
-      let normalized = normalize(file);
-
-      (template_rank(&basename(&normalized).replacen(&marker, "", 1)), file.as_str())
-    })
+    .find(|file| template_variant(file).as_deref() == Some(variant.as_str()))
     .or_else(|| files.first())
 }
 

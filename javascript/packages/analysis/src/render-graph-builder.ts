@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs"
 
 import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
 import { outranksTemplate } from "./partial-index"
+import { rootIndexFor } from "./partial-resolution"
 import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath } from "./partial-resolution"
 import { renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
@@ -61,6 +62,15 @@ function templatePatterns(viewRoot: string, include: string[]): string[] {
   const base = viewRoot === "." ? `**/${TEMPLATE_GLOB_PATTERN}` : `${viewRoot}/**/${TEMPLATE_GLOB_PATTERN}`
 
   return [base, ...include]
+}
+
+function outranksLayout(candidate: string, incumbent: string, viewRoots: string[]): boolean {
+  const candidateRoot = rootIndexFor(candidate, viewRoots)
+  const incumbentRoot = rootIndexFor(incumbent, viewRoots)
+
+  if (candidateRoot !== incumbentRoot) return candidateRoot < incumbentRoot
+
+  return outranksTemplate(candidate, incumbent)
 }
 
 function templatesIn(projectPath: string, viewRoot: string, include: string[]): Promise<string[]> {
@@ -239,7 +249,7 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
 
     const existing = layouts.get(name)
 
-    if (existing && !outranksTemplate(file, existing)) {
+    if (existing && !outranksLayout(file, existing, viewRoots)) {
       continue
     }
 
@@ -268,7 +278,9 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
 }
 
 export async function buildRenderGraph(herb: HerbBackend, projectPath: string, partials: PartialIndex, options: RenderGraphOptions = {}): Promise<RenderGraph> {
-  const files = await templatesIn(projectPath, partials.viewRoots[0] ?? ".", options.include ?? [])
+  const searchRoots = partials.viewRoots.length > 0 ? partials.viewRoots : ["."]
+  const discovered = await Promise.all(searchRoots.map(root => templatesIn(projectPath, root, options.include ?? [])))
+  const files = [...new Set(discovered.flat())]
   const excluded = options.exclude?.length ? picomatch(options.exclude) : null
   const callSites = new Map<string, PartialCallSite[]>()
   const documentRoots = new Set<string>()

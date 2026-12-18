@@ -49,21 +49,28 @@ module Herb
       def resolve(partial_name, source_file)
         candidates = candidates_for(partial_name, source_file)
         format = source_file ? PartialResolution.format_of(source_file) : nil
-
-        return candidates unless format
+        roots = @view_roots.map(&:to_s)
 
         candidates.sort_by do |file|
-          candidate = PartialResolution.format_of(file)
+          root = PartialResolution.root_index_for(file, roots)
+          variant = PartialResolution.variant_of(file) ? 1 : 0
+          locale = PartialResolution.has_locale?(file) ? 1 : 0
 
-          matches = if candidate == format
-                      0
-                    elsif candidate.nil?
-                      1
-                    else
-                      2
-                    end
+          if format
+            candidate = PartialResolution.format_of(file)
 
-          [matches, PartialResolution.variant_of(file) ? 1 : 0, PartialResolution.has_locale?(file) ? 1 : 0]
+            matches = if candidate == format
+                        0
+                      elsif candidate.nil?
+                        1
+                      else
+                        2
+                      end
+
+            [root, matches, variant, locale]
+          else
+            [root, PartialResolution.template_rank(File.basename(file)), variant, locale]
+          end
         end
       end
 
@@ -172,7 +179,7 @@ module Herb
           partials[name] = declaration.to_h if declaration
         end
 
-        { "viewRoot" => @view_root.to_s, "partials" => partials }
+        { "viewRoots" => @view_roots.map(&:to_s), "partials" => partials }
       end
 
       private
@@ -180,7 +187,9 @@ module Herb
       #: (String) -> String?
       def source_directory_for(source_file)
         directory = Pathname.new(File.dirname(source_file))
-        root = @view_roots.find { |candidate| directory.to_s.start_with?(candidate.to_s) } || @view_root
+        root = @view_roots.find { |candidate| directory.to_s.start_with?(candidate.to_s) }
+
+        return nil unless root
 
         directory.relative_path_from(root).to_s
       rescue ArgumentError

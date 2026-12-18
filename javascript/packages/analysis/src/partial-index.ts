@@ -1,5 +1,5 @@
 import { isERBStrictLocalsNode, isRubyParameterNode } from "@herb-tools/core"
-import { PARTIAL_EXTENSIONS, partialNameForRoots, resolvePartial } from "./partial-resolution"
+import { PARTIAL_EXTENSIONS, partialNameForRoots, resolvePartial, rootIndexFor } from "./partial-resolution"
 
 import type { DocumentNode } from "@herb-tools/core"
 import type { PartialPaths } from "./partial-resolution"
@@ -29,6 +29,8 @@ export interface SerializedPartialIndex {
   viewRoots: string[]
   partials: Record<string, PartialDeclaration>
   variants?: Record<string, Record<string, PartialDeclaration>>
+  files?: Record<string, string[]>
+  candidates?: Record<string, PartialDeclaration>
 }
 
 const VARIANT_SEPARATOR = "+"
@@ -147,21 +149,59 @@ export class PartialIndex {
       variants.set(name, new Map(Object.entries(byVariant)))
     }
 
-    return new PartialIndex(data.viewRoots, new Map(Object.entries(data.partials)), variants)
+    const filesByName = new Map(Object.entries(data.files ?? {}))
+    const candidates = new Map(Object.entries(data.candidates ?? {}))
+
+    return new PartialIndex(data.viewRoots, new Map(Object.entries(data.partials)), variants, filesByName, candidates)
   }
 
-  constructor(viewRoots: string[], declarations: Map<string, PartialDeclaration>, variants: PartialVariants = new Map(), filesByName?: Map<string, string[]>) {
+  constructor(viewRoots: string[], declarations: Map<string, PartialDeclaration>, variants: PartialVariants = new Map(), filesByName?: Map<string, string[]>, declarationsByFile?: Map<string, PartialDeclaration>) {
     this.viewRoots = viewRoots
     this.declarations = declarations
     this.variants = variants
     this.files = new Map()
-    this.byFile = new Map()
+    this.byFile = new Map(declarationsByFile ?? [])
 
     for (const [name, declaration] of declarations) {
       this.files.set(name, filesByName?.get(name) ?? declaration.file)
       this.byFile.set(declaration.file, declaration)
       this.updateVariant(name, declaration)
     }
+  }
+
+  private candidatesFor(name: string): string[] {
+    const current = this.files.get(name)
+
+    if (current === undefined) return []
+
+    return Array.isArray(current) ? current : [current]
+  }
+
+  private addCandidate(name: string, file: string): void {
+    const candidates = this.candidatesFor(name)
+
+    if (candidates.includes(file)) return
+
+    this.files.set(name, [...candidates, file].sort((left, right) => (this.outranks(left, right) ? -1 : 1)))
+  }
+
+  private removeCandidate(name: string, file: string): void {
+    const remaining = this.candidatesFor(name).filter(candidate => candidate !== file)
+
+    if (remaining.length === 0) {
+      this.files.delete(name)
+    } else {
+      this.files.set(name, remaining)
+    }
+  }
+
+  private outranks(candidate: string, incumbent: string): boolean {
+    const candidateRoot = rootIndexFor(candidate, this.viewRoots)
+    const incumbentRoot = rootIndexFor(incumbent, this.viewRoots)
+
+    if (candidateRoot !== incumbentRoot) return candidateRoot < incumbentRoot
+
+    return outranksTemplate(candidate, incumbent)
   }
 
   entries(): [string, PartialDeclaration][] {
@@ -191,15 +231,14 @@ export class PartialIndex {
     const variantChanged = this.updateVariant(name, declaration)
     const existing = this.declarations.get(name)
 
-    if (existing && existing.file !== declaration.file) {
-      if (!outranksTemplate(declaration.file, existing.file)) return variantChanged ? name : null
+    this.byFile.set(declaration.file, declaration)
+    this.addCandidate(name, declaration.file)
 
-      this.byFile.delete(existing.file)
+    if (existing && existing.file !== declaration.file && !this.outranks(declaration.file, existing.file)) {
+      return variantChanged ? name : null
     }
 
     this.declarations.set(name, declaration)
-    this.files.set(name, declaration.file)
-    this.byFile.set(declaration.file, declaration)
 
     return name
   }
@@ -211,11 +250,20 @@ export class PartialIndex {
     const variantRemoved = this.removeVariant(name, file)
     const existing = this.declarations.get(name)
 
+    this.removeCandidate(name, file)
+    this.byFile.delete(file)
+
     if (!existing || existing.file !== file) return variantRemoved ? name : null
 
-    this.declarations.delete(name)
-    this.files.delete(name)
-    this.byFile.delete(file)
+    const promoted = this.candidatesFor(name)
+      .map(candidate => this.byFile.get(candidate))
+      .find((candidate): candidate is PartialDeclaration => candidate !== undefined)
+
+    if (promoted) {
+      this.declarations.set(name, promoted)
+    } else {
+      this.declarations.delete(name)
+    }
 
     return name
   }
@@ -231,7 +279,17 @@ export class PartialIndex {
       variants[name] = Object.fromEntries(byVariant)
     }
 
-    return { viewRoots: this.viewRoots, partials: Object.fromEntries(this.declarations), variants }
+    const files: Record<string, string[]> = {}
+
+    for (const [name] of this.declarations) files[name] = this.candidatesFor(name)
+
+    return {
+      viewRoots: this.viewRoots,
+      partials: Object.fromEntries(this.declarations),
+      variants,
+      files,
+      candidates: Object.fromEntries(this.byFile),
+    }
   }
 
   private updateVariant(name: string, declaration: PartialDeclaration): boolean {
@@ -241,7 +299,13 @@ export class PartialIndex {
     const byVariant = this.variants.get(name) ?? new Map<string, PartialDeclaration>()
     const existing = byVariant.get(variant)
 
-    if (existing && existing.file !== declaration.file && !outranksVariant(declaration.file, existing.file, variant)) return false
+    if (existing && existing.file !== declaration.file) {
+      const candidateRoot = rootIndexFor(declaration.file, this.viewRoots)
+      const incumbentRoot = rootIndexFor(existing.file, this.viewRoots)
+
+      if (candidateRoot > incumbentRoot) return false
+      if (candidateRoot === incumbentRoot && !outranksVariant(declaration.file, existing.file, variant)) return false
+    }
 
     byVariant.set(variant, declaration)
     this.variants.set(name, byVariant)

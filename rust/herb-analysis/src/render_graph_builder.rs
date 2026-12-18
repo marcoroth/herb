@@ -6,7 +6,7 @@ use herb::nodes::{AnyNode, ERBCaseNode, ERBIfNode, ERBRenderNode, ERBUnlessNode,
 use herb::visitor::Visitor;
 
 use crate::partial_index::PartialIndex;
-use crate::partial_resolution::{layout_candidates_for_roots, outranks_template, partial_path, template_name_for_roots, LAYOUTS_DIRECTORY};
+use crate::partial_resolution::{layout_candidates_for_roots, outranks_template, partial_path, root_index_for, template_name_for_roots, LAYOUTS_DIRECTORY};
 use crate::render_graph::{CallSiteLocation, PartialCallSite, RenderGraph, StaticAttributeMap, TemplateRoots};
 
 const RENDER_MARKER: &str = "render";
@@ -178,6 +178,17 @@ impl<'a> Builder<'a> {
     graph
   }
 
+  fn outranks_layout(candidate: &str, incumbent: &str, view_roots: &[String]) -> bool {
+    let candidate_root = root_index_for(candidate, view_roots);
+    let incumbent_root = root_index_for(incumbent, view_roots);
+
+    if candidate_root != incumbent_root {
+      return candidate_root < incumbent_root;
+    }
+
+    outranks_template(candidate, incumbent)
+  }
+
   fn add_layout_call_sites(&self, files: &[String], layout_yields: &BTreeMap<String, Vec<YieldSite>>, graph: &mut RenderGraph) {
     let view_roots: Vec<String> = self.partials.view_roots().iter().filter_map(|root| root.to_str().map(str::to_string)).collect();
 
@@ -193,7 +204,7 @@ impl<'a> Builder<'a> {
       }
 
       match layouts.get(&name) {
-        Some(existing) if !outranks_template(file, existing) => continue,
+        Some(existing) if !Self::outranks_layout(file, existing, &view_roots) => continue,
         _ => {
           layouts.insert(name, file.clone());
         }

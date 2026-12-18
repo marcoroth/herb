@@ -86,6 +86,11 @@ impl PartialIndex {
     index
   }
 
+  fn order_candidates(files: &mut [String], roots: &[String]) {
+    by_precedence(files);
+    files.sort_by_key(|file| root_index_for(file, roots));
+  }
+
   fn root_strings(&self) -> Vec<String> {
     self.view_roots.iter().filter_map(|root| root.to_str().map(str::to_string)).collect()
   }
@@ -104,8 +109,7 @@ impl PartialIndex {
     let roots = self.root_strings();
 
     for files in by_name.values_mut() {
-      by_precedence(files);
-      files.sort_by_key(|file| root_index_for(file, &roots));
+      Self::order_candidates(files, &roots);
     }
 
     self.by_name = by_name;
@@ -173,20 +177,23 @@ impl PartialIndex {
 
   pub fn resolve(&self, partial_name: &str, source_file: Option<&str>) -> Vec<String> {
     let candidates = self.candidates(partial_name, source_file);
-    let Some(format) = source_file.and_then(partial_resolution::format_of) else {
-      return candidates.to_vec();
-    };
+    let format = source_file.and_then(partial_resolution::format_of);
+    let roots = self.root_strings();
 
     let mut ordered = candidates.to_vec();
     ordered.sort_by_key(|file| {
-      let matches = match partial_resolution::format_of(file) {
-        Some(candidate) if candidate == format => 0,
-        None => 1,
-        Some(_) => 2,
+      let rank = match &format {
+        Some(format) => match partial_resolution::format_of(file) {
+          Some(candidate) if &candidate == format => 0,
+          None => 1,
+          Some(_) => 2,
+        },
+        None => partial_resolution::template_rank(file),
       };
 
       (
-        matches,
+        partial_resolution::root_index_for(file, &roots),
+        rank,
         usize::from(partial_resolution::variant_of(file).is_some()),
         usize::from(partial_resolution::has_locale(file)),
       )
@@ -254,13 +261,14 @@ impl PartialIndex {
       self.templates.sort();
     }
 
+    let roots = self.root_strings();
     let files = self.by_name.entry(name.clone()).or_default();
 
     if !files.iter().any(|existing| existing == file) {
       files.push(file.to_string());
     }
 
-    by_precedence(files);
+    Self::order_candidates(files, &roots);
 
     Some(name)
   }
