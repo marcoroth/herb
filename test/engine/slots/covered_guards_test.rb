@@ -23,19 +23,7 @@ module Engine
           @stack = []
         end
 
-        def visit_if_node(node)
-          return super unless node.predicate.slice.include?("@_herb_covered")
-
-          collect(node) { super }
-        end
-
         def visit_unless_node(node)
-          collect(node) { super }
-        end
-
-        private
-
-        def collect(node)
           predicate = node.predicate.slice.strip
 
           @guards << Guard.new(
@@ -46,7 +34,7 @@ module Engine
           )
 
           @stack.push(predicate)
-          yield
+          super
           @stack.pop
         end
       end
@@ -106,47 +94,20 @@ module Engine
       ERB
 
       conditional = <<~ERB
-        <%# herb:state (admin: false) %>
         <div>
-          <% if admin %>
+          <% if @admin %>
             <b>Admin</b>
           <% end %>
         </div>
       ERB
 
       two_conditionals = <<~ERB
-        <%# herb:state (a: false, b: false) %>
         <div>
-          <% if a %>
+          <% if @a %>
             <b>a</b>
           <% end %>
-          <% if b %>
+          <% if @b %>
             <i>b</i>
-          <% end %>
-        </div>
-      ERB
-
-      inside_local_branch = <<~ERB
-        <%# herb:state (open: false) %>
-        <div>
-          <% if @owner %>
-            <% if open %>
-              <b>open</b>
-            <% end %>
-          <% end %>
-        </div>
-      ERB
-
-      beside_local_branch = <<~ERB
-        <%# herb:state (open: false) %>
-        <div>
-          <% if open %>
-            <i>open</i>
-          <% end %>
-          <% if @owner %>
-            <% if open %>
-              <b>open</b>
-            <% end %>
           <% end %>
         </div>
       ERB
@@ -201,12 +162,12 @@ module Engine
 
       test "renders a trailing silent tag's newline as the compiler trims it" do
         template = <<~ERB
-          <%# herb:state (a: true) %><div><% if a %>x<% end %></div>
+          <div><% if @a %>x<% end %></div>
           <% nil %>
         ERB
 
         [true, false].each do |trim|
-          output = evaluate_herb_source(compile(template, trim: trim), {})
+          output = evaluate_herb_source(compile(template, trim: trim), { "@a" => true })
 
           assert_snapshot_matches(output, template, { trim: trim })
         end
@@ -218,23 +179,6 @@ module Engine
         output = evaluate_herb_source(compile(template), { "@items" => [] })
 
         assert_snapshot_matches(output, template)
-      end
-
-      test "does not nest a guard for an entry parked inside a branch on a local inside a guard on the same key" do
-        assert_no_redundant_guard(inside_local_branch)
-      end
-
-      test "guards an entry parked inside a branch on a local on whether that branch rendered" do
-        guards = covered_guards(beside_local_branch)
-        rendered = guards.select { |guard| guard.predicate.include?("rendered:") }
-
-        assert_equal 2, rendered.size
-        assert_no_redundant_guard(beside_local_branch)
-      end
-
-      test "keeps the guards of an entry parked inside a branch on a local on the source's lines" do
-        assert_guards_within_source(inside_local_branch)
-        assert_guards_within_source(beside_local_branch)
       end
     end
   end

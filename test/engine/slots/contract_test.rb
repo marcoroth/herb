@@ -205,8 +205,7 @@ module Engine
       end
 
       def values(label, source, assigns)
-        visitor = Herb::Engine::Slots::Visitor.new(mode: :client, mark: false)
-        compiled = Herb::Engine::Slots::DynamicsCompiler.new(source, filename: file_for(label), project_path: @project_path, bufvar: BUFFER, slot_visitor: visitor, **ESCAPING).src
+        compiled = Herb::Engine::Slots::DynamicsCompiler.new(source, filename: file_for(label), project_path: @project_path, bufvar: BUFFER, **ESCAPING).src
 
         View.new(**assigns).instance_eval(compiled)
       end

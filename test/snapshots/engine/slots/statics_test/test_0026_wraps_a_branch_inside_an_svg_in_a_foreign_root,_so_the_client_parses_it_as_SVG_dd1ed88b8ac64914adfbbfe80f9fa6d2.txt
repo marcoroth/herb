@@ -1,5 +1,0 @@
----
-source: "Engine::Slots::StaticsTest#test_0026_wraps a branch inside an svg in a foreign root, so the client parses it as SVG"
-input: "{source: \"<%# herb:state (a: false) %><svg><% if a %><circle r=\\\"4\\\"/><title>t</title><% end %></svg>\", locals: {}, options: {visitors: [#<Herb::Engine::Slots::Visitor client>], filename: \"app/views/test.html.erb\"}}"
----
-<!--herb-region:app/views/test.html.erb:4a99ee4d:0--><svg><!--herb-slot:0:conditional--><!--/herb-slot:0--></svg><!--/herb-region:app/views/test.html.erb--><template data-herb-region="app/views/test.html.erb:4a99ee4d"><!--herb-branch:0:0--><svg data-herb-foreign><circle r="4"/><title>t</title></svg></template>

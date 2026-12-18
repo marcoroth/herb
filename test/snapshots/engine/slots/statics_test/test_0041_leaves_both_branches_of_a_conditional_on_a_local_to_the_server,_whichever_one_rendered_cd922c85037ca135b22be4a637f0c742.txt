@@ -1,5 +1,0 @@
----
-source: "Engine::Slots::StaticsTest#test_0041_leaves both branches of a conditional on a local to the server, whichever one rendered"
-input: "{source: \"<div><% if @admin %><b>admin</b><% else %><i>guest</i><% end %></div>\", locals: {\"@admin\" => true}, options: {visitors: [#<Herb::Engine::Slots::Visitor client>], filename: \"app/views/test.html.erb\"}}"
----
-<!--herb-region:app/views/test.html.erb:5c690a9b:0--><div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><b>admin</b><!--/herb-slot:0--></div><!--/herb-region:app/views/test.html.erb-->

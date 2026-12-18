@@ -528,18 +528,6 @@ module Engine
         ERB
       end
 
-      def stateful_parity(mode)
-        <<~ERB
-          <%# herb:slots #{mode} %>
-          <%# herb:state (on: false) %>
-          <% if on %>
-            <b>lit</b>
-          <% else %>
-            <i>dark</i>
-          <% end %>
-        ERB
-      end
-
       test "a server-mode payload brings the taken branch's markup along" do
         entry = dynamics(parity("server"), on: false).fetch(0)
 
@@ -554,17 +542,10 @@ module Engine
         assert_snapshot_matches(lit.fetch(:statics), "dynamics_compiler_test-8")
       end
 
-      test "a client-mode payload sends no statics for a state's branch, since the page parks them" do
-        entry = dynamics(stateful_parity("client")).fetch(0)
-
-        assert_equal({ branch: 1, slots: {} }, entry)
-      end
-
-      test "a client-mode payload brings the markup of a branch on a local along, since the page does not park it" do
+      test "a client-mode payload sends no statics, since the page parks them" do
         entry = dynamics(parity("client"), on: false).fetch(0)
 
-        assert_equal 1, entry.fetch(:branch)
-        assert_snapshot_matches(entry.fetch(:statics), "dynamics_compiler_test-client-local")
+        refute entry.key?(:statics)
       end
 
       test "a payload takes server mode from the slot visitor when the template has no directive" do
@@ -588,9 +569,9 @@ module Engine
       test "a payload takes client mode from the slot visitor over a server directive" do
         visitor = Herb::Engine::Slots::Visitor.new(mode: :client, mark: false)
 
-        entry = dynamics(stateful_parity("server"), slot_visitor: visitor).fetch(0)
+        entry = dynamics(parity("server"), slot_visitor: visitor, on: false).fetch(0)
 
-        assert_equal({ branch: 1, slots: {} }, entry)
+        refute entry.key?(:statics)
       end
     end
 

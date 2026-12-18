@@ -2,7 +2,7 @@
   "file": "app/views/contract/a-conditional-matching-nothing.html.erb",
   "template": "<% if @on %><%= @x %><% end %>",
   "rendered": "<!--herb-region:app/views/contract/a-conditional-matching-nothing.html.erb:83ab2bfd:0--><!--herb-slot:0:conditional--><!--/herb-slot:0--><!--/herb-region:app/views/contract/a-conditional-matching-nothing.html.erb-->",
-  "client": "<!--herb-region:app/views/contract/a-conditional-matching-nothing.html.erb:83ab2bfd:0--><!--herb-slot:0:conditional--><!--/herb-slot:0--><!--/herb-region:app/views/contract/a-conditional-matching-nothing.html.erb-->",
+  "client": "<!--herb-region:app/views/contract/a-conditional-matching-nothing.html.erb:83ab2bfd:0--><!--herb-slot:0:conditional--><!--/herb-slot:0--><!--/herb-region:app/views/contract/a-conditional-matching-nothing.html.erb--><template data-herb-region=\"app/views/contract/a-conditional-matching-nothing.html.erb:83ab2bfd\"><!--herb-branch:0:0--><!--herb-slot:1--><!--/herb-slot:1--></template>",
   "values": {
     "template": "app/views/contract/a-conditional-matching-nothing.html.erb",
     "version": "83ab2bfd",
@@ -10,7 +10,6 @@
     "slots": {
       "0": {
         "branch": 0,
-        "statics": "<!--herb-branch:0:0--><!--herb-slot:1--><!--/herb-slot:1-->",
         "slots": {
           "1": "X"
         }

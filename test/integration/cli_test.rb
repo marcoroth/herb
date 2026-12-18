@@ -266,7 +266,7 @@ module Engine
     end
 
     test "render in client mode parks the branch that did not run" do
-      template = "<%# herb:state (admin: false) %><div><% if admin %><b>admin</b><% else %><i>guest</i><% end %></div>"
+      template = "<div><% if false %><b>secret</b><% else %><i>guest</i><% end %></div>"
 
       with_temp_file(template) do |file_path|
         assert_raises(SystemExit) do
@@ -290,7 +290,7 @@ module Engine
     end
 
     test "render picks up a herb:slots directive without the flag" do
-      template = "<%# herb:slots client %>\n<%# herb:state (on: false) %>\n<div><% if on %>a<% else %>b<% end %></div>"
+      template = "<%# herb:slots client %>\n<div><% if false %>a<% else %>b<% end %></div>"
 
       with_temp_file(template) do |file_path|
         assert_raises(SystemExit) do

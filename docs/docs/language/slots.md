@@ -14,12 +14,10 @@ Compiles the template with slots, and says who renders a branch that did not ren
 <%# herb:slots client %>
 ```
 
-| Mode            | A branch that did not render                                                                          |
-|-----------------|-------------------------------------------------------------------------------------------------------|
-| `server`        | The client asks the server for its markup when it is needed                                           |
-| `client`        | Is sent with the page and built by the client, with no request, when its condition reads a state     |
-
-In `client` mode, a branch behaves as in `server` mode when its condition reads no [state](/language/state). See [What `client` mode sends](#what-client-mode-sends).
+| Mode            | A branch that did not render                                   |
+|-----------------|----------------------------------------------------------------|
+| `server`        | The client asks the server for its markup when it is needed    |
+| `client`        | Is sent with the page and built by the client, with no request |
 
 `<%# herb:slots %>` with no mode is `server`.
 
@@ -53,7 +51,7 @@ With `name` set to `"Marco"`, this renders:
 
 The region comments mark where one rendering of the template starts and ends. Each slot is a pair of comments, or a `data-herb-slot` attribute when the slot is the whole content of an element or an attribute value. The conditional that did not render leaves an empty pair, so its place stays addressable.
 
-In `client` mode, the branch that did not render is parked in a `<template>`, since its condition reads the state `open` and the client can show it on its own. The client removes the `<template>` from the document once it has read it.
+In `client` mode, the branch that did not render is parked in a `<template>`, and the client removes it from the document once it has read it.
 
 In `server` mode the output is the same without the `<template>`.
 
@@ -61,54 +59,31 @@ The markers are comments and `data-` attributes, so the page renders the same wi
 
 ## What `client` mode sends
 
-A parked branch is part of the page, so anyone who loads the page can read its markup, whatever the state says. Only a branch with a condition that reads a [state](/language/state) is parked, since the client needs the server to choose any other branch.
+A `client` mode template sends every branch of every conditional with the page, to every visitor, whatever the server rendered. The rule holds for any condition, whether it reads a [state](/language/state), a local or the current user, so the directive alone says what a page carries.
 
-A branch with a condition that reads no state stays with the server. With `admin` false, this sends no trace of the link:
+A parked branch is part of the page, so anyone who loads it can read the branch's markup. With `admin` false, the link below still reaches the page in the `<template>`:
 
 ```erb
 <%# herb:slots client %>
 <% if admin %>
   <a href="/admin">Admin</a>
+  <%= render "admin/tools" %>
 <% end %>
 ```
-
-The same holds for everything inside such a branch. A state's branch nested in it is parked only on a page where the server rendered the outer branch, so in the example below only the comment's author receives the edit form.
-
-```erb
-<%# herb:slots client %>
-<%# herb:state (editing: false) %>
-<% if comment.user == current_user %>
-  <% if editing %>
-    <form action="/comments/1" method="post"><textarea name="body"></textarea></form>
-  <% else %>
-    <button>Edit</button>
-  <% end %>
-<% end %>
-```
-
-To let the client show a branch the server would otherwise decide, seed a state from the server's value. The state starts out as `unread`, the client can change it later, and its branch is parked like the branch of any other state, so every page that renders this template carries the list.
-
-```erb
-<%# herb:slots client %>
-<%# locals: (unread:) %>
-<%# herb:state (expanded: unread) %>
-<% if expanded %>
-  <ul class="notifications">...</ul>
-<% end %>
-```
-
-With `unread` false, the list still reaches the page in the `<template>`:
 
 ```html
-<!--herb-region:app/views/users/_notifications.html.erb:810f6d2d:0-->
-<!--herb-seeds:{"expanded":false}--><!--herb-slot:0:conditional--><!--/herb-slot:0-->
-<!--/herb-region:app/views/users/_notifications.html.erb--><template data-herb-region="app/views/users/_notifications.html.erb:810f6d2d"><!--herb-branch:0:0-->
-  <ul class="notifications">...</ul>
+<!--herb-region:app/views/users/_greeting.html.erb:61da871b:0-->
+<!--herb-slot:0:conditional--><!--/herb-slot:0-->
+<!--/herb-region:app/views/users/_greeting.html.erb--><template data-herb-region="app/views/users/_greeting.html.erb:61da871b"><!--herb-branch:0:0-->
+  <a href="/admin">Admin</a>
+  <!--herb-slot:1--><!--/herb-slot:1-->
 </template>
 ```
 
+Only the static markup of a branch is parked. The server does not run the Ruby in a branch that did not render, so the output of `<%= render "admin/tools" %>` stays an empty slot until the server renders that branch.
+
 ::: warning
-A state is a value the client can change, so never use one to decide who may see markup. Keep that check in a condition the server decides, like `comment.user == current_user`, and use a state only for what a user may toggle once they can see it.
+Never write markup that only some users may see into a `client` mode template. Put it in a partial and render the partial from the branch, or declare the template `<%# herb:slots server %>`, which parks no branch.
 :::
 
 ## Compile errors
