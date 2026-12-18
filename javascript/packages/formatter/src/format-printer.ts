@@ -62,6 +62,7 @@ import {
   startsWithWhitespace,
   isNonWhitespaceNode,
   shouldAppendToLastLine,
+  isMultilineERBComment,
   shouldPreserveUserSpacing,
   countBlankLines,
   normalizeBlankLineCount,
@@ -1038,8 +1039,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * choice for sibling *elements*, and applying it inside a control-flow body
    * would start inserting blank lines into ERB that never had them.
    */
-  private visitStatements(statements: Node[]) {
-    this.visitElementChildren(statements, null, { allowBlankLines: false })
+  private visitStatements(statements: Node[], openingTag: Node | null = null) {
+    this.visitElementChildren(this.appendOpeningLineComment(statements, openingTag), null, { allowBlankLines: false })
   }
 
   /**
@@ -1108,6 +1109,31 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       lastMeaningfulNode = child
       hasHandledSpacing = false
     }
+  }
+
+  /**
+   * Appends a single-line ERB comment written right after an opening tag to the line that tag was printed on, and
+   * returns the body that is left to print. A comment on the same line as code applies to that line only, so moving
+   * it into the body would change what a `rubocop:disable` or similar directive covers.
+   */
+  private appendOpeningLineComment(body: Node[], openingTag: Node | null): Node[] {
+    if (!isERBNode(openingTag) || !openingTag.tag_closing) return body
+
+    const openingLine = openingTag.tag_closing.location.end.line
+    let remainingStart = 0
+
+    for (let index = 0; index < body.length; index++) {
+      const child = body[index]
+
+      if (!isNonWhitespaceNode(child)) continue
+      if (!isNode(child, ERBCommentNode) || isMultilineERBComment(child)) break
+      if (child.location.start.line !== openingLine) break
+
+      this.appendChildToLastLine(child, body, index)
+      remainingStart = index + 1
+    }
+
+    return remainingStart === 0 ? body : body.slice(remainingStart)
   }
 
   private visitTextFlowRunInChildren(body: Node[], index: number, lastMeaningfulNode: Node | null, hasHandledSpacing: boolean): ChildVisitResult | null {
@@ -1419,12 +1445,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.printERBNode(node)
 
         this.withIndent(() => {
-          const hasTextFlow = this.textFlow.isInTextFlowContext(node.body)
+          const body = this.appendOpeningLineComment(node.body, node)
 
-          if (hasTextFlow) {
-            this.textFlow.visitTextFlowChildren(node.body)
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
           } else {
-            this.visitElementChildren(node.body, null)
+            this.visitElementChildren(body, null)
           }
         })
 
@@ -1460,7 +1486,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBInNode(node: ERBInNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
     })
   }
 
@@ -1468,7 +1494,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => this.visitAll(node.children))
+      this.withIndent(() => this.visitStatements(node.children, node))
       this.visitAll(node.conditions)
 
       if (node.else_clause) this.visit(node.else_clause)
@@ -1488,12 +1514,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.visitPreservedERBBlockBody(node)
       } else {
         const visitBody = () => {
-          const hasTextFlow = this.textFlow.isInTextFlowContext(node.body)
+          const body = this.appendOpeningLineComment(node.body, node)
 
-          if (hasTextFlow) {
-            this.textFlow.visitTextFlowChildren(node.body)
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
           } else {
-            this.visitElementChildren(node.body, null)
+            this.visitElementChildren(body, null)
           }
         }
 
@@ -1515,7 +1541,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const raw = node.body.map(child => IdentityPrinter.print(child)).join("")
     const lines = raw.split("\n")
 
-    if (lines.length > 0 && lines[0].trim() === "") lines.shift()
+    if (lines.length > 0 && lines[0].trim() !== "") this.pushToLastLine(lines[0])
+
+    lines.shift()
+
     if (lines.length > 0 && lines[lines.length - 1].trim() === "") lines.pop()
 
     lines.forEach(line => this.push(line))
@@ -1613,7 +1642,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.printERBNode(node)
 
         this.withIndent(() => {
-          this.visitStatements(node.statements)
+          this.visitStatements(node.statements, node)
         })
 
         if (node.subsequent) this.visit(node.subsequent)
@@ -1626,29 +1655,29 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Visits the statements of an ERB control flow node or one of its branches.
    * Indenting them would inject whitespace into the surrounding text flow when inline.
    */
-  private visitBranchStatements(statements: Node[]) {
+  private visitBranchStatements(statements: Node[], branch: Node | null = null) {
     if (this.inlineMode) {
       this.visitAll(statements)
     } else {
-      this.withIndent(() => this.visitStatements(statements))
+      this.withIndent(() => this.visitStatements(statements, branch))
     }
   }
 
   visitERBElseNode(node: ERBElseNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBWhenNode(node: ERBWhenNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBCaseNode(node: ERBCaseNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => this.visitAll(node.children))
+      this.withIndent(() => this.visitStatements(node.children, node))
       this.visitAll(node.conditions)
 
       if (node.else_clause) this.visit(node.else_clause)
@@ -1659,7 +1688,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBBeginNode(node: ERBBeginNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.rescue_clause) this.visit(node.rescue_clause)
       if (node.else_clause) this.visit(node.else_clause)
@@ -1671,7 +1700,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBWhileNode(node: ERBWhileNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1680,7 +1709,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBUntilNode(node: ERBUntilNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1689,7 +1718,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBForNode(node: ERBForNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1697,18 +1726,18 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitERBRescueNode(node: ERBRescueNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBEnsureNode(node: ERBEnsureNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBUnlessNode(node: ERBUnlessNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.else_clause) this.visit(node.else_clause)
       if (node.end_node) this.visit(node.end_node)
