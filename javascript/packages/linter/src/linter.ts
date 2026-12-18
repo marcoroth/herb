@@ -710,6 +710,7 @@ export class Linter {
       framework,
       templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? this.backendEnvironment,
+      projectPath: context?.projectPath ?? this.config?.projectPath,
       herb: context?.herb ?? this.herb
     }
 
