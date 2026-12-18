@@ -48,8 +48,7 @@ module Analysis
         index = Herb::Analysis::PartialIndex.new([views], [caller_file, variant, plain])
         resolved = index.resolve("posts/row", caller_file)
 
-        assert_equal plain, resolved.first
-        assert_includes resolved, variant
+        assert_equal [plain, variant], resolved
       end
     end
 
