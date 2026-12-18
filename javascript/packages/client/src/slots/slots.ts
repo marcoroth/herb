@@ -380,6 +380,20 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
+  private keepingPermanent<T>(slot: Slot, replacement: DocumentFragment, write: () => T): T {
+    const { focused, kept } = keepPermanent(slot.anchor, replacement)
+    const retained = new Set(this.index.slotsWithin(kept))
+
+    this.index.forgetChildren(slot, retained)
+
+    const result = write()
+
+    this.relink(retained, kept)
+    focused?.focus()
+
+    return result
+  }
+
   private relink(retained: Set<Slot>, kept: Element[]): void {
     for (const slot of retained) {
       this.index.relink(slot)
@@ -406,8 +420,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private writeFragment(slot: Slot, fragment: DocumentFragment): void {
-    this.index.forgetChildren(slot)
-    this.rewrite(this.rangeOf(slot), fragment, { region: slot.region, slot, item: slot.item })
+    const range = this.rangeOf(slot)
+    const adopted = adoptedInto(fragment, range.startContainer)
+
+    this.keepingPermanent(slot, adopted, () => this.insert(range, adopted, { region: slot.region, slot, item: slot.item }))
     this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
   }
 
@@ -593,30 +609,21 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const range = this.rangeOf(slot)
     const parsed = range.createContextualFragment(html)
     const replacement = slot.anchor.kind === "element" ? parsed : adoptedInto(parsed, range.startContainer)
-    const { focused, kept } = keepPermanent(slot.anchor, replacement)
-    const retained = new Set(this.index.slotsWithin(kept))
-
-    this.index.forgetChildren(slot, retained)
 
     if (slot.anchor.kind === "element") {
       const element = slot.anchor.element
       const parent = element.parentNode
 
-      element.replaceWith(replacement)
-      focused?.focus()
-      this.index.forget(slot)
+      return this.keepingPermanent(slot, replacement, () => {
+        element.replaceWith(replacement)
+        this.index.forget(slot)
 
-      const result = parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
-
-      this.relink(retained, kept)
-
-      return result
+        return parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
+      })
     }
 
-    const result = this.insert(range, replacement, { region: slot.region, slot, item: slot.item })
+    const result = this.keepingPermanent(slot, replacement, () => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }))
 
-    this.relink(retained, kept)
-    focused?.focus()
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
 
     return result
@@ -936,13 +943,15 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     const previous = slot.key
     const held: Item = { key, start: slot.anchor.start, end: slot.anchor.end, slots: new Map(), collection: slot }
+    const range = this.rangeOf(slot)
+    const adopted = adoptedInto(fragment, range.startContainer)
 
-    this.index.forgetChildren(slot)
+    this.keepingPermanent(slot, adopted, () => {
+      slot.items.clear()
+      slot.items.set(key, held)
 
-    slot.items.clear()
-    slot.items.set(key, held)
-
-    this.rewrite(this.rangeOf(slot), fragment, { region: slot.region, slot, item: held })
+      return this.insert(range, adopted, { region: slot.region, slot, item: held })
+    })
 
     slot.anchor.start.data = keyedSlotMarker(slot.index, key)
     slot.key = key
