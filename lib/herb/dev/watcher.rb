@@ -25,7 +25,6 @@ module Herb
     class Watcher
       KINDS = ["created", "modified", "renamed", "removed"].freeze #: Array[String]
       LAYOUT_INTERVAL = 1.0 #: Float
-      DOT_ENTRIES = [".", ".."].freeze #: Array[String]
 
       Event = Data.define(
         :kind,          #: Symbol
@@ -364,6 +363,7 @@ module Herb
       def reconcile_layout(previous)
         (previous.map(&:first) - @watch_paths).each { |path| reconcile(path) }
         @watch_paths.each { |path| refresh(path) }
+        refresh_assets
       end
 
       #: (String) -> void
@@ -419,11 +419,7 @@ module Herb
           if directory == @root
             Dir.children(@root).map { |entry| File.join(@root, entry) }
           else
-            Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).filter_map do |entry|
-              next if DOT_ENTRIES.include?(File.basename(entry))
-
-              File.join(directory, entry)
-            end
+            files_under(directory, {})
           end
 
         candidates.select do |path|
@@ -435,6 +431,37 @@ module Herb
         end
       rescue SystemCallError
         []
+      end
+
+      #: (String, Hash[String, bool]) -> Array[String]
+      def files_under(directory, visited)
+        real = File.realpath(directory)
+
+        return [] if visited.key?(real)
+
+        visited[real] = true
+
+        Dir.children(directory).flat_map do |entry|
+          path = File.join(directory, entry)
+
+          next [path] unless File.directory?(path)
+          next [] if File.symlink?(path) && contains_root?(path)
+
+          files_under(path, visited)
+        end
+      rescue SystemCallError
+        []
+      end
+
+      #: () -> void
+      def refresh_assets
+        Assets::PATTERNS.each do |pattern|
+          Dir.glob(pattern, base: @root).each do |asset|
+            path = File.join(@root, asset)
+
+            handle_asset(path, relative_for(path))
+          end
+        end
       end
 
       #: (Cruise::Event) -> void

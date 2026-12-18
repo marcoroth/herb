@@ -21,8 +21,6 @@ module Herb
 
       LAYOUT_INTERVAL: Float
 
-      DOT_ENTRIES: Array[String]
-
       class Event < Data
         attr_reader kind(): Symbol
 
@@ -146,6 +144,12 @@ module Herb
 
       # : (String) -> Array[String]
       def templates_under: (String) -> Array[String]
+
+      # : (String, Hash[String, bool]) -> Array[String]
+      def files_under: (String, Hash[String, bool]) -> Array[String]
+
+      # : () -> void
+      def refresh_assets: () -> void
 
       # : (Cruise::Event) -> void
       def handle: (Cruise::Event) -> void

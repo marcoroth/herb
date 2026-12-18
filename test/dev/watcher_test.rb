@@ -522,6 +522,74 @@ module Dev
       end
     end
 
+    test "a directory moved into place reports templates matched by brace includes" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - "**/*.{text,json}.erb"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        watcher.index
+        write(root, "moved/card.text.erb", "<p>card</p>")
+        write(root, "moved/notes.txt", "not a template")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
+
+        assert_equal [[:added, "moved/card.text.erb"]], summary(events)
+      end
+    end
+
+    test "follows nested symlinked directories when it relayouts" do
+      Dir.mktmpdir do |root|
+        Dir.mktmpdir do |outside|
+          root = File.realpath(root)
+          outside = File.realpath(outside)
+
+          events = []
+          watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+          write(root, "app/views/index.html.erb", "<p>Hi</p>")
+          relayout(watcher)
+          watcher.index
+          events.clear
+
+          write(outside, "card.html.erb", "<p>card</p>")
+          FileUtils.mkdir_p(File.join(root, "components"))
+          File.symlink(outside, File.join(root, "components/shared"))
+          File.symlink(root, File.join(root, "components/up"))
+          relayout(watcher)
+
+          assert_equal [[:added, "components/shared/card.html.erb"]], summary(events)
+        end
+      end
+    end
+
+    test "replays asset builds it missed while it relayouts" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        write(root, "app/views/index.html.erb", "<p>Hi</p>")
+        write(root, "app/assets/builds/tailwind.css", ".a{}")
+        write(root, "app/assets/builds/application.js", "console.log(1)")
+        relayout(watcher)
+        watcher.index
+        events.clear
+
+        write(root, "app/assets/builds/tailwind.css", ".a{} .b{}")
+        write(root, "components/card.html.erb", "<p>card</p>")
+        relayout(watcher)
+
+        assert_equal [:added, :stylesheet], events.map(&:kind)
+        assert_equal "app/assets/builds/tailwind.css", events.last.relative_path
+      end
+    end
+
     test "never relayouts the directories it is given" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)
