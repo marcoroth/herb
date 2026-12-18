@@ -3,12 +3,48 @@ import { ParserRule } from "../types.js"
 import { constructsObject, isStaticPartialPath, rootReceiver } from "../utils/prism-rule-utils.js"
 import { renderPartialExpression } from "@herb-tools/analysis"
 
-import { isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
+import { isERBOutputNode, isPrismNodeType, locationFromByteOffset, PrismVisitor } from "@herb-tools/core"
 
-import type { ERBRenderNode, ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
+import type { ERBRenderNode, ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
+class ConstructedRenderCollector extends PrismVisitor {
+  readonly offsets = new Set<number>()
+
+  override visitStatementsNode(node: PrismNodes.StatementsNode): void {
+    let binding: string | null = null
+
+    for (const statement of node.body) {
+      if (isPrismNodeType(statement, "LocalVariableWriteNode")) {
+        binding = constructsObject(statement.value) ? statement.name : null
+
+        continue
+      }
+
+      if (binding && isPrismNodeType(statement, "CallNode") && !statement.receiver && statement.name === "render") {
+        const arguments_ = statement.arguments_?.arguments_ ?? []
+        const object = arguments_[0]
+
+        if (isPrismNodeType(object, "LocalVariableReadNode") && object.name === binding) {
+          this.offsets.add(object.location.startOffset)
+
+          if (!statement.block && arguments_.length === 1) continue
+        }
+      }
+
+      // Other Ruby statements (including render blocks) can change the binding.
+      binding = null
+    }
+
+    this.visitChildNodes(node)
+  }
+}
+
 class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
+  constructor(ruleName: string, context: Partial<LintContext> | undefined, private readonly constructedRenderOffsets: Set<number>) {
+    super(ruleName, context)
+  }
+
   visitERBRenderNode(node: ERBRenderNode): void {
     this.checkRender(node)
 
@@ -29,6 +65,7 @@ class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
     if (isStaticPartialPath(expression.node)) return
     if (isPrismNodeType(expression.node, "InterpolatedStringNode")) return
     if (this.isRenderableObject(expression.node)) return
+    if (this.constructedRenderOffsets.has(expression.node.location.startOffset)) return
 
     const object = node.keywords?.object?.value
 
@@ -64,11 +101,16 @@ export class ActionViewNoImplicitPartialRule extends ParserRule {
     return {
       render_nodes: true,
       prism_nodes: true,
+      prism_program: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new ActionViewNoImplicitPartialVisitor(this.ruleName, context)
+    const constructed = new ConstructedRenderCollector()
+
+    if (result.value.prismNode) constructed.visit(result.value.prismNode)
+
+    const visitor = new ActionViewNoImplicitPartialVisitor(this.ruleName, context, constructed.offsets)
 
     visitor.visit(result.value)
 
