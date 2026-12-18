@@ -2038,7 +2038,8 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
           }
         }
 
-        if (element->close_tag && element->close_tag->type == AST_ERB_END_NODE) {
+        if (element->close_tag && element->close_tag->type == AST_ERB_END_NODE
+            && ((AST_ERB_END_NODE_T*) element->close_tag)->tag_closing) {
           AST_ERB_END_NODE_T* close_erb = (AST_ERB_END_NODE_T*) element->close_tag;
           size_t trailing_start = close_erb->tag_closing->range.to;
           size_t source_length = strlen(context->source);

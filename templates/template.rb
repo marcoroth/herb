@@ -743,7 +743,7 @@ module Herb
     end
 
     class HTMLElement
-      attr_reader :name, :description
+      attr_reader :name, :description, :categories, :conditional_categories
 
       def initialize(config)
         @name = config.fetch("name")
@@ -752,6 +752,8 @@ module Herb
         @deprecated = config.fetch("deprecated", false)
         @whitespace_preserving = config.fetch("whitespace_preserving", false)
         @inline = config.fetch("inline", false)
+        @categories = config.fetch("categories", [])
+        @conditional_categories = config.fetch("conditional_categories", [])
       end
 
       def void? = @void
@@ -1147,7 +1149,7 @@ module Herb
                       end
 
       rendered_template = read_template(template_path.to_s).result_with_hash(
-        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, boolean_attributes: boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
+        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, boolean_attributes: boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
       )
       content = heading_for(name, template_file_display) + rendered_template
 
@@ -1482,6 +1484,10 @@ module Herb
 
     def self.inline_elements
       html_elements.select(&:inline?).map(&:name).sort
+    end
+
+    def self.metadata_elements
+      html_elements.select { |element| element.categories.include?("metadata") }.map(&:name).sort
     end
 
     def self.foreign_content_elements

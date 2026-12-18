@@ -67,9 +67,11 @@ The wrapper is a real cost. A `<span>` is not valid everywhere an ERB tag can ap
 
 Inside a `<table>`, the parser moves a `<span>` out of the table when it sits directly in `table`, `thead`, `tbody`, `tfoot`, `tr` or `colgroup`. Output tags directly inside those elements are not wrapped. Output tags inside a cell are.
 
+An output tag that is a single call to a helper writing an element that belongs in `<head>`, such as `csrf_meta_tags`, `stylesheet_link_tag`, `javascript_importmap_tags` or `tag.meta`, is not wrapped either, wherever it appears. Herb's Action View helper registry says which element each helper writes. The call has to be the whole tag. `<%= @page.csrf_meta_tags %>` or a helper combined with other code, as in `<%= javascript_include_tag "application" if signed_in? %>`, keeps its span, so in a partial rendered into `<head>` those tags need the opt-out comment described below. Helpers that write nothing, like `turbo_refreshes_with`, are not wrapped for the same reason. `content_for` without a block is not wrapped either, like `yield`, since the visitor cannot know what the captured content is.
+
 ## Opting out
 
-The visitor cannot see where a partial ends up. A partial sent in a Turbo Stream lands in a `<template>`, where a `<span>` around a `<td>` makes the parser drop the `<td>`. A partial rendered into `<head>` closes the `<head>` at the first `<span>`.
+The visitor cannot see where a partial ends up. A partial sent in a Turbo Stream lands in a `<template>`, where a `<span>` around a `<td>` makes the parser drop the `<td>`. A partial rendered into `<head>` keeps the head helpers above unwrapped, but any other output tag in it closes the `<head>` at its `<span>`.
 
 A `<%# herb:debug disable %>` comment right after an output tag leaves that tag unwrapped. It has to be on the same line as the end of the tag, with nothing but spaces in between. The other output tags in the template keep their spans.
 
@@ -82,7 +84,7 @@ As the first thing inside a `do` block, the comment leaves everything inside tha
 ```erb
 <%= content_for :head do %>
   <%# herb:debug disable %>
-  <%= stylesheet_link_tag "application" %>
+  <%= structured_data_tag(@product) %>
 <% end %>
 ```
 

@@ -389,6 +389,14 @@ module Analyze
       HTML
     end
 
+    test "state directive without the ERB comment closing" do
+      assert_parsed_snapshot("<%# herb:state (open: false) ", herb_directives: true)
+    end
+
+    test "unknown directive without the ERB comment closing" do
+      assert_parsed_snapshot("<%# herb:blahblah ", herb_directives: true)
+    end
+
     test "directive without a space after the ERB comment opening" do
       assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
         <%#herb:disable html-no-self-closing %>
@@ -471,7 +479,7 @@ module Analyze
     end
 
     test "unclosed state directive at the end of the file" do
-      ["<%# herb:state (open: false)", "<%# herb:state (open: false) ", "<%# herb:state (open", "<%# herb:state "].each do |source|
+      ["<%# herb:state (open: false)", "<%# herb:state (open", "<%# herb:state "].each do |source|
         assert_parsed_snapshot(source, herb_directives: true)
       end
     end
