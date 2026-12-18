@@ -4,21 +4,21 @@
 
 ## Description
 
-Detects locals passed to the shorthand `render "partial", ...` form whose name matches a `render` option, such as `collection:`, `object:` or `layout:`.
+Detects locals passed to the shorthand `render "partial", ...` form that share a name with a `render` option, such as `collection:`, `layout:` or `body:`. Every option the `render` view helper accepts is checked, taken from Herb's Action View helper registry.
 
 ## Rationale
 
 `render` accepts a partial two ways, and the same keyword means different things in each. In the shorthand form the first argument names the partial and everything after it becomes the locals hash:
 
 ```ruby
-render "card", collection: @products
-# => render_partial(partial: "card", locals: { collection: @products })
+render "products/card", collection: @products
+# => render_partial(partial: "products/card", locals: { collection: @products })
 ```
 
 In the keyword form it is a render option, and the partial is rendered once per item:
 
 ```ruby
-render partial: "card", collection: @products
+render partial: "products/card", collection: @products
 ```
 
 Both are valid and neither raises. A reader cannot tell from the call alone which was meant, and switching a call between the two forms during a refactor silently changes what it does.
@@ -26,33 +26,53 @@ Both are valid and neither raises. A reader cannot tell from the call alone whic
 Passing the value inside an explicit `locals:` hash removes the ambiguity. It produces exactly the same locals as the shorthand form, so the change is safe to make mechanically:
 
 ```ruby
-render partial: "card", locals: { collection: @products }
+render partial: "products/card", locals: { collection: @products }
 ```
 
-This is a naming collision rather than a mistake. A partial is free to take a local called `object` or `collection`, and plenty do, which is why the rule reports at `info` and points at the explicit form instead of asking you to rename anything.
+This is a naming collision, not a mistake. A partial is free to take a local called `object` or `collection`, and plenty do, which is why the rule reports at `info` and points at the explicit form instead of asking you to rename anything.
 
 Locals already written inside a `locals:` hash are never reported.
+
+### With a block
+
+A `render` with a block has a different keyword form. Action View renders the `layout:` value as the partial and yields the block inside it, so `render partial: "...", locals: { ... } do` raises instead of rendering the partial. The explicit form of a block call names the partial with `layout:`:
+
+```erb
+<%= render layout: "products/card", locals: { body: "Hello" } do %>
+  <p>Featured</p>
+<% end %>
+```
+
+It renders the same partial with the same locals as `render "products/card", body: "Hello" do`, and the message for a block call points at this form.
+
+### Every option is reported
+
+The options that pick what to render instead of a partial, such as `template:`, `body:` or `html:`, are reported as well. Next to `partial:` they never take effect, because Action View checks for `partial:` first, so `render partial: "products/card", body: "Hello"` renders the partial and drops `body`. They are still `render` options, and a local with the same name reads as one. Writing the local inside `locals:` makes the call mean the same thing whichever form it is written in.
+
+`status:`, `location:` and `content_type:` are not reported. They are controller options, and the `render` view helper does not accept them, so in a view there is no option for a local of that name to be read as.
+
+`partial:` and `locals:` are not reported by this rule. Herb's parser already reports both when they are passed to the shorthand form.
 
 ## Examples
 
 ### ✅ Good
 
 ```erb
-<%= render partial: "card", locals: { collection: @products } %>
+<%= render partial: "products/card", locals: { collection: @products } %>
 ```
 
 ```erb
-<%= render partial: "card", collection: @products, as: :item %>
+<%= render partial: "products/card", collection: @products, as: :item %>
 ```
 
 ```erb
-<%= render "card", title: "Featured", product: @product %>
+<%= render "products/card", title: "Featured", product: @product %>
 ```
 
 ### 🚫 Bad
 
 ```erb
-<%= render "card", collection: @products %>
+<%= render "products/card", collection: @products %>
 ```
 
 ```erb
@@ -60,7 +80,11 @@ Locals already written inside a `locals:` hash are never reported.
 ```
 
 ```erb
-<%= render "card", layout: "wide" %>
+<%= render "products/card", layout: "wide" %>
+```
+
+```erb
+<%= render "products/card", title: "Featured", body: "Hello" %>
 ```
 
 ## Configuration
