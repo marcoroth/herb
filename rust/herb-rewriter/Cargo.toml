@@ -20,8 +20,8 @@ required-features = ["cli"]
 cli = ["dep:colored", "dep:herb-config", "dep:rayon"]
 
 [dependencies]
-herb = { path = ".." }
-herb-printer = { path = "../herb-printer" }
+herb = { path = "..", version = "0.11.3" }
+herb-printer = { path = "../herb-printer", version = "0.11.3" }
 colored = { version = "3", optional = true }
-herb-config = { path = "../herb-config", optional = true }
+herb-config = { path = "../herb-config", version = "0.11.3", optional = true }
 rayon = { version = "1.10", optional = true }
