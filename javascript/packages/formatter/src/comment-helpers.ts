@@ -42,7 +42,7 @@ const VERBATIM_HTML_COMMENTS: { source: string, pattern: RegExp }[] = [
   { source: "Edge Side Includes", pattern: /^esi\s/ },
 ]
 
-function isVerbatimHTMLComment(rawInner: string): boolean {
+export function isVerbatimHTMLComment(rawInner: string): boolean {
   return VERBATIM_HTML_COMMENTS.some(({ pattern }) => pattern.test(rawInner))
 }
 

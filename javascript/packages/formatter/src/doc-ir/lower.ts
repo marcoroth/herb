@@ -82,6 +82,7 @@ import {
 import {
   extractHTMLCommentContent,
   formatERBCommentLines,
+  isVerbatimHTMLComment,
 } from "../comment-helpers.js"
 
 import type { Doc } from "./doc.js"
@@ -1182,6 +1183,13 @@ export class Lowerer {
     // form (`<!--[if !mso]><!-->` … `<!--<![endif]-->`) parses as two
     // comments, one per half, so either end alone is enough.
     if (trimmedInner.startsWith("[if ") || trimmedInner.endsWith("<![endif]")) {
+      return literalText(open + rawInner + close)
+    }
+
+    // Directive comments other tools read (`email_off`, `#include`, `googleoff`,
+    // …) only work exactly as authored, so the body keeps its own spacing.
+    // Shares the pattern list with the classic printer (upstream #2985).
+    if (isVerbatimHTMLComment(rawInner)) {
       return literalText(open + rawInner + close)
     }
 
