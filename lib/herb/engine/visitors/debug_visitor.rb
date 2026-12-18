@@ -4,6 +4,8 @@
 require_relative "../../visitor"
 require_relative "../../visitor/context_aware"
 require_relative "../../visitor/diagnostics"
+require_relative "../../action_view/helper_registry"
+require_relative "../../html/elements"
 
 module Herb
   class Engine
@@ -90,7 +92,7 @@ module Herb
         if !@in_attribute && !@in_html_comment && !@in_html_doctype && !in_excluded_context? && erb_output?(node.tag_opening.value)
           code = node.content.value.strip
 
-          @erb_nodes_to_wrap << node unless complex_rails_helper?(code)
+          @erb_nodes_to_wrap << node unless complex_rails_helper?(code) || head_content_output?(code)
         end
 
         super
@@ -431,8 +433,8 @@ module Herb
 
       def opt_out?(node)
         case node
-        when Herb::AST::HerbDirectiveNode then node.directive == "debug" && node.argument.match?(/\Adisable\s*-?\z/)
-        when Herb::AST::ERBCommentNode then node.content&.value.to_s.match?(/\A-?\s*herb:debug\s+disable\s*-?\z/)
+        when Herb::AST::HerbDirectiveNode then node.directive == "debug" && node.argument == "disable"
+        when Herb::AST::ERBCommentNode then node.content&.value.to_s.match?(/\A-?\s*herb:debug\s+disable\s*\z/)
         else false
         end
       end
@@ -478,6 +480,28 @@ module Herb
                        cleaned_code.match?(/\bjavascript_tag\(.*\{\s*$/)
 
         false
+      end
+
+      #: (String) -> bool
+      def head_content_output?(code)
+        statements = ::Herb.parse_ruby(code).value.statements.body
+        call = statements.first
+
+        return false unless statements.size == 1 && call.is_a?(Prism::CallNode) && call.block.nil?
+        return Herb::HTML::Elements::METADATA_ELEMENTS.include?(call.name.to_s) if tag_builder?(call.receiver)
+        return false if call.receiver
+
+        helper = Herb::ActionView::HelperRegistry.get(call.name.to_s)
+        return false unless helper
+
+        Herb::HTML::Elements::METADATA_ELEMENTS.include?(helper.tag_name) || helper.output == :void
+      rescue LoadError
+        false
+      end
+
+      #: (Prism::Node?) -> bool
+      def tag_builder?(receiver)
+        receiver.is_a?(Prism::CallNode) && receiver.name == :tag && receiver.receiver.nil? && receiver.arguments.nil?
       end
 
       def include_debug_disable_comment?(code)

@@ -1653,6 +1653,14 @@ module Engine
         assert_snapshot_matches(render(template, "@busy": "yes"), "states_test-heredoc-condition-on")
         assert_snapshot_matches(render(template, "@busy": "no"), "states_test-heredoc-condition-off")
       end
+
+      test "an unclosed state directive is refused with its missing closing tag" do
+        error = assert_raises(Herb::Engine::ParseError) do
+          compile("<%# herb:state (open: false) ")
+        end
+
+        assert_snapshot_matches(error.message, "states_test-unclosed-directive")
+      end
     end
   end
 end

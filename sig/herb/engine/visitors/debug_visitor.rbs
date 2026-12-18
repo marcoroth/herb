@@ -105,6 +105,12 @@ module Herb
       # TODO: Rewrite using Prism Nodes once available
       def javascript_tag?: (untyped code) -> untyped
 
+      # : (String) -> bool
+      def head_content_output?: (String) -> bool
+
+      # : (Prism::Node?) -> bool
+      def tag_builder?: (Prism::Node?) -> bool
+
       def include_debug_disable_comment?: (untyped code) -> untyped
     end
   end

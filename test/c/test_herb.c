@@ -95,6 +95,20 @@ TEST(test_herb_parses_a_tag_helper_block_without_a_closing_tag)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_parses_a_tag_helper_block_with_an_unclosed_end_tag)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%=javascript_tag do><%end<t", &options, &allocator);
+
+  ck_assert_ptr_nonnull(document);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TEST(test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
   options.dot_notation_tags = true;
@@ -180,6 +194,31 @@ TEST(test_herb_frees_the_attributes_of_an_empty_tag_attributes_call)
   for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
     parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
     options.action_view_helpers = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
+TEST(test_herb_frees_the_keyword_partial_of_a_render_call_with_a_positional_partial)
+  const char* sources[] = {
+    "<%= render \"card\", partial: \"other\" %>",
+    "<%= render \"card\", partial: other %>",
+    "<%= render \"card\", partial: %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.render_nodes = true;
 
     hb_allocator_T allocator = hb_allocator_with_tracking();
 
@@ -307,6 +346,88 @@ TEST(test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  const char* source = "<%= javascript_tag do %><% x ><% end %>";
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+  AST_HTML_ELEMENT_NODE_T* element = hb_array_pointer_get(document->children, 0);
+  AST_CDATA_NODE_T* cdata = hb_array_pointer_get(element->body, 0);
+  AST_NODE_T* erb = hb_array_pointer_get(cdata->children, 0);
+  MALFORMED_ERB_CLOSING_TAG_ERROR_T* error = hb_array_pointer_get(erb->errors, 0);
+
+  ck_assert_int_eq(error->base.type, MALFORMED_ERB_CLOSING_TAG_ERROR);
+  ck_assert_ptr_eq(error->closing_tag->value.data, source + 29);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.herb_directives = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%# herb:state () ", &options, &allocator);
+  AST_HERB_STATE_DIRECTIVE_NODE_T* directive = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(directive->base.type, AST_HERB_STATE_DIRECTIVE_NODE);
+  ck_assert_ptr_null(directive->tag_closing);
+  ck_assert_int_eq(hb_array_size(directive->base.errors), 1);
+
+  ERROR_T* error = hb_array_pointer_get(directive->base.errors, 0);
+
+  ck_assert_int_eq(error->type, UNCLOSED_ERB_TAG_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.herb_directives = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%# herb:example ", &options, &allocator);
+  AST_HERB_DIRECTIVE_NODE_T* directive = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(directive->base.type, AST_HERB_DIRECTIVE_NODE);
+  ck_assert_ptr_null(directive->tag_closing);
+  ck_assert_int_eq(hb_array_size(directive->base.errors), 1);
+
+  ERROR_T* error = hb_array_pointer_get(directive->base.errors, 0);
+
+  ck_assert_int_eq(error->type, UNCLOSED_ERB_TAG_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_reports_ruby_parse_errors_of_a_herb_state_directive)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.herb_directives = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<%# herb:state (1 +) %>", &options, &allocator);
+  AST_HERB_STATE_DIRECTIVE_NODE_T* directive = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(directive->base.type, AST_HERB_STATE_DIRECTIVE_NODE);
+  ck_assert_int_eq(hb_array_size(directive->base.errors), 5);
+
+  ERROR_T* error = hb_array_pointer_get(directive->base.errors, 0);
+
+  ck_assert_int_eq(error->type, RUBY_PARSE_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TEST(test_herb_returns_null_when_the_arena_runs_out_of_memory)
   const char* source = "<% if a %><div class=\"b <%= c %>\">d</div><% end %>\n"
                        "<%= javascript_tag do %>e <%= f %><% end %>\n"
@@ -372,14 +493,20 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_frees_an_error_with_an_empty_string_field);
   tcase_add_test(herb, test_herb_frees_a_tag_helper_with_an_empty_tag_name);
   tcase_add_test(herb, test_herb_parses_a_tag_helper_block_without_a_closing_tag);
+  tcase_add_test(herb, test_herb_parses_a_tag_helper_block_with_an_unclosed_end_tag);
   tcase_add_test(herb, test_herb_ends_a_dot_notation_tag_name_before_an_erb_tag);
   tcase_add_test(herb, test_herb_reports_a_missing_value_for_an_erb_attribute_name);
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
   tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
   tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
+  tcase_add_test(herb, test_herb_frees_the_keyword_partial_of_a_render_call_with_a_positional_partial);
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
   tcase_add_test(herb, test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored);
+  tcase_add_test(herb, test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source);
+  tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive);
+  tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive);
+  tcase_add_test(herb, test_herb_reports_ruby_parse_errors_of_a_herb_state_directive);
   tcase_add_test(herb, test_herb_returns_null_when_the_arena_runs_out_of_memory);
   tcase_add_test(herb, test_herb_parses_again_after_the_arena_ran_out_of_memory);
 

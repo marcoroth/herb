@@ -164,6 +164,27 @@ void error_free(ERROR_T* error, hb_allocator_T* allocator) {
   }
 }
 
+void error_rebase_tokens(ERROR_T* error, const char* from, const char* to, size_t length) {
+  if (!error) { return; }
+
+  switch (error->type) {
+    <%- errors.each do |error| -%>
+    <%- token_fields = error.fields.select { |field| field.is_a?(Herb::Template::TokenField) } -%>
+    <%- if token_fields.any? -%>
+    case <%= error.type %>: {
+      <%= error.struct_type %>* typed = (<%= error.struct_type %>*) error;
+      <%- token_fields.each do |field| -%>
+      token_rebase(typed-><%= field.name %>, from, to, length);
+      <%- end -%>
+      break;
+    }
+    <%- else -%>
+    case <%= error.type %>: break;
+    <%- end -%>
+    <%- end -%>
+  }
+}
+
 #ifndef HERB_EXCLUDE_PRETTYPRINT
 
 void error_pretty_print_array(
