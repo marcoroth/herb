@@ -829,4 +829,25 @@ describe("herb:disable comment formatting", () => {
       <span><%= message.html_safe %></span> <%# herb:disable erb-no-unsafe-raw %>
     `)
   })
+
+  test("keeps herb:disable on a wrapped element when another element has the same source", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 40 })
+
+    const source = dedent`
+      <div>
+        <section>12345678901234567890</section> <%# herb:disable some-rule %>
+      </div>
+      <section>12345678901234567890</section>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <div>
+        <section>
+          12345678901234567890
+        </section> <%# herb:disable some-rule %>
+      </div>
+
+      <section>12345678901234567890</section>
+    `)
+  })
 })

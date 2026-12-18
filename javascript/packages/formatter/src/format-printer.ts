@@ -434,6 +434,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       entry.parentNode.tag_closing?.location.end.line === entry.node.location.start.line
   }
 
+  private occursOnceInSource(text: string): boolean {
+    const first = this.source.indexOf(text)
+
+    return first !== -1 && this.source.indexOf(text, first + 1) === -1
+  }
+
   private findOutputLineForHerbDisable(entry: CollectedHerbDisable): number {
     if (isNode(entry.anchor, HTMLOpenTagNode) && isNode(entry.parentNode, HTMLElementNode)) {
       if (entry.shouldStayOnOpeningTag) {
@@ -486,7 +492,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (isNode(entry.anchor, HTMLElementNode)) {
       const anchorText = IdentityPrinter.print(entry.anchor).trim()
 
-      if (anchorText && !anchorText.includes("\n")) {
+      if (anchorText && !anchorText.includes("\n") && this.occursOnceInSource(anchorText)) {
         for (let index = 0; index < this.lines.length; index++) {
           if (this.lines[index].includes(anchorText)) return index
         }
