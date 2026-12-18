@@ -1,0 +1,11 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0010_the newline after a helper block closed mid-line stays inside the enclosing block"
+input: "{source: \"<% f = -> do %>\\n  <% capture do %>\\n    <%= link_to \\\"/x\\\" do %>hi<% end %>\\n  <% end %>\\n<% end %><%= f.call %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; f = -> do 
+   capture do 
+ _buf << '    <a href="/x">hi</a>
+'.freeze;   end 
+ end ; _buf << (f.call).to_s; _buf << '
+'.freeze;
+_buf.to_s

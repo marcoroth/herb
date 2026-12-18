@@ -1,0 +1,7 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0002_a block helper with a dynamic tag name and an attribute splat"
+input: "{source: \"<%= content_tag(name, **attrs) do %>\\n  hi\\n<% end %>\\n<p>after</p>\\n\", locals: {name: :p, attrs: {id: \"a\"}}, type: \"rendered\"}"
+---
+<p id="a">
+  hi
+</p><p>after</p>

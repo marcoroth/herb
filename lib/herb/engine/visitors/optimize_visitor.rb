@@ -18,6 +18,10 @@ module Herb
     # There is no check first for whether a template looks like it contains helpers, because a
     # caller that added this has already answered that question.
     #
+    # A helper call whose markup cannot be settled at compile time stays the call it was written as.
+    # That covers a tag name given as an expression, a `**` splat that follows an argument which
+    # could change what the splat holds, and an `image_tag` whose `srcset` is anything but a string.
+    #
     # An output tag whose Ruby is a single string, integer, or float literal renders the same text
     # every time, so the visitor folds it into the template text around it. `<%= "hello" %>`
     # compiles to the text `hello`, with nothing left to evaluate when the template renders. The
@@ -159,7 +163,7 @@ module Herb
 
       #: (Herb::AST::Node) -> void
       def visit_node(node)
-        return unless @literals
+        return unless @helpers || @literals
 
         CHILD_LISTS.each do |name|
           next unless node.respond_to?(name)
@@ -168,7 +172,7 @@ module Herb
 
           next unless children.is_a?(Array)
 
-          children.map! { |child| folded_literal(child) || child }
+          children.map! { |child| declined_helper(child) || (@literals && folded_literal(child)) || child }
         end
       end
 
@@ -281,6 +285,112 @@ module Herb
       #: () -> Symbol
       def current_output_context
         @output_contexts.last || :html_content
+      end
+
+      #: (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
+      def declined_helper(node)
+        return unless @helpers
+        return unless node.is_a?(Herb::AST::HTMLElementNode)
+        return unless node.element_source
+
+        open_tag = node.open_tag
+
+        return unless open_tag.is_a?(Herb::AST::ERBOpenTagNode)
+
+        close_tag = node.close_tag
+        end_node = close_tag.is_a?(Herb::AST::ERBEndNode) ? close_tag : nil
+
+        return unless unsafe_helper?(open_tag, !end_node.nil?)
+
+        if end_node
+          Herb::AST::ERBBlockNode.build(
+            tag_opening: open_tag.tag_opening,
+            content: open_tag.content,
+            tag_closing: open_tag.tag_closing,
+            body: node.body,
+            end_node: end_node,
+            location: node.location
+          )
+        else
+          Herb::AST::ERBContentNode.build(
+            tag_opening: open_tag.tag_opening,
+            content: open_tag.content,
+            tag_closing: open_tag.tag_closing,
+            parsed: true,
+            valid: true,
+            location: open_tag.location
+          )
+        end
+      end
+
+      #: (Herb::AST::ERBOpenTagNode, bool) -> bool
+      def unsafe_helper?(open_tag, block)
+        return true unless open_tag.tag_name
+
+        code = open_tag.content&.value.to_s
+
+        return code.include?("**") || code.include?("srcset") unless Helpers.prism_available?
+
+        result = Prism.parse(block ? "#{code}\nend" : code)
+
+        return true unless result.success?
+
+        call = result.value.statements.body.first
+
+        return false unless call.is_a?(Prism::CallNode)
+
+        arguments = call_arguments(call)
+
+        splat_after_impure_argument?(arguments) || unresolved_srcset?(call, arguments)
+      end
+
+      #: (Prism::CallNode) -> Array[Prism::Node]
+      def call_arguments(call)
+        (call.arguments&.arguments || []).flat_map { |argument|
+          argument.is_a?(Prism::KeywordHashNode) ? argument.elements : [argument]
+        }
+      end
+
+      #: (Array[Prism::Node]) -> bool
+      def splat_after_impure_argument?(arguments)
+        impure = false
+
+        arguments.each do |argument|
+          if argument.is_a?(Prism::AssocSplatNode)
+            return true if impure
+          elsif !pure_expression?(argument)
+            impure = true
+          end
+        end
+
+        false
+      end
+
+      #: (Prism::CallNode, Array[Prism::Node]) -> bool
+      def unresolved_srcset?(call, arguments)
+        return false unless call.name == :image_tag
+
+        arguments.any? { |argument|
+          next false unless argument.is_a?(Prism::AssocNode)
+
+          key = argument.key
+
+          key.is_a?(Prism::SymbolNode) && key.unescaped == "srcset" && !argument.value.is_a?(Prism::StringNode)
+        }
+      end
+
+      #: (Prism::Node?) -> bool
+      def pure_expression?(node)
+        case node
+        when nil, Prism::StringNode, Prism::SymbolNode, Prism::IntegerNode, Prism::FloatNode,
+             Prism::NilNode, Prism::TrueNode, Prism::FalseNode, Prism::InstanceVariableReadNode,
+             Prism::LocalVariableReadNode, Prism::ConstantReadNode, Prism::ConstantPathNode
+          true
+        when Prism::ArrayNode, Prism::HashNode then node.elements.all? { |element| pure_expression?(element) }
+        when Prism::AssocNode then pure_expression?(node.key) && pure_expression?(node.value)
+        else
+          false
+        end
       end
 
       #: (Herb::AST::Node?) -> Herb::AST::LiteralNode?

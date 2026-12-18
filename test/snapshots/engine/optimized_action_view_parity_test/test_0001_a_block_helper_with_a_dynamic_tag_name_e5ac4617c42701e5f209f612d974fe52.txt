@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0001_a block helper with a dynamic tag name"
+input: "{source: \"<%= content_tag name, class: \\\"x\\\" do %>hi<% end %>\", locals: {name: :p}, type: \"rendered\"}"
+---
+<p class="x">hi</p>

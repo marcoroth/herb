@@ -11,6 +11,10 @@ module Herb
     # There is no check first for whether a template looks like it contains helpers, because a
     # caller that added this has already answered that question.
     #
+    # A helper call whose markup cannot be settled at compile time stays the call it was written as.
+    # That covers a tag name given as an expression, a `**` splat that follows an argument which
+    # could change what the splat holds, and an `image_tag` whose `srcset` is anything but a string.
+    #
     # An output tag whose Ruby is a single string, integer, or float literal renders the same text
     # every time, so the visitor folds it into the template text around it. `<%= "hello" %>`
     # compiles to the text `hello`, with nothing left to evaluate when the template renders. The
@@ -157,6 +161,24 @@ module Herb
 
       # : () -> Symbol
       def current_output_context: () -> Symbol
+
+      # : (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
+      def declined_helper: (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
+
+      # : (Herb::AST::ERBOpenTagNode, bool) -> bool
+      def unsafe_helper?: (Herb::AST::ERBOpenTagNode, bool) -> bool
+
+      # : (Prism::CallNode) -> Array[Prism::Node]
+      def call_arguments: (Prism::CallNode) -> Array[Prism::Node]
+
+      # : (Array[Prism::Node]) -> bool
+      def splat_after_impure_argument?: (Array[Prism::Node]) -> bool
+
+      # : (Prism::CallNode, Array[Prism::Node]) -> bool
+      def unresolved_srcset?: (Prism::CallNode, Array[Prism::Node]) -> bool
+
+      # : (Prism::Node?) -> bool
+      def pure_expression?: (Prism::Node?) -> bool
 
       # : (Herb::AST::Node?) -> Herb::AST::LiteralNode?
       def folded_literal: (Herb::AST::Node?) -> Herb::AST::LiteralNode?
