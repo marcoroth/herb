@@ -78,6 +78,7 @@ import {
   endsWithHeredocTerminator,
   isHerbDisableComment,
   isLineBreakingElement,
+  isMultilineERBComment,
 } from "../format-helpers.js"
 
 import {
@@ -106,6 +107,7 @@ export interface LowerOptions {
 interface Boundaries {
   openEnd?: SourcePosition
   closeStart?: SourcePosition
+  openIsERBTag?: boolean
   parent?: HTMLElementNode | null
 }
 
@@ -308,6 +310,7 @@ function breaksLine(gap: GapKind): boolean {
 export class Lowerer {
   private options: LowerOptions
   private tagNameStack: string[] = []
+  private openTagKeptVerbatim = false
   private sourceIndex: SourceIndex | undefined
   private bodyDepth = 0
   private nodeIsMultiline = new Map<Node, boolean>()
@@ -515,6 +518,24 @@ export class Lowerer {
     return isNode(node, HTMLElementNode) && !isInlineElement(getTagName(node))
   }
 
+  private commentKeepsAuthoredBreak(items: Node[], gaps: GapKind[], index: number): boolean {
+    if (gaps[index] !== "line") return false
+
+    const previous = items[index - 1]
+    const current = items[index]
+    const isSingleLineComment = (node: Node | undefined): boolean =>
+      node !== undefined && isNode(node, ERBCommentNode) && !isMultilineERBComment(node)
+
+    return isSingleLineComment(previous) || isSingleLineComment(current)
+  }
+
+  private isOpeningLineComment(item: Node, gap: GapKind, boundaries: Boundaries, sawNonSuffix: boolean): boolean {
+    if (sawNonSuffix || !boundaries.openIsERBTag) return false
+    if (gap !== "glued" && gap !== "space") return false
+
+    return isNode(item, ERBCommentNode) && !isMultilineERBComment(item)
+  }
+
   /**
    * Whether the classic printer would open a blank line before `items[index]`.
    * Delegates to the shared {@link SpacingAnalyzer} so both engines read one
@@ -628,6 +649,7 @@ export class Lowerer {
     let currentBuilder: FillBuilder | null = null
     let hasParts = false
     let sawNonSuffix = false
+    let leadingSuffixCount = 0
     let fillRunCount = 0
     let nonFillParts = 0
 
@@ -700,12 +722,24 @@ export class Lowerer {
       // herb:disable comments authored on the same line as their anchor
       // become line suffixes there; ones on their own line stay put. A
       // leading comment only has an anchor when the parent has an opening
-      // construct (element open tag, control-flow tag) on its line.
-      if (isHerbDisableComment(item) && (gap === "glued" || gap === "space") && (sawNonSuffix || boundaries.openEnd)) {
-        const suffix = lineSuffix(" " + IdentityPrinter.print(item).trim())
+      // construct (element open tag, control-flow tag) on its line. After an
+      // ERB opening tag any single-line comment is anchored, because moving it
+      // into the body changes the range a directive covers (#3103).
+      const nextItem = items[index + 1]
+      const nextGap = gaps[index + 1]
+      const beforePreservedBody = nextItem !== undefined
+        && (nextGap === "glued" || nextGap === "space")
+        && this.containsPreservedBody(nextItem)
+      const anchoredDisable = isHerbDisableComment(item) && !beforePreservedBody && (gap === "glued" || gap === "space") && (sawNonSuffix || boundaries.openEnd)
+      const openingLineComment = this.isOpeningLineComment(item, gap, boundaries, sawNonSuffix)
+
+      if (anchoredDisable || openingLineComment) {
+        const separator = openingLineComment && gap === "glued" ? "" : " "
+        const suffix = lineSuffix(separator + IdentityPrinter.print(item).trim())
 
         if (!sawNonSuffix) {
           leadingSuffixes.push(suffix)
+          leadingSuffixCount++
         } else if (currentBuilder?.hasContent) {
           currentBuilder.glue(suffix)
         } else {
@@ -723,7 +757,11 @@ export class Lowerer {
       if (mode !== "attributes" && this.isFlowItemAt(items, gaps, trailing, index)) {
         let end = index + 1
 
-        while (end < items.length && this.isFlowItemAt(items, gaps, trailing, end) && gaps[end] !== "blank" && !isHerbDisableComment(items[end])) {
+        while (end < items.length
+          && this.isFlowItemAt(items, gaps, trailing, end)
+          && gaps[end] !== "blank"
+          && !isHerbDisableComment(items[end])
+          && !this.commentKeepsAuthoredBreak(items, gaps, end)) {
           end++
         }
 
@@ -819,7 +857,7 @@ export class Lowerer {
       doc: out.length === 1 ? out[0] : out,
       leadingSuffixes,
       empty: !hasParts,
-      leadingGap: boundaryGap(gaps[0] ?? trailing, items[0]),
+      leadingGap: boundaryGap(gaps[leadingSuffixCount] ?? trailing, items[leadingSuffixCount]),
       trailingGap: boundaryGap(trailing, items[items.length - 1]),
       singleFillRun: fillRunCount === 1 && nonFillParts === 0,
     }
@@ -1002,7 +1040,7 @@ export class Lowerer {
    */
   private controlFlowSegment(tag: Doc, statements: Node[], boundaries: Boundaries = {}): { parts: Doc[], trailingSeparator: Doc } {
     const attributes = statements.some(child => isNode(child, HTMLAttributeNode))
-    const body = this.lowerChildren(statements, attributes ? "attributes" : "control-flow", boundaries)
+    const body = this.lowerChildren(statements, attributes ? "attributes" : "control-flow", { ...boundaries, openIsERBTag: true })
 
     if (body.empty) {
       return { parts: [tag, ...body.leadingSuffixes], trailingSeparator: this.mapBoundaryGap(body.trailingGap, attributes) }
@@ -1063,6 +1101,7 @@ export class Lowerer {
     const parts: Doc[] = []
     const body = this.lowerChildren(node.body, "element", {
       openEnd: tagOpenEnd(node),
+      openIsERBTag: true,
       closeStart: tagCloseStart(node.rescue_clause ?? node.else_clause ?? node.ensure_clause ?? node.end_node),
     })
 
@@ -1149,11 +1188,14 @@ export class Lowerer {
     const firstBoundary = (clauses[0]?.tag ?? node.end_node) as ERBTagLike | null
     const lead = this.lowerChildren(node.children, "control-flow", {
       openEnd: tagOpenEnd(node),
+      openIsERBTag: true,
       closeStart: tagCloseStart(firstBoundary),
     })
 
+    parts.push(...lead.leadingSuffixes)
+
     if (!lead.empty) {
-      parts.push(...lead.leadingSuffixes, indent([this.mapBoundaryGap(lead.leadingGap), lead.doc]))
+      parts.push(indent([this.mapBoundaryGap(lead.leadingGap), lead.doc]))
     }
 
     parts.push(this.mapBoundaryGap(lead.trailingGap))
@@ -1218,12 +1260,17 @@ export class Lowerer {
     this.tagNameStack.push(tagName)
 
     try {
+      const directiveBody = this.options.preservedBodies?.get(node)
+
+      this.openTagKeptVerbatim = directiveBody !== undefined
+
       const openDoc = node.open_tag ? this.lowerNode(node.open_tag) : ""
+
+      this.openTagKeptVerbatim = false
+
       const closeDoc = node.close_tag ? this.lowerNode(node.close_tag) : ""
 
       if (node.is_void && !node.close_tag) return openDoc
-
-      const directiveBody = this.options.preservedBodies?.get(node)
 
       if (directiveBody !== undefined) {
         const flatOpen = this.renderFlat(openDoc)
@@ -1390,7 +1437,7 @@ export class Lowerer {
       // herb:disable comments in the open tag stay on the line of what they
       // annotate (the preceding attribute, or the tag itself), so the
       // directive keeps applying to that output line when the tag breaks.
-      if (isHerbDisableComment(child)) {
+      if (isHerbDisableComment(child) && !this.openTagKeptVerbatim) {
         const suffix = lineSuffix(" " + IdentityPrinter.print(child).trim())
 
         if (parts.length === 0) {

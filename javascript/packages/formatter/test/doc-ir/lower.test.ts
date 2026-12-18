@@ -3,6 +3,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import dedent from "dedent"
 
 import { printWithDocIR } from "../../src/doc-ir/lower.js"
+import { readPreservedBodies } from "../../src/format-ignore.js"
 
 const options = { indentWidth: 2, maxLineLength: 80 }
 
@@ -12,6 +13,14 @@ function format(source: string, opts = options): string {
   if (result.failed) throw new Error("parse failed")
 
   return printWithDocIR(result.value, { ...opts, source })
+}
+
+function formatPreserving(source: string, opts = options): string {
+  const result = Herb.parse(source)
+
+  if (result.failed) throw new Error("parse failed")
+
+  return printWithDocIR(result.value, { ...opts, source, preservedBodies: readPreservedBodies(result.value, source) })
 }
 
 describe("doc-ir lowering", () => {
@@ -185,6 +194,132 @@ describe("doc-ir lowering", () => {
   test("html comment formatting", () => {
     expect(format(`<!--comment-->`)).toEqual(`<!-- comment -->`)
   })
+
+  describe("herb:disable beside a preserved element body", () => {
+    test("a comment inside the preserved element's own open tag stays there", () => {
+      const source = `<div <%# herb:disable html-tag-name-lowercase %> hidden><%# herb:formatter ignore:content %>\nA\n   B\n</div>`
+
+      expect(formatPreserving(source)).toEqual(source)
+    })
+
+    test("a comment glued before a preserved element stays before it", () => {
+      const source = `<p>Some text <span id="a"><%# herb:disable html-tag-name-lowercase %><em><%# herb:formatter ignore:content %>\nA\n   B\n</em></span> more</p>`
+
+      expect(formatPreserving(source)).toEqual([
+        `<p>`,
+        `  Some text`,
+        `  <span id="a"><%# herb:disable html-tag-name-lowercase %><em><%# herb:formatter ignore:content %>`,
+        `A`,
+        `   B`,
+        `</em></span> more`,
+        `</p>`,
+      ].join("\n"))
+    })
+
+    test("a comment separated from a preserved element by a blank line still moves to its anchor's line", () => {
+      const source = `<p>text<%# herb:disable html-tag-name-lowercase %></p>\n\n<div><%# herb:formatter ignore:content %>\nA\n</div>`
+      const result = formatPreserving(source)
+
+      expect(result.split("\n")[0]).toEqual(`<p>text</p> <%# herb:disable html-tag-name-lowercase %>`)
+    })
+  })
+
+
+  describe("a comment's authored line break inside an element body", () => {
+    test("a glued comment followed by text on the next line keeps the break", () => {
+      const source = dedent`
+        <div><%# note %>
+          some text here
+        </div>
+      `
+
+      expect(format(source)).toEqual(dedent`
+        <div>
+          <%# note %>
+          some text here
+        </div>
+      `)
+    })
+
+    test("a glued comment and text authored on one line stay on one line", () => {
+      expect(format(`<div><%# note %> some text here</div>`)).toEqual(`<div><%# note %> some text here</div>`)
+    })
+
+    test("a glued output tag followed by text on the next line still collapses", () => {
+      const source = dedent`
+        <div><%= a %>
+          more text
+        </div>
+      `
+
+      expect(format(source)).toEqual(`<div><%= a %> more text</div>`)
+    })
+  })
+
+  describe("comments authored on an ERB opening tag's line", () => {
+    test("a comment glued to a block opening tag stays glued", () => {
+      const source = dedent`
+        <% items.each do |item| %><%# rubocop:disable Style/StringLiterals %>
+          <%= item %>
+        <% end %>
+      `
+
+      expect(format(source)).toEqual(source)
+    })
+
+    test("a comment spaced after a block opening tag keeps its space", () => {
+      const source = dedent`
+        <% items.each do |item| %> <%# note %>
+          <%= item %>
+        <% end %>
+      `
+
+      expect(format(source)).toEqual(source)
+    })
+
+    test("a comment on a branch tag's line stays on it", () => {
+      const source = dedent`
+        <% if a %>
+          <%= x %>
+        <% else %><%# fallback %>
+          <%= y %>
+        <% end %>
+      `
+
+      expect(format(source)).toEqual(source)
+    })
+
+    test("a comment before the first when clause stays on the case line", () => {
+      const source = dedent`
+        <% case s %><%# lead %>
+        <% when 1 %>
+          one
+        <% end %>
+      `
+
+      expect(format(source)).toEqual(source)
+    })
+
+    test("a run of comments on the opening line all stay on it", () => {
+      const source = dedent`
+        <% if x %><%# explanation %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `
+
+      expect(format(source)).toEqual(source)
+    })
+
+    test("an element's opening tag does not anchor a comment", () => {
+      expect(format(`<div><%# note %>\n  <%= x %>\n</div>`)).toEqual(dedent`
+        <div>
+          <%# note %>
+          <%= x %>
+        </div>
+      `)
+    })
+  })
+
 
   describe("multi-line HTML comments", () => {
     test("body indentation follows the comment's own depth", () => {
