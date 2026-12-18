@@ -122,14 +122,72 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
 
       - name: Render Templates
         run: bundle exec rake templates
 
-      - name: Compile Ruby extension
-        run: bundle exec rake compile
+      - name: Vendor Prism
+        run: bundle exec rake prism:vendor
 
-      - name: Run Ruby Tests
-        run: bundle exec rake test:all
+      - name: Build gem
+        run: bundle exec rake build
+
+      - name: Set up Ruby ${{ matrix.ruby }}
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler: none
+
+      - name: Install gem
+        run: gem install --no-document pkg/herb-*.gem
+
+      - name: Test installed gem
+        working-directory: ${{ runner.temp }}
+        run: |
+          cat > installed_gem_test.rb <<'RUBY'
+          require "herb"
+          require "herb/engine"
+
+          def check(label, actual, expected)
+            raise "#{label}: expected #{expected.inspect}, got #{actual.inspect}" unless actual == expected
+
+            puts "ok #{label}"
+          end
+
+          spec = Gem.loaded_specs.fetch("herb")
+          extension = $LOADED_FEATURES.find { |feature| feature.match?(%r{/herb\.(so|bundle)\z}) }
+
+          puts RUBY_DESCRIPTION
+          puts "herb #{spec.version} from #{spec.full_gem_path}"
+          puts "extension #{extension}"
+
+          check "extension comes from the installed gem", extension.to_s.start_with?(spec.full_gem_path), true
+
+          result = Herb.parse(%(<div class="<%= klass %>"><% if user %><%= user.name %><% end %></div>))
+          check "parse errors", result.errors.size, 0
+          check "root element", result.value.children.first.class, Herb::AST::HTMLElementNode
+
+          check "lex", Herb.lex("<p><%= 1 %></p>").value.map(&:type).first, "TOKEN_HTML_TAG_START"
+          check "extract_ruby", Herb.extract_ruby("<% x = 1 %><%= x %>"), "   x = 1  ;    x  ;"
+          check "ruby_version 4.1", Herb.parse("<%= it %>", ruby_version: "4.1").errors.size, 0
+
+          title = "Hi <there>"
+          source = Herb::Engine.new(%(<h1><%= title %></h1><% [1, 2].each do |i| %><b><%= i %></b><% end %>), escape: true).src
+          check "engine", eval(source), "<h1>Hi &lt;there&gt;</h1><b>1</b><b>2</b>"
+          RUBY
+
+          ruby installed_gem_test.rb
+          herb version
+
+      - name: Test installed gem under Bundler without prism
+        working-directory: ${{ runner.temp }}
+        env:
+          BUNDLE_GEMFILE: ${{ runner.temp }}/Gemfile
+        run: |
+          printf 'source "https://rubygems.org"\n\ngem "herb"\n' > Gemfile
+          bundle install --local
+
+          bundle exec ruby -e 'begin; require "prism"; abort "prism is loadable under Bundler"; rescue LoadError; puts "ok prism is not loadable"; end'
+          bundle exec ruby installed_gem_test.rb
+          bundle exec herb version
