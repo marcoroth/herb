@@ -793,9 +793,12 @@ describe("herb:disable comment formatting", () => {
       <span><%= message.html_safe %></span> <%# herb:disable erb-no-unsafe-raw %>
     `
 
-    const result = formatter.format(source)
+    expect(formatter.format(source)).toEqual(dedent`
+      <div>
+        <span></span>
+      </div>
 
-    const htmlSafeLine = result.split("\n").find(line => line.includes("message.html_safe"))
-    expect(htmlSafeLine).toContain("<%# herb:disable erb-no-unsafe-raw %>")
+      <span><%= message.html_safe %></span> <%# herb:disable erb-no-unsafe-raw %>
+    `)
   })
 })
