@@ -206,3 +206,65 @@ describe("a partial inside a conditional branch of a new row", () => {
     expect(report.deferred).toEqual([])
   })
 })
+
+describe("a partial holding a collection of its own", () => {
+  const LIST = "app/views/admin/subscriptions/_plans.html.erb"
+
+  function plans(keys: string[], occurrence: number): string {
+    const items = keys.map((key) => `<!--herb-item:0:${key}--><li data-herb-slot="1:child">${key}</li><!--/herb-item:0-->`).join("")
+
+    return `<!--herb-region:${LIST}:dddddddd:${occurrence}--><ul class="plans"><!--herb-slot:0:collection-->${items}<!--/herb-slot:0--></ul><!--/herb-region:${LIST}-->`
+  }
+
+  function planValues(keys: string[], occurrence: number): Payload {
+    return { template: LIST, version: "dddddddd", occurrence, slots: { 0: { items: Object.fromEntries(keys.map((key) => [key, { 1: key }])), order: keys } } }
+  }
+
+  test("builds the rows of the inner collection in a new row", () => {
+    const index = mounted(table(row(14, "Ada", plans(["basic"], 0))))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: planValues(["basic"], 0) }],
+      ["15", { 1: "Grace", 2: planValues(["pro", "team"], 1) }],
+    ]))
+
+    expect([...document.querySelectorAll(".plans")].map((list) => list.textContent)).toEqual(["basic", "proteam"])
+    expect(report.deferred).toEqual([])
+  })
+})
+
+describe("a partial holding a keyed slot", () => {
+  const CARD = "app/views/admin/subscriptions/_card.html.erb"
+
+  function card(key: string, text: string, occurrence: number): string {
+    return `<!--herb-region:${CARD}:eeeeeeee:${occurrence}--><!--herb-slot:0:keyed:${key}--><p class="card" data-herb-slot="1:child">${text}</p><!--/herb-slot:0--><!--/herb-region:${CARD}-->`
+  }
+
+  function cardValues(key: string, text: string, occurrence: number): Payload {
+    return { template: CARD, version: "eeeeeeee", occurrence, slots: { 0: { key, slots: { 1: text } } } }
+  }
+
+  test("fills a new row's keyed slot under the same key", () => {
+    const index = mounted(table(row(14, "Ada", card("k", "Ada's card", 0))))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: cardValues("k", "Ada's card", 0) }],
+      ["15", { 1: "Grace", 2: cardValues("k", "Grace's card", 1) }],
+    ]))
+
+    expect([...document.querySelectorAll(".card")].map((card) => card.textContent)).toEqual(["Ada's card", "Grace's card"])
+    expect(report.deferred).toEqual([])
+  })
+
+  test("fills a new row's keyed slot under a different key", () => {
+    const index = mounted(table(row(14, "Ada", card("k", "Ada's card", 0))))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: cardValues("k", "Ada's card", 0) }],
+      ["15", { 1: "Grace", 2: cardValues("j", "Grace's card", 1) }],
+    ]))
+
+    expect([...document.querySelectorAll(".card")].map((card) => card.textContent)).toEqual(["Ada's card", "Grace's card"])
+    expect(report.deferred).toEqual([])
+  })
+})

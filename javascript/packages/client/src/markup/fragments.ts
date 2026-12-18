@@ -1,6 +1,6 @@
 import { asList } from "../shared/arrays"
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
-import { branchKey, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
+import { branchKey, branchOf, isItemClose, isItemOpen, keyedSlotMarker, parseMarker, slotOpenIndex } from "./markers"
 import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 
 import { DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
@@ -202,6 +202,16 @@ export function blankSeeds(fragment: DocumentFragment): void {
 
     if (parseMarker((marker as Comment).data.trim())?.kind === "seeds") {
       (marker as Comment).remove()
+    }
+  }
+}
+
+export function unkeySlots(fragment: DocumentFragment): void {
+  for (const open of slotOpeners(fragment)) {
+    const marker = parseMarker(open.data.trim())
+
+    if (marker?.kind === "slot-open" && marker.type === "keyed" && marker.key) {
+      open.data = keyedSlotMarker(marker.index, "")
     }
   }
 }

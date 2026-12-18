@@ -31,7 +31,7 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { DEFAULT_SLOT_TYPE, ITEM_STATICS, REGION_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, parseMarker, regionOpenMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, unkeySlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
 import { anchoredSlots, connected, currentHTML, currentText, elementOf, htmlOf, innerRange, outerRange, rangeOf as rangeOfAnchor, slotOpeners, withinBounds } from "../markup/anchors"
 
 import type { StateManifest } from "../state/types"
@@ -236,16 +236,24 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return true
     }
 
-    return this.unparkedBranches(region).length > 0
+    return this.unkept(region).length > 0
   }
 
-  private unparkedBranches(region: Region): Slot[] {
+  private unkept(region: Region): Slot[] {
     return [...region.slots.values()].filter((slot) => {
-      if (slot.type !== "conditional" || slot.branch === null || !connected(slot.anchor)) {
+      if (!connected(slot.anchor)) {
         return false
       }
 
-      return this.statics.parked(region.file, branchKey(slot.index, slot.branch)) === null
+      if (slot.type === "conditional" && slot.branch !== null) {
+        return this.statics.parked(region.file, branchKey(slot.index, slot.branch)) === null
+      }
+
+      if ((slot.type === "collection" || slot.type === "keyed") && slot.items.size > 0) {
+        return this.statics.parked(region.file, itemStaticsKey(slot.index)) === null
+      }
+
+      return false
     })
   }
 
@@ -320,12 +328,17 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
       blankSlots(skeleton)
       blankSeeds(skeleton)
+      unkeySlots(skeleton)
 
       this.statics.push(region, REGION_STATICS, skeleton)
     }
 
-    for (const slot of this.unparkedBranches(region)) {
-      if (slot.branch !== null) {
+    for (const slot of this.unkept(region)) {
+      if (slot.type === "collection") {
+        this.collections.keepRow(slot)
+      } else if (slot.type === "keyed") {
+        this.statics.park(region, itemStaticsKey(slot.index), this.statics.blanked(this.rangeOf(slot).cloneContents()))
+      } else if (slot.branch !== null) {
         this.statics.park(region, branchKey(slot.index, slot.branch), this.statics.blanked(this.rangeOf(slot).cloneContents()))
       }
     }

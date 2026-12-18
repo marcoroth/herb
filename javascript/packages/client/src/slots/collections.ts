@@ -153,6 +153,14 @@ export class Collections {
     return fragment
   }
 
+  keepRow(slot: Slot): void {
+    const [item] = this.itemsInDocumentOrder(slot)
+
+    if (item) {
+      this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(item))
+    }
+  }
+
   private keepItem(slot: Slot, item: Item): void {
     if (slot.items.size > 1) {
       return
