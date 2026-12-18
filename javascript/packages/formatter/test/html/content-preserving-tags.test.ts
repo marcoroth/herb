@@ -105,6 +105,18 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       expectFormatted(source, source)
     })
 
+    test("keeps a herb:disable comment on the opening tag when the preserved element is nested", () => {
+      const source = `<p>Some text <span id="a">${disable}<strong><em>${body}</em></strong></span> more</p>`
+
+      expectFormatted(source, source)
+    })
+
+    test("keeps a herb:disable comment on the opening tag when an attribute contains the tag name", () => {
+      const element = `<span id="a">${disable}<em title="<%= '<em' %>">${body}</em></span>`
+
+      expectFormatted(`<p>Some text ${element} more</p>`, `<p>\n  Some text\n  ${element}\n  more\n</p>`)
+    })
+
     test("keeps a herb:disable comment in the open tag of a preserved element", () => {
       const source = `<div ${disable} hidden>${body}</div>`
 

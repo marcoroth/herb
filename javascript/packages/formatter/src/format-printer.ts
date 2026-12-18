@@ -264,6 +264,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.stringLineCount = 0
     this.preservedBodies = []
     this.preservedBodiesByElement.clear()
+    this.preservedBodyMarker = undefined
     this.preservedBodyMarkerMissing = false
     this.nodeIsMultiline.clear()
     this.openTagOutputLocations.clear()
@@ -385,35 +386,47 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (documentRootComments.length > 0) {
       this.lines.unshift(...documentRootComments, "")
     }
+
+    this.removeOpeningTagSentinels()
   }
 
   /**
-   * An element rendered inline has no recorded opening-tag location, so the comment goes back in front of the
-   * preserved element it preceded in the source, which keeps it on the opening tag's line.
+   * An element rendered inline has no recorded opening-tag location, so its rendered opening tag is followed by a
+   * sentinel that marks where a `herb:disable` comment held back from its body goes.
    */
-  private insertBeforePreservedSibling(commentText: string, element: HTMLElementNode): boolean {
-    const placeholder = this.preservedBodiesByElement.get(element)?.placeholder
+  private openingTagSentinel(openTag: Node | null): string {
+    const marker = this.marker()
 
-    if (!placeholder) return false
+    if (!marker) return ""
 
-    const tagStart = `<${getTagName(element)}`
+    return this.collectedHerbDisable
+      .map((entry, index) => entry.shouldStayOnOpeningTag && entry.anchor === openTag ? `${marker}h${index}${marker}` : "")
+      .join("")
+  }
 
-    for (let index = 0; index < this.lines.length; index++) {
-      const line = this.lines[index]
-      const placeholderIndex = line.indexOf(placeholder)
+  private replaceOpeningTagSentinel(entry: CollectedHerbDisable): boolean {
+    const marker = this.marker()
 
-      if (placeholderIndex === -1) continue
+    if (!marker) return false
 
-      const tagIndex = line.lastIndexOf(tagStart, placeholderIndex)
+    const sentinel = `${marker}h${this.collectedHerbDisable.indexOf(entry)}${marker}`
+    const index = this.lines.findIndex(line => line.includes(sentinel))
 
-      if (tagIndex === -1) return false
+    if (index === -1) return false
 
-      this.lines[index] = line.slice(0, tagIndex) + commentText + line.slice(tagIndex)
+    this.lines[index] = this.lines[index].replace(sentinel, entry.commentText)
 
-      return true
-    }
+    return true
+  }
 
-    return false
+  private removeOpeningTagSentinels(): void {
+    const marker = this.marker()
+
+    if (!marker) return
+
+    const sentinels = new RegExp(`${marker}h\\d+${marker}`, "g")
+
+    this.lines = this.lines.map(line => line.replace(sentinels, ""))
   }
 
   private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
@@ -424,6 +437,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private findOutputLineForHerbDisable(entry: CollectedHerbDisable): number {
     if (isNode(entry.anchor, HTMLOpenTagNode) && isNode(entry.parentNode, HTMLElementNode)) {
       if (entry.shouldStayOnOpeningTag) {
+        if (this.replaceOpeningTagSentinel(entry)) return -1
+
         const location = this.openTagOutputLocations.get(entry.anchor)
 
         if (location) {
@@ -437,7 +452,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           return -1
         }
 
-        if (entry.preservedSibling && this.insertBeforePreservedSibling(entry.commentText, entry.preservedSibling)) return -1
       }
 
       const tagSearch = `<${getTagName(entry.anchor)}`
@@ -821,7 +835,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
 
       this.visit(node.open_tag)
-      this.recordOpenTagOutputLocation(node.open_tag)
+
+      if (this.capturingNodes || this.captureDepth > 0) {
+        const sentinel = this.openingTagSentinel(node.open_tag)
+
+        if (sentinel) this.pushToLastLine(sentinel)
+      } else {
+        this.recordOpenTagOutputLocation(node.open_tag)
+      }
 
       if (preserved !== null) {
         this.pushToLastLine(preserved.placeholder)
@@ -1861,9 +1882,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     if (source === null) return null
 
-    if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source + this.rewrittenSource)
-
-    const marker = this.preservedBodyMarker
+    const marker = this.marker()
 
     if (marker === null) {
       this.preservedBodyMarkerMissing = true
@@ -1878,6 +1897,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.preservedBodiesByElement.set(node, preserved)
 
     return preserved
+  }
+
+  private marker(): string | null {
+    if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source + this.rewrittenSource)
+
+    return this.preservedBodyMarker
   }
 
   private restorePreservedBodies(output: string): string {
@@ -2102,7 +2127,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const openTagChildren = getOpenTagChildren(_node)
     const inlineNodes = this.extractInlineNodes(openTagChildren)
 
-    let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren)
+    let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren) + this.openingTagSentinel(_node.open_tag)
 
     const childrenContent = this.preservedBody(_node)?.placeholder ?? this.tryRenderChildrenInline(children, tagName, _node)
 

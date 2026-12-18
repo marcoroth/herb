@@ -9,7 +9,6 @@ export interface CollectedHerbDisable {
   parentNode: Node
   commentText: string
   shouldStayOnOpeningTag: boolean
-  preservedSibling: HTMLElementNode | null
 }
 
 /**
@@ -52,8 +51,7 @@ export class HerbDisableCollector extends Visitor {
 
       if (!isHerbDisableComment(child)) continue
 
-      const preservedBody = this.findFollowingMultilinePreservedBody(array, index)
-      const precedesPreservedBody = preservedBody !== null
+      const precedesPreservedBody = this.precedesMultilinePreservedBody(array, index)
       const anchor = this.findAnchor(array, index, parentNode)
       const anchorsOpeningTag = isNode(parentNode, HTMLElementNode) && anchor === parentNode.open_tag
       const openingTagHasAttributes = isNode(anchor, HTMLOpenTagNode) && anchor.children.some(child => isNode(child, HTMLAttributeNode))
@@ -67,7 +65,6 @@ export class HerbDisableCollector extends Visitor {
         parentNode,
         commentText: IdentityPrinter.print(child).trim(),
         shouldStayOnOpeningTag,
-        preservedSibling: preservedBody && array.includes(preservedBody) ? preservedBody : null,
       })
 
       array.splice(index, 1)
@@ -78,7 +75,7 @@ export class HerbDisableCollector extends Visitor {
    * A multi-line preserved body ends its output line on a later source line, so a comment before it on the same
    * line stays in place instead of moving to the end of the output line.
    */
-  private findFollowingMultilinePreservedBody(array: Node[], herbDisableIndex: number): HTMLElementNode | null {
+  private precedesMultilinePreservedBody(array: Node[], herbDisableIndex: number): boolean {
     const line = array[herbDisableIndex].location.start.line
     const finder = new MultilinePreservedBodyFinder(line)
 
@@ -87,10 +84,10 @@ export class HerbDisableCollector extends Visitor {
 
       finder.visit(sibling)
 
-      if (finder.found) return finder.found
+      if (finder.found) return true
     }
 
-    return null
+    return false
   }
 
   private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | null {
@@ -130,7 +127,7 @@ export class HerbDisableCollector extends Visitor {
 }
 
 class MultilinePreservedBodyFinder extends Visitor {
-  found: HTMLElementNode | null = null
+  found = false
 
   constructor(private line: number) {
     super()
@@ -140,7 +137,7 @@ class MultilinePreservedBodyFinder extends Visitor {
     if (node.location.start.line !== this.line) return
 
     if (hasMultilinePreservedBody(node)) {
-      this.found = node
+      this.found = true
       return
     }
 
