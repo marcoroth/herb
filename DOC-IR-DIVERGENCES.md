@@ -153,6 +153,26 @@ Conflicting specs that need arbitration (design §9.1):
 - `test/erb/erb.test.ts` inline `link_to`/`for`/`while` specs expect
   expansion; the spike keeps the authored one-liner.
 
+**Matching the classic engine here was measured and rejected (2026-12-18).**
+The lever is `mapBoundaryGap`: a control-flow body boundary lowers a glued gap
+to `""` and a space gap to `line`, which is what keeps the authored line.
+Returning `hardline` for both, so the body always expands the way the classic
+engine does, costs:
+
+| | before | forcing expansion |
+| --- | --- | --- |
+| Exact match | 1073 (89.0%) | 1051 (87.2%) |
+| Content diffs | 98 | 118 |
+| Idempotency failures | 0 | **6** |
+| Reparse-structure diffs | 121 | **189** |
+
+It makes the match *worse*, not better, and the reparse column says why: forcing
+a break at a glued boundary inserts whitespace that renders, which is the
+#1729 bug family this design exists to remove. Gating only the
+`isFlowItem` predicate instead moves a single input, so §C is not one decision
+point either. Reproducing it means reintroducing the defect, so it stays a
+product decision and not an outstanding task.
+
 ### E. Width covers the whole output line
 
 The classic printer measures the open tag alone against `maxLineLength`, so
