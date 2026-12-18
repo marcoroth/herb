@@ -68,6 +68,7 @@ bool hb_buffer_init(hb_buffer_T* buffer, const size_t capacity, struct hb_alloca
 
   if (!buffer->value) {
     fprintf(stderr, "Error: Failed to initialize buffer with capacity of %zu.\n", buffer->capacity);
+    buffer->capacity = 0;
 
     return false;
   }

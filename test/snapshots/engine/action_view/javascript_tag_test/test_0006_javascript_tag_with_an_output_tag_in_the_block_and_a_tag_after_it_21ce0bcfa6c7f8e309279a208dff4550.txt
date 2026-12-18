@@ -1,0 +1,11 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0006_javascript_tag with an output tag in the block and a tag after it"
+input: "{source: \"<%= javascript_tag do %>\\n  console.log(\\\"<%= @name %>\\\");\\n<% end %>\\n<p><%= @after %></p>\\n\", locals: {\"@name\": \"Alice\", \"@after\": \"done\"}, options: {action_view_helpers: true}}"
+---
+<script>
+//<![CDATA[
+
+  console.log("Alice");
+
+//]]>
+</script><p>done</p>

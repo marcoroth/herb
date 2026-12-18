@@ -1,0 +1,10 @@
+{
+  "companies": [
+    {
+      "login": "serpapi",
+      "name": "SerpApi",
+      "url": "https://serpapi.com",
+      "avatar": "https://serpapi.com/assets/media_kit/logo.svg"
+    }
+  ]
+}

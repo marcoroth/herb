@@ -15,7 +15,7 @@ module Herb
           return "(#{serialized_bytes.bytesize} bytes, prism gem not available)"
         end
 
-        node = Prism.load(source, serialized_bytes).value
+        node = Herb::PrismNodes.load(source, serialized_bytes)
         return "∅" unless node
 
         tree = inspect_prism_node(node, source, "#{prefix}    ")

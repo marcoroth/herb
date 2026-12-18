@@ -1,0 +1,12 @@
+---
+source: "Engine::DebugModeTest#test_0086_debug disable comment is read when directives are parsed as nodes"
+input: "{source: \"<%= @first %><%# herb:debug disable %>\\n<%= content_for :head do %>\\n  <%# herb:debug disable %>\\n  <%= @name %>\\n<% end %>\\n<%= @outside %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>], parser_options: {herb_directives: true}}}"
+---
+_buf = ::String.new; _buf << (@first).to_s; _buf << '
+'.freeze; _buf << (content_for :head do; _buf << '
+  
+  '.freeze; _buf << (@name).to_s; _buf << '
+'.freeze; end )
+ _buf << '<span data-herb-debug-outline-type="erb-output view" data-herb-debug-erb="&lt;%= @outside %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="6" data-herb-debug-column="1" style="display: contents;">'.freeze; _buf << (@outside).to_s; _buf << '</span>
+'.freeze;
+_buf.to_s

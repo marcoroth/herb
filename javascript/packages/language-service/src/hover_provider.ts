@@ -4,7 +4,7 @@ import { TextDocument } from "vscode-languageserver-textdocument"
 import { Visitor } from "@herb-tools/core"
 import { IdentityPrinter } from "@herb-tools/printer"
 import { ActionViewTagHelperToHTMLRewriter, cloneNode } from "@herb-tools/rewriter"
-import { isERBOpenTagNode, isHTMLElementNode, isERBCommentNode, isERBContentNode, getNamedCharacterReference, getTagLocalName, hasAttribute, getAttribute, HELPER_BY_SOURCE, HELPER_REGISTRY, CHARACTER_REFERENCE_PATTERN } from "@herb-tools/core"
+import { isERBOpenTagNode, isHTMLElementNode, isERBCommentNode, isERBContentNode, getNamedCharacterReference, getTagLocalName, hasAttribute, getAttribute, isPositionEqual, HELPER_BY_SOURCE, HELPER_REGISTRY, CHARACTER_REFERENCE_PATTERN } from "@herb-tools/core"
 import { ParserService } from "./parser_service"
 import { lspPosition, isPositionInRange, rangeSize, hasSourceLocation, nodeToRange } from "./range_utils"
 import { RubyLocalsIndex } from "./ruby_locals_index"
@@ -668,10 +668,7 @@ export class HoverProvider {
 
     collector.visit(parseResult.value)
 
-    const match = collector.elements.find(element =>
-      element.node.location.start.line === node.location.start.line &&
-      element.node.location.start.column === node.location.start.column
-    )
+    const match = collector.elements.find(element => isPositionEqual(element.node.location.start, node.location.start))
 
     if (!match) return ""
 
@@ -742,6 +739,9 @@ function findCharacterReferenceAtPosition(lineText: string, character: number): 
 
     if (match[1]) {
       const codepoint = parseInt(match[1], 16)
+
+      if (codepoint > 0x10ffff) return null
+
       return {
         reference,
         start,
@@ -754,6 +754,9 @@ function findCharacterReferenceAtPosition(lineText: string, character: number): 
 
     if (match[2]) {
       const codepoint = parseInt(match[2], 10)
+
+      if (codepoint > 0x10ffff) return null
+
       return {
         reference,
         start,

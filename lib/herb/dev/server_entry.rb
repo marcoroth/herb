@@ -2,6 +2,7 @@
 
 require "json"
 require "fileutils"
+require "socket"
 
 module Herb
   module Dev
@@ -33,8 +34,16 @@ module Herb
 
       #: () -> void
       def save
-        FileUtils.mkdir_p(SERVERS_DIR)
-        File.write(file_path, to_json)
+        directory = ServerEntry.servers_dir
+        temp_path = temp_file_path(directory)
+
+        begin
+          FileUtils.mkdir_p(directory)
+          File.write(temp_path, to_json)
+          File.rename(temp_path, file_path(directory))
+        ensure
+          FileUtils.rm_f(temp_path)
+        end
       end
 
       #: () -> void
@@ -46,7 +55,7 @@ module Herb
 
       #: () -> bool
       def alive?
-        self.class.process_alive?(pid)
+        self.class.process_alive?(pid) && self.class.port_listening?(port)
       end
 
       #: () -> Hash[Symbol, untyped]
@@ -55,7 +64,7 @@ module Herb
       end
 
       #: (*untyped) -> String
-      def to_json(*)
+      def to_json(*_args)
         JSON.generate(to_hash)
       end
 
@@ -74,22 +83,38 @@ module Herb
         false
       end
 
+      # @rbs!
+      #   self.@servers_dir: String?
+
       class << self
+        #: (String?) -> void
+        def servers_dir=(path)
+          @servers_dir = path && File.expand_path(path).freeze
+        end
+
+        #: () -> String
+        def servers_dir
+          @servers_dir || SERVERS_DIR
+        end
+
         #: () -> Array[ServerEntry]
         def all
-          FileUtils.mkdir_p(SERVERS_DIR)
+          directory = ServerEntry.servers_dir
+          FileUtils.mkdir_p(directory)
 
-          Dir.glob(File.join(SERVERS_DIR, "*.json")).filter_map do |path|
-            entry = load_file(path)
+          Dir.glob("*.json", base: directory).filter_map do |name|
+            path = File.join(directory, name)
+
+            begin
+              entry = load_file(path)
+            rescue Errno::ENOENT, Errno::EISDIR, Errno::EACCES
+              next
+            end
 
             if entry&.alive?
               entry
             else
-              begin
-                File.delete(path)
-              rescue StandardError
-                nil
-              end
+              delete_stale(path, entry)
               nil
             end
           end
@@ -127,7 +152,26 @@ module Herb
           false
         end
 
+        #: (Integer?) -> bool
+        def port_listening?(port)
+          return false unless port
+
+          Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
+          true
+        rescue SystemCallError, IOError
+          false
+        end
+
         private
+
+        #: (String, ServerEntry?) -> void
+        def delete_stale(path, entry)
+          return if entry && load_file(path)&.to_hash != entry.to_hash
+
+          File.delete(path)
+        rescue StandardError
+          nil
+        end
 
         #: (String) -> ServerEntry?
         def load_file(path)
@@ -142,21 +186,21 @@ module Herb
             started_at: data["started_at"],
             kind: data["kind"] || "standalone"
           )
-        rescue JSON::ParserError, Errno::ENOENT, Errno::EACCES
-          begin
-            File.delete(path)
-          rescue StandardError
-            nil
-          end
+        rescue JSON::ParserError
           nil
         end
       end
 
       private
 
-      #: () -> String
-      def file_path
-        File.join(SERVERS_DIR, "#{pid}.json")
+      #: (?String) -> String
+      def file_path(directory = ServerEntry.servers_dir)
+        File.join(directory, "#{pid}.json")
+      end
+
+      #: (String) -> String
+      def temp_file_path(directory)
+        "#{file_path(directory)}.#{Process.pid}.#{Thread.current.object_id}.tmp"
       end
     end
   end

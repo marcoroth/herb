@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0023_tag.div with a splat that does not override an explicit attribute with slots on"
+input: "tag_attributes_test-slots-splat-no-override"
+---
+<!--herb-region:app/views/test.html.erb:98868ea0:0-->
+<div id="a" class="override" data-herb-slot="0:attribute:id">x</div><!--/herb-region:app/views/test.html.erb-->

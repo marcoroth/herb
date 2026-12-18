@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { HerbClient } from "../src/dev-server/client"
+import { needsAllowedOrigin } from "../src/dev-server/allowed-origins"
 import { UnavailableAlert } from "../src/dev-server/unavailable-alert"
 import { DEV_SERVER_COMMAND } from "../src/dev-server/types"
 
@@ -8,6 +9,10 @@ const ALERT = "#herbDevServerUnavailableAlert"
 
 function alert(): HTMLElement | null {
   return document.querySelector(ALERT)
+}
+
+function commands(): (string | null)[] {
+  return Array.from(alert()!.querySelectorAll("code")).map(code => code.textContent)
 }
 
 beforeEach(() => {
@@ -32,6 +37,24 @@ describe("the dev server unavailable alert", () => {
     UnavailableAlert.show({ port: 4000, onRetry: () => {} })
 
     expect(alert()?.textContent).toContain("port 4000")
+  })
+
+  test("shows how to allow the origin of a page the server refuses by default", () => {
+    UnavailableAlert.show({ port: 8592, origin: "https://dev.example.com", onRetry: () => {} })
+
+    expect(commands()).toEqual([DEV_SERVER_COMMAND, "HERB_DEV_ALLOWED_ORIGINS=https://dev.example.com bundle exec herb dev"])
+  })
+
+  test("says to keep the origins that are already allowed, since the command replaces the list", () => {
+    UnavailableAlert.show({ port: 8592, origin: "https://dev.example.com", onRetry: () => {} })
+
+    expect(alert()?.textContent).toContain("add any others you already allow, separated by commas")
+  })
+
+  test("leaves allowed origins out on a page the server already trusts", () => {
+    UnavailableAlert.show({ port: 8592, onRetry: () => {} })
+
+    expect(commands()).toEqual([DEV_SERVER_COMMAND])
   })
 
   test("draws one alert however often the connection fails again", () => {
@@ -79,6 +102,34 @@ describe("the dev server unavailable alert", () => {
     UnavailableAlert.show({ port: 8592, onRetry: () => {} })
 
     expect(alert()).not.toBeNull()
+  })
+})
+
+describe("needsAllowedOrigin", () => {
+  test.each([
+    "http://localhost:3000",
+    "https://localhost",
+    "http://myapp.localhost:3000",
+    "https://myapp.test",
+    "http://127.0.0.1:3000",
+    "http://[::1]:3000",
+  ])("is false for %s, which the server trusts by default", (origin) => {
+    expect(needsAllowedOrigin(origin)).toBe(false)
+  })
+
+  test.each([
+    "https://dev.example.com",
+    "http://192.168.1.20:3000",
+    "http://notlocalhost:3000",
+    "https://localhost.example.com",
+    "https://myapp.test.example.com",
+    "http://lvh.me:3000",
+  ])("is true for %s", (origin) => {
+    expect(needsAllowedOrigin(origin)).toBe(true)
+  })
+
+  test.each(["null", "file://", ""])("is false for %j, which the server cannot allow", (origin) => {
+    expect(needsAllowedOrigin(origin)).toBe(false)
   })
 })
 

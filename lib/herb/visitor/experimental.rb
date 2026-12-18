@@ -20,7 +20,7 @@ module Herb
       end
 
       #: (*untyped, **untyped) ?{ (?) -> untyped } -> untyped
-      def new(*, **, &)
+      def new(*args, **options, &block)
         notice = @notice
         @notice = nil
 

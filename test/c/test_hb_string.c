@@ -156,6 +156,40 @@ TEST(hb_string_starts_with_tests)
   }
 END
 
+TEST(hb_string_contains_tests)
+  {
+    hb_string_T string = hb_string("<%= link_to \"Home\", root_path %>");
+
+    ck_assert(hb_string_contains(string, hb_string("link_to")));
+    ck_assert(hb_string_contains(string, hb_string("<%=")));
+    ck_assert(hb_string_contains(string, hb_string("%>")));
+    ck_assert(!hb_string_contains(string, hb_string("content_tag")));
+  }
+
+  {
+    hb_string_T string = hb_string("tag.div tag");
+    hb_string_T slice = { .data = string.data, .length = 2 };
+
+    ck_assert(hb_string_contains(string, hb_string("tag")));
+    ck_assert(!hb_string_contains(slice, hb_string("tag")));
+  }
+
+  {
+    hb_string_T string = hb_string("aaab");
+
+    ck_assert(hb_string_contains(string, hb_string("aab")));
+    ck_assert(!hb_string_contains(string, hb_string("aaaa")));
+  }
+
+  {
+    hb_string_T empty = { .length = 0, .data = NULL };
+
+    ck_assert(!hb_string_contains(empty, hb_string("tag")));
+    ck_assert(!hb_string_contains(hb_string("tag"), empty));
+    ck_assert(!hb_string_contains(hb_string("ta"), hb_string("tag")));
+  }
+END
+
 TEST(hb_string_truncate_tests)
   {
     hb_string_T string = hb_string("Hello, world!");
@@ -255,6 +289,7 @@ TCase *hb_string_tests(void) {
   tcase_add_test(tags, hb_string_equals_case_insensitive_tests);
   tcase_add_test(tags, hb_string_is_empty_tests);
   tcase_add_test(tags, hb_string_starts_with_tests);
+  tcase_add_test(tags, hb_string_contains_tests);
   tcase_add_test(tags, hb_string_truncate_tests);
   tcase_add_test(tags, hb_string_range_tests);
 

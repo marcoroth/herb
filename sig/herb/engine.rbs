@@ -46,10 +46,22 @@ module Herb
 
     def self.nested_attribute_value: (untyped value) -> untyped
 
+    def self.spaced_attributes: (untyped value) -> untyped
+
+    def self.attribute_overridden?: (untyped name, untyped splats, ?grouped: untyped, ?keys: untyped, ?truthy: untyped) -> untyped
+
+    def self.splat_attributes: (untyped hash, untyped prefix, untyped names, untyped splats, ?keys: untyped) -> untyped
+
+    def self.splat_key_token: (untyped key, untyped prefix, untyped keys) -> untyped
+
+    def self.splat_key_covers?: (untyped token, untyped prefix, untyped other, untyped grouped) -> untyped
+
     # : () -> untyped
     def compiler_class: () -> untyped
 
     def add_text: (untyped text) -> untyped
+
+    def add_generated_text: (untyped text) -> untyped
 
     def add_code: (untyped code) -> untyped
 
@@ -58,6 +70,8 @@ module Herb
     def add_expression: (untyped indicator, untyped code) -> untyped
 
     def add_context_aware_expression: (untyped indicator, untyped code, untyped context) -> untyped
+
+    def add_context_aware_expression_block: (untyped indicator, untyped code, untyped context) -> untyped
 
     def context_escape_function: (untyped context) -> untyped
 

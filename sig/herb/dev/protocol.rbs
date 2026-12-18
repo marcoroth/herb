@@ -23,8 +23,8 @@ module Herb
       # : (project: String?, ?broken_files: Array[String]) -> Hash[Symbol, untyped]
       def self.welcome: (project: String?, ?broken_files: Array[String]) -> Hash[Symbol, untyped]
 
-      # : (file: String, version: String?, node_path: Array[Integer], scope: Symbol) -> Hash[Symbol, untyped]
-      def self.invalidate: (file: String, version: String?, node_path: Array[Integer], scope: Symbol) -> Hash[Symbol, untyped]
+      # : (file: String, version: String?, node_path: Array[Integer], scope: Symbol, ?debug_disabled: bool) -> Hash[Symbol, untyped]
+      def self.invalidate: (file: String, version: String?, node_path: Array[Integer], scope: Symbol, ?debug_disabled: bool) -> Hash[Symbol, untyped]
 
       # : (kind: Symbol, file: String) -> Hash[Symbol, untyped]
       def self.asset: (kind: Symbol, file: String) -> Hash[Symbol, untyped]

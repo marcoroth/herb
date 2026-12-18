@@ -6,6 +6,7 @@ expression: result.prettyprint()
 ├── locals: []
 └── statements:
     @ StatementsNode (location: (0,0)-(0,5))
+    ├── StatementsFlags: nil
     └── body: (length: 1)
         └── @ CallNode (location: (0,0)-(0,5))
             ├── CallNodeFlags: nil

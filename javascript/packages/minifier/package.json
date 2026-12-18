@@ -1,6 +1,6 @@
 {
   "name": "@herb-tools/minifier",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "description": "HTML+ERB template minification",
   "license": "MIT",
   "homepage": "https://herb-tools.dev",
@@ -37,10 +37,10 @@
     }
   },
   "dependencies": {
-    "@herb-tools/config": "0.11.2",
-    "@herb-tools/core": "0.11.2",
-    "@herb-tools/node-wasm": "0.11.2",
-    "@herb-tools/printer": "0.11.2",
+    "@herb-tools/config": "0.11.3",
+    "@herb-tools/core": "0.11.3",
+    "@herb-tools/node-wasm": "0.11.3",
+    "@herb-tools/printer": "0.11.3",
     "tinyglobby": "^0.2.15"
   },
   "files": [

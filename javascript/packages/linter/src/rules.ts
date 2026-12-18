@@ -12,6 +12,7 @@ import { A11yNoVisuallyHiddenInteractiveElementsRule } from "./rules/a11y-no-vis
 import { A11ySVGHasAccessibleTextRule } from "./rules/a11y-svg-has-accessible-text.js"
 
 import { ActionViewNoContentArgumentWithBlockRule } from "./rules/actionview-no-content-argument-with-block.js"
+import { ActionViewNoDuplicateYieldRule } from "./rules/actionview-no-duplicate-yield.js"
 import { ActionViewNoDynamicPartialPathRule } from "./rules/actionview-no-dynamic-partial-path.js"
 import { ActionViewNoHelperShadowingRule } from "./rules/actionview-no-helper-shadowing.js"
 import { ActionViewNoImplicitPartialRule } from "./rules/actionview-no-implicit-partial.js"
@@ -27,6 +28,7 @@ import { ActionViewNoUnnecessaryHTMLSafeRule } from "./rules/actionview-no-unnec
 import { ActionViewNoUnnecessaryTagAttributesRule } from "./rules/actionview-no-unnecessary-tag-attributes.js"
 import { ActionViewNoUnusedStrictLocalsRule } from "./rules/actionview-no-unused-strict-locals.js"
 import { ActionViewNoVoidElementContentRule } from "./rules/actionview-no-void-element-content.js"
+import { ActionViewNoWildcardStrictLocalsRule } from "./rules/actionview-no-wildcard-strict-locals.js"
 import { ActionViewPreferCollectionRenderRule } from "./rules/actionview-prefer-collection-render.js"
 import { ActionViewPreferFormWithRule } from "./rules/actionview-prefer-form-with.js"
 import { ActionViewPreferLinkToHelperRule } from "./rules/actionview-prefer-link-to-helper.js"
@@ -90,6 +92,7 @@ import { ERBStrictLocalsRequiredRule } from "./rules/erb-strict-locals-required.
 
 import { HerbComponentRequiresSlotsRule } from "./rules/herb-component-requires-slots.js"
 import { HerbConfigFrameworkOptionRule } from "./rules/herb-config-framework-option.js"
+import { HerbDebugValidDirectiveRule } from "./rules/herb-debug-valid-directive.js"
 import { HerbDisableCommentMalformedRule } from "./rules/herb-disable-comment-malformed.js"
 import { HerbDisableCommentMissingRulesRule } from "./rules/herb-disable-comment-missing-rules.js"
 import { HerbDisableCommentNoDuplicateRulesRule } from "./rules/herb-disable-comment-no-duplicate-rules.js"
@@ -194,6 +197,7 @@ export const rules: RuleClass[] = [
   A11ySVGHasAccessibleTextRule,
 
   ActionViewNoContentArgumentWithBlockRule,
+  ActionViewNoDuplicateYieldRule,
   ActionViewNoDynamicPartialPathRule,
   ActionViewNoHelperShadowingRule,
   ActionViewNoImplicitPartialRule,
@@ -209,6 +213,7 @@ export const rules: RuleClass[] = [
   ActionViewNoUnnecessaryTagAttributesRule,
   ActionViewNoUnusedStrictLocalsRule,
   ActionViewNoVoidElementContentRule,
+  ActionViewNoWildcardStrictLocalsRule,
   ActionViewPreferCollectionRenderRule,
   ActionViewPreferFormWithRule,
   ActionViewPreferLinkToHelperRule,
@@ -272,6 +277,7 @@ export const rules: RuleClass[] = [
 
   HerbComponentRequiresSlotsRule,
   HerbConfigFrameworkOptionRule,
+  HerbDebugValidDirectiveRule,
   HerbDisableCommentMalformedRule,
   HerbDisableCommentMissingRulesRule,
   HerbDisableCommentNoDuplicateRulesRule,

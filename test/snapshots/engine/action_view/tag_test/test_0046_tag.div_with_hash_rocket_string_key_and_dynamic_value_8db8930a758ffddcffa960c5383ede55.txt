@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0046_tag.div with hash rocket string key and dynamic value"
+input: "{source: \"<%= tag.div \\\"Content\\\", \\\"data-turbo-frame\\\" => frame_id %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {frame_id: \"modal\"}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (frame_id)).nil?; _buf << ' data-turbo-frame="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '>Content</div>'.freeze;
+_buf.to_s

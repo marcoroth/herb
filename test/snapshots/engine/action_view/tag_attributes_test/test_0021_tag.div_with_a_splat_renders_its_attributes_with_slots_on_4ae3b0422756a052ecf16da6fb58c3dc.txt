@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0021_tag.div with a splat renders its attributes with slots on"
+input: "tag_attributes_test-slots-splat"
+---
+<!--herb-region:app/views/test.html.erb:e3b0c442:0-->
+<div class="card" id="root" data-controller="hello">x</div><!--/herb-region:app/views/test.html.erb-->

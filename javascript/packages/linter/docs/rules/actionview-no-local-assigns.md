@@ -43,7 +43,7 @@ A few patterns still need `local_assigns` with a declaration. Telling an omitted
 
 <h1><%= title %></h1>
 
-<% if size %>
+<% unless size.nil? %>
   <span><%= size %></span>
 <% end %>
 ```

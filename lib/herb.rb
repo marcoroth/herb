@@ -17,6 +17,7 @@ require_relative "herb/parse_result"
 require_relative "herb/diff"
 require_relative "herb/backend"
 
+require_relative "herb/prism_nodes"
 require_relative "herb/ast/node"
 require_relative "herb/ast/nodes"
 require_relative "herb/ast/erb_content_node"
@@ -105,6 +106,16 @@ module Herb
   #: () -> String
   def self.version
     Backend.version
+  end
+
+  #: () -> String
+  def self.prism_version
+    Backend.prism_version
+  end
+
+  #: () -> Integer
+  def self.prism_ast_version
+    Backend.prism_ast_version
   end
 
   #: (String path, ?arena_stats: bool) -> LexResult

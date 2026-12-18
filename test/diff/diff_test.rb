@@ -748,5 +748,27 @@ module Diff
       assert result.identical?
       assert_equal 0, result.operation_count
     end
+
+    test "moving a sibling past a conditional open tag" do
+      conditional = %(<% if a %><div class="a"><% else %><div><% end %></div>)
+      result = Herb.diff("#{conditional}<p></p>", "<p></p>#{conditional}")
+
+      assert_equal [:node_moved], result.operations.map(&:type)
+    end
+
+    test "attribute value changed in a conditional open tag" do
+      result = Herb.diff(
+        %(<% if a %><div class="a"><% else %><div><% end %></div>),
+        %(<% if a %><div class="b"><% else %><div><% end %></div>)
+      )
+
+      assert_equal [:attribute_value_changed], result.operations.map(&:type)
+    end
+
+    test "conditional open tag replaced by a plain open tag" do
+      result = Herb.diff(%(<% if a %><div class="a"><% else %><div><% end %></div>), %(<div class="a"></div>))
+
+      assert_equal [:node_replaced], result.operations.map(&:type)
+    end
   end
 end
