@@ -199,7 +199,10 @@ module Herb
         def assignment_node?: (untyped) -> bool
 
         # : (untyped) -> Array[untyped]
-        def hoisted_assignments: (untyped) -> Array[untyped]
+        def item_preamble: (untyped) -> Array[untyped]
+
+        # : (untyped) -> bool
+        def opens_item?: (untyped) -> bool
 
         # : () -> Hash[Integer, Hash[Symbol, untyped]]
         def deferred_entries: () -> Hash[Integer, Hash[Symbol, untyped]]
@@ -612,8 +615,11 @@ module Herb
         # : (Herb::AST::Node, Integer?, ?Symbol) -> void
         def wrap_items: (Herb::AST::Node, Integer?, ?Symbol) -> void
 
-        # : (Herb::AST::ERBContentNode) -> Herb::AST::ERBContentNode
-        def vacated_tag: (Herb::AST::ERBContentNode) -> Herb::AST::ERBContentNode
+        # : (untyped, Array[untyped], Integer, String?) -> void
+        def open_item: (untyped, Array[untyped], Integer, String?) -> void
+
+        # : (Herb::AST::ERBContentNode, String) -> Herb::AST::ERBContentNode
+        def with_code_after: (Herb::AST::ERBContentNode, String) -> Herb::AST::ERBContentNode
 
         # : (untyped) -> Array[String]?
         def attribute_segments: (untyped) -> Array[String]?

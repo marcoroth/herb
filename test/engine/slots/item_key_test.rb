@@ -50,6 +50,8 @@ module Engine
         </ul>
       ERB
 
+      COMMENTED = ASSIGNED_FIRST.sub("<% record = item.record %>", "<% record = item.record # the row %>")
+
       ASSIGNED_IN_OUTPUT = <<~ERB
         <ul>
           <% @items.each do |item| %>
@@ -69,6 +71,28 @@ module Engine
         </ul>
       ERB
 
+      LINE_NUMBERS = <<~ERB
+        <ul>
+          <% @items.each do |item| %>
+            <%# herb:key record.id %>
+            <% record = item.record %>
+            <% assigned_on = __LINE__ %>
+            <li><%= assigned_on %>:<%= __LINE__ %></li>
+          <% end %>
+        </ul>
+      ERB
+
+      LINE_NUMBERS_ACROSS_LINES = <<~ERB
+        <% @items.each do |item| %>
+          <% record = item.record
+             assigned_on = __LINE__ %>
+          <li id="row-<%= record.id %>"><%= assigned_on %>:<%= __LINE__ %></li>
+        <% end %>
+      ERB
+
+      LINES_FROM_PARAMETER = LINE_NUMBERS.sub("herb:key record.id", "herb:key item.record.id")
+      LINES_ACROSS_LINES_FROM_PARAMETER = LINE_NUMBERS_ACROSS_LINES.sub("row-<%= record.id %>", "row-<%= item.record.id %>")
+
       ReActionViewHerb = ReActionView::Template::Handlers::Herb::Herb
 
       def view
@@ -78,8 +102,8 @@ module Engine
         view
       end
 
-      def render(template, mode: :server)
-        engine = ReActionViewHerb.new(template, escape: true, filename: FILE, visitors: [Herb::Engine::Slots::Visitor.new(mode: mode)])
+      def render(template, mode: :server, trim: true)
+        engine = ReActionViewHerb.new(template, escape: true, trim: trim, filename: FILE, visitors: [Herb::Engine::Slots::Visitor.new(mode: mode)])
 
         view.instance_eval("@output_buffer = ::ActionView::OutputBuffer.new; #{engine.src}", __FILE__, __LINE__).to_s
       end
@@ -114,11 +138,31 @@ module Engine
         assert_equal ["1", "2"], values(SEVERAL_ASSIGNED_FIRST)[:slots][0][:items].keys
       end
 
+      def line_numbers(html)
+        html.scan(%r{(\d+)<!--/herb-slot:\d+-->:<!--herb-slot:\d+-->(\d+)})
+      end
+
       def diagnostics(template)
         visitor = Herb::Engine::Slots::Visitor.new(mode: :server, fatal: false)
         Herb::Engine.new(template, visitors: [visitor], filename: FILE)
 
         visitor.diagnostics.map { |diagnostic| [diagnostic.code, diagnostic.message, diagnostic.suggestion, diagnostic.location.start.line] }
+      end
+
+      test "assignments that open the item keep their source lines" do
+        [true, false].each do |trim|
+          assert_equal line_numbers(render(LINES_FROM_PARAMETER, trim: trim)), line_numbers(render(LINE_NUMBERS, trim: trim))
+        end
+      end
+
+      test "an assignment spanning lines keeps its source lines" do
+        [true, false].each do |trim|
+          assert_equal line_numbers(render(LINES_ACROSS_LINES_FROM_PARAMETER, trim: trim)), line_numbers(render(LINE_NUMBERS_ACROSS_LINES, trim: trim))
+        end
+      end
+
+      test "opening the item after the assignments leaves the rendered markup as it was without trimming" do
+        assert_equal render(KEYED_FROM_PARAMETER, trim: false), render(ASSIGNED_FIRST, trim: false)
       end
 
       test "a key reading a local the loop body assigns after the item has started rendering does not compile" do
@@ -146,6 +190,10 @@ module Engine
       test "a block parameter shadowing the key's local is not an assignment to it" do
         assert_equal [], diagnostics(SHADOWED_IN_BLOCK)
         assert_equal ["row-1", "row-2"], values(SHADOWED_IN_BLOCK)[:slots][0][:items].keys
+      end
+
+      test "a trailing comment on the assignment stays out of the item" do
+        assert_equal render(ASSIGNED_FIRST), render(COMMENTED)
       end
     end
   end

@@ -479,7 +479,7 @@ module Herb
 
           #: (untyped, Integer?) { () -> void } -> void
           def item(node, index)
-            visit_all(@slot_visitor.hoisted_assignments(node))
+            visit_all(@slot_visitor.item_preamble(node))
 
             return yield unless index
 
@@ -497,9 +497,9 @@ module Herb
 
           #: (untyped, Array[untyped]?) -> Array[untyped]
           def item_body(node, body)
-            hoisted = @slot_visitor.hoisted_assignments(node)
+            preamble = @slot_visitor.item_preamble(node)
 
-            (body || []).reject { |child| hoisted.any? { |assignment| assignment.equal?(child) } }
+            (body || []).reject { |child| preamble.any? { |leading| leading.equal?(child) } }
           end
 
           #: (untyped, Symbol) -> void

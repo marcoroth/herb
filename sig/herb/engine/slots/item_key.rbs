@@ -12,9 +12,10 @@ module Herb
       #       <li id="row-<%= record.id %>">...</li>
       #     <% end %>
       #
-      # Assignments that lead the body render nothing, so they move ahead of the marker and the key
-      # reads what they assigned. An assignment after the item has started rendering cannot move,
-      # and a key reading it is refused at compile time.
+      # Assignments that lead the body render nothing, so the item opens after them and the key reads
+      # what they assigned. Whitespace before them still renders inside the item, and every line keeps
+      # its number. An assignment after the item has started rendering comes too late, and a key
+      # reading it is refused at compile time.
       module ItemKey
         ASSIGNMENTS: Array[Class]
 
@@ -35,6 +36,9 @@ module Herb
 
         # : (Prism::Node) -> bool
         def self.assignment_statement?: (Prism::Node) -> bool
+
+        # : (Prism::Node) -> bool
+        def self.heredoc?: (Prism::Node) -> bool
 
         # : (Prism::Node?) { (Prism::Node) -> void } -> void
         def self.walk: (Prism::Node?) { (Prism::Node) -> void } -> void

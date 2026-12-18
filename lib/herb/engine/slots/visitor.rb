@@ -216,14 +216,16 @@ module Herb
           fragment_fallbacks = {} #: Hash[untyped, Array[untyped]]
           deferred_nodes = {} #: Hash[untyped, Hash[Symbol, untyped]]
           assignment_nodes = {} #: Hash[untyped, bool]
-          item_hoists = {} #: Hash[untyped, Array[untyped]]
+          item_preambles = {} #: Hash[untyped, Array[untyped]]
+          item_openers = {} #: Hash[untyped, bool]
 
           @fragment_nodes = fragment_nodes.compare_by_identity
           @fragment_fallbacks = fragment_fallbacks.compare_by_identity
           @exposed_fallbacks = [] #: Array[untyped]
           @deferred_nodes = deferred_nodes.compare_by_identity
           @assignment_nodes = assignment_nodes.compare_by_identity
-          @item_hoists = item_hoists.compare_by_identity
+          @item_preambles = item_preambles.compare_by_identity
+          @item_openers = item_openers.compare_by_identity
         end
 
         #: () -> bool
@@ -338,8 +340,13 @@ module Herb
         end
 
         #: (untyped) -> Array[untyped]
-        def hoisted_assignments(node)
-          @item_hoists[node] || []
+        def item_preamble(node)
+          @item_preambles[node] || []
+        end
+
+        #: (untyped) -> bool
+        def opens_item?(node)
+          @item_openers.key?(node)
         end
 
         #: () -> Hash[Integer, Hash[Symbol, untyped]]
@@ -1829,7 +1836,10 @@ module Herb
             )
           end
 
-          @item_hoists[node] = leading if reads.any? { |read| hoisted.include?(read) }
+          return unless reads.any? { |read| hoisted.include?(read) }
+
+          last = body.index { |child| child.equal?(leading.last) } || 0
+          @item_preambles[node] = body.take(last + 1)
         end
 
         #: (Array[untyped]) -> Array[untyped]
@@ -2245,18 +2255,9 @@ module Herb
             key = @markers.item_statics_key(slot_index)
             parked = park_item(key, body, namespace)
 
-            hoisted = hoisted_assignments(node).select { |assignment| body.any? { |child| child.equal?(assignment) } }
-            body.map! { |child| hoisted.any? { |assignment| assignment.equal?(child) } ? vacated_tag(child) : child }
+            covered = %(#{COVERED}[#{covered_key(key).inspect}] = true) if parked && client?
 
-            body.unshift(
-              *hoisted,
-              text_node(@markers.item_open_prefix(slot_index)),
-              erb_code_node("#{@bufvar} << ::Herb::Engine.raw((#{slot.item_key}).to_s)"),
-              text_node(@markers.item_open_suffix),
-              erb_code_node("begin")
-            )
-
-            body.insert(hoisted.size + 3, erb_code_node(%(#{COVERED}[#{covered_key(key).inspect}] = true))) if parked && client?
+            open_item(node, body, slot_index, covered)
 
             body.push(
               erb_code_node("ensure"),
@@ -2266,13 +2267,47 @@ module Herb
           end
         end
 
-        #: (Herb::AST::ERBContentNode) -> Herb::AST::ERBContentNode
-        def vacated_tag(node)
-          content = node.content
+        #: (untyped, Array[untyped], Integer, String?) -> void
+        def open_item(node, body, slot_index, covered)
+          item_key = @slots[slot_index].item_key
+          preamble = item_preamble(node).count { |leading| body.any? { |child| child.equal?(leading) } }
+
+          unless preamble.positive?
+            body.unshift(
+              text_node(@markers.item_open_prefix(slot_index)),
+              erb_code_node("#{@bufvar} << ::Herb::Engine.raw((#{item_key}).to_s)"),
+              text_node(@markers.item_open_suffix),
+              erb_code_node("begin")
+            )
+
+            body.insert(3, erb_code_node(covered)) if covered
+
+            return
+          end
+
+          opening = [
+            "#{@bufvar} << ::Herb::Engine.raw(#{@markers.item_open_prefix(slot_index).inspect})",
+            "#{@bufvar} << ::Herb::Engine.raw((#{item_key}).to_s)",
+            "#{@bufvar} << ::Herb::Engine.raw(#{@markers.item_open_suffix.inspect})",
+            covered,
+            "begin"
+          ].compact
+
+          opener = with_code_after(body[preamble - 1], opening.join("; "))
+          @item_openers[opener] = true
+          body[preamble - 1] = opener
+        end
+
+        #: (Herb::AST::ERBContentNode, String) -> Herb::AST::ERBContentNode
+        def with_code_after(node, code)
+          content = node.content or return node
+          value = content.value
+          leading = value[0, value.length - value.lstrip.length].to_s
+          trailing = value[value.rstrip.length..].to_s
 
           Herb::AST::ERBContentNode.build(
             tag_opening: node.tag_opening,
-            content: content && Herb::Token.from(content.type, "", location: content.location, range: content.range),
+            content: Herb::Token.from(:erb_content, "#{leading}#{Herb::Engine::Helpers.strip_trailing_comment(value.strip)}; #{code}#{trailing}", location: content.location, range: content.range),
             tag_closing: node.tag_closing,
             location: node.location,
             valid: true

@@ -14,9 +14,10 @@ module Herb
       #       <li id="row-<%= record.id %>">...</li>
       #     <% end %>
       #
-      # Assignments that lead the body render nothing, so they move ahead of the marker and the key
-      # reads what they assigned. An assignment after the item has started rendering cannot move,
-      # and a key reading it is refused at compile time.
+      # Assignments that lead the body render nothing, so the item opens after them and the key reads
+      # what they assigned. Whitespace before them still renders inside the item, and every line keeps
+      # its number. An assignment after the item has started rendering comes too late, and a key
+      # reading it is refused at compile time.
       #
       module ItemKey
         ASSIGNMENTS = [
@@ -86,6 +87,7 @@ module Herb
         def self.assignment?(code)
           result = Prism.parse(code)
           return false unless result.success?
+          return false if heredoc?(result.value)
 
           statements = result.value.statements.body
 
@@ -101,6 +103,20 @@ module Herb
             target.is_a?(Prism::LocalVariableTargetNode) ||
               (target.is_a?(Prism::SplatNode) && target.expression.is_a?(Prism::LocalVariableTargetNode))
           }
+        end
+
+        #: (Prism::Node) -> bool
+        def self.heredoc?(root)
+          found = false
+
+          walk(root) do |node|
+            case node
+            when Prism::StringNode, Prism::InterpolatedStringNode, Prism::XStringNode, Prism::InterpolatedXStringNode
+              found = true if node.heredoc?
+            end
+          end
+
+          found
         end
 
         #: (Prism::Node?) { (Prism::Node) -> void } -> void
