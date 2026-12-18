@@ -171,7 +171,7 @@ fn tag_div_with_content_argument_and_block_prefers_block_content() {
 fn tag_div_with_splat_attributes() {
   assert_eq!(
     transform("<%= tag.div class: \"content\", **attributes do %>\n  Content\n<% end %>"),
-    "<div class=\"content\" <%= tag.attributes(**attributes) %>>\n  Content\n</div>"
+    "<div class=\"content\" <%= tag.attributes({**attributes}) %>>\n  Content\n</div>"
   );
 }
 
@@ -338,7 +338,7 @@ fn content_tag_script_with_nonce_false_passes_through_as_literal() {
 fn content_tag_with_splat_attributes() {
   assert_eq!(
     transform("<%= content_tag(:div, **attributes) do %>\n  Content\n<% end %>"),
-    "<div <%= tag.attributes(**attributes) %>>\n  Content\n</div>"
+    "<div <%= tag.attributes({**attributes}) %>>\n  Content\n</div>"
   );
 }
 
@@ -472,7 +472,7 @@ fn turbo_frame_tag_with_data_attributes() {
 fn turbo_frame_tag_with_splat_attributes() {
   assert_eq!(
     transform("<%= turbo_frame_tag \"tray\", **attributes do %>\n  Content\n<% end %>"),
-    "<turbo-frame <%= tag.attributes(**attributes) %> id=\"tray\">\n  Content\n</turbo-frame>"
+    "<turbo-frame <%= tag.attributes({**attributes}) %> id=\"tray\">\n  Content\n</turbo-frame>"
   );
 }
 
@@ -778,7 +778,7 @@ fn image_tag_with_data_attributes() {
 fn image_tag_with_splat_attributes() {
   assert_eq!(
     transform(r#"<%= image_tag "icon.png", **attributes %>"#),
-    r#"<img <%= tag.attributes(**attributes) %> src="<%= image_path("icon.png") %>" />"#
+    r#"<img <%= tag.attributes({**attributes}) %> src="<%= image_path("icon.png") %>" />"#
   );
 }
 
