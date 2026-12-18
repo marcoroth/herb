@@ -86,6 +86,8 @@ Only the static markup of a branch is parked. The server does not run the Ruby i
 Never write markup that only some users may see into a `client` mode template. Put it in a partial and render the partial from the branch, or declare the template `<%# herb:slots server %>`, which parks no branch.
 :::
 
+The [`herb-slots-client-exposed-branches`](/linter/rules/herb-slots-client-exposed-branches) linter rule lists what a `client` mode template exposes. It reports each conditional whose condition reads no state and whose branches hold static markup, at the line of its opening tag.
+
 ## Compile errors
 
 | Cause                                                         | Message begins                                        |
@@ -96,6 +98,7 @@ Never write markup that only some users may see into a `client` mode template. P
 
 ## Related rules
 
+- [`herb-slots-client-exposed-branches`](/linter/rules/herb-slots-client-exposed-branches)
 - [`herb-slots-single-directive`](/linter/rules/herb-slots-single-directive)
 - [`herb-slots-valid-mode`](/linter/rules/herb-slots-valid-mode)
 - [`herb-valid-slot-names`](/linter/rules/herb-valid-slot-names)
