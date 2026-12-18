@@ -1,0 +1,91 @@
+# frozen_string_literal: true
+
+require "prism"
+
+module Herb
+  class Engine
+    module Slots
+      # Where a keyed collection evaluates its key. Every item opens with a marker carrying the key,
+      # so the key is written before anything in the item renders. A key that reads a local the loop
+      # body assigns needs that assignment to run first:
+      #
+      #     <% items.each do |item| %>
+      #       <% record = item.record %>
+      #       <li id="row-<%= record.id %>">...</li>
+      #     <% end %>
+      #
+      # Assignments that lead the body render nothing, so they move ahead of the marker and the key
+      # reads what they assigned. An assignment after the item has started rendering cannot move,
+      # and a key reading it is refused at compile time.
+      #
+      module ItemKey
+        ASSIGNMENTS = [
+          Prism::LocalVariableWriteNode,
+          Prism::LocalVariableOperatorWriteNode,
+          Prism::LocalVariableOrWriteNode,
+          Prism::LocalVariableAndWriteNode
+        ].freeze #: Array[Class]
+
+        #: (String) -> Array[String]
+        def self.reads(expression)
+          names = [] #: Array[String]
+
+          walk(Prism.parse(expression).value) do |node|
+            case node
+            when Prism::LocalVariableReadNode
+              names << node.name.to_s
+            when Prism::CallNode
+              names << node.name.to_s if node.variable_call?
+            end
+          end
+
+          names.uniq
+        end
+
+        #: (String) -> Array[String]
+        def self.writes(code)
+          names = [] #: Array[String]
+
+          walk(Prism.parse(code).value) do |node|
+            case node
+            when Prism::LocalVariableWriteNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode, Prism::LocalVariableAndWriteNode, Prism::LocalVariableTargetNode
+              names << node.name.to_s
+            end
+          end
+
+          names.uniq
+        end
+
+        #: (String) -> bool
+        def self.assignment?(code)
+          result = Prism.parse(code)
+          return false unless result.success?
+
+          statements = result.value.statements.body
+
+          !statements.empty? && statements.all? { |statement| assignment_statement?(statement) }
+        end
+
+        #: (Prism::Node) -> bool
+        def self.assignment_statement?(statement)
+          return true if ASSIGNMENTS.any? { |type| statement.is_a?(type) }
+          return false unless statement.is_a?(Prism::MultiWriteNode)
+
+          [*statement.lefts, statement.rest, *statement.rights].compact.all? { |target|
+            target.is_a?(Prism::LocalVariableTargetNode) ||
+              (target.is_a?(Prism::SplatNode) && target.expression.is_a?(Prism::LocalVariableTargetNode))
+          }
+        end
+
+        #: (Prism::Node?) { (Prism::Node) -> void } -> void
+        def self.walk(node, &block)
+          return unless node
+
+          yield node
+
+          node.compact_child_nodes.each { |child| walk(child, &block) }
+        end
+      end
+    end
+  end
+end

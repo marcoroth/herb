@@ -10,6 +10,7 @@ require_relative "../../visitor/diagnostics"
 require_relative "../../visitor/experimental"
 require_relative "annotation"
 require_relative "identifier"
+require_relative "item_key"
 require_relative "manifest/channel"
 require_relative "components"
 require_relative "types"
@@ -215,12 +216,14 @@ module Herb
           fragment_fallbacks = {} #: Hash[untyped, Array[untyped]]
           deferred_nodes = {} #: Hash[untyped, Hash[Symbol, untyped]]
           assignment_nodes = {} #: Hash[untyped, bool]
+          item_hoists = {} #: Hash[untyped, Array[untyped]]
 
           @fragment_nodes = fragment_nodes.compare_by_identity
           @fragment_fallbacks = fragment_fallbacks.compare_by_identity
           @exposed_fallbacks = [] #: Array[untyped]
           @deferred_nodes = deferred_nodes.compare_by_identity
           @assignment_nodes = assignment_nodes.compare_by_identity
+          @item_hoists = item_hoists.compare_by_identity
         end
 
         #: () -> bool
@@ -332,6 +335,11 @@ module Herb
         #: (untyped) -> bool
         def assignment_node?(node)
           @assignment_nodes.key?(node)
+        end
+
+        #: (untyped) -> Array[untyped]
+        def hoisted_assignments(node)
+          @item_hoists[node] || []
         end
 
         #: () -> Hash[Integer, Hash[Symbol, untyped]]
@@ -1427,6 +1435,8 @@ module Herb
 
           key_source, key_expression = keys_for(node, type)
 
+          hoist_item_key(node, key_expression) if type == :collection && key_expression
+
           annotation = Annotation.new(
             node: node,
             type: type,
@@ -1798,6 +1808,82 @@ module Herb
           [:index, nil]
         end
 
+        #: (untyped, String) -> void
+        def hoist_item_key(node, key_expression)
+          reads = ItemKey.reads(key_expression)
+          return if reads.empty?
+
+          body = collection_body(node)
+          leading = leading_assignments(body)
+          hoisted = leading.flat_map { |child| ItemKey.writes(erb_code(child)) }
+
+          later = assignments_within(body.reject { |child| leading.any? { |assignment| assignment.equal?(child) } })
+          name = reads.find { |read| !hoisted.include?(read) && later.key?(read) }
+
+          if name
+            return slot_error(
+              "The key `#{key_expression}` reads `#{name}`, which the loop body assigns after the item has started rendering. Each item opens with a marker carrying its key, so the key is evaluated before anything in the item renders.",
+              later.fetch(name).location,
+              :key,
+              suggestion: "Assign `#{name}` at the top of the loop body, or spell the key from the block parameter."
+            )
+          end
+
+          @item_hoists[node] = leading if reads.any? { |read| hoisted.include?(read) }
+        end
+
+        #: (Array[untyped]) -> Array[untyped]
+        def leading_assignments(body)
+          leading = [] #: Array[untyped]
+
+          body.each do |child|
+            if child.is_a?(Herb::AST::ERBContentNode) && erb_statement?(child) && ItemKey.assignment?(erb_code(child))
+              leading << child
+            elsif !silent_item_node?(child)
+              break
+            end
+          end
+
+          leading
+        end
+
+        #: (untyped) -> bool
+        def silent_item_node?(node)
+          return true if node.is_a?(Herb::AST::HerbDirectiveNode) || erb_comment_node?(node)
+          return true if node.is_a?(Herb::AST::WhitespaceNode)
+
+          (node.is_a?(Herb::AST::HTMLTextNode) || node.is_a?(Herb::AST::LiteralNode)) && node.content.to_s.strip.empty?
+        end
+
+        #: (Array[untyped]) -> Hash[String, untyped]
+        def assignments_within(nodes)
+          assigned = {} #: Hash[String, untyped]
+
+          nodes.each do |node|
+            next unless node
+
+            if erb_node_with_code?(node)
+              ItemKey.writes(erb_code(node)).each { |name| assigned[name] ||= node }
+            end
+
+            assignments_within(node.compact_child_nodes).each { |name, child| assigned[name] ||= child }
+          end
+
+          assigned
+        end
+
+        #: (untyped) -> bool
+        def erb_node_with_code?(node)
+          node.type.to_s.start_with?("AST_ERB_") && node.respond_to?(:content) && !erb_comment_node?(node) && !erb_outputs?(node)
+        end
+
+        #: (untyped) -> String
+        def erb_code(node)
+          content = node.content
+
+          (content.respond_to?(:value) ? content.value : content).to_s
+        end
+
         #: (untyped) -> String?
         def keyable_tag_name_for(node)
           elements = collection_body(node).grep(Herb::AST::HTMLElementNode)
@@ -2159,14 +2245,18 @@ module Herb
             key = @markers.item_statics_key(slot_index)
             parked = park_item(key, body, namespace)
 
+            hoisted = hoisted_assignments(node).select { |assignment| body.any? { |child| child.equal?(assignment) } }
+            body.map! { |child| hoisted.any? { |assignment| assignment.equal?(child) } ? vacated_tag(child) : child }
+
             body.unshift(
+              *hoisted,
               text_node(@markers.item_open_prefix(slot_index)),
               erb_code_node("#{@bufvar} << ::Herb::Engine.raw((#{slot.item_key}).to_s)"),
               text_node(@markers.item_open_suffix),
               erb_code_node("begin")
             )
 
-            body.insert(3, erb_code_node(%(#{COVERED}[#{covered_key(key).inspect}] = true))) if parked && client?
+            body.insert(hoisted.size + 3, erb_code_node(%(#{COVERED}[#{covered_key(key).inspect}] = true))) if parked && client?
 
             body.push(
               erb_code_node("ensure"),
@@ -2174,6 +2264,19 @@ module Herb
               erb_code_node("end")
             )
           end
+        end
+
+        #: (Herb::AST::ERBContentNode) -> Herb::AST::ERBContentNode
+        def vacated_tag(node)
+          content = node.content
+
+          Herb::AST::ERBContentNode.build(
+            tag_opening: node.tag_opening,
+            content: content && Herb::Token.from(content.type, "", location: content.location, range: content.range),
+            tag_closing: node.tag_closing,
+            location: node.location,
+            valid: true
+          )
         end
 
         #: (untyped) -> Array[String]?

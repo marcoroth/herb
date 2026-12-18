@@ -287,8 +287,8 @@ module Herb
           def visit_erb_iteration_block_node(node)
             collection(node) do |index|
               visit_erb_control_node(node) do
-                item(index) do
-                  visit_all(node.body)
+                item(node, index) do
+                  visit_all(item_body(node, node.body))
 
                   visit(node.rescue_clause)
                   visit(node.else_clause)
@@ -477,8 +477,10 @@ module Herb
             @tokens << [:scope, "", nil, [:close_collection, index]]
           end
 
-          #: (Integer?) { () -> void } -> void
-          def item(index)
+          #: (untyped, Integer?) { () -> void } -> void
+          def item(node, index)
+            visit_all(@slot_visitor.hoisted_assignments(node))
+
             return yield unless index
 
             @tokens << [:scope, "", nil, [:item_begin, index, item_key(index)]]
@@ -493,12 +495,19 @@ module Herb
             @slot_visitor.slots[index]&.item_key
           end
 
+          #: (untyped, Array[untyped]?) -> Array[untyped]
+          def item_body(node, body)
+            hoisted = @slot_visitor.hoisted_assignments(node)
+
+            (body || []).reject { |child| hoisted.any? { |assignment| assignment.equal?(child) } }
+          end
+
           #: (untyped, Symbol) -> void
           def iteration(node, part)
             collection(node) do |index|
               visit_erb_control_node(node) do
-                item(index) do
-                  visit_all(node.send(part) || [])
+                item(node, index) do
+                  visit_all(item_body(node, node.send(part)))
                 end
 
                 visit(node.end_node)
