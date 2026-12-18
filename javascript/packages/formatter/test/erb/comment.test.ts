@@ -739,4 +739,65 @@ describe("@herb-tools/formatter", () => {
       `, { passes: 2 })
     })
   })
+  describe("comment directly after an ERB opening tag (#2868)", () => {
+    test("keeps a comment on the opening line of an iteration block", () => {
+      expectFormattedToMatch(dedent`
+        <% ["foo", "bar", "baz"].each do |item| %><%# rubocop:disable Style/StringLiterals %>
+          <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of an if block", () => {
+      expectFormattedToMatch(dedent`
+        <% if "a" %><%# rubocop:disable Style/StringLiterals %>
+          hi
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a plain ERB comment on the opening line, not only directive comments", () => {
+      expectFormattedToMatch(dedent`
+        <% ["foo", "bar", "baz"].each do |item| %><%# TODO: comment %>
+          <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a while block", () => {
+      expectFormattedToMatch(dedent`
+        <% while pending? %><%# why %>
+          <%= tick %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the else branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% if ready? %>
+          <%= content %>
+        <% else %><%# fallback %>
+          <%= fallback %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the when branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% case status %>
+        <% when "active" %><%# happy path %>
+          <%= content %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("still moves a comment that sits on its own line inside a block", () => {
+      expectFormattedToMatch(dedent`
+        <% if ready? %>
+          <%# a comment %>
+          <%= content %>
+        <% end %>
+      `, { passes: 2 })
+    })
+  })
 })
