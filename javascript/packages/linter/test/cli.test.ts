@@ -2707,7 +2707,6 @@ describe("CLI Output Formatting", () => {
             if (!source.includes("${word}")) return []
 
             return [{
-              code: "${ruleName}",
               message: "Text contains '${word}'",
               location: {
                 start: { line: 1, column: 1 },
