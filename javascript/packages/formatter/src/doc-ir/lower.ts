@@ -111,7 +111,7 @@ type ChildMode = "element" | "control-flow" | "attributes"
 interface LoweredChildren {
   /** Doc for the children (parts joined with separators); "" when empty. */
   doc: Doc
-  /** herb:disable comments that preceded any content — the caller places
+  /** herb:disable comments that preceded any content. The caller places
    *  these directly after the opening construct so they land on its line. */
   leadingSuffixes: Doc[]
   /** True when there were no significant children. */
@@ -172,7 +172,7 @@ function containsLineSuffix(doc: Doc): boolean {
 function htmlCommentBody(rawInner: string): { lines: string[], closeOnOwnLine: boolean } {
   const sourceLines = rawInner.split("\n")
 
-  // `<!-- text` — the first line starts at the marker rather than at the
+  // With `<!-- text`, the first line starts at the marker and not at the
   // body's left edge, so there is no common indent to measure and every line
   // is flattened (matching the classic printer).
   if (sourceLines[0].trim() !== "") {
@@ -396,8 +396,8 @@ export class Lowerer {
    *
    * Beyond `isFlowItem`, control flow that is *glued* to a neighbour always
    * participates, however many lines it spans. Authored line count is not
-   * invariant under formatting — a glued one-liner too long to fit breaks
-   * internally and comes back multiline on the next pass — so deciding by
+   * invariant under formatting, since a glued one-liner too long to fit breaks
+   * internally and comes back multiline on the next pass, so deciding by
    * line count alone puts a newline at a glued boundary on the second pass,
    * which both changes rendering and breaks idempotency. Gluedness is
    * invariant, so it is what the decision hangs on.
@@ -506,6 +506,12 @@ export class Lowerer {
     return indentLength + flat.length > this.options.maxLineLength
   }
 
+  private isBlockPart(node: Node | undefined): boolean {
+    if (!node) return true
+
+    return isNode(node, HTMLElementNode) && !isInlineElement(getTagName(node))
+  }
+
   /**
    * Whether the classic printer would open a blank line before `items[index]`.
    * Delegates to the shared {@link SpacingAnalyzer} so both engines read one
@@ -524,8 +530,8 @@ export class Lowerer {
 
   /**
    * Render a doc flat (no width constraint). Returns null if it still
-   * contains newlines (hard breaks) or defers content via lineSuffix —
-   * those cannot be baked into an atom.
+   * contains newlines (hard breaks) or defers content via lineSuffix, neither
+   * of which can be baked into an atom.
    */
   private renderFlat(doc: Doc): string | null {
     if (containsLineSuffix(doc)) return null
@@ -533,6 +539,14 @@ export class Lowerer {
     const rendered = printDocToString(doc, { indentWidth: this.options.indentWidth, maxLineLength: Number.MAX_SAFE_INTEGER })
 
     return rendered.includes("\n") ? null : rendered
+  }
+
+  private openTagSpansLines(node: Node): boolean {
+    if (!isNode(node, HTMLElementNode)) return false
+
+    const openTag = node.open_tag
+
+    return !!openTag && openTag.location.start.line !== openTag.location.end.line
   }
 
   /** Add an item's units to the builder; `separator` applies before the first
@@ -571,6 +585,15 @@ export class Lowerer {
 
   private lowerChildrenAtDepth(children: Node[], mode: ChildMode, boundaries: Boundaries = {}): LoweredChildren {
     const { items, gaps, trailing } = classifyChildren(children, this.gapContext(boundaries))
+
+    const allInlineSiblings = mode === "element"
+      && items.length > 1
+      && !gaps.includes("blank")
+      && trailing !== "blank"
+      && items.every(item => !isOwnLineERBTag(item)
+        && (isNode(item, HTMLTextNode)
+          || this.isERBLeaf(item)
+          || (isNode(item, HTMLElementNode) && isInlineElement(getTagName(item)))))
 
     const out: Doc[] = []
     const leadingSuffixes: Doc[] = []
@@ -627,9 +650,16 @@ export class Lowerer {
 
       if (gap === "blank") return [hardline, hardline]
 
+      // A newline at a glued boundary between non-block parts would add
+      // whitespace that renders, so neither a break nor a blank goes here
+      // (#1729).
+      if (gap === "glued" && !this.isBlockPart(previousItem) && !this.isBlockPart(items[index])) return ""
+
       if (mode === "element" && this.insertsBlankLine(items, index, boundaries.parent ?? null)) {
         return [hardline, hardline]
       }
+
+      if (allInlineSiblings) return line
 
       return hardline
     }
@@ -684,7 +714,7 @@ export class Lowerer {
 
             // A non-glued <br>/<hr> also starts fresh: it sits at the start
             // of a line when the flow is broken (glued ones like `,<br>`
-            // stay attached — that's #469).
+            // stay attached, which is #469).
             if (isLineBreakingElement(items[runIndex]) && runIndex > index && !afterFlowBreak && runGap !== "glued") {
               flushBuilder()
               out.push(line)
@@ -740,7 +770,7 @@ export class Lowerer {
       if (merge !== null) {
         if (merge !== "") currentBuilder!.glue(merge)
 
-        this.addUnitsToBuilder(currentBuilder!, item, null, true)
+        this.addUnitsToBuilder(currentBuilder!, item, null, !this.openTagSpansLines(item))
         index++
         continue
       }
@@ -889,6 +919,8 @@ export class Lowerer {
     const dedent = widths.length > 0 ? Math.min(...widths) : 0
     const body = lines.map(line => line.slice(dedent))
 
+    if (body.length === 1) return null
+
     return group([open, indent([hardline, join(hardline, body)]), hardline, close])
   }
 
@@ -938,7 +970,7 @@ export class Lowerer {
   /**
    * A control-flow segment: opening tag, indented statements, positioned so
    * subsequent clause tags (elsif/else/end) sit at the tag's own level.
-   * Attribute-position segments normalize glued boundaries to spaces —
+   * Attribute-position segments normalize glued boundaries to spaces, because
    * glued source would render invalid HTML around the attribute.
    */
   private controlFlowSegment(tag: Doc, statements: Node[], boundaries: Boundaries = {}): { parts: Doc[], trailingSeparator: Doc } {
@@ -1026,7 +1058,7 @@ export class Lowerer {
 
     if (node.end_node) parts.push(this.erbTagDoc(node.end_node))
 
-    return group(parts)
+    return group(parts, { breakParent: true })
   }
 
   private lowerRender(node: ERBRenderNode): Doc {
@@ -1039,7 +1071,7 @@ export class Lowerer {
   /**
    * Lower a rescue/else/ensure chain. `nextTag` is whatever follows the chain
    * (the next clause or `<% end %>`), so the separator before it comes from
-   * the source gap rather than being forced to a newline.
+   * the source gap instead of being forced to a newline.
    */
   private lowerClauseChain(clause: ERBRescueNode | ERBElseNode | ERBEnsureNode, nextTag: ERBTagLike | null): { parts: Doc[], trailingSeparator: Doc } {
     const parts: Doc[] = []
@@ -1168,10 +1200,17 @@ export class Lowerer {
         // Keep the open tag flat when it fits on its own (breaking next to
         // preserved content is fragile); a genuinely over-long tag still
         // wraps, like the current formatter's script/style tags.
+        const preservedBody = this.lowerPreservedBody(node.body)
         const flatOpen = this.renderFlat(openDoc)
-        const open = flatOpen !== null && flatOpen.length <= this.options.maxLineLength ? flatOpen : openDoc
+        const firstBodyLine = this.preservedFirstLine(node.body)
+        const openTag = node.open_tag
+        const attributeCount = openTag && isNode(openTag, HTMLOpenTagNode)
+          ? openTag.children.filter((child: Node) => isNode(child, HTMLAttributeNode)).length
+          : 0
+        const widthBudget = attributeCount > 1 ? firstBodyLine : 0
+        const open = flatOpen !== null && flatOpen.length + widthBudget <= this.options.maxLineLength ? flatOpen : openDoc
 
-        return [open, this.lowerPreservedBody(node.body), closeDoc]
+        return [open, preservedBody, closeDoc]
       }
 
       const body = this.lowerChildren(node.body, "element", {
@@ -1190,8 +1229,8 @@ export class Lowerer {
         if (!inline) return softline
 
         // Whitespace-sensitive: a glued boundary of an inline element must
-        // never break — a newline there would add rendered whitespace. An
-        // over-long line is the lesser evil (same trade-off as the current
+        // never break, because a newline there would add rendered whitespace.
+        // An over-long line is the lesser evil (same trade-off as the current
         // formatter's inline rendering).
         return gap === "glued" ? "" : line
       }
@@ -1214,8 +1253,20 @@ export class Lowerer {
         && breaksLine(body.leadingGap)
         && breaksLine(body.trailingGap)
 
-      const collapseEligible = body.singleFillRun && (body.leadingGap === "glued" || body.leadingGap === "space")
-      const forceBreak = (!inline && authoredMultiline && !collapseEligible) || hasBlockChild || onlyOwnLineComments
+      const hasControlFlowChild = classified.items.some(child => this.isControlFlowItem(child))
+
+      const singleInlineChild = classified.items.length === 1
+        && body.leadingGap === "glued"
+        && body.trailingGap === "glued"
+        && (this.isERBLeaf(classified.items[0])
+          || (isNode(classified.items[0], HTMLElementNode) && isInlineElement(getTagName(classified.items[0]))))
+
+      const collapseEligible = (body.singleFillRun && (body.leadingGap === "glued" || body.leadingGap === "space"))
+        || singleInlineChild
+      const forceBreak = (!inline && authoredMultiline && !collapseEligible)
+        || (!inline && hasControlFlowChild)
+        || hasBlockChild
+        || onlyOwnLineComments
 
       return group([
         openDoc,
@@ -1227,6 +1278,13 @@ export class Lowerer {
     } finally {
       this.tagNameStack.pop()
     }
+  }
+
+  private preservedFirstLine(body: Node[]): number {
+    const source = body.map(child => this.preservedChildSource(child)).join("")
+    const newline = source.indexOf("\n")
+
+    return newline === -1 ? source.length : newline
   }
 
   private lowerPreservedBody(body: Node[]): Doc {
@@ -1324,7 +1382,7 @@ export class Lowerer {
       ...leadingSuffixes,
       indent([line, join(line, parts)]),
       selfClosing ? [line, "/>"] : [softline, ">"],
-    ])
+    ], { measureAlone: true })
   }
 
   private lowerAttribute(attr: HTMLAttributeNode, tagName: string): Doc {
@@ -1411,8 +1469,8 @@ export class Lowerer {
    *
    * The classic printer solves the same problem by threading the enclosing
    * indentation into `formatHTMLCommentInner` as a string (upstream #1998).
-   * That is not available here — lowering cannot know how deep layout will
-   * place the node — and it is the reason literal text is the wrong carrier:
+   * That is not available here, because lowering cannot know how deep layout
+   * will place the node, and it is why literal text is the wrong carrier.
    * `literalline` exists precisely to suppress re-indentation.
    */
   private lowerHTMLComment(node: HTMLCommentNode): Doc {
@@ -1427,8 +1485,8 @@ export class Lowerer {
     const trimmedInner = rawInner.trim()
 
     // An IE conditional comment guards real markup; it is copied verbatim
-    // rather than treated as a body we may re-indent. The downlevel-revealed
-    // form (`<!--[if !mso]><!-->` … `<!--<![endif]-->`) parses as two
+    // instead of being treated as a body we may re-indent. The
+    // downlevel-revealed form (`<!--[if !mso]><!-->` … `<!--<![endif]-->`) parses as two
     // comments, one per half, so either end alone is enough.
     if (trimmedInner.startsWith("[if ") || trimmedInner.endsWith("<![endif]")) {
       return literalText(open + rawInner + close)

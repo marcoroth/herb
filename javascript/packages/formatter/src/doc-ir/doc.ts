@@ -1,8 +1,8 @@
 /**
  * Doc-IR: a layout intermediate representation for the Herb formatter.
  *
- * A `Doc` describes *possible* layouts — where breaks may occur, what
- * indentation applies when they do, which parts must stay atomic. The layout
+ * A `Doc` describes *possible* layouts, where breaks may occur, what
+ * indentation applies when they do, and which parts must stay atomic. The layout
  * function in `layout.ts` chooses the concrete layout by measuring against
  * `maxLineLength`.
  *
@@ -17,6 +17,8 @@ export interface GroupDoc {
   contents: Doc
   /** When true the group always breaks (set by propagateBreaks or lowering). */
   breakParent?: boolean
+  /** When true the group fits against its own width only, ignoring the rest of the line. */
+  measureAlone?: boolean
   id?: symbol
 }
 
@@ -89,7 +91,7 @@ export type Doc =
 
 // --- Builders ---
 
-export function group(contents: Doc, opts: { breakParent?: boolean, id?: symbol } = {}): GroupDoc {
+export function group(contents: Doc, opts: { breakParent?: boolean, measureAlone?: boolean, id?: symbol } = {}): GroupDoc {
   return { type: "group", contents, ...opts }
 }
 

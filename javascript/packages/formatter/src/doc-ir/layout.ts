@@ -255,7 +255,9 @@ export function printDocToString(doc: Doc, options: LayoutOptions): string {
         } else {
           shouldRemeasure = false
 
-          if (!current.breakParent && fits([indent, MODE_FLAT, current.contents], commands, width - pos, groupModeMap, false)) {
+          const restForFit = current.measureAlone ? [] : commands
+
+          if (!current.breakParent && fits([indent, MODE_FLAT, current.contents], restForFit, width - pos, groupModeMap, false)) {
             groupMode = MODE_FLAT
           } else {
             groupMode = MODE_BREAK
