@@ -5,6 +5,7 @@ import { Formatter } from "../../src"
 
 import type { Node } from "@herb-tools/core"
 import type { ASTRewriter } from "@herb-tools/rewriter"
+import type { FormatOptions } from "../../src"
 
 import dedent from "dedent"
 
@@ -98,11 +99,10 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       expectFormatted(source, expected)
     })
 
-    test("keeps a herb:disable comment after an element rendered inline before a preserved body", () => {
+    test("keeps a herb:disable comment on the opening tag of an element rendered inline before a preserved body", () => {
       const source = `<p>Some text <span id="a">${disable}<em>${body}</em></span> more</p>`
-      const expected = `<p>Some text <span id="a"><em>${body}</em></span> more</p> ${disable}`
 
-      expectFormatted(source, expected)
+      expectFormatted(source, source)
     })
 
     test("keeps a herb:disable comment in the open tag of a preserved element", () => {
@@ -154,10 +154,10 @@ describe("@herb-tools/formatter - content preserving tags", () => {
       const gappedBody = `${directive}\n<b   >x</b>\n`
       const source = `<div>${gappedBody}</div>`
 
-      function formatWith(rewrite: (node: Node) => Node, input = source) {
+      function formatWith(rewrite: (node: Node) => Node, input = source, options: FormatOptions = {}) {
         const rewriter = { name: "test", rewrite } as unknown as ASTRewriter
 
-        return new Formatter(Herb, { indentWidth: 2, maxLineLength: 80, preRewriters: [rewriter] }).format(input)
+        return new Formatter(Herb, { indentWidth: 2, maxLineLength: 80, preRewriters: [rewriter], ...options }).format(input)
       }
 
       test("preserves the body when the rewriter changes other parts of the tree", () => {
@@ -204,6 +204,23 @@ describe("@herb-tools/formatter - content preserving tags", () => {
 
           return node
         }, input)).toEqual(input)
+      })
+
+      test("leaves the template alone with tab indentation when the rewriter replaces a preserved element", () => {
+        const input = `<section>\n  <div>${gappedBody}</div>\n</section>`
+        const reparse = (node: Node) => Herb.parse(IdentityPrinter.print(node)).value
+
+        expect(formatWith(reparse, input, { indentStyle: "tab" })).toEqual(input)
+      })
+
+      test("does not use a placeholder character that the rewriter added", () => {
+        const result = formatWith(node => {
+          (node as any).children.unshift(...Herb.parse("<p>\uFDD00\uFDD0</p>\n").value.children)
+
+          return node
+        })
+
+        expect(result).toEqual(`<p>\uFDD00\uFDD0</p>\n\n<div>${gappedBody}</div>`)
       })
 
       test("leaves the template alone when a rewriter produces a node with parse errors", () => {

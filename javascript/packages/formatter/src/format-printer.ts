@@ -210,6 +210,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private preservedBodiesByElement = new Map<HTMLElementNode, PreservedBody>()
   private preservedBodyMarker: string | null | undefined
   private preservedBodyMarkerMissing = false
+  private rewrittenSource = ""
   private originalPreservedBodies?: Map<HTMLElementNode, string>
   private preservedBodySources = new Map<HTMLElementNode, string>()
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
@@ -241,10 +242,18 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.spacingAnalyzer = new SpacingAnalyzer(this.nodeIsMultiline)
   }
 
+  /**
+   * Whether the last `print` returned the source unchanged because the preserved bodies could not be restored.
+   */
+  returnedSource = false
+
   print(input: Node | ParseResult | Token): string {
     if (isToken(input)) return input.value
 
     const node: Node = isParseResult(input) ? input.value : input
+
+    this.returnedSource = false
+    this.rewrittenSource = this.originalPreservedBodies ? IdentityPrinter.print(node) : ""
 
     const collector = new HerbDisableCollector()
     collector.visit(node)
@@ -267,7 +276,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (this.originalPreservedBodies) {
       const matched = matchPreservedBodies(node, this.originalPreservedBodies)
 
-      if (!matched) return this.source
+      if (!matched) return this.returnSource()
 
       this.preservedBodySources = matched
     }
@@ -276,11 +285,17 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     this.visit(node)
 
-    if (this.preservedBodyMarkerMissing) return this.source
+    if (this.preservedBodyMarkerMissing) return this.returnSource()
 
     this.spliceHerbDisableComments()
 
     return this.restorePreservedBodies(this.lines.join("\n"))
+  }
+
+  private returnSource(): string {
+    this.returnedSource = true
+
+    return this.source
   }
 
   private inlineFlowChildren(node: Node): Node[] | null {
@@ -372,6 +387,35 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     }
   }
 
+  /**
+   * An element rendered inline has no recorded opening-tag location, so the comment goes back in front of the
+   * preserved element it preceded in the source, which keeps it on the opening tag's line.
+   */
+  private insertBeforePreservedSibling(commentText: string, element: HTMLElementNode): boolean {
+    const placeholder = this.preservedBodiesByElement.get(element)?.placeholder
+
+    if (!placeholder) return false
+
+    const tagStart = `<${getTagName(element)}`
+
+    for (let index = 0; index < this.lines.length; index++) {
+      const line = this.lines[index]
+      const placeholderIndex = line.indexOf(placeholder)
+
+      if (placeholderIndex === -1) continue
+
+      const tagIndex = line.lastIndexOf(tagStart, placeholderIndex)
+
+      if (tagIndex === -1) return false
+
+      this.lines[index] = line.slice(0, tagIndex) + commentText + line.slice(tagIndex)
+
+      return true
+    }
+
+    return false
+  }
+
   private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
     return !entry.anchor && isERBNode(entry.parentNode) &&
       entry.parentNode.tag_closing?.location.end.line === entry.node.location.start.line
@@ -392,6 +436,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
           return -1
         }
+
+        if (entry.preservedSibling && this.insertBeforePreservedSibling(entry.commentText, entry.preservedSibling)) return -1
       }
 
       const tagSearch = `<${getTagName(entry.anchor)}`
@@ -1014,8 +1060,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           this.lines.splice(childStartLine, 0, "")
           this.stringLineCount++
 
-          for (const location of this.openTagOutputLocations.values()) {
-            if (location.line >= childStartLine) location.line++
+          if (this.captureDepth === 0 && !this.capturingNodes) {
+            for (const location of this.openTagOutputLocations.values()) {
+              if (location.line >= childStartLine) location.line++
+            }
           }
         }
       }
@@ -1813,7 +1861,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     if (source === null) return null
 
-    if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source)
+    if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source + this.rewrittenSource)
 
     const marker = this.preservedBodyMarker
 

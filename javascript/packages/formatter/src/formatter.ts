@@ -156,7 +156,10 @@ export class Formatter {
       }
     }
 
-    let formatted = new FormatPrinter(input, resolvedOptions, this.herb, preservedBodies).print(node)
+    const printer = new FormatPrinter(input, resolvedOptions, this.herb, preservedBodies)
+    let formatted = printer.print(node)
+
+    if (printer.returnedSource) return { output: input, skipped: null, errorCount: 0 }
 
     if (resolvedOptions.postRewriters.length > 0) {
       const context: RewriteContext = {
