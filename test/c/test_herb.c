@@ -456,6 +456,7 @@ TEST(test_herb_returns_null_when_the_arena_runs_out_of_memory)
       failed_parses++;
     } else {
       ck_assert_uint_eq(hb_array_size(document->children), 6);
+      ast_node_free((AST_NODE_T*) document, &allocator);
     }
 
     hb_allocator_destroy(&allocator);
