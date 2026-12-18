@@ -1226,7 +1226,7 @@ module Herb
           @tokens << [:code, "#{effective_leading_space}#{code}#{right_space}", current_context]
           @trim_next_whitespace = true
 
-          @line_start_after_index = @tokens.length - 1 if without_source?(node) && @pending_trim_newline_index.nil?
+          @line_start_after_index = 0 if without_source?(node) && @tokens.one?
           @pending_trim_newline_index = @tokens.length - 1 if right_space.end_with?(" \n")
           @pending_trim_owns_next_whitespace = true if right_space.end_with?(" \n") || without_source?(node)
         else

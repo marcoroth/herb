@@ -4,11 +4,11 @@ input: "{source: \"<div>\\n  <% if condition %>\\n    <%= render(menu) do %>\\n 
 ---
 _buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; _buf << '<div>
 '.freeze;   ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 2, 2, nil, end_line: 8, end_column: 11); if condition 
- _buf << '    '.freeze; _buf << ((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 3, 4, nil, end_line: 4, end_column: 13); render(menu) do; _buf << '
-'.freeze;     end).tap { ::Herb::Engine::Runtime::Session.leave } )
+ _buf << '    '.freeze; _buf << (::Herb::Engine::Runtime::Session.leave_with((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 3, 4, nil, end_line: 4, end_column: 13); render(menu) do; _buf << '
+'.freeze;     end)) )
    elsif !metered? && active? 
- _buf << '    '.freeze; _buf << ((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 6, 4, nil, end_line: 7, end_column: 13); render(other) do; _buf << '
-'.freeze;     end).tap { ::Herb::Engine::Runtime::Session.leave } )
+ _buf << '    '.freeze; _buf << (::Herb::Engine::Runtime::Session.leave_with((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 6, 4, nil, end_line: 7, end_column: 13); render(other) do; _buf << '
+'.freeze;     end)) )
    end; ::Herb::Engine::Runtime::Session.leave 
  _buf << '</div>
 '.freeze; ensure; ::Herb::Engine::Runtime::Session.leave_render; end ;

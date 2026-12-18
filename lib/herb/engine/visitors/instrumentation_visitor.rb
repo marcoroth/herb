@@ -200,8 +200,8 @@ module Herb
         return nil if spans_lines?(code(end_node))
 
         if erb_outputs?(node)
-          opening = "(#{SESSION}.enter(#{position(node)});"
-          closing = ").tap { #{SESSION}.leave }"
+          opening = "#{SESSION}.leave_with((#{SESSION}.enter(#{position(node)});"
+          closing = "))"
         else
           opening = "#{SESSION}.enter(#{position(node)});"
           closing = "; #{SESSION}.leave"

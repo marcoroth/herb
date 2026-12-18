@@ -88,6 +88,9 @@ module Herb
         # : () -> void
         def self.leave: () -> void
 
+        # : [T] (T) -> T
+        def self.leave_with: [T] (T) -> T
+
         # : [T] (String?, ?String?) { () -> T } -> T
         def self.render: [T] (String?, ?String?) { () -> T } -> T
 
