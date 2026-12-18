@@ -284,8 +284,8 @@ fn check(arguments: &[String]) -> i32 {
             eprintln!("{file}\t{name}");
           }
 
-          match index.resolve(&name, Some(file)).first() {
-            Some(target) => rendered.push(target.clone()),
+          match index.resolve_for_caller(&name, Some(file)) {
+            Some(target) => rendered.push(target),
             None => unresolved.push((relative(file, &root), name.clone())),
           }
         }
@@ -1450,7 +1450,7 @@ fn collect_passed_locals(templates: &[String], index: &mut PartialIndex, flow: &
         continue;
       };
 
-      let Some(target) = index.resolve(name, Some(file)).first().cloned() else {
+      let Some(target) = index.resolve_for_caller(name, Some(file)) else {
         continue;
       };
 

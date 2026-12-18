@@ -1,7 +1,7 @@
 import { getTagLocalName } from "@herb-tools/core"
 import type { ParseResult, ParserOptions, HTMLElementNode } from "@herb-tools/core"
 
-import { BaseRuleVisitor, isJavaScriptTagElement, findElementAttribute } from "./rule-utils.js"
+import { BaseRuleVisitor, isJavaScriptTagElement, findElementAttribute } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
@@ -46,7 +46,7 @@ class HTMLNoInlineScriptElementsVisitor extends BaseRuleVisitor {
 
 export class HTMLNoInlineScriptElementsRule extends ParserRule {
   static ruleName = "html-no-inline-script-elements"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

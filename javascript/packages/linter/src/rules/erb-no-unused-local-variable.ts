@@ -1,5 +1,6 @@
 import { ParserRule } from "../types.js"
-import { PrismVisitor, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
+import { StateScopeMap } from "../utils/state-directives-utils.js"
+import { PrismVisitor, SourceOffsets, isPrismNodeType } from "@herb-tools/core"
 
 import type { ParseResult, ParserOptions, PrismNodes } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
@@ -111,7 +112,8 @@ class LocalVariableCollector extends PrismVisitor {
 
 export class ERBNoUnusedLocalVariableRule extends ParserRule {
   static ruleName = "erb-no-unused-local-variable"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -140,12 +142,15 @@ export class ERBNoUnusedLocalVariableRule extends ParserRule {
 
     collector.visit(program)
 
-    return collector.unusedWrites.map(write => {
+    const stateNames = new Set(StateScopeMap.collect(result.value).allNames())
+    const offsets = new SourceOffsets(source)
+
+    return collector.unusedWrites.filter(write => !stateNames.has(String(write.name))).map(write => {
       const { startOffset, length } = write.nameLoc
 
       return this.createOffense(
         `Local variable \`${write.name}\` is assigned but never used. ${this.adviceFor(collector, write, write.name)}`,
-        locationFromByteOffset(source, startOffset, length),
+        offsets.locationFromByteOffset(startOffset, length),
         undefined,
         undefined,
         ["unnecessary"],

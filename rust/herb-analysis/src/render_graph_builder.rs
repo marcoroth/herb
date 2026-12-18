@@ -336,9 +336,9 @@ impl Visitor for Scanner {
       locals: locals_passed_by(node),
       ancestors: self.ancestors(),
       ancestor_attributes: self.ancestor_attributes(),
-      location: Some(CallSiteLocation {
-        line: node.location.start.line as usize,
-        column: node.location.start.column as usize,
+      location: node.location.map(|location| CallSiteLocation {
+        line: location.start.line as usize,
+        column: location.start.column as usize,
       }),
     });
 
@@ -352,9 +352,9 @@ impl Visitor for Scanner {
       self.state.yields.push(YieldSite {
         ancestors: self.ancestors(),
         ancestor_attributes: self.ancestor_attributes(),
-        location: Some(CallSiteLocation {
-          line: node.location.start.line as usize,
-          column: node.location.start.column as usize,
+        location: node.location.map(|location| CallSiteLocation {
+          line: location.start.line as usize,
+          column: location.start.column as usize,
         }),
       });
     }
@@ -385,7 +385,7 @@ fn partial_name_rendered_by(node: &ERBRenderNode) -> Option<String> {
   let keywords = node.keywords.as_ref()?;
   let partial = keywords.partial.as_ref()?;
 
-  if partial.value.is_empty() {
+  if partial.value.is_empty() || crate::template_dependencies::is_interpolated_partial(&partial.value) {
     return None;
   }
 

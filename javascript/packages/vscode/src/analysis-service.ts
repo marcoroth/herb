@@ -8,6 +8,8 @@ import type { AnalysisResult, FileStatus } from './types'
 
 const execFileAsync = promisify(execFile)
 
+const WORKER_TIMEOUT_MS = 30_000
+
 export class AnalysisService {
   private workerPath: string
   private onVersionUpdate?: (version: string) => void
@@ -56,7 +58,7 @@ export class AnalysisService {
         JSON.stringify(linterRules),
         workspaceRoot,
         formatterIndentStyle
-      ], { timeout: 1000 })
+      ], { timeout: WORKER_TIMEOUT_MS })
 
       const result = JSON.parse(stdout.trim())
       const failed = result.errors > 0 || result.lintErrors > 0
@@ -66,14 +68,15 @@ export class AnalysisService {
       }
 
       return {
-        status: failed ? 'failed' : 'ok',
+        status: result.timedOut ? 'timeout' : failed ? 'failed' : 'ok',
         errors: result.errors as number,
         lintWarnings: result.lintWarnings as number || 0,
         lintErrors: result.lintErrors as number || 0,
         lintOffenses: result.lintOffenses as LintOffense[] || [],
         linterDisabled: result.linterDisabled as boolean || false,
         formatterIssues: result.formatterIssues as boolean || false,
-        formatterDisabled: result.formatterDisabled as boolean || false
+        formatterDisabled: result.formatterDisabled as boolean || false,
+        formatterSkipped: result.formatterSkipped as boolean || false
       }
     } catch (error: any) {
       if (error.killed) {
@@ -97,7 +100,8 @@ export class AnalysisService {
             lintOffenses: result.lintOffenses as LintOffense[] || [],
             linterDisabled: result.linterDisabled as boolean || false,
             formatterIssues: result.formatterIssues as boolean || false,
-            formatterDisabled: result.formatterDisabled as boolean || false
+            formatterDisabled: result.formatterDisabled as boolean || false,
+            formatterSkipped: result.formatterSkipped as boolean || false
           }
         } catch {
           return { status: 'failed', errors: 1, lintWarnings: 0, lintErrors: 0, lintOffenses: [], linterDisabled: false, formatterIssues: false, formatterDisabled: false }

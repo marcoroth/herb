@@ -3,54 +3,15 @@ use crate::convert::token_from_c;
 use crate::{LexResult, ParseResult};
 use std::ffi::{CStr, CString};
 
-#[derive(Debug, Clone)]
-pub struct ParserOptions {
-  pub track_whitespace: bool,
-  pub track_locations: bool,
-  pub analyze: bool,
-  pub strict: bool,
-  pub action_view_helpers: bool,
-  pub transform_conditionals: bool,
-  pub render_nodes: bool,
-  pub strict_locals: bool,
-  pub iteration_nodes: bool,
-  pub prism_nodes: bool,
-  pub prism_nodes_deep: bool,
-  pub prism_program: bool,
-  pub dot_notation_tags: bool,
-  pub html: bool,
-  pub timeout: u32,
-  pub max_errors: Option<u32>,
-}
-
-impl Default for ParserOptions {
-  fn default() -> Self {
-    Self {
-      track_whitespace: false,
-      track_locations: true,
-      analyze: true,
-      strict: true,
-      action_view_helpers: false,
-      transform_conditionals: false,
-      render_nodes: false,
-      strict_locals: false,
-      iteration_nodes: false,
-      prism_nodes: false,
-      prism_nodes_deep: false,
-      prism_program: false,
-      dot_notation_tags: false,
-      html: true,
-      timeout: 1000,
-      max_errors: Some(25),
-    }
-  }
-}
+pub use crate::parser_options::ParserOptions;
 
 #[derive(Debug, Clone)]
 pub struct ExtractRubyOptions {
   pub semicolons: bool,
   pub comments: bool,
   pub preserve_positions: bool,
+  pub custom_tags: bool,
+  pub erb_openers: Option<Vec<String>>,
 }
 
 impl Default for ExtractRubyOptions {
@@ -59,6 +20,8 @@ impl Default for ExtractRubyOptions {
       semicolons: true,
       comments: false,
       preserve_positions: true,
+      custom_tags: false,
+      erb_openers: None,
     }
   }
 }
@@ -84,7 +47,7 @@ pub fn lex(source: &str) -> Result<LexResult, String> {
     let mut tokens = Vec::with_capacity(array_size);
 
     for index in 0..array_size {
-      let token_pointer = crate::ffi::hb_array_get(c_tokens, index) as *const token_T;
+      let token_pointer = crate::ffi::hb_array_pointer_get(c_tokens, index) as *const token_T;
 
       if !token_pointer.is_null() {
         tokens.push(token_from_c(token_pointer));
@@ -97,6 +60,27 @@ pub fn lex(source: &str) -> Result<LexResult, String> {
 
     Ok(LexResult::new(tokens))
   }
+}
+
+fn ruby_version_buffer(ruby_version: Option<&str>) -> Result<[std::ffi::c_char; crate::bindings::HERB_PARSER_OPTIONS_STRING_CAPACITY as usize], String> {
+  let mut buffer = [0; crate::bindings::HERB_PARSER_OPTIONS_STRING_CAPACITY as usize];
+  let default_options = ParserOptions::default();
+
+  let Some(version) = ruby_version.or(default_options.ruby_version.as_deref()) else {
+    return Ok(buffer);
+  };
+
+  let supported = unsafe { crate::ffi::herb_ruby_version_supported(version.as_ptr() as *const std::ffi::c_char, version.len()) };
+
+  if !supported {
+    return Err(format!("ruby_version \"{version}\" is not supported"));
+  }
+
+  for (index, byte) in version.bytes().enumerate() {
+    buffer[index] = byte as std::ffi::c_char;
+  }
+
+  Ok(buffer)
 }
 
 pub fn parse(source: &str) -> Result<ParseResult, String> {
@@ -114,6 +98,24 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
       return Err("Failed to initialize allocator".to_string());
     }
 
+    let ruby_version = ruby_version_buffer(options.ruby_version.as_deref()).inspect_err(|_| {
+      crate::ffi::hb_allocator_destroy(&mut allocator);
+    })?;
+
+    let opener_strings: Vec<&str> = options
+      .erb_openers
+      .as_ref()
+      .map(|openers| openers.iter().map(|opener| opener.as_str()).collect())
+      .unwrap_or_default();
+
+    let opener_items: Vec<crate::bindings::hb_string_T> = opener_strings
+      .iter()
+      .map(|opener| crate::bindings::hb_string_T {
+        data: opener.as_ptr() as *mut std::ffi::c_char,
+        length: opener.len() as u32,
+      })
+      .collect();
+
     let c_parser_options = crate::bindings::parser_options_T {
       track_whitespace: options.track_whitespace,
       track_locations: options.track_locations,
@@ -123,6 +125,7 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
       transform_conditionals: options.transform_conditionals,
       render_nodes: options.render_nodes,
       strict_locals: options.strict_locals,
+      herb_directives: options.herb_directives,
       iteration_nodes: options.iteration_nodes,
       prism_program: options.prism_program,
       prism_nodes: options.prism_nodes,
@@ -135,6 +138,13 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
       max_errors: options.max_errors.unwrap_or(0),
       error_count: &mut error_count,
       deadline_ms: 0,
+      erb_openers: if options.erb_openers.is_some() {
+        opener_items.as_ptr()
+      } else {
+        std::ptr::null()
+      },
+      erb_opener_count: opener_items.len(),
+      ruby_version,
     };
 
     let ast = crate::ffi::herb_parse(c_source.as_ptr(), &c_parser_options, &mut allocator);
@@ -146,7 +156,11 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
 
     let shared_source: std::sync::Arc<str> = std::sync::Arc::from(source);
 
-    let document_node = crate::ast::convert_document_node(ast as *const std::ffi::c_void, &shared_source).ok_or_else(|| {
+    let document_node = crate::ast::convert_document_node(
+      ast as *const std::ffi::c_void,
+      &crate::ast::ConvertContext::new(&shared_source, options.track_locations),
+    )
+    .ok_or_else(|| {
       crate::ffi::ast_node_free(ast as *mut crate::bindings::AST_NODE_T, &mut allocator);
       crate::ffi::hb_allocator_destroy(&mut allocator);
       "Failed to convert AST".to_string()
@@ -169,18 +183,21 @@ pub struct RubyParseResult {
 impl RubyParseResult {
   pub fn prettyprint(&self) -> String {
     unsafe {
-      let mut buffer: crate::ffi::pm_buffer_t = std::mem::zeroed();
+      let buffer = crate::ffi::pm_buffer_new();
 
-      crate::ffi::pm_prettyprint(&mut buffer, &(*self.pointer).parser, (*self.pointer).root);
+      crate::ffi::pm_prettyprint(buffer, (*self.pointer).parser, (*self.pointer).root);
 
-      let output = if !buffer.value.is_null() && buffer.length > 0 {
-        let slice = std::slice::from_raw_parts(buffer.value as *const u8, buffer.length);
+      let value = crate::ffi::pm_buffer_value(buffer);
+      let length = crate::ffi::pm_buffer_length(buffer);
+
+      let output = if !value.is_null() && length > 0 {
+        let slice = std::slice::from_raw_parts(value as *const u8, length);
         String::from_utf8_lossy(slice).into_owned()
       } else {
         String::new()
       };
 
-      crate::ffi::pm_buffer_free(&mut buffer);
+      crate::ffi::pm_buffer_free(buffer);
 
       crate::nodes::prettify_prism_tree(&output)
     }
@@ -235,10 +252,32 @@ pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> 
       return Err("Failed to initialize buffer".to_string());
     }
 
+    let opener_items: Vec<crate::bindings::hb_string_T> = options
+      .erb_openers
+      .as_ref()
+      .map(|openers| {
+        openers
+          .iter()
+          .map(|opener| crate::bindings::hb_string_T {
+            data: opener.as_ptr() as *mut std::ffi::c_char,
+            length: opener.len() as u32,
+          })
+          .collect()
+      })
+      .unwrap_or_default();
+
     let c_options = crate::bindings::herb_extract_ruby_options_T {
       semicolons: options.semicolons,
       comments: options.comments,
       preserve_positions: options.preserve_positions,
+      close_trailing_comments: false,
+      custom_tags: options.custom_tags,
+      erb_openers: if options.erb_openers.is_some() {
+        opener_items.as_ptr()
+      } else {
+        std::ptr::null()
+      },
+      erb_opener_count: opener_items.len(),
     };
 
     crate::ffi::herb_extract_ruby_to_buffer_with_options(c_source.as_ptr(), &mut output, &c_options, &mut allocator);
@@ -358,6 +397,7 @@ pub fn diff_with_options(old_source: &str, new_source: &str, options: &DiffOptio
       action_view_helpers: false,
       render_nodes: false,
       strict_locals: false,
+      herb_directives: false,
       iteration_nodes: false,
       prism_program: false,
       prism_nodes: false,
@@ -372,6 +412,9 @@ pub fn diff_with_options(old_source: &str, new_source: &str, options: &DiffOptio
       max_errors: 25,
       error_count: std::ptr::null_mut(),
       deadline_ms: 0,
+      erb_openers: std::ptr::null(),
+      erb_opener_count: 0,
+      ruby_version: ruby_version_buffer(None).expect("the default ruby_version is supported"),
     };
 
     let old_root = crate::ffi::herb_parse(old_c_source.as_ptr(), &parser_options, &mut old_allocator);
@@ -425,13 +468,19 @@ pub fn diff_with_options(old_source: &str, new_source: &str, options: &DiffOptio
       }
 
       let old_node = if !operation_ref.old_node.is_null() {
-        crate::ast::nodes::convert_node(operation_ref.old_node as *const std::ffi::c_void, &shared_old_source)
+        crate::ast::nodes::convert_node(
+          operation_ref.old_node as *const std::ffi::c_void,
+          &crate::ast::ConvertContext::new(&shared_old_source, true),
+        )
       } else {
         None
       };
 
       let new_node = if !operation_ref.new_node.is_null() {
-        crate::ast::nodes::convert_node(operation_ref.new_node as *const std::ffi::c_void, &shared_new_source)
+        crate::ast::nodes::convert_node(
+          operation_ref.new_node as *const std::ffi::c_void,
+          &crate::ast::ConvertContext::new(&shared_new_source, true),
+        )
       } else {
         None
       };

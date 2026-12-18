@@ -4,7 +4,9 @@ module Herb
   module Analysis
     class RubyLocalsIndex
       class OffsetTable
-        @line_starts: Array[Integer]
+        attr_reader source: String
+
+        attr_reader line_starts: Array[Integer]
 
         # : (String) -> void
         def initialize: (String) -> void

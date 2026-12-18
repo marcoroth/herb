@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor } from "./rule-utils.js"
+import { ElementStackVisitor } from "../utils/rule-utils.js"
 
 import type {
   UnboundLintOffense,
@@ -70,7 +70,8 @@ class SVGNoDeprecatedTagsVisitor extends ElementStackVisitor {
 
 export class SVGNoDeprecatedTagsRule extends ParserRule {
   static ruleName = "svg-no-deprecated-tags"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

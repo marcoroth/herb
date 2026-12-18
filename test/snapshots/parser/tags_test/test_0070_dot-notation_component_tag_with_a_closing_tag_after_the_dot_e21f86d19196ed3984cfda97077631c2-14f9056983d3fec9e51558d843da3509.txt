@@ -1,0 +1,37 @@
+---
+source: "Parser::TagsTest#test_0070_dot-notation component tag with a closing tag after the dot"
+input: "<Dialog.</Dialog>"
+options: {dot_notation_tags: true}
+---
+@ DocumentNode (location: (1:0)-(1:17))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:17))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:8))
+        │       ├── errors: (2 errors)
+        │       │   ├── @ UnexpectedTokenError (location: (1:8)-(1:10))
+        │       │   │   ├── message: "Found `</` when expecting an identifier at (1:8)."
+        │       │   │   ├── expected_type: "TOKEN_IDENTIFIER"
+        │       │   │   └── found: "</" (location: (1:8)-(1:10))
+        │       │   │
+        │       │   └── @ UnclosedOpenTagError (location: (1:1)-(1:8))
+        │       │       ├── message: "Opening tag `<Dialog>` at (1:1) is missing closing `>`."
+        │       │       └── tag_name: "Dialog" (location: (1:1)-(1:7))
+        │       │
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "Dialog" (location: (1:1)-(1:7))
+        │       ├── tag_closing: ∅
+        │       ├── children: []
+        │       └── is_void: false
+        │
+        ├── tag_name: "Dialog" (location: (1:1)-(1:7))
+        ├── body: []
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:8)-(1:17))
+        │       ├── tag_opening: "</" (location: (1:8)-(1:10))
+        │       ├── tag_name: "Dialog" (location: (1:10)-(1:16))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:16)-(1:17))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

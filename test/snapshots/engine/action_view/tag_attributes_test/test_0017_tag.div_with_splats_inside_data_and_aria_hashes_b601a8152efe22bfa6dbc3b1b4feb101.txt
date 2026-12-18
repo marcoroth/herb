@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0017_tag.div with splats inside data and aria hashes"
+input: "{source: \"<%= tag.div(data: { **data_attrs }, aria: { **aria_attrs }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {data_attrs: {controller: \"hello\"}, aria_attrs: {label: \"Search\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**data_attrs}; _herb_attributes_2 = {**aria_attrs}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(data: ::Herb::Engine.splat_attributes(_herb_attributes_1, "data", [], [[_herb_attributes_2, "aria"]], keys: nil)))).to_s; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(aria: ::Herb::Engine.splat_attributes(_herb_attributes_2, "aria", [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

@@ -4,11 +4,12 @@ module Herb
   module Analysis
     class RubyLocalsIndex
       class OffsetTable
-        # @rbs!
-        #   @line_starts: Array[Integer]
+        attr_reader :source #: String
+        attr_reader :line_starts #: Array[Integer]
 
         #: (String) -> void
         def initialize(source)
+          @source = source
           @line_starts = [0]
 
           source.each_byte.with_index do |byte, index|
@@ -27,10 +28,10 @@ module Herb
         #: (Integer) -> [Integer, Integer]
         def position_at(offset)
           following = @line_starts.bsearch_index { |start| start > offset }
-          index = following ? following - 1 : @line_starts.length - 1
+          index = following ? following - 1 : line_starts.length - 1
           start = @line_starts[index] || 0
 
-          [index + 1, offset - start]
+          [index + 1, source.byteslice(start, offset - start).to_s.length]
         end
       end
     end

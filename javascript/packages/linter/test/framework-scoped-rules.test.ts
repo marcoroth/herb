@@ -1,3 +1,4 @@
+import dedent from "dedent"
 import { describe, test, expect, beforeAll } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
@@ -7,6 +8,7 @@ import { Linter } from "../src/linter.js"
 import { rules } from "../src/rules.js"
 
 import { ActionViewNoSilentRenderRule } from "../src/rules/actionview-no-silent-render.js"
+import { HTMLNoUnescapedEntitiesRule } from "../src/rules/html-no-unescaped-entities.js"
 
 const SILENT_RENDER = `<% render "shared/error" %>`
 
@@ -52,6 +54,20 @@ describe("framework-scoped rules", () => {
     expect(lint(undefined, config)).toHaveLength(1)
   })
 
+  test("parses Action View helpers when only the config names Action View", () => {
+    const source = dedent`
+      <%= javascript_tag do %>
+        if (a && b) {}
+      <% end %>
+    `
+
+    const fromContext = new Linter(Herb, [HTMLNoUnescapedEntitiesRule]).lint(source, { framework: "actionview" })
+    const fromConfig = new Linter(Herb, [HTMLNoUnescapedEntitiesRule], Config.fromObject({ framework: "actionview" })).lint(source)
+
+    expect(fromContext.offenses).toHaveLength(0)
+    expect(fromConfig.offenses).toHaveLength(0)
+  })
+
   test("a rule that leaves frameworks open runs on every framework", () => {
     const linter = new Linter(Herb)
 
@@ -82,5 +98,41 @@ describe("framework-scoped rules", () => {
     })
 
     expect(lint({ framework: "ruby" }, config)).toHaveLength(1)
+  })
+})
+
+describe("Action View helper parsing", () => {
+  beforeAll(async () => {
+    await Herb.load()
+  })
+
+  const TAG_PROXY = `<tr id="<%= tag.ubid %>"></tr>`
+
+  function rulesFor(context?: Record<string, any>) {
+    return new Linter(Herb).lint(TAG_PROXY, context).offenses.map(offense => offense.rule)
+  }
+
+  test("does not read `tag.*` as an element outside Action View", () => {
+    expect(rulesFor({ framework: "ruby" })).toEqual([])
+    expect(rulesFor({ framework: "sinatra" })).toEqual([])
+  })
+
+  test("reads `tag.*` as an element for an Action View project", () => {
+    expect(rulesFor({ framework: "actionview" })).toContain("html-no-unknown-tag")
+  })
+
+  test("reads framework from the global config", () => {
+    const config = Config.fromObject({ framework: "actionview" })
+    const linter = Linter.from(Herb, config)
+
+    const source = dedent`
+      <style scoped>
+        .logo { color: red; }
+      </style>
+
+      <%= link_to "Home", "/", class: "logo" %>
+    `
+
+    expect(linter.lint(source).offenses).toEqual([])
   })
 })

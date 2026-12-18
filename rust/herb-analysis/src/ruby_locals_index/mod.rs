@@ -27,6 +27,7 @@ impl RubyLocalsIndex {
     let options = ParserOptions {
       prism_program: true,
       strict_locals: true,
+      herb_directives: true,
       ..Default::default()
     };
 
@@ -47,6 +48,7 @@ impl RubyLocalsIndex {
 
     let mut locals = strict_locals(document, &references, &offsets);
     locals.extend(block_locals(document, &references, &offsets));
+    locals.extend(state_locals(document, &references, &offsets));
 
     Self {
       locals,
@@ -136,7 +138,7 @@ fn declaration_for(local: &AnyNode) -> Option<(String, Location)> {
 
   let token = parameter.name.as_ref()?;
   let name = token.value.clone();
-  let start = token.location.start;
+  let start = token.location?.start;
 
   Some((
     name.clone(),
@@ -182,7 +184,9 @@ fn block_locations(document: &herb::nodes::DocumentNode) -> Vec<Location> {
 
 fn collect_block_locations(node: &AnyNode, found: &mut Vec<Location>) {
   if matches!(node, AnyNode::ERBBlockNode(_) | AnyNode::ERBIterationBlockNode(_)) {
-    found.push(*node.location());
+    if let Some(location) = node.location() {
+      found.push(*location);
+    }
   }
 
   for child in any_children(node) {
@@ -202,6 +206,49 @@ fn any_children(node: &AnyNode) -> Vec<&AnyNode> {
     AnyNode::ERBIterationBlockNode(inner) => inner.body.iter().collect(),
     AnyNode::ERBRenderNode(inner) => inner.body.iter().collect(),
     _ => Vec::new(),
+  }
+}
+
+fn state_locals(document: &herb::nodes::DocumentNode, references: &ReferenceCollector, offsets: &OffsetTable) -> Vec<Local> {
+  let mut found = Vec::new();
+
+  for child in &document.children {
+    collect_state_locals(child, references, offsets, &mut found);
+  }
+
+  found
+}
+
+fn collect_state_locals(node: &AnyNode, references: &ReferenceCollector, offsets: &OffsetTable, found: &mut Vec<Local>) {
+  if let AnyNode::HerbStateDirectiveNode(inner) = node {
+    let Some(directive_location) = inner.location else {
+      return;
+    };
+
+    for state in &inner.states {
+      let AnyNode::HerbStateDeclarationNode(declaration) = state else {
+        continue;
+      };
+
+      let Some(ref token) = declaration.name else {
+        continue;
+      };
+
+      let name = token.value.clone();
+      let predicate = format!("{name}?");
+      let usages = references
+        .bare_calls
+        .iter()
+        .filter(|call| call.name == name || call.name == predicate)
+        .map(|call| offsets.location_for(call))
+        .collect();
+
+      found.push(Local::new(name, directive_location, usages));
+    }
+  }
+
+  for child in any_children(node) {
+    collect_state_locals(child, references, offsets, found);
   }
 }
 

@@ -32,7 +32,7 @@ static size_t element_attribute_count(const AST_NODE_T* node) {
   if (node->type == AST_HTML_ELEMENT_NODE) {
     const AST_HTML_ELEMENT_NODE_T* element = (const AST_HTML_ELEMENT_NODE_T*) node;
 
-    if (element->open_tag != NULL) {
+    if (element->open_tag != NULL && element->open_tag->type == AST_HTML_OPEN_TAG_NODE) {
       const AST_HTML_OPEN_TAG_NODE_T* open_tag = (const AST_HTML_OPEN_TAG_NODE_T*) element->open_tag;
 
       if (open_tag->children != NULL) { return hb_array_size(open_tag->children); }
@@ -95,8 +95,8 @@ static void diff_children_linear(
   size_t common_prefix = 0;
 
   while (common_prefix < old_size && common_prefix < new_size) {
-    const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, common_prefix);
-    const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, common_prefix);
+    const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, common_prefix);
+    const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, common_prefix);
     herb_hash_T old_hash = herb_hash_map_get(old_hashes, old_child);
     herb_hash_T new_hash = herb_hash_map_get(new_hashes, new_child);
 
@@ -108,8 +108,8 @@ static void diff_children_linear(
   size_t common_suffix = 0;
 
   while (common_suffix < (old_size - common_prefix) && common_suffix < (new_size - common_prefix)) {
-    const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, old_size - 1 - common_suffix);
-    const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, new_size - 1 - common_suffix);
+    const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, old_size - 1 - common_suffix);
+    const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, new_size - 1 - common_suffix);
 
     herb_hash_T old_hash = herb_hash_map_get(old_hashes, old_child);
     herb_hash_T new_hash = herb_hash_map_get(new_hashes, new_child);
@@ -125,7 +125,7 @@ static void diff_children_linear(
   const size_t new_middle_end = new_size - common_suffix;
 
   for (size_t index = old_middle_start; index < old_middle_end; index++) {
-    const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, index);
+    const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, index);
 
     herb_diff_emit_operation(
       result,
@@ -139,7 +139,7 @@ static void diff_children_linear(
   }
 
   for (size_t index = new_middle_start; index < new_middle_end; index++) {
-    const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, index);
+    const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, index);
 
     herb_diff_emit_operation(
       result,
@@ -166,7 +166,7 @@ void herb_diff_children(
 
   if (old_children == NULL) {
     for (size_t index = 0; index < hb_array_size(new_children); index++) {
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, index);
 
       herb_diff_emit_operation(
         result,
@@ -184,7 +184,7 @@ void herb_diff_children(
 
   if (new_children == NULL) {
     for (size_t index = 0; index < hb_array_size(old_children); index++) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, index);
 
       herb_diff_emit_operation(
         result,
@@ -217,8 +217,8 @@ void herb_diff_children(
 
   for (size_t old_index = 1; old_index <= old_size; old_index++) {
     for (size_t new_index = 1; new_index <= new_size; new_index++) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, old_index - 1);
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, new_index - 1);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, old_index - 1);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, new_index - 1);
 
       if (nodes_match(old_child, new_child, old_hashes, new_hashes)) {
         lcs_table[old_index * table_width + new_index] = lcs_table[(old_index - 1) * table_width + (new_index - 1)] + 1;
@@ -241,8 +241,8 @@ void herb_diff_children(
 
   while (old_index > 0 || new_index > 0) {
     if (old_index > 0 && new_index > 0) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, old_index - 1);
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, new_index - 1);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, old_index - 1);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, new_index - 1);
 
       if (nodes_match(old_child, new_child, old_hashes, new_hashes)) {
         edit_script[edit_count].type = EDIT_KEEP;
@@ -316,7 +316,7 @@ void herb_diff_children(
 
     for (size_t insert_index = 0; insert_index < insert_count; insert_index++) {
       const edit_entry_T* insert_entry = &edit_script[insert_indices[insert_index]];
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, insert_entry->new_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, insert_entry->new_index);
 
       herb_hash_T new_identity = herb_hash_node_move_identity(new_child, new_hashes);
       herb_hash_index_map_insert(&move_identity_map, new_identity, insert_index);
@@ -326,7 +326,7 @@ void herb_diff_children(
       if (remove_matched[remove_index]) { continue; }
 
       const edit_entry_T* remove_entry = &edit_script[remove_indices[remove_index]];
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, remove_entry->old_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, remove_entry->old_index);
       herb_hash_T old_identity = herb_hash_node_move_identity(old_child, old_hashes);
 
       size_t matched_insert;
@@ -350,7 +350,7 @@ void herb_diff_children(
       if (insert_matched[insert_index]) { continue; }
 
       const edit_entry_T* insert_entry = &edit_script[insert_indices[insert_index]];
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, insert_entry->new_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, insert_entry->new_index);
 
       herb_hash_T new_tag_identity = herb_hash_node_identity(new_child, new_hashes);
       herb_hash_index_map_insert(&tag_identity_map, new_tag_identity, insert_index);
@@ -360,7 +360,7 @@ void herb_diff_children(
       if (remove_matched[remove_index]) { continue; }
 
       const edit_entry_T* remove_entry = &edit_script[remove_indices[remove_index]];
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, remove_entry->old_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, remove_entry->old_index);
 
       herb_hash_T old_tag_identity = herb_hash_node_identity(old_child, old_hashes);
       size_t matched_insert;
@@ -381,7 +381,7 @@ void herb_diff_children(
       if (remove_matched[remove_index]) { continue; }
 
       const edit_entry_T* remove_entry = &edit_script[remove_indices[remove_index]];
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, remove_entry->old_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, remove_entry->old_index);
 
       herb_hash_T old_hash = herb_hash_map_get(old_hashes, old_child);
 
@@ -389,7 +389,7 @@ void herb_diff_children(
         if (insert_matched[insert_index]) { continue; }
 
         const edit_entry_T* insert_entry = &edit_script[insert_indices[insert_index]];
-        const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, insert_entry->new_index);
+        const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, insert_entry->new_index);
         herb_hash_T new_hash = herb_hash_map_get(new_hashes, new_child);
 
         const AST_NODE_T* found_in_new = herb_diff_find_child_by_hash(new_child, old_hash, new_hashes);
@@ -425,13 +425,13 @@ void herb_diff_children(
     const edit_entry_T* entry = &edit_script[index - 1];
 
     if (entry->type == EDIT_KEEP) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, entry->old_index);
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, entry->new_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, entry->old_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, entry->new_index);
 
       herb_diff_path_T child_path = herb_diff_path_append(parent_path, (uint32_t) entry->new_index);
       herb_diff_node(old_child, new_child, child_path, old_hashes, new_hashes, preserve_whitespace, result);
     } else if (entry->type == EDIT_INSERT) {
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, entry->new_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, entry->new_index);
 
       herb_diff_emit_operation(
         result,
@@ -443,7 +443,7 @@ void herb_diff_children(
         (uint32_t) entry->new_index
       );
     } else if (entry->type == EDIT_DELETE) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, entry->old_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, entry->old_index);
 
       herb_diff_emit_operation(
         result,
@@ -455,8 +455,8 @@ void herb_diff_children(
         0
       );
     } else if (entry->type == EDIT_MOVE) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, entry->old_index);
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, entry->new_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, entry->old_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, entry->new_index);
 
       herb_diff_emit_operation(
         result,
@@ -471,8 +471,8 @@ void herb_diff_children(
       herb_diff_path_T child_path = herb_diff_path_append(parent_path, (uint32_t) entry->new_index);
       herb_diff_node(old_child, new_child, child_path, old_hashes, new_hashes, preserve_whitespace, result);
     } else if (entry->type == EDIT_COALESCED_KEEP) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, entry->old_index);
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, entry->new_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, entry->old_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, entry->new_index);
       herb_diff_path_T child_path = herb_diff_path_append(parent_path, (uint32_t) entry->new_index);
 
       if (entry->old_index != entry->new_index) {
@@ -489,8 +489,8 @@ void herb_diff_children(
 
       herb_diff_node(old_child, new_child, child_path, old_hashes, new_hashes, preserve_whitespace, result);
     } else if (entry->type == EDIT_WRAP) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, entry->old_index);
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, entry->new_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, entry->old_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, entry->new_index);
 
       herb_diff_emit_operation(
         result,
@@ -502,8 +502,8 @@ void herb_diff_children(
         (uint32_t) entry->new_index
       );
     } else if (entry->type == EDIT_UNWRAP) {
-      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_get(old_children, entry->old_index);
-      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_get(new_children, entry->new_index);
+      const AST_NODE_T* old_child = (const AST_NODE_T*) hb_array_pointer_get(old_children, entry->old_index);
+      const AST_NODE_T* new_child = (const AST_NODE_T*) hb_array_pointer_get(new_children, entry->new_index);
 
       herb_diff_emit_operation(
         result,

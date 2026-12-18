@@ -15,6 +15,16 @@ pub struct FilesConfig {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParserConfig {
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub erb_openers: Option<Vec<String>>,
+
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub ruby_version: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuleConfig {
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -129,6 +139,9 @@ pub struct HerbConfigOptions {
   pub files: Option<FilesConfig>,
 
   #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub parser: Option<ParserConfig>,
+
+  #[serde(default, skip_serializing_if = "Option::is_none")]
   pub engine: Option<EngineConfig>,
 
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -152,6 +165,9 @@ pub struct HerbConfig {
 
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub files: Option<FilesConfig>,
+
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub parser: Option<ParserConfig>,
 
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub engine: Option<EngineConfig>,

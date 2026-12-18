@@ -401,5 +401,77 @@ module Parser
         %>
       HTML
     end
+
+    test "ERB delimiter inside a single quoted Ruby string" do
+      assert_parsed_snapshot(%(<% x = '<%' %><%= x %>))
+    end
+
+    test "ERB delimiter inside a double quoted Ruby string" do
+      assert_parsed_snapshot(%(<% x = "<%" %><%= x %>))
+    end
+
+    test "ERB delimiter inside a Ruby string in an output tag" do
+      assert_parsed_snapshot(%(<%= '<%' %>))
+    end
+
+    test "unterminated if tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% if admin?\n<%= name %>")
+    end
+
+    test "unterminated unless tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% unless admin?\n<%= name %>")
+    end
+
+    test "unterminated case tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% case status\n<%= name %>")
+    end
+
+    test "unterminated while tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% while pending?\n<%= name %>")
+    end
+
+    test "unterminated until tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% until done?\n<%= name %>")
+    end
+
+    test "unterminated for tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% for user in users\n<%= name %>")
+    end
+
+    test "unterminated begin tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% begin\n<%= name %>")
+    end
+
+    test "unterminated block tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% users.each do |user|\n<%= user %>")
+    end
+
+    test "unterminated nested if tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% if a %><% if b\n<%= c %>")
+    end
+
+    test "trailing comment in an output tag before a same-line end tag" do
+      assert_parsed_snapshot("<% if a %><%= b # comment %><% end %>")
+    end
+
+    test "trailing comment in an opening control flow tag before a same-line end tag" do
+      assert_parsed_snapshot("<% if a # comment %><% end %>")
+    end
+
+    test "trailing comment in a block tag before a same-line end tag" do
+      assert_parsed_snapshot("<% items.each do |item| # comment %><%= item %><% end %>")
+    end
+
+    test "trailing comment with non-ASCII characters before a same-line end tag" do
+      assert_parsed_snapshot("<% if a %><%= b # héllo 😀 %><% end %>")
+    end
+
+    test "syntax error after a same-line trailing comment keeps its location" do
+      assert_parsed_snapshot("<%= a # comment %><%= b + %>")
+    end
+
+    test "hash inside a string before a same-line end tag is not a comment" do
+      assert_parsed_snapshot(%(<% if a %><%= "b # c" %><% end %>))
+    end
   end
 end

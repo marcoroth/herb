@@ -79,6 +79,83 @@ describe("actionview-prefer-collection-render", () => {
     assertOffenses(html)
   })
 
+  it("does not flag an interpolated partial name that reads the block argument", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render "users/#{user.kind}", user: user %>
+      <% end %>
+    `
+
+    expectNoOffenses(html)
+  })
+
+  it("does not flag an interpolated partial name", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render "users/#{kind}", user: user %>
+      <% end %>
+    `
+
+    expectNoOffenses(html)
+  })
+
+  it("does not flag an interpolated partial keyword", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render partial: "users/#{user.kind}", locals: { user: user } %>
+      <% end %>
+    `
+
+    expectNoOffenses(html)
+  })
+
+  it("does not flag an interpolated partial name that starts with a single quoted literal", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render 'users/' "#{user.kind}", user: user %>
+      <% end %>
+    `
+
+    expectNoOffenses(html)
+  })
+
+  it("escapes interpolation syntax from a single quoted partial name in the suggestion", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render 'users/#{kind}', user: user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "users/\\#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("escapes interpolation syntax from adjacent single quoted literals in the suggestion", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render 'users/' '#{kind}', user: user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "users/\\#{kind}", collection: @users, as: :user %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("does not flag a partial name built with a heredoc", () => {
+    const html = dedent`
+      <% @users.each do |user| %>
+        <%= render <<~PARTIAL, user: user
+          users/#{kind}
+        PARTIAL
+        %>
+      <% end %>
+    `
+
+    expectNoOffenses(html)
+  })
+
   it("flags the object shorthand and suggests the shorthand collection form", () => {
     const html = dedent`
       <% @users.each do |user| %>
@@ -99,6 +176,18 @@ describe("actionview-prefer-collection-render", () => {
     `
 
     expectError('Prefer `<%= render partial: "post", collection: current_user.posts %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
+
+    assertOffenses(html)
+  })
+
+  it("flags a loop whose body also holds an ERB comment", () => {
+    const html = dedent`
+      <% @users.each do |user| %> <%# one card per user %>
+        <%= render "user", user: user %>
+      <% end %>
+    `
+
+    expectError('Prefer `<%= render partial: "user", collection: @users %>` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.')
 
     assertOffenses(html)
   })

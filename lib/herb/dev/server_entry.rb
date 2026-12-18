@@ -2,49 +2,73 @@
 
 require "json"
 require "fileutils"
+require "socket"
 
 module Herb
   module Dev
     class ServerEntry
-      SERVERS_DIR = File.expand_path("~/.herb/dev-servers").freeze
-      REQUIRED_KEYS = ["pid", "port", "project", "started_at"].freeze
+      SERVERS_DIR = File.expand_path("~/.herb/dev-servers").freeze #: String
+      REQUIRED_KEYS = ["pid", "port", "project", "started_at"].freeze #: Array[String]
 
-      attr_reader :pid, :port, :project, :started_at
+      KINDS = ["standalone", "embedded"].freeze #: Array[String]
 
-      def initialize(pid:, port:, project:, started_at: Time.now.utc.iso8601)
+      attr_reader :pid #: Integer
+      attr_reader :port #: Integer
+      attr_reader :project #: String?
+      attr_reader :started_at #: String
+      attr_reader :kind #: String
+
+      #: (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String) -> void
+      def initialize(pid:, port:, project:, started_at: Time.now.utc.iso8601, kind: "standalone")
         @pid = pid
         @port = port
         @project = project
         @started_at = started_at
+        @kind = KINDS.include?(kind.to_s) ? kind.to_s : "standalone"
       end
 
+      #: () -> bool
+      def embedded?
+        @kind == "embedded"
+      end
+
+      #: () -> void
       def save
         FileUtils.mkdir_p(SERVERS_DIR)
-        File.write(file_path, to_json)
+        File.write(temp_file_path, to_json)
+        File.rename(temp_file_path, file_path)
+      ensure
+        FileUtils.rm_f(temp_file_path)
       end
 
+      #: () -> void
       def remove
         File.delete(file_path)
       rescue StandardError
         nil
       end
 
+      #: () -> bool
       def alive?
-        self.class.process_alive?(pid)
+        self.class.process_alive?(pid) && self.class.port_listening?(port)
       end
 
+      #: () -> Hash[Symbol, untyped]
       def to_hash
-        { pid: pid, port: port, project: project, started_at: started_at }
+        { pid: pid, port: port, project: project, started_at: started_at, kind: kind }
       end
 
-      def to_json(*)
+      #: (*untyped) -> String
+      def to_json(*_args)
         JSON.generate(to_hash)
       end
 
+      #: () -> String
       def project_name
         project&.split("/")&.last || "unknown"
       end
 
+      #: () -> bool
       def stop!
         Process.kill("INT", pid)
         remove
@@ -55,6 +79,7 @@ module Herb
       end
 
       class << self
+        #: () -> Array[ServerEntry]
         def all
           FileUtils.mkdir_p(SERVERS_DIR)
 
@@ -64,28 +89,35 @@ module Herb
             if entry&.alive?
               entry
             else
-              begin
-                File.delete(path)
-              rescue StandardError
-                nil
-              end
+              delete_stale(path, entry)
               nil
             end
           end
         end
 
+        #: (Integer) -> ServerEntry?
         def find_by_port(port)
           all.find { |entry| entry.port == port }
         end
 
+        #: (String) -> ServerEntry?
         def find_by_project(project_path)
           all.find { |entry| entry.project == project_path }
         end
 
+        #: (?String?) -> Integer?
+        def port_for(project_path = nil)
+          find_by_project(project_path || Dir.pwd)&.port
+        rescue StandardError
+          nil
+        end
+
+        #: () -> void
         def stop_all
           all.each(&:stop!)
         end
 
+        #: (Integer?) -> bool
         def process_alive?(pid)
           return false unless pid
 
@@ -95,8 +127,28 @@ module Herb
           false
         end
 
+        #: (Integer?) -> bool
+        def port_listening?(port)
+          return false unless port
+
+          Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
+          true
+        rescue SystemCallError, IOError
+          false
+        end
+
         private
 
+        #: (String, ServerEntry?) -> void
+        def delete_stale(path, entry)
+          return if entry && load_file(path)&.to_hash != entry.to_hash
+
+          File.delete(path)
+        rescue StandardError
+          nil
+        end
+
+        #: (String) -> ServerEntry?
         def load_file(path)
           data = JSON.parse(File.read(path))
 
@@ -106,7 +158,8 @@ module Herb
             pid: data["pid"],
             port: data["port"],
             project: data["project"],
-            started_at: data["started_at"]
+            started_at: data["started_at"],
+            kind: data["kind"] || "standalone"
           )
         rescue JSON::ParserError, Errno::ENOENT, Errno::EACCES
           begin
@@ -120,8 +173,14 @@ module Herb
 
       private
 
+      #: () -> String
       def file_path
         File.join(SERVERS_DIR, "#{pid}.json")
+      end
+
+      #: () -> String
+      def temp_file_path
+        "#{file_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
       end
     end
   end

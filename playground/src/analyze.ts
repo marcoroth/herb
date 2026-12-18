@@ -4,8 +4,10 @@ import { Formatter } from "@herb-tools/formatter"
 import { Linter, ruleDocumentationUrl } from "@herb-tools/linter"
 import { Highlighter } from "@herb-tools/highlighter"
 import { IdentityPrinter, DEFAULT_PRINT_OPTIONS } from "@herb-tools/printer"
+import { MinifyPrinter } from "@herb-tools/minifier"
 import { rewrite, ActionViewTagHelperToHTMLRewriter } from "@herb-tools/rewriter"
 
+import type { Config } from "@herb-tools/config"
 import type { LintResult, AutofixResult, Framework } from "@herb-tools/linter"
 import type { FormatOptions } from "@herb-tools/formatter"
 import type { PrintOptions } from "@herb-tools/printer"
@@ -35,6 +37,7 @@ export type AnalyzeJob =
   | "html"
   | "format"
   | "printer"
+  | "minify"
   | "rewrite"
   | "lint"
   | "autofix"
@@ -48,6 +51,7 @@ export const ALL_ANALYZE_JOBS: AnalyzeJob[] = [
   "html",
   "format",
   "printer",
+  "minify",
   "rewrite",
   "lint",
   "autofix",
@@ -176,6 +180,12 @@ export async function analyze(herb: HerbBackend, source: string, options: Partia
       )
     : undefined
 
+  const minified = wants("minify")
+    ? await safeExecute<string>(
+        new Promise((resolve) => resolve(MinifyPrinter.print(parseResult.value))),
+      )
+    : undefined
+
   const printedDiff = wants("printer") && typeof printed === "string" && printed !== source && !printed.startsWith("Error: Cannot print")
     ? await safeExecute<string>(renderPrinterDiff(herb, source, printed))
     : undefined
@@ -198,16 +208,17 @@ export async function analyze(herb: HerbBackend, source: string, options: Partia
 
   if (parsed) {
     const lintContext = { framework: linterOptions.framework }
+    const linterConfig = { parserOptions: { ruby_version: options.ruby_version } } as unknown as Config
 
     if (wants("lint")) {
       lintResult = await safeExecute<LintResult>(
-        new Promise((resolve) => resolve(new Linter(herb).lint(source, lintContext))),
+        new Promise((resolve) => resolve(new Linter(herb, undefined, linterConfig).lint(source, lintContext))),
       )
     }
 
     if (wants("autofix")) {
       try {
-        autofixResult = new Linter(herb).autofix(source, lintContext, undefined, { includeUnsafe: autofixOptions.includeUnsafe === true })
+        autofixResult = new Linter(herb, undefined, linterConfig).autofix(source, lintContext, undefined, { includeUnsafe: autofixOptions.includeUnsafe === true })
       } catch (error) {
         console.error(error)
 
@@ -234,6 +245,7 @@ export async function analyze(herb: HerbBackend, source: string, options: Partia
     formatted,
     printed,
     printedDiff,
+    minified,
     rewritten,
     version,
     lintResult,

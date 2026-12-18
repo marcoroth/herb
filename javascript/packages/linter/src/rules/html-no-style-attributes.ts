@@ -1,7 +1,7 @@
 import { getAttributeName } from "@herb-tools/core"
 import type { ParseResult, ParserOptions, HTMLAttributeNode } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import { ParserRule } from "../types.js"
 
@@ -22,7 +22,7 @@ class HTMLNoStyleAttributesVisitor extends BaseRuleVisitor {
 
 export class HTMLNoStyleAttributesRule extends ParserRule {
   static ruleName = "html-no-style-attributes"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

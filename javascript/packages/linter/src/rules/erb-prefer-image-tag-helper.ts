@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { findAttributeByName, getAttributes, getTagLocalName } from "@herb-tools/core"
 
 import { ERBToRubyStringPrinter } from "@herb-tools/printer"
@@ -94,6 +94,7 @@ class ERBPreferImageTagHelperVisitor extends BaseRuleVisitor {
 export class ERBPreferImageTagHelperRule extends ParserRule {
   static ruleName = "erb-prefer-image-tag-helper"
   static introducedIn = this.version("0.4.3")
+  static defaultEnabledIn = this.version("0.4.3")
 
   get defaultConfig(): FullRuleConfig {
     return {

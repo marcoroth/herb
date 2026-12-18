@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
-import { isERBOutputNode, isNode, HTMLTextNode } from "@herb-tools/core"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { isERBCommentNode, isERBOutputNode, isNode, HTMLTextNode } from "@herb-tools/core"
 
 import type { ERBIterationBlockNode, ERBRenderNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
@@ -44,7 +44,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
   }
 
   private singleRenderNodeInBody(node: ERBIterationBlockNode): ERBRenderNode | null {
-    const body = node.body.filter(child => !this.isWhitespaceOnlyText(child))
+    const body = node.body.filter(child => !this.isWhitespaceOnlyText(child) && !isERBCommentNode(child))
 
     if (body.length !== 1) return null
 
@@ -79,9 +79,13 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const localName = local.name?.value
     if (!localName) return null
 
+    if (/^(["'%]|<<)/.test(partial)) return null
+
     const as = localName === this.collectionLocalNameFor(partial) ? "" : `, as: :${localName}`
 
-    return `<%= render partial: "${partial}", collection: ${receiver}${as} %>`
+    const quoted = partial.replace(/\\|"|#(?=[{@$])/g, "\\$&")
+
+    return `<%= render partial: "${quoted}", collection: ${receiver}${as} %>`
   }
 
   private collectionLocalNameFor(partial: string): string {
@@ -93,7 +97,8 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
 
 export class ActionViewPreferCollectionRenderRule extends ParserRule {
   static ruleName = "actionview-prefer-collection-render"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

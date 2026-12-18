@@ -1,6 +1,6 @@
 import { BYTE_ORDER_MARK, Location, positionFromOffset } from "@herb-tools/core"
 
-import { BaseSourceRuleVisitor } from "./rule-utils.js"
+import { BaseSourceRuleVisitor } from "../utils/rule-utils.js"
 import { SourceRule } from "../types.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -22,7 +22,8 @@ class ERBNoByteOrderMarkVisitor extends BaseSourceRuleVisitor {
 export class ERBNoByteOrderMarkRule extends SourceRule {
   static autocorrectable = true
   static ruleName = "erb-no-byte-order-mark"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

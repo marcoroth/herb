@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest"
 import dedent from "dedent"
 
 import { themes } from "../src/themes.js"
-import { stripAnsiColors } from "./util.js"
+import { stripAnsiColors } from "../src/ansi.js"
 
 import { FileRenderer } from "../src/file-renderer.js"
 import { Herb } from "@herb-tools/node-wasm"
@@ -165,6 +165,36 @@ describe("FileRenderer", () => {
       )
 
       expect(result).toMatchSnapshot()
+    })
+  })
+
+  describe("fileUrl", () => {
+    const content = dedent`
+      line 1
+      line 2
+      line 3
+    `
+
+    const hyperlinks = (output: string) => {
+      return [...output.matchAll(/\x1b\]8;;(.*?)\x1b\\(.*?)\x1b\]8;;\x1b\\/g)].map(([, url, text]) => ({
+        url,
+        text: stripAnsiColors(text),
+      }))
+    }
+
+    it("links the file path and the focused line number to the file", () => {
+      const result = renderer.renderWithFocusLine("/test/file.erb", content, 2, 1, true, 80, false, false, "file:///test/file.erb")
+
+      expect(hyperlinks(result)).toEqual([
+        { url: "file:///test/file.erb", text: "/test/file.erb" },
+        { url: "file:///test/file.erb", text: "2" },
+      ])
+    })
+
+    it("leaves the file path and the line numbers unlinked without a fileUrl", () => {
+      const result = renderer.renderWithFocusLine("/test/file.erb", content, 2, 1, true)
+
+      expect(hyperlinks(result)).toEqual([])
     })
   })
 

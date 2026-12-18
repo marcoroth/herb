@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0059_tag.div with class from a nil local"
+input: "{source: \"<%= tag.div \\\"Saved\\\", class: css_class %>\", locals: {css_class: nil}, options: {action_view_helpers: true}}"
+---
+<div>Saved</div>

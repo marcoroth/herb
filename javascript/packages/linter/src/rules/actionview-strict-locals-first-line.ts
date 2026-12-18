@@ -1,9 +1,8 @@
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import { createLiteral } from "@herb-tools/core"
 
-import { isERBStrictLocalsNode, isHTMLTextNode } from "@herb-tools/core"
-import { isPartialFile } from "./file-utils.js"
+import { isERBStrictLocalsNode, isHTMLTextNode, isPositionEqual } from "@herb-tools/core"
 
 import type { ParseResult, DocumentNode, ERBStrictLocalsNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -40,11 +39,9 @@ class ActionViewStrictLocalsFirstLineVisitor extends BaseRuleVisitor {
   }
 
   visitERBStrictLocalsNode(node: ERBStrictLocalsNode): void {
-    if (isPartialFile(this.context.fileName) !== true) return
-
     if (node.location.start.line !== 1) {
       this.addOffense(
-        "Strict locals declaration must be on the first line of the partial.",
+        "Strict locals declaration must be on the first line of the template.",
         node.location
       )
     }
@@ -69,8 +66,6 @@ export class ActionViewStrictLocalsFirstLineRule extends ParserRule {
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    if (isPartialFile(context?.fileName) !== true) return []
-
     const visitor = new ActionViewStrictLocalsFirstLineVisitor(this.ruleName, context)
     visitor.visit(result.value)
 
@@ -80,10 +75,7 @@ export class ActionViewStrictLocalsFirstLineRule extends ParserRule {
   autofix(offense: LintOffense, result: ParseResult): ParseResult | null {
     const children = result.value.children
 
-    const index = children.findIndex(child =>
-      child.location.start.line === offense.location.start.line &&
-      child.location.start.column === offense.location.start.column
-    )
+    const index = children.findIndex(child => isPositionEqual(child.location.start, offense.location.start))
 
     if (index === -1) return null
 

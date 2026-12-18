@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import {
   isERBContentNode,
   isERBOutputNode,
@@ -202,7 +202,8 @@ class ActionViewPreferPluralizeHelperVisitor extends BaseRuleVisitor {
 
 export class ActionViewPreferPluralizeHelperRule extends ParserRule {
   static ruleName = "actionview-prefer-pluralize-helper"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

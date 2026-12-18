@@ -23,7 +23,7 @@ module Engine
         Herb::Engine.new(template, parser_options: { strict: true })
       end
 
-      assert_includes error.message, "ERBCaseWithConditions"
+      assert_equal ["ERBCaseWithConditionsError"], error.diagnostics.map(&:code)
 
       assert_evaluated_snapshot(template, { status: "pending" }, { escape: false, parser_options: { strict: false } })
       assert_evaluated_snapshot(template, { status: "approved" }, { escape: false, parser_options: { strict: false } })
@@ -41,11 +41,13 @@ module Engine
         <% end %>
       ERB
 
-      error = assert_raises(Herb::Engine::CompilationError) do
-        Herb::Engine.new(template, parser_options: { strict: true })
-      end
+      [true, false].each do |strict|
+        error = assert_raises(Herb::Engine::CompilationError) do
+          Herb::Engine.new(template, parser_options: { strict: strict })
+        end
 
-      assert_includes error.message, "ERBCaseWithConditions"
+        assert_equal ["ERBCaseInlinePatternMatchError"], error.diagnostics.map(&:code)
+      end
     end
 
     test "case when on newline in same ERB tag" do
@@ -62,7 +64,7 @@ module Engine
         Herb::Engine.new(template, parser_options: { strict: true })
       end
 
-      assert_includes error.message, "ERBCaseWithConditions"
+      assert_equal ["ERBCaseWithConditionsError"], error.diagnostics.map(&:code)
 
       assert_evaluated_snapshot(template, { status: "pending" }, { escape: false, parser_options: { strict: false } })
       assert_evaluated_snapshot(template, { status: "approved" }, { escape: false, parser_options: { strict: false } })
@@ -82,10 +84,46 @@ module Engine
         Herb::Engine.new(template, parser_options: { strict: true })
       end
 
-      assert_includes error.message, "ERBCaseWithConditions"
+      assert_equal ["ERBCaseWithConditionsError"], error.diagnostics.map(&:code)
 
       assert_evaluated_snapshot(template, { count: 1 }, { escape: false, parser_options: { strict: false } })
       assert_evaluated_snapshot(template, { count: 2 }, { escape: false, parser_options: { strict: false } })
+    end
+
+    test "case in with a capture in a hash pattern" do
+      template = <<~ERB
+        <% case value %>
+        <% in { title: String => title } if title.start_with?("A") %>
+          <h1><%= title %></h1>
+        <% in { post: { title: String => title } } %>
+          <h2><%= title %></h2>
+        <% in { count: Integer => count } then doubled = count * 2 %>
+          <p><%= doubled %></p>
+        <% in {
+          name: String => name
+        } %>
+          <b><%= name %></b>
+        <% else %>
+          <i>None</i>
+        <% end %>
+      ERB
+
+      assert_evaluated_snapshot(template, { value: { title: "Apple" } }, { escape: false })
+      assert_evaluated_snapshot(template, { value: { title: "Banana" } }, { escape: false })
+      assert_evaluated_snapshot(template, { value: { post: { title: "Nested" } } }, { escape: false })
+      assert_evaluated_snapshot(template, { value: { count: 21 } }, { escape: false })
+      assert_evaluated_snapshot(template, { value: { name: "Herb" } }, { escape: false })
+    end
+
+    test "case in with a capture in a hash pattern and end in same ERB tag" do
+      template = <<~ERB
+        <% case value %>
+        <% in { title: String => title } then result = title.upcase
+        end %>
+        <p><%= result %></p>
+      ERB
+
+      assert_evaluated_snapshot(template, { value: { title: "Apple" } }, { escape: false })
     end
   end
 end

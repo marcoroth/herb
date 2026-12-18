@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { ERBEndNode, ERBOpenTagNode, HTMLVirtualCloseTagNode, Token, getAttribute, getAttributeName, getTagLocalName, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isHTMLOpenTagNode, isHTMLTextNode, isLiteralNode, isPrismNodeType, isWhitespaceNode } from "@herb-tools/core"
 
@@ -139,7 +139,8 @@ class ActionViewPreferLinkToHelperVisitor extends BaseRuleVisitor<PreferLinkToHe
 
 export class ActionViewPreferLinkToHelperRule extends ParserRule<PreferLinkToHelperAutofixContext> {
   static ruleName = "actionview-prefer-link-to-helper"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.11.0")
+  static defaultEnabledIn = this.version("0.11.0")
   static autocorrectable = true
   static autofixRequiresContext = true
 
