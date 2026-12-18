@@ -772,7 +772,7 @@ impl MutationVisitor for HTMLToActionViewTagHelperVisitor {
 
       let virtual_close_tag = HTMLVirtualCloseTagNode {
         node_type: "AST_HTML_VIRTUAL_CLOSE_TAG_NODE".to_string(),
-        location: Location::zero(),
+        location: Some(Location::zero()),
         errors: Vec::new(),
         tag_name: Some(create_synthetic_token(&tag_name.value)),
       };
@@ -782,7 +782,7 @@ impl MutationVisitor for HTMLToActionViewTagHelperVisitor {
     } else if let Some(close_tag) = &node.close_tag {
       let erb_end = ERBEndNode {
         node_type: "AST_ERB_END_NODE".to_string(),
-        location: *close_tag.location(),
+        location: close_tag.location().copied(),
         errors: Vec::new(),
         tag_opening: Some(create_synthetic_token("<%")),
         content: Some(create_synthetic_token(" end ")),

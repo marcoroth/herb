@@ -164,7 +164,7 @@ impl MutationVisitor for ActionViewTagHelperToHTMLVisitor {
     } else if let Some(close_tag) = &node.close_tag {
       let html_close_tag = HTMLCloseTagNode {
         node_type: "AST_HTML_CLOSE_TAG_NODE".to_string(),
-        location: *close_tag.location(),
+        location: close_tag.location().copied(),
         errors: Vec::new(),
         tag_opening: Some(create_synthetic_token("</")),
         tag_name: Some(create_synthetic_token(&tag_name.value)),

@@ -14,7 +14,7 @@ pub fn create_synthetic_token_with_type(value: &str, token_type: &str) -> Token 
 pub fn create_literal(content: &str) -> LiteralNode {
   LiteralNode {
     node_type: "AST_LITERAL_NODE".to_string(),
-    location: Location::zero(),
+    location: Some(Location::zero()),
     errors: Vec::new(),
     content: content.to_string(),
   }
@@ -23,7 +23,7 @@ pub fn create_literal(content: &str) -> LiteralNode {
 pub fn create_whitespace_node() -> WhitespaceNode {
   WhitespaceNode {
     node_type: "AST_WHITESPACE_NODE".to_string(),
-    location: Location::zero(),
+    location: Some(Location::zero()),
     errors: Vec::new(),
     value: Some(create_synthetic_token(" ")),
   }
@@ -40,7 +40,7 @@ pub fn create_erb_silent_node(expression: &str) -> ERBContentNode {
 pub fn create_erb_node(expression: &str, tag_opening: &str, tag_closing: &str) -> ERBContentNode {
   ERBContentNode {
     node_type: "AST_ERB_CONTENT_NODE".to_string(),
-    location: Location::zero(),
+    location: Some(Location::zero()),
     errors: Vec::new(),
     tag_opening: Some(create_synthetic_token(tag_opening)),
     content: Some(create_synthetic_token(expression)),
