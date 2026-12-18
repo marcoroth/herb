@@ -2575,7 +2575,7 @@ describe("CLI Output Formatting", () => {
   })
 
   describe("Custom Rules from Project Root (issue #908)", () => {
-    const { mkdirSync, writeFileSync, rmSync, existsSync } = require("fs")
+    const { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } = require("fs")
     const { join } = require("path")
     const tempDir = "test/fixtures/custom-rules-test"
 
@@ -2707,6 +2707,7 @@ describe("CLI Output Formatting", () => {
             if (!source.includes("${word}")) return []
 
             return [{
+              code: "${ruleName}",
               message: "Text contains '${word}'",
               location: {
                 start: { line: 1, column: 1 },
@@ -2847,6 +2848,31 @@ describe("CLI Output Formatting", () => {
         expect(output).toContain("Text contains 'world'")
         expect(output).not.toContain("Text contains 'hello'")
         expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("disables failing custom rules from the project root and next to the config file with --disable-failing", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--disable-failing",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        const config = readFileSync(join(tempDir, "lint/strict/.herb.yml"), "utf-8")
+
+        expect(output).toContain("no-hello")
+        expect(output).toContain("no-world")
+        expect(config).toMatch(/no-hello:\s+enabled: false/)
+        expect(config).toMatch(/no-world:\s+enabled: false/)
+        expect(exitCode).toBe(0)
       } finally {
         if (existsSync(tempDir)) {
           rmSync(tempDir, { recursive: true, force: true })

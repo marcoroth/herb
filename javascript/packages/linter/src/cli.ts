@@ -382,6 +382,8 @@ export class CLI {
 
       const disableFailingContext: ProcessingContext = {
         projectPath: this.projectPath,
+        configPath: configFile,
+        loadCustomRules,
         config,
         jobs,
       }
