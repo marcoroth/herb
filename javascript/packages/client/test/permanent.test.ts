@@ -154,3 +154,36 @@ describe("a block around a permanent element", () => {
     expect(editor.textContent).toBe("typed")
   })
 })
+
+describe("a widget that keeps its value in a hidden input", () => {
+  const INPUT = `<input type="hidden" name="post[body]" id="post_body_input" value="server">`
+  const WIDGET = `<div id="post_body_field" data-herb-permanent="">${INPUT}<div id="post_body_editor">server</div></div>`
+
+  function typeIntoWidget(): void {
+    ;(document.getElementById("post_body_input") as HTMLInputElement).value = "typed"
+    document.getElementById("post_body_editor")!.textContent = "typed"
+  }
+
+  test("keeps the input's value when a permanent element wraps both", () => {
+    const index = mounted(`<div class="field"><!--herb-slot:0--><label>Body</label>${WIDGET}<!--/herb-slot:0--></div>`)
+    const input = document.getElementById("post_body_input") as HTMLInputElement
+
+    typeIntoWidget()
+
+    const report = index.apply(payload({ 0: `<label>Body</label>${WIDGET}<p class="error">can't be blank</p>` }))
+
+    expect(report.applied).toBe(1)
+    expect(document.getElementById("post_body_input")).toBe(input)
+    expect(input.value).toBe("typed")
+    expect(document.querySelector(".error")?.textContent).toBe("can't be blank")
+  })
+
+  test("writes nothing when only the input inside the wrapper differs", () => {
+    const index = mounted(`<div class="field"><!--herb-slot:0--><label>Body</label>${WIDGET}<!--/herb-slot:0--></div>`)
+
+    typeIntoWidget()
+
+    expect(index.apply(payload({ 0: `<label>Body</label>${WIDGET}` })).applied).toBe(0)
+    expect((document.getElementById("post_body_input") as HTMLInputElement).value).toBe("typed")
+  })
+})

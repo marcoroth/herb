@@ -139,7 +139,15 @@ A widget such as a rich text editor or a select replacement rewrites its own mar
 
 A slot that contains a permanent element still takes the payload's markup around it. The element on the page is moved into the new markup in place of the payload's element with the same `id`, and focus inside it stays where it was. If the payload has no element with that `id`, the element is removed. A slot that differs from the payload only inside its permanent elements is not written, and a payload writes nothing inside a permanent element.
 
-Put the attribute on an element that holds everything the widget adds. Markup the widget puts next to the element is part of the slot and is replaced with the rest of it. The element is moved and not rebuilt, but it leaves the document for a moment, so a custom element gets `disconnectedCallback` and `connectedCallback` when the markup around it changes.
+Put the attribute on an element that holds everything the widget adds. Markup the widget puts next to the element is part of the slot and is replaced with the rest of it. That includes a hidden input the widget writes its value to: a hidden input's value is its `value` attribute, so once the widget writes to it the slot no longer matches the payload, and the payload replaces the input with the server's value while the widget itself is kept. Rails' `rich_text_area` renders that input next to `<trix-editor>`, so wrap both:
+
+```erb
+<div id="post_body_field" data-herb-permanent>
+  <%= form.rich_text_area :body %>
+</div>
+```
+
+The element is moved and not rebuilt, but it leaves the document for a moment, so a custom element gets `disconnectedCallback` and `connectedCallback` when the markup around it changes.
 
 ## Setting state
 
