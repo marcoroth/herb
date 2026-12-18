@@ -55,11 +55,13 @@ made that way.
 Taken after merging main through #3103, with §O matched, §P's comment
 relocation closed and §N's authored break kept.
 
-Measured on 381 real templates in a production Rails application, formatted
-with both engines: 227 byte-identical (59.6%), 5 blank-line-only, 49
-layout-only, 100 content diffs, 0 crashes, 0 idempotency failures. Real
-Tailwind-heavy templates diverge considerably more than this corpus does, so
-both numbers are worth reading.
+Measured on 409 real templates in a production Rails application, formatted
+with both engines: 250 byte-identical (61.1%), 6 blank-line-only, 52
+layout-only, 101 content diffs, 0 crashes, 0 idempotency failures. The earlier
+run of this comparison read 227 of 381 (59.6%), so the rate improved, but the
+application has gained templates since and the two runs are not the same file
+set. Real Tailwind-heavy templates diverge considerably more than this corpus
+does, so both numbers are worth reading.
 
 How to read it:
 
@@ -826,9 +828,8 @@ experimental on the engine itself and reached through `formatter.printer` or
 
 What is settled:
 
-- The output matches on 91.0% of the corpus and 59.6% of a real application's
-  templates, with zero crashes and zero idempotency failures on both. The
-  real-application figure predates the merge with main.
+- The output matches on 91.0% of the corpus and 61.1% of a real application's
+  templates, with zero crashes and zero idempotency failures on both.
 - Doc-IR changes the reparsed structure in fewer places than the classic
   engine (140 against 174), and only five of those are not shared.
 - The blank-line policy (§A), previously the largest divergence, now matches,
