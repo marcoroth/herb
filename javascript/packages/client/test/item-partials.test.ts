@@ -1,0 +1,208 @@
+import { describe, test, expect, beforeEach } from "vitest"
+
+import { Slots } from "../src/slots/slots"
+import type { Payload, PayloadSlots } from "../src/types"
+
+const FILE = "app/views/admin/subscriptions/index.html.erb"
+const TOGGLE = "app/views/admin/subscriptions/_status_toggle.html.erb"
+const BADGE = "app/views/admin/subscriptions/_badge.html.erb"
+const STATUS = "app/views/admin/subscriptions/_status.html.erb"
+
+function form(id: number, label = "Active"): string {
+  return `<form action="/admin/subscriptions/${id}/toggle_active"><button id="status_toggle_subscription_${id}">${label}</button></form>`
+}
+
+function toggle(id: number, occurrence: number): string {
+  return (
+    `<!--herb-region:${TOGGLE}:9e91e634:${occurrence}--><!--herb-slot:0:block-->` +
+    `<form action="/admin/subscriptions/${id}/toggle_active"><button id="status_toggle_subscription_${id}">` +
+    `<!--herb-slot:1:conditional--><!--herb-branch:1:0-->Active<!--/herb-slot:1-->` +
+    `</button></form><!--/herb-slot:0--><!--/herb-region:${TOGGLE}-->`
+  )
+}
+
+function badge(text: string, occurrence: number): string {
+  return `<!--herb-region:${BADGE}:bbbbbbbb:${occurrence}--><span class="badge" data-herb-slot="0:child">${text}</span><!--/herb-region:${BADGE}-->`
+}
+
+function status(occurrence: number): string {
+  return `<!--herb-region:${STATUS}:cccccccc:${occurrence}--><!--herb-slot:0:conditional--><!--herb-branch:0:0--><b>Active</b><!--/herb-slot:0--><!--/herb-region:${STATUS}-->`
+}
+
+function row(id: number, name: string, partial: string): string {
+  return `<!--herb-item:0:${id}--><tr><td data-herb-slot="1:child">${name}</td><td><!--herb-slot:2-->${partial}<!--/herb-slot:2--></td></tr><!--/herb-item:0-->`
+}
+
+function table(rows: string): string {
+  return `<!--herb-region:${FILE}:aaaaaaaa:0--><table><tbody><!--herb-slot:0:collection-->${rows}<!--/herb-slot:0--></tbody></table><!--/herb-region:${FILE}-->`
+}
+
+function toggleValues(id: number, occurrence: number): Payload {
+  return { template: TOGGLE, version: "9e91e634", occurrence, slots: { 1: { branch: 0, slots: {} }, 0: form(id) } }
+}
+
+function badgeValues(text: string, occurrence: number): Payload {
+  return { template: BADGE, version: "bbbbbbbb", occurrence, slots: { 0: text } }
+}
+
+function rows(entries: [string, PayloadSlots][]): Payload {
+  return {
+    template: FILE,
+    version: "aaaaaaaa",
+    occurrence: 0,
+    slots: { 0: { items: Object.fromEntries(entries), order: entries.map(([key]) => key) } },
+  }
+}
+
+function mounted(html: string): Slots {
+  document.body.innerHTML = html
+
+  const index = new Slots()
+
+  index.scan(document.body)
+
+  return index
+}
+
+function toggles(): string[] {
+  return [...document.querySelectorAll("[id^=status_toggle]")].map((button) => `${button.closest("form")!.getAttribute("action")} ${button.textContent}`)
+}
+
+function badges(): string[] {
+  return [...document.querySelectorAll(".badge")].map((span) => span.textContent!)
+}
+
+beforeEach(() => {
+  document.body.innerHTML = ""
+})
+
+describe("a partial inside a keyed row the response brings in", () => {
+  test("fills the partial of a new row from its entry in the values", () => {
+    const index = mounted(table(row(14, "Ada", toggle(14, 0))))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: toggleValues(14, 0) }],
+      ["15", { 1: "Grace", 2: toggleValues(15, 1) }],
+    ]))
+
+    expect(toggles()).toEqual([
+      "/admin/subscriptions/14/toggle_active Active",
+      "/admin/subscriptions/15/toggle_active Active",
+    ])
+    expect(report.deferred).toEqual([{ file: TOGGLE, occurrence: 1, index: 1, reason: "no-slot" }])
+  })
+
+  test("fills the partials of rows that come back after the collection emptied", () => {
+    const index = mounted(table(row(14, "Ada", toggle(14, 0)) + row(15, "Grace", toggle(15, 1))))
+
+    index.apply(rows([]))
+
+    expect(toggles()).toEqual([])
+
+    index.apply(rows([
+      ["14", { 1: "Ada", 2: toggleValues(14, 0) }],
+      ["15", { 1: "Grace", 2: toggleValues(15, 1) }],
+    ]))
+
+    expect(toggles()).toEqual([
+      "/admin/subscriptions/14/toggle_active Active",
+      "/admin/subscriptions/15/toggle_active Active",
+    ])
+    expect(document.body.innerHTML).not.toContain("<!--herb-slot:2--><!--/herb-slot:2-->")
+  })
+
+  test("indexes the partial it builds so later values reach it", () => {
+    const index = mounted(table(row(14, "Ada", badge("Active", 0))))
+
+    index.apply(rows([
+      ["14", { 1: "Ada", 2: badgeValues("Active", 0) }],
+      ["15", { 1: "Grace", 2: badgeValues("Paused", 1) }],
+    ]))
+
+    expect(badges()).toEqual(["Active", "Paused"])
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: badgeValues("Active", 0) }],
+      ["15", { 1: "Grace", 2: badgeValues("Resumed", 1) }],
+    ]))
+
+    expect(badges()).toEqual(["Active", "Resumed"])
+    expect(report).toEqual({ applied: 1, deferred: [] })
+  })
+
+  test("does not merge a new row's partial into a kept row's partial with the same occurrence", () => {
+    const index = mounted(table(row(14, "Ada", badge("Active", 0)) + row(15, "Grace", badge("Active", 1))))
+
+    index.apply(rows([
+      ["15", { 1: "Grace", 2: badgeValues("Active", 0) }],
+      ["16", { 1: "Linus", 2: badgeValues("Paused", 1) }],
+    ]))
+
+    expect(badges()).toEqual(["Active", "Paused"])
+
+    index.apply(rows([
+      ["15", { 1: "Grace", 2: badgeValues("Cancelled", 0) }],
+      ["16", { 1: "Linus", 2: badgeValues("Resumed", 1) }],
+    ]))
+
+    expect(badges()).toEqual(["Cancelled", "Resumed"])
+    index.prune()
+
+    expect(index.regionsFor(BADGE).map((region) => region.occurrence).sort()).toEqual([1, 2])
+  })
+
+  test("leaves the slot empty when the page has never rendered the partial", () => {
+    const index = mounted(
+      table("") +
+      `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item-->` +
+      `<!--herb-item:0:--><tr><td data-herb-slot="1:child"></td><td><!--herb-slot:2--><!--/herb-slot:2--></td></tr><!--/herb-item:0--></template>`
+    )
+
+    const report = index.apply(rows([["15", { 1: "Grace", 2: badgeValues("Paused", 0) }]]))
+
+    expect(document.querySelector("td")!.textContent).toBe("Grace")
+    expect(badges()).toEqual([])
+    expect(report.deferred).toEqual([{ file: BADGE, occurrence: 0, index: null, reason: "no-region" }])
+  })
+})
+
+describe("a partial routed through the slot that holds it", () => {
+  test("reaches a kept row whose partial the response numbers differently", () => {
+    const index = mounted(table(row(14, "Ada", badge("Active", 0)) + row(15, "Grace", badge("Active", 1))))
+
+    index.apply(rows([["15", { 1: "Grace", 2: badgeValues("Paused", 0) }]]))
+
+    expect(badges()).toEqual(["Paused"])
+  })
+})
+
+describe("a partial with a conditional of its own", () => {
+  test("shows the branch the entry picks in a new row", () => {
+    const index = mounted(table(row(14, "Ada", status(0))))
+
+    index.apply(rows([
+      ["14", { 1: "Ada", 2: { template: STATUS, version: "cccccccc", occurrence: 0, slots: { 0: { branch: 0, slots: {} } } } }],
+      ["15", { 1: "Grace", 2: { template: STATUS, version: "cccccccc", occurrence: 1, slots: { 0: { branch: 0, slots: {} } } } }],
+      ["16", { 1: "Linus", 2: { template: STATUS, version: "cccccccc", occurrence: 2, slots: { 0: { branch: 1, statics: `<!--herb-branch:0:1--><i>Paused</i>`, slots: {} } } } }],
+    ]))
+
+    expect([...document.querySelectorAll("tr")].map((tr) => tr.textContent)).toEqual(["AdaActive", "GraceActive", "LinusPaused"])
+  })
+})
+
+describe("a partial inside a conditional branch of a new row", () => {
+  test("builds the branch and fills the partial inside it", () => {
+    const index = mounted(table(
+      `<!--herb-item:0:14--><tr><td data-herb-slot="1:child">Ada</td><td><!--herb-slot:2:conditional--><!--herb-branch:2:0-->` +
+      `<!--herb-slot:3-->${badge("Active", 0)}<!--/herb-slot:3--><!--/herb-slot:2--></td></tr><!--/herb-item:0-->`
+    ))
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: { branch: 0, slots: { 3: badgeValues("Active", 0) } } }],
+      ["15", { 1: "Grace", 2: { branch: 0, statics: `<!--herb-branch:2:0--><!--herb-slot:3--><!--/herb-slot:3-->`, slots: { 3: badgeValues("Paused", 1) } } }],
+    ]))
+
+    expect([...document.querySelectorAll("tr")].map((tr) => tr.textContent)).toEqual(["AdaActive", "GracePaused"])
+    expect(report.deferred).toEqual([])
+  })
+})

@@ -16,6 +16,7 @@ export interface CollectionsDelegate {
   building<T>(cause: BuildCause, work: () => T): T
   scan(roots: Node | Node[], context?: ScanContext): ScanResult
   recordBuilt(slot: Slot, item: Item): void
+  keepRegions(item: Item): void
   announceItemAdded(slot: Slot, key: string, item: Item | null): void
   announceItemRemoved(slot: Slot, key: string, item: Item | null): void
   announceItemRekeyed(slot: Slot, key: string, previousKey: string, item: Item | null): void
@@ -279,6 +280,7 @@ export class Collections {
     })
 
     this.keepItem(slot, item)
+    this.delegate.keepRegions(item)
     this.delegate.announceItemRemoved(slot, item.key, item)
 
     outerRange(item).deleteContents()
