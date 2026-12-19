@@ -36,6 +36,7 @@ const sources = {
   astral: "<span>🎉</span>\n<%= \"🎉 party\" %>\n",
   crlf: "<div>\r\n  <%= title %>\r\n</div>\r\n",
   lone: "a\ud800b\udc00c",
+  astralRuns: "😀😀a😀\n\ud83d😀b😀😀\n😀",
   empty: "",
 }
 
