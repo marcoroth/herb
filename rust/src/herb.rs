@@ -236,6 +236,10 @@ pub fn extract_ruby(source: &str) -> Result<String, String> {
 }
 
 pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> Result<String, String> {
+  if source.len() > u32::MAX as usize {
+    return Err(source_too_large_message(source));
+  }
+
   unsafe {
     let c_source = CString::new(source).map_err(|e| e.to_string())?;
 
@@ -302,6 +306,10 @@ fn source_too_large_message(source: &str) -> String {
 }
 
 pub fn extract_html(source: &str) -> Result<String, String> {
+  if source.len() > u32::MAX as usize {
+    return Err(source_too_large_message(source));
+  }
+
   unsafe {
     let c_source = CString::new(source).map_err(|e| e.to_string())?;
 

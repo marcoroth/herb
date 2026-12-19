@@ -95,6 +95,13 @@ Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source) {
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobject options) {
   const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  size_t length = strlen(src);
+
+  if (!herb_source_length_supported(length)) {
+    throw_source_too_large(env, length);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+    return NULL;
+  }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
@@ -104,7 +111,7 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
 
   hb_buffer_T output;
 
-  if (!hb_buffer_init(&output, strlen(src), &allocator)) {
+  if (!hb_buffer_init(&output, length, &allocator)) {
     hb_allocator_destroy(&allocator);
     (*env)->ReleaseStringUTFChars(env, source, src);
     return NULL;
@@ -135,7 +142,7 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
   }
 
   if (!herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator)) {
-    throw_source_too_large(env, strlen(src));
+    throw_source_too_large(env, length);
 
     hb_buffer_free(&output);
     hb_allocator_destroy(&allocator);
@@ -311,6 +318,13 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractHTML(JNIEnv* env, jclass clazz, jstring source) {
   const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  size_t length = strlen(src);
+
+  if (!herb_source_length_supported(length)) {
+    throw_source_too_large(env, length);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+    return NULL;
+  }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
@@ -320,14 +334,14 @@ Java_org_herb_Herb_extractHTML(JNIEnv* env, jclass clazz, jstring source) {
 
   hb_buffer_T output;
 
-  if (!hb_buffer_init(&output, strlen(src), &allocator)) {
+  if (!hb_buffer_init(&output, length, &allocator)) {
     hb_allocator_destroy(&allocator);
     (*env)->ReleaseStringUTFChars(env, source, src);
     return NULL;
   }
 
   if (!herb_extract_html_to_buffer(src, &output, &allocator)) {
-    throw_source_too_large(env, strlen(src));
+    throw_source_too_large(env, length);
 
     hb_buffer_free(&output);
     hb_allocator_destroy(&allocator);
