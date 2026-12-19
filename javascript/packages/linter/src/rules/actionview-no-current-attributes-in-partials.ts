@@ -1,4 +1,4 @@
-import { Position, PrismVisitor, SourceOffsets, Visitor, isPrismNodeType, isRubyParameterNode, substringFromByteOffset } from "@herb-tools/core"
+import { Position, PrismVisitor, SourceOffsets, Visitor, isPrismNodeType, isRubyKeyword, isRubyParameterNode, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
@@ -20,13 +20,6 @@ interface DefaultedReference extends CurrentReference {
 }
 
 const COMPARISON_OPERATORS = new Set(["==", "!=", "<=", ">=", "==="])
-
-const RUBY_KEYWORDS = new Set([
-  "__ENCODING__", "__FILE__", "__LINE__", "alias", "and", "begin", "break", "case", "class", "def",
-  "do", "else", "elsif", "end", "ensure", "false", "for", "if", "in", "module", "next", "nil", "not",
-  "or", "redo", "rescue", "retry", "return", "self", "super", "then", "true", "undef", "unless",
-  "until", "when", "while", "yield",
-])
 
 class CurrentReferenceCollector extends PrismVisitor {
   public readonly references: CurrentReference[] = []
@@ -200,7 +193,7 @@ function isSetterName(name: string | null | undefined): boolean {
 
 function localVariableName(attribute: string | null): string | null {
   if (!attribute || !/^[a-z_][a-zA-Z0-9_]*$/.test(attribute)) return null
-  if (RUBY_KEYWORDS.has(attribute)) return null
+  if (isRubyKeyword(attribute)) return null
 
   return attribute
 }
