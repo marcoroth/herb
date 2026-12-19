@@ -8,6 +8,7 @@ require "tempfile"
 require "tmpdir"
 require "fileutils"
 require "json"
+require "minitest/mock"
 
 module Engine
   class CLITest < Minitest::Spec
@@ -821,16 +822,16 @@ module Engine
 
     test "slots reports a file that cannot be read as JSON" do
       with_temp_file("<%# herb:slots client %>\n") do |file_path|
-        File.chmod(0o000, file_path)
+        read = File.method(:read)
 
-        error = assert_raises(SystemExit) do
-          Herb::CLI.new(["slots", file_path, "--json"]).call
+        error = File.stub(:read, ->(path, *args) { path == file_path ? raise(Errno::EACCES, path) : read.call(path, *args) }) do
+          assert_raises(SystemExit) do
+            Herb::CLI.new(["slots", file_path, "--json"]).call
+          end
         end
 
         assert_equal 1, error.status
         assert_snapshot_matches(normalize_paths(captured_output), name)
-      ensure
-        File.chmod(0o644, file_path)
       end
     end
   end
