@@ -14,7 +14,7 @@ The hidden input also breaks the partial outside of a request. Rails resets `Cur
 
 Assigning a `Current` attribute in a partial is worse, because it changes request-wide state for every template rendered after it. That belongs in the controller.
 
-The rule flags attribute reads and writes on `Current`, and on a `Current` class inside a namespace such as an engine's `Alchemy::Current`. Constants defined inside it, such as `Current::DEFAULT_LOCALE`, are not flagged. Templates that are not partials, including layouts and full views, are not checked.
+The rule flags attribute reads and writes on `Current`, and on a `Current` class inside a namespace such as an engine's `Alchemy::Current`. It also checks the defaults in a strict locals declaration, since Rails evaluates them whenever the caller leaves a local out. Constants defined inside `Current`, such as `Current::DEFAULT_LOCALE`, are not flagged. Templates that are not partials, including layouts and full views, are not checked.
 
 ## Examples
 
@@ -44,6 +44,12 @@ The rule flags attribute reads and writes on `Current`, and on a `Current` class
 
 ```erb [app/views/posts/_header.html.erb]
 <% Current.user = user %>
+```
+
+```erb [app/views/posts/_header.html.erb]
+<%# locals: (user: Current.user) %>
+
+<p>Signed in as <%= user.name %></p>
 ```
 
 ## References

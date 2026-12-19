@@ -137,6 +137,68 @@ describe("actionview-no-current-attributes-in-partials", () => {
     `, { fileName: "_header.html.erb" })
   })
 
+  test("flags assigning a Current attribute in a multiple assignment", () => {
+    expectError("Avoid assigning `Current.user` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+
+    assertOffenses(dedent`
+      <% Current.user, account = users.first, accounts.first %>
+    `, { fileName: "_header.html.erb" })
+  })
+
+  test("flags assigning a Current attribute with a non-ASCII name", () => {
+    expectError("Avoid assigning `Current.café` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+
+    assertOffenses(dedent`
+      <% Current.café = cafe %>
+    `, { fileName: "_header.html.erb" })
+  })
+
+  test("flags an index assignment on Current", () => {
+    expectError("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+
+    assertOffenses(dedent`
+      <% Current[:user] = user %>
+    `, { fileName: "_header.html.erb" })
+  })
+
+  test("treats an inequality comparison as a read", () => {
+    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
+
+    assertOffenses(dedent`
+      <% if Current.user != user %>
+        <p>Someone else</p>
+      <% end %>
+    `, { fileName: "_header.html.erb" })
+  })
+
+  test("flags a strict locals default that reads Current", () => {
+    expectError("Avoid defaulting `user` to `Current.user` in partials. Make `user` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 19])
+
+    assertOffenses(dedent`
+      <%# locals: (user: Current.user) %>
+
+      <%= user.name %>
+    `, { fileName: "_header.html.erb" })
+  })
+
+  test("flags a strict locals default after multibyte characters", () => {
+    expectError("Avoid defaulting `account` to `Alchemy::Current.site` in partials. Make `account` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 37])
+
+    assertOffenses(dedent`
+      <%# locals: (title: "Café", account: Alchemy::Current.site&.account) %>
+
+      <h1><%= title %> <%= account.name %></h1>
+    `, { fileName: "_header.html.erb" })
+  })
+
+  test("does not flag strict locals defaults that do not read Current", () => {
+    expectNoOffenses(dedent`
+      <%# locals: (user:, theme: "dark", count: items.size) %>
+
+      <%= user.name %> <%= theme %> <%= count %>
+    `, { fileName: "_header.html.erb" })
+  })
+
   test("flags a bare Current reference", () => {
     expectError("Avoid referencing `Current` in partials. Pass the values the partial needs in as locals, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 31])
 
