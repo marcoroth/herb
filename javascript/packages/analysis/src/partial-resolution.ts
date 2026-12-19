@@ -130,9 +130,13 @@ export function hasLocale(filePath: string): boolean {
 
   if (stripped === null) return false
 
-  const segments = (stripped.startsWith(".") ? stripped.slice(1) : stripped).split(".")
+  const segments = (stripped.startsWith(".") ? stripped.slice(1) : stripped).split(".").filter(segment => segment !== "")
+  const last = segments[segments.length - 1]
+  const format = last === undefined ? undefined : (last.split("+")[0] ?? last)
 
-  return segments.length > 1
+  if (format !== undefined && FORMATS.includes(format)) segments.pop()
+
+  return segments.length > 0
 }
 
 export function variantOf(filePath: string): string | null {

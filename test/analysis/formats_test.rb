@@ -131,6 +131,29 @@ module Analysis
       assert_equal "js", Herb::Analysis::PartialResolution.format_of("app/views/posts/_row.js.erb")
     end
 
+    test "reads a locale out of a formatless filename" do
+      refute Herb::Analysis::PartialResolution.has_locale?("app/views/posts/_row.erb")
+      assert Herb::Analysis::PartialResolution.has_locale?("app/views/posts/_row.en.erb")
+      refute Herb::Analysis::PartialResolution.has_locale?("app/views/posts/_row.html.erb")
+      assert Herb::Analysis::PartialResolution.has_locale?("app/views/posts/_row.en.html.erb")
+      refute Herb::Analysis::PartialResolution.has_locale?("app/views/posts/_row.html+phone.erb")
+      assert Herb::Analysis::PartialResolution.has_locale?("app/views/posts/_row.en.html+phone.erb")
+    end
+
+    test "a localised formatless partial loses to the bare one" do
+      Dir.mktmpdir do |dir|
+        views = File.join(dir, "app", "views")
+
+        caller_file = write(views, "posts/index.html.erb")
+        localised = write(views, "posts/_row.en.erb")
+        bare = write(views, "posts/_row.erb")
+
+        index = Herb::Analysis::PartialIndex.new([views], [caller_file, localised, bare])
+
+        assert_equal bare, index.resolve("posts/row", caller_file).first
+      end
+    end
+
     test "a locale only layout still contributes its yields" do
       Dir.mktmpdir do |dir|
         views = File.join(dir, "app", "views")

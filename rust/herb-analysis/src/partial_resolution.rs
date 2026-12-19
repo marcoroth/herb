@@ -86,7 +86,18 @@ pub fn has_locale(file: &str) -> bool {
     return false;
   };
 
-  stripped.strip_prefix('.').is_some_and(|segments| segments.split('.').count() > 1)
+  let Some(segments) = stripped.strip_prefix('.') else {
+    return false;
+  };
+
+  let mut segments: Vec<&str> = segments.split('.').collect();
+  let last = segments.last().map(|segment| segment.split('+').next().unwrap_or(segment));
+
+  if last.is_some_and(|last| FORMATS.contains(&last)) {
+    segments.pop();
+  }
+
+  !segments.is_empty()
 }
 
 pub fn variant_of(file: &str) -> Option<String> {

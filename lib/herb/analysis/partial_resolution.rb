@@ -83,7 +83,12 @@ module Herb
 
           return false if stripped == extension
 
-          stripped.delete_prefix(".").split(".").size > 1
+          segments = stripped.delete_prefix(".").split(".")
+          last = segments.last.to_s.split("+").first.to_s
+
+          segments.pop if FORMATS.include?(last)
+
+          segments.any?
         end
 
         #: (String) -> String?

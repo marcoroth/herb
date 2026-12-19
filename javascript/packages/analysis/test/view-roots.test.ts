@@ -81,6 +81,12 @@ describe("resolvePartial", () => {
     expect(resolvePartial("billing/row", caller, index, [APP])).toBe(`${APP}/billing/_row.html.erb`)
   })
 
+  test("prefers a bare partial over a localised formatless one", () => {
+    const index: PartialPaths = new Map([["posts/row", [`${APP}/posts/_row.en.erb`, `${APP}/posts/_row.erb`]]])
+
+    expect(resolvePartial("posts/row", `${APP}/posts/index.html.erb`, index, [APP])).toBe(`${APP}/posts/_row.erb`)
+  })
+
   test("resolves with a single root", () => {
     const index: PartialPaths = new Map([["shared/header", `${APP}/shared/_header.html.erb`]])
 

@@ -2,6 +2,7 @@ import { describe, test, expect } from "vitest"
 
 import {
   formatOf,
+  hasLocale,
   variantOf,
   isPartialPath,
   partialNameForFile,
@@ -189,6 +190,17 @@ describe("formatOf", () => {
     expect(formatOf("app/views/posts/_row.md.erb")).toBeNull()
     expect(formatOf("app/views/layouts/application.en.html.erb")).toBe("html")
     expect(formatOf("app/views/posts/_row.js.erb")).toBe("js")
+  })
+})
+
+describe("hasLocale", () => {
+  test("reads a locale out of a formatless filename", () => {
+    expect(hasLocale("app/views/posts/_row.erb")).toBe(false)
+    expect(hasLocale("app/views/posts/_row.en.erb")).toBe(true)
+    expect(hasLocale("app/views/posts/_row.html.erb")).toBe(false)
+    expect(hasLocale("app/views/posts/_row.en.html.erb")).toBe(true)
+    expect(hasLocale("app/views/posts/_row.html+phone.erb")).toBe(false)
+    expect(hasLocale("app/views/posts/_row.en.html+phone.erb")).toBe(true)
   })
 })
 

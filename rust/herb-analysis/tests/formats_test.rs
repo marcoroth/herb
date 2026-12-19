@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use herb_analysis::partial_index::PartialIndex;
-use herb_analysis::partial_resolution::{format_of, variant_of};
+use herb_analysis::partial_resolution::{format_of, has_locale, variant_of};
 
 fn scratch(name: &str) -> PathBuf {
   let root = std::env::temp_dir().join(format!("herb-formats-{name}"));
@@ -262,4 +262,28 @@ fn reads_a_locale_only_filename_as_formatless() {
   assert_eq!(None, format_of("app/views/posts/_row.md.erb"));
   assert_eq!(Some("html".to_string()), format_of("app/views/layouts/application.en.html.erb"));
   assert_eq!(Some("js".to_string()), format_of("app/views/posts/_row.js.erb"));
+}
+
+#[test]
+fn reads_a_locale_out_of_a_formatless_filename() {
+  assert!(!has_locale("app/views/posts/_row.erb"));
+  assert!(has_locale("app/views/posts/_row.en.erb"));
+  assert!(!has_locale("app/views/posts/_row.html.erb"));
+  assert!(has_locale("app/views/posts/_row.en.html.erb"));
+  assert!(!has_locale("app/views/posts/_row.html+phone.erb"));
+  assert!(has_locale("app/views/posts/_row.en.html+phone.erb"));
+}
+
+#[test]
+fn a_localised_formatless_partial_loses_to_the_bare_one() {
+  let root = scratch("locale-bare");
+  let views = root.join("app/views");
+
+  let caller = write(&views.join("posts/index.html.erb"));
+  let localised = write(&views.join("posts/_row.en.erb"));
+  let bare = write(&views.join("posts/_row.erb"));
+
+  let index = PartialIndex::new(&[views], vec![caller.clone(), localised, bare.clone()]);
+
+  assert_eq!(Some(bare), index.resolve_for_caller("posts/row", Some(&caller)));
 }
