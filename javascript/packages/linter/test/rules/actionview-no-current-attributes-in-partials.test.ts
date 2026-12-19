@@ -193,6 +193,18 @@ describe("actionview-no-current-attributes-in-partials", () => {
     `, { fileName: "_header.html.erb" })
   })
 
+  test("gives generic advice when the attribute is a Ruby keyword", () => {
+    expectError("Avoid reading `Current.class` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
+    expectError("Avoid reading `Current.end` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 4])
+    expectError("Avoid reading `Current.__FILE__` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [3, 4])
+
+    assertOffenses(dedent`
+      <%= Current.class %>
+      <%= Current.end %>
+      <%= Current.__FILE__ %>
+    `, { fileName: "_header.html.erb" })
+  })
+
   test("treats an inequality comparison as a read", () => {
     expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
 
