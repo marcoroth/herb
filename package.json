@@ -16,7 +16,7 @@
     "@vitest/ui": "^5.1.2",
     "concurrently": "^10.1.0",
     "dedent": "^1.7.2",
-    "nx": "24.0.7",
+    "nx": "24.1.1",
     "oxlint": "^1.97.0",
     "playwright": "^1.65.2",
     "postcss": "^8.5.29",

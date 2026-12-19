@@ -383,10 +383,10 @@
   resolved "https://registry.npmjs.org/@istanbuljs/schema/-/schema-0.1.3.tgz"
   integrity sha512-ZXRY4jNvVgSVQ8DL3LTcakaAtXwTVUxE81hslsyD2AtoXW/wVob10HkOJ1X/pAlcI7D+2YoZKg5do8G/w6RYgA==
 
-"@jest/diff-sequences@30.0.1":
-  version "30.0.1"
-  resolved "https://registry.yarnpkg.com/@jest/diff-sequences/-/diff-sequences-30.0.1.tgz#0ededeae4d071f5c8ffe3678d15f3a1be09156be"
-  integrity sha512-n5H8QLDJ47QqbCNn5SuFjCRDrOLEZ0h8vAHCK5RL9Ls7Xa8AQLa/YxAc9UjFqoEDM48muwtBGjtMY5cr0PLDCw==
+"@jest/diff-sequences@30.3.0":
+  version "30.3.0"
+  resolved "https://registry.yarnpkg.com/@jest/diff-sequences/-/diff-sequences-30.3.0.tgz#25b0818d3d83f00b9c7b04e069b8810f9014b143"
+  integrity sha512-cG51MVnLq1ecVUaQ3fr6YuuAOitHK1S4WUJHnsPFE/quQr33ADUx1FfrTCpMCRxvy0Yr9BThKpDjSlcTi91tMA==
 
 "@jothepro/doxygen-awesome-css@https://github.com/jothepro/doxygen-awesome-css#v2.5.0":
   version "2.5.0"
@@ -487,55 +487,55 @@
     "@nodelib/fs.scandir" "2.1.5"
     fastq "^1.6.0"
 
-"@nx/nx-darwin-arm64@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-darwin-arm64/-/nx-darwin-arm64-24.0.7.tgz#7f5e35c6610c4db470bbc9fa07bcd9a8a1705e76"
-  integrity sha512-nB+Knjik0yEd+FtuVXbW5hqhdS587DUR+Am+mtG5Nxy5LPMPnBbc+IUZG9C+cH4J4efkaRafedCmimkPrxvKOw==
+"@nx/nx-darwin-arm64@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-darwin-arm64/-/nx-darwin-arm64-24.1.1.tgz#7b7e34508b175611b40150adf13df65ecc315266"
+  integrity sha512-pITPlb6nxUdLx6XpYumYLS217IS8GYh+qvXSfEvfaq2wf6WwBKfcT3NrKEsAV/mFLw1EOMsXQoHRfklyyLHb9Q==
 
-"@nx/nx-darwin-x64@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-darwin-x64/-/nx-darwin-x64-24.0.7.tgz#b2c23d01f97466425fae1539c518ccfac6ed7cbe"
-  integrity sha512-/W0BE2h7ki2STmDLGQURSYCGOQpSmJaQ+z0rntJcrHosLarlEiaPk6WGyKKPH4zP8npH6W2HW/tlplEsDzrZYw==
+"@nx/nx-darwin-x64@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-darwin-x64/-/nx-darwin-x64-24.1.1.tgz#f7a32e8bff18a3782146133c8c2f659f4a2d042b"
+  integrity sha512-EFQbQSU2Cz1fLVKZBoF/cSKnXzdPHwWwtk1fJrPwsNjywX3DZpmvkMsu8Lty+X/jXfSnVnM10+xRurisG4Mq5Q==
 
-"@nx/nx-freebsd-x64@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-freebsd-x64/-/nx-freebsd-x64-24.0.7.tgz#71bfdbb21e1fbef0e81ae9e628ccd9d9884837b0"
-  integrity sha512-XrOTtAhq/9hV8snWlnqtOld4Xf9wYjHZki1htkeQ43X1NLsvhUmGxLPuZvDyfdYNvYzHcUFzSFhtMYt/+Pp1YQ==
+"@nx/nx-freebsd-x64@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-freebsd-x64/-/nx-freebsd-x64-24.1.1.tgz#bff62e9b8c8a29c6e14788503394c4d98f724677"
+  integrity sha512-w/cHIRWFkz5rFUVo+Uly7WP0R2y4zqWzed8aL3EKEsEYeFT8orjy88uniVG17BHUFMXgrhBi/P/lZvIiR2ZtWw==
 
-"@nx/nx-linux-arm-gnueabihf@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm-gnueabihf/-/nx-linux-arm-gnueabihf-24.0.7.tgz#ae4d254c6c6748ba596229ca9f505e7453138590"
-  integrity sha512-W2Th0g15hyFb5GkilqhfBTl+zt9DDNntgDspr5etwd3FfnOulgoH+0r4kP1RnyxLwFd3miG7zjjAKP3jOByr4Q==
+"@nx/nx-linux-arm-gnueabihf@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm-gnueabihf/-/nx-linux-arm-gnueabihf-24.1.1.tgz#a089e6162336ab0cef1b9ea8653db1b41b2e6298"
+  integrity sha512-V3v+CLixTiDu/3Fx4ahHqipacQeblA7cm3m7LlUP7RQUu4hV/OAiSD2F+98DOspYG/WTUTXQECLlaOPKPTDSog==
 
-"@nx/nx-linux-arm64-gnu@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-gnu/-/nx-linux-arm64-gnu-24.0.7.tgz#ac06fdf1f501330a92ab708c579846b6e15aa104"
-  integrity sha512-EUcJ42rUYJv95pNZYiROS04FWFeeO2agG78OTZZHdAqpO3gVtM2zGwuJCthBljkMPAsiwI+HZVnt06zCBSG9OQ==
+"@nx/nx-linux-arm64-gnu@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-gnu/-/nx-linux-arm64-gnu-24.1.1.tgz#285c58f16add4f87b883df3f8711069daef92429"
+  integrity sha512-AZcPWpPppBC+OVX/QC7zQ/38GwJ5Gla80HNcPJc0+JLlqeYGoURkWheiQCxu6+1BwoBMRn3Wfbw4hYIYj8xShA==
 
-"@nx/nx-linux-arm64-musl@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-musl/-/nx-linux-arm64-musl-24.0.7.tgz#7ac3174e836250c2057da074a7101f487f0a2284"
-  integrity sha512-cm0OX4nouq1e1qLtF7BvKJFC1WCvLgLAUT7L9PViTirMUuNvMQqm1I15p/s7R7M3RfXd6En3uX1MjVX2wf3dPA==
+"@nx/nx-linux-arm64-musl@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-arm64-musl/-/nx-linux-arm64-musl-24.1.1.tgz#68d7cb38e20853545701732838e1f53b51d7b437"
+  integrity sha512-f5RHHd/QiTougMKIzm2XVTmJxaxU1XRniYhc5VWMxFDoJpWhFnTxcGPPGZYDSx9nGYsTfbFE97N91RzTUC5vog==
 
-"@nx/nx-linux-x64-gnu@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-gnu/-/nx-linux-x64-gnu-24.0.7.tgz#889b684c7283b8ee6557c73e641ae48e08b657cd"
-  integrity sha512-kmEiT8bSf4vy88PZsux0pfWQnq6tCkMq0GQlH/Q41Jb5ATJJskNZzqlq4aaT/ObUvgMs36E00Ci5UwuMmDrDxQ==
+"@nx/nx-linux-x64-gnu@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-gnu/-/nx-linux-x64-gnu-24.1.1.tgz#94296724fc60106fae371f643d8b4d93b599171c"
+  integrity sha512-9mWWV+PVmI+RuIvKjiGoQN6/6tgyXdiMZOxaf6n0igDW/ylQMlyHmnEnKDxCi3VE23cmcjGclj0Hl4onFFVoTg==
 
-"@nx/nx-linux-x64-musl@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-musl/-/nx-linux-x64-musl-24.0.7.tgz#6d3a5d27a0d73b18f3f6df956c9fb1cf3b72f0f4"
-  integrity sha512-gl8nV5asXyttMMLPQWImXvn7xkCvWL+ZVnTa3iaDUqAodo+UtR8SbvwTepFYGkbdBgSBS/tIbK2E+0X+ulvl7Q==
+"@nx/nx-linux-x64-musl@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-linux-x64-musl/-/nx-linux-x64-musl-24.1.1.tgz#2a6590b8a0c13e48213be134401abf4bd8ad88eb"
+  integrity sha512-ILumfCKUaoE52R66yksA8JZvrvDo7GRVy/aXJuGSLEMhc7CY0amW7dl6gwtOIQZ9o/8ktwncPguC/8g6HLeT0Q==
 
-"@nx/nx-win32-arm64-msvc@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-win32-arm64-msvc/-/nx-win32-arm64-msvc-24.0.7.tgz#452439562875221ffe3c3e3daba312afa9502890"
-  integrity sha512-2489dGJVqP64nyi94mNTVZXbAWirRUEJ2Rjw3EmmRgXsTw0Um0LEUg39fT29lWv/kUlZnqmp2Isk2dV13XlqOg==
+"@nx/nx-win32-arm64-msvc@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-win32-arm64-msvc/-/nx-win32-arm64-msvc-24.1.1.tgz#c7729ea8799a8c0d3c9adcdd546dbf44d7fe8bf0"
+  integrity sha512-8tpIqolHYxtBbabcxnR07G4nv3ifMy8yGYRqntDl2r51fSrJf9TKginKLBCpT4/B6FPTe7CNDqPdjX/y/2AfWw==
 
-"@nx/nx-win32-x64-msvc@24.0.7":
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/@nx/nx-win32-x64-msvc/-/nx-win32-x64-msvc-24.0.7.tgz#537668f97cd3e6c7880df0cefdf3fd81274e3d10"
-  integrity sha512-T/+WDXqESjYFqfHixziPbFnC7PnplsTg7z3yqw0Akr9PHjmDXcNi0kVdJ8Xh0CcGwiI2UVGUE51xII7jUSK2LA==
+"@nx/nx-win32-x64-msvc@24.1.1":
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/@nx/nx-win32-x64-msvc/-/nx-win32-x64-msvc-24.1.1.tgz#072ee62363bfe724e03631c9e963ecb76dd3c3a7"
+  integrity sha512-CTetoP9KbppUGKEb6O7RMdunKJH70NvrhZ1ZtInN+j0uJe80f4cLF2dg0QOhV3TTvOP+OXVVR6AqKo7SmTa/DA==
 
 "@octokit/auth-token@^4.0.0":
   version "4.0.0"
@@ -4083,15 +4083,7 @@ minimatch@^10.2.2, minimatch@^10.2.5:
   dependencies:
     brace-expansion "^5.0.8"
 
-minimatch@^11.0.5:
-  version "11.0.9"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.9.tgz#00d0088671fa0d872ba1e2578f5abf3be0fe878e"
-  integrity sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==
-  dependencies:
-    "@isaacs/nonrecursive-glob-match" "^1.1.0"
-    brace-expansion "^5.0.12"
-
-minimatch@^11.0.9:
+minimatch@^11.0.5, minimatch@^11.0.9:
   version "11.0.10"
   resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.10.tgz#082ab490cc2f93849ecd04eed8175060fdd7c5c8"
   integrity sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==
@@ -4296,10 +4288,10 @@ nth-check@^2.0.1:
   dependencies:
     boolbase "^1.0.0"
 
-nx@24.0.7:
-  version "24.0.7"
-  resolved "https://registry.yarnpkg.com/nx/-/nx-24.0.7.tgz#ee5e8fe124516c6fb4951a6b266858257ebe50b8"
-  integrity sha512-BLhKb5XeQ9Hq/WZ7AFdLqWeXWlisbCubI5eM2Oiu4Qg1ah6usulBJQl+MXQpzVeYrJAABO2LxbdHLV6G+U7TNw==
+nx@24.1.1:
+  version "24.1.1"
+  resolved "https://registry.yarnpkg.com/nx/-/nx-24.1.1.tgz#f030eb469700183083141e782a96c7cc6a5017f9"
+  integrity sha512-OITPcvD/ac/JY7TvCnp41sRRG5wRVHfPExgD3MoIRYBgpb4W16FRsacEhka1j0E/Pjft1RiWTWBdn0Vdajvbzg==
   dependencies:
     "@clack/core" "1.4.3"
     "@clack/prompts" "1.7.0"
@@ -4307,7 +4299,7 @@ nx@24.0.7:
     "@emnapi/runtime" "1.4.5"
     "@emnapi/wasi-threads" "1.0.4"
     "@isaacs/nonrecursive-glob-match" "1.1.0"
-    "@jest/diff-sequences" "30.0.1"
+    "@jest/diff-sequences" "30.3.0"
     "@napi-rs/wasm-runtime" "0.2.4"
     "@tybys/wasm-util" "0.9.0"
     "@yarnpkg/lockfile" "1.1.0"
@@ -4367,7 +4359,7 @@ nx@24.0.7:
     resolve.exports "2.0.3"
     restore-cursor "3.1.0"
     safe-buffer "5.2.1"
-    semver "7.8.5"
+    semver "7.8.6"
     signal-exit "3.0.7"
     sisteransi "1.0.5"
     smol-toml "1.9.0"
@@ -4379,7 +4371,7 @@ nx@24.0.7:
     tar-stream "2.2.0"
     tmp "0.2.7"
     tsconfig-paths "4.2.0"
-    tslib "2.8.1"
+    tslib "2.9.1"
     undici "7.30.1"
     util-deprecate "1.0.2"
     wcwidth "1.0.1"
@@ -4391,16 +4383,16 @@ nx@24.0.7:
     yargs "17.7.2"
     yargs-parser "21.1.1"
   optionalDependencies:
-    "@nx/nx-darwin-arm64" "24.0.7"
-    "@nx/nx-darwin-x64" "24.0.7"
-    "@nx/nx-freebsd-x64" "24.0.7"
-    "@nx/nx-linux-arm-gnueabihf" "24.0.7"
-    "@nx/nx-linux-arm64-gnu" "24.0.7"
-    "@nx/nx-linux-arm64-musl" "24.0.7"
-    "@nx/nx-linux-x64-gnu" "24.0.7"
-    "@nx/nx-linux-x64-musl" "24.0.7"
-    "@nx/nx-win32-arm64-msvc" "24.0.7"
-    "@nx/nx-win32-x64-msvc" "24.0.7"
+    "@nx/nx-darwin-arm64" "24.1.1"
+    "@nx/nx-darwin-x64" "24.1.1"
+    "@nx/nx-freebsd-x64" "24.1.1"
+    "@nx/nx-linux-arm-gnueabihf" "24.1.1"
+    "@nx/nx-linux-arm64-gnu" "24.1.1"
+    "@nx/nx-linux-arm64-musl" "24.1.1"
+    "@nx/nx-linux-x64-gnu" "24.1.1"
+    "@nx/nx-linux-x64-musl" "24.1.1"
+    "@nx/nx-win32-arm64-msvc" "24.1.1"
+    "@nx/nx-win32-x64-msvc" "24.1.1"
 
 object-assign@^4.0.1:
   version "4.1.1"
@@ -5363,12 +5355,7 @@ sax@^1.5.0:
   resolved "https://registry.yarnpkg.com/semver/-/semver-5.7.3.tgz#cfc74be3a9b2c95aa6e62aa0b2fbaa325f3ed329"
   integrity sha512-kM18BPOqTi0+TB68703/GJRpAML5Me+IDQsR1J26YB3EFKKNEyHIVZuWDX7+WKQB3tHwDwgk24BfhdpWUbytvQ==
 
-semver@7.8.5:
-  version "7.8.5"
-  resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.5.tgz#39b646037dd50c14fb451e7e4cac58ed8b863f69"
-  integrity sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==
-
-semver@^7.5.3, semver@^7.6.2, semver@^7.7.3, semver@^7.8.1:
+semver@7.8.6, semver@^7.5.3, semver@^7.6.2, semver@^7.7.3, semver@^7.8.1:
   version "7.8.6"
   resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.6.tgz#67c0cda133a3ceb6f70b803e67625bf969000424"
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
@@ -6001,10 +5988,10 @@ tsconfig-paths@4.2.0:
     minimist "^1.2.6"
     strip-bom "^3.0.0"
 
-tslib@2.8.1, tslib@^2.1.0, tslib@^2.4.0:
-  version "2.8.1"
-  resolved "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz"
-  integrity sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==
+tslib@2.9.1, tslib@^2.1.0, tslib@^2.4.0:
+  version "2.9.1"
+  resolved "https://registry.yarnpkg.com/tslib/-/tslib-2.9.1.tgz#8986213ba2f17f38ba39a7c43d0e565a9134ff5f"
+  integrity sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==
 
 tsx@^4.23.15:
   version "4.23.15"
