@@ -3,7 +3,7 @@ import { convertIndentation } from "@herb-tools/printer"
 import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
-import { resolveFormatOptions } from "./options.js"
+import { currentDirectory, resolveFormatOptions } from "./options.js"
 import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, readPreservedBodies, restorePreservedBodyLines } from "./format-ignore.js"
 
 import type { Config } from "@herb-tools/config"
@@ -182,7 +182,7 @@ export class Formatter {
   private rewriteContext(name: string, options: Required<FormatOptions>, filePath?: string): RewriteContext {
     return {
       filePath,
-      baseDir: Object.hasOwn(options.rewriterBaseDirs, name) ? options.rewriterBaseDirs[name] : options.baseDir
+      baseDir: Object.hasOwn(options.rewriterBaseDirs, name) ? options.rewriterBaseDirs[name] : options.baseDir || currentDirectory()
     }
   }
 

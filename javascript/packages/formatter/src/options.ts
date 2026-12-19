@@ -23,7 +23,7 @@ export interface FormatOptions {
   preRewriters?: ASTRewriter[]
   /** Post-format rewriters (transform string after formatting); defaults to [] */
   postRewriters?: StringRewriter[]
-  /** Base directory passed to rewriters while rewriting; defaults to the current working directory */
+  /** Base directory passed to rewriters while rewriting; defaults to the working directory at rewrite time */
   baseDir?: string
   /** Base directory per rewriter name, for rewriters loaded from a folder other than baseDir; defaults to {} */
   rewriterBaseDirs?: Record<string, string>
@@ -42,7 +42,10 @@ export const defaultFormatOptions: Required<FormatOptions> = {
   rewriterBaseDirs: {},
 }
 
-function currentDirectory(): string {
+/**
+ * The directory rewriters get as their baseDir when no baseDir option is given.
+ */
+export function currentDirectory(): string {
   return globalThis.process?.cwd?.() ?? defaultFormatOptions.baseDir
 }
 
@@ -60,7 +63,7 @@ export function resolveFormatOptions(
     maxLineLength: options.maxLineLength ?? defaultFormatOptions.maxLineLength,
     preRewriters: options.preRewriters ?? defaultFormatOptions.preRewriters,
     postRewriters: options.postRewriters ?? defaultFormatOptions.postRewriters,
-    baseDir: options.baseDir ?? currentDirectory(),
+    baseDir: options.baseDir ?? defaultFormatOptions.baseDir,
     rewriterBaseDirs: options.rewriterBaseDirs ?? defaultFormatOptions.rewriterBaseDirs,
   }
 }

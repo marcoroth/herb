@@ -1,6 +1,6 @@
 import dedent from "dedent"
 
-import { describe, test, expect, beforeAll } from "vitest"
+import { describe, test, expect, beforeAll, vi } from "vitest"
 import { loadRewritersHelper } from "./helpers"
 
 import { Herb } from "@herb-tools/node-wasm"
@@ -59,6 +59,21 @@ describe("Formatter with Rewriters Integration", () => {
     })
 
     expect(formatter.format("<div></div>")).toBe("<div></div><!-- toString: /project -->")
+  })
+
+  test("falls back to the working directory at rewrite time when no baseDir is given", () => {
+    const formatter = new Formatter(Herb, { postRewriters: [new BaseDirRewriter("project")] })
+    const cwd = vi.spyOn(process, "cwd")
+
+    try {
+      cwd.mockReturnValue("/first")
+      expect(formatter.format("<div></div>")).toBe("<div></div><!-- project: /first -->")
+
+      cwd.mockReturnValue("/second")
+      expect(formatter.format("<div></div>")).toBe("<div></div><!-- project: /second -->")
+    } finally {
+      cwd.mockRestore()
+    }
   })
 
   test("Formatter.from defaults baseDir to the config's project path", () => {
