@@ -634,6 +634,16 @@ export function endsWithWhitespace(text: string): boolean {
   return text.length > 0 && isAsciiWhitespace(text[text.length - 1])
 }
 
+export function adjacentTextSeparator(nodes: Node[], index: number): string {
+  const current = nodes[index]
+  const previous = nodes[index - 1]
+
+  if (!isNode(current, HTMLTextNode) || !isNode(previous, HTMLTextNode)) return ""
+  if (previous.content.trim() === "") return ""
+
+  return endsWithWhitespace(previous.content) || startsWithWhitespace(current.content) ? " " : ""
+}
+
 /**
  * Collapse the whitespace runs at either end of `text` down to a single space
  * when that edge is rendered, or remove them when it isn't.

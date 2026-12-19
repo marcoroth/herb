@@ -46,6 +46,8 @@ export class HerbDisableCollector extends Visitor {
   }
 
   private processArray(array: Node[], parentNode: Node): void {
+    const collected: CollectedHerbDisable[] = []
+
     for (let index = array.length - 1; index >= 0; index--) {
       const child = array[index]
 
@@ -60,7 +62,7 @@ export class HerbDisableCollector extends Visitor {
 
       if (precedesPreservedBody && !shouldStayOnOpeningTag) continue
 
-      this.collected.push({
+      collected.push({
         node: child,
         anchor,
         parentNode,
@@ -70,6 +72,8 @@ export class HerbDisableCollector extends Visitor {
 
       array.splice(index, 1)
     }
+
+    this.collected.push(...collected.reverse())
   }
 
   /**

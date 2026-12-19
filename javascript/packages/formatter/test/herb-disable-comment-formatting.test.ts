@@ -219,7 +219,7 @@ describe("herb:disable comment formatting", () => {
     const result = formatter.format(source)
 
     expect(result).toBe(
-      `<DIV>Some content here.More content.</DIV> <%# herb:disable html-tag-name-lowercase %> <%# herb:disable another-rule %>`
+      `<DIV>Some content here. More content.</DIV> <%# herb:disable html-tag-name-lowercase %> <%# herb:disable another-rule %>`
     )
   })
 
@@ -1173,5 +1173,58 @@ describe("herb:disable comment formatting", () => {
         after
       </div>
     `)
+  })
+
+  test("keeps the authored space between text runs around a lifted herb:disable comment", () => {
+    const source = dedent`
+      <div> <%# herb:disable a %>
+        One sentence.
+        <%# herb:disable b %>
+        Two sentence.
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence. Two sentence.</div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps the authored space when only the text before a lifted herb:disable comment has one", () => {
+    const source = `<div>One sentence. <%# herb:disable a %>Two sentence.</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence. Two sentence.</div> <%# herb:disable a %>`
+    )
+  })
+
+  test("keeps text runs glued when no space surrounds a lifted herb:disable comment", () => {
+    const source = `<div>One sentence.<%# herb:disable a %>Two sentence.</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence.Two sentence.</div> <%# herb:disable a %>`
+    )
+  })
+
+  test("lifts herb:disable comments out of a body in source order", () => {
+    const source = dedent`
+      <div> <%# herb:disable a %>
+        One.
+        <%# herb:disable b %>
+        Two.
+        <%# herb:disable c %>
+        Three.
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One. Two. Three.</div> <%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>`
+    )
+  })
+
+  test("is idempotent for herb:disable comments lifted out of a text body", () => {
+    expectFormattedToMatch(
+      `<div>One sentence. Two sentence.</div> <%# herb:disable a %> <%# herb:disable b %>`,
+      { passes: 3 }
+    )
   })
 })

@@ -43,6 +43,7 @@ import {
 } from "@herb-tools/core"
 
 import {
+  adjacentTextSeparator,
   areAllNestedElementsInline,
   filterSignificantChildren,
   hasComplexERBControlFlow,
@@ -773,7 +774,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const erbText = this.reconstructERBNode(node, true)
     const comments = this.collectedHerbDisable
       .filter(entry => entry.parentNode === node && this.isERBOpeningTagHerbDisable(entry))
-      .reverse()
       .map(entry => ` ${entry.commentText}`)
       .join("")
 
@@ -926,7 +926,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     const lines = this.withInlineMode(() => {
       return this.capture(() => {
-        nodesToRender.forEach(child => {
+        nodesToRender.forEach((child, index) => {
           if (isNode(child, HTMLTextNode)) {
             if (hasTextFlow) {
               const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
@@ -945,7 +945,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
                 const trimmedContent = normalizedContent.trim()
 
                 if (trimmedContent) {
-                  this.push(trimmedContent)
+                  this.push(adjacentTextSeparator(nodesToRender, index) + trimmedContent)
                 } else if (normalizedContent === ' ') {
                   this.push(' ')
                 }
