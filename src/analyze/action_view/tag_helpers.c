@@ -225,8 +225,12 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   parse_context->arena = pm_arena_new();
   if (parse_context->options) {
-    parse_context->parser =
-      pm_parser_new(parse_context->arena, parse_context->prism_source, content_length, parse_context->options);
+    parse_context->parser = herb_prism_parser_new_with_options(
+      parse_context->arena,
+      parse_context->prism_source,
+      content_length,
+      parse_context->options
+    );
   } else {
     parse_context->parser = herb_prism_parser_new(
       parse_context->arena,

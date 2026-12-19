@@ -294,8 +294,12 @@ static bool collect_content_ranges_visitor(const AST_NODE_T* node, void* data) {
 
 static pm_node_t* parse_ruby_buffer(herb_prism_context_T* context) {
   context->arena = pm_arena_new();
-  context->parser =
-    pm_parser_new(context->arena, (const uint8_t*) context->ruby_buf.value, context->ruby_buf.length, context->pm_opts);
+  context->parser = herb_prism_parser_new_with_options(
+    context->arena,
+    (const uint8_t*) context->ruby_buf.value,
+    context->ruby_buf.length,
+    context->pm_opts
+  );
 
   return pm_parse(context->parser);
 }
@@ -534,7 +538,7 @@ void herb_annotate_prism_nodes(
         pm_options_partial_script_set(context->structural_pm_opts, true);
         herb_prism_options_set_ruby_version(context->structural_pm_opts, options);
 
-        context->structural_parser = pm_parser_new(
+        context->structural_parser = herb_prism_parser_new_with_options(
           context->structural_arena,
           (const uint8_t*) context->structural_buf.value,
           context->structural_buf.length,

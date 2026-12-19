@@ -1235,8 +1235,12 @@ static extracted_ruby_T* extracted_ruby_init(
   scope->options = pm_options_new();
   pm_options_partial_script_set(scope->options, true);
   herb_prism_options_set_ruby_version(scope->options, options);
-  scope->parser =
-    pm_parser_new(scope->arena, (const uint8_t*) scope->buffer.value, scope->buffer.length, scope->options);
+  scope->parser = herb_prism_parser_new_with_options(
+    scope->arena,
+    (const uint8_t*) scope->buffer.value,
+    scope->buffer.length,
+    scope->options
+  );
 
   scope->root = pm_parse(scope->parser);
 
