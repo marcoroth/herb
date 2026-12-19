@@ -372,7 +372,5 @@ bool transform_conditional_nodes(const AST_NODE_T* node, void* data) {
 
   transform_conditional_blocks(node, context);
 
-  herb_visit_child_nodes(node, transform_conditional_nodes, data);
-
-  return false;
+  return true;
 }

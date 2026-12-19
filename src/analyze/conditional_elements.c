@@ -12,9 +12,29 @@
 #include <string.h>
 
 typedef struct {
+  AST_NODE_T* node;
+  hb_array_T* array;
+} conditional_elements_work_T;
+
+typedef struct {
   hb_array_T** document_errors;
   hb_allocator_T* allocator;
+  hb_array_T pending;
 } conditional_elements_context_T;
+
+static void schedule_conditional_elements_visit(conditional_elements_context_T* context, AST_NODE_T* node) {
+  conditional_elements_work_T work = { .node = node, .array = NULL };
+  hb_array_push(&context->pending, &work);
+}
+
+static void schedule_conditional_elements_rewrite(conditional_elements_context_T* context, hb_array_T* array) {
+  conditional_elements_work_T work = { .node = NULL, .array = array };
+  hb_array_push(&context->pending, &work);
+}
+
+static void schedule_conditional_elements_child(const AST_NODE_T* child, void* data) {
+  if (child) { schedule_conditional_elements_visit((conditional_elements_context_T*) data, (AST_NODE_T*) child); }
+}
 
 static hb_string_T extract_condition_from_erb_content(AST_NODE_T* erb_node, bool* is_if) {
   if (!erb_node) { return HB_STRING_NULL; }
@@ -428,10 +448,10 @@ static void transform_conditional_elements_in_array(hb_array_T* array, condition
   for (size_t i = 0; i < hb_array_size(array); i++) {
     AST_NODE_T* child = (AST_NODE_T*) hb_array_pointer_get(array, i);
 
-    if (child) { herb_visit_node(child, transform_conditional_elements_visitor, context); }
+    if (child) { schedule_conditional_elements_visit(context, child); }
   }
 
-  rewrite_conditional_elements(array, context->document_errors, context->allocator);
+  schedule_conditional_elements_rewrite(context, array);
 }
 
 static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void* data) {
@@ -456,7 +476,7 @@ static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void*
       AST_ERB_IF_NODE_T* if_node = (AST_ERB_IF_NODE_T*) node;
       transform_conditional_elements_in_array(if_node->statements, context);
 
-      if (if_node->subsequent) { herb_visit_node(if_node->subsequent, transform_conditional_elements_visitor, data); }
+      if (if_node->subsequent) { schedule_conditional_elements_visit(context, if_node->subsequent); }
 
       return false;
     }
@@ -472,7 +492,7 @@ static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void*
       transform_conditional_elements_in_array(unless_node->statements, context);
 
       if (unless_node->else_clause) {
-        herb_visit_node((AST_NODE_T*) unless_node->else_clause, transform_conditional_elements_visitor, data);
+        schedule_conditional_elements_visit(context, (AST_NODE_T*) unless_node->else_clause);
       }
 
       return false;
@@ -514,11 +534,11 @@ static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void*
 
       for (size_t i = 0; i < hb_array_size(case_node->conditions); i++) {
         AST_NODE_T* when = (AST_NODE_T*) hb_array_pointer_get(case_node->conditions, i);
-        if (when) { herb_visit_node(when, transform_conditional_elements_visitor, data); }
+        if (when) { schedule_conditional_elements_visit(context, when); }
       }
 
       if (case_node->else_clause) {
-        herb_visit_node((AST_NODE_T*) case_node->else_clause, transform_conditional_elements_visitor, data);
+        schedule_conditional_elements_visit(context, (AST_NODE_T*) case_node->else_clause);
       }
 
       return false;
@@ -535,15 +555,15 @@ static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void*
       transform_conditional_elements_in_array(begin_node->statements, context);
 
       if (begin_node->rescue_clause) {
-        herb_visit_node((AST_NODE_T*) begin_node->rescue_clause, transform_conditional_elements_visitor, data);
+        schedule_conditional_elements_visit(context, (AST_NODE_T*) begin_node->rescue_clause);
       }
 
       if (begin_node->else_clause) {
-        herb_visit_node((AST_NODE_T*) begin_node->else_clause, transform_conditional_elements_visitor, data);
+        schedule_conditional_elements_visit(context, (AST_NODE_T*) begin_node->else_clause);
       }
 
       if (begin_node->ensure_clause) {
-        herb_visit_node((AST_NODE_T*) begin_node->ensure_clause, transform_conditional_elements_visitor, data);
+        schedule_conditional_elements_visit(context, (AST_NODE_T*) begin_node->ensure_clause);
       }
 
       return false;
@@ -554,7 +574,7 @@ static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void*
       transform_conditional_elements_in_array(rescue_node->statements, context);
 
       if (rescue_node->subsequent) {
-        herb_visit_node((AST_NODE_T*) rescue_node->subsequent, transform_conditional_elements_visitor, data);
+        schedule_conditional_elements_visit(context, (AST_NODE_T*) rescue_node->subsequent);
       }
 
       return false;
@@ -566,11 +586,42 @@ static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void*
       return false;
     }
 
-    default: return true;
+    default: {
+      herb_visit_each_child_node(node, schedule_conditional_elements_child, context);
+      return false;
+    }
   }
 }
 
 void herb_transform_conditional_elements(AST_DOCUMENT_NODE_T* document, hb_allocator_T* allocator) {
   conditional_elements_context_T context = { .document_errors = &document->base.errors, .allocator = allocator };
-  herb_visit_node((AST_NODE_T*) document, transform_conditional_elements_visitor, &context);
+  hb_allocator_T stack_allocator = hb_allocator_with_malloc();
+  hb_array_T stack;
+
+  if (!hb_array_init(&context.pending, sizeof(conditional_elements_work_T), 16, &stack_allocator)) { return; }
+
+  if (!hb_array_init(&stack, sizeof(conditional_elements_work_T), 64, &stack_allocator)) {
+    hb_array_deinit(&context.pending);
+    return;
+  }
+
+  conditional_elements_work_T work = { .node = (AST_NODE_T*) document, .array = NULL };
+  hb_array_push(&stack, &work);
+
+  while (hb_array_pop(&stack, &work)) {
+    if (work.array) {
+      rewrite_conditional_elements(work.array, context.document_errors, context.allocator);
+      continue;
+    }
+
+    context.pending.size = 0;
+    transform_conditional_elements_visitor(work.node, &context);
+
+    for (size_t index = hb_array_size(&context.pending); index > 0; index--) {
+      hb_array_push(&stack, hb_array_get(&context.pending, index - 1));
+    }
+  }
+
+  hb_array_deinit(&stack);
+  hb_array_deinit(&context.pending);
 }

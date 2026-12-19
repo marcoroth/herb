@@ -3,6 +3,7 @@
 #include "../../src/include/herb.h"
 #include "../../src/include/diff/herb_diff.h"
 #include "../../src/include/lib/hb_allocator.h"
+#include "../../src/include/lib/hb_buffer.h"
 
 static herb_diff_result_T* diff_sources(const char* old_source, const char* new_source, hb_allocator_T* allocator) {
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
@@ -561,6 +562,38 @@ TEST(test_diff_attribute_value_changed_in_a_conditional_open_tag)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_diff_long_elsif_chains)
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA);
+
+  hb_allocator_T source_allocator = hb_allocator_with_malloc();
+  hb_buffer_T old_source;
+  hb_buffer_T new_source;
+  hb_buffer_init(&old_source, 1024, &source_allocator);
+  hb_buffer_init(&new_source, 1024, &source_allocator);
+
+  hb_buffer_append(&old_source, "<% if a %>");
+  hb_buffer_append(&new_source, "<% if a %>");
+
+  for (size_t index = 0; index < 100000; index++) {
+    hb_buffer_append(&old_source, "<% elsif b %>");
+    hb_buffer_append(&new_source, "<% elsif b %>");
+  }
+
+  hb_buffer_append(&old_source, "<% else %>old<% end %>");
+  hb_buffer_append(&new_source, "<% else %>new<% end %>");
+
+  herb_diff_result_T* result = diff_sources(hb_buffer_value(&old_source), hb_buffer_value(&new_source), &allocator);
+
+  ck_assert(!herb_diff_trees_identical(result));
+  ck_assert_int_eq(herb_diff_operation_count(result), 1);
+  ck_assert_int_eq(herb_diff_operation_at(result, 0)->type, HERB_DIFF_TEXT_CHANGED);
+
+  hb_buffer_free(&old_source);
+  hb_buffer_free(&new_source);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *diff_tests(void) {
   TCase *diff = tcase_create("Diff");
 
@@ -598,6 +631,7 @@ TCase *diff_tests(void) {
   tcase_add_test(diff, test_diff_operation_type_to_string);
   tcase_add_test(diff, test_diff_moves_a_sibling_past_a_conditional_open_tag);
   tcase_add_test(diff, test_diff_attribute_value_changed_in_a_conditional_open_tag);
+  tcase_add_test(diff, test_diff_long_elsif_chains);
 
   return diff;
 }

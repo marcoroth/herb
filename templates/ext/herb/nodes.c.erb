@@ -8,9 +8,33 @@
 
 #include "../../src/include/herb.h"
 #include "../../src/include/lexer/token.h"
+#include "../../src/include/lib/hb_allocator.h"
+#include "../../src/include/lib/hb_array.h"
+#include "../../src/include/visitor.h"
 
-VALUE rb_node_from_c_struct(AST_NODE_T* node, const parser_options_T* options, VALUE prism_sources);
-static VALUE rb_nodes_array_from_c_array(hb_array_T* array, const parser_options_T* options, VALUE prism_sources);
+typedef struct {
+  VALUE values;
+  long cursor;
+  hb_array_T bases;
+  const parser_options_T* options;
+  VALUE prism_sources;
+} rb_node_build_T;
+
+static VALUE rb_node_build_take(rb_node_build_T* build) {
+  return rb_ary_entry(build->values, build->cursor++);
+}
+
+static VALUE rb_nodes_array_take(hb_array_T* array, rb_node_build_T* build) {
+  VALUE rb_array = rb_ary_new();
+
+  if (array) {
+    for (size_t i = 0; i < hb_array_size(array); i++) {
+      if (hb_array_pointer_get(array, i)) { rb_ary_push(rb_array, rb_node_build_take(build)); }
+    }
+  }
+
+  return rb_array;
+}
 
 static VALUE mAST;
 static VALUE cNode;
@@ -27,8 +51,12 @@ void rb_init_node_classes(void) {
 }
 
 <%- nodes.each do |node| -%>
-static VALUE rb_<%= node.human %>_from_c_struct(<%= node.struct_type %>* <%= node.human %>, const parser_options_T* options, VALUE prism_sources) {
+static VALUE rb_<%= node.human %>_from_c_struct(<%= node.struct_type %>* <%= node.human %>, rb_node_build_T* build) {
   if (<%= node.human %> == NULL) { return Qnil; }
+
+  const parser_options_T* options = build->options;
+  VALUE prism_sources = build->prism_sources;
+  (void) prism_sources;
 
   AST_NODE_T* node = &<%= node.human %>->base;
 
@@ -46,13 +74,13 @@ static VALUE rb_<%= node.human %>_from_c_struct(<%= node.struct_type %>* <%= nod
   <%- when Herb::Template::StringField -%>
   VALUE <%= node.human %>_<%= field.name %> = rb_string_from_hb_string(<%= node.human %>-><%= field.name %>);
   <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
-  VALUE <%= node.human %>_<%= field.name %> = rb_node_from_c_struct((AST_NODE_T*) <%= node.human %>-><%= field.name %>, options, prism_sources);
+  VALUE <%= node.human %>_<%= field.name %> = <%= node.human %>-><%= field.name %> ? rb_node_build_take(build) : Qnil;
   <%- when Herb::Template::TokenField -%>
   VALUE <%= node.human %>_<%= field.name %> = rb_token_from_c_struct(<%= node.human %>-><%= field.name %>, options);
   <%- when Herb::Template::BooleanField -%>
   VALUE <%= node.human %>_<%= field.name %> = (<%= node.human %>-><%= field.name %>) ? Qtrue : Qfalse;
   <%- when Herb::Template::ArrayField -%>
-  VALUE <%= node.human %>_<%= field.name %> = rb_nodes_array_from_c_array(<%= node.human %>-><%= field.name %>, options, prism_sources);
+  VALUE <%= node.human %>_<%= field.name %> = rb_nodes_array_take(<%= node.human %>-><%= field.name %>, build);
   <%- when Herb::Template::ElementSourceField -%>
   VALUE <%= node.human %>_<%= field.name %> = rb_string_from_hb_string(<%= node.human %>-><%= field.name %>);
   <%- when Herb::Template::LocationField -%>
@@ -107,31 +135,59 @@ static VALUE rb_<%= node.human %>_from_c_struct(<%= node.struct_type %>* <%= nod
 
 <%- end -%>
 
-VALUE rb_node_from_c_struct(AST_NODE_T* node, const parser_options_T* options, VALUE prism_sources) {
-  if (!node) { return Qnil; }
-
+static VALUE rb_node_build_one(AST_NODE_T* node, rb_node_build_T* build) {
   switch (node->type) {
   <%- nodes.each do |node| -%>
-    case <%= node.type %>: return rb_<%= node.human %>_from_c_struct((<%= node.struct_type %>*) node, options, prism_sources); break;
+    case <%= node.type %>: return rb_<%= node.human %>_from_c_struct((<%= node.struct_type %>*) node, build);
   <%- end -%>
   }
 
   return Qnil;
 }
 
-static VALUE rb_nodes_array_from_c_array(hb_array_T* array, const parser_options_T* options, VALUE prism_sources) {
-  VALUE rb_array = rb_ary_new();
+static bool rb_node_build_enter(const AST_NODE_T* node, void* data) {
+  if (node == NULL) { return false; }
 
-  if (array) {
-    for (size_t i = 0; i < hb_array_size(array); i++) {
-      AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
+  rb_node_build_T* build = (rb_node_build_T*) data;
+  long base = RARRAY_LEN(build->values);
 
-      if (child_node) {
-        VALUE rb_child = rb_node_from_c_struct(child_node, options, prism_sources);
-        rb_ary_push(rb_array, rb_child);
-      }
-    }
-  }
+  hb_array_push(&build->bases, &base);
 
-  return rb_array;
+  return true;
+}
+
+static void rb_node_build_leave(const AST_NODE_T* node, void* data) {
+  rb_node_build_T* build = (rb_node_build_T*) data;
+  long base = 0;
+
+  hb_array_pop(&build->bases, &base);
+  build->cursor = base;
+
+  VALUE value = rb_node_build_one((AST_NODE_T*) node, build);
+
+  rb_ary_resize(build->values, base);
+  rb_ary_push(build->values, value);
+}
+
+VALUE rb_node_from_c_struct(AST_NODE_T* node, const parser_options_T* options, VALUE prism_sources) {
+  if (!node) { return Qnil; }
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  rb_node_build_T build = {
+    .values = rb_ary_new(),
+    .cursor = 0,
+    .options = options,
+    .prism_sources = prism_sources,
+  };
+
+  if (!hb_array_init(&build.bases, sizeof(long), 64, &allocator)) { return Qnil; }
+
+  herb_walk_node(node, rb_node_build_enter, rb_node_build_leave, &build);
+
+  hb_array_deinit(&build.bases);
+
+  VALUE result = rb_ary_entry(build.values, 0);
+  RB_GC_GUARD(build.values);
+
+  return result;
 }

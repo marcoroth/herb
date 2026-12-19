@@ -10,15 +10,51 @@
 #include "../src/include/location/location.h"
 #include "../src/include/lexer/token.h"
 #include "../src/include/lib/hb_array.h"
+extern "C" {
+#include "../src/include/visitor.h"
+}
+
+#include <vector>
 
 using namespace emscripten;
 
 val NodeFromCStruct(AST_NODE_T* node, const parser_options_T* options);
 val NodesArrayFromCArray(hb_array_T* array, const parser_options_T* options);
 
+struct NodeBuild {
+  const parser_options_T* options;
+  std::vector<val> values;
+  std::vector<size_t> bases;
+  size_t cursor;
+};
+
+static val NodeBuildTake(NodeBuild* build) {
+  if (build->cursor < build->values.size()) { return build->values[build->cursor++]; }
+
+  return val::null();
+}
+
+static val NodeBuildTakeOrNull(NodeBuild* build, const void* field) {
+  return field != nullptr ? NodeBuildTake(build) : val::null();
+}
+
+static val NodesArrayTake(hb_array_T* array, NodeBuild* build) {
+  if (!array) return val::null();
+
+  val jsArray = val::array();
+
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    if (hb_array_pointer_get(array, i)) { jsArray.call<void>("push", NodeBuildTake(build)); }
+  }
+
+  return jsArray;
+}
+
 <%- nodes.each do |node| -%>
-val <%= node.name %>FromCStruct(<%= node.struct_type %>* <%= node.human %>, const parser_options_T* options) {
+static val <%= node.name %>FromCStruct(<%= node.struct_type %>* <%= node.human %>, NodeBuild* build) {
   if (!<%= node.human %>) return val::null();
+
+  const parser_options_T* options = build->options;
 
   val result = val::object();
   result.set("type", CreateStringFromHbString(ast_node_type_to_string(&<%= node.human %>->base)));
@@ -30,13 +66,13 @@ val <%= node.name %>FromCStruct(<%= node.struct_type %>* <%= node.human %>, cons
   <%- when Herb::Template::StringField -%>
   result.set("<%= field.name %>", CreateStringFromHbString(<%= node.human %>-><%= field.name %>));
   <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
-  result.set("<%= field.name %>", NodeFromCStruct((AST_NODE_T*) <%= node.human %>-><%= field.name %>, options));
+  result.set("<%= field.name %>", NodeBuildTakeOrNull(build, <%= node.human %>-><%= field.name %>));
   <%- when Herb::Template::TokenField -%>
   result.set("<%= field.name %>", CreateToken(<%= node.human %>-><%= field.name %>, options));
   <%- when Herb::Template::BooleanField -%>
   result.set("<%= field.name %>", <%= node.human %>-><%= field.name %> ? true : false);
   <%- when Herb::Template::ArrayField -%>
-  result.set("<%= field.name %>", NodesArrayFromCArray(<%= node.human %>-><%= field.name %>, options));
+  result.set("<%= field.name %>", NodesArrayTake(<%= node.human %>-><%= field.name %>, build));
   <%- when Herb::Template::ElementSourceField -%>
   result.set("<%= field.name %>", CreateStringFromHbString(<%= node.human %>-><%= field.name %>));
   <%- when Herb::Template::LocationField -%>
@@ -82,17 +118,48 @@ val <%= node.name %>FromCStruct(<%= node.struct_type %>* <%= node.human %>, cons
 
 <%- end -%>
 
-val NodeFromCStruct(AST_NODE_T* node, const parser_options_T* options) {
-  if (!node) return val::null();
-
+static val NodeBuildOne(AST_NODE_T* node, NodeBuild* build) {
   switch (node->type) {
   <%- nodes.each do |node| -%>
   case <%= node.type %>:
-    return <%= node.name %>FromCStruct((<%= node.struct_type %>*) node, options);
+    return <%= node.name %>FromCStruct((<%= node.struct_type %>*) node, build);
   <%- end -%>
   default:
     return val::null();
   }
+}
+
+static bool NodeBuildEnter(const AST_NODE_T* node, void* data) {
+  if (node == nullptr) { return false; }
+
+  NodeBuild* build = static_cast<NodeBuild*>(data);
+  build->bases.push_back(build->values.size());
+
+  return true;
+}
+
+static void NodeBuildLeave(const AST_NODE_T* node, void* data) {
+  NodeBuild* build = static_cast<NodeBuild*>(data);
+  size_t base = build->bases.back();
+  build->bases.pop_back();
+  build->cursor = base;
+
+  val value = NodeBuildOne(const_cast<AST_NODE_T*>(node), build);
+
+  build->values.resize(base, val::null());
+  build->values.push_back(value);
+}
+
+val NodeFromCStruct(AST_NODE_T* node, const parser_options_T* options) {
+  if (!node) return val::null();
+
+  NodeBuild build = { options, {}, {}, 0 };
+
+  herb_walk_node(node, NodeBuildEnter, NodeBuildLeave, &build);
+
+  if (build.values.empty()) return val::null();
+
+  return build.values[0];
 }
 
 val NodesArrayFromCArray(hb_array_T* array, const parser_options_T* options) {
