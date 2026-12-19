@@ -7,6 +7,8 @@ module Herb
 
       VARIANT_SEPARATOR: String
 
+      FORMATS: Array[String]
+
       EXTENSIONS: Array[String]
 
       EXTENSION_ALTERNATIVES: String

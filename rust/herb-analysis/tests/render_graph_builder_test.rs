@@ -266,3 +266,15 @@ fn a_layout_matching_the_caller_format_wins_its_name() {
 
   assert_eq!(call_site.caller, turbo);
 }
+
+#[test]
+fn a_locale_only_layout_still_contributes_its_yields() {
+  let project = Project::new("layout_locale");
+  let layout = project.write("app/views/layouts/application.en.erb", "<html><body><%= yield %></body></html>");
+  let entry = project.write("app/views/posts/index.html.erb", "<p>hello</p>");
+
+  let graph = project.graph(true);
+  let call_site = graph.callers_of(&entry).first().expect("call site");
+
+  assert_eq!(call_site.caller, layout);
+}

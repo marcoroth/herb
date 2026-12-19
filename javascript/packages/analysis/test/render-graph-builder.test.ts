@@ -249,6 +249,15 @@ describe("layouts", () => {
     expect(graph.callersOf(turbo).map(site => site.caller)).toEqual(["app/views/layouts/posts.turbo_stream.erb"])
   })
 
+  test("a locale only layout still contributes its yields", async () => {
+    const graph = await graphFor({
+      "app/views/layouts/application.en.erb": "<html><body><%= yield %></body></html>",
+      [ENTRY]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(ENTRY).map(site => site.caller)).toEqual(["app/views/layouts/application.en.erb"])
+  })
+
   test("a layout without a yield contributes no call sites", async () => {
     const graph = await graphFor({
       "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",

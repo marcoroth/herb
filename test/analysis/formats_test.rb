@@ -2,6 +2,7 @@
 
 require_relative "../test_helper"
 require_relative "../../lib/herb/analysis/partial_index"
+require_relative "../../lib/herb/analysis/render_graph/builder"
 
 require "tmpdir"
 
@@ -120,6 +121,29 @@ module Analysis
         index = Herb::Analysis::PartialIndex.new([views], [caller_file, variant, plain])
 
         assert_equal variant, index.resolve("posts/row", caller_file).first
+      end
+    end
+
+    test "reads a locale only filename as formatless" do
+      assert_nil Herb::Analysis::PartialResolution.format_of("app/views/layouts/application.en.erb")
+      assert_nil Herb::Analysis::PartialResolution.format_of("app/views/posts/_row.md.erb")
+      assert_equal "html", Herb::Analysis::PartialResolution.format_of("app/views/layouts/application.en.html.erb")
+      assert_equal "js", Herb::Analysis::PartialResolution.format_of("app/views/posts/_row.js.erb")
+    end
+
+    test "a locale only layout still contributes its yields" do
+      Dir.mktmpdir do |dir|
+        views = File.join(dir, "app", "views")
+
+        layout = write(views, "layouts/application.en.erb")
+        File.write(layout, "<html><body><%= yield %></body></html>")
+        entry = write(views, "posts/index.html.erb")
+        File.write(entry, "<p>hello</p>")
+
+        index = Herb::Analysis::PartialIndex.build(dir)
+        graph = Herb::Analysis::RenderGraph::Builder.new(index, resolve_layouts: true).build(index.templates)
+
+        assert_equal [layout], graph.callers_of(entry).map(&:caller)
       end
     end
 

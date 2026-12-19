@@ -183,6 +183,13 @@ describe("formatOf", () => {
     expect(formatOf("app/views/posts/_row.erb")).toBeNull()
     expect(formatOf("app/views/posts/_row.herb")).toBeNull()
   })
+
+  test("reads a locale only filename as formatless", () => {
+    expect(formatOf("app/views/layouts/application.en.erb")).toBeNull()
+    expect(formatOf("app/views/posts/_row.md.erb")).toBeNull()
+    expect(formatOf("app/views/layouts/application.en.html.erb")).toBe("html")
+    expect(formatOf("app/views/posts/_row.js.erb")).toBe("js")
+  })
 })
 
 describe("variantOf", () => {

@@ -8,6 +8,16 @@ module Herb
       PARTIAL_PREFIX = "_" #: String
       VARIANT_SEPARATOR = "+" #: String
 
+      FORMATS = %w[
+        html
+        text
+        js
+        css
+        xml
+        json
+        turbo_stream
+      ].freeze #: Array[String]
+
       EXTENSIONS = [
         ".html.erb",
         ".html.herb",
@@ -57,7 +67,7 @@ module Herb
 
           format = stripped.delete_prefix(".").split(".").last.to_s.split("+").first.to_s
 
-          format.empty? ? nil : format
+          FORMATS.include?(format) ? format : nil
         end
 
         #: (String) -> bool

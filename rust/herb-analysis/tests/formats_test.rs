@@ -255,3 +255,11 @@ fn resolves_the_same_partial_as_the_other_implementations() {
 
   assert_eq!(expected, actual);
 }
+
+#[test]
+fn reads_a_locale_only_filename_as_formatless() {
+  assert_eq!(None, format_of("app/views/layouts/application.en.erb"));
+  assert_eq!(None, format_of("app/views/posts/_row.md.erb"));
+  assert_eq!(Some("html".to_string()), format_of("app/views/layouts/application.en.html.erb"));
+  assert_eq!(Some("js".to_string()), format_of("app/views/posts/_row.js.erb"));
+}

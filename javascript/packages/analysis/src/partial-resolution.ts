@@ -14,6 +14,8 @@ export const PARTIAL_GLOB_PATTERN = `_${TEMPLATE_GLOB_PATTERN}`
 
 const PARTIAL_PREFIX = "_"
 const VARIANT_SEPARATOR = "+"
+
+export const FORMATS: readonly string[] = ["html", "text", "js", "css", "xml", "json", "turbo_stream"]
 const APPLICATION_DIRECTORY = "application"
 
 export type PartialPaths = Map<string, string | string[]>
@@ -110,7 +112,7 @@ export function formatOf(filePath: string): string | null {
   const last = segments.split(".").pop() ?? segments
   const format = last.split("+")[0] ?? last
 
-  return format === "" ? null : format
+  return FORMATS.includes(format) ? format : null
 }
 
 export function hasLocale(filePath: string): boolean {

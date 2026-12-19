@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 pub const PARTIAL_PREFIX: &str = "_";
 pub const VARIANT_SEPARATOR: &str = "+";
+pub const FORMATS: [&str; 7] = ["html", "text", "js", "css", "xml", "json", "turbo_stream"];
 pub const VIEW_ROOT: &str = "app/views";
 pub const LAYOUTS_DIRECTORY: &str = "layouts";
 pub const APPLICATION_LAYOUT: &str = "application";
@@ -68,7 +69,7 @@ pub fn format_of(file: &str) -> Option<String> {
   let format = segments.rsplit('.').next().unwrap_or(segments);
   let format = format.split('+').next().unwrap_or(format);
 
-  (!format.is_empty()).then(|| format.to_string())
+  FORMATS.contains(&format).then(|| format.to_string())
 }
 
 pub fn has_locale(file: &str) -> bool {
