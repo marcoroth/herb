@@ -427,6 +427,34 @@ TEST(test_herb_reports_ruby_parse_errors_of_a_herb_state_directive)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  hb_buffer_T source;
+  hb_buffer_init(&source, 1024, &allocator);
+  hb_buffer_append(&source, "<% if value");
+
+  for (size_t index = 0; index < 200000; index++) {
+    hb_buffer_append(&source, ".call");
+  }
+
+  hb_buffer_append(&source, " %><% end %>");
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(hb_buffer_value(&source), &options, &allocator);
+
+  ck_assert_int_eq(hb_array_size(document->children), 1);
+
+  AST_ERB_IF_NODE_T* if_node = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(if_node->base.type, AST_ERB_IF_NODE);
+  ck_assert_ptr_nonnull(if_node->end_node);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -448,6 +476,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive);
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive);
   tcase_add_test(herb, test_herb_reports_ruby_parse_errors_of_a_herb_state_directive);
+  tcase_add_test(herb, test_herb_analyzes_a_deeply_nested_ruby_expression);
 
   return herb;
 }

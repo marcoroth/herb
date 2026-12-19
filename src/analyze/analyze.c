@@ -27,6 +27,7 @@
 #include "../include/location/position.h"
 #include "../include/parser/parser.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
@@ -40,9 +41,9 @@ static analyzed_ruby_T* herb_analyze_ruby(hb_string_T source, const parser_optio
 
   if (analyzed->valid) { return analyzed; }
 
-  pm_visit_node(analyzed->root, search_control_flow_nodes, analyzed);
+  herb_prism_walk(analyzed->root, search_control_flow_nodes, analyzed);
   search_unexpected_keyword_errors(analyzed);
-  pm_visit_node(analyzed->root, search_unclosed_control_flows, analyzed);
+  herb_prism_walk(analyzed->root, search_unclosed_control_flows, analyzed);
 
   return analyzed;
 }
