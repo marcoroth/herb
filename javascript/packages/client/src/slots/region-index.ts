@@ -1,7 +1,7 @@
 import { descendantsOf, link } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
-import { anchorEntries, anchorKind, connected, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
+import { anchorEntries, anchorKind, anchorNodeOf, connected, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
@@ -670,12 +670,50 @@ export class RegionIndex {
     }
   }
 
-  forgetChildren(slot: Slot): void {
+  forgetChildren(slot: Slot, retained: ReadonlySet<Slot> = new Set()): void {
     for (const descendant of descendantsOf(slot)) {
-      this.forget(descendant)
+      if (!retained.has(descendant)) {
+        this.forget(descendant)
+      }
     }
 
-    slot.children = []
+    slot.children = slot.children.filter((child) => retained.has(child))
+  }
+
+  relink(slot: Slot): void {
+    const parent = this.enclosing(slot)
+
+    if (parent === slot.parent) {
+      return
+    }
+
+    if (slot.parent) {
+      slot.parent.children = slot.parent.children.filter((child) => child !== slot)
+    }
+
+    slot.parent = parent
+
+    if (parent) {
+      parent.children.push(slot)
+    }
+  }
+
+  private enclosing(slot: Slot): Slot | null {
+    const node = anchorNodeOf(slot)
+
+    let found: Slot | null = null
+
+    for (const candidate of this.owner(slot).values()) {
+      if (candidate === slot || !encloses(candidate, node)) {
+        continue
+      }
+
+      if (!found || encloses(found, anchorNodeOf(candidate))) {
+        found = candidate
+      }
+    }
+
+    return found
   }
 
   private placementIn(region: Region, node: Node): Placement {
@@ -729,4 +767,8 @@ export class RegionIndex {
   private slotConnected(slot: Slot): boolean {
     return connected(slot.anchor)
   }
+}
+
+function encloses(slot: Slot, node: Node): boolean {
+  return slot.anchor.kind === "range" && withinBounds(slot.anchor, node)
 }
