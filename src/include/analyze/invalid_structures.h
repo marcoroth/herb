@@ -6,6 +6,6 @@
 
 #include <stdbool.h>
 
-bool detect_invalid_erb_structures(const AST_NODE_T* node, void* data);
+void detect_invalid_erb_structures(const AST_NODE_T* root, invalid_erb_context_T* context);
 
 #endif

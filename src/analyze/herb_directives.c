@@ -702,7 +702,5 @@ bool transform_herb_directive_nodes(const AST_NODE_T* node, void* data) {
 
   transform_herb_directives_in_array(get_node_children_array(node), context);
 
-  herb_visit_child_nodes(node, transform_herb_directive_nodes, data);
-
-  return false;
+  return true;
 }

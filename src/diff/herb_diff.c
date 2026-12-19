@@ -61,6 +61,7 @@ herb_diff_result_T* herb_diff(
   result->allocator = allocator;
   result->trees_identical = false;
   result->options = (options != NULL) ? *options : HERB_DEFAULT_DIFF_OPTIONS;
+  result->pending = NULL;
 
   herb_hash_map_T old_hashes;
   herb_hash_map_T new_hashes;
@@ -131,6 +132,14 @@ const char* herb_diff_operation_type_to_string(const herb_diff_operation_type_T 
   return "unknown";
 }
 
+typedef struct {
+  bool emit;
+  herb_diff_operation_T operation;
+  const herb_hash_map_T* old_hashes;
+  const herb_hash_map_T* new_hashes;
+  bool preserve_whitespace;
+} herb_diff_work_T;
+
 void herb_diff_emit_operation(
   herb_diff_result_T* result,
   const herb_diff_operation_type_T type,
@@ -140,5 +149,98 @@ void herb_diff_emit_operation(
   const uint32_t old_index,
   const uint32_t new_index
 ) {
-  emit_operation(result, type, path, old_node, new_node, old_index, new_index);
+  if (result->pending == NULL) {
+    emit_operation(result, type, path, old_node, new_node, old_index, new_index);
+    return;
+  }
+
+  herb_diff_work_T work = {
+    .emit = true,
+    .operation = {
+      .type = type,
+      .path = path,
+      .old_node = old_node,
+      .new_node = new_node,
+      .old_index = old_index,
+      .new_index = new_index,
+    },
+  };
+
+  hb_array_append(result->pending, &work);
+}
+
+void herb_diff_node(
+  const AST_NODE_T* old_node,
+  const AST_NODE_T* new_node,
+  const herb_diff_path_T path,
+  const herb_hash_map_T* old_hashes,
+  const herb_hash_map_T* new_hashes,
+  const bool preserve_whitespace,
+  herb_diff_result_T* result
+) {
+  herb_diff_work_T work = {
+    .emit = false,
+    .operation = { .path = path, .old_node = old_node, .new_node = new_node },
+    .old_hashes = old_hashes,
+    .new_hashes = new_hashes,
+    .preserve_whitespace = preserve_whitespace,
+  };
+
+  if (result->pending != NULL) {
+    hb_array_append(result->pending, &work);
+    return;
+  }
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_array_T pending;
+  hb_array_T stack;
+
+  if (!hb_array_init(&pending, sizeof(herb_diff_work_T), 16, &allocator)) { return; }
+
+  if (!hb_array_init(&stack, sizeof(herb_diff_work_T), 64, &allocator)) {
+    hb_array_deinit(&pending);
+    return;
+  }
+
+  hb_array_push(&stack, &work);
+
+  while (hb_array_pop(&stack, &work)) {
+    if (work.emit) {
+      const herb_diff_operation_T* operation = &work.operation;
+
+      emit_operation(
+        result,
+        operation->type,
+        operation->path,
+        operation->old_node,
+        operation->new_node,
+        operation->old_index,
+        operation->new_index
+      );
+
+      continue;
+    }
+
+    pending.size = 0;
+    result->pending = &pending;
+
+    herb_diff_node_step(
+      work.operation.old_node,
+      work.operation.new_node,
+      work.operation.path,
+      work.old_hashes,
+      work.new_hashes,
+      work.preserve_whitespace,
+      result
+    );
+
+    result->pending = NULL;
+
+    for (size_t index = hb_array_size(&pending); index > 0; index--) {
+      hb_array_push(&stack, hb_array_get(&pending, index - 1));
+    }
+  }
+
+  hb_array_deinit(&stack);
+  hb_array_deinit(&pending);
 }

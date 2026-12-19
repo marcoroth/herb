@@ -25,6 +25,7 @@
 #include "../include/lib/string.h"
 #include "../include/location/location.h"
 #include "../include/location/position.h"
+#include "../include/macros.h"
 #include "../include/parser/parser.h"
 #include "../include/prism/prism_helpers.h"
 #include "../include/prism/prism_walk.h"
@@ -106,9 +107,7 @@ static bool analyze_erb_content(const AST_NODE_T* node, void* data) {
     }
   }
 
-  herb_visit_child_nodes(node, analyze_erb_content, data);
-
-  return false;
+  return true;
 }
 
 static size_t process_block_children(
@@ -277,14 +276,22 @@ static size_t process_control_structure(
   analyze_ruby_context_T* context,
   control_type_t initial_type
 ) {
+  size_t next_index;
+
+  context->control_depth++;
+
   switch (initial_type) {
     case CONTROL_TYPE_CASE:
-    case CONTROL_TYPE_CASE_MATCH: return process_case_structure(node, array, index, output_array, context);
-    case CONTROL_TYPE_BEGIN: return process_begin_structure(node, array, index, output_array, context);
-    case CONTROL_TYPE_BLOCK: return process_block_structure(node, array, index, output_array, context);
+    case CONTROL_TYPE_CASE_MATCH: next_index = process_case_structure(node, array, index, output_array, context); break;
+    case CONTROL_TYPE_BEGIN: next_index = process_begin_structure(node, array, index, output_array, context); break;
+    case CONTROL_TYPE_BLOCK: next_index = process_block_structure(node, array, index, output_array, context); break;
 
-    default: return process_generic_structure(node, array, index, output_array, context, initial_type);
+    default: next_index = process_generic_structure(node, array, index, output_array, context, initial_type); break;
   }
+
+  context->control_depth--;
+
+  return next_index;
 }
 
 static size_t process_case_structure(
@@ -878,66 +885,56 @@ static size_t process_subsequent_block(
   control_type_t parent_type
 ) {
   hb_allocator_T* allocator = context->allocator;
-  AST_ERB_CONTENT_NODE_T* erb_node = get_erb_content_at(array, index);
+  AST_ERB_IF_NODE_T* elsif_parent = NULL;
+  AST_ERB_RESCUE_NODE_T* rescue_parent = NULL;
 
-  if (!erb_node) { return index; }
+  while (true) {
+    AST_ERB_CONTENT_NODE_T* erb_node = get_erb_content_at(array, index);
 
-  control_type_t type = detect_control_type(erb_node);
-  hb_array_T* children = hb_array_pointer_new(8, allocator);
+    if (!erb_node) { return index; }
 
-  index++;
+    control_type_t type = detect_control_type(erb_node);
+    hb_array_T* children = hb_array_pointer_new(8, allocator);
 
-  index = process_block_children(node, array, index, children, context, parent_type);
+    index++;
 
-  AST_NODE_T* subsequent_node = create_control_node(erb_node, children, NULL, NULL, type, allocator);
+    index = process_block_children(node, array, index, children, context, parent_type);
 
-  if (subsequent_node) {
-    free_replaced_erb_node(erb_node, allocator);
-  } else {
-    hb_array_free(&children);
-  }
+    AST_NODE_T* subsequent_node = create_control_node(erb_node, children, NULL, NULL, type, allocator);
 
-  control_type_t next_type = CONTROL_TYPE_UNKNOWN;
-
-  if (peek_control_type(array, index, &next_type, NULL) && is_subsequent_type(parent_type, next_type)
-      && !(type == CONTROL_TYPE_RESCUE && (next_type == CONTROL_TYPE_ELSE || next_type == CONTROL_TYPE_ENSURE))) {
-
-    AST_NODE_T** next_subsequent = NULL;
-
-    switch (type) {
-      case CONTROL_TYPE_ELSIF: {
-        if (subsequent_node && subsequent_node->type == AST_ERB_IF_NODE) {
-          next_subsequent = &(((AST_ERB_IF_NODE_T*) subsequent_node)->subsequent);
-        }
-
-        break;
-      }
-
-      case CONTROL_TYPE_RESCUE: {
-        if (subsequent_node && subsequent_node->type == AST_ERB_RESCUE_NODE && next_type == CONTROL_TYPE_RESCUE) {
-          AST_NODE_T* next_rescue_node = NULL;
-          index = process_subsequent_block(node, array, index, &next_rescue_node, context, parent_type);
-
-          if (next_rescue_node) {
-            ((AST_ERB_RESCUE_NODE_T*) subsequent_node)->subsequent = (AST_ERB_RESCUE_NODE_T*) next_rescue_node;
-          }
-
-          next_subsequent = NULL;
-        }
-
-        break;
-      }
-
-      default: break;
+    if (subsequent_node) {
+      free_replaced_erb_node(erb_node, allocator);
+    } else {
+      hb_array_free(&children);
     }
 
-    if (next_subsequent) {
-      index = process_subsequent_block(node, array, index, next_subsequent, context, parent_type);
+    if (elsif_parent) {
+      elsif_parent->subsequent = subsequent_node;
+    } else if (rescue_parent) {
+      if (subsequent_node) { rescue_parent->subsequent = (AST_ERB_RESCUE_NODE_T*) subsequent_node; }
+    } else {
+      *subsequent_out = subsequent_node;
+    }
+
+    elsif_parent = NULL;
+    rescue_parent = NULL;
+
+    control_type_t next_type = CONTROL_TYPE_UNKNOWN;
+
+    if (!peek_control_type(array, index, &next_type, NULL) || !is_subsequent_type(parent_type, next_type)
+        || (type == CONTROL_TYPE_RESCUE && (next_type == CONTROL_TYPE_ELSE || next_type == CONTROL_TYPE_ENSURE))) {
+      return index;
+    }
+
+    if (type == CONTROL_TYPE_ELSIF && subsequent_node && subsequent_node->type == AST_ERB_IF_NODE) {
+      elsif_parent = (AST_ERB_IF_NODE_T*) subsequent_node;
+    } else if (type == CONTROL_TYPE_RESCUE && subsequent_node && subsequent_node->type == AST_ERB_RESCUE_NODE
+               && next_type == CONTROL_TYPE_RESCUE) {
+      rescue_parent = (AST_ERB_RESCUE_NODE_T*) subsequent_node;
+    } else {
+      return index;
     }
   }
-
-  *subsequent_out = subsequent_node;
-  return index;
 }
 
 static size_t process_block_children(
@@ -963,6 +960,21 @@ static size_t process_block_children(
     control_type_t child_type = detect_control_type(erb_content);
 
     if (is_terminator_type(parent_type, child_type)) { break; }
+
+    if (is_compound_control_type(child_type) && context->control_depth >= HERB_DEPTH_MAXIMUM) {
+      append_nesting_too_deep_error(
+        HERB_DEPTH_MAXIMUM,
+        erb_content->base.location.start,
+        erb_content->base.location.end,
+        context->allocator,
+        &erb_content->base.errors,
+        context->options
+      );
+
+      hb_array_pointer_append(children_array, child);
+      index++;
+      continue;
+    }
 
     if (is_compound_control_type(child_type)) {
       hb_array_T* temp_array = hb_array_pointer_new(1, context->allocator);
@@ -1325,7 +1337,7 @@ void herb_analyze_parse_tree(
     .options = options,
   };
 
-  herb_visit_node((AST_NODE_T*) document, detect_invalid_erb_structures, &invalid_context);
+  detect_invalid_erb_structures((AST_NODE_T*) document, &invalid_context);
 
   herb_analyze_parse_errors(document, source, extracted_ruby, options, allocator);
 

@@ -32,6 +32,7 @@ module Herb
       "ERBMultipleBlocksInTagError",
       "ERBCaseWithConditionsError",
       "ERBCaseInlinePatternMatchError",
+      "NestingTooDeepError",
       "ConditionalElementMultipleTagsError",
       "ConditionalElementConditionMismatchError",
       "InvalidCommentClosingTagError",
