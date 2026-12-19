@@ -120,7 +120,7 @@ module Engine
         ERB
       end
 
-      test "leaves out a deferred block" do
+      test "records the fallback of a deferred block and leaves out its content" do
         assert_parked_snapshot(<<~ERB)
           <%# herb:slots client %>
           <Async>
@@ -140,6 +140,28 @@ module Engine
 
       test "keeps a literal ellipsis as static markup" do
         assert_parked_snapshot("<%# herb:slots client %>\n<% if flag %>…<% end %>\n")
+      end
+
+      test "records the content and fallback of a fragment" do
+        assert_parked_snapshot(<<~ERB)
+          <%# herb:slots client %>
+          <Fragment>
+            <p id="stats"><%= @stats %></p>
+            <Fallback><p class="pulse">Loading</p></Fallback>
+          </Fragment>
+        ERB
+      end
+
+      test "records a fallback inside a conditional" do
+        assert_parked_snapshot(<<~ERB)
+          <%# herb:slots client %>
+          <% if admin %>
+            <Lazy>
+              <p><%= @revenue %></p>
+              <Fallback><p>Loading revenue for admins</p></Fallback>
+            </Lazy>
+          <% end %>
+        ERB
       end
     end
   end

@@ -248,6 +248,9 @@ module Herb
         # : (untyped) -> bool
         def fallback_state_read?: (untyped) -> bool
 
+        # : (untyped, untyped, untyped) -> void
+        def record_component: (untyped, untyped, untyped) -> void
+
         # : (untyped, mode: String, state: String, timing: Hash[String, Integer]) -> void
         def record_deferred: (untyped, mode: String, state: String, timing: Hash[String, Integer]) -> void
 

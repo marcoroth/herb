@@ -1362,7 +1362,7 @@ class Herb::CLI
     groups.each do |group|
       first = group.fetch(0)
 
-      lines << "  #{bold("Line #{first.head_line}")}  #{parked_label(first)}"
+      lines << "  #{bold("Line #{first.head_line}")}  #{parked_label(group)}"
       lines << ""
       lines << "    #{dimmed(first.head_in(source).to_s)}" if first.head&.start != first.tag&.start
 
@@ -1384,7 +1384,12 @@ class Herb::CLI
     lines.join("\n")
   end
 
-  def parked_label(branch)
+  def parked_label(group)
+    branch = group.fetch(0)
+
+    return yellow("component content and fallback, every visitor receives both") if branch.type == :fragment && group.size > 1
+    return yellow("component content, every visitor receives it") if branch.type == :fragment
+    return yellow("fallback, every visitor receives it") if branch.type == :fallback
     return dimmed("item markup, sent even when the collection renders no items") unless branch.conditional?
     return green("picked by `herb:state` on the client") if branch.state
 

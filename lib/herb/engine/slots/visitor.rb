@@ -299,12 +299,14 @@ module Herb
           fragment_nodes = {} #: Hash[untyped, Hash[String, untyped]]
           fragment_fallbacks = {} #: Hash[untyped, Array[untyped]]
           deferred_nodes = {} #: Hash[untyped, Hash[Symbol, untyped]]
+          component_elements = {} #: Hash[untyped, [untyped, untyped]]
           assignment_nodes = {} #: Hash[untyped, bool]
 
           @fragment_nodes = fragment_nodes.compare_by_identity
           @fragment_fallbacks = fragment_fallbacks.compare_by_identity
           @exposed_fallbacks = [] #: Array[untyped]
           @deferred_nodes = deferred_nodes.compare_by_identity
+          @component_elements = component_elements.compare_by_identity
           @assignment_nodes = assignment_nodes.compare_by_identity
         end
 
@@ -400,6 +402,11 @@ module Herb
           return false unless name.match?(/\A[a-z_][a-zA-Z0-9_]*\z/)
 
           state_declarations[:region].any? { |entry| entry[:name] == name && !entry[:derived] }
+        end
+
+        #: (untyped, untyped, untyped) -> void
+        def record_component(node, element, fallback)
+          @component_elements[node] = [element, fallback]
         end
 
         #: (untyped, mode: String, state: String, timing: Hash[String, Integer]) -> void
@@ -771,11 +778,9 @@ module Herb
         def parked_branches
           return [] unless client?
 
-          deferred = deferred_entries
           state_driven = state_conditional_entries
 
           @parked
-            .reject { |parked| deferred.key?(parked.slot_index) }
             .each_with_index
             .sort_by { |parked, order| [parked.slot_index, order] }
             .map { |parked, _order| parked.with(state: state_driven.key?(parked.slot_index)) }
@@ -2120,12 +2125,27 @@ module Herb
         def record_parked(slot_index, type, branch, head, owner, markup)
           return unless markup
 
+          element, fallback = @component_elements[head]
+
+          if element
+            primary = branch.is_a?(Integer) && branch.zero?
+
+            return if primary && @deferred_nodes.key?(head)
+
+            type = primary ? :fragment : :fallback
+            head_location = opening_tag_location(element)
+            tag_location = primary ? head_location : opening_tag_location(fallback)
+          else
+            head_location = opening_tag_location(head)
+            tag_location = opening_tag_location(owner)
+          end
+
           @parked << ParkedBranch.new(
             slot_index: slot_index,
             type: type,
             branch: branch,
-            head: opening_tag_location(head),
-            tag: opening_tag_location(owner),
+            head: head_location,
+            tag: tag_location,
             markup: markup,
             state: false
           )
@@ -2217,7 +2237,10 @@ module Herb
 
             next unless index
 
-            [@markers.statics_key(index, 1), [text_node(@markers.branch(index, 1)), *marked_fallback(body)]]
+            marked = marked_fallback(body)
+            record_parked(index, :fallback, 1, node, nil, Statics.new(@standing).markup(marked))
+
+            [@markers.statics_key(index, 1), [text_node(@markers.branch(index, 1)), *marked]]
           }
         end
 

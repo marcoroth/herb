@@ -834,5 +834,30 @@ module Engine
         assert_snapshot_matches(normalize_paths(captured_output), name)
       end
     end
+
+    test "slots lists the content and fallback of a component inside a conditional" do
+      template = <<~ERB
+        <%# herb:slots client %>
+        <% if admin %>
+          <Fragment>
+            <h2>Revenue</h2>
+            <p><%= @revenue %></p>
+            <Fallback><p>Loading revenue</p></Fallback>
+          </Fragment>
+          <Async>
+            <p><%= @payouts %></p>
+            <Fallback><p>Loading payouts</p></Fallback>
+          </Async>
+        <% end %>
+      ERB
+
+      with_temp_file(template) do |file_path|
+        assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path]).call
+        end
+
+        assert_snapshot_matches(normalize_paths(captured_output), name)
+      end
+    end
   end
 end
