@@ -14,6 +14,7 @@
 #include "../include/lib/string.h"
 #include "../include/location/source_offsets.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 
 bool has_if_node(analyzed_ruby_T* analyzed) {
   return analyzed && analyzed->if_node_count > 0;
@@ -119,9 +120,7 @@ static pm_visit_result_t search_inline_condition_offset(const pm_node_t* node, v
     context->found = true;
   }
 
-  pm_visit_child_nodes(node, search_inline_condition_offset, context);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 static hb_string_T control_continuation_keywords[] = HB_STRING_LIST("else", "elsif", "when", "in", "rescue", "ensure");
@@ -292,7 +291,7 @@ bool inline_condition_keyword_offset(const analyzed_ruby_T* analyzed, uint32_t* 
     .found = false,
   };
 
-  pm_visit_node(analyzed->root, search_inline_condition_offset, &context);
+  herb_prism_walk(analyzed->root, search_inline_condition_offset, &context);
 
   if (!context.found) { return false; }
 
@@ -422,9 +421,7 @@ pm_visit_result_t search_control_flow_nodes(const pm_node_t* node, void* data) {
     default: break;
   }
 
-  pm_visit_child_nodes(node, search_control_flow_nodes, analyzed);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 void search_unexpected_keyword_errors(analyzed_ruby_T* analyzed) {
@@ -604,9 +601,7 @@ pm_visit_result_t search_unclosed_control_flows(const pm_node_t* node, void* dat
     default: break;
   }
 
-  pm_visit_child_nodes(node, search_unclosed_control_flows, analyzed);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 static pm_block_node_t* find_first_block_node(pm_node_t* node) {
