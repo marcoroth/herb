@@ -634,6 +634,12 @@ export function endsWithWhitespace(text: string): boolean {
   return text.length > 0 && isAsciiWhitespace(text[text.length - 1])
 }
 
+export function followsTextWithTrailingWhitespace(nodes: Node[], index: number): boolean {
+  const previous = nodes[index - 1]
+
+  return isNode(previous, HTMLTextNode) && endsWithWhitespace(previous.content)
+}
+
 export function adjacentTextSeparator(nodes: Node[], index: number): string {
   const current = nodes[index]
   const previous = nodes[index - 1]

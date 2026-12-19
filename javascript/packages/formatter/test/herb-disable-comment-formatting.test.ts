@@ -1227,4 +1227,47 @@ describe("herb:disable comment formatting", () => {
       { passes: 3 }
     )
   })
+
+  test("keeps a lifted herb:disable comment from doubling the space in an inline element", () => {
+    const source = dedent`
+      <span> <%# herb:disable a %>
+        One sentence.
+        <%# herb:disable b %>
+        Two sentence.
+      </span>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<span> One sentence. Two sentence. </span> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps a lifted herb:disable comment from doubling the space before an inline element", () => {
+    const source = dedent`
+      <div> <%# herb:disable a %>
+        One sentence.
+        <%# herb:disable b %>
+        <span>Two</span>
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence. <span>Two</span></div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps a non-breaking space next to a lifted herb:disable comment", () => {
+    const source = `<div>One.\u00A0<%# herb:disable a %>Two.</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One.\u00A0Two.</div> <%# herb:disable a %>`
+    )
+  })
+
+  test("is idempotent for a herb:disable comment lifted out of an inline element", () => {
+    expectFormattedToMatch(
+      `<span> One sentence. Two sentence. </span> <%# herb:disable a %> <%# herb:disable b %>`,
+      { passes: 3 }
+    )
+  })
 })

@@ -46,6 +46,7 @@ import {
   adjacentTextSeparator,
   areAllNestedElementsInline,
   filterSignificantChildren,
+  followsTextWithTrailingWhitespace,
   hasComplexERBControlFlow,
   hasMixedTextAndInlineContent,
   hasMultilineTextContent,
@@ -57,6 +58,7 @@ import {
   isOwnLineERBTag,
   isERBBlockCommentDelimiter,
   NON_SQUIGGLY_HEREDOC,
+  LEADING_ASCII_WHITESPACE,
   LEADING_LINE_BREAK,
   LEADING_NEWLINE,
   WHITESPACE_ONLY,
@@ -928,27 +930,26 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       return this.capture(() => {
         nodesToRender.forEach((child, index) => {
           if (isNode(child, HTMLTextNode)) {
-            if (hasTextFlow) {
-              const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+            const collapsedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+            const normalizedContent = followsTextWithTrailingWhitespace(nodesToRender, index)
+              ? collapsedContent.replace(LEADING_ASCII_WHITESPACE, "")
+              : collapsedContent
 
+            if (hasTextFlow) {
               if (normalizedContent && normalizedContent !== ' ') {
                 this.push(normalizedContent)
               } else if (normalizedContent === ' ') {
                 this.push(' ')
               }
+            } else if (shouldPreserveSpaces && normalizedContent) {
+              this.push(normalizedContent)
             } else {
-              const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+              const trimmedContent = setEdgeWhitespace(normalizedContent, false, false)
 
-              if (shouldPreserveSpaces && normalizedContent) {
-                this.push(normalizedContent)
-              } else {
-                const trimmedContent = normalizedContent.trim()
-
-                if (trimmedContent) {
-                  this.push(adjacentTextSeparator(nodesToRender, index) + trimmedContent)
-                } else if (normalizedContent === ' ') {
-                  this.push(' ')
-                }
+              if (trimmedContent) {
+                this.push(adjacentTextSeparator(nodesToRender, index) + trimmedContent)
+              } else if (normalizedContent === ' ') {
+                this.push(' ')
               }
             }
           } else if (isNode(child, WhitespaceNode)) {
@@ -1191,7 +1192,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       return
     }
 
-    const text = node.content.trim()
+    const text = setEdgeWhitespace(node.content, false, false)
 
     if (!text) return
 

@@ -239,6 +239,34 @@ describe("Unicode character handling", () => {
     expect(result).toBe('<p>word1\u00A0word2\u3000word3</p>')
   })
 
+  test("Non-breaking space at the edges of an element body should be preserved", () => {
+    const source = '<p>\u00A0a\u00A0</p>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<p>\u00A0a\u00A0</p>')
+  })
+
+  test("Non-breaking space before text content should be preserved", () => {
+    const source = '<div>\u00A0text</div>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<div>\u00A0text</div>')
+  })
+
+  test("Full-width space at the edges of an element body should be preserved", () => {
+    const source = '<p>\u3000a\u3000</p>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<p>\u3000a\u3000</p>')
+  })
+
+  test("Non-breaking space at the edges of a wrapped body should be preserved", () => {
+    const source = '<div>\n  \u00A0One sentence that is quite long and keeps on going for a while.\u00A0\n</div>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<div>\n  \u00A0One sentence that is quite long and keeps on going for a while.\u00A0\n</div>')
+  })
+
   test("NBSP preserved while regular spaces get normalized", () => {
     const source = '<p>word1   word2\u00A0word3   word4</p>'
     const result = formatter.format(source)
