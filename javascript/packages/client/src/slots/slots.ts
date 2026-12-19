@@ -380,9 +380,15 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
-  private relink(retained: Set<Slot>): void {
+  private relink(retained: Set<Slot>, kept: Element[]): void {
     for (const slot of retained) {
       this.index.relink(slot)
+    }
+
+    for (const region of this.regions()) {
+      if (region.ranges.some((range) => kept.some((element) => element.contains(range.start)))) {
+        this.index.relinkRegion(region)
+      }
     }
   }
 
@@ -602,14 +608,14 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
       const result = parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
 
-      this.relink(retained)
+      this.relink(retained, kept)
 
       return result
     }
 
     const result = this.insert(range, replacement, { region: slot.region, slot, item: slot.item })
 
-    this.relink(retained)
+    this.relink(retained, kept)
     focused?.focus()
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
 

@@ -234,6 +234,67 @@ describe("a partial inside a permanent element in a collection row", () => {
     expect(partial?.item).toBe(index.itemsFor(FILE, 2).get("a"))
     expect(partial?.slot).toBe(index.slotInItem(FILE, 2, "a", 3))
   })
+
+  test("belongs to a kept slot that is inside the same permanent element", () => {
+    const kept = (error: string) =>
+      `<ul><!--herb-slot:2:collection--><!--herb-item:2:a--><li>` +
+      `<div id="post_body_editor" data-herb-permanent=""><!--herb-slot:3--><!--herb-region:${PARTIAL}:bbbbbbbb:0-->server<!--/herb-region:${PARTIAL}--><!--/herb-slot:3--></div>` +
+      `</li><!--/herb-item:2--><!--/herb-slot:2--></ul>${error}`
+    const index = mounted(`<!--herb-slot:0-->${kept("")}<!--/herb-slot:0-->`)
+    const partial = index.region(PARTIAL)
+    const slot = index.slotInItem(FILE, 2, "a", 3)
+
+    index.apply(payload({ 0: kept(`<p class="error">can't be blank</p>`) }))
+
+    expect(slot).not.toBeNull()
+    expect(index.slotInItem(FILE, 2, "a", 3)).toBe(slot)
+    expect(partial?.slot).toBe(slot)
+    expect(partial?.item).toBe(index.itemsFor(FILE, 2).get("a"))
+  })
+})
+
+describe("a partial with an element slot next to its region markers", () => {
+  const PARTIAL = "app/views/posts/_title.html.erb"
+
+  test("keeps the slot that renders it when the element slot updates", () => {
+    const index = mounted(`<!--herb-slot:0--><div><!--herb-region:${PARTIAL}:bbbbbbbb:0--><span data-herb-slot="0:element">old</span><!--/herb-region:${PARTIAL}--></div><!--/herb-slot:0-->`)
+    const partial = index.region(PARTIAL)
+
+    const report = index.apply({ template: PARTIAL, version: "bbbbbbbb", occurrence: 0, slots: { 0: `<span data-herb-slot="0:element">new</span>` } })
+
+    expect(report.applied).toBe(1)
+    expect(document.querySelector("span")?.textContent).toBe("new")
+    expect(partial?.parent).toBe(index.region(FILE))
+    expect(partial?.slot).toBe(index.slot(FILE, 0))
+  })
+})
+
+describe("a slot kept inside a permanent element in a keyed slot", () => {
+  const keyed = (editor: string, error: string) => `<!--herb-slot:2:keyed:post:1-->${editor}<!--/herb-slot:2-->${error}`
+
+  test("moves to the item built in its place", () => {
+    const editor = `<div id="post_body_editor" data-herb-permanent=""><!--herb-slot:1-->server<!--/herb-slot:1--></div>`
+    const index = mounted(`<!--herb-slot:0-->${keyed(editor, "")}<!--/herb-slot:0-->`)
+    const inner = index.slotInItem(FILE, 2, "post:1", 1)
+
+    index.apply(payload({ 0: keyed(editor, `<p class="error">can't be blank</p>`) }))
+
+    expect(inner).not.toBeNull()
+    expect(index.slotInItem(FILE, 2, "post:1", 1)).toBe(inner)
+    expect(inner?.item).toBe(index.itemsFor(FILE, 2).get("post:1"))
+  })
+
+  test("moves to the item built in its place when it is anchored on an element", () => {
+    const editor = `<div id="post_body_editor" data-herb-permanent=""><span data-herb-slot="1:child">server</span></div>`
+    const index = mounted(`<!--herb-slot:0-->${keyed(editor, "")}<!--/herb-slot:0-->`)
+    const inner = index.slotInItem(FILE, 2, "post:1", 1)
+
+    index.apply(payload({ 0: keyed(editor, `<p class="error">can't be blank</p>`) }))
+
+    expect(inner).not.toBeNull()
+    expect(index.slotInItem(FILE, 2, "post:1", 1)).toBe(inner)
+    expect(inner?.item).toBe(index.itemsFor(FILE, 2).get("post:1"))
+  })
 })
 
 describe("a permanent element moved out of another permanent element", () => {

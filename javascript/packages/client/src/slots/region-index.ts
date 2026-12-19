@@ -331,16 +331,6 @@ export class RegionIndex {
         const range = region?.ranges.find((candidate) => candidate.start === comment)
 
         if (region && range) {
-          const parent = last(state.openRegions)?.region ?? null
-
-          if (parent) {
-            const enclosing = this.slotOpenIn(state, parent)
-
-            region.parent = parent
-            region.slot = enclosing?.type === "child" ? enclosing : null
-            region.item = this.itemAt(state, parent)
-          }
-
           state.openRegions.push({ region, range })
         }
 
@@ -717,6 +707,19 @@ export class RegionIndex {
     if (parent) {
       parent.children.push(slot)
     }
+  }
+
+  relinkRegion(region: Region): void {
+    const [range] = region.ranges
+
+    if (!region.parent || !range) {
+      return
+    }
+
+    const { slot, item } = this.placementIn(region.parent, range.start)
+
+    region.slot = slot?.type === "child" ? slot : null
+    region.item = item
   }
 
   private placementIn(region: Region, node: Node): Placement {
