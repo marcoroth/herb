@@ -111,6 +111,34 @@ export class HerbDisablePositions {
   /**
    * Shift positions at or after `index` down by one line, within the current capture when there is one.
    */
+  /**
+   * Run `callback` and return every anchor marked while it ran, without recording any of them. A caller that
+   * renders output before writing it records these itself once their output is written.
+   */
+  collect<T>(callback: () => T): { result: T, targets: (Node | Token)[] } {
+    this.frames.push({ positions: [], unplaced: [] })
+
+    let result: T
+    let frame: CaptureFrame | undefined
+
+    try {
+      result = callback()
+    } finally {
+      frame = this.frames.pop()
+    }
+
+    const targets = frame ? [...frame.positions.map(position => position.target), ...frame.unplaced] : []
+
+    return { result, targets }
+  }
+
+  /**
+   * Record collected anchors at the next write, for anchors a caller of `collect()` could not attach to output.
+   */
+  defer(targets: (Node | Token)[]): void {
+    this.unplaced.push(...targets)
+  }
+
   shiftFrom(index: number): void {
     const positions = this.currentFrame?.positions ?? this.positions.values()
 
@@ -157,7 +185,7 @@ export class HerbDisablePositions {
   }
 }
 
-function contains(outer: Node, inner: Node | Token): boolean {
+export function contains(outer: Node | Token, inner: Node | Token): boolean {
   const { start, end } = inner.location
   const startsInside = start.line > outer.location.start.line || (start.line === outer.location.start.line && start.column >= outer.location.start.column)
   const endsInside = end.line < outer.location.end.line || (end.line === outer.location.end.line && end.column <= outer.location.end.column)

@@ -29,6 +29,8 @@ function createMockDelegate(options: { indent?: string, maxLineLength?: number }
     },
 
     markOutputEnd() {},
+    collectMarks: (callback: () => any) => ({ result: callback(), targets: [] }),
+    deferMarks() {},
 
     renderInlineElementAsString(element: HTMLElementNode): string {
       const tagName = getTagName(element)
@@ -401,6 +403,8 @@ describe("TextFlowEngine", () => {
         lines: [],
         visitedNodes: [],
         markOutputEnd() {},
+        collectMarks: (callback: () => any) => ({ result: callback(), targets: [] }),
+        deferMarks() {},
         get indent() { return "  " },
         get maxLineLength() { return 80 },
         push(line: string) { pushCalls.push(line); this.lines.push(line) },

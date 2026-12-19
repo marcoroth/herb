@@ -1,7 +1,6 @@
 import { isNode, getTagName, isPureWhitespaceNode } from "@herb-tools/core"
-import { Node, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
+import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
-import type { ContentUnitWithNode } from "./format-helpers.js"
 
 import {
   ASCII_WHITESPACE,
@@ -24,6 +23,7 @@ import {
 } from "./text-flow-helpers.js"
 
 import { TextFlowAnalyzer } from "./text-flow-analyzer.js"
+import { contains } from "./herb-disable-positions.js"
 import type { TextFlowAnalyzerDelegate } from "./text-flow-analyzer.js"
 
 /**
@@ -38,7 +38,9 @@ export interface TextFlowDelegate extends TextFlowAnalyzerDelegate {
   pushWithIndent(line: string): void
   renderInlineElementAsString(element: HTMLElementNode): string
   visit(node: Node): void
-  markOutputEnd(node: Node): void
+  markOutputEnd(target: Node | Token): void
+  collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] }
+  deferMarks(targets: (Node | Token)[]): void
 }
 
 /**
@@ -234,9 +236,10 @@ export class TextFlowEngine {
   }
 
   private buildAndWrapTextFlow(children: Node[]): void {
-    const unitsWithNodes: ContentUnitWithNode[] = this.analyzer.buildContentUnits(children)
+    const { result: unitsWithNodes, targets } = this.delegate.collectMarks(() => this.analyzer.buildContentUnits(children))
+    const unclaimed = new Set(targets)
     const words: string[] = []
-    const endingNodes = new Map<number, Node[]>()
+    const endingNodes = new Map<number, (Node | Token)[]>()
 
     for (const { unit, node, mergedNodes } of unitsWithNodes) {
       if (unit.breaksFlow) {
@@ -297,10 +300,14 @@ export class TextFlowEngine {
 
       if (!unit.breaksFlow && unitNodes.length > 0 && words.length > 0) {
         const lastIndex = words.length - 1
+        const rendered = [...unclaimed].filter(target => unitNodes.some(unitNode => contains(unitNode, target)))
 
-        endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), ...unitNodes])
+        rendered.forEach(target => unclaimed.delete(target))
+        endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), ...unitNodes, ...rendered])
       }
     }
+
+    this.delegate.deferMarks([...unclaimed])
 
     // Trim trailing space from last word before final flush
     if (words.length > 0) {
@@ -310,7 +317,7 @@ export class TextFlowEngine {
     this.flushWords(words, endingNodes)
   }
 
-  private flushWords(words: string[], endingNodes: Map<number, Node[]>): void {
+  private flushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     if (words.length > 0) {
       this.wrapAndPushWords(words, endingNodes)
       words.length = 0
@@ -318,10 +325,10 @@ export class TextFlowEngine {
     }
   }
 
-  private wrapAndPushWords(words: string[], endingNodes: Map<number, Node[]>): void {
+  private wrapAndPushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
     const lines: string[] = []
-    const nodesEndingOnLine: Node[][] = []
+    const nodesEndingOnLine: (Node | Token)[][] = []
     let currentLine = ""
     let effectiveLength = 0
 

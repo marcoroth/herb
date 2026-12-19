@@ -1129,4 +1129,23 @@ describe("herb:disable comment formatting", () => {
       </div>
     `)
   })
+
+  test("keeps herb:disable on the line of an inline element when the text before it wraps", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 40 })
+
+    const source = dedent`
+      <p>
+        One two three four five six seven eight nine ten eleven twelve.
+        <span><%= value %> <%# herb:disable r %></span>
+      </p>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <p>
+        One two three four five six seven
+        eight nine ten eleven twelve.
+        <span><%= value %></span> <%# herb:disable r %>
+      </p>
+    `)
+  })
 })

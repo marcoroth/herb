@@ -476,6 +476,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.herbDisablePositions.mark(target, this.lines)
   }
 
+  collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] } {
+    return this.herbDisablePositions.collect(callback)
+  }
+
+  deferMarks(targets: (Node | Token)[]): void {
+    this.herbDisablePositions.defer(targets)
+  }
+
   /**
    * Get the current element (top of stack)
    */
