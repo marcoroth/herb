@@ -1,5 +1,5 @@
 import { isERBStrictLocalsNode, isRubyParameterNode } from "@herb-tools/core"
-import { partialNameForRoots, resolvePartial, rootIndexFor, templateRank } from "./partial-resolution"
+import { candidateTier, partialNameForRoots, resolvePartial, rootIndexFor, templateRank } from "./partial-resolution"
 
 import type { DocumentNode } from "@herb-tools/core"
 import type { PartialPaths } from "./partial-resolution"
@@ -219,7 +219,17 @@ export class PartialIndex {
     const name = partialNameForRoots(file, this.viewRoots)
     const matching = name === null ? undefined : this.variants.get(name)?.get(variant)
 
-    return matching ?? declaration
+    if (matching === undefined) return declaration
+    if (!this.sameTier(matching.file, file, sourceFile)) return declaration
+
+    return matching
+  }
+
+  private sameTier(candidate: string, incumbent: string, sourceFile: string | undefined): boolean {
+    const [candidateRoot, candidateRank] = candidateTier(candidate, sourceFile, this.viewRoots)
+    const [incumbentRoot, incumbentRank] = candidateTier(incumbent, sourceFile, this.viewRoots)
+
+    return candidateRoot === incumbentRoot && candidateRank === incumbentRank
   }
 
   update(declaration: PartialDeclaration): string | null {
@@ -250,6 +260,10 @@ export class PartialIndex {
 
     this.removeCandidate(name, file)
     this.byFile.delete(file)
+
+    if (variantRemoved) {
+      this.reelectVariant(name, templateVariant(file))
+    }
 
     if (existing && existing.file === file) {
       const promoted = this.candidatesFor(name)
@@ -311,6 +325,18 @@ export class PartialIndex {
     this.variants.set(name, byVariant)
 
     return true
+  }
+
+  private reelectVariant(name: string, variant: string | null): void {
+    if (variant === null) return
+
+    for (const candidate of this.candidatesFor(name)) {
+      if (templateVariant(candidate) !== variant) continue
+
+      const declaration = this.byFile.get(candidate)
+
+      if (declaration) this.updateVariant(name, declaration)
+    }
   }
 
   private removeVariant(name: string, file: string): boolean {

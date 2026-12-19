@@ -127,6 +127,22 @@ module Analysis
       end
     end
 
+    test "a formatless caller still reaches its matching variant" do
+      Dir.mktmpdir do |dir|
+        views = File.join(dir, "app", "views")
+
+        caller_file = write(views, "posts/index+phone.erb")
+        variant = write(views, "posts/_row.html+phone.erb")
+        plain = write(views, "posts/_row.html.erb")
+
+        index = Herb::Analysis::PartialIndex.new([views], [caller_file, variant, plain])
+
+        assert_equal variant, Herb::Analysis::PartialResolution.preferred_for(
+          index.resolve("posts/row", caller_file), caller_file, [views]
+        )
+      end
+    end
+
     test "extension precedence still decides when no format matches" do
       Dir.mktmpdir do |dir|
         views = File.join(dir, "app", "views")

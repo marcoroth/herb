@@ -311,6 +311,15 @@ pub fn preferred_for<'a>(files: &'a [String], source_file: Option<&str>, view_ro
     .or(Some(winner))
 }
 
+pub fn without_variant(file: &str) -> String {
+  let base = basename(&normalize(file)).to_string();
+
+  match template_variant(file) {
+    Some(variant) => base.replacen(&format!("{}{}", VARIANT_SEPARATOR, variant), "", 1),
+    None => base,
+  }
+}
+
 fn candidate_tier(file: &str, source_file: Option<&str>, view_roots: &[String]) -> (usize, usize) {
   let format = source_file.and_then(format_of);
 
@@ -320,7 +329,7 @@ fn candidate_tier(file: &str, source_file: Option<&str>, view_roots: &[String]) 
       None => 1,
       Some(_) => 2,
     },
-    None => template_rank(file),
+    None => template_rank(&without_variant(file)),
   };
 
   (root_index_for(file, view_roots), rank)

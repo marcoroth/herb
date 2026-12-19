@@ -236,5 +236,6 @@ describe("layouts", () => {
     })
 
     expect(graph.callersOf(ENTRY)).toEqual([])
+    expect(graph.size).toBe(0)
   })
 })

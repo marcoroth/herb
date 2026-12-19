@@ -13,6 +13,7 @@ export const TEMPLATE_GLOB_PATTERN = `*.{${EXTENSION_ALTERNATIVES}}`
 export const PARTIAL_GLOB_PATTERN = `_${TEMPLATE_GLOB_PATTERN}`
 
 const PARTIAL_PREFIX = "_"
+const VARIANT_SEPARATOR = "+"
 const APPLICATION_DIRECTORY = "application"
 
 export type PartialPaths = Map<string, string | string[]>
@@ -300,6 +301,24 @@ export function templateRank(file: string): number {
   const rank = PARTIAL_EXTENSIONS.indexOf(base.slice(dot) as (typeof PARTIAL_EXTENSIONS)[number])
 
   return rank === -1 ? PARTIAL_EXTENSIONS.length : rank
+}
+
+export function withoutVariant(file: string): string {
+  const base = basename(normalize(file))
+  const start = base.indexOf(VARIANT_SEPARATOR)
+
+  if (start === -1) return base
+
+  const end = base.indexOf(".", start)
+
+  return end === -1 ? base.slice(0, start) : base.slice(0, start) + base.slice(end)
+}
+
+export function candidateTier(file: string, sourceFile: string | undefined, viewRoots: string[]): [number, number] {
+  const format = sourceFile === undefined ? null : formatOf(sourceFile)
+  const rank = format === null ? templateRank(withoutVariant(file)) : formatRank(file, format)
+
+  return [rootIndexFor(file, viewRoots), rank]
 }
 
 export function resolvePartial(

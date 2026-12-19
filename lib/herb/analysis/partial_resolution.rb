@@ -176,6 +176,16 @@ module Herb
           matching || winner
         end
 
+        #: (String) -> String
+        def without_variant(file)
+          basename = File.basename(file)
+          variant = template_variant(file)
+
+          return basename unless variant
+
+          basename.sub("#{VARIANT_SEPARATOR}#{variant}", "")
+        end
+
         #: (String, String?, Array[String | Pathname]) -> [Integer, Integer]
         def candidate_tier(file, source_file, view_roots)
           format = source_file ? format_of(source_file) : nil
@@ -191,7 +201,7 @@ module Herb
                      2
                    end
                  else
-                   template_rank(file)
+                   template_rank(without_variant(file))
                  end
 
           [root_index_for(file, view_roots), rank]

@@ -270,7 +270,9 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
         existing.push({ caller: layout, locals: [], ancestors, ancestorAttributes, via: "layout", location })
       }
 
-      callSites.set(file, existing)
+      if (existing.length > 0) {
+        callSites.set(file, existing)
+      }
 
       break
     }

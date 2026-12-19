@@ -145,3 +145,17 @@ fn a_variant_caller_still_reaches_its_matching_variant() {
 
   assert_eq!(Some(variant), index.resolve_for_caller("posts/row", Some(&caller)));
 }
+
+#[test]
+fn a_formatless_caller_still_reaches_its_matching_variant() {
+  let root = scratch("formatless-variant");
+  let views = root.join("app/views");
+
+  let caller = write(&views.join("posts/index+phone.erb"));
+  let variant = write(&views.join("posts/_row.html+phone.erb"));
+  let plain = write(&views.join("posts/_row.html.erb"));
+
+  let index = PartialIndex::new(&[views], vec![caller.clone(), variant.clone(), plain]);
+
+  assert_eq!(Some(variant), index.resolve_for_caller("posts/row", Some(&caller)));
+}

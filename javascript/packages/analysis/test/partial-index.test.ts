@@ -165,6 +165,26 @@ describe("PartialIndex updates", () => {
     expect(partials.lookup("users/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe("app/views/users/_card.html.erb")
   })
 
+  test("keeps a variant caller inside the format of the resolved partial", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.json+phone.erb", []))
+
+    expect(partials.lookup("users/card", "app/views/users/index.html+phone.erb")?.file).toBe("app/views/users/_card.html.erb")
+  })
+
+  test("promotes a surviving variant after the elected one is removed", () => {
+    const partials = new PartialIndex(["app/views", "engine/views"], new Map([
+      ["users/card", declaration("engine/views/users/_card.html.erb", [])],
+    ]))
+
+    partials.update(declaration("engine/views/users/_card.html+phone.erb", []))
+    partials.update(declaration("app/views/users/_card.html+phone.erb", []))
+    partials.remove("app/views/users/_card.html+phone.erb")
+
+    expect(partials.lookup("users/card", "app/views/users/index.html+phone.erb")?.file).toBe("engine/views/users/_card.html+phone.erb")
+  })
+
   test("reports nothing when a file the index never held is removed", () => {
     const partials = index()
 
