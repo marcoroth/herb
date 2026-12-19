@@ -42,6 +42,7 @@ export class ProjectIndex {
 
   private partialIndex?: PartialIndex
   private callerIndex?: RenderGraph
+  private readonly sources = new Map<string, string>()
 
   constructor({ root, backend, resolveLayouts = false, logger }: ProjectIndexOptions) {
     this.root = root
@@ -152,19 +153,21 @@ export class ProjectIndex {
 
     if (!file) return false
 
+    if (source !== undefined) this.sources.set(file, source)
+
     return this.recollectCallSites(file, source)
   }
 
   private recollectCallSites(file: string, source?: string): boolean {
     if (!this.callerIndex) return false
 
-    const contents = source === undefined ? this.read(join(this.root, file)) : source
+    const contents = source ?? this.sources.get(file) ?? this.read(join(this.root, file))
     if (contents === null) return false
 
-    const sites = this.callSitesIn(file, contents)
-    if (!sites) return false
+    const collected = this.callSitesIn(file, contents)
+    if (!collected) return false
 
-    return this.callerIndex.replaceCallsFrom(file, sites)
+    return this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
   }
 
   private removePartial(uri: string): boolean {
@@ -180,6 +183,8 @@ export class ProjectIndex {
   private removeCallSites(uri: string): boolean {
     const file = this.templateFileFor(uri)
 
+    if (file) this.sources.delete(file)
+
     if (!this.callerIndex || !file) {
       return false
     }
@@ -189,18 +194,18 @@ export class ProjectIndex {
     return this.callerIndex.removeCallsTo(file) || stoppedCalling
   }
 
-  private callSitesIn(file: string, source: string): Map<string, PartialCallSite[]> | null {
+  private callSitesIn(file: string, source: string): { sites: Map<string, PartialCallSite[]>, unresolved: number } | null {
     if (!this.partialIndex) return null
 
     const sites = new Map<string, PartialCallSite[]>()
 
     try {
-      collectCallSites(this.backend, this.partialIndex, file, source, sites)
+      const collected = collectCallSites(this.backend, this.partialIndex, file, source, sites)
+
+      return { sites, unresolved: collected.unresolved }
     } catch {
       return null
     }
-
-    return sites
   }
 
   private read(path: string): string | null {

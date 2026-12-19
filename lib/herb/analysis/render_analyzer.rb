@@ -1267,9 +1267,14 @@ module Herb
 
       #: (String) -> bool
       def missing_format?(file)
-        name = File.basename(file)
+        PartialResolution.format_of(file).nil?
+      end
 
-        name.end_with?(".erb") && name.count(".") == 1
+      #: (String) -> bool
+      def only_literal_branches?(branches)
+        residue = branches.gsub(/"[^"]*"|'[^']*'/, "")
+
+        residue.match?(/\A[?:()\s]*\z/)
       end
 
       #: (String) -> bool
@@ -1283,6 +1288,7 @@ module Herb
 
         return [] if branches.nil? || head.nil?
         return [] if branches.include?("+")
+        return [] unless only_literal_branches?(branches)
 
         branches.scan(/["']([^"'\#]+)["']/).flatten.uniq
       end

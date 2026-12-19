@@ -159,9 +159,31 @@ fn component_template(relative: &str) -> bool {
 }
 
 fn missing_format(file: &str) -> bool {
-  let name = file.rsplit('/').next().unwrap_or(file);
+  herb_analysis::partial_resolution::format_of(file).is_none()
+}
 
-  name.ends_with(".erb") && name.matches('.').count() == 1
+fn only_literal_branches(branches: &str) -> bool {
+  let mut rest = branches;
+  let mut residue = String::new();
+
+  while let Some(start) = rest.find(['"', '\'']) {
+    residue.push_str(&rest[..start]);
+
+    let quote = rest.as_bytes()[start] as char;
+    let after = &rest[start + 1..];
+
+    let Some(end) = after.find(quote) else {
+      return false;
+    };
+
+    rest = &after[end + 1..];
+  }
+
+  residue.push_str(rest);
+
+  residue
+    .chars()
+    .all(|character| matches!(character, '?' | ':' | '(' | ')') || character.is_whitespace())
 }
 
 fn static_branches(expression: &str) -> Vec<String> {
@@ -171,7 +193,7 @@ fn static_branches(expression: &str) -> Vec<String> {
     return found;
   };
 
-  if branches.contains('+') {
+  if branches.contains('+') || !only_literal_branches(branches) {
     return found;
   }
 

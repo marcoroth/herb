@@ -54,6 +54,19 @@ class RenderAnalyzerTest < Minitest::Spec
     assert_equal "shared/missing", result.unresolved.first[:partial]
   end
 
+  test "static_branches takes a conditional over string literals" do
+    analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
+
+    assert_equal ["posts/a", "posts/b"], analyzer.send(:static_branches, 'flag ? "posts/a" : "posts/b"')
+  end
+
+  test "static_branches rejects a conditional with a nonliteral branch" do
+    analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
+
+    assert_empty analyzer.send(:static_branches, 'flag ? "posts/a" : (other ? "posts/b" : missing_name)')
+    assert_empty analyzer.send(:static_branches, 'flag ? "posts/a" : fallback')
+  end
+
   test "detects unused partial" do
     directory = create_project(
       "app/views/pages/index.html.erb" => "<p>Hello</p>",

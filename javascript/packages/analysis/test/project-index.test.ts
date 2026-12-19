@@ -162,6 +162,39 @@ describe("ProjectIndex", () => {
       expect(index.callers?.callersOf(html).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
     })
 
+    test("re-resolves from the editor's source instead of the saved file", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/_card.turbo_stream.erb": "<div></div>",
+        "app/views/shared/_header.html.erb": "<div></div>",
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %>`,
+      })
+
+      const caller = "app/views/posts/index.turbo_stream.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "posts/card" %><%= render "shared/header" %>`)
+
+      expect(index.callers?.callersOf("app/views/shared/_header.html.erb").map(site => site.caller)).toEqual([caller])
+
+      index.remove(uriFor("app/views/posts/_card.turbo_stream.erb"))
+
+      expect(index.callers?.callersOf("app/views/shared/_header.html.erb").map(site => site.caller)).toEqual([caller])
+    })
+
+    test("keeps the unresolved render count when re-resolving a caller", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/_card.turbo_stream.erb": "<div></div>",
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %><%= render "posts/missing" %>`,
+      })
+
+      expect(index.callers?.unresolvedRenderCount).toBe(1)
+
+      index.remove(uriFor("app/views/posts/_card.turbo_stream.erb"))
+
+      expect(index.callers?.unresolvedRenderCount).toBe(1)
+    })
+
     test("says nothing changed for a file it never indexed", async () => {
       const index = await analyzerFor()
 

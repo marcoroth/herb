@@ -89,3 +89,36 @@ fn a_dynamic_render_with_no_known_directory_lists_nothing() {
 
   assert!(!output.contains("admin/parts/alpha"), "nothing should be claimed:\n{output}");
 }
+
+#[test]
+fn a_conditional_with_a_nonliteral_branch_is_still_unresolved() {
+  let root = scratch("conditional-nonliteral");
+
+  write(&root, "app/views/posts/_a.html.erb", "<div></div>\n");
+  write(&root, "app/views/posts/_b.html.erb", "<div></div>\n");
+  write(
+    &root,
+    "app/views/posts/index.html.erb",
+    "<%= render partial: flag ? \"posts/a\" : (other ? \"posts/b\" : missing_name) %>\n",
+  );
+
+  let output = check(&root);
+
+  assert!(
+    !output.contains("every branch is a literal"),
+    "a nonliteral branch should not count as literal:\n{output}"
+  );
+  assert!(output.contains("Unresolved render calls"), "the call should be reported:\n{output}");
+}
+
+#[test]
+fn a_locale_only_template_appears_in_the_formatless_report() {
+  let root = scratch("formatless-locale-report");
+
+  write(&root, "app/views/posts/_row.en.erb", "<div></div>\n");
+  write(&root, "app/views/posts/index.html.erb", "<div></div>\n");
+
+  let output = check(&root);
+
+  assert!(output.contains("_row.en.erb"), "a locale only template has no format:\n{output}");
+}
