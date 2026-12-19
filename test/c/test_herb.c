@@ -617,6 +617,38 @@ TEST(test_herb_reports_ruby_parse_error_positions_on_later_lines)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_keeps_block_locals_that_shadow_the_tag_helper_in_every_block)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(
+    "<% [1].each do |tag| %><%= tag.name %><% end %><%= tag.div %><% [2].each do |tag| %><%= tag.span %><% end %>",
+    &options,
+    &allocator
+  );
+
+  ck_assert_int_eq(hb_array_size(document->children), 3);
+
+  AST_ERB_BLOCK_NODE_T* first_block = hb_array_pointer_get(document->children, 0);
+  AST_NODE_T* helper = hb_array_pointer_get(document->children, 1);
+  AST_ERB_BLOCK_NODE_T* second_block = hb_array_pointer_get(document->children, 2);
+
+  ck_assert_int_eq(first_block->base.type, AST_ERB_BLOCK_NODE);
+  ck_assert_int_eq(helper->type, AST_HTML_ELEMENT_NODE);
+  ck_assert_int_eq(second_block->base.type, AST_ERB_BLOCK_NODE);
+
+  AST_NODE_T* first_body = hb_array_pointer_get(first_block->body, 0);
+  AST_NODE_T* second_body = hb_array_pointer_get(second_block->body, 0);
+
+  ck_assert_int_eq(first_body->type, AST_ERB_CONTENT_NODE);
+  ck_assert_int_eq(second_body->type, AST_ERB_CONTENT_NODE);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -644,6 +676,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_lexes_up_to_sixteen_erb_starts_inside_a_ruby_string_as_content);
   tcase_add_test(herb, test_herb_lexes_many_unclosed_erb_tags);
   tcase_add_test(herb, test_herb_reports_ruby_parse_error_positions_on_later_lines);
+  tcase_add_test(herb, test_herb_keeps_block_locals_that_shadow_the_tag_helper_in_every_block);
 
   return herb;
 }

@@ -57,21 +57,75 @@ typedef struct {
 } tag_helper_parse_context_T;
 
 typedef struct {
-  extracted_ruby_T* scope;
-  hb_array_T constants;
-  size_t from;
-  size_t to;
-} local_read_search_T;
+  extracted_ruby_local_read_T* items;
+  size_t count;
+  size_t capacity;
+  bool failed;
+} local_read_collection_T;
 
-static void append_local_read_constant(local_read_search_T* search, pm_constant_id_t constant_id) {
-  const pm_constant_t* constant = pm_parser_constant(search->scope->parser, constant_id);
+static pm_visit_result_t collect_local_variable_reads(const pm_node_t* node, void* data) {
+  local_read_collection_T* collection = (local_read_collection_T*) data;
 
+  if (collection->failed) { return PM_VISIT_SKIP; }
+  if (PM_NODE_TYPE(node) != PM_LOCAL_VARIABLE_READ_NODE) { return PM_VISIT_DESCEND; }
+
+  if (collection->count == collection->capacity) {
+    size_t capacity = collection->capacity == 0 ? 16 : collection->capacity * 2;
+    extracted_ruby_local_read_T* items = realloc(collection->items, capacity * sizeof(extracted_ruby_local_read_T));
+
+    if (!items) {
+      collection->failed = true;
+      return PM_VISIT_SKIP;
+    }
+
+    collection->items = items;
+    collection->capacity = capacity;
+  }
+
+  collection->items[collection->count++] =
+    (extracted_ruby_local_read_T) { .start = node->location.start,
+                                    .end = herb_prism_location_end(node->location),
+                                    .name = ((const pm_local_variable_read_node_t*) node)->name };
+
+  return PM_VISIT_DESCEND;
+}
+
+static int compare_local_reads_by_start(const void* left, const void* right) {
+  uint32_t left_start = ((const extracted_ruby_local_read_T*) left)->start;
+  uint32_t right_start = ((const extracted_ruby_local_read_T*) right)->start;
+
+  return (left_start > right_start) - (left_start < right_start);
+}
+
+static bool collect_extracted_ruby_local_reads(extracted_ruby_T* scope) {
+  if (scope->local_reads_collected) { return true; }
+
+  local_read_collection_T collection = { .items = NULL, .count = 0, .capacity = 0, .failed = false };
+  pm_visit_node(scope->root, collect_local_variable_reads, &collection);
+
+  if (collection.failed) {
+    free(collection.items);
+    return false;
+  }
+
+  if (collection.count > 1) {
+    qsort(collection.items, collection.count, sizeof(extracted_ruby_local_read_T), compare_local_reads_by_start);
+  }
+
+  scope->local_reads = collection.items;
+  scope->local_read_count = collection.count;
+  scope->local_reads_collected = true;
+
+  return true;
+}
+
+static void append_local_read_constant(hb_array_T* constants, const pm_constant_t* constant) {
   if (!constant || pm_constant_length(constant) == 0) { return; }
 
   size_t length = pm_constant_length(constant);
 
-  for (size_t index = 0; index < hb_array_size(&search->constants); index++) {
-    const pm_constant_t* existing = hb_array_pointer_get(&search->constants, index);
+  for (size_t index = 0; index < hb_array_size(constants); index++) {
+    const pm_constant_t* existing = hb_array_pointer_get(constants, index);
 
     if (pm_constant_length(existing) == length
         && memcmp(pm_constant_start(existing), pm_constant_start(constant), length) == 0) {
@@ -79,34 +133,41 @@ static void append_local_read_constant(local_read_search_T* search, pm_constant_
     }
   }
 
-  hb_array_pointer_append(&search->constants, (void*) constant);
+  hb_array_pointer_append(constants, (void*) constant);
 }
 
-static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void* data) {
-  local_read_search_T* search = (local_read_search_T*) data;
+static void collect_local_reads_in_range(const extracted_ruby_T* scope, size_t from, size_t to, hb_array_T* constants) {
+  size_t low = 0;
+  size_t high = scope->local_read_count;
 
-  size_t start = node->location.start;
-  size_t end = herb_prism_location_end(node->location);
+  while (low < high) {
+    size_t middle = low + (high - low) / 2;
 
-  if (end <= search->from || start >= search->to) { return PM_VISIT_SKIP; }
-
-  if (PM_NODE_TYPE(node) == PM_LOCAL_VARIABLE_READ_NODE && start >= search->from && end <= search->to) {
-    append_local_read_constant(search, ((pm_local_variable_read_node_t*) node)->name);
+    if (scope->local_reads[middle].start < from) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
   }
 
-  return PM_VISIT_DESCEND;
+  for (size_t index = low; index < scope->local_read_count && scope->local_reads[index].start < to; index++) {
+    if (scope->local_reads[index].end > to) { continue; }
+
+    append_local_read_constant(constants, pm_parser_constant(scope->parser, scope->local_reads[index].name));
+  }
 }
 
 static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
   if (!context || !context->extracted_ruby || !context->extracted_ruby->root) { return NULL; }
   if (to <= from) { return NULL; }
+  if (!collect_extracted_ruby_local_reads(context->extracted_ruby)) { return NULL; }
 
-  local_read_search_T search = { .scope = context->extracted_ruby, .from = from, .to = to };
-  hb_array_pointer_init(&search.constants, 4, context->allocator);
+  hb_array_T constants;
+  hb_array_pointer_init(&constants, 4, context->allocator);
 
-  pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
+  collect_local_reads_in_range(context->extracted_ruby, from, to, &constants);
 
-  size_t locals_count = hb_array_size(&search.constants);
+  size_t locals_count = hb_array_size(&constants);
   pm_options_t* options = NULL;
 
   if (locals_count > 0) {
@@ -118,7 +179,7 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
       pm_options_scope_init(scope, locals_count);
 
       for (size_t index = 0; index < locals_count; index++) {
-        const pm_constant_t* constant = hb_array_pointer_get(&search.constants, index);
+        const pm_constant_t* constant = hb_array_pointer_get(&constants, index);
 
         pm_string_init(
           pm_options_scope_local_mut(scope, index),
@@ -132,7 +193,7 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
     }
   }
 
-  hb_array_deinit(&search.constants);
+  hb_array_deinit(&constants);
 
   return options;
 }
