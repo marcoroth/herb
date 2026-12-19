@@ -332,9 +332,7 @@ static bool lexer_recover_erb_tag_end(
 }
 
 static uint32_t lexer_next_erb_close_position(lexer_T* lexer, uint32_t from) {
-  if (from >= lexer->erb_close_search_start && from <= lexer->erb_close_position) {
-    return lexer->erb_close_position;
-  }
+  if (from >= lexer->erb_close_search_start && from <= lexer->erb_close_position) { return lexer->erb_close_position; }
 
   uint32_t found = lexer->source.length;
 
@@ -351,8 +349,14 @@ static uint32_t lexer_next_erb_close_position(lexer_T* lexer, uint32_t from) {
   return found;
 }
 
-static bool lexer_erb_content_spans_nested_start(lexer_T* lexer, uint32_t start_position) {
+static bool lexer_erb_content_spans_nested_start(
+  lexer_T* lexer,
+  uint32_t start_position,
+  uint32_t* spanned_close_position
+) {
   uint32_t close_position = lexer_next_erb_close_position(lexer, lexer->current_position);
+  *spanned_close_position = close_position;
+
   if (close_position >= lexer->source.length) { return false; }
 
   size_t nested_starts = 0;
@@ -372,14 +376,15 @@ static token_T* lexer_parse_erb_content(lexer_T* lexer) {
   size_t candidate_count = 0;
   size_t checked_candidate_count = 0;
   bool spans_nested_start = false;
+  uint32_t spanned_close_position = 0;
 
   while (!lexer_peek_erb_end(lexer, 0)) {
     bool nested_start = !lexer->in_erb_comment && lexer_peek_erb_start(lexer, 0);
 
     if (lexer_eof(lexer) || nested_start) {
       if (!lexer_recover_erb_tag_end(lexer, start_position, candidates, candidate_count, &checked_candidate_count)) {
-        if (nested_start && !spans_nested_start) {
-          spans_nested_start = lexer_erb_content_spans_nested_start(lexer, start_position);
+        if (nested_start && (!spans_nested_start || lexer->current_position > spanned_close_position)) {
+          spans_nested_start = lexer_erb_content_spans_nested_start(lexer, start_position, &spanned_close_position);
         }
 
         if (nested_start && spans_nested_start) {
