@@ -10,7 +10,7 @@ import { refreshStylesheets } from "./stylesheets"
 
 import { SlotsRequestError, parseStaticsKey } from "@herb-tools/client"
 
-import type { Region, Runtime } from "@herb-tools/client"
+import type { Occurrence, Region, Runtime } from "@herb-tools/client"
 import type { AssetMessage, DiagnosticSink, ErrorMessage, HotReloadHandler, InvalidateMessage, SchemaMessage } from "./types"
 
 export interface HotReloadOptions {
@@ -474,7 +474,7 @@ export class HotReload implements HotReloadHandler {
     const branches = new Map<string, number | null>()
     const members = new Map<string, Set<string>>()
 
-    const note = (occurrence: number, index: number, key: string, slot: { type: string; branch?: number | null }) => {
+    const note = (occurrence: Occurrence, index: number, key: string, slot: { type: string; branch?: number | null }) => {
       if (slot.type === "conditional") {
         branches.set(`${occurrence}:${index}:${key}`, slot.branch ?? null)
 
@@ -537,7 +537,7 @@ export class HotReload implements HotReloadHandler {
     document.dispatchEvent(new CustomEvent(FLASH_HOLD_EVENT))
 
     return () => {
-      const changed = (detail: { operation: string; occurrence: number; index: number; key: string | null; slot: { item?: { key: string } | null; branch?: number | null } | null }) => {
+      const changed = (detail: { operation: string; occurrence: Occurrence; index: number; key: string | null; slot: { item?: { key: string } | null; branch?: number | null } | null }) => {
         const live = this.runtime()
         const slot = detail.slot
 

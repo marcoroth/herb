@@ -19,6 +19,7 @@ require_relative "statics"
 require_relative "state_directives"
 require_relative "render_bindings"
 require_relative "callee"
+require_relative "region_scope"
 
 module Herb
   class Engine
@@ -59,6 +60,7 @@ module Herb
         attr_reader :warnings #: Array[Herb::Warnings::Warning]
         attr_reader :static_markup #: String?
         attr_reader :slot_nodes #: Array[untyped]
+        attr_reader :region_key #: String?
 
         SLOTS_DIRECTIVE = /<%#-?\s*herb:slots\b(?<mode>[^%]*?)-?%>/ #: Regexp
         MODE_OPTION = /\b(server|client)\b/ #: Regexp
@@ -154,6 +156,7 @@ module Herb
 
           @markers = markers
           @mark = mark
+          @region_key = nil #: String?
           @degraded = false
           @deliver = deliver
           @capture_static_markup = static_markup
@@ -640,7 +643,17 @@ module Herb
 
         #: () -> String
         def occurrence_expression
-          "((#{OCCURRENCES} ||= ::Hash.new(0))[#{identifier.inspect}] += 1) - 1"
+          "::Herb::Engine::Slots::RegionScope.occurrence(#{RegionScope::SCOPE}, ((#{OCCURRENCES} ||= ::Hash.new(0))[#{identifier.inspect}] += 1) - 1)"
+        end
+
+        #: () -> String
+        def region_enter_code
+          "#{RegionScope::OUTER} = ::Herb::Engine::Slots::RegionScope.enter(self, #{OCCURRENCES.inspect}, (#{region_key})); begin"
+        end
+
+        #: () -> String
+        def region_leave_code
+          "ensure; ::Herb::Engine::Slots::RegionScope.leave(self, #{OCCURRENCES.inspect}, #{RegionScope::OUTER}); end"
         end
 
         #: (Herb::Location?) -> Herb::RubyProgram::Resolved?
@@ -657,6 +670,7 @@ module Herb
 
         def visit_document_node(node)
           @document = node
+          @region_key = region_directive_in(node.children)
 
           if declares_slots?(node)
             transform_components(node)
@@ -1807,6 +1821,20 @@ module Herb
         end
 
         #: (Array[untyped]) -> String?
+        def region_directive_in(children)
+          children.each do |child|
+            next unless child.is_a?(Herb::AST::HerbDirectiveNode)
+            next unless child.directive == "region"
+
+            expression = child.argument.to_s.strip
+
+            return expression unless expression.empty?
+          end
+
+          nil
+        end
+
+        #: (Array[untyped]) -> String?
         def key_directive_in(body)
           body.each do |child|
             next unless child.is_a?(Herb::AST::HerbDirectiveNode)
@@ -2285,6 +2313,11 @@ module Herb
           )
 
           document_node.children.push(comment_node(@markers.region_close(identifier)))
+
+          return unless region_key
+
+          document_node.children.unshift(erb_code_node(region_enter_code))
+          document_node.children.push(erb_code_node(region_leave_code))
         end
 
         #: () -> void

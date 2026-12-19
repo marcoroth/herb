@@ -1,0 +1,44 @@
+# Generated from lib/herb/engine/slots/region_scope.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Slots
+      # Gives the regions of a template that declares `<%# herb:region key %>` an identity derived
+      # from the key and not from the render order.
+      #
+      # Every template numbers its regions per file with a counter on the view. A Turbo Stream or a
+      # Turbo Frame renders a partial in a fresh view, so its counter starts over and the partial's
+      # regions would take the numbers of regions already on the page. Inside a declared scope the
+      # counter starts over as well, but every occurrence is prefixed with the key, so the partial
+      # gets the same occurrences on the page, in a stream, in a frame and in a values response.
+      module RegionScope
+        SCOPE: String
+
+        OUTER: String
+
+        UNSAFE: Regexp
+
+        # : (untyped, Integer) -> (Integer | String)
+        def self.occurrence: (untyped, Integer) -> (Integer | String)
+
+        # : (untyped, String, untyped) -> [untyped, untyped]
+        def self.enter: (untyped, String, untyped) -> [ untyped, untyped ]
+
+        # : (untyped, String, [untyped, untyped]) -> void
+        def self.leave: (untyped, String, [ untyped, untyped ]) -> void
+
+        # : (untyped) -> String?
+        def self.key_for: (untyped) -> String?
+
+        # : (untyped) -> String
+        def self.part_for: (untyped) -> String
+
+        # : (untyped) -> String?
+        def self.record_key: (untyped) -> String?
+
+        # : (String) -> String
+        def self.escape: (String) -> String
+      end
+    end
+  end
+end

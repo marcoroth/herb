@@ -1,0 +1,138 @@
+# frozen_string_literal: true
+
+require_relative "../../test_helper"
+require_relative "../../../lib/herb/engine"
+require_relative "../../../lib/herb/engine/slots/visitor"
+require_relative "../../../lib/herb/engine/slots/dynamics_compiler"
+
+module Engine
+  module Slots
+    class RegionScopeTest < Minitest::Spec
+      CHIP = %(<%# herb:slots %><button><%= count %></button>)
+
+      REACTIONS = <<~ERB.chomp
+        <%# herb:slots %>
+        <%# herb:region post %>
+        <div><%= render_chip(1) %><%= render_chip(2) %></div>
+      ERB
+
+      UNSCOPED = %(<%# herb:slots %><p><%= render_chip(1) %></p>)
+
+      Record = Struct.new(:id) do
+        def to_key = [id]
+        def model_name = Struct.new(:param_key).new("post")
+      end
+
+      class View
+        attr_accessor :post
+
+        def initialize(templates, post: "post_3")
+          @templates = templates
+          @post = post
+        end
+
+        def render(name, **locals)
+          source = @templates.fetch(name)
+
+          locals.each { |key, value| define_singleton_method(key) { value } }
+
+          instance_eval(source)
+        end
+
+        def render_chip(count)
+          render(:chip, count: count)
+        end
+      end
+
+      def html_templates
+        {
+          chip: compile(CHIP, "app/views/posts/_chip.html.erb"),
+          reactions: compile(REACTIONS, "app/views/posts/_reactions.html.erb"),
+          unscoped: compile(UNSCOPED, "app/views/posts/_unscoped.html.erb"),
+        }
+      end
+
+      def values_templates
+        {
+          chip: Herb::Engine::Slots::DynamicsCompiler.new(CHIP, filename: "app/views/posts/_chip.html.erb").src,
+          reactions: Herb::Engine::Slots::DynamicsCompiler.new(REACTIONS, filename: "app/views/posts/_reactions.html.erb").src,
+        }
+      end
+
+      def compile(source, filename)
+        Herb::Engine.new(source, visitors: [Herb::Engine::Slots::Visitor.new(mode: :client)], filename: filename).src
+      end
+
+      def occurrences(html)
+        html.scan(/<!--herb-region:([^:]+):[0-9a-f]+:([^-]+)-->/)
+      end
+
+      test "a partial that declares herb:region numbers its regions and its partials' regions from the key" do
+        html = View.new(html_templates).render(:reactions)
+
+        assert_equal [
+          ["app/views/posts/_reactions.html.erb", "post_3.0"],
+          ["app/views/posts/_chip.html.erb", "post_3.0"],
+          ["app/views/posts/_chip.html.erb", "post_3.1"]
+        ], occurrences(html)
+      end
+
+      test "the page and a fresh view, like a Turbo Stream renders in, give the partial the same regions" do
+        page = View.new(html_templates)
+        page_html = page.render(:unscoped) + page.render(:unscoped) + page.render(:reactions)
+
+        stream_html = View.new(html_templates).render(:reactions)
+
+        assert_equal occurrences(stream_html), occurrences(page_html).last(3)
+      end
+
+      test "regions after the scoped partial keep counting where the page left off" do
+        view = View.new(html_templates)
+        html = view.render(:unscoped) + view.render(:reactions) + view.render(:unscoped)
+
+        assert_equal [
+          ["app/views/posts/_unscoped.html.erb", "0"],
+          ["app/views/posts/_chip.html.erb", "0"],
+          ["app/views/posts/_reactions.html.erb", "post_3.0"],
+          ["app/views/posts/_chip.html.erb", "post_3.0"],
+          ["app/views/posts/_chip.html.erb", "post_3.1"],
+          ["app/views/posts/_unscoped.html.erb", "1"],
+          ["app/views/posts/_chip.html.erb", "1"]
+        ], occurrences(html)
+      end
+
+      test "the values program gives the partial the occurrences the page gave it" do
+        payload = View.new(values_templates).render(:reactions)
+
+        assert_equal "post_3.0", payload[:occurrence]
+        assert_equal(["post_3.0", "post_3.1"], payload[:slots].values_at(0, 1).map { |chip| chip[/occurrence: "([^"]+)"/, 1] })
+      end
+
+      test "the scope ends when the partial raises" do
+        templates = html_templates.merge(chip: compile(%(<%# herb:slots %><b><%= raise "boom" %></b>), "app/views/posts/_chip.html.erb"))
+        view = View.new(templates)
+
+        assert_raises(RuntimeError) { view.render(:reactions) }
+
+        assert_nil view.instance_variable_get(:@_herb_region_scope)
+      end
+
+      test "a nil key leaves the partial numbered by render order" do
+        html = View.new(html_templates, post: nil).render(:reactions)
+
+        assert_equal [
+          ["app/views/posts/_reactions.html.erb", "0"],
+          ["app/views/posts/_chip.html.erb", "0"],
+          ["app/views/posts/_chip.html.erb", "1"]
+        ], occurrences(html)
+      end
+
+      test "turns a record, an array and unsafe characters into a key the marker can carry" do
+        assert_equal "post_7", Herb::Engine::Slots::RegionScope.key_for(Record.new(7))
+        assert_equal "post_7-reactions", Herb::Engine::Slots::RegionScope.key_for([Record.new(7), :reactions])
+        assert_equal "a%3Ab%2Dc%20d%E2%9C%93", Herb::Engine::Slots::RegionScope.key_for("a:b-c d\u2713")
+        assert_nil Herb::Engine::Slots::RegionScope.key_for("")
+      end
+    end
+  end
+end

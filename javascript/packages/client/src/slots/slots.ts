@@ -41,7 +41,7 @@ import type { CollectionsDelegate } from "./collections"
 import type { RegionIndexDelegate } from "./region-index"
 import type { JournalDelegate } from "./journal"
 
-import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
+import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Occurrence, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
 
 export class Slots implements ElementObserverDelegate, JournalDelegate, CollectionsDelegate, RegionIndexDelegate {
   private journal = new Journal(this)
@@ -201,19 +201,19 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.index.slotsFor(file, index)
   }
 
-  region(file: string, occurrence = 0): Region | null {
+  region(file: string, occurrence: Occurrence = 0): Region | null {
     return this.index.region(file, occurrence)
   }
 
-  slot(file: string, index: number | string, occurrence = 0): Slot | null {
+  slot(file: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     return this.index.slot(file, index, occurrence)
   }
 
-  itemsFor(file: string, index: number | string, occurrence = 0): ItemMap {
+  itemsFor(file: string, index: number | string, occurrence: Occurrence = 0): ItemMap {
     return this.index.itemsFor(file, index, occurrence)
   }
 
-  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence = 0): Slot | null {
+  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     return this.index.slotInItem(file, collection, key, index, occurrence)
   }
 
