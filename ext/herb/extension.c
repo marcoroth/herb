@@ -230,12 +230,6 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
 
   if (!herb_source_length_supported(length)) { raise_source_too_large(length); }
 
-  hb_allocator_T allocator;
-  if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
-
-  hb_buffer_T output;
-  if (!hb_buffer_init(&output, length, &allocator)) { return Qnil; }
-
   herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
   hb_string_T opener_buffer[HERB_MAX_ERB_OPENERS];
 
@@ -266,6 +260,15 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
     if (!NIL_P(preserve_positions_value)) { extract_options.preserve_positions = RTEST(preserve_positions_value); }
   }
 
+  hb_allocator_T allocator;
+  if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+
+  hb_buffer_T output;
+  if (!hb_buffer_init(&output, length, &allocator)) {
+    hb_allocator_destroy(&allocator);
+    return Qnil;
+  }
+
   if (!herb_extract_ruby_to_buffer_with_options(string, &output, &extract_options, &allocator)) {
     hb_allocator_destroy(&allocator);
     raise_source_too_large(length);
@@ -286,7 +289,10 @@ static VALUE Herb_extract_html(VALUE self, VALUE source) {
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
 
   hb_buffer_T output;
-  if (!hb_buffer_init(&output, length, &allocator)) { return Qnil; }
+  if (!hb_buffer_init(&output, length, &allocator)) {
+    hb_allocator_destroy(&allocator);
+    return Qnil;
+  }
 
   if (!herb_extract_html_to_buffer(string, &output, &allocator)) {
     hb_allocator_destroy(&allocator);

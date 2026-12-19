@@ -197,5 +197,11 @@ module Extractor
     test "nil source" do
       assert_equal "", Herb.extract_ruby(nil)
     end
+
+    test "an empty erb opener raises before extracting" do
+      error = assert_raises(ArgumentError) { Herb.extract_ruby("<% x %>", erb_openers: [""]) }
+
+      assert_equal "erb_openers entries must not be empty", error.message
+    end
   end
 end
