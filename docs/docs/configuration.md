@@ -172,6 +172,12 @@ linter:
     html-tag-name-lowercase:
       severity: warning  # Options: error, warning, info, hint
 
+    # Set options defined by a specific rule
+    html-allowed-script-type:
+      allowedTypes:
+        - text/javascript
+        - application/json
+
     # Rule with file pattern restrictions
     html-img-require-alt:
       # Only apply this rule to files matching these patterns
