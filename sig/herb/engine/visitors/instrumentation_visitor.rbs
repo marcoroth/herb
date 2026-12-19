@@ -90,6 +90,8 @@ module Herb
 
       def block_comment?: (untyped node) -> untyped
 
+      def split_comment?: (untyped node) -> untyped
+
       def recoded: (untyped node, untyped value) -> untyped
 
       def block?: (untyped node) -> untyped

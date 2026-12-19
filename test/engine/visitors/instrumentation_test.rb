@@ -47,6 +47,8 @@ module Engine
       "the line after a render statement" => "<% render \"silent\" %>\n<%= __LINE__ %>\n",
       "a block comment split across tags" => "<%\n=begin %>\n  note\n<%\n=end %>\n<p>x</p>\n",
       "a block comment before a block" => "<%\n=begin\nnote\n=end\n[1].each do |n| %>\n<%= n %>\n<% end %>\n",
+      "a heredoc holding a document marker" => "<% text = <<~TEXT\n=begin\nTEXT\n%>\n<%= text %>\n",
+      "a block comment before a statement" => "<%\n=begin\nnote\n=end\ntotal = 2 %>\n<%= total %>\n",
     }.freeze
 
     class Context
@@ -198,6 +200,10 @@ module Engine
       test "leaves the tag of a statement block that raises" do
         assert_equal 0, depth_after_raise("<% fail_after do %>a<% end %>")
       end
+
+      test "leaves the tag of a block that raises when its end tag holds a comment" do
+        assert_equal 0, depth_after_raise("<%= fail_after do %>a<% end # done %>")
+      end
     end
 
     describe "what it attributes" do
@@ -272,6 +278,26 @@ module Engine
         seen = session.entries.find { |entry| entry[:seen].any? }
 
         assert_equal [1, 2, 3], seen[:seen]
+      end
+
+      test "puts what a statement with a document marker in a heredoc does under its tag" do
+        compiled = compile("<p>a</p>\n<% watch(<<~TEXT)\n=begin\nTEXT\n%>")
+
+        session = Herb::Engine::Runtime::Session.capture do
+          self.class.watching_object.instance_eval(compiled)
+        end
+
+        assert_equal([[2, 0, ["=begin\n"]]], session.entries.map { |entry| [entry.line, entry.column, entry[:seen]] })
+      end
+
+      test "puts what a statement after a block comment does under its tag" do
+        compiled = compile("<p>a</p>\n<%\n=begin\nnote\n=end\nwatch(1) %>")
+
+        session = Herb::Engine::Runtime::Session.capture do
+          self.class.watching_object.instance_eval(compiled)
+        end
+
+        assert_equal([[2, 0, [1]]], session.entries.map { |entry| [entry.line, entry.column, entry[:seen]] })
       end
     end
 

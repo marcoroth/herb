@@ -152,7 +152,7 @@ module Herb
           [enter_node(node), node, leave_node(node)]
         elsif erb_outputs?(node)
           [replacing(node, wrapped_output(node))]
-        elsif erb_statement?(node) && !block_comment?(node)
+        elsif erb_statement?(node) && !split_comment?(node)
           [replacing(node, wrapped_statement(node))]
         else
           [node]
@@ -233,6 +233,18 @@ module Herb
         node.content.value.match?(/^=(begin|end)\b/)
       end
 
+      def split_comment?(node)
+        value = node.content.value
+
+        return true if value.match?(/\A\s*^=end\b/)
+        return false unless value.match?(/^=begin\b/)
+        return !value.match?(/^=end\b/) unless defined?(::Prism)
+
+        types = ::Prism.lex(value).value.map { |token, _state| token.type }
+
+        types.include?(:EMBDOC_BEGIN) && !types.include?(:EMBDOC_END)
+      end
+
       def recoded(node, value)
         node.dup.tap { |copy| copy.instance_variable_set(:@content, token("TOKEN_ERB_CONTENT", value, node.content)) }
       end
@@ -293,11 +305,11 @@ module Herb
       end
 
       def enter_node(node)
-        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)})")
+        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)}); begin")
       end
 
       def leave_node(node)
-        erb_node(node, "<%", "#{SESSION}.leave")
+        erb_node(node, "<%", "ensure; #{SESSION}.leave; end")
       end
 
       def enter_render_node(node, file)
