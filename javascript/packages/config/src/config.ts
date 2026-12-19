@@ -15,7 +15,7 @@ import { deepMerge } from "./merge.js"
 import { ZodError, z } from "zod"
 import { HerbConfigSchema } from "./config-schema.js"
 
-import type { FrameworkSchema, EnvironmentSchema, TemplateEngineSchema } from "./config-schema.js"
+import type { RuleConfigBaseSchema, FrameworkSchema, EnvironmentSchema, TemplateEngineSchema } from "./config-schema.js"
 
 import type { DiagnosticSeverity } from "@herb-tools/core"
 
@@ -108,16 +108,9 @@ export { resolveSeverity, ALL_RULES_KEY }
 
 export type { SeverityConfig, LinterMode }
 
-export type RuleConfig = {
-  enabled?: boolean
-  severity?: SeverityConfig
-  frameworks?: Framework[]
-  autoCorrect?: boolean
-  include?: string[]
-  only?: string[]
-  exclude?: string[]
-  environments?: Environment[]
-}
+export type BaseRuleConfig = z.infer<typeof RuleConfigBaseSchema>
+
+export type RuleConfig = BaseRuleConfig & Record<string, unknown>
 
 export type LinterConfig = {
   enabled?: boolean

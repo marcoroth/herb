@@ -405,6 +405,22 @@ describe("@herb-tools/linter", () => {
       expect(linter).toBeInstanceOf(Linter)
     })
 
+    test("rejects custom options for rules that do not declare any", () => {
+      const config = Config.fromObject({
+        linter: {
+          rules: {
+            "html-tag-name-lowercase": {
+              unexpected: true
+            }
+          }
+        }
+      })
+
+      expect(() => new Linter(Herb, [HTMLTagNameLowercaseRule], config)).toThrow(
+        "html-tag-name-lowercase: Unknown options: unexpected"
+      )
+    })
+
     test("filters rules based on default config", () => {
       class EnabledByDefaultRule extends ParserRule {
         static ruleName = "enabled-by-default-rule"

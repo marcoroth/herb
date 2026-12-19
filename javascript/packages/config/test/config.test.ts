@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs"
 import { join, sep } from "path"
 import { tmpdir } from "os"
 
+import { getRuleOptions } from "../src/config-schema.js"
 import { Config, resolveSeverity } from "../src/config.js"
 import type { HerbConfigOptions, SeverityConfig } from "../src/config.js"
 
@@ -1944,6 +1945,43 @@ describe("@herb-tools/config", () => {
       await expect(
         Config.load(testDir, { version: "0.11.3", silent: true })
       ).rejects.toThrow(/at "engine"/)
+    })
+  })
+
+  describe("custom rule options", () => {
+    test("loads arbitrary options from YAML", async () => {
+      createTestFile(testDir, ".herb.yml", dedent`
+        version: 0.11.3
+
+        linter:
+          rules:
+            html-allowed-script-type:
+              enabled: true
+              severity: warning
+              autoCorrect: true
+              frameworks: [actionview]
+              environments: [cli, browser]
+              include:
+                - app/views/**/*.erb
+              only:
+                - app/views/scripts/**/*.erb
+              exclude:
+                - app/views/scripts/legacy/**/*.erb
+              allowedTypes:
+                - text/javascript
+                - application/json
+              allowBlank: false
+              nested:
+                mode: strict
+      `)
+
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
+
+      expect(getRuleOptions(config.linter!.rules!["html-allowed-script-type"]!)).toEqual({
+        allowedTypes: ["text/javascript", "application/json"],
+        allowBlank: false,
+        nested: { mode: "strict" }
+      })
     })
   })
 
