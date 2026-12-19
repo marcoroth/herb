@@ -471,6 +471,37 @@ describe("LinterService", () => {
         rmSync(configDir, { recursive: true, force: true })
       }
     })
+
+    test("reports a custom rule with a 'name' instance property as a failure without exiting", async () => {
+      const configDir = mkdtempSync(join(tmpdir(), "herb-ls-rules-"))
+      const root = join(configDir, "app")
+      const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never)
+
+      try {
+        mkdirSync(join(configDir, ".herb/rules"), { recursive: true })
+        writeFileSync(join(configDir, ".herb/rules/legacy-rule.mjs"), [
+          "export default class Rule {",
+          "  name = \"legacy-rule\"",
+          "  check() { return [] }",
+          "}",
+        ].join("\n"))
+
+        const userSettings = new UserSettings(mockConnection, capabilities)
+        const linterService = new LinterService(mockConnection, userSettings, capabilities, projectFor(userSettings, root), index)
+
+        linterService.setConfig(Config.fromObject({}, { projectPath: configDir }))
+
+        await linterService["loadCustomRules"]()
+
+        expect(exit).not.toHaveBeenCalled()
+        expect(Object.fromEntries(linterService["failedCustomRules"])).toEqual({
+          "custom-rules": `Custom rule in "${join(configDir, ".herb/rules/legacy-rule.mjs")}" sets 'name' as an instance property, which is no longer supported. Use 'static ruleName = "legacy-rule"' instead.`,
+        })
+      } finally {
+        exit.mockRestore()
+        rmSync(configDir, { recursive: true, force: true })
+      }
+    })
   })
 
   describe("custom rule warnings", () => {

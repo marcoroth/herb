@@ -23,6 +23,13 @@ export interface CustomRuleLoaderOptions {
   silent?: boolean
 }
 
+export class DeprecatedCustomRuleError extends Error {
+  constructor(filePath: string, name: string) {
+    super(`Custom rule in "${filePath}" sets 'name' as an instance property, which is no longer supported. Use 'static ruleName = "${name}"' instead.`)
+    this.name = "DeprecatedCustomRuleError"
+  }
+}
+
 const DEFAULT_PATTERNS = [
   ".herb/rules/**/*.mjs",
 ]
@@ -83,9 +90,7 @@ export class CustomRuleLoader {
       }
 
       if (this.hasDeprecatedNameProperty(module.default)) {
-        const name = new module.default().name
-        console.error(`Error: Custom rule in "${filePath}" sets 'name' as an instance property, which is no longer supported. Use 'static ruleName = "${name}"' instead.`)
-        process.exit(1)
+        throw new DeprecatedCustomRuleError(filePath, new module.default().name)
       }
 
       if (!this.silent) {
@@ -94,6 +99,8 @@ export class CustomRuleLoader {
 
       return []
     } catch (error) {
+      if (error instanceof DeprecatedCustomRuleError) throw error
+
       if (!this.silent) {
         console.error(`Error loading rule file "${filePath}": ${error}`)
       }
