@@ -473,5 +473,17 @@ module Parser
     test "hash inside a string before a same-line end tag is not a comment" do
       assert_parsed_snapshot(%(<% if a %><%= "b # c" %><% end %>))
     end
+
+    test "incomplete multi-line erb tag points at the operator" do
+      assert_parsed_snapshot("<p>ü</p><%=\n  1 +\n%>")
+    end
+
+    test "incomplete erb tag after a multibyte character points at the operator" do
+      assert_parsed_snapshot(%(<%= "ü" + %>))
+    end
+
+    test "incomplete erb tag after a CRLF line ending points at the operator" do
+      assert_parsed_snapshot("<%=\r\n  1 + %>")
+    end
   end
 end

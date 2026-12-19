@@ -5,8 +5,10 @@
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_string.h"
 #include "../include/lib/string.h"
+#include "../include/location/source_offsets.h"
 #include "../include/prism/prism_helpers.h"
 
+#include <ctype.h>
 #include <prism.h>
 #include <prism/internal/diagnostic.h>
 #include <stdlib.h>
@@ -43,6 +45,37 @@ static bool should_skip_forwarding_error(
   return has_anonymous_keyword_rest;
 }
 
+typedef struct {
+  const char* content;
+  size_t before;
+  pm_location_t location;
+  bool found;
+} missing_node_search_context_T;
+
+static bool only_whitespace_between(const char* content, size_t from, size_t to) {
+  for (size_t index = from; index < to; index++) {
+    if (!isspace((unsigned char) content[index])) { return false; }
+  }
+
+  return true;
+}
+
+static pm_visit_result_t search_missing_node_before(const pm_node_t* node, void* data) {
+  missing_node_search_context_T* context = (missing_node_search_context_T*) data;
+
+  if (node->type == PM_ERROR_RECOVERY_NODE && ((const pm_error_recovery_node_t*) node)->unexpected == NULL) {
+    size_t node_end = herb_prism_location_end(node->location);
+
+    if (node_end <= context->before && only_whitespace_between(context->content, node_end, context->before)
+        && (!context->found || node_end > herb_prism_location_end(context->location))) {
+      context->location = node->location;
+      context->found = true;
+    }
+  }
+
+  return PM_VISIT_DESCEND;
+}
+
 static void parse_erb_content_errors(
   AST_NODE_T* erb_node,
   const char* source,
@@ -63,17 +96,45 @@ static void parse_erb_content_errors(
   herb_prism_options_set_ruby_version(options, parser_options);
   pm_parser_t* parser = herb_prism_parser_new_with_options(arena, (const uint8_t*) content, strlen(content), options);
 
-  pm_parse(parser);
+  pm_node_t* root = pm_parse(parser);
 
   const pm_diagnostic_t* error = pm_parser_errors_first(parser);
 
   if (error != NULL) {
-    RUBY_PARSE_ERROR_T* parse_error = ruby_parse_error_from_prism_error_with_positions(
-      error,
-      erb_node->location.start,
-      erb_node->location.end,
-      allocator
-    );
+    size_t content_start = content_node->content->range.from;
+    size_t content_length = strlen(content);
+    size_t error_start = error->location.start;
+    size_t error_end = herb_prism_location_end(error->location);
+
+    if (error_start <= content_length && only_whitespace_between(content, error_start, content_length)) {
+      missing_node_search_context_T context = { .content = content, .before = error_start, .found = false };
+      pm_visit_node(root, search_missing_node_before, &context);
+
+      if (context.found) {
+        error_start = context.location.start;
+        error_end = herb_prism_location_end(context.location);
+      }
+    }
+
+    position_T start;
+    position_T end;
+
+    if (error_start >= content_length && content_node->tag_closing) {
+      start = content_node->tag_closing->location.start;
+      end = content_node->tag_closing->location.end;
+    } else {
+      if (error_end > content_length) { error_end = content_length; }
+
+      source_offsets_T source_offsets = { 0 };
+      source_offsets_init(&source_offsets, source, allocator);
+
+      start = source_offsets_position_at(&source_offsets, content_start + error_start);
+      end = source_offsets_position_at(&source_offsets, content_start + error_end);
+
+      source_offsets_free(&source_offsets);
+    }
+
+    RUBY_PARSE_ERROR_T* parse_error = ruby_parse_error_from_prism_error_with_positions(error, start, end, allocator);
 
     hb_array_pointer_append_lazy(&erb_node->errors, parse_error, allocator);
   }
