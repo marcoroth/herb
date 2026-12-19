@@ -1277,7 +1277,11 @@ class Herb::CLI
     templates = templates.filter_map { |file, source|
       next [file, source, nil] if source.is_a?(StandardError)
 
-      mode = slots || Herb::Engine::Slots::Visitor.directive_mode(source)
+      begin
+        mode = slots || Herb::Engine::Slots::Visitor.directive_mode(source)
+      rescue ArgumentError => e
+        next [file, e, nil]
+      end
 
       [file, source, mode] if !directory || mode == :client
     }
