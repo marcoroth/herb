@@ -9,7 +9,7 @@ import { UserSettings } from "./user_settings"
 import { Capabilities } from "./capabilities"
 import { Config } from "@herb-tools/config"
 import { pathFromUri } from "@herb-tools/language-service"
-import { isConfigDocument } from "./utils"
+import { customDefinitionDirectories, isConfigDocument } from "./utils"
 
 const OPEN_CONFIG_ACTION = 'Open .herb.yml'
 
@@ -23,6 +23,7 @@ export class FormattingProvider {
   private preRewriters: ASTRewriter[] = []
   private postRewriters: StringRewriter[] = []
   private rewriterBaseDir?: string
+  private rewriterBaseDirs: Record<string, string> = {}
   private failedRewriters: Map<string, string> = new Map()
 
   constructor(connection: Connection, documents: Documents, project: Project, userSettings: UserSettings, capabilities: Capabilities) {
@@ -59,6 +60,7 @@ export class FormattingProvider {
       this.connection.console.log(`[Rewriter] No rewriter config found, clearing rewriters`)
       this.preRewriters = []
       this.postRewriters = []
+      this.rewriterBaseDirs = {}
 
       return
     }
@@ -76,8 +78,9 @@ export class FormattingProvider {
 
       allRewriterClasses.push(...builtinRewriters)
 
-      const loader = new CustomRewriterLoader({ baseDir })
-      const { rewriters: customRewriters, duplicateWarnings } = await loader.loadRewritersWithInfo()
+      const loader = new CustomRewriterLoader({ baseDir: customDefinitionDirectories(this.project.root, this.config) })
+      const { rewriters: customRewriters, rewriterInfo, duplicateWarnings } = await loader.loadRewritersWithInfo()
+      const rewriterBaseDirs = new Map(rewriterInfo.map(info => [info.name, info.baseDir]))
 
       allRewriterClasses.push(...customRewriters)
       warnings.push(...duplicateWarnings)
@@ -112,7 +115,7 @@ export class FormattingProvider {
 
         const instance = new RewriterClass()
         try {
-          await instance.initialize({ baseDir })
+          await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
 
           preRewriters.push(instance)
         } catch (error) {
@@ -139,7 +142,7 @@ export class FormattingProvider {
 
         const instance = new RewriterClass()
         try {
-          await instance.initialize({ baseDir })
+          await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
 
           postRewriters.push(instance)
         } catch (error) {
@@ -152,6 +155,7 @@ export class FormattingProvider {
       this.preRewriters = preRewriters
       this.postRewriters = postRewriters
       this.rewriterBaseDir = baseDir
+      this.rewriterBaseDirs = Object.fromEntries(rewriterBaseDirs)
 
       this.connection.console.log(`[Rewriter] Loaded ${preRewriters.length} pre-rewriters: ${preRewriters.map(r => r.name).join(', ')}`)
       this.connection.console.log(`[Rewriter] Loaded ${postRewriters.length} post-rewriters: ${postRewriters.map(r => r.name).join(', ')}`)
@@ -182,6 +186,7 @@ export class FormattingProvider {
       this.connection.console.error(`Failed to load rewriters: ${error}`)
       this.preRewriters = []
       this.postRewriters = []
+      this.rewriterBaseDirs = {}
     }
   }
 
@@ -271,7 +276,8 @@ export class FormattingProvider {
       const formatter = Formatter.from(this.project.herbBackend, config, {
         preRewriters: this.preRewriters,
         postRewriters: this.postRewriters,
-        baseDir: this.rewriterBaseDir
+        baseDir: this.rewriterBaseDir,
+        rewriterBaseDirs: this.rewriterBaseDirs
       })
 
       let newText = formatter.format(text)
@@ -330,7 +336,8 @@ export class FormattingProvider {
       const formatter = Formatter.from(this.project.herbBackend, config, {
         preRewriters: this.preRewriters,
         postRewriters: this.postRewriters,
-        baseDir: this.rewriterBaseDir
+        baseDir: this.rewriterBaseDir,
+        rewriterBaseDirs: this.rewriterBaseDirs
       })
 
       const rangeText = document.getText(params.range)
