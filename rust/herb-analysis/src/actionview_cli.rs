@@ -9,17 +9,32 @@ use herb_analysis::render_graph::Verdict;
 use herb_analysis::ruby_render_references;
 use herb_analysis::state_flow::{FlowNode, StateFlow};
 
-fn actionview_configured(project_path: &Path) -> Result<(), String> {
+enum FrameworkError {
+  Unreadable(String),
+  Framework(String),
+}
+
+fn actionview_configured(project_path: &Path) -> Result<(), FrameworkError> {
   let config = match herb_config::Config::load(project_path, None) {
     Ok(config) => config,
-    Err(error) => return Err(format!("unreadable ({error})")),
+    Err(error) => return Err(FrameworkError::Unreadable(error.to_string())),
   };
 
   match config.config.framework {
     Some(herb_config::Framework::ActionView) => Ok(()),
-    Some(other) => Err(format!("{other:?}").to_lowercase()),
-    None => Err("ruby".to_string()),
+    Some(other) => Err(FrameworkError::Framework(format!("{other:?}").to_lowercase())),
+    None => Err(FrameworkError::Framework("ruby".to_string())),
   }
+}
+
+fn report_unreadable_config(error: &str) -> i32 {
+  println!();
+  println!(" {}", "The `herb actionview` commands need to read the project's `.herb.yml`.".dimmed());
+  println!();
+  println!("   {}", error.red());
+  println!();
+
+  1
 }
 
 fn report_missing_framework(project_path: &Path, framework: &str) -> i32 {
@@ -52,8 +67,11 @@ pub fn run(command: &str, arguments: &[String]) -> i32 {
 
   let root = project_root(arguments);
 
-  if let Err(framework) = actionview_configured(&root) {
-    return report_missing_framework(&root, &framework);
+  if let Err(error) = actionview_configured(&root) {
+    return match error {
+      FrameworkError::Unreadable(message) => report_unreadable_config(&message),
+      FrameworkError::Framework(framework) => report_missing_framework(&root, &framework),
+    };
   }
 
   match command {
@@ -1520,11 +1538,8 @@ fn print_dependency_warnings(
         likely_locals.push((relative.clone(), locals));
       }
 
-      if !rest.is_empty() {
-        if component_template(&relative) {
-          // Counted from the template list instead, so the total does not depend on how many
-          // helpers each binding happens to resolve.
-        } else if partial && !declared && candidates.is_none_or(BTreeSet::is_empty) {
+      if !rest.is_empty() && !component_template(&relative) {
+        if partial && !declared && candidates.is_none_or(BTreeSet::is_empty) {
           uninferable.push((relative, rest));
         } else {
           unknown.push((relative, rest));

@@ -145,6 +145,23 @@ describe("ProjectIndex", () => {
       expect(index.partials?.lookup("posts/card", undefined)?.file).toBeUndefined()
     })
 
+    test("re-resolves callers of a removed candidate to the surviving one", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/_card.turbo_stream.erb": "<div></div>",
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %>`,
+      })
+
+      const turbo = "app/views/posts/_card.turbo_stream.erb"
+      const html = "app/views/posts/_card.html.erb"
+
+      expect(index.callers?.callersOf(turbo).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
+
+      index.remove(uriFor(turbo))
+
+      expect(index.callers?.callersOf(html).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
+    })
+
     test("says nothing changed for a file it never indexed", async () => {
       const index = await analyzerFor()
 

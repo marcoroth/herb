@@ -103,9 +103,25 @@ export class ProjectIndex {
   }
 
   remove(uri: string): boolean {
+    const affected = this.callersReaching(uri)
     const stoppedCalling = this.removeCallSites(uri)
+    const removed = this.removePartial(uri)
 
-    return this.removePartial(uri) || stoppedCalling
+    let recollected = false
+
+    for (const caller of affected) {
+      recollected = this.recollectCallSites(caller) || recollected
+    }
+
+    return removed || stoppedCalling || recollected
+  }
+
+  private callersReaching(uri: string): Set<string> {
+    const file = this.templateFileFor(uri)
+
+    if (!this.callerIndex || !file) return new Set()
+
+    return new Set(this.callerIndex.callersOf(file).map(site => site.caller))
   }
 
   relativePathFor(uri: string): string | null {
@@ -134,7 +150,13 @@ export class ProjectIndex {
   private updateCallSites(uri: string, source?: string): boolean {
     const file = this.templateFileFor(uri)
 
-    if (!this.callerIndex || !file) return false
+    if (!file) return false
+
+    return this.recollectCallSites(file, source)
+  }
+
+  private recollectCallSites(file: string, source?: string): boolean {
+    if (!this.callerIndex) return false
 
     const contents = source === undefined ? this.read(join(this.root, file)) : source
     if (contents === null) return false
