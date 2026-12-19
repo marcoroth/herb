@@ -76,6 +76,20 @@ module Herb
         @lock_file = nil
       end
 
+      #: () -> void
+      def unlock
+        return unless @lock_file
+
+        begin
+          File.delete(lock_path)
+        rescue StandardError
+          nil
+        end
+
+        @lock_file.close
+        @lock_file = nil
+      end
+
       #: () -> bool
       def alive?
         held = self.class.lock_held?(lock_path)
@@ -232,7 +246,7 @@ module Herb
         #: (String, ServerEntry) -> bool
         def published?(path, entry)
           load_file(path)&.to_hash == entry.to_hash
-        rescue SystemCallError
+        rescue Errno::ENOENT, Errno::EISDIR, Errno::EACCES
           false
         end
 

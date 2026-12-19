@@ -36,6 +36,9 @@ module Herb
       # : () -> void
       def remove: () -> void
 
+      # : () -> void
+      def unlock: () -> void
+
       # : () -> bool
       def alive?: () -> bool
 

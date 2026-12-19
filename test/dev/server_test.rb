@@ -74,6 +74,21 @@ module Dev
       end
     end
 
+    test "a server that cannot register itself keeps the entry another server published" do
+      port = Herb::Dev::Server.find_available_port(65_000)
+      entry_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
+      Herb::Dev::ServerEntry.new(pid: Process.pid, port: 65_123, project: "/tmp/other").save
+      published = File.read(entry_path)
+      blocked_temp_path = "#{entry_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
+      FileUtils.mkdir_p(blocked_temp_path)
+
+      assert_raises(Errno::EISDIR) { Herb::Dev::Server.new(port: port).start }
+      assert_equal published, File.read(entry_path)
+    ensure
+      Dir.rmdir(blocked_temp_path) if blocked_temp_path
+      FileUtils.rm_f(entry_path) if entry_path
+    end
+
     test "a started server holds the lock on its entry until it stops" do
       port = Herb::Dev::Server.find_available_port(65_000)
       lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock")

@@ -64,7 +64,7 @@ module Herb
           @entry.lock
           @entry.save
         rescue StandardError
-          @entry.remove
+          @entry.unlock
           safely_close(@server)
           raise
         end

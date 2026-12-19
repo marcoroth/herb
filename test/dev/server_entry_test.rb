@@ -338,6 +338,25 @@ module Dev
       end
     end
 
+    test "a read error while rechecking a live entry fails the scan" do
+      server_entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      server_entry.lock
+      server_entry.save
+      read = File.method(:read)
+      reads = 0
+
+      read_then_fail = lambda do |path, *args|
+        reads += 1 if path == entry_path
+        reads > 1 && path == entry_path ? raise(Errno::EMFILE) : read.call(path, *args)
+      end
+
+      File.stub(:read, read_then_fail) do
+        assert_raises(Errno::EMFILE) { Herb::Dev::ServerEntry.all }
+      end
+    ensure
+      server_entry&.remove
+    end
+
     test "an entry that cannot be parsed is removed by a scan" do
       File.write(entry_path, '{"pid":')
 
