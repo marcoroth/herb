@@ -13,6 +13,7 @@
 #define LEXER_STALL_LIMIT 5
 #define LEXER_ERB_END_CANDIDATE_LIMIT 16
 #define LEXER_ERB_SPACED_DELIMITER_LIMIT 8
+#define LEXER_ERB_NESTED_START_LIMIT 16
 
 typedef enum {
   ERB_END_CANDIDATE_PERCENT,
@@ -79,6 +80,8 @@ void lexer_init(lexer_T* lexer, const char* source, hb_allocator_T* allocator) {
   lexer->stalled = false;
   lexer->in_erb_comment = false;
   lexer->malformed_erb_close_length = 0;
+  lexer->erb_close_search_start = UINT32_MAX;
+  lexer->erb_close_position = 0;
   lexer->erb_tokens = NULL;
   lexer->token_pool = NULL;
 }
@@ -290,13 +293,18 @@ static bool lexer_recover_erb_tag_end(
   lexer_T* lexer,
   uint32_t start_position,
   const erb_end_candidate_T* candidates,
-  size_t candidate_count
+  size_t candidate_count,
+  size_t* checked_count
 ) {
+  size_t first_unchecked = *checked_count;
+  *checked_count = candidate_count;
+
   for (int pass = ERB_END_CANDIDATE_PERCENT; pass <= ERB_END_CANDIDATE_ANGLE_BRACKET; pass++) {
     bool last_first = (pass == ERB_END_CANDIDATE_ANGLE_BRACKET);
 
-    for (size_t offset = 0; offset < candidate_count; offset++) {
-      const erb_end_candidate_T* candidate = &candidates[last_first ? candidate_count - 1 - offset : offset];
+    for (size_t offset = 0; offset < candidate_count - first_unchecked; offset++) {
+      size_t index = last_first ? candidate_count - 1 - offset : first_unchecked + offset;
+      const erb_end_candidate_T* candidate = &candidates[index];
 
       if (candidate->kind != (erb_end_candidate_kind_T) pass) { continue; }
 
@@ -323,14 +331,42 @@ static bool lexer_recover_erb_tag_end(
   return false;
 }
 
-static bool lexer_erb_content_spans_nested_start(lexer_T* lexer, uint32_t start_position) {
-  for (uint32_t position = lexer->current_position; position + 1 < lexer->source.length; position++) {
-    if (lexer->source.data[position] != '%' || lexer->source.data[position + 1] != '>') { continue; }
+static uint32_t lexer_next_erb_close_position(lexer_T* lexer, uint32_t from) {
+  if (from >= lexer->erb_close_search_start && from <= lexer->erb_close_position) { return lexer->erb_close_position; }
 
-    return herb_ruby_fragment_is_parseable(hb_string_range(lexer->source, start_position, position));
+  uint32_t found = lexer->source.length;
+
+  for (uint32_t position = from; position + 1 < lexer->source.length; position++) {
+    if (lexer->source.data[position] == '%' && lexer->source.data[position + 1] == '>') {
+      found = position;
+      break;
+    }
   }
 
-  return false;
+  lexer->erb_close_search_start = from;
+  lexer->erb_close_position = found;
+
+  return found;
+}
+
+static bool lexer_erb_content_spans_nested_start(
+  lexer_T* lexer,
+  uint32_t start_position,
+  uint32_t* spanned_close_position
+) {
+  uint32_t close_position = lexer_next_erb_close_position(lexer, lexer->current_position);
+  *spanned_close_position = close_position;
+
+  if (close_position >= lexer->source.length) { return false; }
+
+  size_t nested_starts = 0;
+
+  for (uint32_t position = lexer->current_position; position < close_position; position++) {
+    if (lexer->source.data[position] != '<' || lexer->source.data[position + 1] != '%') { continue; }
+    if (++nested_starts > LEXER_ERB_NESTED_START_LIMIT) { return false; }
+  }
+
+  return herb_ruby_fragment_is_parseable(hb_string_range(lexer->source, start_position, close_position));
 }
 
 static token_T* lexer_parse_erb_content(lexer_T* lexer) {
@@ -338,13 +374,20 @@ static token_T* lexer_parse_erb_content(lexer_T* lexer) {
 
   erb_end_candidate_T candidates[LEXER_ERB_END_CANDIDATE_LIMIT];
   size_t candidate_count = 0;
+  size_t checked_candidate_count = 0;
+  bool spans_nested_start = false;
+  uint32_t spanned_close_position = 0;
 
   while (!lexer_peek_erb_end(lexer, 0)) {
     bool nested_start = !lexer->in_erb_comment && lexer_peek_erb_start(lexer, 0);
 
     if (lexer_eof(lexer) || nested_start) {
-      if (!lexer_recover_erb_tag_end(lexer, start_position, candidates, candidate_count)) {
-        if (nested_start && lexer_erb_content_spans_nested_start(lexer, start_position)) {
+      if (!lexer_recover_erb_tag_end(lexer, start_position, candidates, candidate_count, &checked_candidate_count)) {
+        if (nested_start && (!spans_nested_start || lexer->current_position > spanned_close_position)) {
+          spans_nested_start = lexer_erb_content_spans_nested_start(lexer, start_position, &spanned_close_position);
+        }
+
+        if (nested_start && spans_nested_start) {
           lexer->current_position += 2;
           lexer->current_column += 2;
           lexer->current_character = lexer->source.data[lexer->current_position];

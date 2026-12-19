@@ -9,12 +9,21 @@
 #include "../parser/parser.h"
 #include "analyzed_ruby.h"
 
+typedef struct EXTRACTED_RUBY_LOCAL_READ_STRUCT {
+  uint32_t start;
+  uint32_t end;
+  pm_constant_id_t name;
+} extracted_ruby_local_read_T;
+
 typedef struct EXTRACTED_RUBY_STRUCT {
   hb_buffer_T buffer;
   pm_arena_t* arena;
   pm_options_t* options;
   pm_parser_t* parser;
   pm_node_t* root;
+  extracted_ruby_local_read_T* local_reads;
+  size_t local_read_count;
+  bool local_reads_collected;
 } extracted_ruby_T;
 
 typedef struct ANALYZE_RUBY_CONTEXT_STRUCT {

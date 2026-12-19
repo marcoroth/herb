@@ -3,6 +3,7 @@
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_array.h"
 #include "../../src/include/lib/hb_buffer.h"
+#include "../../src/include/lexer/token.h"
 
 #include <pthread.h>
 #include <stdio.h>
@@ -511,6 +512,158 @@ TEST(test_herb_reports_deeply_nested_regexp_groups_on_a_small_stack)
   hb_allocator_destroy(&allocator);
 END
 
+static size_t count_erb_start_tokens(hb_array_T* tokens) {
+  size_t count = 0;
+
+  for (size_t index = 0; index < hb_array_size(tokens); index++) {
+    token_T* token = hb_array_pointer_get(tokens, index);
+    if (token->type == TOKEN_ERB_START) { count++; }
+  }
+
+  return count;
+}
+
+static hb_array_T* lex_string_with_nested_erb_starts(size_t nested_starts, hb_allocator_T* allocator) {
+  hb_buffer_T source;
+  hb_buffer_init(&source, 128, allocator);
+  hb_buffer_append(&source, "<% \"");
+
+  for (size_t index = 0; index < nested_starts; index++) {
+    hb_buffer_append(&source, "<%");
+  }
+
+  hb_buffer_append(&source, "\" %>");
+
+  hb_array_T* tokens = herb_lex(hb_buffer_value(&source), allocator);
+  hb_buffer_free(&source);
+
+  return tokens;
+}
+
+TEST(test_herb_lexes_an_erb_start_inside_a_ruby_string_as_content)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_array_T* tokens = herb_lex("<% x = \"<%\" %><% y %>", &allocator);
+
+  ck_assert_int_eq(count_erb_start_tokens(tokens), 2);
+
+  token_T* content = hb_array_pointer_get(tokens, 1);
+
+  ck_assert_int_eq(content->type, TOKEN_ERB_CONTENT);
+  ck_assert(hb_string_equals(content->value, hb_string(" x = \"<%\" ")));
+
+  herb_free_tokens(&tokens, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_rechecks_a_nested_erb_start_after_the_checked_erb_end)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_array_T* tokens = herb_lex("<% x = ?<%> <% y %>", &allocator);
+
+  ck_assert_int_eq(count_erb_start_tokens(tokens), 2);
+
+  token_T* content = hb_array_pointer_get(tokens, 1);
+
+  ck_assert_int_eq(content->type, TOKEN_ERB_CONTENT);
+  ck_assert(hb_string_equals(content->value, hb_string(" x = ?<%> ")));
+
+  herb_free_tokens(&tokens, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_lexes_up_to_sixteen_erb_starts_inside_a_ruby_string_as_content)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  hb_array_T* within_limit = lex_string_with_nested_erb_starts(16, &allocator);
+  ck_assert_int_eq(count_erb_start_tokens(within_limit), 1);
+  herb_free_tokens(&within_limit, &allocator);
+
+  hb_array_T* over_limit = lex_string_with_nested_erb_starts(17, &allocator);
+  ck_assert_int_eq(count_erb_start_tokens(over_limit), 18);
+  herb_free_tokens(&over_limit, &allocator);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_lexes_many_unclosed_erb_tags)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_buffer_T source;
+  hb_buffer_init(&source, 4096, &allocator);
+
+  for (size_t index = 0; index < 2000; index++) {
+    hb_buffer_append(&source, "<% xi");
+  }
+
+  hb_array_T* tokens = herb_lex(hb_buffer_value(&source), &allocator);
+
+  ck_assert_int_eq(count_erb_start_tokens(tokens), 2000);
+  ck_assert_int_eq(hb_array_size(tokens), 4001);
+
+  token_T* last_content = hb_array_pointer_get(tokens, 3999);
+
+  ck_assert_int_eq(last_content->type, TOKEN_ERB_CONTENT);
+  ck_assert_int_eq(last_content->value.length, 3);
+
+  herb_free_tokens(&tokens, &allocator);
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_reports_ruby_parse_error_positions_on_later_lines)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<% end %>\n<% end %>\n  <% end %>", &options, &allocator);
+
+  ck_assert_int_eq(hb_array_size(document->base.errors), 3);
+
+  uint32_t expected[3][4] = { { 1, 3, 1, 6 }, { 2, 3, 2, 6 }, { 3, 5, 3, 8 } };
+
+  for (size_t index = 0; index < 3; index++) {
+    ERROR_T* error = hb_array_pointer_get(document->base.errors, index);
+
+    ck_assert_int_eq(error->type, RUBY_PARSE_ERROR);
+    ck_assert_int_eq(error->location.start.line, expected[index][0]);
+    ck_assert_int_eq(error->location.start.column, expected[index][1]);
+    ck_assert_int_eq(error->location.end.line, expected[index][2]);
+    ck_assert_int_eq(error->location.end.column, expected[index][3]);
+  }
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_keeps_block_locals_that_shadow_the_tag_helper_in_every_block)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(
+    "<% [1].each do |tag| %><%= tag.name %><% end %><%= tag.div %><% [2].each do |tag| %><%= tag.span %><% end %>",
+    &options,
+    &allocator
+  );
+
+  ck_assert_int_eq(hb_array_size(document->children), 3);
+
+  AST_ERB_BLOCK_NODE_T* first_block = hb_array_pointer_get(document->children, 0);
+  AST_NODE_T* helper = hb_array_pointer_get(document->children, 1);
+  AST_ERB_BLOCK_NODE_T* second_block = hb_array_pointer_get(document->children, 2);
+
+  ck_assert_int_eq(first_block->base.type, AST_ERB_BLOCK_NODE);
+  ck_assert_int_eq(helper->type, AST_HTML_ELEMENT_NODE);
+  ck_assert_int_eq(second_block->base.type, AST_ERB_BLOCK_NODE);
+
+  AST_NODE_T* first_body = hb_array_pointer_get(first_block->body, 0);
+  AST_NODE_T* second_body = hb_array_pointer_get(second_block->body, 0);
+
+  ck_assert_int_eq(first_body->type, AST_ERB_CONTENT_NODE);
+  ck_assert_int_eq(second_body->type, AST_ERB_CONTENT_NODE);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -534,6 +687,12 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_reports_ruby_parse_errors_of_a_herb_state_directive);
   tcase_add_test(herb, test_herb_reports_deeply_nested_ruby_on_a_small_stack);
   tcase_add_test(herb, test_herb_reports_deeply_nested_regexp_groups_on_a_small_stack);
+  tcase_add_test(herb, test_herb_lexes_an_erb_start_inside_a_ruby_string_as_content);
+  tcase_add_test(herb, test_herb_rechecks_a_nested_erb_start_after_the_checked_erb_end);
+  tcase_add_test(herb, test_herb_lexes_up_to_sixteen_erb_starts_inside_a_ruby_string_as_content);
+  tcase_add_test(herb, test_herb_lexes_many_unclosed_erb_tags);
+  tcase_add_test(herb, test_herb_reports_ruby_parse_error_positions_on_later_lines);
+  tcase_add_test(herb, test_herb_keeps_block_locals_that_shadow_the_tag_helper_in_every_block);
 
   return herb;
 }

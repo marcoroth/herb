@@ -1264,6 +1264,7 @@ static void extracted_ruby_free(extracted_ruby_T* scope, hb_allocator_T* allocat
   pm_arena_free(scope->arena);
   pm_options_free(scope->options);
   hb_buffer_free(&scope->buffer);
+  free(scope->local_reads);
   hb_allocator_dealloc(allocator, scope);
 }
 
