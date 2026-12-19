@@ -456,28 +456,53 @@ static void* parse_deep_ruby(void* data) {
   return NULL;
 }
 
-TEST(test_herb_reports_deeply_nested_ruby_on_a_small_stack)
-  size_t depth = 2000;
-  hb_allocator_T allocator = hb_allocator_with_malloc();
-  hb_buffer_T source;
-  hb_buffer_init(&source, 2 * depth + 16, &allocator);
-
-  hb_buffer_append(&source, "<%= ");
-  for (size_t index = 0; index < depth; index++) { hb_buffer_append_char(&source, '('); }
-  hb_buffer_append_char(&source, '1');
-  for (size_t index = 0; index < depth; index++) { hb_buffer_append_char(&source, ')'); }
-  hb_buffer_append(&source, " %>");
-
-  deep_ruby_parse_T parse = { .source = hb_buffer_value(&source) };
-
+static void parse_on_a_small_stack(deep_ruby_parse_T* parse) {
   pthread_attr_t attributes;
   pthread_attr_init(&attributes);
   pthread_attr_setstacksize(&attributes, 512 * 1024);
 
   pthread_t thread;
-  ck_assert_int_eq(pthread_create(&thread, &attributes, parse_deep_ruby, &parse), 0);
+  ck_assert_int_eq(pthread_create(&thread, &attributes, parse_deep_ruby, parse), 0);
   ck_assert_int_eq(pthread_join(thread, NULL), 0);
   pthread_attr_destroy(&attributes);
+}
+
+static void append_nested(hb_buffer_T* buffer, const char* opening, const char* inner, const char* closing, size_t depth) {
+  for (size_t index = 0; index < depth; index++) { hb_buffer_append(buffer, opening); }
+  hb_buffer_append(buffer, inner);
+  for (size_t index = 0; index < depth; index++) { hb_buffer_append(buffer, closing); }
+}
+
+TEST(test_herb_reports_deeply_nested_ruby_on_a_small_stack)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_buffer_T source;
+  hb_buffer_init(&source, 4096, &allocator);
+
+  hb_buffer_append(&source, "<%= ");
+  append_nested(&source, "(", "1", ")", 2000);
+  hb_buffer_append(&source, " %>");
+
+  deep_ruby_parse_T parse = { .source = hb_buffer_value(&source) };
+  parse_on_a_small_stack(&parse);
+
+  ck_assert_str_eq(parse.diagnostic_id, "stack_exhausted");
+  ck_assert_str_eq(parse.level, "stack");
+
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_reports_deeply_nested_regexp_groups_on_a_small_stack)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_buffer_T source;
+  hb_buffer_init(&source, 8192, &allocator);
+
+  hb_buffer_append(&source, "<%= /");
+  append_nested(&source, "(", "a", ")", 4095);
+  hb_buffer_append(&source, "/ %>");
+
+  deep_ruby_parse_T parse = { .source = hb_buffer_value(&source) };
+  parse_on_a_small_stack(&parse);
 
   ck_assert_str_eq(parse.diagnostic_id, "stack_exhausted");
   ck_assert_str_eq(parse.level, "stack");
@@ -508,6 +533,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive);
   tcase_add_test(herb, test_herb_reports_ruby_parse_errors_of_a_herb_state_directive);
   tcase_add_test(herb, test_herb_reports_deeply_nested_ruby_on_a_small_stack);
+  tcase_add_test(herb, test_herb_reports_deeply_nested_regexp_groups_on_a_small_stack);
 
   return herb;
 }
