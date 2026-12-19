@@ -82,6 +82,9 @@ module Herb
 
       #: () -> void
       def stop
+        entry = @mutex.synchronize { @entry.tap { @entry = nil } }
+        entry&.remove
+
         @mutex.synchronize do
           @clients.each { |client| safely_close(client.socket) }
           @clients.clear
@@ -90,8 +93,6 @@ module Herb
         safely_close(@server)
 
         @accept_thread&.kill
-        @entry&.remove
-        @entry = nil
       end
 
       #: (Hash[Symbol, untyped] | String, ?to: Symbol) -> void

@@ -109,6 +109,24 @@ module Dev
       second&.stop
     end
 
+    test "a stopping server leaves the registry before it closes its port" do
+      entry_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
+      server = Herb::Dev::Server.new(port: Herb::Dev::Server.find_available_port(65_000), project_path: "/tmp/project")
+      server.start
+      listener = server.instance_variable_get(:@server)
+      close = listener.method(:close)
+      registered_while_closing = nil
+
+      listener.stub(:close, lambda {
+        registered_while_closing = File.exist?(entry_path)
+        close.call
+      }) do
+        server.stop
+      end
+
+      assert_equal false, registered_while_closing
+    end
+
     test "a started server holds the lock on its entry until it stops" do
       port = Herb::Dev::Server.find_available_port(65_000)
       lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock")
