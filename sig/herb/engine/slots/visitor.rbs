@@ -198,6 +198,12 @@ module Herb
         # : (untyped) -> bool
         def assignment_node?: (untyped) -> bool
 
+        # : (untyped) -> Array[untyped]
+        def item_preamble: (untyped) -> Array[untyped]
+
+        # : (untyped) -> bool
+        def opens_item?: (untyped) -> bool
+
         # : () -> Hash[Integer, Hash[Symbol, untyped]]
         def deferred_entries: () -> Hash[Integer, Hash[Symbol, untyped]]
 
@@ -520,6 +526,24 @@ module Herb
         # : (untyped) -> [Symbol, String?]
         def key_for: (untyped) -> [ Symbol, String? ]
 
+        # : (untyped, String) -> void
+        def hoist_item_key: (untyped, String) -> void
+
+        # : (Array[untyped]) -> Array[untyped]
+        def leading_assignments: (Array[untyped]) -> Array[untyped]
+
+        # : (untyped) -> bool
+        def silent_item_node?: (untyped) -> bool
+
+        # : (Array[untyped]) -> Hash[String, untyped]
+        def assignments_within: (Array[untyped]) -> Hash[String, untyped]
+
+        # : (untyped) -> bool
+        def erb_node_with_code?: (untyped) -> bool
+
+        # : (untyped) -> String
+        def erb_code: (untyped) -> String
+
         # : (untyped) -> String?
         def keyable_tag_name_for: (untyped) -> String?
 
@@ -590,6 +614,12 @@ module Herb
 
         # : (Herb::AST::Node, Integer?, ?Symbol) -> void
         def wrap_items: (Herb::AST::Node, Integer?, ?Symbol) -> void
+
+        # : (untyped, Array[untyped], Integer, String?) -> void
+        def open_item: (untyped, Array[untyped], Integer, String?) -> void
+
+        # : (Herb::AST::ERBContentNode, String) -> Herb::AST::ERBContentNode
+        def with_code_after: (Herb::AST::ERBContentNode, String) -> Herb::AST::ERBContentNode
 
         # : (untyped) -> Array[String]?
         def attribute_segments: (untyped) -> Array[String]?

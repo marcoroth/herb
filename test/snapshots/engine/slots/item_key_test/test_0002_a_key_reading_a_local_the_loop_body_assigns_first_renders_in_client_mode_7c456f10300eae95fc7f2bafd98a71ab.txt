@@ -1,0 +1,12 @@
+---
+source: "Engine::Slots::ItemKeyTest#test_0002_a key reading a local the loop body assigns first renders in client mode"
+input: "item_key_test-assigned-first-client"
+---
+<!--herb-region:app/views/items/index.html.erb:a4329ddf:0--><ul>
+  <!--herb-slot:0:collection--><!--herb-item:0:row-1-->
+    <li id="row-1" data-herb-slot="1:attribute_interpolation:id 2:child">One</li>
+  <!--/herb-item:0--><!--herb-item:0:row-2-->
+    <li id="row-2" data-herb-slot="1:attribute_interpolation:id 2:child">Two</li>
+  <!--/herb-item:0--><!--/herb-slot:0-->
+</ul>
+<!--/herb-region:app/views/items/index.html.erb-->
