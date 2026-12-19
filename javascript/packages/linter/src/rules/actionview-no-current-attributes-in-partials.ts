@@ -1,4 +1,4 @@
-import { PrismVisitor, SourceOffsets, Visitor, isPrismNodeType, isRubyParameterNode, substringFromByteOffset } from "@herb-tools/core"
+import { Position, PrismVisitor, SourceOffsets, Visitor, isPrismNodeType, isRubyParameterNode, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
@@ -53,6 +53,26 @@ class CurrentReferenceCollector extends PrismVisitor {
     this.visitChildNodes(node)
   }
 
+  visitIndexOrWriteNode(node: PrismNode): void {
+    this.collectIndexAccess(node)
+    this.visitChildNodes(node)
+  }
+
+  visitIndexAndWriteNode(node: PrismNode): void {
+    this.collectIndexAccess(node)
+    this.visitChildNodes(node)
+  }
+
+  visitIndexOperatorWriteNode(node: PrismNode): void {
+    this.collectIndexAccess(node)
+    this.visitChildNodes(node)
+  }
+
+  visitIndexTargetNode(node: PrismNode): void {
+    this.collectIndexAccess(node)
+    this.visitChildNodes(node)
+  }
+
   visitConstantReadNode(node: PrismNode): void {
     this.collectReference(node)
   }
@@ -79,6 +99,19 @@ class CurrentReferenceCollector extends PrismVisitor {
     this.references.push({ usage, attribute, startOffset, length: endOffset - startOffset })
   }
 
+  private collectIndexAccess(node: PrismNode): void {
+    const receiver = node.receiver
+
+    if (!isCurrentConstant(receiver) || !node.closingLoc) return
+
+    this.handledConstants.add(receiver)
+
+    const startOffset = receiver.location.startOffset
+    const endOffset = node.closingLoc.startOffset + node.closingLoc.length
+
+    this.references.push({ usage: "write", attribute: null, startOffset, length: endOffset - startOffset })
+  }
+
   private collectReference(node: PrismNode): void {
     if (!isCurrentConstant(node) || this.handledConstants.has(node)) return
 
@@ -94,7 +127,7 @@ class CurrentReferenceCollector extends PrismVisitor {
 class StrictLocalsDefaultCollector extends Visitor {
   public readonly references: DefaultedReference[] = []
 
-  constructor(private readonly herb: HerbBackend, private readonly offsets: SourceOffsets) {
+  constructor(private readonly herb: HerbBackend, private readonly source: string, private readonly offsets: SourceOffsets) {
     super()
   }
 
@@ -111,7 +144,7 @@ class StrictLocalsDefaultCollector extends Visitor {
     if (!defaultValue || !name || !defaultValue.location) return
 
     const program = this.parseRuby(defaultValue.content)
-    const startIndex = this.offsets.stringIndexFromPosition(defaultValue.location.start)
+    const startIndex = this.stringIndexFromCharacterPosition(defaultValue.location.start)
 
     if (!program || startIndex === null) return
 
@@ -123,6 +156,24 @@ class StrictLocalsDefaultCollector extends Visitor {
     for (const reference of collector.references) {
       this.references.push({ ...reference, local: name, startOffset: defaultStartOffset + reference.startOffset })
     }
+  }
+
+  private stringIndexFromCharacterPosition(position: Position): number | null {
+    const lineStart = this.offsets.stringIndexFromPosition(Position.from(position.line, 0))
+
+    if (lineStart === null) return null
+
+    let index = lineStart
+
+    for (let character = 0; character < position.column; character++) {
+      const codePoint = this.source.codePointAt(index)
+
+      if (codePoint === undefined) return null
+
+      index += codePoint > 0xFFFF ? 2 : 1
+    }
+
+    return index
   }
 
   private parseRuby(source: string): PrismNode | null {
@@ -195,7 +246,7 @@ export class ActionViewNoCurrentAttributesInPartialsRule extends ParserRule {
 
     if (!context?.herb) return offenses
 
-    const defaults = new StrictLocalsDefaultCollector(context.herb, offsets)
+    const defaults = new StrictLocalsDefaultCollector(context.herb, source, offsets)
 
     defaults.visit(result.value)
 
