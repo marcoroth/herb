@@ -1,0 +1,10 @@
+---
+source: "Engine::DebugModeTest#test_0085_debug disable comment later in a block keeps the debug spans"
+input: "{source: \"<%= content_for :head do %>\\n  <%= @name %>\\n  <%# herb:debug disable %>\\n  <%= @title %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << (content_for :head do; _buf << '
+  <span data-herb-debug-outline-type="erb-output view" data-herb-debug-erb="&lt;%= @name %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="2" data-herb-debug-column="3" style="display: contents;">'.freeze; _buf << (@name).to_s; _buf << '</span>
+'.freeze;
+ _buf << '  <span data-herb-debug-outline-type="erb-output view" data-herb-debug-erb="&lt;%= @title %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="4" data-herb-debug-column="3" style="display: contents;">'.freeze; _buf << (@title).to_s; _buf << '</span>
+'.freeze; end )
+_buf.to_s

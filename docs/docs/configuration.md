@@ -112,16 +112,16 @@ herb-format --force --check app/views/
 
 When using `--force` on an explicitly specified file that is excluded by configuration patterns, the CLI will show a warning but proceed with processing the file.
 
-The linter CLI also supports an `--only` flag <Badge type="info" text="^0.10.3" /> to run a specific set of rules, ignoring the rule configuration in `.herb.yml`.
+The linter CLI also supports an `--only` flag <Badge type="info" text="^0.10.3" /> to run a specific set of rules, whatever their `enabled` state in `.herb.yml`.
 
 Only run the given rules, regardless of how they are configured:
 ```bash
 herb-lint --only html-img-require-alt,html-tag-name-lowercase app/views/
 ```
 
-Rules passed to `--only` run even when they are disabled, not enabled by default, gated by the `version` in your `.herb.yml`, or excluded through rule-level path patterns. Which files get linted and the configured severities are unaffected.
+Rules passed to `--only` run even when they are disabled, not enabled by default, or gated by the `version` in your `.herb.yml`. Which files get linted, the rule-level `include`, `only` and `exclude` patterns, and the configured severities are unaffected.
 
-The `--all-rules` flag <Badge type="info" text="^0.10.3" /> is the counterpart to `--only` and widens the run to every available rule, ignoring the same parts of the rule configuration in `.herb.yml`.
+The `--all-rules` flag <Badge type="info" text="^0.10.3" /> is the counterpart to `--only` and widens the run to every available rule, ignoring the same parts of the rule configuration in `.herb.yml` and keeping the rest.
 
 Run every rule, regardless of how it is configured:
 ```bash
@@ -284,7 +284,7 @@ A few details worth knowing:
 - **Explicit configuration always wins.** A rule that appears in `rules` follows its own `enabled` setting, no matter what `all` says.
 - **Listing a rule without `enabled` enables it.** `html-img-require-alt: { severity: warning }` under `all: enabled: false` turns the rule on, the same way it would without `all`.
 - **`all: enabled: true` bypasses version gating.** Normally the `version` in your `.herb.yml` holds back rules introduced in later releases. Enabling everything means exactly that, so nothing gets held back. Under `all: enabled: false` version gating makes no difference either way, since those rules are off regardless.
-- **`--only` and `--all-rules` still take precedence**, since both flags ignore the rule configuration entirely.
+- **`--only` and `--all-rules` still take precedence**, since both flags ignore whether a rule is enabled.
 - **`severity` on `all` sets the default severity.** Every rule that doesn't set its own `severity` reports at the one `all` gives, overriding the rule's built-in default.
 - Only `enabled` and `severity` are meaningful on `all`. Other rule options like `include`, `only`, `exclude`, and `frameworks` aren't inherited by the individual rules. Use `linter.include` and `linter.exclude` to scope the whole linter.
 
@@ -357,6 +357,17 @@ parser:
 ```
 
 An opener ending in a letter, digit, or underscore matches only on a word boundary, so `graphql` picks up `<%graphql query %>` and leaves `<%graphql_helper %>` as ordinary Ruby. See [Parser Options](/parser-options#erb-openers) for the full behavior.
+
+### `ruby_version` <Badge type="tip" text="^0.11.2" />
+
+The Ruby version whose syntax the Ruby inside ERB tags is parsed with. By default Herb uses the syntax of the latest released Ruby, which can differ from the Ruby your app runs on. Set it to the version your app runs on to get the same syntax errors Ruby would report:
+
+```yaml [.herb.yml]
+parser:
+  ruby_version: "3.4"
+```
+
+Quote the version so YAML reads it as a string. The accepted values are `"3.3"`, `"3.4"`, `"4.0"` and `"4.1"`. See [Parser Options](/parser-options#ruby-version) for the full behavior.
 
 Unlike the `engine` section below, `parser` is read by every tool, since all of them have to agree on how a template is read.
 

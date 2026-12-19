@@ -1,0 +1,42 @@
+{{<ul>
+  <% @items.each do |item| %>
+    <li><%= item.name %></li>
+  <% end %>
+</ul>
+
+<% @rows.each_with_index do |row, index| %>
+  <tr class="<%= index.even? ? "even" : "odd" %>">
+    <% row.each do |cell| %>
+      <td><%= cell %></td>
+    <% end %>
+  </tr>
+<% end %>
+
+<% @pairs.each do |(key, value)| %>
+  <dt><%= key %></dt><dd><%= value %></dd>
+<% end %>
+
+<% @rows.each do |first, *middle, last| %>
+  <%= first %> <%= middle.size %> <%= last %>
+<% end %>
+
+<% 5.times do |i| %>
+  <span><%= i %></span>
+<% end %>
+
+<% 1.upto(3) do |n| %><%= n %><% end %>
+<% 1.step(9, 2) { |odd| %><%= odd %><% } %>
+<% @groups.each_slice(2) do |group| %>
+  <%= group.join(", ") %>
+<% end %>
+<% @users.map do |user| %>
+  <%= user.email %>
+<% end %>
+<% for item in @items do %>
+  <%= item %>
+<% end %>
+<% @items.each do |item| %>
+  <% next if item.hidden? %>
+  <% break if item.last? %>
+  <%= item %>
+<% end %>

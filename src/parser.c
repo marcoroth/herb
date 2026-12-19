@@ -8,7 +8,6 @@
 #include "include/lexer/token.h"
 #include "include/lexer/token_matchers.h"
 #include "include/lib/hb_array.h"
-#include "include/lib/hb_buffer.h"
 #include "include/lib/hb_string.h"
 #include "include/lib/string.h"
 #include "include/parser/dot_notation.h"
@@ -43,7 +42,7 @@ void herb_parser_init(parser_T* parser, lexer_T* lexer, parser_options_T options
   parser->allocator = lexer->allocator;
   parser->lexer = lexer;
   parser->current_token = lexer_next_token(lexer);
-  parser->open_tags_stack = hb_array_init(16, parser->allocator);
+  parser->open_tags_stack = hb_array_pointer_new(16, parser->allocator);
   parser->state = PARSER_STATE_DATA;
   parser->foreign_content_kind = FOREIGN_CONTENT_NONE;
   parser->foreign_content_tag_name = HB_STRING_NULL;
@@ -60,28 +59,27 @@ void herb_parser_init(parser_T* parser, lexer_T* lexer, parser_options_T options
 
 static AST_CDATA_NODE_T* parser_parse_cdata(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
-  hb_buffer_T content;
-  hb_buffer_init(&content, 128, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  parser_text_T content = parser_text_init(parser);
 
   token_T* tag_opening = parser_consume_expected(parser, TOKEN_CDATA_START, &errors);
   position_T start = parser->current_token->location.start;
 
   while (token_is_none_of(parser, TOKEN_CDATA_END, TOKEN_EOF)) {
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_literal_node_from_buffer(parser, &content, children, start);
+      parser_append_literal_node_from_text(parser, &content, children, start);
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
       start = parser->current_token->location.start;
       continue;
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&content, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&content, token->value);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &content, children, start);
+  parser_append_literal_node_from_text(parser, &content, children, start);
   token_T* tag_closing = parser_consume_expected(parser, TOKEN_CDATA_END, &errors);
 
   AST_CDATA_NODE_T* cdata = ast_cdata_node_init(
@@ -94,7 +92,7 @@ static AST_CDATA_NODE_T* parser_parse_cdata(parser_T* parser) {
     parser->allocator
   );
 
-  hb_buffer_free(&content);
+  parser_text_clear(&content);
 
   return cdata;
 }
@@ -102,7 +100,7 @@ static AST_CDATA_NODE_T* parser_parse_cdata(parser_T* parser) {
 // <!-- a <!-->
 static token_T* parser_parse_html_comment_abrupt_end(
   parser_T* parser,
-  hb_buffer_T* comment,
+  parser_text_T* comment,
   hb_array_T* children,
   position_T start
 ) {
@@ -112,11 +110,11 @@ static token_T* parser_parse_html_comment_abrupt_end(
   position_T dashes_start = nested_start->location.start;
   dashes_start.column += 2;
 
-  hb_buffer_append_string(comment, hb_string("<!"));
+  parser_text_append(comment, hb_string("<!"));
 
-  hb_string_T content = { .data = comment->value, .length = (uint32_t) comment->length };
-  hb_array_append(children, ast_literal_node_init(content, start, dashes_start, NULL, parser->allocator));
-  hb_buffer_clear(comment);
+  hb_string_T content = parser_text_value(comment);
+  hb_array_pointer_append(children, ast_literal_node_init(content, start, dashes_start, NULL, parser->allocator));
+  parser_text_clear(comment);
 
   token_T* comment_end = hb_allocator_alloc(parser->allocator, sizeof(token_T));
 
@@ -126,29 +124,28 @@ static token_T* parser_parse_html_comment_abrupt_end(
   comment_end->location = (location_T) { .start = dashes_start, .end = tag_end->location.end };
   comment_end->range = (range_T) { .from = nested_start->range.from + 2, .to = tag_end->range.to };
 
-  token_free(nested_start, parser->allocator);
-  token_free(tag_end, parser->allocator);
+  token_release(nested_start, parser->lexer);
+  token_release(tag_end, parser->lexer);
 
   return comment_end;
 }
 
 static AST_HTML_COMMENT_NODE_T* parser_parse_html_comment(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
   token_T* comment_start = parser_consume_expected(parser, TOKEN_HTML_COMMENT_START, &errors);
   position_T start = parser->current_token->location.start;
 
-  hb_buffer_T comment;
-  hb_buffer_init(&comment, 512, parser->allocator);
+  parser_text_T comment = parser_text_init(parser);
 
   token_T* comment_end = NULL;
 
   while (token_is_none_of(parser, TOKEN_HTML_COMMENT_END, TOKEN_HTML_COMMENT_INVALID_END, TOKEN_EOF)) {
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_literal_node_from_buffer(parser, &comment, children, start);
+      parser_append_literal_node_from_text(parser, &comment, children, start);
 
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
 
       start = parser->current_token->location.start;
 
@@ -160,7 +157,7 @@ static AST_HTML_COMMENT_NODE_T* parser_parse_html_comment(parser_T* parser) {
       token_T* next_token = lexer_next_token(&lexer_copy);
       token_type_T next_type = next_token ? next_token->type : TOKEN_EOF;
 
-      if (next_token) { token_free(next_token, parser->allocator); }
+      if (next_token) { token_release(next_token, parser->lexer); }
 
       // <!--[if !mso]><!--><meta><!--<![endif]-->
       if (next_type == TOKEN_HTML_TAG_END) {
@@ -183,11 +180,11 @@ static AST_HTML_COMMENT_NODE_T* parser_parse_html_comment(parser_T* parser) {
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&comment, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&comment, token->value);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &comment, children, start);
+  parser_append_literal_node_from_text(parser, &comment, children, start);
 
   if (comment_end != NULL) {
     // closed by <!-->
@@ -226,16 +223,15 @@ static AST_HTML_COMMENT_NODE_T* parser_parse_html_comment(parser_T* parser) {
     parser->allocator
   );
 
-  hb_buffer_free(&comment);
+  parser_text_clear(&comment);
 
   return comment_node;
 }
 
 static AST_HTML_DOCTYPE_NODE_T* parser_parse_html_doctype(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
-  hb_buffer_T content;
-  hb_buffer_init(&content, 64, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  parser_text_T content = parser_text_init(parser);
 
   token_T* tag_opening = parser_consume_expected(parser, TOKEN_HTML_DOCTYPE, &errors);
 
@@ -243,20 +239,20 @@ static AST_HTML_DOCTYPE_NODE_T* parser_parse_html_doctype(parser_T* parser) {
 
   while (token_is_none_of(parser, TOKEN_HTML_TAG_END, TOKEN_EOF)) {
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_literal_node_from_buffer(parser, &content, children, start);
+      parser_append_literal_node_from_text(parser, &content, children, start);
 
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
 
       continue;
     }
 
     token_T* token = parser_consume_expected(parser, parser->current_token->type, &errors);
-    hb_buffer_append_string(&content, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&content, token->value);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &content, children, start);
+  parser_append_literal_node_from_text(parser, &content, children, start);
 
   token_T* tag_closing = parser_consume_expected(parser, TOKEN_HTML_TAG_END, &errors);
 
@@ -270,16 +266,15 @@ static AST_HTML_DOCTYPE_NODE_T* parser_parse_html_doctype(parser_T* parser) {
     parser->allocator
   );
 
-  hb_buffer_free(&content);
+  parser_text_clear(&content);
 
   return doctype;
 }
 
 static AST_XML_DECLARATION_NODE_T* parser_parse_xml_declaration(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
-  hb_buffer_T content;
-  hb_buffer_init(&content, 64, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  parser_text_T content = parser_text_init(parser);
 
   token_T* tag_opening = parser_consume_expected(parser, TOKEN_XML_DECLARATION, &errors);
 
@@ -289,10 +284,10 @@ static AST_XML_DECLARATION_NODE_T* parser_parse_xml_declaration(parser_T* parser
 
   while (token_is_none_of(parser, TOKEN_XML_DECLARATION_END, TOKEN_EOF)) {
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_literal_node_from_buffer(parser, &content, children, start);
+      parser_append_literal_node_from_text(parser, &content, children, start);
 
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
 
       start = parser->current_token->location.start;
 
@@ -300,11 +295,11 @@ static AST_XML_DECLARATION_NODE_T* parser_parse_xml_declaration(parser_T* parser
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&content, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&content, token->value);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &content, children, start);
+  parser_append_literal_node_from_text(parser, &content, children, start);
 
   token_T* tag_closing = parser_consume_expected(parser, TOKEN_XML_DECLARATION_END, &errors);
 
@@ -318,16 +313,15 @@ static AST_XML_DECLARATION_NODE_T* parser_parse_xml_declaration(parser_T* parser
     parser->allocator
   );
 
-  hb_buffer_free(&content);
+  parser_text_clear(&content);
 
   return xml_declaration;
 }
 
 static AST_XML_PROCESSING_INSTRUCTION_NODE_T* parser_parse_xml_processing_instruction(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
-  hb_buffer_T content;
-  hb_buffer_init(&content, 64, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
+  parser_text_T content = parser_text_init(parser);
 
   token_T* tag_opening = parser_consume_expected(parser, TOKEN_XML_PROCESSING_INSTRUCTION_START, &errors);
   token_T* target = parser_consume_expected(parser, TOKEN_IDENTIFIER, &errors);
@@ -336,10 +330,10 @@ static AST_XML_PROCESSING_INSTRUCTION_NODE_T* parser_parse_xml_processing_instru
 
   while (token_is_none_of(parser, TOKEN_XML_DECLARATION_END, TOKEN_HTML_TAG_END, TOKEN_EOF)) {
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_literal_node_from_buffer(parser, &content, children, start);
+      parser_append_literal_node_from_text(parser, &content, children, start);
 
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
 
       start = parser->current_token->location.start;
 
@@ -347,11 +341,11 @@ static AST_XML_PROCESSING_INSTRUCTION_NODE_T* parser_parse_xml_processing_instru
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&content, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&content, token->value);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &content, children, start);
+  parser_append_literal_node_from_text(parser, &content, children, start);
 
   token_type_T closing_type = token_is(parser, TOKEN_HTML_TAG_END) ? TOKEN_HTML_TAG_END : TOKEN_XML_DECLARATION_END;
   token_T* tag_closing = parser_consume_expected(parser, closing_type, &errors);
@@ -367,7 +361,7 @@ static AST_XML_PROCESSING_INSTRUCTION_NODE_T* parser_parse_xml_processing_instru
     parser->allocator
   );
 
-  hb_buffer_free(&content);
+  parser_text_clear(&content);
 
   return processing_instruction;
 }
@@ -375,8 +369,7 @@ static AST_XML_PROCESSING_INSTRUCTION_NODE_T* parser_parse_xml_processing_instru
 static AST_HTML_TEXT_NODE_T* parser_parse_text_content(parser_T* parser, hb_array_T** document_errors) {
   position_T start = parser->current_token->location.start;
 
-  hb_buffer_T content;
-  hb_buffer_init(&content, 2048, parser->allocator);
+  parser_text_T content = parser_text_init(parser);
 
   while (token_is_none_of(
     parser,
@@ -390,7 +383,7 @@ static AST_HTML_TEXT_NODE_T* parser_parse_text_content(parser_T* parser, hb_arra
     TOKEN_EOF
   )) {
     if (token_is(parser, TOKEN_ERROR)) {
-      hb_buffer_free(&content);
+      parser_text_clear(&content);
 
       parser_append_unexpected_error_string(parser, document_errors, "Token Error", "not an error token");
 
@@ -404,7 +397,7 @@ static AST_HTML_TEXT_NODE_T* parser_parse_text_content(parser_T* parser, hb_arra
       if (peek_token && peek_token->type == TOKEN_HTML_TAG_END) {
         position_T stray_start = parser->current_token->location.start;
         position_T stray_end = peek_token->location.end;
-        token_free(peek_token, parser->allocator);
+        token_release(peek_token, parser->lexer);
 
         append_stray_erb_closing_tag_error(
           stray_start,
@@ -415,38 +408,35 @@ static AST_HTML_TEXT_NODE_T* parser_parse_text_content(parser_T* parser, hb_arra
         );
 
         token_T* percent = parser_advance(parser);
-        hb_buffer_append_string(&content, percent->value);
-        token_free(percent, parser->allocator);
+        parser_text_append(&content, percent->value);
+        token_release(percent, parser->lexer);
 
         token_T* gt = parser_advance(parser);
-        hb_buffer_append_string(&content, gt->value);
-        token_free(gt, parser->allocator);
+        parser_text_append(&content, gt->value);
+        token_release(gt, parser->lexer);
 
         continue;
       }
 
-      token_free(peek_token, parser->allocator);
+      token_release(peek_token, parser->lexer);
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&content, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&content, token->value);
+    token_release(token, parser->lexer);
   }
 
   hb_array_T* errors = NULL;
 
-  AST_HTML_TEXT_NODE_T* text_node = NULL;
+  AST_HTML_TEXT_NODE_T* text_node = ast_html_text_node_init(
+    parser_text_value(&content),
+    start,
+    parser->current_token->location.start,
+    errors,
+    parser->allocator
+  );
 
-  if (hb_buffer_length(&content) > 0) {
-    hb_string_T text_content = { .data = content.value, .length = (uint32_t) content.length };
-    text_node =
-      ast_html_text_node_init(text_content, start, parser->current_token->location.start, errors, parser->allocator);
-  } else {
-    text_node =
-      ast_html_text_node_init(HB_STRING_EMPTY, start, parser->current_token->location.start, errors, parser->allocator);
-  }
-
-  hb_buffer_free(&content);
+  parser_text_clear(&content);
 
   return text_node;
 }
@@ -464,16 +454,15 @@ static bool parser_token_starts_tag(const parser_T* parser) {
 
 static AST_HTML_ATTRIBUTE_NAME_NODE_T* parser_parse_html_attribute_name(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
-  hb_buffer_T buffer;
-  hb_buffer_init(&buffer, 128, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(1, parser->allocator);
+  parser_text_T text = parser_text_init(parser);
   position_T start = parser->current_token->location.start;
 
   // <div =foo>
   if (token_is(parser, TOKEN_EQUALS)) {
     token_T* equals = parser_advance(parser);
-    hb_buffer_append_string(&buffer, equals->value);
-    token_free(equals, parser->allocator);
+    parser_text_append(&text, equals->value);
+    token_release(equals, parser->lexer);
   }
 
   while (token_is_none_of(
@@ -494,14 +483,14 @@ static AST_HTML_ATTRIBUTE_NAME_NODE_T* parser_parse_html_attribute_name(parser_T
       if (!is_output_tag) {
         bool is_control_flow = parser_lookahead_erb_is_control_flow(parser);
 
-        if (hb_buffer_is_empty(&buffer) && hb_array_size(children) == 0) { break; }
+        if (hb_string_is_empty(parser_text_value(&text)) && hb_array_size(children) == 0) { break; }
         if (is_control_flow) { break; }
       }
 
-      parser_append_literal_node_from_buffer(parser, &buffer, children, start);
+      parser_append_literal_node_from_text(parser, &text, children, start);
 
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
 
       start = parser->current_token->location.start;
       continue;
@@ -519,18 +508,18 @@ static AST_HTML_ATTRIBUTE_NAME_NODE_T* parser_parse_html_attribute_name(parser_T
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&buffer, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&text, token->value);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &buffer, children, start);
+  parser_append_literal_node_from_text(parser, &text, children, start);
 
   position_T node_start = { 0 };
   position_T node_end = { 0 };
 
   if (hb_array_size(children) > 0) {
-    AST_NODE_T* first_child = hb_array_first(children);
-    AST_NODE_T* last_child = hb_array_last(children);
+    AST_NODE_T* first_child = hb_array_pointer_first(children);
+    AST_NODE_T* last_child = hb_array_pointer_last(children);
 
     node_start = first_child->location.start;
     node_end = last_child->location.end;
@@ -542,7 +531,7 @@ static AST_HTML_ATTRIBUTE_NAME_NODE_T* parser_parse_html_attribute_name(parser_T
   AST_HTML_ATTRIBUTE_NAME_NODE_T* attribute_name =
     ast_html_attribute_name_node_init(children, node_start, node_end, errors, parser->allocator);
 
-  hb_buffer_free(&buffer);
+  parser_text_clear(&text);
 
   return attribute_name;
 }
@@ -552,8 +541,7 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
   hb_array_T* children,
   hb_array_T** errors
 ) {
-  hb_buffer_T buffer;
-  hb_buffer_init(&buffer, 512, parser->allocator);
+  parser_text_T text = parser_text_init(parser);
   token_T* opening_quote = parser_consume_expected(parser, TOKEN_QUOTE, errors);
   position_T start = parser->current_token->location.start;
 
@@ -571,24 +559,24 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
         if (lookahead->type == TOKEN_QUOTE && opening_quote != NULL
             && hb_string_equals(lookahead->value, opening_quote->value)) {
           found_closing_quote = true;
-          token_free(lookahead, parser->allocator);
+          token_release(lookahead, parser->lexer);
           break;
         }
 
-        token_free(lookahead, parser->allocator);
+        token_release(lookahead, parser->lexer);
 
         lookahead = lexer_next_token(parser->lexer);
       }
 
       if (lookahead && !found_closing_quote && lookahead->type == TOKEN_EOF) {
-        token_free(lookahead, parser->allocator);
+        token_release(lookahead, parser->lexer);
       }
 
       lexer_restore_state(parser->lexer, saved_state);
 
       if (found_closing_quote) {
-        hb_buffer_append_string(&buffer, parser->current_token->value);
-        token_free(parser->current_token, parser->allocator);
+        parser_text_append(&text, parser->current_token->value);
+        token_release(parser->current_token, parser->lexer);
         parser->current_token = lexer_next_token(parser->lexer);
         continue;
       }
@@ -602,8 +590,8 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
         &parser->options
       );
 
-      parser_append_literal_node_from_buffer(parser, &buffer, children, start);
-      hb_buffer_free(&buffer);
+      parser_append_literal_node_from_text(parser, &text, children, start);
+      parser_text_clear(&text);
 
       return ast_html_attribute_value_node_init(
         opening_quote,
@@ -617,9 +605,10 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
       );
     }
 
-    bool buffer_ends_with_whitespace = buffer.length > 0 && is_whitespace(buffer.value[buffer.length - 1]);
+    hb_string_T value = parser_text_value(&text);
+    bool text_ends_with_whitespace = !hb_string_is_empty(value) && is_whitespace(value.data[value.length - 1]);
 
-    if (token_is(parser, TOKEN_IDENTIFIER) && buffer_ends_with_whitespace) {
+    if (token_is(parser, TOKEN_IDENTIFIER) && text_ends_with_whitespace) {
       lexer_state_snapshot_T saved_state = lexer_save_state(parser->lexer);
       token_T* equals_token = lexer_next_token(parser->lexer);
       bool looks_like_new_attribute = false;
@@ -630,10 +619,10 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
           (after_equals && after_equals->type == TOKEN_QUOTE && opening_quote != NULL
            && hb_string_equals(after_equals->value, opening_quote->value));
 
-        if (after_equals) { token_free(after_equals, parser->allocator); }
+        if (after_equals) { token_release(after_equals, parser->lexer); }
       }
 
-      if (equals_token) { token_free(equals_token, parser->allocator); }
+      if (equals_token) { token_release(equals_token, parser->lexer); }
       lexer_restore_state(parser->lexer, saved_state);
 
       if (looks_like_new_attribute) {
@@ -646,8 +635,8 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
           &parser->options
         );
 
-        parser_append_literal_node_from_buffer(parser, &buffer, children, start);
-        hb_buffer_free(&buffer);
+        parser_append_literal_node_from_text(parser, &text, children, start);
+        parser_text_clear(&text);
 
         return ast_html_attribute_value_node_init(
           opening_quote,
@@ -663,23 +652,23 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
     }
 
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_literal_node_from_buffer(parser, &buffer, children, start);
+      parser_append_literal_node_from_text(parser, &text, children, start);
 
-      hb_array_append(children, parser_parse_erb_tag(parser));
+      hb_array_pointer_append(children, parser_parse_erb_tag(parser));
 
       start = parser->current_token->location.start;
 
       continue;
     }
 
-    hb_buffer_append_string(&buffer, parser->current_token->value);
-    token_free(parser->current_token, parser->allocator);
+    parser_text_append(&text, parser->current_token->value);
+    token_release(parser->current_token, parser->lexer);
 
     parser->current_token = lexer_next_token(parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &buffer, children, start);
-  hb_buffer_free(&buffer);
+  parser_append_literal_node_from_text(parser, &text, children, start);
+  parser_text_clear(&text);
 
   token_T* closing_quote = parser_consume_expected(parser, TOKEN_QUOTE, errors);
 
@@ -701,15 +690,14 @@ static bool parser_attribute_value_is_missing(const parser_T* parser) {
 }
 
 static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_html_attribute_value(parser_T* parser) {
-  hb_array_T* children = hb_array_init(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(1, parser->allocator);
   hb_array_T* errors = NULL;
 
   // <div id="home">
   if (token_is(parser, TOKEN_QUOTE)) { return parser_parse_quoted_html_attribute_value(parser, children, &errors); }
 
   // <div id=home> or <div id=<%= "home" %>>
-  hb_buffer_T buffer;
-  hb_buffer_init(&buffer, 128, parser->allocator);
+  parser_text_T text = parser_text_init(parser);
   position_T value_start = parser->current_token->location.start;
   position_T value_end = value_start;
   position_T start = value_start;
@@ -719,10 +707,10 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_html_attribute_value(parser
     && !parser_token_starts_tag(parser)
   ) {
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_literal_node_from_buffer(parser, &buffer, children, start);
+      parser_append_literal_node_from_text(parser, &text, children, start);
 
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
 
       value_end = erb_node->location.end;
       start = parser->current_token->location.start;
@@ -742,13 +730,13 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_html_attribute_value(parser
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&buffer, token->value);
+    parser_text_append(&text, token->value);
     value_end = token->location.end;
-    token_free(token, parser->allocator);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_literal_node_from_buffer(parser, &buffer, children, start);
-  hb_buffer_free(&buffer);
+  parser_append_literal_node_from_text(parser, &text, children, start);
+  parser_text_clear(&text);
 
   return ast_html_attribute_value_node_init(
     NULL,
@@ -771,9 +759,11 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute_missing_value(
   hb_string_T attribute_name_string = hb_string("unknown");
 
   if (hb_array_size(attribute_name->children) > 0) {
-    AST_LITERAL_NODE_T* first_child = (AST_LITERAL_NODE_T*) hb_array_get(attribute_name->children, 0);
+    AST_LITERAL_NODE_T* first_child = (AST_LITERAL_NODE_T*) hb_array_pointer_get(attribute_name->children, 0);
 
-    if (first_child && !hb_string_is_empty(first_child->content)) { attribute_name_string = first_child->content; }
+    if (first_child && first_child->base.type == AST_LITERAL_NODE && !hb_string_is_empty(first_child->content)) {
+      attribute_name_string = first_child->content;
+    }
   }
 
   append_missing_attribute_value_error(
@@ -787,7 +777,7 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute_missing_value(
 
   AST_HTML_ATTRIBUTE_VALUE_NODE_T* empty_value = ast_html_attribute_value_node_init(
     NULL,
-    hb_array_init(8, parser->allocator),
+    hb_array_pointer_new(8, parser->allocator),
     NULL,
     false,
     equals->location.end,
@@ -815,8 +805,7 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute(parser_T* parser) 
                    || lexer_peek_for_token_type_after_whitespace(parser->lexer, TOKEN_EQUALS);
 
     if (has_equals) {
-      hb_buffer_T equals_buffer;
-      hb_buffer_init(&equals_buffer, 256, parser->allocator);
+      parser_text_T equals_text = parser_text_init(parser);
       position_T equals_start = { 0 };
       position_T equals_end = { 0 };
       uint32_t range_start = 0;
@@ -832,8 +821,8 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute(parser_T* parser) 
           range_start = whitespace->range.from;
         }
 
-        hb_buffer_append_string(&equals_buffer, whitespace->value);
-        token_free(whitespace, parser->allocator);
+        parser_text_append(&equals_text, whitespace->value);
+        token_release(whitespace, parser->lexer);
       }
 
       token_T* equals = parser_advance(parser);
@@ -844,23 +833,23 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute(parser_T* parser) 
         range_start = equals->range.from;
       }
 
-      hb_buffer_append_string(&equals_buffer, equals->value);
+      parser_text_append(&equals_text, equals->value);
       equals_end = equals->location.end;
       range_end = equals->range.to;
-      token_free(equals, parser->allocator);
+      token_release(equals, parser->lexer);
 
       while (token_is_any_of(parser, TOKEN_WHITESPACE, TOKEN_NEWLINE)) {
         token_T* whitespace = parser_advance(parser);
-        hb_buffer_append_string(&equals_buffer, whitespace->value);
+        parser_text_append(&equals_text, whitespace->value);
         equals_end = whitespace->location.end;
         range_end = whitespace->range.to;
-        token_free(whitespace, parser->allocator);
+        token_release(whitespace, parser->lexer);
       }
 
       token_T* equals_with_whitespace = hb_allocator_alloc(parser->allocator, sizeof(token_T));
 
       if (!equals_with_whitespace) {
-        hb_buffer_free(&equals_buffer);
+        parser_text_clear(&equals_text);
 
         return ast_html_attribute_node_init(
           attribute_name,
@@ -875,11 +864,12 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute(parser_T* parser) 
 
       equals_with_whitespace->type = TOKEN_EQUALS;
 
-      char* arena_copy = hb_allocator_strndup(parser->allocator, equals_buffer.value, equals_buffer.length);
-      equals_with_whitespace->value = hb_string_from_data(arena_copy, equals_buffer.length);
+      hb_string_T equals_value = parser_text_value(&equals_text);
+      char* arena_copy = hb_allocator_strndup(parser->allocator, equals_value.data, equals_value.length);
+      equals_with_whitespace->value = hb_string_from_data(arena_copy, equals_value.length);
       equals_with_whitespace->owns_value = true;
 
-      hb_buffer_free(&equals_buffer);
+      parser_text_clear(&equals_text);
 
       equals_with_whitespace->location = (location_T) { .start = equals_start, .end = equals_end };
       equals_with_whitespace->range = (range_T) { .from = range_start, .to = range_end };
@@ -956,11 +946,11 @@ static void parser_skip_erb_content(lexer_T* lexer) {
     token = lexer_next_token(lexer);
 
     if (token->type == TOKEN_ERB_END || token->type == TOKEN_EOF) {
-      token_free(token, lexer->allocator);
+      token_release(token, lexer);
       break;
     }
 
-    token_free(token, lexer->allocator);
+    token_release(token, lexer);
   } while (true);
 }
 
@@ -971,17 +961,17 @@ static bool parser_lookahead_erb_is_attribute(lexer_T* lexer) {
     after = lexer_next_token(lexer);
 
     if (after->type == TOKEN_EOF) {
-      token_free(after, lexer->allocator);
+      token_release(after, lexer);
       return false;
     }
 
     if (after->type == TOKEN_EQUALS) {
-      token_free(after, lexer->allocator);
+      token_release(after, lexer);
       return true;
     }
 
     if (after->type == TOKEN_WHITESPACE || after->type == TOKEN_NEWLINE) {
-      token_free(after, lexer->allocator);
+      token_release(after, lexer);
       continue;
     }
 
@@ -989,15 +979,15 @@ static bool parser_lookahead_erb_is_attribute(lexer_T* lexer) {
         || after->type == TOKEN_ERB_START) {
 
       if (after->type == TOKEN_ERB_START) {
-        token_free(after, lexer->allocator);
+        token_release(after, lexer);
         parser_skip_erb_content(lexer);
       } else {
-        token_free(after, lexer->allocator);
+        token_release(after, lexer);
       }
       continue;
     }
 
-    token_free(after, lexer->allocator);
+    token_release(after, lexer);
     return false;
 
   } while (true);
@@ -1020,11 +1010,11 @@ static AST_HTML_TEXT_NODE_T* parser_advance_as_text(parser_T* parser) {
     token->value,
     token->location.start,
     token->location.end,
-    hb_array_init(0, parser->allocator),
+    hb_array_pointer_new(0, parser->allocator),
     parser->allocator
   );
 
-  token_free(token, parser->allocator);
+  token_release(token, parser->lexer);
 
   return text;
 }
@@ -1035,7 +1025,7 @@ static bool parser_lookahead_erb_is_control_flow(parser_T* parser) {
   token_T* content = lexer_next_token(&lexer_copy);
 
   if (content == NULL || content->type != TOKEN_ERB_CONTENT) {
-    if (content) { token_free(content, parser->allocator); }
+    if (content) { token_release(content, parser->lexer); }
 
     return false;
   }
@@ -1047,7 +1037,7 @@ static bool parser_lookahead_erb_is_control_flow(parser_T* parser) {
                       || starts_with_keyword(trimmed, "when") || starts_with_keyword(trimmed, "rescue")
                       || starts_with_keyword(trimmed, "ensure");
 
-  token_free(content, parser->allocator);
+  token_release(content, parser->lexer);
 
   return is_control_flow;
 }
@@ -1057,7 +1047,7 @@ static void parser_handle_erb_in_open_tag(parser_T* parser, hb_array_T* children
                     && hb_string_starts_with(parser->current_token->value, hb_string("<%="));
 
   if (!is_output_tag) {
-    hb_array_append(children, parser_parse_erb_tag(parser));
+    hb_array_pointer_append(children, parser_parse_erb_tag(parser));
 
     return;
   }
@@ -1065,15 +1055,15 @@ static void parser_handle_erb_in_open_tag(parser_T* parser, hb_array_T* children
   lexer_T lexer_copy = *parser->lexer;
 
   token_T* erb_start = lexer_next_token(&lexer_copy);
-  token_free(erb_start, parser->allocator);
+  token_release(erb_start, parser->lexer);
   parser_skip_erb_content(&lexer_copy);
 
   bool looks_like_attribute = parser_lookahead_erb_is_attribute(&lexer_copy);
 
   if (looks_like_attribute) {
-    hb_array_append(children, parser_parse_html_attribute(parser));
+    hb_array_pointer_append(children, parser_parse_html_attribute(parser));
   } else {
-    hb_array_append(children, parser_parse_erb_tag(parser));
+    hb_array_pointer_append(children, parser_parse_erb_tag(parser));
   }
 }
 
@@ -1092,7 +1082,7 @@ static void parser_handle_whitespace_in_open_tag(parser_T* parser, hb_array_T* c
 
 static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(0, parser->allocator);
 
   token_T* tag_start = parser_consume_expected(parser, TOKEN_HTML_TAG_START, &errors);
   token_T* tag_name = parser_consume_expected(parser, TOKEN_IDENTIFIER, &errors);
@@ -1144,7 +1134,7 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
       if (peek_token && peek_token->type == TOKEN_HTML_TAG_END) {
         position_T stray_start = parser->current_token->location.start;
         position_T stray_end = peek_token->location.end;
-        token_free(peek_token, parser->allocator);
+        token_release(peek_token, parser->lexer);
 
         append_stray_erb_closing_tag_error(stray_start, stray_end, parser->allocator, &errors, &parser->options);
 
@@ -1153,16 +1143,16 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
 
         AST_LITERAL_NODE_T* literal =
           ast_literal_node_init(hb_string("%>"), stray_start, stray_end, NULL, parser->allocator);
-        hb_array_append(children, literal);
+        hb_array_pointer_append(children, literal);
 
-        token_free(percent, parser->allocator);
-        token_free(gt, parser->allocator);
+        token_release(percent, parser->lexer);
+        token_release(gt, parser->lexer);
 
         previous_was_quoted_value = false;
         continue;
       }
 
-      token_free(peek_token, parser->allocator);
+      token_release(peek_token, parser->lexer);
     }
 
     // <div / class="a">
@@ -1178,7 +1168,7 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
         &parser->options
       );
 
-      token_free(solidus, parser->allocator);
+      token_release(solidus, parser->lexer);
       previous_was_quoted_value = false;
       continue;
     }
@@ -1222,7 +1212,7 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
     }
 
     AST_HTML_ATTRIBUTE_NODE_T* attribute = parser_parse_html_attribute(parser);
-    hb_array_append(children, attribute);
+    hb_array_pointer_append(children, attribute);
 
     previous_was_quoted_value = attribute->value != NULL && attribute->value->close_quote != NULL;
   }
@@ -1258,8 +1248,8 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
     tag_end = parser_consume_expected(parser, TOKEN_HTML_TAG_SELF_CLOSE, &errors);
 
     if (tag_end == NULL) {
-      token_free(tag_start, parser->allocator);
-      token_free(tag_name, parser->allocator);
+      token_release(tag_start, parser->lexer);
+      token_release(tag_name, parser->lexer);
 
       hb_array_free(&children);
       hb_array_free(&errors);
@@ -1285,7 +1275,7 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
 
 static AST_HTML_CLOSE_TAG_NODE_T* parser_parse_html_close_tag(parser_T* parser) {
   hb_array_T* errors = NULL;
-  hb_array_T* children = hb_array_init(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(0, parser->allocator);
 
   token_T* tag_opening = parser_consume_expected(parser, TOKEN_HTML_TAG_START_CLOSE, &errors);
 
@@ -1386,7 +1376,7 @@ static AST_HTML_ELEMENT_NODE_T* parser_parse_html_regular_element(
   AST_HTML_OPEN_TAG_NODE_T* open_tag
 ) {
   hb_array_T* errors = NULL;
-  hb_array_T* body = hb_array_init(8, parser->allocator);
+  hb_array_T* body = hb_array_pointer_new(8, parser->allocator);
 
   parser_push_open_tag(parser, open_tag->tag_name);
 
@@ -1407,7 +1397,7 @@ static AST_HTML_ELEMENT_NODE_T* parser_parse_html_regular_element(
   AST_HTML_CLOSE_TAG_NODE_T* close_tag = parser_parse_html_close_tag(parser);
 
   if (parser_in_svg_context(parser) == false && is_void_element(close_tag->tag_name->value)) {
-    hb_array_push(body, close_tag);
+    hb_array_pointer_append(body, close_tag);
     parser_parse_in_data_state(parser, body, &errors);
     close_tag = parser_parse_html_close_tag(parser);
   }
@@ -1416,7 +1406,7 @@ static AST_HTML_ELEMENT_NODE_T* parser_parse_html_regular_element(
 
   if (matches_stack) {
     token_T* popped_token = parser_pop_open_tag(parser);
-    token_free(popped_token, parser->allocator);
+    token_release(popped_token, parser->lexer);
   } else if (parser_can_close_ancestor(parser, close_tag->tag_name->value)) {
     size_t depth = parser_find_ancestor_depth(parser, close_tag->tag_name->value);
 
@@ -1432,12 +1422,12 @@ static AST_HTML_ELEMENT_NODE_T* parser_parse_html_regular_element(
           &errors,
           &parser->options
         );
-        token_free(unclosed, parser->allocator);
+        token_release(unclosed, parser->lexer);
       }
     }
 
     token_T* popped_token = parser_pop_open_tag(parser);
-    token_free(popped_token, parser->allocator);
+    token_release(popped_token, parser->lexer);
   } else {
     parser_handle_mismatched_tags(parser, close_tag, &errors);
   }
@@ -1620,42 +1610,39 @@ static bool parser_element_has_foreign_content(parser_T* parser, hb_string_T tag
 }
 
 // <textarea> and <title> hold text, <script> and <style> hold raw source
-static void parser_append_foreign_content_from_buffer(
+static void parser_append_foreign_content_from_text(
   const parser_T* parser,
-  hb_buffer_T* buffer,
+  parser_text_T* text,
   hb_array_T* children,
   position_T start
 ) {
   bool is_text = parser->foreign_content_kind == FOREIGN_CONTENT_RCDATA;
+  hb_string_T content = parser_text_value(text);
 
-  if (!is_text || buffer->length == 0) {
-    parser_append_literal_node_from_buffer(parser, buffer, children, start);
+  if (!is_text || hb_string_is_empty(content)) {
+    parser_append_literal_node_from_text(parser, text, children, start);
     return;
   }
 
-  hb_string_T content = { .data = buffer->value, .length = (uint32_t) buffer->length };
-
-  hb_array_append(
+  hb_array_pointer_append(
     children,
     ast_html_text_node_init(content, start, parser->current_token->location.start, NULL, parser->allocator)
   );
 
-  hb_buffer_free(buffer);
-  hb_buffer_init(buffer, 128, parser->allocator);
+  parser_text_clear(text);
 }
 
 static void parser_parse_foreign_content(parser_T* parser, hb_array_T* children, hb_array_T** errors) {
-  hb_buffer_T content;
-  hb_buffer_init(&content, 1024, parser->allocator);
+  parser_text_T content = parser_text_init(parser);
   position_T start = parser->current_token->location.start;
   bool has_closing_tag = !hb_string_is_empty(parser->foreign_content_tag_name);
 
   while (!token_is(parser, TOKEN_EOF)) {
     if (token_is(parser, TOKEN_ERB_START)) {
-      parser_append_foreign_content_from_buffer(parser, &content, children, start);
+      parser_append_foreign_content_from_text(parser, &content, children, start);
 
       AST_NODE_T* erb_node = parser_parse_erb_tag(parser);
-      hb_array_append(children, erb_node);
+      hb_array_pointer_append(children, erb_node);
 
       start = parser->current_token->location.start;
 
@@ -1674,26 +1661,26 @@ static void parser_parse_foreign_content(parser_T* parser, hb_array_T* children,
 
       lexer_restore_state(parser->lexer, saved_state);
 
-      if (next_token) { token_free(next_token, parser->allocator); }
+      if (next_token) { token_release(next_token, parser->lexer); }
 
       if (is_potential_match) {
-        parser_append_foreign_content_from_buffer(parser, &content, children, start);
+        parser_append_foreign_content_from_text(parser, &content, children, start);
         parser_exit_foreign_content(parser);
 
-        hb_buffer_free(&content);
+        parser_text_clear(&content);
 
         return;
       }
     }
 
     token_T* token = parser_advance(parser);
-    hb_buffer_append_string(&content, token->value);
-    token_free(token, parser->allocator);
+    parser_text_append(&content, token->value);
+    token_release(token, parser->lexer);
   }
 
-  parser_append_foreign_content_from_buffer(parser, &content, children, start);
+  parser_append_foreign_content_from_text(parser, &content, children, start);
   parser_exit_foreign_content(parser);
-  hb_buffer_free(&content);
+  parser_text_clear(&content);
 }
 
 static void parser_parse_in_data_state(parser_T* parser, hb_array_T* children, hb_array_T** errors) {
@@ -1706,53 +1693,53 @@ static void parser_parse_in_data_state(parser_T* parser, hb_array_T* children, h
     if (parser_options_past_deadline(&parser->options)) { break; }
 
     if (token_is(parser, TOKEN_ERB_START)) {
-      hb_array_append(children, parser_parse_erb_tag(parser));
+      hb_array_pointer_append(children, parser_parse_erb_tag(parser));
       parser->consecutive_error_count = 0;
       continue;
     }
 
     if (token_is(parser, TOKEN_HTML_DOCTYPE)) {
-      hb_array_append(children, parser_parse_html_doctype(parser));
+      hb_array_pointer_append(children, parser_parse_html_doctype(parser));
       parser->consecutive_error_count = 0;
       continue;
     }
 
     if (token_is(parser, TOKEN_XML_DECLARATION)) {
-      hb_array_append(children, parser_parse_xml_declaration(parser));
+      hb_array_pointer_append(children, parser_parse_xml_declaration(parser));
       parser->consecutive_error_count = 0;
       continue;
     }
 
     if (token_is(parser, TOKEN_XML_PROCESSING_INSTRUCTION_START)) {
-      hb_array_append(children, parser_parse_xml_processing_instruction(parser));
+      hb_array_pointer_append(children, parser_parse_xml_processing_instruction(parser));
       parser->consecutive_error_count = 0;
       continue;
     }
 
     if (token_is(parser, TOKEN_CDATA_START)) {
-      hb_array_append(children, parser_parse_cdata(parser));
+      hb_array_pointer_append(children, parser_parse_cdata(parser));
       parser->consecutive_error_count = 0;
       continue;
     }
 
     if (token_is(parser, TOKEN_HTML_COMMENT_START)) {
-      hb_array_append(children, parser_parse_html_comment(parser));
+      hb_array_pointer_append(children, parser_parse_html_comment(parser));
       parser->consecutive_error_count = 0;
       continue;
     }
 
     if (token_is(parser, TOKEN_HTML_TAG_START)) {
       if (parser_lookahead_is_valid_dot_notation_open_tag(parser)) {
-        hb_array_append(children, parser_parse_html_element(parser));
+        hb_array_pointer_append(children, parser_parse_html_element(parser));
       } else {
-        hb_array_append(children, parser_advance_as_text(parser));
+        hb_array_pointer_append(children, parser_advance_as_text(parser));
       }
       parser->consecutive_error_count = 0;
       continue;
     }
 
     if (token_is(parser, TOKEN_HTML_TAG_START_CLOSE)) {
-      hb_array_append(children, parser_parse_html_close_tag(parser));
+      hb_array_pointer_append(children, parser_parse_html_close_tag(parser));
       parser->consecutive_error_count = 0;
       continue;
     }
@@ -1780,7 +1767,7 @@ static void parser_parse_in_data_state(parser_T* parser, hb_array_T* children, h
           TOKEN_UNDERSCORE,
           TOKEN_WHITESPACE
         )) {
-      hb_array_append(children, parser_parse_text_content(parser, errors));
+      hb_array_pointer_append(children, parser_parse_text_content(parser, errors));
       parser->consecutive_error_count = 0;
       continue;
     }
@@ -1816,15 +1803,16 @@ static void parser_parse_in_data_state(parser_T* parser, hb_array_T* children, h
 static size_t find_matching_close_tag(
   hb_array_T* nodes,
   size_t start_index,
+  size_t end_index,
   hb_string_T tag_name,
   const parser_options_T* options
 ) {
   int depth = 0;
 
-  for (size_t index = start_index + 1; index < hb_array_size(nodes); index++) {
+  for (size_t index = start_index + 1; index < end_index; index++) {
     if (parser_options_past_deadline(options)) { return (size_t) -1; }
 
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, index);
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
     if (node == NULL) { continue; }
 
     if (node->type == AST_HTML_OPEN_TAG_NODE) {
@@ -1844,11 +1832,11 @@ static size_t find_matching_close_tag(
   return (size_t) -1;
 }
 
-static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, hb_string_T tag_name) {
+static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, size_t end_index, hb_string_T tag_name) {
   if (!has_optional_end_tag(tag_name)) { return (size_t) -1; }
 
-  for (size_t index = start_index + 1; index < hb_array_size(nodes); index++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, index);
+  for (size_t index = start_index + 1; index < end_index; index++) {
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
     if (node == NULL) { continue; }
 
     if (node->type == AST_HTML_OPEN_TAG_NODE) {
@@ -1864,70 +1852,61 @@ static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, h
     }
   }
 
-  return hb_array_size(nodes);
+  return end_index;
 }
 
-static hb_array_T* parser_build_elements_from_tags(
+static void parser_build_elements_in_range(
   hb_array_T* nodes,
+  size_t from,
+  size_t to,
+  hb_array_T* result,
   hb_array_T* errors,
   const parser_options_T* options,
   hb_allocator_T* allocator
 );
 
-static bool has_close_tag_for_name(hb_array_T* close_tag_names, hb_string_T tag_name) {
+static bool has_close_tag_for_name(const hb_array_T* close_tag_names, hb_string_T tag_name) {
   for (size_t i = 0; i < hb_array_size(close_tag_names); i++) {
-    hb_string_T* name = (hb_string_T*) hb_array_get(close_tag_names, i);
-    if (name != NULL && hb_string_equals_case_insensitive(*name, tag_name)) { return true; }
+    const hb_string_T* name = hb_array_get(close_tag_names, i);
+    if (hb_string_equals_case_insensitive(*name, tag_name)) { return true; }
   }
 
   return false;
 }
 
-static hb_array_T* collect_close_tag_names(hb_array_T* nodes, hb_allocator_T* allocator) {
-  hb_array_T* close_tag_names = hb_array_init(16, allocator);
-
-  for (size_t i = 0; i < hb_array_size(nodes); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, i);
+static bool collect_close_tag_names(hb_array_T* nodes, size_t from, size_t to, hb_array_T* close_tag_names) {
+  for (size_t i = from; i < to; i++) {
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
     if (node == NULL || node->type != AST_HTML_CLOSE_TAG_NODE) { continue; }
 
     AST_HTML_CLOSE_TAG_NODE_T* close_tag = (AST_HTML_CLOSE_TAG_NODE_T*) node;
-    hb_string_T name = close_tag->tag_name->value;
 
-    if (!has_close_tag_for_name(close_tag_names, name)) {
-      hb_string_T* stored = hb_allocator_alloc(allocator, sizeof(hb_string_T));
-      *stored = name;
-      hb_array_append(close_tag_names, stored);
+    if (!has_close_tag_for_name(close_tag_names, close_tag->tag_name->value)) {
+      if (!hb_array_append(close_tag_names, &close_tag->tag_name->value)) { return false; }
     }
   }
 
-  return close_tag_names;
+  return true;
 }
 
-static void free_close_tag_names(hb_array_T** close_tag_names, hb_allocator_T* allocator) {
-  if (close_tag_names == NULL || *close_tag_names == NULL) { return; }
-
-  for (size_t i = 0; i < hb_array_size(*close_tag_names); i++) {
-    hb_string_T* name = (hb_string_T*) hb_array_get(*close_tag_names, i);
-    if (name != NULL) { hb_allocator_dealloc(allocator, name); }
-  }
-
-  hb_array_free(close_tag_names);
-}
-
-static hb_array_T* parser_build_elements_from_tags(
+static void parser_build_elements_in_range(
   hb_array_T* nodes,
+  size_t from,
+  size_t to,
+  hb_array_T* result,
   hb_array_T* errors,
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
   bool strict = options ? options->strict : false;
-  hb_array_T* result = hb_array_init(hb_array_size(nodes), allocator);
-  hb_array_T* close_tag_names = collect_close_tag_names(nodes, allocator);
+  hb_array_T close_tag_names;
+  hb_array_init(&close_tag_names, sizeof(hb_string_T), 0, allocator);
+  bool collected_all_names = collect_close_tag_names(nodes, from, to, &close_tag_names);
 
-  for (size_t index = 0; index < hb_array_size(nodes); index++) {
+  for (size_t index = from; index < to; index++) {
     if (parser_options_past_deadline(options)) { break; }
 
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, index);
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
     if (node == NULL) { continue; }
 
     if (node->type == AST_HTML_OPEN_TAG_NODE) {
@@ -1936,27 +1915,30 @@ static hb_array_T* parser_build_elements_from_tags(
 
       size_t close_index = (size_t) -1;
 
-      if (has_close_tag_for_name(close_tag_names, tag_name)) {
-        close_index = find_matching_close_tag(nodes, index, tag_name, options);
+      if (!collected_all_names || has_close_tag_for_name(&close_tag_names, tag_name)) {
+        close_index = find_matching_close_tag(nodes, index, to, tag_name, options);
       }
 
       if (close_index == (size_t) -1) {
-        size_t implicit_close_index = find_implicit_close_index(nodes, index, tag_name);
+        size_t implicit_close_index = find_implicit_close_index(nodes, index, to, tag_name);
 
         if (implicit_close_index != (size_t) -1 && implicit_close_index > index + 1) {
-          hb_array_T* body = hb_array_init(implicit_close_index - index - 1, allocator);
-
-          for (size_t j = index + 1; j < implicit_close_index; j++) {
-            hb_array_append(body, hb_array_get(nodes, j));
-          }
-
-          hb_array_T* processed_body = parser_build_elements_from_tags(body, errors, options, allocator);
-          hb_array_free(&body);
+          hb_array_T* processed_body = hb_array_pointer_new(implicit_close_index - index - 1, allocator);
+          parser_build_elements_in_range(
+            nodes,
+            index + 1,
+            implicit_close_index,
+            processed_body,
+            errors,
+            options,
+            allocator
+          );
 
           position_T end_position = open_tag->base.location.end;
 
           if (hb_array_size(processed_body) > 0) {
-            AST_NODE_T* last_body_node = (AST_NODE_T*) hb_array_get(processed_body, hb_array_size(processed_body) - 1);
+            AST_NODE_T* last_body_node =
+              (AST_NODE_T*) hb_array_pointer_get(processed_body, hb_array_size(processed_body) - 1);
             if (last_body_node != NULL) { end_position = last_body_node->location.end; }
           }
 
@@ -1995,7 +1977,7 @@ static hb_array_T* parser_build_elements_from_tags(
             allocator
           );
 
-          hb_array_append(result, element);
+          hb_array_pointer_append(result, element);
 
           index = implicit_close_index - 1;
         } else {
@@ -2010,19 +1992,13 @@ static hb_array_T* parser_build_elements_from_tags(
             );
           }
 
-          hb_array_append(result, node);
+          hb_array_pointer_append(result, node);
         }
       } else {
-        AST_HTML_CLOSE_TAG_NODE_T* close_tag = (AST_HTML_CLOSE_TAG_NODE_T*) hb_array_get(nodes, close_index);
+        AST_HTML_CLOSE_TAG_NODE_T* close_tag = (AST_HTML_CLOSE_TAG_NODE_T*) hb_array_pointer_get(nodes, close_index);
 
-        hb_array_T* body = hb_array_init(close_index - index - 1, allocator);
-
-        for (size_t j = index + 1; j < close_index; j++) {
-          hb_array_append(body, hb_array_get(nodes, j));
-        }
-
-        hb_array_T* processed_body = parser_build_elements_from_tags(body, errors, options, allocator);
-        hb_array_free(&body);
+        hb_array_T* processed_body = hb_array_pointer_new(close_index - index - 1, allocator);
+        parser_build_elements_in_range(nodes, index + 1, close_index, processed_body, errors, options, allocator);
 
         hb_array_T* element_errors = NULL;
 
@@ -2039,7 +2015,7 @@ static hb_array_T* parser_build_elements_from_tags(
           allocator
         );
 
-        hb_array_append(result, element);
+        hb_array_pointer_append(result, element);
 
         index = close_index;
       }
@@ -2059,19 +2035,17 @@ static hb_array_T* parser_build_elements_from_tags(
         }
       }
 
-      hb_array_append(result, node);
+      hb_array_pointer_append(result, node);
     } else {
-      hb_array_append(result, node);
+      hb_array_pointer_append(result, node);
     }
   }
 
-  free_close_tag_names(&close_tag_names, allocator);
-
-  return result;
+  hb_array_deinit(&close_tag_names);
 }
 
 static AST_DOCUMENT_NODE_T* parser_parse_document(parser_T* parser) {
-  hb_array_T* children = hb_array_init(8, parser->allocator);
+  hb_array_T* children = hb_array_pointer_new(8, parser->allocator);
   hb_array_T* errors = NULL;
   position_T start = parser->current_token->location.start;
 
@@ -2082,7 +2056,7 @@ static AST_DOCUMENT_NODE_T* parser_parse_document(parser_T* parser) {
   AST_DOCUMENT_NODE_T* document_node =
     ast_document_node_init(children, NULL, HERB_PRISM_NODE_EMPTY, start, eof->location.end, errors, parser->allocator);
 
-  token_free(eof, parser->allocator);
+  token_release(eof, parser->lexer);
 
   return document_node;
 }
@@ -2101,12 +2075,12 @@ static void parser_handle_whitespace(parser_T* parser, token_T* whitespace_token
       errors,
       parser->allocator
     );
-    hb_array_append(children, whitespace_node);
+    hb_array_pointer_append(children, whitespace_node);
 
     return;
   }
 
-  token_free(whitespace_token, parser->allocator);
+  token_release(whitespace_token, parser->lexer);
 }
 
 static void parser_consume_whitespace(parser_T* parser, hb_array_T* children) {
@@ -2116,7 +2090,7 @@ static void parser_consume_whitespace(parser_T* parser, hb_array_T* children) {
     if (parser->options.track_whitespace && children != NULL) {
       parser_handle_whitespace(parser, whitespace, children);
     } else {
-      token_free(whitespace, parser->allocator);
+      token_release(whitespace, parser->lexer);
     }
   }
 }
@@ -2128,12 +2102,22 @@ void herb_parser_deinit(parser_T* parser) {
 
   if (parser->open_tags_stack != NULL) {
     for (size_t i = 0; i < hb_array_size(parser->open_tags_stack); i++) {
-      token_T* token = (token_T*) hb_array_get(parser->open_tags_stack, i);
+      token_T* token = hb_array_pointer_get(parser->open_tags_stack, i);
       if (token != NULL) { token_free(token, parser->allocator); }
     }
 
     hb_array_free(&parser->open_tags_stack);
   }
+}
+
+static bool needs_element_building(hb_array_T* nodes) {
+  for (size_t index = 0; index < hb_array_size(nodes); index++) {
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
+
+    if (node == NULL || node->type == AST_HTML_OPEN_TAG_NODE || node->type == AST_HTML_CLOSE_TAG_NODE) { return true; }
+  }
+
+  return false;
 }
 
 void match_tags_in_node_array(
@@ -2144,20 +2128,23 @@ void match_tags_in_node_array(
 ) {
   if (nodes == NULL || hb_array_size(nodes) == 0) { return; }
 
-  hb_array_T* processed = parser_build_elements_from_tags(nodes, errors, options, allocator);
+  if (needs_element_building(nodes) || parser_options_past_deadline(options)) {
+    hb_array_T* processed = hb_array_pointer_new(hb_array_size(nodes), allocator);
+    parser_build_elements_in_range(nodes, 0, hb_array_size(nodes), processed, errors, options, allocator);
 
-  nodes->size = 0;
+    nodes->size = 0;
 
-  for (size_t i = 0; i < hb_array_size(processed); i++) {
-    hb_array_append(nodes, hb_array_get(processed, i));
+    for (size_t i = 0; i < hb_array_size(processed); i++) {
+      hb_array_pointer_append(nodes, hb_array_pointer_get(processed, i));
+    }
+
+    hb_array_free(&processed);
   }
-
-  hb_array_free(&processed);
 
   match_tags_context_T context = { .errors = errors, .options = options, .allocator = allocator };
 
   for (size_t i = 0; i < hb_array_size(nodes); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_get(nodes, i);
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
     if (node == NULL) { continue; }
 
     herb_visit_node(node, match_tags_visitor, &context);
@@ -2175,7 +2162,7 @@ void herb_parser_match_html_tags_post_analyze(
 
   if (options && options->action_view_helpers) {
     for (size_t i = 0; i < hb_array_size(document->children); i++) {
-      AST_NODE_T* node = (AST_NODE_T*) hb_array_get(document->children, i);
+      AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(document->children, i);
       herb_visit_node(node, wrap_javascript_tag_body_visitor, allocator);
     }
   }

@@ -170,5 +170,75 @@ module Engine
 
       assert_evaluated_snapshot(template, enforce_erubi_equality: true)
     end
+
+    test "evaluation: trailing comment in an output tag before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% if true %><%= "a" # comment %><% end %>))
+    end
+
+    test "evaluation: trailing comment with extra whitespace before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% if true %><%= "a" #   herb:debug   disable %><% end %>))
+    end
+
+    test "evaluation: trailing comment in a block tag before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% [1, 2].each do |item| # comment %><%= item %><% end %>))
+    end
+
+    test "evaluation: trailing comment in an else tag before a same-line end tag" do
+      assert_evaluated_snapshot(%(<% if false %>a<% else # comment %>b<% end %>))
+    end
+
+    test "evaluation: standalone inline ruby comment trims trailing newline" do
+      template = "<% # a comment %>\nhi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: indented standalone inline ruby comment trims leading whitespace and trailing newline" do
+      template = "  <% # a comment %>\nhi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: indented statement tag after indented erb comment trims its own line" do
+      template = "  <%# a comment %>\n  <% a = 1 %>\n  hi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: indented statement tag after indented erb comment inside block trims its own line" do
+      template = "<% if true %>\n  <%# a comment %>\n  <% a = 1 %>\n  hi\n<% end %>\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: inline ruby comment before output tag does not trim following newline" do
+      template = "<% # c %><%= 'x' %>\ny"
+
+      assert_equal "x\ny", eval(Herb::Engine.new(template).src)
+    end
+
+    test "evaluation: inline ruby comment before right-trimmed output tag preserves output right trim" do
+      template = "<% # c %><%= 'x' -%>\ny"
+
+      assert_equal "xy", eval(Herb::Engine.new(template).src)
+    end
+
+    test "evaluation: adjacent inline ruby comments before statement tag preserve line numbers" do
+      template = "<% # a %><% # b %><% a = 1 %>\n<%= __LINE__ %>"
+
+      assert_equal "2", eval(Herb::Engine.new(template).src)
+    end
+
+    test "evaluation: left-trimmed standalone inline ruby comment trims trailing newline" do
+      template = "<%-# a comment %>\nhi\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "evaluation: erb comment before output tag keeps the following newline" do
+      template = "<%# a comment %><%= 1 %>\ny\n"
+
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
   end
 end

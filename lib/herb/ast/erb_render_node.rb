@@ -8,11 +8,15 @@ module Herb
   module AST
     class ERBRenderNode < Node
       def static_partial?
-        keywords&.partial && !keywords&.partial&.value&.empty?
+        keywords&.partial && !keywords&.partial&.value&.empty? && !interpolated_partial?
+      end
+
+      def interpolated_partial?
+        keywords&.partial&.value&.start_with?('"', "'", "%", "<<") || false
       end
 
       def dynamic?
-        !static_partial? && (keywords&.object || keywords&.renderable)
+        interpolated_partial? || (!static_partial? && (keywords&.object || keywords&.renderable))
       end
 
       def partial_path

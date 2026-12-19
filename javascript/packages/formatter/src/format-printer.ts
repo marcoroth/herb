@@ -4,8 +4,9 @@ import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
 import { HerbDisablePositions } from "./herb-disable-positions.js"
+import { getPreservedBodyTags, hasMultilinePreservedBody, matchPreservedBodies, preservedBodySource } from "./format-ignore.js"
 
-import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter } from "./text-flow-helpers.js"
+import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter, isControlFlowGluedToOutput } from "./text-flow-helpers.js"
 import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
 
 import type { ERBNode, HerbBackend } from "@herb-tools/core"
@@ -38,6 +39,7 @@ import {
   getHelper,
   continuesIntoNextNode,
   continuesFromPreviousNode,
+  stringIndexFromByteOffset,
 } from "@herb-tools/core"
 
 import {
@@ -61,6 +63,7 @@ import {
   startsWithWhitespace,
   isNonWhitespaceNode,
   shouldAppendToLastLine,
+  isMultilineERBComment,
   shouldPreserveUserSpacing,
   countBlankLines,
   normalizeBlankLineCount,
@@ -148,6 +151,32 @@ function getOpenTagClosing(element: HTMLElementNode): Token | null {
   return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_closing : null
 }
 
+const MARKER_CANDIDATE_RANGES = [[0xFDD0, 0xFDEF], [0xE000, 0xF8FF]]
+
+function characterNotIn(source: string): string | null {
+  const preferred = String.fromCharCode(MARKER_CANDIDATE_RANGES[0][0])
+
+  if (!source.includes(preferred)) return preferred
+
+  const used = new Set<number>()
+
+  for (let index = 0; index < source.length; index++) used.add(source.charCodeAt(index))
+
+  for (const [first, last] of MARKER_CANDIDATE_RANGES) {
+    for (let code = first; code <= last; code++) {
+      if (!used.has(code)) return String.fromCharCode(code)
+    }
+  }
+
+  return null
+}
+
+interface PreservedBody {
+  element: HTMLElementNode
+  source: string
+  placeholder: string
+}
+
 /**
  * Printer traverses the Herb AST using the Visitor pattern
  * and emits a formatted string with proper indentation, line breaks, and attribute wrapping.
@@ -171,10 +200,20 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private lines: string[] = []
   private indentLevel: number = 0
   private inlineMode: boolean = false
+  private capturingNodes: boolean = false
+  private captureDepth: number = 0
   private preserveInlineWhitespace: boolean = false
   private inContentPreservingContext: boolean = false
   private inConditionalOpenTagContext: boolean = false
   private elementStack: HTMLElementNode[] = []
+  private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
+  private preservedBodies: PreservedBody[] = []
+  private preservedBodiesByElement = new Map<HTMLElementNode, PreservedBody>()
+  private preservedBodyMarker: string | null | undefined
+  private preservedBodyMarkerMissing = false
+  private rewrittenSource = ""
+  private originalPreservedBodies?: Map<HTMLElementNode, string>
+  private preservedBodySources = new Map<HTMLElementNode, string>()
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
   private inlineFlowContext = new Map<Node, { before: boolean, after: boolean }>()
@@ -188,11 +227,16 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private herb?: HerbBackend
   private erbBlockTagNameCache = new Map<Node, string | null>()
 
-  constructor(source: string, options: Required<FormatOptions>, herb?: HerbBackend) {
+  /**
+   * @param preservedBodies - The bodies of the elements with a `herb:formatter ignore:content` directive, read from
+   * `source` before pre-rewriters changed the tree.
+   */
+  constructor(source: string, options: Required<FormatOptions>, herb?: HerbBackend, preservedBodies?: Map<HTMLElementNode, string>) {
     super()
 
     this.herb = herb
     this.source = source
+    this.originalPreservedBodies = preservedBodies
     this.indentWidth = options.indentWidth
     this.maxLineLength = options.maxLineLength
     this.textFlow = new TextFlowEngine(this)
@@ -200,10 +244,18 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.spacingAnalyzer = new SpacingAnalyzer(this.nodeIsMultiline)
   }
 
+  /**
+   * Whether the last `print` returned the source unchanged because the preserved bodies could not be restored.
+   */
+  returnedSource = false
+
   print(input: Node | ParseResult | Token): string {
     if (isToken(input)) return input.value
 
     const node: Node = isParseResult(input) ? input.value : input
+
+    this.returnedSource = false
+    this.rewrittenSource = this.originalPreservedBodies ? IdentityPrinter.print(node) : ""
 
     const collector = new HerbDisableCollector()
     collector.visit(node)
@@ -213,18 +265,40 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.lines = []
     this.indentLevel = 0
     this.stringLineCount = 0
+    this.preservedBodies = []
+    this.preservedBodiesByElement.clear()
+    this.preservedBodyMarker = undefined
+    this.preservedBodyMarkerMissing = false
     this.nodeIsMultiline.clear()
     this.inlineFlowContext.clear()
     this.erbBlockTagNameCache.clear()
     this.spacingAnalyzer.clear()
 
+    this.preservedBodySources = new Map()
+
+    if (this.originalPreservedBodies) {
+      const matched = matchPreservedBodies(node, this.originalPreservedBodies)
+
+      if (!matched) return this.returnSource()
+
+      this.preservedBodySources = matched
+    }
+
     this.collectInlineFlowContext(node, false, false)
 
     this.visit(node)
 
+    if (this.preservedBodyMarkerMissing) return this.returnSource()
+
     this.spliceHerbDisableComments()
 
-    return this.lines.join("\n")
+    return this.restorePreservedBodies(this.lines.join("\n"))
+  }
+
+  private returnSource(): string {
+    this.returnedSource = true
+
+    return this.source
   }
 
   private inlineFlowChildren(node: Node): Node[] | null {
@@ -294,14 +368,16 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private spliceHerbDisableComments(): void {
     const isDocumentRoot = (entry: CollectedHerbDisable) => !entry.anchor && isNode(entry.parentNode, DocumentNode)
     const documentRootComments = this.collectedHerbDisable.filter(isDocumentRoot).map(entry => entry.commentText)
-    const anchored = this.lines.length > 0 ? this.collectedHerbDisable.filter(entry => !isDocumentRoot(entry)) : []
+    const anchored = this.lines.length > 0 ? this.collectedHerbDisable.filter(entry => !isDocumentRoot(entry) && !this.isERBOpeningTagHerbDisable(entry)) : []
+    const sentinelled = anchored.filter(entry => entry.shouldStayOnOpeningTag && this.hasOpeningTagSentinel(entry))
     const lastLine = this.lines.length - 1
 
-    const placements = anchored.map(entry => {
+    const placements = anchored.filter(entry => !sentinelled.includes(entry)).map(entry => {
       const { line, column } = this.herbDisablePositions.positionFor(entry) ?? { line: lastLine, column: this.lines[lastLine].length }
       const lineBreak = this.lines[line].indexOf("\n", column)
+      const lineEnd = lineBreak >= 0 ? lineBreak : this.lines[line].length
 
-      return { entry, line, insertAt: lineBreak >= 0 ? lineBreak : this.lines[line].length }
+      return { entry, line, insertAt: entry.shouldStayOnOpeningTag ? column : lineEnd }
     })
 
     // Splice back to front so each insertion leaves the positions still to come intact. Comments
@@ -320,9 +396,69 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.lines[line] = before + separator + entry.commentText + this.lines[line].slice(insertAt)
     }
 
+    sentinelled.forEach(entry => this.replaceOpeningTagSentinel(entry))
+
     if (documentRootComments.length > 0) {
       this.lines.unshift(...documentRootComments, "")
     }
+
+    this.removeOpeningTagSentinels()
+  }
+
+  /**
+   * An element rendered inline as a string never visits its opening tag, so no output position is recorded for it.
+   * Its rendered opening tag is followed by a sentinel that marks where a `herb:disable` comment held back from its
+   * body goes.
+   */
+  private openingTagSentinel(openTag: Node | null): string {
+    const marker = this.marker()
+
+    if (!marker) return ""
+
+    return this.collectedHerbDisable
+      .map((entry, index) => entry.shouldStayOnOpeningTag && entry.anchor === openTag ? `${marker}h${index}${marker}` : "")
+      .join("")
+  }
+
+  private sentinelFor(entry: CollectedHerbDisable): string | null {
+    const marker = this.marker()
+
+    if (!marker) return null
+
+    return `${marker}h${this.collectedHerbDisable.indexOf(entry)}${marker}`
+  }
+
+  private hasOpeningTagSentinel(entry: CollectedHerbDisable): boolean {
+    const sentinel = this.sentinelFor(entry)
+
+    return sentinel !== null && this.lines.some(line => line.includes(sentinel))
+  }
+
+  private replaceOpeningTagSentinel(entry: CollectedHerbDisable): void {
+    const sentinel = this.sentinelFor(entry)
+
+    if (!sentinel) return
+
+    const index = this.lines.findIndex(line => line.includes(sentinel))
+
+    if (index === -1) return
+
+    this.lines[index] = this.lines[index].replace(sentinel, () => entry.commentText)
+  }
+
+  private removeOpeningTagSentinels(): void {
+    const marker = this.marker()
+
+    if (!marker) return
+
+    const sentinels = new RegExp(`${marker}h\\d+${marker}`, "g")
+
+    this.lines = this.lines.map(line => line.replace(sentinels, ""))
+  }
+
+  private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
+    return !entry.anchor && isERBNode(entry.parentNode) &&
+      entry.parentNode.tag_closing?.location.end.line === entry.node.location.start.line
   }
 
   visit(node: Node | null | undefined): void {
@@ -374,6 +510,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.lines = []
     this.stringLineCount = 0
     this.herbDisablePositions.enterCapture()
+    this.captureDepth++
 
     try {
       callback()
@@ -383,18 +520,40 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.lines = previousLines
       this.inlineMode = previousInlineMode
       this.stringLineCount = previousStringLineCount
+      this.captureDepth--
     }
   }
 
   /**
-   * Track a boundary node's multiline status by comparing line count before/after rendering.
+   * Track a boundary node's multiline status without counting embedded newlines as output entries.
    */
-  private trackBoundary(node: Node, callback: () => void): void {
+  private trackBoundary(node: Node, callback: () => void, hasEmbeddedNewline = false): void {
     const startLineCount = this.stringLineCount
-    callback()
+    const boundary = { hasEmbeddedNewline }
+
+    if (!this.capturingNodes && hasERBProperty(node, "end_node") && node.tag_closing?.value === "-%>" &&
+        node.location.start.line === node.location.end.line) {
+      // Expanding a trimmed inline block adds rendered whitespace inside its body.
+      this.push((this.inlineMode ? "" : this.indent) + IdentityPrinter.print(node))
+    } else {
+      this.embeddedNewlineBoundaries.push(boundary)
+
+      try {
+        callback()
+      } finally {
+        this.embeddedNewlineBoundaries.pop()
+      }
+    }
+
     const endLineCount = this.stringLineCount
 
-    this.nodeIsMultiline.set(node, (endLineCount - startLineCount) > 1)
+    this.nodeIsMultiline.set(node, boundary.hasEmbeddedNewline || (endLineCount - startLineCount) > 1)
+  }
+
+  private markEmbeddedNewline(): void {
+    for (const boundary of this.embeddedNewlineBoundaries) {
+      boundary.hasEmbeddedNewline = true
+    }
   }
 
   /**
@@ -405,6 +564,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const capturedNodes: Node[] = []
     const previousLines = this.lines
     const previousInlineMode = this.inlineMode
+    const previousCapturingNodes = this.capturingNodes
 
     const originalPush = this.push.bind(this)
     const originalPushToLastLine = this.pushToLastLine.bind(this)
@@ -412,6 +572,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const originalMarkOutputEnd = this.markOutputEnd.bind(this)
 
     this.lines = []
+    this.capturingNodes = true
     this.push = () => {}
     this.pushToLastLine = () => {}
     this.markOutputEnd = () => {}
@@ -428,6 +589,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     } finally {
       this.lines = previousLines
       this.inlineMode = previousInlineMode
+      this.capturingNodes = previousCapturingNodes
       this.push = originalPush
       this.pushToLastLine = originalPushToLastLine
       this.markOutputEnd = originalMarkOutputEnd
@@ -497,12 +659,17 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Returns a single space if content is empty, so that an empty tag stays `<% %>`
    * rather than collapsing into the `<%%` literal escape sequence. Otherwise adds a
    * leading space and a trailing space, or a newline when the content ends on a heredoc
-   * terminator, which Ruby needs alone on its line.
+   * terminator or a Ruby comment, which needs the closing delimiter on a new line.
    */
   private formatERBContent(content: string): string {
     const trimmedContent = content.trim();
 
-    const suffix = endsWithHeredocTerminator(trimmedContent) ? `\n${this.inlineMode ? "" : this.indent}` : " "
+    const endsWithComment = trimmedContent.includes("#") && this.herb?.parseRuby(trimmedContent).comments.some(comment => {
+      const { startOffset, length } = comment.location
+
+      return comment.type === 0 && stringIndexFromByteOffset(trimmedContent, startOffset + length) === trimmedContent.length
+    })
+    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
 
     return trimmedContent ? ` ${trimmedContent}${suffix}` : " "
   }
@@ -579,8 +746,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   printERBNode(node: ERBNode) {
     const indent = this.inlineMode ? "" : this.indent
     const erbText = this.reconstructERBNode(node, true)
+    const comments = this.collectedHerbDisable
+      .filter(entry => entry.parentNode === node && this.isERBOpeningTagHerbDisable(entry))
+      .reverse()
+      .map(entry => ` ${entry.commentText}`)
+      .join("")
 
-    this.push(indent + erbText)
+    this.push(indent + erbText + comments)
   }
 
   // --- Visitor methods ---
@@ -604,6 +776,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.elementStack.push(node)
     this.elementFormattingAnalysis.set(node, this.analyzeElementFormatting(node))
 
+    const preserved = this.preservedBody(node)
+    const preservedIsMultiline = preserved?.source.includes("\n")
+
     this.trackBoundary(node, () => {
       if (this.inlineMode && node.is_void && this.indentLevel === 0) {
         const openTag = this.capture(() => this.visit(node.open_tag)).join('')
@@ -613,14 +788,26 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
       this.visit(node.open_tag)
 
-      if (node.body.length > 0) {
+      if (this.capturingNodes || this.captureDepth > 0) {
+        const sentinel = this.openingTagSentinel(node.open_tag)
+
+        if (sentinel) this.pushToLastLine(sentinel)
+      }
+
+      if (preserved !== null) {
+        this.pushToLastLine(preserved.placeholder)
+
+        if (preservedIsMultiline) {
+          this.markEmbeddedNewline()
+        }
+      } else if (node.body.length > 0) {
         this.visitHTMLElementBody(node.body, node)
       }
 
       if (node.close_tag) {
         this.visit(node.close_tag)
       }
-    })
+    }, preservedIsMultiline)
 
     this.elementStack.pop()
   }
@@ -755,10 +942,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (shouldPreserveSpaces) {
       inlineContent = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
     } else {
-      const normalized = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
       const edge = this.edgeWhitespaceIsRendered(this.currentElement)
 
-      inlineContent = setEdgeWhitespace(normalized, edge.before, edge.after)
+      inlineContent = setEdgeWhitespace(content, edge.before, edge.after)
     }
 
     if (inlineContent) {
@@ -778,8 +964,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * choice for sibling *elements*, and applying it inside a control-flow body
    * would start inserting blank lines into ERB that never had them.
    */
-  private visitStatements(statements: Node[]) {
-    this.visitElementChildren(statements, null, { allowBlankLines: false })
+  private visitStatements(statements: Node[], openingTag: Node | null = null) {
+    this.visitElementChildren(this.appendOpeningLineComment(statements, openingTag), null, { allowBlankLines: false })
   }
 
   /**
@@ -835,8 +1021,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
         if (shouldAddSpacing) {
           this.lines.splice(childStartLine, 0, "")
-          this.herbDisablePositions.shiftFrom(childStartLine)
           this.stringLineCount++
+
+          if (this.captureDepth === 0 && !this.capturingNodes) {
+            this.herbDisablePositions.shiftFrom(childStartLine)
+          }
         }
       }
 
@@ -845,10 +1034,35 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     }
   }
 
+  /**
+   * Appends a single-line ERB comment written right after an opening tag to the line that tag was printed on, and
+   * returns the body that is left to print. A comment on the same line as code applies to that line only, so moving
+   * it into the body would change what a `rubocop:disable` or similar directive covers.
+   */
+  private appendOpeningLineComment(body: Node[], openingTag: Node | null): Node[] {
+    if (!isERBNode(openingTag) || !openingTag.tag_closing) return body
+
+    const openingLine = openingTag.tag_closing.location.end.line
+    let remainingStart = 0
+
+    for (let index = 0; index < body.length; index++) {
+      const child = body[index]
+
+      if (!isNonWhitespaceNode(child)) continue
+      if (!isNode(child, ERBCommentNode) || isMultilineERBComment(child)) break
+      if (child.location.start.line !== openingLine) break
+
+      this.appendChildToLastLine(child, body, index)
+      remainingStart = index + 1
+    }
+
+    return remainingStart === 0 ? body : body.slice(remainingStart)
+  }
+
   private visitTextFlowRunInChildren(body: Node[], index: number, lastMeaningfulNode: Node | null, hasHandledSpacing: boolean): ChildVisitResult | null {
     const child = body[index]
 
-    if (!isTextFlowNode(child)) return null
+    if (!isTextFlowNode(child) && !isControlFlowGluedToOutput(body, index)) return null
 
     const run = this.textFlow.collectTextFlowRun(body, index)
 
@@ -978,7 +1192,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitHTMLAttributeNode(node: HTMLAttributeNode) {
     this.attributeRenderer.indentLevel = this.indentLevel
-    this.pushWithIndent(this.attributeRenderer.renderAttribute(node, this.currentTagName))
+    const attribute = this.attributeRenderer.renderAttribute(node, this.currentTagName)
+
+    if (this.inlineMode) {
+      this.push(` ${attribute}`)
+    } else {
+      this.pushWithIndent(attribute)
+    }
   }
 
   visitHTMLAttributeNameNode(node: HTMLAttributeNameNode) {
@@ -1148,12 +1368,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.printERBNode(node)
 
         this.withIndent(() => {
-          const hasTextFlow = this.textFlow.isInTextFlowContext(node.body)
+          const body = this.appendOpeningLineComment(node.body, node)
 
-          if (hasTextFlow) {
-            this.textFlow.visitTextFlowChildren(node.body)
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
           } else {
-            this.visitElementChildren(node.body, null)
+            this.visitElementChildren(body, null)
           }
         })
 
@@ -1189,7 +1409,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBInNode(node: ERBInNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
     })
   }
 
@@ -1197,7 +1417,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => this.visitAll(node.children))
+      this.withIndent(() => this.visitStatements(node.children, node))
       this.visitAll(node.conditions)
 
       if (node.else_clause) this.visit(node.else_clause)
@@ -1217,12 +1437,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.visitPreservedERBBlockBody(node)
       } else {
         const visitBody = () => {
-          const hasTextFlow = this.textFlow.isInTextFlowContext(node.body)
+          const body = this.appendOpeningLineComment(node.body, node)
 
-          if (hasTextFlow) {
-            this.textFlow.visitTextFlowChildren(node.body)
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
           } else {
-            this.visitElementChildren(node.body, null)
+            this.visitElementChildren(body, null)
           }
         }
 
@@ -1244,7 +1464,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const raw = node.body.map(child => IdentityPrinter.print(child)).join("")
     const lines = raw.split("\n")
 
-    if (lines.length > 0 && lines[0].trim() === "") lines.shift()
+    if (lines.length > 0 && lines[0].trim() !== "") this.pushToLastLine(lines[0])
+
+    lines.shift()
+
     if (lines.length > 0 && lines[lines.length - 1].trim() === "") lines.pop()
 
     lines.forEach(line => this.push(line))
@@ -1342,7 +1565,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.printERBNode(node)
 
         this.withIndent(() => {
-          this.visitStatements(node.statements)
+          this.visitStatements(node.statements, node)
         })
 
         if (node.subsequent) this.visit(node.subsequent)
@@ -1355,29 +1578,29 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Visits the statements of an ERB control flow node or one of its branches.
    * Indenting them would inject whitespace into the surrounding text flow when inline.
    */
-  private visitBranchStatements(statements: Node[]) {
+  private visitBranchStatements(statements: Node[], branch: Node | null = null) {
     if (this.inlineMode) {
       this.visitAll(statements)
     } else {
-      this.withIndent(() => this.visitStatements(statements))
+      this.withIndent(() => this.visitStatements(statements, branch))
     }
   }
 
   visitERBElseNode(node: ERBElseNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBWhenNode(node: ERBWhenNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBCaseNode(node: ERBCaseNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => this.visitAll(node.children))
+      this.withIndent(() => this.visitStatements(node.children, node))
       this.visitAll(node.conditions)
 
       if (node.else_clause) this.visit(node.else_clause)
@@ -1388,7 +1611,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBBeginNode(node: ERBBeginNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.rescue_clause) this.visit(node.rescue_clause)
       if (node.else_clause) this.visit(node.else_clause)
@@ -1400,7 +1623,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBWhileNode(node: ERBWhileNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1409,7 +1632,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBUntilNode(node: ERBUntilNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1418,7 +1641,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   visitERBForNode(node: ERBForNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1426,18 +1649,18 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitERBRescueNode(node: ERBRescueNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBEnsureNode(node: ERBEnsureNode) {
     this.printERBNode(node)
-    this.visitBranchStatements(node.statements)
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBUnlessNode(node: ERBUnlessNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.visitBranchStatements(node.statements)
+      this.visitBranchStatements(node.statements, node)
 
       if (node.else_clause) this.visit(node.else_clause)
       if (node.end_node) this.visit(node.end_node)
@@ -1468,6 +1691,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (isNode(node.open_tag, HTMLConditionalOpenTagNode)) {
       return false
     }
+
+    if (this.inContentPreservingContext) return true
 
     const openTag = node.open_tag
     const children = openTag?.children || []
@@ -1603,6 +1828,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private shouldRenderCloseTagInline(node: HTMLElementNode, elementContentInline: boolean): boolean {
     if (node.is_void) return true
     if (getOpenTagClosing(node)?.value === "/>") return true
+    if (getPreservedBodyTags(node)) return true
     if (isContentPreserving(node)) return true
 
     const children = filterSignificantChildren(node.body)
@@ -1614,6 +1840,46 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
 
   // --- Utility methods ---
+
+  private preservedBody(node: HTMLElementNode): PreservedBody | null {
+    const existing = this.preservedBodiesByElement.get(node)
+
+    if (existing) return existing
+
+    const source = this.preservedBodySources.get(node) ?? preservedBodySource(node, this.source)
+
+    if (source === null) return null
+
+    const marker = this.marker()
+
+    if (marker === null) {
+      this.preservedBodyMarkerMissing = true
+
+      return null
+    }
+
+    const placeholder = `${marker}${this.preservedBodies.length}`.padEnd(source.length - 1, marker) + marker
+    const preserved = { element: node, source, placeholder }
+
+    this.preservedBodies.push(preserved)
+    this.preservedBodiesByElement.set(node, preserved)
+
+    return preserved
+  }
+
+  private marker(): string | null {
+    if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source + this.rewrittenSource)
+
+    return this.preservedBodyMarker
+  }
+
+  private restorePreservedBodies(output: string): string {
+    if (this.preservedBodies.length === 0 || !this.preservedBodyMarker) return output
+
+    const placeholders = new RegExp(`${this.preservedBodyMarker}(\\d+)${this.preservedBodyMarker}+`, "g")
+
+    return output.replace(placeholders, (placeholder, index) => this.preservedBodies[Number(index)]?.source ?? placeholder)
+  }
 
   private contentIsGluedToTags(node: HTMLElementNode): boolean {
     const body = node.body
@@ -1681,6 +1947,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         }
       }
 
+      if (isNode(child, HTMLElementNode) && !this.analyzeElementFormatting(child).elementContentInline) {
+        const [firstLine, ...remainingLines] = this.capture(() => this.visit(child))
+
+        this.pushToLastLine((hasSpaceBefore ? " " : "") + (firstLine ?? "").trimStart())
+        remainingLines.forEach(line => this.push(line))
+
+        return
+      }
+
       const inlineContent = this.withInlineMode(() => this.capture(() => this.visit(child)).join(""))
       this.pushToLastLine((hasSpaceBefore ? " " : "") + inlineContent)
     }
@@ -1697,12 +1972,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const tagClosing = getOpenTagClosing(element)
 
     if (element.is_void || tagClosing?.value === "/>") {
-      const attributes = filterNodes(getOpenTagChildren(element), HTMLAttributeNode)
-      this.attributeRenderer.indentLevel = this.indentLevel
-      const attributesString = this.attributeRenderer.renderAttributesString(attributes, tagName)
+      const children = getOpenTagChildren(element)
+      const attributes = filterNodes(children, HTMLAttributeNode)
       const isSelfClosing = tagClosing?.value === "/>"
 
-      return `<${tagName}${attributesString}${isSelfClosing ? " />" : ">"}`
+      return this.renderInlineOpen(tagName, attributes, isSelfClosing, this.extractInlineNodes(children), children)
     }
 
     const childInline = this.tryRenderInlineFull(element, tagName,
@@ -1821,9 +2095,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const openTagChildren = getOpenTagChildren(_node)
     const inlineNodes = this.extractInlineNodes(openTagChildren)
 
-    let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren)
+    let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren) + this.openingTagSentinel(_node.open_tag)
 
-    const childrenContent = this.tryRenderChildrenInline(children, tagName, _node)
+    const childrenContent = this.preservedBody(_node)?.placeholder ?? this.tryRenderChildrenInline(children, tagName, _node)
 
     if (!childrenContent) return null
 
@@ -1849,6 +2123,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     for (const child of children) {
       if (isOwnLineERBTag(child)) {
+        return null
+      }
+
+      if (isERBControlFlowNode(child) && child.location.start.line !== child.location.end.line) {
         return null
       }
 

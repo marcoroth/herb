@@ -14,22 +14,23 @@
 
 void parser_push_open_tag(const parser_T* parser, token_T* tag_name) {
   token_T* copy = token_copy(tag_name, parser->allocator);
-  hb_array_push(parser->open_tags_stack, copy);
+  hb_array_pointer_append(parser->open_tags_stack, copy);
 }
 
 bool parser_check_matching_tag(const parser_T* parser, hb_string_T tag_name) {
   if (hb_array_size(parser->open_tags_stack) == 0) { return false; }
 
-  token_T* top_token = hb_array_last(parser->open_tags_stack);
+  token_T* top_token = hb_array_pointer_last(parser->open_tags_stack);
   if (top_token == NULL || hb_string_is_empty(top_token->value)) { return false; };
 
   return hb_string_equals_case_insensitive(top_token->value, tag_name);
 }
 
 token_T* parser_pop_open_tag(const parser_T* parser) {
-  if (hb_array_size(parser->open_tags_stack) == 0) { return NULL; }
+  token_T* top_token = NULL;
+  hb_array_pop(parser->open_tags_stack, &top_token);
 
-  return hb_array_pop(parser->open_tags_stack);
+  return top_token;
 }
 
 /**
@@ -45,7 +46,7 @@ bool parser_in_svg_context(const parser_T* parser) {
   size_t stack_size = hb_array_size(parser->open_tags_stack);
 
   for (size_t i = 0; i < stack_size; i++) {
-    token_T* tag = (token_T*) hb_array_get(parser->open_tags_stack, i);
+    token_T* tag = hb_array_pointer_get(parser->open_tags_stack, i);
 
     if (tag && !hb_string_is_empty(tag->value)) {
       if (hb_string_equals_case_insensitive(tag->value, hb_string("svg"))) { return true; }
@@ -143,7 +144,7 @@ void parser_append_unexpected_error_impl(
   );
 
   hb_allocator_dealloc(parser->allocator, expected);
-  token_free(token, parser->allocator);
+  token_release(token, parser->lexer);
 }
 
 void parser_append_unexpected_error_string(
@@ -165,7 +166,7 @@ void parser_append_unexpected_error_string(
     &parser->options
   );
 
-  token_free(token, parser->allocator);
+  token_release(token, parser->lexer);
 }
 
 void parser_append_unexpected_token_error(parser_T* parser, token_type_T expected_type, hb_array_T** errors) {
@@ -180,23 +181,61 @@ void parser_append_unexpected_token_error(parser_T* parser, token_type_T expecte
   );
 }
 
-void parser_append_literal_node_from_buffer(
+parser_text_T parser_text_init(const parser_T* parser) {
+  return (parser_text_T) { .allocator = parser->allocator, .span = HB_STRING_EMPTY };
+}
+
+void parser_text_append(parser_text_T* text, hb_string_T value) {
+  if (hb_string_is_empty(value)) { return; }
+
+  if (!text->buffer.value) {
+    if (hb_string_is_empty(text->span)) {
+      text->span = value;
+
+      return;
+    }
+
+    if (text->span.data + text->span.length == value.data) {
+      text->span.length += value.length;
+
+      return;
+    }
+
+    hb_buffer_init(&text->buffer, text->span.length + value.length, text->allocator);
+    hb_buffer_append_string(&text->buffer, text->span);
+  }
+
+  hb_buffer_append_string(&text->buffer, value);
+}
+
+hb_string_T parser_text_value(const parser_text_T* text) {
+  if (!text->buffer.value) { return text->span; }
+
+  return hb_string_from_data(text->buffer.value, text->buffer.length);
+}
+
+void parser_text_clear(parser_text_T* text) {
+  if (text->buffer.value) { hb_buffer_free(&text->buffer); }
+
+  text->span = HB_STRING_EMPTY;
+}
+
+void parser_append_literal_node_from_text(
   const parser_T* parser,
-  hb_buffer_T* buffer,
+  parser_text_T* text,
   hb_array_T* children,
   position_T start
 ) {
-  if (buffer->length == 0) { return; }
+  hb_string_T content = parser_text_value(text);
 
-  hb_string_T content = { .data = buffer->value, .length = (uint32_t) buffer->length };
+  if (hb_string_is_empty(content)) { return; }
 
   AST_LITERAL_NODE_T* literal =
     ast_literal_node_init(content, start, parser->current_token->location.start, NULL, parser->allocator);
 
-  if (children != NULL) { hb_array_append(children, literal); }
+  if (children != NULL) { hb_array_pointer_append(children, literal); }
 
-  hb_buffer_free(buffer);
-  hb_buffer_init(buffer, 128, parser->allocator);
+  parser_text_clear(text);
 }
 
 token_T* parser_advance(parser_T* parser) {
@@ -265,7 +304,7 @@ void parser_handle_mismatched_tags(
   hb_array_T** errors
 ) {
   if (hb_array_size(parser->open_tags_stack) > 0) {
-    token_T* expected_tag = hb_array_last(parser->open_tags_stack);
+    token_T* expected_tag = hb_array_pointer_last(parser->open_tags_stack);
     token_T* actual_tag = close_tag->tag_name;
 
     append_tag_names_mismatch_error(
@@ -307,7 +346,7 @@ void parser_synchronize(parser_T* parser, hb_array_T** errors) {
     }
 
     token_T* skipped = parser_advance(parser);
-    token_free(skipped, parser->allocator);
+    token_release(skipped, parser->lexer);
   }
 }
 
@@ -315,7 +354,7 @@ bool parser_can_close_ancestor(const parser_T* parser, hb_string_T tag_name) {
   size_t stack_size = hb_array_size(parser->open_tags_stack);
 
   for (size_t i = stack_size; i > 0; i--) {
-    token_T* open = hb_array_get(parser->open_tags_stack, i - 1);
+    token_T* open = hb_array_pointer_get(parser->open_tags_stack, i - 1);
 
     if (open && !hb_string_is_empty(open->value) && hb_string_equals_case_insensitive(open->value, tag_name)) {
       return true;
@@ -329,7 +368,7 @@ size_t parser_find_ancestor_depth(const parser_T* parser, hb_string_T tag_name) 
   size_t stack_size = hb_array_size(parser->open_tags_stack);
 
   for (size_t i = stack_size; i > 0; i--) {
-    token_T* open = hb_array_get(parser->open_tags_stack, i - 1);
+    token_T* open = hb_array_pointer_get(parser->open_tags_stack, i - 1);
 
     if (open && !hb_string_is_empty(open->value) && hb_string_equals_case_insensitive(open->value, tag_name)) {
       return stack_size - i;

@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
+import { ActionViewTagHelperToHTMLRewriter } from "@herb-tools/rewriter"
 import { Formatter } from "../../src"
 
 import dedent from "dedent"
@@ -47,6 +48,14 @@ describe("@herb-tools/formatter - ActionView Helpers", () => {
     const source = `<%= tag.div class: "content" %>`
     const result = formatter.format(source)
     expect(result).toEqual(source)
+  })
+
+  test("renders a marked body when a rewriter synthesizes the HTML tags", () => {
+    const directive = "<%# herb:formatter ignore:content %>"
+    const source = `<%= tag.div do %>${directive}\nA\nB\n<% end %>`
+    const result = formatter.format(source, { preRewriters: [new ActionViewTagHelperToHTMLRewriter()] })
+
+    expect(result).toMatch(/^<div>\s*<%# herb:formatter ignore:content %>\s*A\s+B\s*<\/div>$/)
   })
 
   test("content_tag with attributes preserves original source", () => {

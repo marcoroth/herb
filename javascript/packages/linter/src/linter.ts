@@ -18,7 +18,7 @@ import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
 import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
 
-import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift } from "./types.js"
+import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift, LinterRule } from "./types.js"
 import type { DocumentNode, LexResult, HerbBackend } from "@herb-tools/core"
 import type { Environment } from "@herb-tools/config"
 import type { RuleConfig, Config } from "@herb-tools/config"
@@ -378,6 +378,30 @@ export class Linter {
   }
 
   /**
+   * Check whether a rule runs on a file, from its configured path patterns and its default excludes.
+   * Without a config only the default excludes apply, and an absolute file name has no project to be
+   * relative to, so `**` is allowed to cross dot directories in it, UNC paths included. A leading `./`
+   * is dropped, since picomatch does not match it against `**`. On Windows the file name may use
+   * backslashes, which picomatch only accepts as separators when told it runs on Windows, so a
+   * leading `.\` is dropped there too.
+   */
+  private isRuleEnabledForFile(rule: Rule, fileName: string): boolean {
+    const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude ?? []
+
+    if (this.config) {
+      const explicitlySelected = !!this.onlyRules || this.allRules
+
+      return this.config.isRuleEnabledForPath(rule.ruleName, fileName, { defaultExclude, explicitlySelected })
+    }
+
+    const windows = typeof process !== "undefined" && process.platform === "win32"
+    const matchPath = fileName.replace(windows ? /^(?:\.[\\/])+/ : /^(?:\.\/)+/, "")
+    const dot = /^(?:\/|\\\\|[A-Za-z]:[\\/])/.test(matchPath)
+
+    return !defaultExclude.some(pattern => picomatch.isMatch(matchPath, pattern, { dot, windows }))
+  }
+
+  /**
    * Execute a single rule and return its unbound offenses.
    * Handles rule type checking (Lexer/Parser/Source) and isEnabled checks.
    */
@@ -389,8 +413,6 @@ export class Linter {
     source: string,
     context?: Partial<LintContext>
   ): UnboundLintOffense[] {
-    const ruleName = rule.ruleName
-
     if (!this.onlyRules && !this.allRules && !this.appliesToFramework(rule, context?.framework)) {
       return []
     }
@@ -399,22 +421,8 @@ export class Linter {
       return []
     }
 
-    if (this.config && context?.fileName && !this.onlyRules && !this.allRules) {
-      if (!this.config.isRuleEnabledForPath(ruleName, context.fileName)) {
-        return []
-      }
-    }
-
-    if (context?.fileName && !this.config?.linter?.rules?.[ruleName]?.exclude) {
-      const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude
-
-      if (defaultExclude && defaultExclude.length > 0) {
-        const isExcluded = defaultExclude.some(pattern => picomatch.isMatch(context.fileName!, pattern))
-
-        if (isExcluded) {
-          return []
-        }
-      }
+    if (context?.fileName && !this.isRuleEnabledForFile(rule, context.fileName)) {
+      return []
     }
 
     let isEnabled = true
@@ -612,7 +620,21 @@ export class Linter {
     let ignoredCount = 0
     let wouldBeIgnoredCount = 0
 
-    const parseResult = this.parseCache.get(source)
+    const deferredRuleNames = new Set([
+      "herb-disable-comment-unnecessary",
+      "herb-disable-comment-out-of-date",
+    ])
+
+    const regularRules = this.rules.filter(ruleClass => !deferredRuleNames.has(ruleClass.ruleName))
+    const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: new ruleClass() }))
+    const framework = context?.framework ?? this.config?.framework
+
+    const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share([
+      {},
+      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, framework)),
+    ])
+
+    const parseResult = this.parseCache.get(source, baseParserOptions)
 
     if (hasLinterIgnoreDirective(parseResult)) {
       return {
@@ -685,8 +707,10 @@ export class Linter {
       ignoreCounterComments: context?.ignoreCounterComments,
       indentWidth: context?.indentWidth ?? this.config?.formatter?.indentWidth,
       indentStyle: context?.indentStyle ?? this.config?.formatter?.indentStyle,
-      framework: context?.framework ?? this.config?.framework,
+      framework,
+      templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? this.backendEnvironment,
+      projectPath: context?.projectPath ?? this.config?.projectPath,
       herb: context?.herb ?? this.herb
     }
 
@@ -711,17 +735,8 @@ export class Linter {
       })
     }
 
-    const deferredRuleNames = new Set([
-      "herb-disable-comment-unnecessary",
-      "herb-disable-comment-out-of-date",
-    ])
-
-    const regularRules = this.rules.filter(ruleClass => !deferredRuleNames.has(ruleClass.ruleName))
-
-    for (const ruleClass of regularRules) {
-      const rule = new ruleClass()
-      const parserOptions = this.parserOptionsFor(ruleClass, rule, context?.framework)
-      const parseResult = this.parseCache.get(source, parserOptions)
+    for (const [index, { ruleClass, rule }] of regularRuleInstances.entries()) {
+      const parseResult = this.parseCache.get(source, sharedParserOptions[index])
 
       if (this.isParserRuleClass(ruleClass)) {
         if (parseResult.recursiveErrors().length > 0 && !ruleClass.consumesParserErrors) continue
@@ -881,6 +896,7 @@ export class Linter {
       ...context,
       validRuleNames: this.getAvailableRules().map(ruleClass => ruleClass.ruleName),
       framework: context?.framework ?? this.config?.framework,
+      templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? "browser",
       herb: context?.herb ?? this.herb
     }
@@ -924,6 +940,8 @@ export class Linter {
     if (!ruleClass && !rule) {
       return unboundOffenses.map(offense => ({
         ...offense,
+        rule: offense.rule || ruleName as LinterRule,
+        code: offense.code || ruleName,
         severity: "error" as const
       }))
     }
@@ -938,6 +956,8 @@ export class Linter {
 
     return unboundOffenses.map(offense => ({
       ...offense,
+      rule: offense.rule || ruleName as LinterRule,
+      code: offense.code || ruleName,
       severity: offense.severity ?? severity
     }))
   }
@@ -948,6 +968,8 @@ export class Linter {
    * @param source - The source code to fix
    * @param context - Optional context for linting (e.g., fileName)
    * @param offensesToFix - Optional array of specific offenses to fix. If not provided, all fixable offenses will be fixed.
+   *   When a parser rule fix changes the source, the changed source is linted again for the source rules in this array,
+   *   and every offense those rules report on it is fixed, including offenses that weren't passed in.
    * @param options - Options for autofix behavior
    * @param options.includeUnsafe - If true, also apply unsafe fixes (rules with unsafeAutocorrectable = true)
    * @returns AutofixResult containing the corrected source and lists of fixed/unfixed offenses
@@ -962,6 +984,7 @@ export class Linter {
       indentWidth: context?.indentWidth ?? this.config?.formatter?.indentWidth,
       indentStyle: context?.indentStyle ?? this.config?.formatter?.indentStyle,
       framework: context?.framework ?? this.config?.framework,
+      templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       herb: context?.herb ?? this.herb
     }
 
@@ -969,7 +992,7 @@ export class Linter {
 
     const parserOffenses: LintOffense[] = []
     const lexerOffenses: LintOffense[] = []
-    const sourceOffenses: LintOffense[] = []
+    let sourceOffenses: LintOffense[] = []
 
     for (const offense of lintResult.offenses) {
       const ruleClass = this.findRuleClass(offense.rule)
@@ -1056,6 +1079,12 @@ export class Linter {
           currentSource = new IdentityPrinter().print(parseResult.value)
         }
       }
+    }
+
+    if (sourceOffenses.length > 0 && currentSource !== source) {
+      const sourceRuleNames = new Set(sourceOffenses.map(offense => offense.rule))
+
+      sourceOffenses = this.lint(currentSource, context).offenses.filter(offense => sourceRuleNames.has(offense.rule))
     }
 
     if (sourceOffenses.length > 0) {

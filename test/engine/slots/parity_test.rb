@@ -39,6 +39,7 @@ module Engine
         "a conditional inside a block" => [%(<%= form_with(model: 1) do |f| %><% if @on %><%= @x %><% end %><% end %>), { on: true, x: "x" }],
         "a boolean attribute inside a block" => [%(<%# herb:state (sending: false) %><%= form_with(model: 1) do |f| %><video muted="<%= sending %>"></video><% end %>), {}],
         "an interpolated attribute inside a block" => [%(<%= form_with(model: 1) do |f| %><li id="row_<%= @r %>">x</li><% end %>), { r: 7 }],
+        "a helper attribute that is nil" => [%(<%= tag.p "x", class: @c %>), { c: nil }],
         "nothing dynamic at all" => [%(<p>static</p>), {}],
       }.freeze
 
@@ -129,6 +130,18 @@ module Engine
         assert_equal "<form><video muted></video></form>", values.values.grep(String).join
       end
 
+      test "a helper attribute that is nil inside a block carries nil and renders without it" do
+        source = %(<%= form_with(model: 1) do |f| %><%= tag.p "In", class: @c %><% end %>)
+        compiler = compile(source)
+        values = evaluate(compiler, { c: nil })
+
+        attribute = compiler.slot_visitor.slots.find { |slot| slot.type == :attribute }
+
+        assert_nil values.fetch(attribute.index)
+
+        assert_equal "<form><p>In</p></form>", values.values.grep(String).join
+      end
+
       test "a block's interior is covered alongside the block itself" do
         source = %(<%= form_with(model: 1) do |f| %><%= f.label %><% end %><%= @after %>)
         compiler = compile(source)
@@ -139,7 +152,7 @@ module Engine
       end
 
       test "an iteration is a collection whether or not its value is output" do
-        items = { items: {}, order: [] }
+        items = { items: { "0" => { 1 => "1" }, "1" => { 1 => "2" } }, order: ["0", "1"] }
 
         %(<% @items.each do |r| %><%= r %><% end %>).then do |source|
           assert_equal({ 0 => items }, evaluate(compile(source), items: [1, 2]))

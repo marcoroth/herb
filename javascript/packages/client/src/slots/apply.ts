@@ -13,7 +13,7 @@ export function leaves(values: PayloadSlots | undefined): SlotValues {
   const filled: SlotValues = {}
 
   for (const [key, value] of Object.entries(values ?? {})) {
-    if (typeof value === "string") {
+    if (typeof value === "string" || value === null) {
       filled[Number(key)] = value
     }
   }
@@ -128,6 +128,12 @@ function applyValue(slots: Slots, payload: Payload, slot: Slot, index: number, v
       return
     }
 
+    if (value === null) {
+      applyAbsent(slots, payload, slot, index, report)
+
+      return
+    }
+
     if (typeof value === "string" || Array.isArray(value)) {
       applyLeaf(slots, payload, slot, index, value, report)
 
@@ -192,6 +198,20 @@ function applyLeaf(slots: Slots, payload: Payload, slot: Slot, index: number, va
       }
 
       slots.update(slot, written)
+    }
+
+    report.applied += 1
+  }
+
+function applyAbsent(slots: Slots, payload: Payload, slot: Slot, index: number, report: ApplyReport): void {
+    if (slots.holds(slot, null)) {
+      return
+    }
+
+    if (!slots.setAttribute(slot, null)) {
+      defer(report, payload, index, "partial-attribute")
+
+      return
     }
 
     report.applied += 1
@@ -289,6 +309,12 @@ function withLeaving(slots: Slots, slot: Slot, wanted: string[], mode: ApplyMode
     const item = slot.items.get(key)
 
     if (!item) {
+      continue
+    }
+
+    if (slots.isUnsaved(item)) {
+      ordered.splice(positionAmong(slots, slot, ordered, key), 0, key)
+
       continue
     }
 

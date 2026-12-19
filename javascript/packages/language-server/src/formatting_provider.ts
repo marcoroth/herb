@@ -1,6 +1,6 @@
 import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, TextEdit, Range, Position, TextDocumentSaveReason } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { Formatter, defaultFormatOptions } from "@herb-tools/formatter"
+import { Formatter, IGNORE_CONTENT_DIRECTIVE, defaultFormatOptions, findPreservedElements } from "@herb-tools/formatter"
 import { ASTRewriter, StringRewriter } from "@herb-tools/rewriter"
 import { CustomRewriterLoader, builtinRewriters, isASTRewriterClass, isStringRewriterClass } from "@herb-tools/rewriter/loader"
 import { Documents } from "./documents"
@@ -8,6 +8,7 @@ import { Project } from "./project"
 import { UserSettings } from "./user_settings"
 import { Capabilities } from "./capabilities"
 import { Config } from "@herb-tools/config"
+import { pathFromUri } from "@herb-tools/language-service"
 import { isConfigDocument } from "./utils"
 
 const OPEN_CONFIG_ACTION = 'Open .herb.yml'
@@ -191,7 +192,7 @@ export class FormattingProvider {
       return []
     }
 
-    const filePath = document.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(document.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       this.connection.console.log(`[Formatting] Skipping: file not in formatter config`)
@@ -206,10 +207,11 @@ export class FormattingProvider {
     if (isConfigDocument(filePath)) return false
     if (!this.config) return true
 
+    const relativePath = filePath.replace(this.project.root + '/', '')
+    if (!this.config.isTemplateFormatIncludedForTool(relativePath, 'formatter')) return false
+
     const hasConfigFile = Config.exists(this.config.projectPath)
     if (!hasConfigFile) return true
-
-    const relativePath = filePath.replace('file://', '').replace(this.project.root + '/', '')
 
     return this.config.isFormatterEnabledForPath(relativePath)
   }
@@ -223,6 +225,7 @@ export class FormattingProvider {
 
     return {
       ...this.config,
+      parserOptions: this.config.parserOptions,
       formatter: {
         ...projectFormatter,
         indentWidth: settings?.formatter?.indentWidth ?? projectFormatter.indentWidth,
@@ -302,7 +305,7 @@ export class FormattingProvider {
       return []
     }
 
-    const filePath = params.textDocument.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(params.textDocument.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       return []
@@ -354,6 +357,12 @@ export class FormattingProvider {
         minIndentLevel = 0
       }
 
+      if (this.changesPreservedElement(document, params.range, minIndentLevel > 0)) {
+        this.connection.console.log(`[Formatting] Skipping range: it would change an element with a herb:formatter ignore:content directive`)
+
+        return []
+      }
+
       let textToFormat = rangeText
 
       if (minIndentLevel > 0) {
@@ -395,12 +404,32 @@ export class FormattingProvider {
     }
   }
 
+  /**
+   * A selection is formatted on its own and indented again afterwards, so a preserved element only
+   * stays unchanged when the selection holds all of it and no line is indented again.
+   */
+  private changesPreservedElement(document: TextDocument, range: Range, reindents: boolean): boolean {
+    const text = document.getText()
+
+    if (!text.includes(IGNORE_CONTENT_DIRECTIVE)) return false
+
+    const rangeStart = document.offsetAt(range.start)
+    const rangeEnd = document.offsetAt(range.end)
+
+    return findPreservedElements(this.project.herbBackend.parse(text, this.config?.parserOptions ?? {}).value, text).some(({ start, bodyStart, bodyEnd, end }) => {
+      if (rangeEnd <= bodyStart || rangeStart >= bodyEnd) return false
+      if (rangeStart > start || rangeEnd < end) return true
+
+      return reindents && text.slice(bodyStart, bodyEnd).includes("\n")
+    })
+  }
+
   async formatRange(params: DocumentRangeFormattingParams): Promise<TextEdit[]> {
     if (isConfigDocument(params.textDocument.uri)) {
       return []
     }
 
-    const filePath = params.textDocument.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(params.textDocument.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       return []

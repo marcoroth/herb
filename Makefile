@@ -84,7 +84,10 @@ ifeq ($(os),Darwin)
 endif
 
 .PHONY: all
-all: templates prism $(exec) $(lib_name) $(static_lib_name) test wasm clangd_config
+all: native wasm
+
+.PHONY: native
+native: templates prism $(exec) $(lib_name) $(static_lib_name) test clangd_config
 
 $(exec): $(objects)
 	$(cc) $(objects) $(flags) $(ldflags) $(prism_ldflags) -o $(exec)
@@ -159,3 +162,5 @@ clangd_config:
 .PHONY: wasm
 wasm:
 	cd wasm && make
+
+-include fuzz/fuzz.mk

@@ -1,0 +1,56 @@
+---
+source: "Analyze::RenderTest#test_0063_render with a percent literal partial and ambiguous locals error"
+input: |2-
+<%= render %(cards/#{kind}), locals: { title: @title } %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:57))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderAmbiguousLocalsError (location: (1:0)-(1:57))
+    │   │       ├── message: "Did you mean `render partial: %(cards/\#{kind}), locals: { ... }`? Using `render %(cards/\#{kind}), locals: { ... }` passes a local variable named `locals` to the partial instead of setting the `locals:` option."
+    │   │       └── partial: "%(cards/\#{kind})"
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render %(cards/#{kind}), locals: { title: @title } " (location: (1:3)-(1:55))
+    │   ├── tag_closing: "%>" (location: (1:55)-(1:57))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:57))
+    │   │       ├── partial: "%(cards/#{kind})" (location: (1:11)-(1:27))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: (1 item)
+    │   │       │   └── @ RubyRenderLocalNode (location: (1:39)-(1:52))
+    │   │       │       ├── name: "title" (location: (1:39)-(1:45))
+    │   │       │       └── value:
+    │   │       │           └── @ RubyLiteralNode (location: (1:46)-(1:52))
+    │   │       │               └── content: "@title"
+    │   │       │
+    │   │       │
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:57)-(2:0))
+        └── content: "\n"

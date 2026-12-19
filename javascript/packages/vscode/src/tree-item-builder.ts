@@ -357,7 +357,9 @@ export class TreeItemBuilder {
     }
 
     const formatterIssueCount = this.files.filter(f => f.formatterIssues).length
-    const label = `Herb Formatter (${formatterIssueCount} file${formatterIssueCount === 1 ? '' : 's'})`
+    const formatterSkippedCount = this.files.filter(f => f.formatterSkipped).length
+    const skippedLabel = formatterSkippedCount > 0 ? `, ${formatterSkippedCount} skipped` : ''
+    const label = `Herb Formatter (${formatterIssueCount} file${formatterIssueCount === 1 ? '' : 's'}${skippedLabel})`
 
     const item = new vscode.TreeItem(label, vscode.TreeItemCollapsibleState.Collapsed)
 
@@ -383,13 +385,14 @@ export class TreeItemBuilder {
   }
 
   private buildNoFormatterIssuesItem(): vscode.TreeItem {
+    const formatterSkipped = this.files.some(f => f.formatterSkipped)
     const item = new vscode.TreeItem(
-      '🌿 All files are properly formatted, great job!',
+      formatterSkipped ? '🌿 All checked files are properly formatted' : '🌿 All files are properly formatted, great job!',
       vscode.TreeItemCollapsibleState.None
     )
 
     item.iconPath = new vscode.ThemeIcon('check', new vscode.ThemeColor('charts.green'))
-    item.tooltip = 'All files are properly formatted.'
+    item.tooltip = formatterSkipped ? 'Files not recognized as HTML were skipped.' : 'All files are properly formatted.'
 
     return item
   }
@@ -428,6 +431,12 @@ export class TreeItemBuilder {
             ? 'Timeout'
             : this.buildFileDescription(element)
       }
+    }
+
+    if (context === 'formatter' && element.formatterSkipped) {
+      item.description = 'skipped, not recognized as HTML'
+      item.iconPath = new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('charts.gray'))
+      item.tooltip = 'Add the file path or a pattern that names its format to the include patterns in .herb.yml to format this file.'
     }
 
     item.command = {

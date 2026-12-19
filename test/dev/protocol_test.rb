@@ -188,6 +188,13 @@ module Dev
       assert_nil message[:version]
     end
 
+    test "invalidate says whether the file disables debug markup" do
+      options = { file: "a.html.erb", version: nil, node_path: [], scope: :fetch }
+
+      assert_equal false, Herb::Dev::Protocol.invalidate(**options)[:debug_disabled]
+      assert_equal true, Herb::Dev::Protocol.invalidate(**options, debug_disabled: true)[:debug_disabled]
+    end
+
     test "error keeps the wire shape the browser already reads" do
       source = "<div>\n  <form>\n</div>\n"
       errors = Herb.parse(source, strict: true, analyze: true).errors

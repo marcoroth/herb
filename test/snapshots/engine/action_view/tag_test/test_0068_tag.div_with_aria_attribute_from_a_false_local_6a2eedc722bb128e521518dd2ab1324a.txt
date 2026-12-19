@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0068_tag.div with aria attribute from a false local"
+input: "{source: \"<%= tag.div \\\"Saved\\\", aria: { expanded: expanded } %>\", locals: {expanded: false}, options: {action_view_helpers: true}}"
+---
+<div aria-expanded="false">Saved</div>
