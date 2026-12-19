@@ -134,9 +134,11 @@ export class HerbDisablePositions {
 
   /**
    * Record collected anchors at the next write, for anchors a caller of `collect()` could not attach to output.
+   * An anchor recorded since it was collected, for example by a block visit after an inline render was rejected,
+   * keeps that position.
    */
   defer(targets: (Node | Token)[]): void {
-    this.unplaced.push(...targets)
+    this.unplaced.push(...targets.filter(target => !this.isRecorded(target)))
   }
 
   shiftFrom(index: number): void {

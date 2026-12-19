@@ -1148,4 +1148,30 @@ describe("herb:disable comment formatting", () => {
       </p>
     `)
   })
+
+  test("keeps herb:disable on its line when an inline element falls back to block layout", () => {
+    const source = dedent`
+      <div>
+        before <span><%= value %> <%# herb:disable r %>
+          <% if flag %>
+            x
+          <% end %>
+        </span> after
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <div>
+        before
+        <span>
+          <%= value %> <%# herb:disable r %>
+
+          <% if flag %>
+            x
+          <% end %>
+        </span>
+        after
+      </div>
+    `)
+  })
 })
