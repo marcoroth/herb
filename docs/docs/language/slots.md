@@ -88,7 +88,7 @@ Never write markup that only some users may see into a `client` mode template. P
 
 ### Listing what a template sends
 
-`herb slots` compiles a template the way the engine does and prints the markup it parks. Pass it a file or a directory. A directory lists every template that declares `client` mode.
+`herb slots` compiles a template the way the engine does and prints the markup it parks. Pass it a file or a directory. A directory is scanned with the include and exclude patterns from `.herb.yml`, and every template it finds that declares `client` mode is listed.
 
 ```bash
 bundle exec herb slots app/views/users/_greeting.html.erb
@@ -113,9 +113,9 @@ app/views/users/_greeting.html.erb
   1 conditional picked on the server, 1 picked by `herb:state`.
 ```
 
-A conditional that reads a state is switched in the browser, so its branches are parked on purpose. A conditional picked on the server sends its branches all the same, and those are the ones to review. Each branch shows only its static markup, and `…` marks a place where the server renders something dynamic. The item markup of a collection is listed too, because it is sent even when the collection renders no items.
+Every branch listed here reaches every visitor, so review all of them. A conditional picked on the server is the easiest one to miss, because the server renders only one branch and the template reads as if the others stay behind. A conditional that reads a state is switched in the browser, so its branches are parked on purpose, but a state seeded from a server value such as `current_user.admin?` sends the admin branch to everyone just the same. Each branch shows only its static markup, and `…` marks a place where the server renders something dynamic. The item markup of a collection is listed too, because it is sent even when the collection renders no items.
 
-`--slots client` previews a template that has no directive or declares `server`, and `--json` prints the parked markup exactly as it is sent.
+`--slots client` previews a template that has no directive or declares `server`. With a directory, it lists every template the scan finds. `--json` prints the parked markup exactly as it is sent.
 
 ## Compile errors
 

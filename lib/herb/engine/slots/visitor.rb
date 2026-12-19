@@ -149,7 +149,7 @@ module Herb
           def picked_on_server? = conditional? && !state
 
           #: () -> bool
-          def static? = !display.delete(PLACEHOLDER).strip.empty?
+          def static? = !Markers.strip(markup).strip.empty?
 
           #: () -> String
           def display

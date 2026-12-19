@@ -133,6 +133,14 @@ module Engine
       test "records nothing in server mode" do
         assert_equal [], parked("<% if current_user %><b>Hi</b><% end %>", mode: :server)
       end
+
+      test "strips the slot attribute after a newline in the open tag" do
+        assert_parked_snapshot("<%# herb:slots client %>\n<% if flag %><p\n><%= name %></p><% end %>\n")
+      end
+
+      test "keeps a literal ellipsis as static markup" do
+        assert_parked_snapshot("<%# herb:slots client %>\n<% if flag %>…<% end %>\n")
+      end
     end
   end
 end

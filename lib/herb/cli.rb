@@ -1269,12 +1269,14 @@ class Herb::CLI
     templates = if directory
                   root = File.expand_path(path)
 
-                  Herb::Configuration.new(root).find_files(root).map { |file| [file.delete_prefix("#{Dir.pwd}/"), File.read(file)] }
+                  Herb::Configuration.new(root).find_files(root).map { |file| [file.delete_prefix("#{Dir.pwd}/"), read_template(file)] }
                 else
                   [[path, file_content]]
                 end
 
     templates = templates.filter_map { |file, source|
+      next [file, source, nil] if source.is_a?(StandardError)
+
       mode = slots || Herb::Engine::Slots::Visitor.directive_mode(source)
 
       [file, source, mode] if !directory || mode == :client
@@ -1284,6 +1286,8 @@ class Herb::CLI
     picked = 0
 
     entries = templates.map do |file, source, mode|
+      raise source if source.is_a?(StandardError)
+
       parked = mode == :client ? parked_branches_for(file, source) : []
       picked += parked.select { |branch| branch.static? && branch.picked_on_server? }.map(&:slot_index).uniq.size
 
@@ -1310,11 +1314,19 @@ class Herb::CLI
 
       if directory
         puts
-        puts "#{templates.size} #{templates.size == 1 ? "template" : "templates"} in client mode, #{picked} #{picked == 1 ? "conditional" : "conditionals"} picked on the server."
+        client = templates.count { |_, _, mode| mode == :client }
+
+        puts "#{client} #{client == 1 ? "template" : "templates"} in client mode, #{picked} #{picked == 1 ? "conditional" : "conditionals"} picked on the server."
       end
     end
 
     exit(failed ? 1 : 0)
+  end
+
+  def read_template(file)
+    File.read(file)
+  rescue SystemCallError => e
+    e
   end
 
   def parked_branches_for(file, source)

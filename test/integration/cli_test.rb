@@ -788,5 +788,20 @@ module Engine
         assert_snapshot_matches(normalize_paths(captured_output), name)
       end
     end
+
+    test "slots lists the readable templates when one cannot be read" do
+      Dir.mktmpdir("herb_slots_test") do |directory|
+        FileUtils.mkdir_p(File.join(directory, "app", "views", "comments"))
+        File.write(File.join(directory, "app", "views", "comments", "_comment.html.erb"), "<%# herb:slots client %>\n<% if editable %>\n  <a href=\"/edit\">Edit</a>\n<% end %>\n")
+        File.symlink("_missing.html.erb", File.join(directory, "app", "views", "comments", "_broken.html.erb"))
+
+        error = assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", directory]).call
+        end
+
+        assert_equal 1, error.status
+        assert_snapshot_matches(captured_output.gsub(File.realpath(directory), "<project>").gsub(directory, "<project>"), name)
+      end
+    end
   end
 end
