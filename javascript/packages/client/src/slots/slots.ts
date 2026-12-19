@@ -30,9 +30,9 @@ import { ElementObserver } from "../shared/element-observer"
 import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
-import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
-import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { DEFAULT_SLOT_TYPE, ITEM_STATICS, REGION_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, parseMarker, regionOpenMarker, slotOpenIndex } from "../markup/markers"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, unkeySlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
+import { anchoredSlots, connected, currentHTML, currentText, elementOf, htmlOf, innerRange, outerRange, rangeOf as rangeOfAnchor, slotOpeners, withinBounds } from "../markup/anchors"
 
 import type { StateManifest } from "../state/types"
 import type { BindingEntry, TemplateManifest } from "./manifests"
@@ -207,6 +207,157 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   slot(file: string, index: number | string, occurrence = 0): Slot | null {
     return this.index.slot(file, index, occurrence)
+  }
+
+  regionHeldBy(holder: Slot, payload: Payload): Region | null {
+    const held = this.regionsFor(payload.template).filter((region) => region.ranges.some((range) => this.contains(holder, range.start)))
+
+    if (held.length > 0) {
+      return held.find((region) => region.slot === holder) ?? held.find((region) => region.occurrence === payload.occurrence) ?? held[0]
+    }
+
+    if (holder.type !== DEFAULT_SLOT_TYPE || holder.attribute !== null || !connected(holder.anchor)) {
+      return this.region(payload.template, payload.occurrence)
+    }
+
+    return this.buildRegion(holder, payload)
+  }
+
+  keepRegions(item: Item): void {
+    for (const region of this.regions()) {
+      if (this.keeps(region) && region.ranges.some((range) => withinBounds(item, range.start))) {
+        this.keepRegion(region)
+      }
+    }
+  }
+
+  private keeps(region: Region): boolean {
+    if (!this.parkedAt(region.file, region.version)) {
+      return true
+    }
+
+    return this.unkept(region).length > 0
+  }
+
+  private unkept(region: Region): Slot[] {
+    return this.slotsWithin(region.slots).filter((slot) => {
+      if (!connected(slot.anchor)) {
+        return false
+      }
+
+      if (slot.type === "conditional" && slot.branch !== null) {
+        return this.statics.parked(region.file, branchKey(slot.index, slot.branch)) === null
+      }
+
+      if ((slot.type === "collection" || slot.type === "keyed") && slot.items.size > 0) {
+        return this.statics.parked(region.file, itemStaticsKey(slot.index)) === null
+      }
+
+      return false
+    })
+  }
+
+  private slotsWithin(slots: SlotMap): Slot[] {
+    return [...slots.values()].flatMap((slot) => [slot, ...[...slot.items.values()].flatMap((item) => this.slotsWithin(item.slots))])
+  }
+
+  private contains(holder: Slot, node: Node): boolean {
+    if (!node.isConnected) {
+      return false
+    }
+
+    if (holder.anchor.kind === "range") {
+      return withinBounds(holder.anchor, node)
+    }
+
+    return holder.anchor.element.contains(node)
+  }
+
+  private buildRegion(holder: Slot, payload: Payload): Region | null {
+    const skeleton = this.regionSkeleton(payload.template, payload.version)
+
+    if (!skeleton) {
+      return null
+    }
+
+    (skeleton.firstChild as Comment).data = regionOpenMarker(payload.template, payload.version, this.freeOccurrence(payload))
+
+    const markup = document.createElement("template")
+
+    markup.content.append(skeleton)
+
+    const result = this.update(holder, markup.innerHTML)
+
+    return result.regions.find((region) => region.file === payload.template) ?? null
+  }
+
+  private regionSkeleton(file: string, version: string): DocumentFragment | null {
+    const live = this.regionsFor(file).find((region) => region.version === version && region.ranges.length === 1 && region.ranges[0].start.isConnected)
+
+    if (live) {
+      this.keepRegion(live)
+    }
+
+    const parked = this.statics.parked(file, REGION_STATICS)
+
+    if (!parked || !this.parkedAt(file, version)) {
+      return null
+    }
+
+    return parked.cloneNode(true) as DocumentFragment
+  }
+
+  private parkedAt(file: string, version: string): boolean {
+    const parked = this.statics.parked(file, REGION_STATICS)
+    const open = parked?.firstChild
+
+    if (!open || open.nodeType !== Node.COMMENT_NODE) {
+      return false
+    }
+
+    const marker = parseMarker((open as Comment).data.trim())
+
+    return marker?.kind === "region-open" && marker.version === version
+  }
+
+  private keepRegion(region: Region): void {
+    const [range] = region.ranges
+
+    if (region.ranges.length !== 1 || !range.end || !range.start.isConnected || range.start.parentNode !== range.end.parentNode) {
+      return
+    }
+
+    if (!this.parkedAt(region.file, region.version)) {
+      const skeleton = outerRange({ start: range.start, end: range.end }).cloneContents()
+
+      blankSlots(skeleton)
+      blankSeeds(skeleton)
+      unkeySlots(skeleton)
+
+      this.statics.push(region, REGION_STATICS, skeleton)
+    }
+
+    for (const slot of this.unkept(region)) {
+      if (slot.type === "collection") {
+        this.collections.keepRow(slot)
+      } else if (slot.type === "keyed") {
+        this.statics.park(region, itemStaticsKey(slot.index), this.statics.blanked(this.rangeOf(slot).cloneContents()))
+      } else if (slot.branch !== null) {
+        this.statics.park(region, branchKey(slot.index, slot.branch), this.statics.blanked(this.rangeOf(slot).cloneContents()))
+      }
+    }
+  }
+
+  private freeOccurrence(payload: Payload): number {
+    const taken = this.regionsFor(payload.template)
+      .filter((region) => region.version === payload.version && region.ranges.some((range) => range.start.isConnected))
+      .map((region) => region.occurrence)
+
+    if (!taken.includes(payload.occurrence)) {
+      return payload.occurrence
+    }
+
+    return Math.max(...taken) + 1
   }
 
   itemsFor(file: string, index: number | string, occurrence = 0): ItemMap {
@@ -896,7 +1047,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
         if (live.anchor.kind === "range") {
           live.items.clear()
           live.items.set(previous ?? "", { key: previous ?? "", start: live.anchor.start, end: live.anchor.end, slots: new Map(), collection: live })
-          live.anchor.start.data = keyedSlotMarker(live.index, previous ?? "")
+          live.anchor.start.data = keyedSlotMarker(live.index, previous)
         }
 
         live.key = previous
@@ -949,6 +1100,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     blankSlots(fragment)
     blankSeeds(fragment)
+    unkeySlots(fragment)
     fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
 
     return fragment

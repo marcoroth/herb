@@ -33,8 +33,8 @@ function owner(slot: Slot): SlotMap {
   return slot.item?.slots ?? slot.region.slots
 }
 
-function apply(slots: Slots, payload: Payload, report: ApplyReport, mode: ApplyMode): void {
-    const region = slots.region(payload.template, payload.occurrence)
+function apply(slots: Slots, payload: Payload, report: ApplyReport, mode: ApplyMode, holder: Slot | null = null): void {
+    const region = holder ? slots.regionHeldBy(holder, payload) : slots.region(payload.template, payload.occurrence)
 
     if (!region) {
       defer(report, payload, null, "no-region")
@@ -60,7 +60,7 @@ function applySlots(slots: Slots, payload: Payload, container: SlotMap, values: 
 
     for (const [key, value] of Object.entries(values)) {
       if (isPayload(value)) {
-        apply(slots, value, report, mode)
+        apply(slots, value, report, mode, container.get(Number(key)) ?? null)
 
         continue
       }

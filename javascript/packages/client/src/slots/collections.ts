@@ -2,7 +2,7 @@ import { ITEM_STATICS } from "../markup/markers"
 
 import { buildSubtree } from "./build"
 import { connected, markers, outerRange } from "../markup/anchors"
-import { attributeNames, blankSeeds, blankSlots } from "../markup/fragments"
+import { attributeNames, blankSeeds, blankSlots, unkeySlots } from "../markup/fragments"
 import { itemMarker, itemStaticsKey, parseMarker } from "../markup/markers"
 
 import type { Journal } from "./journal"
@@ -16,6 +16,7 @@ export interface CollectionsDelegate {
   building<T>(cause: BuildCause, work: () => T): T
   scan(roots: Node | Node[], context?: ScanContext): ScanResult
   recordBuilt(slot: Slot, item: Item): void
+  keepRegions(item: Item): void
   announceItemAdded(slot: Slot, key: string, item: Item | null): void
   announceItemRemoved(slot: Slot, key: string, item: Item | null): void
   announceItemRekeyed(slot: Slot, key: string, previousKey: string, item: Item | null): void
@@ -148,8 +149,17 @@ export class Collections {
 
     blankSlots(fragment)
     blankSeeds(fragment)
+    unkeySlots(fragment)
 
     return fragment
+  }
+
+  keepRow(slot: Slot): void {
+    const [item] = this.itemsInDocumentOrder(slot)
+
+    if (item) {
+      this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(item))
+    }
   }
 
   private keepItem(slot: Slot, item: Item): void {
@@ -279,6 +289,7 @@ export class Collections {
     })
 
     this.keepItem(slot, item)
+    this.delegate.keepRegions(item)
     this.delegate.announceItemRemoved(slot, item.key, item)
 
     outerRange(item).deleteContents()
