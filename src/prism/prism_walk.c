@@ -4,8 +4,9 @@
 #include <prism.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <string.h>
 
-#define HERB_PRISM_WALK_INITIAL_CAPACITY 64
+#define HERB_PRISM_WALK_INLINE_CAPACITY 64
 
 typedef struct {
   const pm_node_t** nodes;
@@ -13,19 +14,27 @@ typedef struct {
   size_t capacity;
   bool failed;
   hb_allocator_T allocator;
+  const pm_node_t* inline_nodes[HERB_PRISM_WALK_INLINE_CAPACITY];
 } prism_walk_stack_T;
 
 static bool prism_walk_stack_push(prism_walk_stack_T* stack, const pm_node_t* node) {
   if (stack->failed) { return false; }
 
   if (stack->size == stack->capacity) {
-    size_t new_capacity = stack->capacity == 0 ? HERB_PRISM_WALK_INITIAL_CAPACITY : stack->capacity * 2;
-    const pm_node_t** nodes = hb_allocator_realloc(
-      &stack->allocator,
-      stack->nodes,
-      stack->capacity * sizeof(const pm_node_t*),
-      new_capacity * sizeof(const pm_node_t*)
-    );
+    size_t new_capacity = stack->capacity * 2;
+    const pm_node_t** nodes = NULL;
+
+    if (stack->nodes == stack->inline_nodes) {
+      nodes = hb_allocator_alloc(&stack->allocator, new_capacity * sizeof(const pm_node_t*));
+      if (nodes != NULL) { memcpy(nodes, stack->inline_nodes, stack->size * sizeof(const pm_node_t*)); }
+    } else {
+      nodes = hb_allocator_realloc(
+        &stack->allocator,
+        stack->nodes,
+        stack->capacity * sizeof(const pm_node_t*),
+        new_capacity * sizeof(const pm_node_t*)
+      );
+    }
 
     if (nodes == NULL) {
       stack->failed = true;
@@ -64,13 +73,12 @@ static bool prism_walk_push_children(prism_walk_stack_T* stack, const pm_node_t*
 static bool prism_walk(const pm_node_t* root, bool include_root, pm_visit_callback_t visitor, void* data) {
   if (root == NULL) { return true; }
 
-  prism_walk_stack_T stack = {
-    .nodes = NULL,
-    .size = 0,
-    .capacity = 0,
-    .failed = false,
-    .allocator = hb_allocator_with_malloc(),
-  };
+  prism_walk_stack_T stack;
+  stack.nodes = stack.inline_nodes;
+  stack.size = 0;
+  stack.capacity = HERB_PRISM_WALK_INLINE_CAPACITY;
+  stack.failed = false;
+  stack.allocator = hb_allocator_with_malloc();
 
   bool completed = include_root ? prism_walk_stack_push(&stack, root) : prism_walk_push_children(&stack, root);
 
@@ -85,7 +93,7 @@ static bool prism_walk(const pm_node_t* root, bool include_root, pm_visit_callba
     }
   }
 
-  hb_allocator_dealloc(&stack.allocator, stack.nodes);
+  if (stack.nodes != stack.inline_nodes) { hb_allocator_dealloc(&stack.allocator, stack.nodes); }
 
   return completed;
 }
