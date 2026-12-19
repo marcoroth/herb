@@ -63,18 +63,22 @@ export class ConfigWatchers {
       if (this.registrations.has(directory)) continue
 
       this.connection.console.log(`[Watcher] Watching config directory outside the workspace: ${directory}`)
-      this.registrations.set(directory, this.register(directory))
+      this.register(directory)
     }
   }
 
-  private register(directory: string): Promise<Disposable | null> {
-    return this.connection.client.register(DidChangeWatchedFilesNotification.type, {
+  private register(directory: string) {
+    const registration: Promise<Disposable | null> = this.connection.client.register(DidChangeWatchedFilesNotification.type, {
       watchers: watchersFor(directory),
     }).catch(error => {
       this.connection.console.warn(`[Registration] Client declined watching ${directory}: ${error.message}`)
 
+      if (this.registrations.get(directory) === registration) this.registrations.delete(directory)
+
       return null
     })
+
+    this.registrations.set(directory, registration)
   }
 }
 

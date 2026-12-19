@@ -230,10 +230,10 @@ describe("Projects", () => {
     expect(projects.all()).toHaveLength(1)
   })
 
-  test("notifies listeners once a project is indexed and once it is removed", async () => {
+  test("notifies listeners once a project's config is loaded and once it is removed", async () => {
     const folder = workspaceFolder(FILES)
     const projects = registryFor(folder)
-    const listener = vi.fn(() => projects.all().map(project => project.root))
+    const listener = vi.fn(() => projects.all().map(project => project.config?.projectPath))
 
     projects.onDidChange(listener)
 
@@ -244,6 +244,19 @@ describe("Projects", () => {
     projects.remove(folder)
 
     expect(listener.mock.results.map(result => result.value)).toEqual([[folder], []])
+  })
+
+  test("notifies listeners before the project is indexed", async () => {
+    const folder = workspaceFolder(FILES)
+    const projects = registryFor(folder)
+    const listener = vi.fn(() => projects.all().map(project => project.index.partials?.size ?? 0))
+
+    projects.onDidChange(listener)
+
+    const project = await projects.ensure(uriFor(folder, "app/views/posts/index.html.erb"))
+
+    expect(listener.mock.results.map(result => result.value)).toEqual([[0]])
+    expect(project?.index.partials?.size).toBeGreaterThan(0)
   })
 
   test("resolves a project to an ancestor config above the workspace folder", async () => {

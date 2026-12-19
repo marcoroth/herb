@@ -130,16 +130,40 @@ describe("ConfigWatchers", () => {
     expect(watchers.directories).toEqual([])
   })
 
-  test("warns and keeps going when the client declines", async () => {
+  test("retries a directory the client declined on the next sync", async () => {
     const { watchers, register, connection } = setup()
 
     register.mockRejectedValueOnce(new Error("declined"))
 
     watchers.sync(["/mono"])
 
-    await vi.waitFor(() => expect(connection.console.warn).toHaveBeenCalledWith("[Registration] Client declined watching /mono: declined"))
+    await vi.waitFor(() => expect(watchers.directories).toEqual([]))
 
+    expect(connection.console.warn).toHaveBeenCalledWith("[Registration] Client declined watching /mono: declined")
+
+    watchers.sync(["/mono"])
+
+    expect(watchers.directories).toEqual(["/mono"])
+    expect(register).toHaveBeenCalledTimes(2)
+  })
+
+  test("keeps a newer registration when an older declined one settles", async () => {
+    const { watchers, register, dispose } = setup()
+
+    let decline: (error: Error) => void = () => {}
+    register.mockImplementationOnce(() => new Promise((_resolve, reject) => { decline = reject }))
+
+    watchers.sync(["/mono"])
     watchers.sync([])
+    watchers.sync(["/mono"])
+
+    decline(new Error("declined"))
+
+    await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(2))
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(watchers.directories).toEqual(["/mono"])
+    expect(dispose).not.toHaveBeenCalled()
   })
 
   test("does nothing without relative pattern support", () => {

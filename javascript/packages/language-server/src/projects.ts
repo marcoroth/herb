@@ -70,9 +70,8 @@ export class Projects {
 
     this.byRoot.set(root, project)
 
-    const initialized = project.initialize().then(() => {
+    const initialized = project.initialize(() => this.notify()).then(() => {
       this.connection.console.log(`[Project] Indexed ${root}`)
-      this.notify()
 
       return project
     }).finally(() => {
