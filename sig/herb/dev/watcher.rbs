@@ -19,6 +19,12 @@ module Herb
     class Watcher
       KINDS: Array[String]
 
+      LAYOUT_INTERVAL: Float
+
+      CLOSE_TIMEOUT: Float
+
+      REMOVAL_KINDS: Array[String]
+
       class Event < Data
         attr_reader kind(): Symbol
 
@@ -54,6 +60,9 @@ module Herb
       # : () -> void
       def run: () -> void
 
+      # : () -> bool
+      def stopped?: () -> bool
+
       # : () -> Thread
       def spawn: () -> Thread
 
@@ -65,11 +74,86 @@ module Herb
       # : (Array[String]?) -> Array[String]
       def resolve_watch_paths: (Array[String]?) -> Array[String]
 
+      # : () -> Array[String]
+      def default_watch_paths: () -> Array[String]
+
+      # : (String) -> bool
+      def contains_root?: (String) -> bool
+
+      # : (String) -> bool
+      def root_template?: (String) -> bool
+
+      # : (String) -> bool
+      def ignored_directory?: (String) -> bool
+
+      # : (Array[String], Array[String]) -> bool
+      def overlapping_prefix?: (Array[String], Array[String]) -> bool
+
+      # : (String) -> bool
+      def hidden_directory_included?: (String) -> bool
+
+      # : (Array[String]) -> Array[String]
+      def narrow: (Array[String]) -> Array[String]
+
       # : (Array[String]) -> Array[String]
       def asset_watch_paths: (Array[String]) -> Array[String]
 
+      # : (Array[String]) -> Hash[String, String]
+      def link_targets_for: (Array[String]) -> Hash[String, String]
+
+      # : (String) -> String
+      def project_path_for: (String) -> String
+
       # : (String) -> String
       def relative_for: (String) -> String
+
+      # : () -> void
+      def listen: () -> void
+
+      # : (Cruise::Watcher) -> void
+      def consume: (Cruise::Watcher) -> void
+
+      # : (IO) -> bool
+      def drain: (IO) -> bool
+
+      # : () -> void
+      def close_listener: () -> void
+
+      # : (Thread?) -> void
+      def close: (Thread?) -> void
+
+      # : (Array[String]) -> Array[[String, Integer?]]
+      def layout_for: (Array[String]) -> Array[[ String, Integer? ]]
+
+      # : () -> bool
+      def layout_changed?: () -> bool
+
+      # : () -> Array[[String, Integer?]]
+      def relayout: () -> Array[[ String, Integer? ]]
+
+      # : (Array[[String, Integer?]]) -> void
+      def reconcile_layout: (Array[[ String, Integer? ]]) -> void
+
+      # : (String) -> void
+      def refresh: (String) -> void
+
+      # : (String) -> bool
+      def directory_change?: (String) -> bool
+
+      # : (String) -> bool
+      def tracked_under?: (String) -> bool
+
+      # : (String) -> void
+      def reconcile: (String) -> void
+
+      # : (String) -> Array[String]
+      def templates_under: (String) -> Array[String]
+
+      # : (String, Array[String]) -> Array[String]
+      def files_under: (String, Array[String]) -> Array[String]
+
+      # : () -> void
+      def refresh_assets: () -> void
 
       # : (Cruise::Event) -> void
       def handle: (Cruise::Event) -> void
