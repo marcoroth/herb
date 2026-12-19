@@ -280,18 +280,28 @@ module Herb
         socket.write(handshake.to_s)
         socket.flush
 
-        welcome = WebSocket::Frame::Outgoing::Server.new(
-          version: handshake.version,
-          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
-          type: :text
-        )
-
-        socket.write(welcome.to_s)
-        socket.flush
-
         client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser)
 
-        register(client)
+        count = client.mutex.synchronize do
+          registered = @mutex.synchronize {
+            @clients << client
+
+            @clients.size
+          }
+
+          welcome = WebSocket::Frame::Outgoing::Server.new(
+            version: handshake.version,
+            data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
+            type: :text
+          )
+
+          socket.write(welcome.to_s)
+          socket.flush
+
+          registered
+        end
+
+        @on_client&.call(:connected, count)
 
         frame_parser = WebSocket::Frame::Incoming::Server.new(version: handshake.version)
 

@@ -2,6 +2,7 @@
 
 require "json"
 require "stringio"
+require "timeout"
 
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev/server"
@@ -22,6 +23,36 @@ module Dev
       def flush; end
 
       def close; end
+    end
+
+    class PausingSocket
+      attr_reader :welcome_started, :release_welcome, :writes
+
+      def initialize(socket)
+        @socket = socket
+        @welcome_started = Queue.new
+        @release_welcome = Queue.new
+        @writes = []
+      end
+
+      def write(data)
+        if data.include?('"type":"welcome"')
+          @welcome_started << true
+          @release_welcome.pop
+        end
+
+        written = @socket.write(data)
+        @writes << data
+        written
+      end
+
+      def method_missing(name, ...)
+        @socket.public_send(name, ...)
+      end
+
+      def respond_to_missing?(name, include_private = false)
+        @socket.respond_to?(name, include_private) || super
+      end
     end
 
     def build_server
@@ -78,6 +109,63 @@ module Dev
       server.on_welcome { [{ file: "a.html.erb" }] }
 
       assert_equal [{ file: "a.html.erb" }], server.send(:broken_entries)
+    end
+
+    test "a clear broadcast during the welcome snapshot reaches the connecting browser" do
+      server = build_server
+      server.on_welcome { [{ file: "a.html.erb" }] }
+
+      listener = TCPServer.new("127.0.0.1", 0)
+      client = TCPSocket.new("127.0.0.1", listener.addr[1])
+      socket_queue = Queue.new
+      handler = Thread.new do
+        socket = PausingSocket.new(listener.accept)
+        socket_queue << socket
+        server.send(:handle_connection, socket)
+      end
+      socket = nil
+      broadcast_thread = nil
+
+      request = [
+        "GET / HTTP/1.1",
+        "Host: localhost:#{Herb::Dev::Server::DEFAULT_PORT}",
+        "Upgrade: websocket",
+        "Connection: Upgrade",
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+        "Sec-WebSocket-Version: 13"
+      ]
+      client.write("#{request.join("\r\n")}\r\n\r\n")
+      response = Timeout.timeout(5) { client.readpartial(4096) }
+      socket = Timeout.timeout(5) { socket_queue.pop }
+
+      assert_match(%r{\AHTTP/1\.1 101}, response)
+      Timeout.timeout(5) { socket.welcome_started.pop }
+      broadcast_thread = Thread.new do
+        server.broadcast({ type: "schema", file: "a.html.erb", diagnostics: [] }, to: :browsers)
+      end
+
+      Timeout.timeout(5) do
+        Thread.pass until broadcast_thread.stop?
+      end
+
+      socket.release_welcome << true
+      Timeout.timeout(5) { broadcast_thread.value }
+      client.close
+      Timeout.timeout(5) { handler.value }
+
+      welcome_index = socket.writes.index { |write| write.include?('"type":"welcome"') }
+      clear_index = socket.writes.index { |write| write.include?('"type":"schema"') }
+      welcome = JSON.parse(socket.writes[welcome_index][/\{.*\z/m])
+
+      refute_nil clear_index, "the connecting browser should receive the schema that clears the stale welcome error"
+      assert_equal [{ "file" => "a.html.erb" }], welcome["broken_files"]
+      assert_operator clear_index, :>, welcome_index
+    ensure
+      socket&.release_welcome&.push(true)
+      client&.close
+      listener&.close
+      handler&.join(5)
+      broadcast_thread&.join(5)
     end
 
     test "a server nobody told about broken templates welcomes with an empty list" do
