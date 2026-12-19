@@ -184,6 +184,75 @@ describe("a slot kept inside a permanent element", () => {
   })
 })
 
+describe("a slot kept inside a permanent element in a collection row", () => {
+  const row = (editor: string, error: string) =>
+    `<ul><!--herb-slot:2:collection--><!--herb-item:2:a--><li>${editor}</li><!--/herb-item:2--><!--/herb-slot:2--></ul>${error}`
+
+  test("moves to the row built in its place", () => {
+    const editor = `<div id="post_body_editor" data-herb-permanent=""><!--herb-slot:1-->server<!--/herb-slot:1--></div>`
+    const index = mounted(`<!--herb-slot:0-->${row(editor, "")}<!--/herb-slot:0-->`)
+    const inner = index.slotInItem(FILE, 2, "a", 1)
+
+    index.apply(payload({ 0: row(editor, `<p class="error">can't be blank</p>`) }))
+
+    const item = index.itemsFor(FILE, 2).get("a")
+
+    expect(inner).not.toBeNull()
+    expect(index.slotInItem(FILE, 2, "a", 1)).toBe(inner)
+    expect(inner?.item).toBe(item)
+  })
+
+  test("moves to the row built in its place when it is anchored on an element", () => {
+    const editor = `<div id="post_body_editor" data-herb-permanent=""><span data-herb-slot="1:child">server</span></div>`
+    const index = mounted(`<!--herb-slot:0-->${row(editor, "")}<!--/herb-slot:0-->`)
+    const inner = index.slotInItem(FILE, 2, "a", 1)
+
+    index.apply(payload({ 0: row(editor, `<p class="error">can't be blank</p>`) }))
+
+    expect(inner).not.toBeNull()
+    expect(index.slotInItem(FILE, 2, "a", 1)).toBe(inner)
+    expect(inner?.item).toBe(index.itemsFor(FILE, 2).get("a"))
+  })
+})
+
+describe("a permanent element moved out of another permanent element", () => {
+  test("links the slot inside it to the slot that now encloses it", () => {
+    const inner = `<div id="q" data-herb-permanent=""><!--herb-slot:2-->x<!--/herb-slot:2--></div>`
+    const index = mounted(`<!--herb-slot:0--><div id="p" data-herb-permanent=""><!--herb-slot:1-->${inner}<!--/herb-slot:1--></div><!--/herb-slot:0-->`)
+    const outer = index.slot(FILE, 0)
+    const middle = index.slot(FILE, 1)
+    const moved = index.slot(FILE, 2)
+
+    index.apply(payload({ 0: `<div id="p" data-herb-permanent=""><!--herb-slot:1--><!--/herb-slot:1--></div>${inner}` }))
+
+    expect(document.getElementById("q")?.parentElement).toBe(document.body)
+    expect(moved?.parent).toBe(outer)
+    expect(middle?.children).toEqual([])
+    expect(outer?.children).toContain(moved)
+  })
+})
+
+describe("a permanent element directly inside an svg slot", () => {
+  test("keeps the same input and its value", () => {
+    const foreign = `<foreignObject id="chart_note" data-herb-permanent="" width="100" height="20"><input value="server"></foreignObject>`
+    const index = mounted(`<svg><!--herb-slot:0--><rect width="1" height="1"></rect>${foreign}<!--/herb-slot:0--></svg>`)
+    const kept = document.getElementById("chart_note")!
+    const input = kept.querySelector("input")!
+
+    input.focus()
+    input.value = "typed"
+
+    const report = index.apply(payload({ 0: `<circle r="1"></circle>${foreign}` }))
+
+    expect(report.applied).toBe(1)
+    expect(document.querySelector("svg circle")).not.toBeNull()
+    expect(document.getElementById("chart_note")).toBe(kept)
+    expect(document.querySelector("input")).toBe(input)
+    expect(input.value).toBe("typed")
+    expect(document.activeElement).toBe(input)
+  })
+})
+
 describe("a script in the same slot as a permanent element", () => {
   test("writes nothing when its text holds the element's markup", () => {
     const typed = `<div id="post_body_editor" data-herb-permanent=""><div class="toolbar"></div><div contenteditable="true">typed</div></div>`

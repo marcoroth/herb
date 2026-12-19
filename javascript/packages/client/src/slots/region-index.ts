@@ -681,7 +681,18 @@ export class RegionIndex {
   }
 
   relink(slot: Slot): void {
-    const parent = this.enclosing(slot)
+    const { slot: parent, item } = this.placementIn(slot.region, anchorNodeOf(slot))
+
+    if (item !== slot.item) {
+      const previous = this.owner(slot)
+
+      if (previous.get(slot.index) === slot) {
+        previous.delete(slot.index)
+      }
+
+      slot.item = item
+      this.owner(slot).set(slot.index, slot)
+    }
 
     if (parent === slot.parent) {
       return
@@ -696,24 +707,6 @@ export class RegionIndex {
     if (parent) {
       parent.children.push(slot)
     }
-  }
-
-  private enclosing(slot: Slot): Slot | null {
-    const node = anchorNodeOf(slot)
-
-    let found: Slot | null = null
-
-    for (const candidate of this.owner(slot).values()) {
-      if (candidate === slot || !encloses(candidate, node)) {
-        continue
-      }
-
-      if (!found || encloses(found, anchorNodeOf(candidate))) {
-        found = candidate
-      }
-    }
-
-    return found
   }
 
   private placementIn(region: Region, node: Node): Placement {
@@ -767,8 +760,4 @@ export class RegionIndex {
   private slotConnected(slot: Slot): boolean {
     return connected(slot.anchor)
   }
-}
-
-function encloses(slot: Slot, node: Node): boolean {
-  return slot.anchor.kind === "range" && withinBounds(slot.anchor, node)
 }

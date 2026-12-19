@@ -382,14 +382,15 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   private relink(retained: Set<Slot>): void {
     for (const slot of retained) {
-      if (!slot.parent || !retained.has(slot.parent)) {
-        this.index.relink(slot)
-      }
+      this.index.relink(slot)
     }
   }
 
   private rewrite(range: Range, source: DocumentFragment, context: ScanContext): ScanResult {
-    const adopted = adoptedInto(source, range.startContainer)
+    return this.insert(range, adoptedInto(source, range.startContainer), context)
+  }
+
+  private insert(range: Range, adopted: DocumentFragment, context: ScanContext): ScanResult {
     const added = [...adopted.childNodes]
 
     range.deleteContents()
@@ -584,7 +585,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     })
 
     const range = this.rangeOf(slot)
-    const replacement = range.createContextualFragment(html)
+    const parsed = range.createContextualFragment(html)
+    const replacement = slot.anchor.kind === "element" ? parsed : adoptedInto(parsed, range.startContainer)
     const { focused, kept } = keepPermanent(slot.anchor, replacement)
     const retained = new Set(descendantsOf(slot).filter((descendant) => kept.some((element) => element.contains(anchorNodeOf(descendant)))))
 
@@ -605,7 +607,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return result
     }
 
-    const result = this.rewrite(range, replacement, { region: slot.region, slot, item: slot.item })
+    const result = this.insert(range, replacement, { region: slot.region, slot, item: slot.item })
 
     this.relink(retained)
     focused?.focus()
