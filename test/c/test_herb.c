@@ -593,6 +593,30 @@ TEST(test_herb_lexes_many_unclosed_erb_tags)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_reports_ruby_parse_error_positions_on_later_lines)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<% end %>\n<% end %>\n  <% end %>", &options, &allocator);
+
+  ck_assert_int_eq(hb_array_size(document->base.errors), 3);
+
+  uint32_t expected[3][4] = { { 1, 3, 1, 6 }, { 2, 3, 2, 6 }, { 3, 5, 3, 8 } };
+
+  for (size_t index = 0; index < 3; index++) {
+    ERROR_T* error = hb_array_pointer_get(document->base.errors, index);
+
+    ck_assert_int_eq(error->type, RUBY_PARSE_ERROR);
+    ck_assert_int_eq(error->location.start.line, expected[index][0]);
+    ck_assert_int_eq(error->location.start.column, expected[index][1]);
+    ck_assert_int_eq(error->location.end.line, expected[index][2]);
+    ck_assert_int_eq(error->location.end.column, expected[index][3]);
+  }
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -619,6 +643,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_lexes_an_erb_start_inside_a_ruby_string_as_content);
   tcase_add_test(herb, test_herb_lexes_up_to_sixteen_erb_starts_inside_a_ruby_string_as_content);
   tcase_add_test(herb, test_herb_lexes_many_unclosed_erb_tags);
+  tcase_add_test(herb, test_herb_reports_ruby_parse_error_positions_on_later_lines);
 
   return herb;
 }

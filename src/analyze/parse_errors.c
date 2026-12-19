@@ -5,6 +5,8 @@
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_string.h"
 #include "../include/lib/string.h"
+#include "../include/location/position.h"
+#include "../include/util/util.h"
 #include "../include/prism/prism_helpers.h"
 
 #include <prism.h>
@@ -84,6 +86,56 @@ static void parse_erb_content_errors(
   free(content);
 }
 
+typedef struct {
+  uint32_t* newline_offsets;
+  size_t count;
+  bool failed;
+} newline_index_T;
+
+static newline_index_T newline_index_init(const char* source, size_t length) {
+  newline_index_T index = { .newline_offsets = NULL, .count = 0, .failed = false };
+  size_t count = 0;
+
+  for (size_t offset = 0; offset < length; offset++) {
+    if (is_newline(source[offset])) { count++; }
+  }
+
+  if (count == 0) { return index; }
+
+  index.newline_offsets = malloc(count * sizeof(uint32_t));
+  if (!index.newline_offsets) {
+    index.failed = true;
+    return index;
+  }
+
+  for (size_t offset = 0; offset < length; offset++) {
+    if (is_newline(source[offset])) { index.newline_offsets[index.count++] = (uint32_t) offset; }
+  }
+
+  return index;
+}
+
+static position_T newline_index_position(const newline_index_T* index, const char* source, size_t offset) {
+  if (index->failed) { return position_from_source_with_offset(source, offset); }
+
+  size_t low = 0;
+  size_t high = index->count;
+
+  while (low < high) {
+    size_t middle = low + (high - low) / 2;
+
+    if (index->newline_offsets[middle] < offset) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  if (low == 0) { return (position_T) { .line = 1, .column = (uint32_t) offset }; }
+
+  return (position_T) { .line = (uint32_t) low + 1, .column = (uint32_t) (offset - index->newline_offsets[low - 1] - 1) };
+}
+
 void herb_analyze_parse_errors(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
@@ -99,6 +151,9 @@ void herb_analyze_parse_errors(
 
   bool strict_locals_enabled = parser_options && parser_options->strict_locals;
   bool has_anonymous_keyword_rest = strict_locals_enabled && document_has_anonymous_keyword_rest(document);
+
+  newline_index_T newline_index = { .newline_offsets = NULL, .count = 0, .failed = false };
+  bool newline_index_built = false;
 
   for (const pm_diagnostic_t* error = pm_parser_errors_first(extracted_ruby->parser); error != NULL;
        error = pm_diagnostic_next(error)) {
@@ -118,8 +173,18 @@ void herb_analyze_parse_errors(
       }
     }
 
-    RUBY_PARSE_ERROR_T* parse_error =
-      ruby_parse_error_from_prism_error(error, (AST_NODE_T*) document, source, extracted_ruby->parser, allocator);
+    if (!newline_index_built) {
+      newline_index = newline_index_init(source, source_length);
+      newline_index_built = true;
+    }
+
+    pm_location_t location = pm_diagnostic_location(error);
+    position_T start = newline_index_position(&newline_index, source, location.start);
+    position_T end = newline_index_position(&newline_index, source, herb_prism_location_end(location));
+
+    RUBY_PARSE_ERROR_T* parse_error = ruby_parse_error_from_prism_error_with_positions(error, start, end, allocator);
     hb_array_pointer_append_lazy(&document->base.errors, parse_error, allocator);
   }
+
+  free(newline_index.newline_offsets);
 }
