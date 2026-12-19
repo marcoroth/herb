@@ -54,33 +54,54 @@ module Herb
 
         #: (Prism::Node?, Array[String], Array[String]) -> void
         def self.collect_writes(node, shadowed, names)
+          children = node&.compact_child_nodes || []
+
           case node
-          when nil, Prism::DefNode, Prism::ClassNode, Prism::ModuleNode, Prism::SingletonClassNode
+          when nil
             return
+          when Prism::DefNode
+            children = [node.receiver]
+          when Prism::ClassNode
+            children = [node.constant_path, node.superclass]
+          when Prism::ModuleNode
+            children = [node.constant_path]
+          when Prism::SingletonClassNode
+            children = [node.expression]
           when Prism::BlockNode, Prism::LambdaNode
             shadowed += parameters(node.parameters)
           when Prism::LocalVariableWriteNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode, Prism::LocalVariableAndWriteNode, Prism::LocalVariableTargetNode
             names << node.name.to_s unless shadowed.include?(node.name.to_s)
           end
 
-          node.compact_child_nodes.each { |child| collect_writes(child, shadowed, names) }
+          children.each { |child| collect_writes(child, shadowed, names) }
         end
 
         #: (Prism::Node?) -> Array[String]
         def self.parameters(node)
-          names = [] #: Array[String]
-
-          walk(node) do |child|
-            case child
-            when Prism::RequiredParameterNode, Prism::OptionalParameterNode, Prism::RequiredKeywordParameterNode, Prism::OptionalKeywordParameterNode, Prism::BlockLocalVariableNode
-              names << child.name.to_s
-            when Prism::RestParameterNode, Prism::KeywordRestParameterNode, Prism::BlockParameterNode
-              name = child.name
-              names << name.to_s if name
-            end
+          case node
+          when Prism::BlockParametersNode
+            parameters(node.parameters) + node.locals.map { |local| local.name.to_s }
+          when Prism::ParametersNode
+            [*node.requireds, *node.optionals, node.rest, *node.posts, *node.keywords, node.keyword_rest, node.block].flat_map { |parameter| parameters(parameter) }
+          when Prism::MultiTargetNode
+            [*node.lefts, node.rest, *node.rights].flat_map { |target| parameters(target) }
+          when Prism::SplatNode
+            parameters(node.expression)
+          when Prism::RequiredParameterNode, Prism::OptionalParameterNode, Prism::RequiredKeywordParameterNode, Prism::OptionalKeywordParameterNode,
+               Prism::RestParameterNode, Prism::KeywordRestParameterNode, Prism::BlockParameterNode
+            name = node.name
+            name ? [name.to_s] : []
+          else
+            []
           end
+        end
 
-          names
+        #: (String, String) -> String
+        def self.append(code, addition)
+          statements = Prism.parse(code).value.statements.body
+          finish = statements.last&.location&.end_offset or return "#{code}; #{addition}"
+
+          "#{code.byteslice(0, finish)}; #{addition}#{code.byteslice(finish..)}"
         end
 
         #: (String) -> bool

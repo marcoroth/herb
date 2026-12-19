@@ -93,7 +93,67 @@ module Engine
       LINES_FROM_PARAMETER = LINE_NUMBERS.sub("herb:key record.id", "herb:key item.record.id")
       LINES_ACROSS_LINES_FROM_PARAMETER = LINE_NUMBERS_ACROSS_LINES.sub("row-<%= record.id %>", "row-<%= item.record.id %>")
 
+      OUTPUT_ITERATION_IN_CONDITIONAL = <<~ERB
+        <% if @show %>
+          <p>Keep me</p>
+          <%= @items.each do |item| %>
+            <% record = item.record %>
+            <li id="row-<%= record.id %>"><%= record.title %></li>
+          <% end %>
+        <% end %>
+      ERB
+
+      EMBEDDED_DOCUMENT = <<~ERB
+        <% @items.each do |item| %>
+          <% record = item.record
+        =begin
+        notes
+        =end
+          %>
+          <li id="row-<%= record.id %>"><%= record.title %></li>
+        <% end %>
+      ERB
+
+      ASSIGNED_IN_KEY = <<~ERB
+        <% @items.each do |item| %>
+          <li id="row-<%= record = item.record; record.id %>">x</li>
+        <% end %>
+      ERB
+
+      ASSIGNED_IN_DEFAULT_PARAMETER_BODY = <<~ERB
+        <% @items.each do |item| %>
+          <% ignored = ->(callback = ->(item) {}) { item = item.record }.call %>
+          <li id="row-<%= item.id %>">x</li>
+        <% end %>
+      ERB
+
+      ASSIGNED_IN_SINGLETON_CLASS_EXPRESSION = <<~ERB
+        <% @items.each do |item| %>
+          <% singleton = (class << (record = item.record); self; end) %>
+          <li id="row-<%= record.id %>">x</li>
+        <% end %>
+      ERB
+
+      SHADOWED_IN_BLOCK_ACROSS_TAGS = <<~ERB
+        <% prefix = "row" %>
+        <% @items.each do |item| %>
+          <li id="<%= prefix %>-<%= item.record.id %>">x</li>
+          <% [1].each do |prefix| %><% prefix = 2 %><% end %>
+        <% end %>
+      ERB
+
+      ESCAPED = <<~ERB
+        <% @items.each do |item| %>
+          <%%= item = 1 %>
+          <li id="row-<%= item.record.id %>">x</li>
+        <% end %>
+      ERB
+
       ReActionViewHerb = ReActionView::Template::Handlers::Herb::Herb
+
+      def from_parameter(template)
+        template.sub("row-<%= record.id %>", "row-<%= item.record.id %>")
+      end
 
       def view
         lookup_context = ::ActionView::LookupContext.new([])
@@ -102,8 +162,10 @@ module Engine
         view
       end
 
-      def render(template, mode: :server, trim: true)
+      def render(template, mode: :server, trim: true, assigns: {})
         engine = ReActionViewHerb.new(template, escape: true, trim: trim, filename: FILE, visitors: [Herb::Engine::Slots::Visitor.new(mode: mode)])
+        view = self.view
+        assigns.each { |name, value| view.instance_variable_set(:"@#{name}", value) }
 
         view.instance_eval("@output_buffer = ::ActionView::OutputBuffer.new; #{engine.src}", __FILE__, __LINE__).to_s
       end
@@ -194,6 +256,41 @@ module Engine
 
       test "a trailing comment on the assignment stays out of the item" do
         assert_equal render(ASSIGNED_FIRST), render(COMMENTED)
+      end
+
+      test "an output iteration inside a conditional renders the text before it once" do
+        [ITEMS, []].each do |items|
+          assigns = { show: true, items: items }
+
+          assert_equal render(from_parameter(OUTPUT_ITERATION_IN_CONDITIONAL), assigns: assigns), render(OUTPUT_ITERATION_IN_CONDITIONAL, assigns: assigns)
+        end
+      end
+
+      test "an embedded document after the assignment stays out of the item" do
+        assert_equal render(from_parameter(EMBEDDED_DOCUMENT)), render(EMBEDDED_DOCUMENT)
+      end
+
+      test "a key assigning the local it reads compiles" do
+        assert_equal [], diagnostics(ASSIGNED_IN_KEY)
+        assert_equal ["row-1", "row-2"], values(ASSIGNED_IN_KEY)[:slots][0][:items].keys
+      end
+
+      test "a parameter of a lambda in a default value does not shadow the outer local" do
+        assert_equal ["row-1", "row-2"], values(ASSIGNED_IN_DEFAULT_PARAMETER_BODY)[:slots][0][:items].keys
+      end
+
+      test "an assignment in the expression a singleton class opens on counts" do
+        assert_equal ["row-1", "row-2"], values(ASSIGNED_IN_SINGLETON_CLASS_EXPRESSION)[:slots][0][:items].keys
+      end
+
+      test "a block parameter reassigned in its own tag is not an assignment to the key's local" do
+        assert_equal [], diagnostics(SHADOWED_IN_BLOCK_ACROSS_TAGS)
+        assert_equal ["row-1", "row-2"], values(SHADOWED_IN_BLOCK_ACROSS_TAGS)[:slots][0][:items].keys
+      end
+
+      test "an escaped tag in the loop body is not an assignment" do
+        assert_equal [], diagnostics(ESCAPED)
+        assert_equal ["row-1", "row-2"], values(ESCAPED)[:slots][0][:items].keys
       end
     end
   end

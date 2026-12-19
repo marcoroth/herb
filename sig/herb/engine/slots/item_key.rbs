@@ -31,6 +31,9 @@ module Herb
         # : (Prism::Node?) -> Array[String]
         def self.parameters: (Prism::Node?) -> Array[String]
 
+        # : (String, String) -> String
+        def self.append: (String, String) -> String
+
         # : (String) -> bool
         def self.assignment?: (String) -> bool
 

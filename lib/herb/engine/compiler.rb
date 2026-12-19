@@ -656,7 +656,9 @@ module Herb
           @last_trim_consumed_newline = false
           @trim_next_whitespace = true if right_trim?(node)
 
+          @body_starts.push(@tokens.length)
           visit_all(node.body)
+          @body_starts.pop
           visit_erb_block_end_node(node.end_node, escaped: should_escape)
         else
           visit_erb_control_node(node) do

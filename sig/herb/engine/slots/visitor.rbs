@@ -535,8 +535,8 @@ module Herb
         # : (untyped) -> bool
         def silent_item_node?: (untyped) -> bool
 
-        # : (Array[untyped]) -> Hash[String, untyped]
-        def assignments_within: (Array[untyped]) -> Hash[String, untyped]
+        # : (Array[untyped], ?Array[String]) -> Hash[String, untyped]
+        def assignments_within: (Array[untyped], ?Array[String]) -> Hash[String, untyped]
 
         # : (untyped) -> bool
         def erb_node_with_code?: (untyped) -> bool

@@ -1817,7 +1817,7 @@ module Herb
 
         #: (untyped, String) -> void
         def hoist_item_key(node, key_expression)
-          reads = ItemKey.reads(key_expression)
+          reads = ItemKey.reads(key_expression) - ItemKey.writes(key_expression)
           return if reads.empty?
 
           body = collection_body(node)
@@ -1865,18 +1865,18 @@ module Herb
           (node.is_a?(Herb::AST::HTMLTextNode) || node.is_a?(Herb::AST::LiteralNode)) && node.content.to_s.strip.empty?
         end
 
-        #: (Array[untyped]) -> Hash[String, untyped]
-        def assignments_within(nodes)
+        #: (Array[untyped], ?Array[String]) -> Hash[String, untyped]
+        def assignments_within(nodes, shadowed = [])
           assigned = {} #: Hash[String, untyped]
 
           nodes.each do |node|
             next unless node
 
             if erb_node_with_code?(node)
-              ItemKey.writes(erb_code(node)).each { |name| assigned[name] ||= node }
+              ItemKey.writes(erb_code(node)).each { |name| assigned[name] ||= node unless shadowed.include?(name) }
             end
 
-            assignments_within(node.compact_child_nodes).each { |name, child| assigned[name] ||= child }
+            assignments_within(node.compact_child_nodes, shadowed + parameter_names(node)).each { |name, child| assigned[name] ||= child }
           end
 
           assigned
@@ -1884,7 +1884,7 @@ module Herb
 
         #: (untyped) -> bool
         def erb_node_with_code?(node)
-          node.type.to_s.start_with?("AST_ERB_") && node.respond_to?(:content) && !erb_comment_node?(node)
+          node.type.to_s.start_with?("AST_ERB_") && node.respond_to?(:content) && !erb_comment_node?(node) && !erb_escaped?(erb_opening(node))
         end
 
         #: (untyped) -> String
@@ -2301,13 +2301,10 @@ module Herb
         #: (Herb::AST::ERBContentNode, String) -> Herb::AST::ERBContentNode
         def with_code_after(node, code)
           content = node.content or return node
-          value = content.value
-          leading = value[0, value.length - value.lstrip.length].to_s
-          trailing = value[value.rstrip.length..].to_s
 
           Herb::AST::ERBContentNode.build(
             tag_opening: node.tag_opening,
-            content: Herb::Token.from(:erb_content, "#{leading}#{Herb::Engine::Helpers.strip_trailing_comment(value.strip)}; #{code}#{trailing}", location: content.location, range: content.range),
+            content: Herb::Token.from(:erb_content, ItemKey.append(content.value, code), location: content.location, range: content.range),
             tag_closing: node.tag_closing,
             location: node.location,
             valid: true
