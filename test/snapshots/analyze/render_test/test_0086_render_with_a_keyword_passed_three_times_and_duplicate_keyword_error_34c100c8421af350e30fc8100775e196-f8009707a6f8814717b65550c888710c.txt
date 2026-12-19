@@ -1,0 +1,50 @@
+---
+source: "Analyze::RenderTest#test_0086_render with a keyword passed three times and duplicate keyword error"
+input: |2-
+<%= render partial: "card", partial: "tile", partial: "badge" %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:64))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderDuplicateKeywordError (location: (1:0)-(1:64))
+    │   │       ├── message: "`partial:` is passed to `render` more than once. Only the last value, `\"badge\"`, is used, so remove the others."
+    │   │       ├── keyword: "partial"
+    │   │       └── value: "\"badge\""
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render partial: "card", partial: "tile", partial: "badge" " (location: (1:3)-(1:62))
+    │   ├── tag_closing: "%>" (location: (1:62)-(1:64))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:64))
+    │   │       ├── partial: "badge" (location: (1:54)-(1:61))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: []
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:64)-(2:0))
+        └── content: "\n"

@@ -410,15 +410,243 @@ module Analyze
       HTML
     end
 
-    test "render with missing locals error keeps a keyword splat" do
+    test "render with a keyword splat after the stray keyword and dynamic missing locals error" do
       assert_parsed_snapshot(<<~HTML, render_nodes: true)
         <%= render partial: "card", title: @title, **options %>
       HTML
     end
 
-    test "render with missing locals error keeps a keyword splat before the stray keyword" do
+    test "render with a keyword splat before the stray keyword and dynamic missing locals error" do
       assert_parsed_snapshot(<<~HTML, render_nodes: true)
         <%= render partial: "card", **options, title: @title %>
+      HTML
+    end
+
+    test "render partial with locals in a literal hash splat" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", **{ locals: { subtitle: "Hello" } } %>
+      HTML
+    end
+
+    test "render with a positional partial and implicit locals in a literal hash splat" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", **{ title: @title } %>
+      HTML
+    end
+
+    test "render with a positional partial and locals in a literal hash splat and ambiguous locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", **{ locals: { title: @title } } %>
+      HTML
+    end
+
+    test "render with render keywords in a literal hash splat and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render **{ partial: "card", collection: @cards }, title: @title %>
+      HTML
+    end
+
+    test "render with a stray keyword next to locals and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello" }, title: @title %>
+      HTML
+    end
+
+    test "render with a stray keyword next to empty locals and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: {}, title: @title %>
+      HTML
+    end
+
+    test "render with a stray keyword next to locals in a literal hash splat and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title: @title, **{ locals: { subtitle: "Hello" } } %>
+      HTML
+    end
+
+    test "render with a stray keyword next to locals and a keyword splat and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello" }, title: @title, **options %>
+      HTML
+    end
+
+    test "render with a stray keyword next to a locals variable and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: card_locals, title: @title %>
+      HTML
+    end
+
+    test "render partial with nested literal hash splats" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", **{ **{ locals: { title: @title } } } %>
+      HTML
+    end
+
+    test "render partial with a literal hash splat inside locals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { **{ title: @title }, subtitle: "Hello" } %>
+      HTML
+    end
+
+    test "render with a partial keyword repeated in a literal hash splat and duplicate keyword error uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", **{ partial: "tile" } %>
+      HTML
+    end
+
+    test "render with locals repeated in a literal hash splat and missing locals error uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello" }, **{ locals: { body: @body } }, title: @title %>
+      HTML
+    end
+
+    test "render with a positional partial and an implicit local repeated in a literal hash splat uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", title: @title, **{ title: @heading } %>
+      HTML
+    end
+
+    test "render with a repeated stray keyword and missing locals error uses the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title: @title, title: @heading %>
+      HTML
+    end
+
+    test "render with a render keyword repeated in a literal hash splat and missing locals error keeps the last one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, **{ collection: @tiles }, title: @title %>
+      HTML
+    end
+
+    test "render with a keyword passed three times and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", partial: "tile", partial: "badge" %>
+      HTML
+    end
+
+    test "render with a local repeated inside locals and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: @title, **{ title: @heading } } %>
+      HTML
+    end
+
+    test "render with a shorthand keyword repeated and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", title: @title, title: %>
+      HTML
+    end
+
+    test "render with a keyword repeated before a keyword splat and no duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", title: @title, title: @heading, **options %>
+      HTML
+    end
+
+    test "render with a computed key next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render **{ partial: "card", lookup_key() => side_effect() }, title: @title %>
+      HTML
+    end
+
+    test "render with a stray keyword already in locals and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: "original" }, title: "new" %>
+      HTML
+    end
+
+    test "render with a heredoc in locals next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: <<~TEXT }, subtitle: @subtitle
+        hello
+        TEXT
+        %>
+      HTML
+    end
+
+    test "render with a heredoc stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", subtitle: <<~TEXT
+        hello
+        TEXT
+        %>
+      HTML
+    end
+
+    test "render with a keyword splat inside locals next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello", **card_locals }, title: "new" %>
+      HTML
+    end
+
+    test "render with a computed key inside locals next to a stray keyword and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { lookup_key() => @value }, title: "new" %>
+      HTML
+    end
+
+    test "render with a symbol and a string key of the same name in locals keeps both" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { title: @title, "title" => @heading } %>
+      HTML
+    end
+
+    test "render with a string key repeated in locals and duplicate keyword error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { "title" => @title, "title" => @heading } %>
+      HTML
+    end
+
+    test "render with a symbol and a string partial keyword reads the symbol one" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", "partial" => "tile" %>
+      HTML
+    end
+
+    test "render with a string locals keyword next to a symbol one and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: "Hello" }, "locals" => side_effect(), title: @title %>
+      HTML
+    end
+
+    test "render with a string partial keyword next to a symbol one and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", "partial" => side_effect(), title: @title %>
+      HTML
+    end
+
+    test "render with only string partial and locals keywords and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "partial" => "card", "locals" => { subtitle: "Hello" }, title: @title %>
+      HTML
+    end
+
+    test "render with a positional and a keyword partial and populated locals and conflicting partial error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", partial: "other", locals: { subtitle: 1 }, title: 2 %>
+      HTML
+    end
+
+    test "render with an overridden keyword that calls a method and dynamic missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { subtitle: 1 }, collection: audit(), **{ collection: [:tile] }, title: 2 %>
+      HTML
+    end
+
+    test "render with an overridden literal keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: [:card], **{ collection: [:tile] }, title: 2 %>
+      HTML
+    end
+
+    test "render with a shorthand partial keyword and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial:, title: 1 %>
+      HTML
+    end
+
+    test "render with a shorthand partial keyword in a literal splat and missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render **{ partial: }, title: 1 %>
       HTML
     end
   end
