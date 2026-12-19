@@ -258,6 +258,9 @@ module Herb
         # : (untyped) -> Array[String]
         def parameter_names: (untyped) -> Array[String]
 
+        # : (untyped) -> Array[String]
+        def block_parameters: (untyped) -> Array[String]
+
         # : () -> bool
         def in_item_body?: () -> bool
 

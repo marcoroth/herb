@@ -29,18 +29,36 @@ module Herb
 
         #: (String) -> Array[String]
         def self.reads(expression)
-          names = [] #: Array[String]
+          events = [] #: Array[[Integer, Symbol, String]]
 
-          walk(Prism.parse(expression).value) do |node|
-            case node
-            when Prism::LocalVariableReadNode
-              names << node.name.to_s
-            when Prism::CallNode
-              names << node.name.to_s if node.variable_call?
-            end
+          collect_accesses(Prism.parse(expression).value, nil, events)
+
+          first = {} #: Hash[String, Symbol]
+          events.each_with_index.sort_by { |(offset, _, _), index| [offset, index] }.each { |(_, kind, name), _| first[name] ||= kind }
+
+          first.filter_map { |name, kind| name if kind == :read }
+        end
+
+        #: (Prism::Node?, Integer?, Array[[Integer, Symbol, String]]) -> void
+        def self.collect_accesses(node, finish, events)
+          return unless node
+
+          location = node.location
+
+          case node
+          when Prism::LocalVariableReadNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode, Prism::LocalVariableAndWriteNode
+            events << [location.start_offset, :read, node.name.to_s]
+          when Prism::CallNode
+            events << [location.start_offset, :read, node.name.to_s] if node.variable_call?
+          when Prism::LocalVariableWriteNode
+            events << [location.end_offset, :write, node.name.to_s]
+          when Prism::LocalVariableTargetNode
+            events << [finish || location.end_offset, :write, node.name.to_s]
+          when Prism::MultiWriteNode
+            finish = location.end_offset
           end
 
-          names.uniq
+          node.compact_child_nodes.each { |child| collect_accesses(child, finish, events) }
         end
 
         #: (String) -> Array[String]
@@ -87,21 +105,11 @@ module Herb
             [*node.lefts, node.rest, *node.rights].flat_map { |target| parameters(target) }
           when Prism::SplatNode
             parameters(node.expression)
-          when Prism::RequiredParameterNode, Prism::OptionalParameterNode, Prism::RequiredKeywordParameterNode, Prism::OptionalKeywordParameterNode,
-               Prism::RestParameterNode, Prism::KeywordRestParameterNode, Prism::BlockParameterNode
-            name = node.name
-            name ? [name.to_s] : []
+          when Prism::RequiredParameterNode, Prism::OptionalParameterNode, Prism::RequiredKeywordParameterNode, Prism::OptionalKeywordParameterNode, Prism::RestParameterNode, Prism::KeywordRestParameterNode, Prism::BlockParameterNode
+            [node.name&.to_s].compact
           else
             []
           end
-        end
-
-        #: (String, String) -> String
-        def self.append(code, addition)
-          statements = Prism.parse(code).value.statements.body
-          finish = statements.last&.location&.end_offset or return "#{code}; #{addition}"
-
-          "#{code.byteslice(0, finish)}; #{addition}#{code.byteslice(finish..)}"
         end
 
         #: (String) -> bool
@@ -128,16 +136,14 @@ module Herb
 
         #: (Prism::Node) -> bool
         def self.heredoc?(root)
-          found = false
-
           walk(root) do |node|
             case node
             when Prism::StringNode, Prism::InterpolatedStringNode, Prism::XStringNode, Prism::InterpolatedXStringNode
-              found = true if node.heredoc?
+              return true if node.heredoc?
             end
           end
 
-          found
+          false
         end
 
         #: (Prism::Node?) { (Prism::Node) -> void } -> void

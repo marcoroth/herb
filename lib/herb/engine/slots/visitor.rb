@@ -459,6 +459,20 @@ module Herb
           (node.block_arguments || []).filter_map { |parameter| parameter.name&.value&.to_s if parameter.respond_to?(:name) }
         end
 
+        #: (untyped) -> Array[String]
+        def block_parameters(node)
+          return [] unless node.respond_to?(:block_arguments) && erb_node_with_code?(node)
+
+          ["\nend", "\n}"].each do |closing|
+            result = Prism.parse("#{erb_code(node)}#{closing}")
+            next unless result.success?
+
+            ItemKey.walk(result.value) { |child| return ItemKey.parameters(child.parameters) if child.is_a?(Prism::BlockNode) }
+          end
+
+          []
+        end
+
         #: () -> bool
         def in_item_body?
           @container_depth == @collection_body_depths.last
@@ -1817,7 +1831,7 @@ module Herb
 
         #: (untyped, String) -> void
         def hoist_item_key(node, key_expression)
-          reads = ItemKey.reads(key_expression) - ItemKey.writes(key_expression)
+          reads = ItemKey.reads(key_expression)
           return if reads.empty?
 
           body = collection_body(node)
@@ -1876,7 +1890,7 @@ module Herb
               ItemKey.writes(erb_code(node)).each { |name| assigned[name] ||= node unless shadowed.include?(name) }
             end
 
-            assignments_within(node.compact_child_nodes, shadowed + parameter_names(node)).each { |name, child| assigned[name] ||= child }
+            assignments_within(node.compact_child_nodes, shadowed + parameter_names(node) + block_parameters(node)).each { |name, child| assigned[name] ||= child }
           end
 
           assigned
@@ -2301,10 +2315,12 @@ module Herb
         #: (Herb::AST::ERBContentNode, String) -> Herb::AST::ERBContentNode
         def with_code_after(node, code)
           content = node.content or return node
+          value = content.value
+          finish = Prism.parse(value).value.statements.body.last&.location&.end_offset || value.bytesize
 
           Herb::AST::ERBContentNode.build(
             tag_opening: node.tag_opening,
-            content: Herb::Token.from(:erb_content, ItemKey.append(content.value, code), location: content.location, range: content.range),
+            content: Herb::Token.from(:erb_content, "#{value.byteslice(0, finish)}; #{code}#{value.byteslice(finish..)}", location: content.location, range: content.range),
             tag_closing: node.tag_closing,
             location: node.location,
             valid: true

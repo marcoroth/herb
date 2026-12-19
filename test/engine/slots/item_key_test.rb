@@ -149,6 +149,23 @@ module Engine
         <% end %>
       ERB
 
+      READ_BEFORE_ASSIGNED_IN_KEY = <<~ERB
+        <% @items.each do |item| %>
+          <% record = item.record %>
+          <li id="row-<%= record.id %>-<%= record = item.record; record.id %>">x</li>
+        <% end %>
+      ERB
+
+      SHADOWED_BY_BLOCK_LOCAL = <<~ERB
+        <% prefix = "row" %>
+        <% @items.each do |item| %>
+          <li id="<%= prefix %>-<%= item.record.id %>">x</li>
+          <% [1].each do |value; prefix| %>
+            <% prefix = "inner" %>
+          <% end %>
+        <% end %>
+      ERB
+
       ReActionViewHerb = ReActionView::Template::Handlers::Herb::Herb
 
       def from_parameter(template)
@@ -291,6 +308,16 @@ module Engine
       test "an escaped tag in the loop body is not an assignment" do
         assert_equal [], diagnostics(ESCAPED)
         assert_equal ["row-1", "row-2"], values(ESCAPED)[:slots][0][:items].keys
+      end
+
+      test "a key reading a local before assigning it still opens the item after the leading assignment" do
+        assert_equal [], diagnostics(READ_BEFORE_ASSIGNED_IN_KEY)
+        assert_equal ["row-1-1", "row-2-2"], values(READ_BEFORE_ASSIGNED_IN_KEY)[:slots][0][:items].keys
+      end
+
+      test "a block-local variable is not an assignment to the key's local" do
+        assert_equal [], diagnostics(SHADOWED_BY_BLOCK_LOCAL)
+        assert_equal ["row-1", "row-2"], values(SHADOWED_BY_BLOCK_LOCAL)[:slots][0][:items].keys
       end
     end
   end
