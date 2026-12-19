@@ -48,15 +48,8 @@ jobs:
       - name: Render Templates
         run: bundle exec rake templates
 
-      # TODO: Drop `BUNDLE_GEMFILE` and the separate cop test run once https://github.com/rubocop/rubocop-ast/pull/420 is released.
       - name: RuboCop
-        env:
-          BUNDLE_GEMFILE: gemfiles/rubocop.gemfile
-        run: |-
-          bundle install
-          bundle exec rubocop
-          bundle exec ruby test/rubocop/anonymous_parameters_test.rb
-          bundle exec ruby test/rubocop/includes_assertion_test.rb
+        run: bundle exec rubocop
 
       - name: Yerba
         run: bundle exec yerba check
@@ -104,6 +97,9 @@ jobs:
             gem install prism --version "$version" --no-document
             PRISM_VERSION="$version" ruby test/prism_gem_compatibility_test.rb
           done
+
+      - name: Run RuboCop plugin tests
+        run: bundle exec rake test:rubocop_herb
 
       - name: Run C tests
         run: ./run_herb_tests

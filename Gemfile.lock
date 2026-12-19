@@ -21,6 +21,15 @@ PATH
   specs:
     herb (0.11.3)
 
+PATH
+  remote: gems/rubocop-herb
+  specs:
+    rubocop-herb (0.11.3)
+      herb (= 0.11.3)
+      lint_roller (~> 1.1)
+      prism (>= 1.7, < 3)
+      rubocop (>= 1.92.0, < 2)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -154,6 +163,7 @@ GEM
     lightningcss (1.33.0-x86_64-darwin)
     lightningcss (1.33.0-x86_64-linux-gnu)
     lightningcss (1.33.0-x86_64-linux-musl)
+    lint_roller (1.1.0)
     lipgloss (0.2.2-aarch64-linux-gnu)
     lipgloss (0.2.2-aarch64-linux-musl)
     lipgloss (0.2.2-arm64-darwin)
@@ -254,6 +264,7 @@ GEM
       erb
       psych (>= 4.0.0)
       tsort
+    regexp_parser (2.13.4)
     reline (0.7.0)
       io-console (~> 0.5)
     rolldown (1.2.8-aarch64-linux-gnu)
@@ -262,6 +273,27 @@ GEM
     rolldown (1.2.8-x86_64-darwin)
     rolldown (1.2.8-x86_64-linux-gnu)
     rolldown (1.2.8-x86_64-linux-musl)
+    rubocop (1.93.0)
+      json (>= 2.3)
+      language_server-protocol (~> 3.17.0.2)
+      lint_roller (~> 1.1.0)
+      parallel (>= 1.10)
+      parser (>= 3.3.0.2)
+      rainbow (>= 2.2.2, < 4.0)
+      regexp_parser (>= 2.11.3, < 3.0)
+      rubocop-ast (>= 1.54.0, < 2.0)
+      ruby-progressbar (~> 1.7)
+      unicode-display_width (>= 2.4.0, < 4.0)
+    rubocop-ast (1.54.0)
+      ast (~> 2.4)
+      parser (>= 3.3.7.2)
+      prism (>= 1.7)
+      racc
+    rubocop-performance (1.26.1)
+      lint_roller (~> 1.1)
+      rubocop (>= 1.75.0, < 2.0)
+      rubocop-ast (>= 1.47.1, < 2.0)
+    ruby-progressbar (1.13.0)
     securerandom (0.4.1)
     sorbet (0.6.13466)
       sorbet-static (= 0.6.13466)
@@ -347,6 +379,9 @@ DEPENDENCIES
   reactionview!
   reline (~> 0.7)
   rolldown (~> 1.2)
+  rubocop (~> 1.92)
+  rubocop-herb!
+  rubocop-performance (~> 1.26.0)
   sorbet
   steep (~> 2.1)
   turbo-rails (~> 2.0)
