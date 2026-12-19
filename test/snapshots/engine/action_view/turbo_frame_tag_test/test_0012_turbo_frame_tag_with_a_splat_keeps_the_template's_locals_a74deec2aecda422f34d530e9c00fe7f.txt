@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0012_turbo_frame_tag with a splat keeps the template's locals"
+input: "{source: \"<% src = \\\"/keep\\\" %><%= turbo_frame_tag \\\"tray\\\", **attrs do %>x<% end %><%= src %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {src: \"/tray\"}}}}"
+---
+_buf = ::String.new; src = "/keep" ; _buf << '<turbo-frame'.freeze; _herb_argument_1 = (["tray"]); _herb_attributes_2 = {**(attrs)}; _herb_attributes_2 = _herb_attributes_2.then { |options; ids, src, target| ids = _herb_argument_1; src = options.delete(:src); target = options.delete(:target); options.merge(id: ids.first.respond_to?(:to_key) || ids.first.is_a?(Class) ? ActionView::RecordIdentifier.dom_id(*ids) : ids.join("_"), src: src.present? ? url_for(src) : src, target: target).compact }; _herb_escape_3 = _herb_attributes_2.key?(:escape) ? _herb_attributes_2.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_2, _herb_escape_3)).to_s; _buf << '>x</turbo-frame>'.freeze; _buf << (src).to_s;
+_buf.to_s

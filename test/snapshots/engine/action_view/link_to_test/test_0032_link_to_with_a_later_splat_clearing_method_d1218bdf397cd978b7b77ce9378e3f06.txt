@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0032_link_to with a later splat clearing method"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **first, **second %>\", locals: {first: {method: :delete}, second: {method: nil}}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

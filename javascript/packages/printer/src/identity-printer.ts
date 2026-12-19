@@ -181,6 +181,20 @@ export class IdentityPrinter extends Printer {
     this.write(node.content)
   }
 
+  visitRubyHelperOptionsNode(node: Nodes.RubyHelperOptionsNode): void {
+    this.write(node.content)
+  }
+
+  visitRubyHelperOptionNode(node: Nodes.RubyHelperOptionNode): void {
+    if (node.role === "splat") {
+      this.write(`**${node.value}`)
+    } else if (node.role === "keyword") {
+      this.write(`${rubyHashKey(node.key, node.key_type)} ${node.value}`)
+    } else {
+      this.write(node.value)
+    }
+  }
+
   visitHTMLCommentNode(node: Nodes.HTMLCommentNode): void {
     if (node.comment_start) {
       this.write(node.comment_start.value)
@@ -573,4 +587,16 @@ export class IdentityPrinter extends Printer {
       this.write(node.tag_closing.value)
     }
    }
+}
+
+function rubyString(value: string): string {
+  return `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`
+}
+
+function rubyHashKey(key: string, keyType: string): string {
+  if (keyType !== "symbol") {
+    return `${rubyString(key)} =>`
+  }
+
+  return /^[A-Za-z_][A-Za-z0-9_]*[?!]?$/.test(key) ? `${key}:` : `${rubyString(key)}:`
 }

@@ -5,6 +5,7 @@ require "tmpdir"
 require "fileutils"
 require "erb/util"
 require "active_support/core_ext/string/output_safety"
+require "action_view"
 
 require_relative "../../test_helper"
 require_relative "../../../lib/herb/engine/slots/dynamics_compiler"
@@ -65,6 +66,7 @@ module Engine
             @view = view
           end
 
+          def attributes(options) = ::ActionView::Helpers::TagHelper::TagBuilder.new(@view).attributes(options)
           def li(**, &) = "<li>#{@view.capture(&)}</li>".html_safe
         end
       end
@@ -170,6 +172,41 @@ module Engine
           { c: "on", p: true },
           { c: nil, p: nil }
         ],
+        "a splat that stops overriding an attribute" => [
+          %(<%= tag.div(id: @name, **@attrs) do %><%= @n %><% end %>),
+          { name: "a", attrs: { id: "b", title: "t" }, n: "x" },
+          { name: "a", attrs: { title: "t" }, n: "y" }
+        ],
+        "a splat next to an attribute that changes" => [
+          %(<%= tag.div(id: @name, **@attrs) do %>x<% end %>),
+          { name: "a", attrs: { title: %(a "quoted" & <tag>), hidden: true } },
+          { name: "c", attrs: { title: %(a "quoted" & <tag>), hidden: true } }
+        ],
+        "a splat that loses an attribute" => [
+          %(<%= tag.div(id: @name, **@attrs) do %>x<% end %>),
+          { name: "a", attrs: { title: "t", data: { controller: "menu" } } },
+          { name: "a", attrs: {} }
+        ],
+        "attribute text alone in its open tag" => [
+          %(<div <%= @attributes %>><%= @n %></div>),
+          { attributes: %(class="card" title="one" hidden).html_safe, n: "x" },
+          { attributes: %(class="card" title='two &amp; "three"').html_safe, n: "y" }
+        ],
+        "attribute text that becomes nil" => [
+          %(<div <%= @attributes %>>x</div>),
+          { attributes: %(title="one" hidden).html_safe },
+          { attributes: nil }
+        ],
+        "attribute text inside a branch" => [
+          %(<% if @on %><%= tag.p(id: @i, **@attrs) do %>x<% end %><% else %><b <%= @attributes %>>y</b><% end %>),
+          { on: true, i: "a", attrs: { title: "t" }, attributes: nil },
+          { on: false, i: "a", attrs: {}, attributes: %(title="u").html_safe }
+        ],
+        "a splat in a keyed collection" => [
+          %(<% @items.each do |r| %><%# herb:key r %><%= tag.li(title: r, **@attrs) do %><%= r %><% end %><% end %>),
+          { items: ["a", "b"], attrs: { lang: "en" } },
+          { items: ["b", "c"], attrs: { hidden: true } }
+        ],
         "nothing dynamic at all" => [
           %(<p>static</p>),
           {},
@@ -267,7 +304,7 @@ module Engine
         grammar = {
           slot_open: { child: markers.slot_open(3, :child), conditional: markers.slot_open(4, :conditional), collection: markers.slot_open(5, :collection) },
           slot_close: markers.slot_close(3),
-          element_anchors: markers.element_anchors([[6, :attribute, "class"], [7, :child, nil], [8, :boolean_attribute, "muted"]]),
+          element_anchors: markers.element_anchors([[6, :attribute, "class"], [7, :child, nil], [8, :boolean_attribute, "muted"], [9, :attributes, nil]]),
           branch: markers.branch(4, 1),
           item_open: "#{markers.item_open_prefix(5)}a&b#{markers.item_open_suffix}",
           item_close: markers.item_close(5),

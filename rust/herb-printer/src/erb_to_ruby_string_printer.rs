@@ -309,6 +309,14 @@ impl Visitor for ERBToRubyStringPrinter {
     self.emit_ruby_html_attributes_splat(node);
   }
 
+  fn visit_ruby_helper_options_node(&mut self, node: &RubyHelperOptionsNode) {
+    self.emit_ruby_helper_options(node);
+  }
+
+  fn visit_ruby_helper_option_node(&mut self, node: &RubyHelperOptionNode) {
+    self.emit_ruby_helper_option(node);
+  }
+
   fn visit_html_comment_node(&mut self, node: &HTMLCommentNode) {
     self.emit_html_comment(node);
   }

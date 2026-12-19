@@ -49,7 +49,7 @@ With `name` set to `"Marco"`, this renders:
 </template>
 ```
 
-The region comments mark where one rendering of the template starts and ends. Each slot is a pair of comments, or a `data-herb-slot` attribute when the slot is the whole content of an element or an attribute value. The conditional that did not render leaves an empty pair, so its place stays addressable.
+The region comments mark where one rendering of the template starts and ends. Each slot is a pair of comments, or a `data-herb-slot` attribute when the slot is the whole content of an element, an attribute value, or a set of attributes. The conditional that did not render leaves an empty pair, so its place stays addressable.
 
 In `client` mode, the branch that did not render is parked in a `<template>`, and the client removes it from the document once it has read it.
 

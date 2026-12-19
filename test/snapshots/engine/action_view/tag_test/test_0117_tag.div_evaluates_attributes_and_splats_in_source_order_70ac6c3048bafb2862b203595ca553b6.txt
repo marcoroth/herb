@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0117_tag.div evaluates attributes and splats in source order"
+input: "{source: \"<% log = [] %><%= tag.div((log << \\\"content\\\"; \\\"x\\\"), id: (log << \\\"id\\\"; \\\"a\\\"), **(log << \\\"splat\\\"; attrs), class: (log << \\\"class\\\"; \\\"c\\\")) %><%= log.join(\\\" \\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {id: \"b\", title: \"t\"}}}}"
+---
+_buf = ::String.new; log = [] ; _buf << '<div'.freeze; _herb_content_1 = ((log << "content"; "x")); _herb_attributes_2 = {:id => ((log << "id"; "a")), **((log << "splat"; attrs)), :class => ((log << "class"; "c"))}; _herb_escape_3 = _herb_attributes_2.key?(:escape) ? _herb_attributes_2.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_2, _herb_escape_3)).to_s; _buf << '>'.freeze; _buf << (::Herb::Engine.helper_content(_herb_content_1, _herb_escape_3)).to_s; _buf << '</div>'.freeze; _buf << (log.join(" ")).to_s;
+_buf.to_s

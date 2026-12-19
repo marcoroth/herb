@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0128_tag.div with a nested call using a flat data key and a splat"
+input: "{source: \"<%= tag.div(title: {}.merge(\\\"data-controller\\\": \\\"u\\\").values.first, data: { controller: \\\"old\\\" }, **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {data: {action: \"new\"}}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {:title => ({}.merge("data-controller": "u").values.first), :data => ({ controller: "old" }), **(attrs)}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '></div>'.freeze;
+_buf.to_s

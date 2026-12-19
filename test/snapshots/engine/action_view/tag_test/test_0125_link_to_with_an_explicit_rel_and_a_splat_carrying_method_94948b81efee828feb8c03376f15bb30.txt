@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0125_link_to with an explicit rel and a splat carrying method"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", rel: \\\"external\\\", **attrs %>\", locals: {attrs: {method: :delete}}, options: {action_view_helpers: true}}"
+---
+<a rel="external nofollow" data-method="delete" href="/">Home</a>

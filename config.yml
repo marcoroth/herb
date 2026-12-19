@@ -1027,6 +1027,30 @@ nodes:
         - name: "prefix"
           type: "string"
 
+    - name: "RubyHelperOptionsNode"
+      fields:
+        - name: "content"
+          type: "string"
+
+        - name: "options"
+          type: "array"
+          kind:
+            - "RubyHelperOptionNode"
+
+    - name: "RubyHelperOptionNode"
+      fields:
+        - name: "role"
+          type: "string"
+
+        - name: "key"
+          type: "string"
+
+        - name: "key_type"
+          type: "string"
+
+        - name: "value"
+          type: "string"
+
     - name: "ERBOpenTagNode"
       fields:
         - name: "tag_opening"

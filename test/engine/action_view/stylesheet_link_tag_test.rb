@@ -64,6 +64,14 @@ module Engine
       test "stylesheet_link_tag with a splat" do
         assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { media: "print" } })
       end
+
+      test "stylesheet_link_tag with a splat carrying nonce true" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { nonce: true } })
+      end
+
+      test "stylesheet_link_tag with a splat carrying host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "app", **attrs %>', { attrs: { host: "cdn.example.com", media: "print" } })
+      end
     end
   end
 end

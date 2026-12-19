@@ -8,6 +8,7 @@ export type SlotType =
   | "attribute"
   | "attribute_interpolation"
   | "boolean_attribute"
+  | "attributes"
   | "element"
   | "raw_text"
   | "raw_text_interpolation"

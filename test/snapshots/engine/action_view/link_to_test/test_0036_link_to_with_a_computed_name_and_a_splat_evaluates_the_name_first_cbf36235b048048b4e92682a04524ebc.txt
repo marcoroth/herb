@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0036_link_to with a computed name and a splat evaluates the name first"
+input: "{source: \"<% calls = [] %><%= link_to (calls << :name; \\\"Home\\\"), \\\"/\\\", **(calls << :attrs; attrs) %><%= calls.join(\\\",\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {class: \"nav\"}}}}"
+---
+_buf = ::String.new; calls = [] ; _buf << '<a'.freeze; _herb_content_1 = ((calls << :name; "Home")); _herb_argument_2 = ("/"); _herb_attributes_3 = {**((calls << :attrs; attrs))}; _herb_attributes_3 = convert_options_to_data_attributes(nil, _herb_attributes_3); _herb_attributes_3["href"] ||= url_for(_herb_argument_2); _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_3, true)).to_s; _buf << '>'.freeze; _buf << (::Herb::Engine.helper_content(_herb_content_1, true)).to_s; _buf << '</a>'.freeze; _buf << (calls.join(",")).to_s;
+_buf.to_s

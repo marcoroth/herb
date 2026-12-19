@@ -337,6 +337,8 @@ module Herb
 
         def visit_erb_open_tag_node: (untyped node) -> untyped
 
+        def visit_ruby_helper_options_node: (untyped node) -> untyped
+
         def visit_html_attribute_node: (untyped node) -> untyped
 
         def visit_html_comment_node: (untyped node) -> untyped
@@ -460,6 +462,21 @@ module Herb
         # : (Symbol) -> Symbol?
         def anchored_type_for: (Symbol) -> Symbol?
 
+        # : (untyped) -> bool
+        def sharing_open_tag?: (untyped) -> bool
+
+        # : (Array[untyped], untyped) -> bool
+        def shares_branch?: (Array[untyped], untyped) -> bool
+
+        # : (untyped) -> bool
+        def writes_attributes?: (untyped) -> bool
+
+        # : (untyped) -> Symbol
+        def shared_attributes_type: (untyped) -> Symbol
+
+        # : (Symbol) -> Symbol
+        def open_tag_type_for: (Symbol) -> Symbol
+
         # : (Array[untyped]) -> Array[String]?
         def rcdata_segments: (Array[untyped]) -> Array[String]?
 
@@ -477,6 +494,9 @@ module Herb
 
         # : (untyped) -> Symbol
         def attribute_type_for: (untyped) -> Symbol
+
+        # : (Herb::AST::HTMLAttributeNode) -> bool
+        def attribute_text?: (Herb::AST::HTMLAttributeNode) -> bool
 
         # : (untyped) -> untyped
         def convert_helper_boolean_attribute: (untyped) -> untyped
@@ -601,6 +621,9 @@ module Herb
         def park_item: (untyped, untyped, Symbol) -> Array[untyped]?
 
         def anchor_attributes: (untyped node, ?untyped content_index) -> untyped
+
+        # : (untyped, untyped) -> bool
+        def contains_node?: (untyped, untyped) -> bool
 
         # : (Slot) -> String?
         def anchor_name_for: (Slot) -> String?

@@ -11,12 +11,14 @@ export interface SubtreeBuild {
   prepare?: (copy: DocumentFragment) => void
 }
 
-export function buildSubtree({ template, target, values = {}, text = false, resolve, prepare }: SubtreeBuild): Node[] {
+export function buildSubtree({ template, target, values = {}, text = false, resolve, prepare }: SubtreeBuild): Node[] | null {
   const copy = template.cloneNode(true) as DocumentFragment
 
   prepare?.(copy)
 
-  fillSlots(copy, values, text, resolve)
+  if (!fillSlots(copy, values, text, resolve)) {
+    return null
+  }
 
   const adopted = adoptedInto(copy, target.parentNode)
   const added = [...adopted.childNodes]

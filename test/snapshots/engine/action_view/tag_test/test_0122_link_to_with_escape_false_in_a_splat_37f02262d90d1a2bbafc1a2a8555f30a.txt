@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0122_link_to with escape false in a splat"
+input: "{source: \"<%= link_to name, \\\"/\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"<b>Home</b>\", attrs: {escape: false}}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; _herb_content_1 = (name); _herb_argument_2 = ("/"); _herb_attributes_3 = {**(attrs)}; _herb_attributes_3 = convert_options_to_data_attributes(nil, _herb_attributes_3); _herb_attributes_3["href"] ||= url_for(_herb_argument_2); _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_3, true)).to_s; _buf << '>'.freeze; _buf << (::Herb::Engine.helper_content(_herb_content_1, true)).to_s; _buf << '</a>'.freeze;
+_buf.to_s

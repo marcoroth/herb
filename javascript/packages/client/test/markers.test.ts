@@ -42,6 +42,7 @@ describe("the marker grammar SlotMarkers builds", () => {
       { index: 6, type: "attribute", attribute: "class" },
       { index: 7, type: "child", attribute: null },
       { index: 8, type: "boolean_attribute", attribute: "muted" },
+      { index: 9, type: "attributes", attribute: null },
     ])
   })
 

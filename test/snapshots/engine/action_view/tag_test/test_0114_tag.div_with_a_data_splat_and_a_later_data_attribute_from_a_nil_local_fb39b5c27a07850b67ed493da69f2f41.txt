@@ -2,5 +2,5 @@
 source: "Engine::ActionView::TagTest#test_0114_tag.div with a data splat and a later data attribute from a nil local"
 input: "{source: \"<%= tag.div(data: { **extra, controller: controller }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {extra: {controller: \"a\", action: \"click\"}, controller: nil}}}"
 ---
-_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**extra}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(data: ::Herb::Engine.splat_attributes(_herb_attributes_1, "data", [["data-controller", true]], [], keys: nil)))).to_s; unless (__herb_attribute = (controller)).nil?; _buf << ' data-controller="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.nested_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></div>'.freeze;
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {:data => ({ **extra, controller: controller })}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '></div>'.freeze;
 _buf.to_s

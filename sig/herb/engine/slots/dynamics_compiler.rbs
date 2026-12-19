@@ -153,6 +153,9 @@ module Herb
           def visit_erb_content_node: (untyped) -> void
 
           # : (untyped) -> void
+          def add_helper_options: (untyped) -> void
+
+          # : (untyped) -> void
           def visit_ruby_literal_node: (untyped) -> void
 
           # : (untyped) -> void

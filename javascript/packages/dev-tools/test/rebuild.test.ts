@@ -73,6 +73,21 @@ describe("rebuildRegion", () => {
     expect(runtime.slots.regionsFor(FILE)[0].version).toBe("bbbbbbbb")
   })
 
+  test("restores the attributes a slot spells out onto the rebuilt element", () => {
+    const runtime = mount(regionMarkup("aaaaaaaa", `<p id="a" title="&quot;t&quot;" data-herb-slot="0:attributes">x</p>`))
+    const region = runtime.slots.regionsFor(FILE)[0]
+
+    const result = rebuildRegion(runtime, {
+      region,
+      version: "bbbbbbbb",
+      staticMarkup: `<div data-herb-slot="0:attributes">x</div>`,
+      remap: { "0": 0 },
+    })
+
+    expect(result?.restored).toBe(1)
+    expect(document.querySelector("div")?.outerHTML).toBe(`<div id="a" title="&quot;t&quot;" data-herb-slot="0:attributes">x</div>`)
+  })
+
   test("drops a value whose slot the edit removed", () => {
     const runtime = mount(
       regionMarkup(

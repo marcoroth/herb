@@ -61,31 +61,21 @@ module Herb
 
       def visit_ruby_html_attributes_splat_node: (untyped node) -> untyped
 
-      def visit_erb_open_tag_children: (untyped children, ?untyped call_source) -> untyped
+      def visit_erb_open_tag_children: (untyped children) -> untyped
+
+      def add_helper_options: (untyped node) -> untyped
+
+      def hoist_helper_content: () -> untyped
+
+      def helper_option_source: (untyped entry) -> untyped
+
+      def helper_option_key: (untyped entry) -> untyped
 
       def splat_helper: () -> untyped
 
-      def name_overriders: (untyped index, untyped name, untyped locals, untyped fallbacks) -> untyped
-
-      def grouped_attribute?: (untyped name, untyped flat_keys) -> untyped
-
-      def attribute_keywords: (untyped call_source) -> untyped
-
-      def literal_key: (untyped node) -> untyped
-
-      def add_slot_anchors: (untyped anchors, untyped guards) -> untyped
-
-      def static_attribute_value: (untyped node) -> untyped
-
       def add_attributes_splat: (untyped content) -> untyped
 
-      def attribute_splat: (untyped node) -> untyped
-
-      def static_attribute_name: (untyped node) -> untyped
-
-      def splat_pairs: (untyped splats) -> untyped
-
-      def attribute_splat_local: () -> untyped
+      def splat_local: (untyped prefix) -> untyped
 
       def visit_html_close_tag_node: (untyped node) -> untyped
 

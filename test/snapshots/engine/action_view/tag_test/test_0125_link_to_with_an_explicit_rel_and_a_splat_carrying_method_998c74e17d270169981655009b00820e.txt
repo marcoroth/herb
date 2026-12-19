@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0125_link_to with an explicit rel and a splat carrying method"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", rel: \\\"external\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {method: :delete}}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; _herb_argument_1 = ("/"); _herb_attributes_2 = {:rel => ("external"), **(attrs)}; _herb_attributes_2 = convert_options_to_data_attributes(nil, _herb_attributes_2); _herb_attributes_2["href"] ||= url_for(_herb_argument_1); _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_2, true)).to_s; _buf << '>Home</a>'.freeze;
+_buf.to_s

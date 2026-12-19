@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0123_turbo_frame_tag with escape false in a splat"
+input: "{source: \"<%= turbo_frame_tag \\\"tray\\\", **attrs do %>x<% end %>\", locals: {attrs: {escape: false, title: \"a > b\"}}, options: {action_view_helpers: true}}"
+---
+<turbo-frame title="a > b" id="tray">x</turbo-frame>

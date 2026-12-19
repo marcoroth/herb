@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0025_tag.div with a splat updates its attributes as one slot with slots on"
+input: "tag_attributes_test-slots-splat-element-markup"
+---
+<!--herb-region:app/views/test.html.erb:4587a37c:0-->
+<div class="card" id="b" title="t" data-herb-slot="0:attributes 1:child">Label</div><!--/herb-region:app/views/test.html.erb-->

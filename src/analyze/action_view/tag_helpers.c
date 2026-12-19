@@ -1,5 +1,6 @@
 #include "../../include/analyze/action_view/tag_helpers.h"
 #include "../../include/analyze/action_view/attribute_extraction_helpers.h"
+#include "../../include/analyze/action_view/helper_registry.h"
 #include "../../include/analyze/action_view/tag_helper_handler.h"
 #include "../../include/analyze/action_view/tag_helper_node_builders.h"
 #include "../../include/analyze/analyze.h"
@@ -201,6 +202,32 @@ static bool may_call_tag_helper(hb_string_T content) {
   return false;
 }
 
+static bool link_to_has_variable_options(pm_call_node_t* call_node, const tag_helper_handler_T* handler) {
+  if (strcmp(handler->name, "link_to") != 0 || !call_node->arguments || call_node->arguments->arguments.size < 2) {
+    return false;
+  }
+
+  pm_node_type_t type = call_node->arguments->arguments.nodes[1]->type;
+
+  return type != PM_KEYWORD_HASH_NODE && type != PM_HASH_NODE && type != PM_STRING_NODE && type != PM_SYMBOL_NODE;
+}
+
+static bool splat_call_can_merge(
+  pm_call_node_t* call_node,
+  const tag_helper_handler_T* handler,
+  hb_allocator_T* allocator
+) {
+  if (!call_node) { return true; }
+
+  if (!call_has_attribute_splat(call_node, allocator)) {
+    return !(link_to_has_variable_options(call_node, handler) && call_arguments_have_heredoc(call_node));
+  }
+
+  const helper_registry_entry_T* entry = helper_registry_find_by_source(handler->source.data);
+
+  return entry && entry->splat_merge && call_attribute_entries_supported(call_node);
+}
+
 static tag_helper_parse_context_T* parse_tag_helper_content(
   const char* content_string,
   const source_offsets_T* source_offsets,
@@ -258,8 +285,8 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   if (expression) { search_tag_helper_node(expression, &search); }
 
-  if (!search.found
-      || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)) {
+  if (!search.found || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)
+      || !splat_call_can_merge(parse_context->info->call_node, search.matched_handler, allocator)) {
     tag_helper_info_free(&parse_context->info);
     pm_parser_free(parse_context->parser);
     pm_arena_free(parse_context->arena);
@@ -552,6 +579,199 @@ static hb_array_T* prepend_stylesheet_link_tag_attributes(
   return attributes;
 }
 
+static void prepend_implicit_entry(
+  hb_array_T* attributes,
+  const char* key,
+  const char* key_type,
+  const char* value,
+  position_T start,
+  position_T end,
+  hb_allocator_T* allocator
+) {
+  if (!attributes || !value) { return; }
+
+  AST_NODE_T* entry = create_helper_option_node("implicit", key, key_type, value, start, end, allocator);
+
+  if (entry && hb_array_pointer_append(attributes, entry)) {
+    for (size_t index = hb_array_size(attributes) - 1; index > 0; index--) {
+      hb_array_pointer_set(attributes, index, hb_array_pointer_get(attributes, index - 1));
+    }
+
+    hb_array_pointer_set(attributes, 0, entry);
+  }
+}
+
+static void append_implicit_href_entry(
+  hb_array_T* attributes,
+  pm_node_t* href_argument,
+  tag_helper_parse_context_T* parse_context,
+  position_T start,
+  position_T end,
+  hb_allocator_T* allocator
+) {
+  if (!attributes || !href_argument) { return; }
+
+  char* value = hb_allocator_strndup(
+    allocator,
+    (const char*) (parse_context->prism_source + href_argument->location.start),
+    href_argument->location.length
+  );
+
+  prepend_implicit_entry(attributes, "href", "string", value, start, end, allocator);
+  hb_allocator_dealloc(allocator, value);
+}
+
+static void append_variable_options_entry(
+  hb_array_T* attributes,
+  pm_node_t* options,
+  tag_helper_parse_context_T* parse_context,
+  hb_allocator_T* allocator
+) {
+  size_t source_length = options->location.length;
+  char* options_source = hb_allocator_strndup(
+    allocator,
+    (const char*) (parse_context->prism_source + options->location.start),
+    source_length
+  );
+
+  hb_buffer_T wrapped;
+  hb_buffer_init(&wrapped, source_length + 16, allocator);
+  hb_buffer_append(&wrapped, "(");
+  hb_buffer_append(&wrapped, options_source);
+  hb_buffer_append(&wrapped, ") || {}");
+
+  position_T start, end;
+  prism_node_location_to_positions(&options->location, parse_context, &start, &end);
+
+  AST_NODE_T* entry = create_helper_option_node("splat", "", "", hb_buffer_value(&wrapped), start, end, allocator);
+
+  if (entry) { hb_array_pointer_append(attributes, entry); }
+
+  hb_buffer_free(&wrapped);
+  hb_allocator_dealloc(allocator, options_source);
+}
+
+static pm_node_t* helper_options_argument(pm_call_node_t* call_node) {
+  if (!has_html_attributes_in_call(call_node)) { return NULL; }
+
+  return call_node->arguments->arguments.nodes[call_node->arguments->arguments.size - 1];
+}
+
+static hb_array_T* wrap_helper_options(
+  hb_array_T* attributes,
+  pm_node_t* options_argument,
+  const char* positional_content,
+  tag_helper_parse_context_T* parse_context,
+  position_T fallback,
+  hb_allocator_T* allocator
+) {
+  if (!attributes) { return attributes; }
+
+  hb_array_T* options = hb_array_pointer_new(hb_array_size(attributes), allocator);
+  hb_array_T* children = hb_array_pointer_new(hb_array_size(attributes), allocator);
+
+  for (size_t index = 0; index < hb_array_size(attributes); index++) {
+    AST_NODE_T* child = hb_array_pointer_get(attributes, index);
+
+    hb_array_pointer_append(child->type == AST_RUBY_HELPER_OPTION_NODE ? options : children, child);
+  }
+
+  if (hb_array_size(options) > 0 && positional_content) {
+    AST_NODE_T* content_option =
+      create_helper_option_node("content", "", "", positional_content, fallback, fallback, allocator);
+
+    if (content_option) { hb_array_pointer_append(options, content_option); }
+  }
+
+  if (hb_array_size(options) == 0) {
+    hb_array_free(&options);
+    hb_array_free(&children);
+
+    return attributes;
+  }
+
+  position_T start = fallback;
+  position_T end = fallback;
+  char* content = NULL;
+
+  if (options_argument) {
+    prism_node_location_to_positions(&options_argument->location, parse_context, &start, &end);
+    content = hb_allocator_strndup(
+      allocator,
+      (const char*) (parse_context->prism_source + options_argument->location.start),
+      options_argument->location.length
+    );
+  }
+
+  AST_RUBY_HELPER_OPTIONS_NODE_T* wrapper = ast_ruby_helper_options_node_init(
+    hb_string_from_c_string(content ? content : ""),
+    options,
+    start,
+    end,
+    hb_array_pointer_new(0, allocator),
+    allocator
+  );
+
+  if (content) { hb_allocator_dealloc(allocator, content); }
+
+  hb_array_T* wrapped = hb_array_pointer_new(hb_array_size(children) + 1, allocator);
+
+  hb_array_pointer_append(wrapped, wrapper);
+
+  for (size_t index = 0; index < hb_array_size(children); index++) {
+    hb_array_pointer_append(wrapped, hb_array_pointer_get(children, index));
+  }
+
+  hb_array_free(&children);
+  hb_array_free(&attributes);
+
+  return wrapped;
+}
+
+static void prepend_positional_ids_entry(
+  hb_array_T* attributes,
+  tag_helper_parse_context_T* parse_context,
+  hb_allocator_T* allocator
+) {
+  pm_call_node_t* call_node = parse_context->info->call_node;
+  if (!attributes || !call_node) { return; }
+
+  pm_node_list_t empty = { 0 };
+  pm_node_list_t* arguments = call_node->arguments ? &call_node->arguments->arguments : &empty;
+  hb_buffer_T buffer;
+  hb_buffer_init(&buffer, 64, allocator);
+  hb_buffer_append(&buffer, "[");
+
+  size_t count = 0;
+
+  for (size_t index = 0; index < arguments->size; index++) {
+    pm_node_t* argument = arguments->nodes[index];
+    if (argument->type == PM_KEYWORD_HASH_NODE) { continue; }
+
+    char* argument_source = hb_allocator_strndup(
+      allocator,
+      (const char*) (parse_context->prism_source + argument->location.start),
+      argument->location.length
+    );
+
+    if (count > 0) { hb_buffer_append(&buffer, ", "); }
+    hb_buffer_append(&buffer, argument_source);
+    hb_allocator_dealloc(allocator, argument_source);
+    count++;
+  }
+
+  hb_buffer_append(&buffer, "]");
+
+  position_T start, end;
+  prism_node_location_to_positions(&call_node->base.location, parse_context, &start, &end);
+
+  if (count > 0) { prism_node_location_to_positions(&arguments->nodes[0]->location, parse_context, &start, &end); }
+
+  prepend_implicit_entry(attributes, "id", "symbol", hb_buffer_value(&buffer), start, end, allocator);
+
+  hb_buffer_free(&buffer);
+}
+
 static AST_NODE_T* transform_tag_helper_with_attributes(
   AST_ERB_CONTENT_NODE_T* erb_node,
   analyze_ruby_context_T* context,
@@ -574,7 +794,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
 
   hb_array_T* attributes = NULL;
   if (parse_context->info->call_node) {
-    attributes = extract_html_attributes_from_call_node(
+    attributes = extract_helper_attributes_from_call_node(
       parse_context->info->call_node,
       parse_context->prism_source,
       parse_context->source_offsets,
@@ -748,7 +968,14 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     }
   }
 
-  if (detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)) {
+  bool turbo_entry_mode = detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)
+                       && call_has_attribute_splat(parse_context->info->call_node, allocator);
+
+  if (turbo_entry_mode) {
+    if (!attributes) { attributes = hb_array_pointer_new(4, allocator); }
+
+    prepend_positional_ids_entry(attributes, parse_context, allocator);
+  } else if (detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)) {
     char* id_value = extract_turbo_frame_tag_id(parse_context->info->call_node, parse_context->parser, allocator);
 
     if (id_value) {
@@ -878,6 +1105,18 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     tag_name ? create_synthetic_token(allocator, tag_name, TOKEN_IDENTIFIER, tag_name_start, tag_name_end) : NULL;
 
   hb_allocator_dealloc(allocator, path_options);
+
+  bool content_from_block = parse_context->info->call_node && parse_context->info->call_node->block
+                         && parse_context->info->call_node->block->type == PM_BLOCK_NODE;
+
+  attributes = wrap_helper_options(
+    attributes,
+    helper_options_argument(parse_context->info->call_node),
+    content_is_ruby_expression && !content_from_block ? helper_content : NULL,
+    parse_context,
+    erb_node->base.location.start,
+    allocator
+  );
 
   hb_array_T* open_tag_children = attributes ? attributes : hb_array_pointer_new(0, allocator);
 
@@ -1364,9 +1603,25 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   );
 
   hb_array_T* attributes = NULL;
+  pm_node_t* link_to_variable_options = NULL;
+
+  if (detect_link_to(parse_context->info->call_node, parse_context->parser) && parse_context->info->call_node->arguments
+      && parse_context->info->call_node->arguments->arguments.size == 2) {
+    pm_node_t* second_argument = parse_context->info->call_node->arguments->arguments.nodes[1];
+
+    if (second_argument->type != PM_KEYWORD_HASH_NODE && second_argument->type != PM_HASH_NODE
+        && second_argument->type != PM_STRING_NODE && second_argument->type != PM_SYMBOL_NODE
+        && !is_route_helper_node(second_argument, parse_context->parser)) {
+      link_to_variable_options = second_argument;
+    }
+  }
+
+  bool entry_mode =
+    link_to_variable_options
+    || (parse_context->info->call_node && call_has_attribute_splat(parse_context->info->call_node, allocator));
 
   if (parse_context->info->call_node) {
-    attributes = extract_html_attributes_from_call_node(
+    attributes = extract_helper_attributes_from_call_node(
       parse_context->info->call_node,
       parse_context->prism_source,
       parse_context->source_offsets,
@@ -1394,6 +1649,21 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
       href = hb_allocator_strndup(allocator, first_argument_source, source_length);
     }
 
+    if (href && entry_mode) {
+      position_T href_start, href_end;
+      prism_node_location_to_positions(&first_argument->location, parse_context, &href_start, &href_end);
+
+      if (!attributes) { attributes = hb_array_pointer_new(4, allocator); }
+
+      if (link_to_variable_options) {
+        append_variable_options_entry(attributes, link_to_variable_options, parse_context, allocator);
+      }
+
+      append_implicit_href_entry(attributes, first_argument, parse_context, href_start, href_end, allocator);
+      hb_allocator_dealloc(allocator, href);
+      href = NULL;
+    }
+
     if (href) {
       if (!attributes) { attributes = hb_array_pointer_new(4, allocator); }
 
@@ -1417,7 +1687,14 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
     }
   }
 
-  if (detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)) {
+  bool turbo_entry_mode = detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)
+                       && call_has_attribute_splat(parse_context->info->call_node, allocator);
+
+  if (turbo_entry_mode) {
+    if (!attributes) { attributes = hb_array_pointer_new(4, allocator); }
+
+    prepend_positional_ids_entry(attributes, parse_context, allocator);
+  } else if (detect_turbo_frame_tag(parse_context->info->call_node, parse_context->parser)) {
     char* id_value = extract_turbo_frame_tag_id(parse_context->info->call_node, parse_context->parser, allocator);
 
     if (id_value) {
@@ -1448,6 +1725,15 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
 
   token_T* tag_name_token =
     tag_name ? create_synthetic_token(allocator, tag_name, TOKEN_IDENTIFIER, tag_name_start, tag_name_end) : NULL;
+
+  attributes = wrap_helper_options(
+    attributes,
+    link_to_variable_options ? link_to_variable_options : helper_options_argument(parse_context->info->call_node),
+    NULL,
+    parse_context,
+    block_node->base.location.start,
+    allocator
+  );
 
   hb_array_T* open_tag_children = attributes ? attributes : hb_array_pointer_new(0, allocator);
 
@@ -1603,9 +1889,21 @@ static AST_NODE_T* transform_link_to_helper(
                          && (link_arguments->arguments.nodes[1]->type == PM_KEYWORD_HASH_NODE
                              || link_arguments->arguments.nodes[1]->type == PM_HASH_NODE);
   bool keyword_hash_is_url = !has_inline_block && second_arg_is_hash;
+  pm_node_t* variable_options = NULL;
+
+  if (has_inline_block && link_arguments && link_arguments->arguments.size >= 2) {
+    pm_node_t* second_arg = link_arguments->arguments.nodes[1];
+
+    if (second_arg->type != PM_KEYWORD_HASH_NODE && second_arg->type != PM_HASH_NODE
+        && second_arg->type != PM_STRING_NODE && second_arg->type != PM_SYMBOL_NODE) {
+      variable_options = second_arg;
+    }
+  }
+
+  bool entry_mode = variable_options || (!keyword_hash_is_url && call_has_attribute_splat(info->call_node, allocator));
 
   if (!keyword_hash_is_url) {
-    attributes = extract_html_attributes_from_call_node(
+    attributes = extract_helper_attributes_from_call_node(
       info->call_node,
       parse_context->prism_source,
       parse_context->source_offsets,
@@ -1616,46 +1914,22 @@ static AST_NODE_T* transform_link_to_helper(
 
   if (!attributes) { attributes = hb_array_pointer_new(4, allocator); }
 
-  if (has_inline_block && link_arguments && link_arguments->arguments.size >= 2) {
-    pm_node_t* second_arg = link_arguments->arguments.nodes[1];
+  if (variable_options) { append_variable_options_entry(attributes, variable_options, parse_context, allocator); }
 
-    if (second_arg->type != PM_KEYWORD_HASH_NODE && second_arg->type != PM_HASH_NODE
-        && second_arg->type != PM_STRING_NODE && second_arg->type != PM_SYMBOL_NODE) {
-      size_t source_length = second_arg->location.length;
-      char* content = hb_allocator_strndup(
-        allocator,
-        (const char*) (parse_context->prism_source + second_arg->location.start),
-        source_length
-      );
+  if (entry_mode) {
+    pm_node_t* href_argument = NULL;
 
-      if (content) {
-        hb_buffer_T wrapped;
-        hb_buffer_init(&wrapped, source_length + 32, allocator);
-        hb_buffer_append(&wrapped, "tag.attributes({**");
-        hb_buffer_append(&wrapped, content);
-        hb_buffer_append(&wrapped, "})");
+    if (has_inline_block && link_arguments->arguments.size >= 1) {
+      href_argument = link_arguments->arguments.nodes[0];
+    } else if (link_arguments->arguments.size >= 2) {
+      href_argument = link_arguments->arguments.nodes[1];
+    }
 
-        position_T position = prism_location_to_position_with_offset(
-          &second_arg->location,
-          parse_context->source_offsets,
-          parse_context->erb_content_offset,
-          parse_context->prism_source
-        );
+    if (href_argument) {
+      position_T href_start, href_end;
+      prism_node_location_to_positions(&href_argument->location, parse_context, &href_start, &href_end);
 
-        AST_RUBY_HTML_ATTRIBUTES_SPLAT_NODE_T* splat_node = ast_ruby_html_attributes_splat_node_init(
-          hb_string_from_c_string(hb_buffer_value(&wrapped)),
-          HB_STRING_EMPTY,
-          position,
-          position,
-          hb_array_pointer_new(0, allocator),
-          allocator
-        );
-
-        if (splat_node) { hb_array_pointer_append(attributes, (AST_NODE_T*) splat_node); }
-
-        hb_buffer_free(&wrapped);
-        hb_allocator_dealloc(allocator, content);
-      }
+      append_implicit_href_entry(attributes, href_argument, parse_context, href_start, href_end, allocator);
     }
   }
 
@@ -1691,6 +1965,24 @@ static AST_NODE_T* transform_link_to_helper(
 
   char* href_for_body = NULL;
   bool href_for_body_is_ruby_expression = false;
+
+  if (href && entry_mode) {
+    if (!info->content) {
+      pm_node_t* url_argument = NULL;
+
+      if (has_inline_block && link_arguments->arguments.size >= 1) {
+        url_argument = link_arguments->arguments.nodes[0];
+      } else if (link_arguments->arguments.size >= 1) {
+        url_argument = link_arguments->arguments.nodes[link_arguments->arguments.size >= 2 ? 1 : 0];
+      }
+
+      href_for_body = hb_allocator_strdup(allocator, href);
+      href_for_body_is_ruby_expression = !url_argument || url_argument->type != PM_STRING_NODE;
+    }
+
+    hb_allocator_dealloc(allocator, href);
+    href = NULL;
+  }
 
   if (href) {
     position_T href_start = erb_node->content->location.start;
@@ -1741,6 +2033,18 @@ static AST_NODE_T* transform_link_to_helper(
   );
 
   token_T* tag_name_token = create_synthetic_token(allocator, "a", TOKEN_IDENTIFIER, tag_name_start, tag_name_end);
+
+  attributes = wrap_helper_options(
+    attributes,
+    variable_options ? variable_options : helper_options_argument(info->call_node),
+    !has_inline_block && info->content && link_arguments && link_arguments->arguments.size >= 1
+        && link_arguments->arguments.nodes[0]->type != PM_STRING_NODE
+      ? info->content
+      : NULL,
+    parse_context,
+    erb_node->base.location.start,
+    allocator
+  );
 
   AST_ERB_OPEN_TAG_NODE_T* open_tag_node = ast_erb_open_tag_node_init(
     token_copy(erb_node->tag_opening, allocator),

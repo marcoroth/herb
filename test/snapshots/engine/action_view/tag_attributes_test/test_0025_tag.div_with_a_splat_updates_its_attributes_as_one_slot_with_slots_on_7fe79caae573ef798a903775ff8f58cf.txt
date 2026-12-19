@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0025_tag.div with a splat updates its attributes as one slot with slots on"
+input: "tag_attributes_test-slots-splat-element-dynamics"
+---
+{template: "app/views/test.html.erb", version: "4587a37c", occurrence: 1, slots: {0 => " class=\"card\" id=\"b\" title=\"t\"", 1 => "Label"}}

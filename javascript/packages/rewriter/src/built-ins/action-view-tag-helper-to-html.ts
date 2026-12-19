@@ -1,5 +1,5 @@
 import { Visitor, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeValueNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
-import { isHTMLAttributeNode, isERBOpenTagNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, Token } from "@herb-tools/core"
+import { isHTMLAttributeNode, isERBOpenTagNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isRubyHelperOptionNode, isRubyHelperOptionsNode, isWhitespaceNode, Token } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
 import { asMutable } from "../mutable.js"
@@ -71,9 +71,33 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
       return
     }
 
+    const wrapper = openTag.children.find(child => isRubyHelperOptionsNode(child))
+
+    if (wrapper && wrapper.options.filter(isRubyHelperOptionNode).some(option => option.role === "implicit")) {
+      this.visitChildNodes(node)
+      return
+    }
+
     const htmlChildren: Node[] = []
 
+    if (wrapper) {
+      const options = wrapper.content.startsWith("{") ? wrapper.content : `{${wrapper.content}}`
+
+      htmlChildren.push(createWhitespaceNode())
+
+      htmlChildren.push(ERBContentNode.build({
+        tag_opening: Token.from("TOKEN_ERB_START", "<%="),
+        content: Token.from("TOKEN_ERB_CONTENT", ` tag.attributes(${options}) `),
+        tag_closing: Token.from("TOKEN_ERB_END", "%>"),
+        valid: true,
+      }))
+    }
+
     for (const child of openTag.children) {
+      if (isRubyHelperOptionsNode(child)) {
+        continue
+      }
+
       if (isRubyHTMLAttributesSplatNode(child)) {
         htmlChildren.push(createWhitespaceNode())
 

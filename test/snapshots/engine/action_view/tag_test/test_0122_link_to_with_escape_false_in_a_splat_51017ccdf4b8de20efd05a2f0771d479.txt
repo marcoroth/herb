@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0122_link_to with escape false in a splat"
+input: "{source: \"<%= link_to name, \\\"/\\\", **attrs %>\", locals: {name: \"<b>Home</b>\", attrs: {escape: false}}, options: {action_view_helpers: true}}"
+---
+<a escape="false" href="/">&lt;b&gt;Home&lt;/b&gt;</a>

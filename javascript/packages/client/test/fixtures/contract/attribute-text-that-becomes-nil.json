@@ -1,0 +1,42 @@
+{
+  "file": "app/views/contract/attribute-text-that-becomes-nil.html.erb",
+  "template": "<div <%= @attributes %>>x</div>",
+  "rendered": "<!--herb-region:app/views/contract/attribute-text-that-becomes-nil.html.erb:996aa63a:0--><div title=\"one\" hidden data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/attribute-text-that-becomes-nil.html.erb-->",
+  "client": "<!--herb-region:app/views/contract/attribute-text-that-becomes-nil.html.erb:996aa63a:0--><div title=\"one\" hidden data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/attribute-text-that-becomes-nil.html.erb-->",
+  "values": {
+    "template": "app/views/contract/attribute-text-that-becomes-nil.html.erb",
+    "version": "996aa63a",
+    "occurrence": 0,
+    "slots": {
+      "0": ""
+    }
+  },
+  "expected": "<!--herb-region:app/views/contract/attribute-text-that-becomes-nil.html.erb:996aa63a:0--><div  data-herb-slot=\"0:attributes\">x</div><!--/herb-region:app/views/contract/attribute-text-that-becomes-nil.html.erb-->",
+  "schema": {
+    "file": "app/views/contract/attribute-text-that-becomes-nil.html.erb",
+    "identifier": "app/views/contract/attribute-text-that-becomes-nil.html.erb",
+    "version": "996aa63a",
+    "slots": [
+      {
+        "index": 0,
+        "type": "attributes",
+        "node_path": [
+          0
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "file": "app/views/contract/attribute-text-that-becomes-nil.html.erb",
+    "identifier": "app/views/contract/attribute-text-that-becomes-nil.html.erb",
+    "version": "996aa63a",
+    "names": {},
+    "parts": {},
+    "bindings": {},
+    "states": null
+  },
+  "dependencies": {
+    "state": {},
+    "params": {}
+  }
+}

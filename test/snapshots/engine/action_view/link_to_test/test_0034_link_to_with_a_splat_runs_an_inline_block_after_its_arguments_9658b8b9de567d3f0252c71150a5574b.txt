@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0034_link_to with a splat runs an inline block after its arguments"
+input: "{source: \"<% destination = nil %><%= link_to((destination = \\\"/posts\\\"), **attrs) { destination.upcase } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {class: \"nav\"}}}}"
+---
+_buf = ::String.new; destination = nil ; _buf << '<a'.freeze; _herb_argument_1 = ((destination = "/posts")); _herb_attributes_2 = {**(attrs)}; _herb_attributes_2 = convert_options_to_data_attributes(nil, _herb_attributes_2); _herb_attributes_2["href"] ||= url_for(_herb_argument_1); _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_2, true)).to_s; _buf << '>'.freeze; _buf << (destination.upcase).to_s; _buf << '</a>'.freeze;
+_buf.to_s

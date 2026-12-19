@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0033_link_to with a nil name, a string URL and a splat"
+input: "{source: \"<%= link_to nil, \\\"/posts\\\", **attrs %>\", locals: {attrs: {class: \"nav\"}}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/posts">/posts</a>

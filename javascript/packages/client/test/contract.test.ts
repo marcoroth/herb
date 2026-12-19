@@ -17,6 +17,13 @@ import aHelperBlockBuildingAnElement from "./fixtures/contract/a-helper-block-bu
 import aKeyedCollection from "./fixtures/contract/a-keyed-collection.json"
 import aKeyedCollectionWithDeclaredItemState from "./fixtures/contract/a-keyed-collection-with-declared-item-state.json"
 import aKeyedCollectionWhoseKeysCarryMarkup from "./fixtures/contract/a-keyed-collection-whose-keys-carry-markup.json"
+import aSplatThatStopsOverridingAnAttribute from "./fixtures/contract/a-splat-that-stops-overriding-an-attribute.json"
+import aSplatNextToAnAttributeThatChanges from "./fixtures/contract/a-splat-next-to-an-attribute-that-changes.json"
+import aSplatThatLosesAnAttribute from "./fixtures/contract/a-splat-that-loses-an-attribute.json"
+import attributeTextAloneInItsOpenTag from "./fixtures/contract/attribute-text-alone-in-its-open-tag.json"
+import attributeTextThatBecomesNil from "./fixtures/contract/attribute-text-that-becomes-nil.json"
+import attributeTextInsideABranch from "./fixtures/contract/attribute-text-inside-a-branch.json"
+import aSplatInAKeyedCollection from "./fixtures/contract/a-splat-in-a-keyed-collection.json"
 import aValueCarryingMarkupAndQuotes from "./fixtures/contract/a-value-carrying-markup-and-quotes.json"
 import anAttributeAndAChild from "./fixtures/contract/an-attribute-and-a-child.json"
 import anEmptyCollection from "./fixtures/contract/an-empty-collection.json"
@@ -65,6 +72,13 @@ const FIXTURES: Record<string, Fixture> = {
   "an interpolated textarea": anInterpolatedTextarea as Fixture,
   "expressions in order": expressionsInOrder as Fixture,
   "nothing dynamic at all": nothingDynamicAtAll as Fixture,
+  "a splat that stops overriding an attribute": aSplatThatStopsOverridingAnAttribute as Fixture,
+  "a splat next to an attribute that changes": aSplatNextToAnAttributeThatChanges as Fixture,
+  "a splat that loses an attribute": aSplatThatLosesAnAttribute as Fixture,
+  "attribute text alone in its open tag": attributeTextAloneInItsOpenTag as Fixture,
+  "attribute text that becomes nil": attributeTextThatBecomesNil as Fixture,
+  "attribute text inside a branch": attributeTextInsideABranch as Fixture,
+  "a splat in a keyed collection": aSplatInAKeyedCollection as Fixture,
   "a value carrying markup and quotes": aValueCarryingMarkupAndQuotes as Fixture,
   "two attributes on one element": twoAttributesOnOneElement as Fixture,
 }

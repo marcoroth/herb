@@ -96,7 +96,10 @@ module Herb
 
       def visit_html_element_node(node)
         with_element_context(node) do |tag_name|
+          previous_element = @current_element
+          @current_element = node
           visit(node.open_tag)
+          @current_element = previous_element
           visit_all(node.body)
 
           if node.open_tag.is_a?(Herb::AST::ERBOpenTagNode) && tag_name && node.close_tag
@@ -196,7 +199,7 @@ module Herb
           add_text("<")
           add_text(tag_name)
 
-          visit_erb_open_tag_children(node.children, node.content&.value.to_s)
+          visit_erb_open_tag_children(node.children)
 
           add_text(uses_self_closing ? " />" : ">")
         else
@@ -246,66 +249,89 @@ module Herb
       end
 
       def visit_ruby_literal_node(node)
-        add_expression(@attribute_values.fetch(node) { node.content })
+        content = @helper_contents&.delete(node)
+
+        if content
+          add_expression("::Herb::Engine.helper_content(#{content[:local]}, #{content[:escape]})")
+        else
+          add_expression(@attribute_values.fetch(node) { node.content })
+        end
       end
 
       def visit_ruby_html_attributes_splat_node(node)
         add_attributes_splat(node.content)
       end
 
-      def visit_erb_open_tag_children(children, call_source = "")
-        splats = children.each_index.filter_map { |index|
-          splat = attribute_splat(children[index])
-          [index, splat] if splat
-        }.to_h
+      def visit_erb_open_tag_children(children)
+        wrapper = children.find { |child| child.is_a?(Herb::AST::RubyHelperOptionsNode) }
+        return children.each { |child| visit_erb_open_tag_child(child) } unless wrapper
 
-        return children.each { |child| visit_erb_open_tag_child(child) } if splats.empty?
+        add_helper_options(wrapper)
+        visit_all(children.reject { |child| child.equal?(wrapper) })
+      end
 
+      def add_helper_options(node)
         helper = splat_helper
-        keys = helper&.splat&.key_type
-        transform = helper&.splat&.options_transform
-        implicit = helper&.implicit_attribute
-        override = implicit&.splat_override
-        fallbacks = override && implicit ? [implicit.name] : [] #: Array[String]
-        defaulted = override == :truthy
-        flat_keys, false_keys = attribute_keywords(call_source)
-        top_level_splats = splats.keys.select { |splat_index| splats[splat_index][0].nil? }
-        guards = {} #: Hash[String, String]
+        splat = helper&.splat
+        entries = node.options.reject { |entry| entry.role == "content" }
+        content = hoist_helper_content if node.options.any? { |entry| entry.role == "content" }
 
-        locals = splats.transform_values { |(prefix, hash)|
-          local = attribute_splat_local
-          hash = format(transform, options: hash) if prefix.nil? && transform
-          add_code("#{local} = #{hash}")
-          [local, prefix]
-        }
+        implicits = entries.select { |entry| entry.role == "implicit" }.to_h { |entry| [entry, splat_local("_herb_argument_")] }
+        implicits.each { |entry, local| add_code("#{local} = (#{entry.value})") }
 
-        children.each_with_index do |child, index|
-          later_splats = locals.select { |splat_index, _| splat_index > index }.values
-          name = static_attribute_name(child)
+        options = splat_local("_herb_attributes_")
+        pairs = (entries - implicits.keys).map { |entry| helper_option_source(entry) }
+        add_code("#{options} = {#{pairs.join(", ")}}")
 
-          if name == "data-herb-slot" && guards.any? && (anchors = static_attribute_value(child))
-            add_slot_anchors(anchors, guards)
-          elsif locals.key?(index)
-            local, prefix = locals[index]
-            later_names = children[(index + 1)..].filter_map { |sibling|
-              sibling_name = static_attribute_name(sibling)
-              [sibling_name, grouped_attribute?(sibling_name, flat_keys)] if sibling_name && !fallbacks.include?(sibling_name)
-            }
-            later_names.concat(fallbacks.map { |fallback| [fallback, false, true] }) if defaulted && prefix.nil?
-            later_names.concat(false_keys[top_level_splats.index(index) || -1].to_a.map { |key| [key, false] }) if prefix.nil? && false_keys.length == top_level_splats.length
-            filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, keys: #{keys.inspect})"
+        transform = splat&.options_transform
+        placeholders = implicits.to_h { |entry, local| [entry.key.to_s.to_sym, local] }
+        consumed = transform ? placeholders.keys.select { |key| transform.include?("%{#{key}}") } : [] #: Array[Symbol]
+        add_code("#{options} = #{format(transform, options: options, **placeholders)}") if transform
 
-            add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
-          elsif name && (overriders = name_overriders(index, name, locals, fallbacks)).any?
-            truthy = defaulted && fallbacks.include?(name)
-            guards[name] = "::Herb::Engine.attribute_overridden?(#{name.inspect}, #{splat_pairs(overriders)}, grouped: #{grouped_attribute?(name, flat_keys)}, keys: #{keys.inspect}, truthy: #{truthy})"
-            add_code("unless #{guards[name]}")
-            visit_erb_open_tag_child(child)
-            add_code("end")
-          else
-            visit_erb_open_tag_child(child)
-          end
+        implicits.each do |entry, local|
+          next if consumed.include?(entry.key.to_s.to_sym)
+
+          key = helper_option_key(entry)
+          implicit = helper&.implicit_attribute
+          value = implicit&.wrapper ? "#{implicit.wrapper}(#{local})" : local
+          add_code(implicit&.splat_override == :truthy ? "#{options}[#{key}] ||= #{value}" : "#{options}[#{key}] = #{value} unless #{options}.key?(#{key})")
         end
+
+        escape = "true"
+
+        if (option = splat&.escape_option)
+          escape = splat_local("_herb_escape_")
+          add_code("#{escape} = #{options}.key?(#{option.to_sym.inspect}) ? #{options}.delete(#{option.to_sym.inspect}) : true")
+        end
+
+        content[:escape] = escape if content
+
+        push_context(nil)
+        add_expression("::Herb::Engine.helper_attributes(tag, #{options}, #{escape})")
+        pop_context
+      end
+
+      def hoist_helper_content
+        literal = @current_element&.body&.find { |child| child.is_a?(Herb::AST::RubyLiteralNode) }
+        return unless literal
+
+        local = splat_local("_herb_content_")
+        add_code("#{local} = (#{literal.content})")
+
+        content = { local: local, escape: "true" }
+        contents = {} #: Hash[untyped, Hash[Symbol, String]]
+        @helper_contents ||= contents.compare_by_identity
+        @helper_contents[literal] = content
+      end
+
+      def helper_option_source(entry)
+        return "**(#{entry.value})" if entry.role == "splat"
+
+        "#{helper_option_key(entry)} => (#{entry.value})"
+      end
+
+      def helper_option_key(entry)
+        entry.key_type == "symbol" ? entry.key.to_s.to_sym.inspect : entry.key.to_s.inspect
       end
 
       def splat_helper
@@ -316,117 +342,18 @@ module Herb
         Herb::ActionView::HelperRegistry.find_by_source(@current_element_source)
       end
 
-      def name_overriders(index, name, locals, fallbacks)
-        return locals.values if fallbacks.include?(name)
-
-        locals.select { |splat_index, _| splat_index > index }.values
-      end
-
-      def grouped_attribute?(name, flat_keys)
-        return false unless name.start_with?("data-", "aria-")
-
-        !flat_keys.include?(name) && !flat_keys.include?(name.tr("-", "_"))
-      end
-
-      def attribute_keywords(call_source)
-        require "prism"
-
-        flat_keys = [] #: Array[String]
-        false_keys = nil #: Array[Array[String]]?
-        queue = [Prism.parse(call_source).value] #: Array[Prism::Node]
-
-        while (node = queue.shift)
-          if node.is_a?(Prism::CallNode)
-            groups = [] #: Array[Array[String]]
-
-            node.arguments&.arguments&.each do |argument|
-              next unless argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
-
-              argument.elements.each do |element|
-                if element.is_a?(Prism::AssocSplatNode)
-                  groups << []
-                elsif element.is_a?(Prism::AssocNode) && (key = literal_key(element.key))
-                  flat_keys << key
-                  groups.each { |group| group << key } if element.value.is_a?(Prism::FalseNode)
-                end
-              end
-            end
-
-            false_keys ||= groups if groups.any?
-          end
-
-          queue.concat(node.compact_child_nodes)
-        end
-
-        [flat_keys, false_keys || []]
-      end
-
-      def literal_key(node)
-        node.unescaped if node.is_a?(Prism::SymbolNode) || node.is_a?(Prism::StringNode)
-      end
-
-      def add_slot_anchors(anchors, guards)
-        parts = anchors.split.map { |anchor|
-          guard = guards[anchor.split(":", 3)[2].to_s]
-          guard ? "(#{anchor.inspect} unless #{guard})" : anchor.inspect
-        }
-
-        space = preceded_by_whitespace? ? "" : " "
-
-        push_context(nil)
-        add_expression("[#{parts.join(", ")}].compact.then { |anchors| anchors.empty? ? \"\" : %(#{space}data-herb-slot=\"\#{anchors.join(\" \")}\") }")
-        pop_context
-      end
-
-      def static_attribute_value(node)
-        parts = node.value&.children || []
-        return unless node.value&.quoted && parts.any? && parts.all?(Herb::AST::LiteralNode)
-
-        parts.map(&:content).join
-      end
-
       def add_attributes_splat(content)
         push_context(nil)
         add_expression(preceded_by_whitespace? ? content : "::Herb::Engine.spaced_attributes(#{content})")
         pop_context
       end
 
-      def attribute_splat(node)
-        return unless node.is_a?(Herb::AST::RubyHTMLAttributesSplatNode)
-
-        content = node.content.to_s
-
-        if (match = content.match(/\Atag\.attributes\(\{\*\*(.+)\}\)\z/m))
-          [nil, "{**(#{match[1]} || {})}"]
-        elsif (match = content.match(/\Atag\.attributes\((data|aria): (.+)\)\z/m))
-          [match[1], "{**#{match[2]}}"]
-        end
-      end
-
-      def static_attribute_name(node)
-        if node.is_a?(Herb::AST::ERBIfNode) && node.subsequent.nil?
-          statements = node.statements.grep_v(Herb::AST::WhitespaceNode)
-          return static_attribute_name(statements.first) if statements.one?
-        end
-
-        return unless node.is_a?(Herb::AST::HTMLAttributeNode)
-
-        parts = node.name&.children || []
-        return unless parts.any? && parts.all?(Herb::AST::LiteralNode)
-
-        parts.map(&:content).join
-      end
-
-      def splat_pairs(splats)
-        "[#{splats.map { |local, prefix| "[#{local}, #{prefix.inspect}]" }.join(", ")}]"
-      end
-
-      def attribute_splat_local
+      def splat_local(prefix)
         source = @source_lines&.join || ""
-        @attribute_splat_count = (@attribute_splat_count || 0) + 1
-        @attribute_splat_count += 1 while source.include?("_herb_attributes_#{@attribute_splat_count}")
+        @splat_local_count = (@splat_local_count || 0) + 1
+        @splat_local_count += 1 while source.include?("#{prefix}#{@splat_local_count}")
 
-        "_herb_attributes_#{@attribute_splat_count}"
+        "#{prefix}#{@splat_local_count}"
       end
 
       def visit_html_close_tag_node(node)

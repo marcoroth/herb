@@ -2,6 +2,7 @@
 
 require_relative "action_view_test_helper"
 require_relative "../../../lib/herb/engine/slots/visitor"
+require_relative "../../../lib/herb/engine/slots/dynamics_compiler"
 
 module Engine
   module ActionView
@@ -170,6 +171,16 @@ module Engine
         engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
 
         assert_snapshot_matches(action_view_eval(engine.src, { css_class: nil, attrs: { id: "b" } }), "tag_attributes_test-slots-splat-nil-attribute")
+      end
+
+      test "tag.div with a splat updates its attributes as one slot with slots on" do
+        template = %(<%# herb:slots %>\n<%= tag.div(class: "card", id: name, **attrs) do %><%= label %><% end %>)
+        locals = { name: "a", attrs: { id: "b", title: "t" }, label: "Label" }
+        engine = Herb::Engine.new(template, visitors: [Herb::Engine::Slots::Visitor.new], filename: "app/views/test.html.erb")
+        dynamics = Herb::Engine::Slots::DynamicsCompiler.new(template, filename: "app/views/test.html.erb")
+
+        assert_snapshot_matches(action_view_eval(engine.src, locals), "tag_attributes_test-slots-splat-element-markup")
+        assert_snapshot_matches(action_view_eval(dynamics.src, locals).inspect, "tag_attributes_test-slots-splat-element-dynamics")
       end
     end
   end

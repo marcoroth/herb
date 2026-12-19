@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with a splat carrying size"
+input: "{source: \"<%= image_tag \\\"/logo.png\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {size: \"30x45\", alt: \"Logo\"}}}}"
+---
+_buf = ::String.new; _buf << (image_tag "/logo.png", **attrs).to_s;
+_buf.to_s

@@ -65,6 +65,12 @@ module Herb
     # : (Herb::AST::RubyHTMLAttributesSplatNode) -> void
     def visit_ruby_html_attributes_splat_node: (Herb::AST::RubyHTMLAttributesSplatNode) -> void
 
+    # : (Herb::AST::RubyHelperOptionsNode) -> void
+    def visit_ruby_helper_options_node: (Herb::AST::RubyHelperOptionsNode) -> void
+
+    # : (Herb::AST::RubyHelperOptionNode) -> void
+    def visit_ruby_helper_option_node: (Herb::AST::RubyHelperOptionNode) -> void
+
     # : (Herb::AST::ERBOpenTagNode) -> void
     def visit_erb_open_tag_node: (Herb::AST::ERBOpenTagNode) -> void
 

@@ -1,5 +1,5 @@
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
-import { CONTENT_SLOT_TYPES, DEFAULT_SLOT_TYPE } from "./markers"
+import { ATTRIBUTES_SLOT_TYPE, CONTENT_SLOT_TYPES, DEFAULT_SLOT_TYPE } from "./markers"
 
 import { isMarker, slotCloseMarker, slotOpenIndex } from "./markers"
 
@@ -23,6 +23,10 @@ export function anchorEntries(element: Element): AnchorEntry[] {
 
   return raw.map((entry) => {
     const [index, type, ...name] = entry.split(":")
+
+    if (type === ATTRIBUTES_SLOT_TYPE) {
+      return { index: Number(index), type, attribute: null }
+    }
 
     let attribute: string | null = null
 
@@ -221,6 +225,14 @@ export function outerRange(bounds: Bounds): Range {
   range.setEndAfter(bounds.end)
 
   return range
+}
+
+export function nodesIn(range: Range): Node[] {
+  if (range.startContainer !== range.endContainer) {
+    return []
+  }
+
+  return [...range.startContainer.childNodes].slice(range.startOffset, range.endOffset)
 }
 
 export function htmlOf(range: Range): string {

@@ -2,5 +2,5 @@
 source: "Engine::ActionView::TagTest#test_0099_tag.div with a later empty data group replacing a splat data group"
 input: "{source: \"<%= tag.div(**attrs, data: { **extra }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {data: {controller: \"old\"}}, extra: {}}}}"
 ---
-_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; _herb_attributes_2 = {**extra}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [[_herb_attributes_2, "data"]], keys: nil)))).to_s; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(data: ::Herb::Engine.splat_attributes(_herb_attributes_2, "data", [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs), :data => ({ **extra })}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '></div>'.freeze;
 _buf.to_s

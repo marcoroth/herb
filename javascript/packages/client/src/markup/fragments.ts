@@ -1,25 +1,18 @@
 import { asList } from "../shared/arrays"
+import { escapeHTML } from "./escape"
+import { attributesOwnedBySlots, forgetAttributes, writeAttributes } from "./attributes"
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
 import { branchKey, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
 import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 
-import { DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
+import { ATTRIBUTES_SLOT_TYPE, DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
 import { ANCHOR_ATTRIBUTE, NAME_ATTRIBUTE } from "./anchors"
 
 import type { AnchorEntry, AttributeParts, FragmentMap, NameMap, PartsResolver, SlotValue, SlotValues } from "../types"
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
 
-const HTML_ESCAPE_PATTERN = /[&<>"']/g
 const HTML_ENTITY_PATTERN = /&(amp|lt|gt|quot|apos|#39|#x27);/g
-
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-}
 
 const HTML_ENTITIES: Record<string, string> = {
   amp: "&",
@@ -31,7 +24,9 @@ const HTML_ENTITIES: Record<string, string> = {
   "#x27": "'",
 }
 
-export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text = false, parts?: PartsResolver): void {
+export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text = false, parts?: PartsResolver): boolean {
+  let filled = true
+
   for (const open of slotOpeners(fragment)) {
     const index = slotOpenIndex(open.data.trim())
 
@@ -63,6 +58,14 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
     const value = dynamics[entry.index]
 
     if (value === undefined) {
+      continue
+    }
+
+    if (entry.type === ATTRIBUTES_SLOT_TYPE) {
+      if (!Array.isArray(value) && !writeAttributes(element, entry.index, markup(value ?? "", text))) {
+        filled = false
+      }
+
       continue
     }
 
@@ -98,6 +101,8 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
       element.innerHTML = markup(value, text)
     }
   }
+
+  return filled
 }
 
 function insideItem(node: Node, fragment: DocumentFragment): boolean {
@@ -242,6 +247,16 @@ export function blankSlots(fragment: DocumentFragment): void {
       continue
     }
 
+    if (entry.type === ATTRIBUTES_SLOT_TYPE) {
+      for (const name of attributesOwnedBySlots(element)) {
+        element.removeAttribute(name)
+      }
+
+      forgetAttributes(element)
+
+      continue
+    }
+
     if (entry.type === DEFAULT_SLOT_TYPE) {
       element.replaceChildren()
     }
@@ -330,10 +345,6 @@ export function interpolateParts(parts: AttributeParts | null, value: SlotValue)
   }
 
   return whole
-}
-
-export function escapeHTML(value: string): string {
-  return value.replace(HTML_ESCAPE_PATTERN, (character) => HTML_ESCAPES[character])
 }
 
 export function unescapeHTML(value: string): string {

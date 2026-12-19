@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0120_tag.div with content and a splat escapes the content"
+input: "{source: \"<%= tag.div(name, **attrs) %>\", locals: {name: \"<b>bold</b>\", attrs: {title: \"<i>\"}}, options: {action_view_helpers: true}}"
+---
+<div title="&lt;i&gt;">&lt;b&gt;bold&lt;/b&gt;</div>

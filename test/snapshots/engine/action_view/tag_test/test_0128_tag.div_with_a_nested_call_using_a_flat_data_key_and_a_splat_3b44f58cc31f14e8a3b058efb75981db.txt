@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0128_tag.div with a nested call using a flat data key and a splat"
+input: "{source: \"<%= tag.div(title: {}.merge(\\\"data-controller\\\": \\\"u\\\").values.first, data: { controller: \\\"old\\\" }, **attrs) %>\", locals: {attrs: {data: {action: \"new\"}}}, options: {action_view_helpers: true}}"
+---
+<div title="u" data-action="new"></div>

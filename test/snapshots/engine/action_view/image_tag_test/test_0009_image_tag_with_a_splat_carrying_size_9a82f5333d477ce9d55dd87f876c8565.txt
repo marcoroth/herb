@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with a splat carrying size"
+input: "{source: \"<%= image_tag \\\"/logo.png\\\", **attrs %>\", locals: {attrs: {size: \"30x45\", alt: \"Logo\"}}, options: {action_view_helpers: true}}"
+---
+<img alt="Logo" src="/logo.png" width="30" height="45" />

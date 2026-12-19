@@ -20,7 +20,7 @@ content:
   positional_arguments_with_block: 1
 
 splat:
-  key_type: "string"
+  merge: true
   options_transform: "convert_options_to_data_attributes(nil, %{options})"
 
 description: |-

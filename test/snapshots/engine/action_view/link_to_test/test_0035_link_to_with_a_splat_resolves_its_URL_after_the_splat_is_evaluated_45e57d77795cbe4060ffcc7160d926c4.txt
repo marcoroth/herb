@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0035_link_to with a splat resolves its URL after the splat is evaluated"
+input: "{source: \"<% target = { controller: \\\"posts\\\" } %><%= link_to \\\"Edit\\\", target, **(target[:action] = \\\"edit\\\"; attrs) %>\", locals: {attrs: {class: \"nav\"}}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/posts/edit">Edit</a>

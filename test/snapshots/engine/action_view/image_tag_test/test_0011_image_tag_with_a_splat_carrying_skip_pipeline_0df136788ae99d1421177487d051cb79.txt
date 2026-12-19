@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0011_image_tag with a splat carrying skip_pipeline"
+input: "{source: \"<%= image_tag \\\"logo.png\\\", **attrs %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {skip_pipeline: true, alt: \"Logo\"}}}}"
+---
+_buf = ::String.new; _buf << (image_tag "logo.png", **attrs).to_s;
+_buf.to_s

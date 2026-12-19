@@ -2,5 +2,5 @@
 source: "Engine::ActionView::TagTest#test_0075_tag.div with explicit data keys and a data splat"
 input: "{source: \"<%= tag.div(data: { controller: \\\"list\\\", **extra }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {extra: {action: \"click->list#open\"}}}}"
 ---
-_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**extra}; unless ::Herb::Engine.attribute_overridden?("data-controller", [[_herb_attributes_1, "data"]], grouped: true, keys: nil, truthy: false); _buf << ' data-controller="list"'.freeze; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(data: ::Herb::Engine.splat_attributes(_herb_attributes_1, "data", [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {:data => ({ controller: "list", **extra })}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '></div>'.freeze;
 _buf.to_s

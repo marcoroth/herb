@@ -1,0 +1,5 @@
+---
+source: "Engine::Slots::MarkersTest#test_0074_keeps attribute text that shares its open tag as an element slot"
+input: "{source: \"<div class=\\\"card\\\" <%= @a %> id=\\\"<%= @i %>\\\">x</div>\", locals: {\"@a\" => \"title=\\\"t\\\"\", \"@i\" => \"1\"}, options: {visitors: [#<Herb::Engine::Slots::Visitor server>], filename: \"app/views/test.html.erb\"}}"
+---
+<!--herb-region:app/views/test.html.erb:43e73892:0--><div class="card" title="t" id="1" data-herb-slot="0:element 1:attribute:id">x</div><!--/herb-region:app/views/test.html.erb-->

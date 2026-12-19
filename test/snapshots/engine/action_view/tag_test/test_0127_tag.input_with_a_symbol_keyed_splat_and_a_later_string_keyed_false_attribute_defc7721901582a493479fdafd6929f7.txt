@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0127_tag.input with a symbol keyed splat and a later string keyed false attribute"
+input: "{source: \"<%= tag.input(**attrs, \\\"disabled\\\" => false) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {disabled: true}}}}"
+---
+_buf = ::String.new; _buf << '<input'.freeze; _herb_attributes_1 = {**(attrs), "disabled" => (false)}; _herb_escape_2 = _herb_attributes_1.key?(:escape) ? _herb_attributes_1.delete(:escape) : true; _buf << (::Herb::Engine.helper_attributes(tag, _herb_attributes_1, _herb_escape_2)).to_s; _buf << '>'.freeze;
+_buf.to_s

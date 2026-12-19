@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0012_turbo_frame_tag with a splat keeps the template's locals"
+input: "{source: \"<% src = \\\"/keep\\\" %><%= turbo_frame_tag \\\"tray\\\", **attrs do %>x<% end %><%= src %>\", locals: {attrs: {src: \"/tray\"}}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="tray" src="/tray">x</turbo-frame>/keep

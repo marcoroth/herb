@@ -180,6 +180,7 @@ module Herb
           @element_anchored = element_anchored.compare_by_identity
           @continuations = continuations.compare_by_identity
           @indices = indices.compare_by_identity
+          @shared_attribute_tags = Set.new.compare_by_identity #: Set[untyped]
 
           @slot_nodes = [] #: Array[untyped]
           @tag_stack = [] #: Array[String]
@@ -816,6 +817,12 @@ module Herb
           @in_open_tag = false
         end
 
+        def visit_ruby_helper_options_node(node)
+          record_slot(node, :attributes)
+
+          super
+        end
+
         def visit_html_attribute_node(node)
           return if Herb::Engine::Helpers.nil_attribute?(node)
 
@@ -1419,6 +1426,7 @@ module Herb
           return unless type
 
           type = anchored_type_for(type)
+          type = shared_attributes_type(node) if type == :attributes && sharing_open_tag?(node)
 
           return unless type
           return if @in_html_comment || @in_html_doctype
@@ -1470,11 +1478,69 @@ module Herb
           return type if Types.attribute_value?(type)
 
           return nil if @in_attribute
-          return :element if @in_open_tag
+          return open_tag_type_for(type) if @in_open_tag
           return nil if @raw_text_depth.positive?
           return :raw_text if @rcdata_depth.positive?
 
           type
+        end
+
+        #: (untyped) -> bool
+        def sharing_open_tag?(node)
+          open_tag = @current_open_tag
+
+          return false unless open_tag
+
+          shares_branch?(open_tag.children, node)
+        end
+
+        #: (Array[untyped], untyped) -> bool
+        def shares_branch?(children, node)
+          children.any? { |child|
+            next false if child.equal?(node)
+            next shares_branch?(child.compact_child_nodes, node) if contains_node?(child, node)
+
+            writes_attributes?(child)
+          }
+        end
+
+        #: (untyped) -> bool
+        def writes_attributes?(child)
+          case child
+          when Herb::AST::WhitespaceNode, Herb::AST::ERBCommentNode, Herb::AST::ERBEndNode
+            false
+          when Herb::AST::ERBContentNode
+            erb_outputs?(child)
+          when Herb::AST::HTMLAttributeNode
+            true
+          when Herb::AST::LiteralNode, Herb::AST::HTMLTextNode
+            !child.content.to_s.strip.empty?
+          else
+            child.compact_child_nodes.any? { |grandchild| writes_attributes?(grandchild) }
+          end
+        end
+
+        #: (untyped) -> Symbol
+        def shared_attributes_type(node)
+          open_tag = @current_open_tag
+
+          unless @shared_attribute_tags.include?(open_tag)
+            @shared_attribute_tags << open_tag
+
+            slot_warning(
+              "`<%= #{expression_for(node)} %>` shares the `<#{@tag_stack.last}>` open tag with other attributes. The client cannot tell which attributes the expression writes, so they stay server-rendered and never update.",
+              node.location,
+              :attributes,
+              suggestion: "Make `<%= #{expression_for(node)} %>` the only thing in the open tag, for example by passing the other attributes to the same `tag.attributes` or helper call."
+            )
+          end
+
+          :element
+        end
+
+        #: (Symbol) -> Symbol
+        def open_tag_type_for(type)
+          [:child, :attributes].include?(type) ? :attributes : :element
         end
 
         #: (Array[untyped]) -> Array[String]?
@@ -1558,11 +1624,19 @@ module Herb
 
         #: (untyped) -> Symbol
         def attribute_type_for(node)
+          return :attributes if attribute_text?(node)
           return :element unless attribute_name_for(node)
 
           children = node.value&.children || []
 
           children.one? ? :attribute : :attribute_interpolation
+        end
+
+        #: (Herb::AST::HTMLAttributeNode) -> bool
+        def attribute_text?(node)
+          children = node.name&.children || []
+
+          node.value.nil? && node.equals.nil? && children.one? && erb_outputs?(children.fetch(0))
         end
 
         #: (untyped) -> untyped
@@ -2249,6 +2323,11 @@ module Herb
           value = @markers.element_anchors(anchors)
 
           targets.each { |target| target.children << attribute_node("data-herb-slot", value) }
+        end
+
+        #: (untyped, untyped) -> bool
+        def contains_node?(container, node)
+          container.compact_child_nodes.any? { |child| child.equal?(node) || contains_node?(child, node) }
         end
 
         #: (Slot) -> String?

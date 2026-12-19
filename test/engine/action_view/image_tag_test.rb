@@ -41,6 +41,25 @@ module Engine
       test "image_tag with a splat" do
         assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { alt: "Logo", class: "logo" } })
       end
+
+      test "image_tag with a splat carrying size" do
+        assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { size: "30x45", alt: "Logo" } })
+      end
+
+      test "image_tag with a splat carrying srcset" do
+        assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { srcset: { "/logo-2x.png" => "2x", "/logo-3x.png" => "3x" } } })
+      end
+
+      test "image_tag with a splat carrying skip_pipeline" do
+        assert_optimized_snapshot('<%= image_tag "logo.png", **attrs %>', { attrs: { skip_pipeline: true, alt: "Logo" } })
+      end
+
+      test "image_tag evaluates its source before a splat" do
+        assert_optimized_snapshot(
+          '<% log = [] %><%= image_tag (log << "source"; "/logo.png"), alt: (log << "alt"; "Logo"), **(log << "splat"; attrs) %><%= log.join(" ") %>',
+          { attrs: { alt: "Other" } }
+        )
+      end
     end
   end
 end

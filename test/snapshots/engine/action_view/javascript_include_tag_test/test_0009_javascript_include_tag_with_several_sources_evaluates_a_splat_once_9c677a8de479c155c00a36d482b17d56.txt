@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0009_javascript_include_tag with several sources evaluates a splat once"
+input: "{source: \"<% count = 0 %><%= javascript_include_tag \\\"/a.js\\\", \\\"/b.js\\\", **attrs.merge(title: (count += 1).to_s) %>\", locals: {attrs: {nonce: true, defer: true}}, options: {action_view_helpers: true}}"
+---
+<script src="/a.js" nonce="herb-nonce" defer="defer" title="1"></script>
+<script src="/b.js" nonce="herb-nonce" defer="defer" title="1"></script>

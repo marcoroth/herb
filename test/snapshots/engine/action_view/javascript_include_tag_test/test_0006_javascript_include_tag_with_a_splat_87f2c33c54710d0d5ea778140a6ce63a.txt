@@ -2,4 +2,4 @@
 source: "Engine::ActionView::JavascriptIncludeTagTest#test_0006_javascript_include_tag with a splat"
 input: "{source: \"<%= javascript_include_tag \\\"/app.js\\\", **attrs %>\", locals: {attrs: {defer: true, nonce: \"abc\"}}, options: {action_view_helpers: true}}"
 ---
-<script defer="defer" nonce="abc" src="/app.js"></script>
+<script src="/app.js" defer="defer" nonce="abc"></script>

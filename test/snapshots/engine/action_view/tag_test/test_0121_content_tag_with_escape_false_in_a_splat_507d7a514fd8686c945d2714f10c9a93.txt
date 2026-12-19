@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0121_content_tag with escape false in a splat"
+input: "{source: \"<%= content_tag(:div, name, **attrs) %>\", locals: {name: \"<b>bold</b>\", attrs: {escape: false}}, options: {action_view_helpers: true}}"
+---
+<div escape="false">&lt;b&gt;bold&lt;/b&gt;</div>

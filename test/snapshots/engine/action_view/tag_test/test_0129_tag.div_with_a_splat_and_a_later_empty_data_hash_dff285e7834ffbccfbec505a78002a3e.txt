@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0129_tag.div with a splat and a later empty data hash"
+input: "{source: \"<%= tag.div(**attrs, data: {}) %>\", locals: {attrs: {data: {controller: \"old\"}}}, options: {action_view_helpers: true}}"
+---
+<div></div>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0124_link_to with a later splat clearing href"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **first, **second %>\", locals: {first: {href: \"/o\"}, second: {href: nil}}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>
