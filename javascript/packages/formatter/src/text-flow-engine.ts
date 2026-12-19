@@ -23,7 +23,6 @@ import {
 } from "./text-flow-helpers.js"
 
 import { TextFlowAnalyzer } from "./text-flow-analyzer.js"
-import { contains } from "./herb-disable-positions.js"
 import type { TextFlowAnalyzerDelegate } from "./text-flow-analyzer.js"
 
 /**
@@ -300,7 +299,7 @@ export class TextFlowEngine {
 
       if (!unit.breaksFlow && unitNodes.length > 0 && words.length > 0) {
         const lastIndex = words.length - 1
-        const rendered = [...unclaimed].filter(target => unitNodes.some(unitNode => contains(unitNode, target)))
+        const rendered = [...unclaimed].filter(target => unitNodes.some(unitNode => unitNode.location.covers(target.location)))
 
         rendered.forEach(target => unclaimed.delete(target))
         endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), ...unitNodes, ...rendered])

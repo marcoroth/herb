@@ -180,15 +180,7 @@ export class HerbDisablePositions {
     if (target.open_tag && this.visitedOpenTags.has(target.open_tag)) return []
 
     return [...this.targets].filter(candidate =>
-      candidate !== target && contains(target, candidate) && !this.isRecorded(candidate)
+      candidate !== target && target.location.covers(candidate.location) && !this.isRecorded(candidate)
     )
   }
-}
-
-export function contains(outer: Node | Token, inner: Node | Token): boolean {
-  const { start, end } = inner.location
-  const startsInside = start.line > outer.location.start.line || (start.line === outer.location.start.line && start.column >= outer.location.start.column)
-  const endsInside = end.line < outer.location.end.line || (end.line === outer.location.end.line && end.column <= outer.location.end.column)
-
-  return startsInside && endsInside
 }
