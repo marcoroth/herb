@@ -372,7 +372,7 @@ module Herb
       def refresh(directory)
         reconcile(directory)
 
-        candidates = directory == @root ? @config.find_files(@root) : templates_under(directory)
+        candidates = directory == @root ? @config.find_files(@root).select { |path| File.file?(path) } : templates_under(directory)
 
         candidates.each do |path|
           event = normalize("modified", path, relative_for(path))

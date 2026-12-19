@@ -474,6 +474,22 @@ module Dev
       end
     end
 
+    test "skips a named pipe in the project root when it relayouts" do
+      with_watcher do |root, watcher, events|
+        write(root, "index.html.erb", "<p>Hi</p>")
+        pipe = File.join(root, "pipe.html.erb")
+        File.mkfifo(pipe)
+
+        relaying = Thread.new { relayout(watcher) }
+
+        assert relaying.join(2)
+        assert_equal [[:added, "index.html.erb"]], summary(events)
+      ensure
+        File.open(pipe, File::WRONLY | File::NONBLOCK, &:close) if relaying&.alive?
+        relaying&.join(1)
+      end
+    end
+
     test "reports the new content when a watched symlink points somewhere else" do
       Dir.mktmpdir do |base|
         base = File.realpath(base)
