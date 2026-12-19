@@ -725,5 +725,38 @@ describe('FormattingProvider', () => {
         rmSync(configDir, { recursive: true, force: true })
       }
     })
+
+    it('keeps the rewriters of the latest config when an earlier load finishes after it', async () => {
+      const root = mkdtempSync(join(tmpdir(), 'herb-ls-rewriters-'))
+
+      try {
+        writeRewriter(root, 'root-rewriter')
+
+        project = { ...project, root } as unknown as Project
+        formattingProvider = new FormattingProvider(connection, documents, project, userSettings, {} as Capabilities)
+
+        const withRewriter = Config.fromObject({ formatter: { enabled: true, rewriter: { post: ['root-rewriter'] } } }, { projectPath: root })
+        const withoutRewriter = Config.fromObject({ formatter: { enabled: true } }, { projectPath: root })
+
+        await Promise.all([
+          formattingProvider.refreshConfig(withRewriter),
+          formattingProvider.refreshConfig(withoutRewriter),
+        ])
+
+        vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(null as any)
+        const uri = `file://${join(root, 'app/views/test.html.erb')}`
+
+        vi.mocked(documents.get).mockReturnValue(TextDocument.create(uri, 'erb', 1, '<div>test</div>'))
+
+        const result = await formattingProvider.formatDocument({
+          textDocument: { uri },
+          options: { tabSize: 2, insertSpaces: true }
+        })
+
+        expect(result[0].newText).toBe('<div>test</div>\n')
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    })
   })
 })
