@@ -28,6 +28,7 @@ export class Projects {
   private readonly byRoot: Map<string, Project> = new Map()
   private readonly initializing: Map<string, Promise<Project>> = new Map()
   private readonly rootByDirectory: Map<string, string> = new Map()
+  private readonly listeners: Array<() => void> = []
 
   constructor(connection: Connection, workspaceFolders: WorkspaceFolders, shared: SharedServices) {
     this.connection = connection
@@ -39,6 +40,10 @@ export class Projects {
 
   configFor(uri: string): Config | undefined {
     return this.get(uri)?.config
+  }
+
+  onDidChange(listener: () => void) {
+    this.listeners.push(listener)
   }
 
   all(): Project[] {
@@ -65,7 +70,7 @@ export class Projects {
 
     this.byRoot.set(root, project)
 
-    const initialized = project.initialize().then(() => {
+    const initialized = project.initialize(() => this.notify()).then(() => {
       this.connection.console.log(`[Project] Indexed ${root}`)
 
       return project
@@ -113,11 +118,19 @@ export class Projects {
 
     this.initializing.delete(root)
 
-    return this.byRoot.delete(root)
+    const removed = this.byRoot.delete(root)
+
+    if (removed) this.notify()
+
+    return removed
   }
 
   forget() {
     this.rootByDirectory.clear()
+  }
+
+  private notify() {
+    for (const listener of this.listeners) listener()
   }
 
   private rootFor(uri: string): string | null {
