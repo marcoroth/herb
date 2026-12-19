@@ -69,4 +69,19 @@ describe("html-allowed-script-type", () => {
       configuredAllowedTypes.assertOffenses('<script type="text/javascript"></script>')
     })
   })
+
+  describe("with blank types disallowed", () => {
+    const blankTypesDisallowed = createLinterTest(HTMLAllowedScriptTypeRule, {
+      allowBlank: false
+    })
+
+    test("can require an explicit type", () => {
+      blankTypesDisallowed.expectError("`type` attribute required for `<script>` tag.")
+      blankTypesDisallowed.assertOffenses("<script></script>")
+    })
+
+    test("merges configured options with rule defaults", () => {
+      blankTypesDisallowed.expectNoOffenses('<script type="text/javascript"></script>')
+    })
+  })
 })
