@@ -23,6 +23,7 @@ void harness(const char* source, size_t length) {
   options.analyze = flag(flags, 1);
   options.dot_notation_tags = flag(flags, 2);
   options.herb_directives = flag(flags, 3);
+  options.strict_directives = options.herb_directives;
   options.html = flag(flags, 4);
   options.iteration_nodes = flag(flags, 5);
   options.prism_nodes = flag(flags, 6);

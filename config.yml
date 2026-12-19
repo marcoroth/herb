@@ -601,6 +601,20 @@ errors:
 
       fields: []
 
+    - name: "HerbNonCanonicalDirectiveError"
+      message:
+        template: "A Herb directive has to be spelled `<%%# herb:name arguments %%>`, with a single space in each gap. Found `%s` where `%s` was expected."
+        arguments:
+          - "found"
+          - "expected"
+
+      fields:
+        - name: "found"
+          type: "string"
+
+        - name: "expected"
+          type: "string"
+
     - name: "HerbStateMissingParenthesisError"
       message:
         template: "The `herb:state` directive requires parentheses. Expected `herb:state (...)` but got `herb:state %s`."
@@ -768,6 +782,11 @@ parser_options:
       type: "boolean"
       default: true
       description: "Whether strict mode was enabled during parsing."
+
+    - name: "strict_directives"
+      type: "boolean"
+      default: false
+      description: "Whether `herb:` directives that are not written in their canonical spelling were reported as errors during parsing. Requires `herb_directives`."
 
     - name: "strict_locals"
       type: "boolean"

@@ -1,0 +1,18 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0078_unclosed directive at the end of the file"
+input: "<%# herb:slots client "
+options: {herb_directives: true, strict_directives: true}
+---
+@ DocumentNode (location: (1:0)-(1:22))
+└── children: (1 item)
+    └── @ HerbDirectiveNode (location: (1:0)-(1:22))
+        ├── errors: (1 error)
+        │   └── @ UnclosedERBTagError (location: (1:0)-(1:22))
+        │       ├── message: "ERB tag `<%#` at (1:0) is missing closing `%>`."
+        │       └── opening_tag: "<%#" (location: (1:0)-(1:3))
+        │
+        ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+        ├── content: " herb:slots client " (location: (1:3)-(1:22))
+        ├── tag_closing: ∅
+        ├── key: "slots" (location: (1:9)-(1:14))
+        └── arguments: "client" (location: (1:15)-(1:21))

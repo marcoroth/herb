@@ -1,0 +1,23 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0079_unclosed state directive at the end of the file"
+input: "<%# herb:state "
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(1:15))
+└── children: (1 item)
+    └── @ HerbStateDirectiveNode (location: (1:0)-(1:15))
+        ├── errors: (2 errors)
+        │   ├── @ UnclosedERBTagError (location: (1:0)-(1:15))
+        │   │   ├── message: "ERB tag `<%#` at (1:0) is missing closing `%>`."
+        │   │   └── opening_tag: "<%#" (location: (1:0)-(1:3))
+        │   │
+        │   └── @ HerbStateMissingParenthesisError (location: (1:15)-(1:15))
+        │       ├── message: "The `herb:state` directive requires parentheses. Expected `herb:state (...)` but got `herb:state `."
+        │       └── rest: ""
+        │
+        ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+        ├── content: " herb:state " (location: (1:3)-(1:15))
+        ├── tag_closing: ∅
+        ├── key: "state" (location: (1:9)-(1:14))
+        ├── signature: ∅
+        └── states: []

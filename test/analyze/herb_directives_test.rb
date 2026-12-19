@@ -396,5 +396,118 @@ module Analyze
     test "unknown directive without the ERB comment closing" do
       assert_parsed_snapshot("<%# herb:blahblah ", herb_directives: true)
     end
+
+    test "directive without a space after the ERB comment opening" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%#herb:disable html-no-self-closing %>
+      HTML
+    end
+
+    test "directive without a space before the ERB comment closing" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:slots client%>
+      HTML
+    end
+
+    test "directive with extra whitespace before the key" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%#   herb:formatter ignore %>
+      HTML
+    end
+
+    test "directive with extra whitespace before the arguments" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:debug   disable %>
+      HTML
+    end
+
+    test "directive with extra whitespace before the closing" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:key item.id   %>
+      HTML
+    end
+
+    test "directive without arguments and extra whitespace" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:slots   %>
+      HTML
+    end
+
+    test "directive spelled with trim markers" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%#- herb:slots client -%>
+      HTML
+    end
+
+    test "directive spelled with a trim closing" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:slots client -%>
+      HTML
+    end
+
+    test "directive spread across several lines" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%#
+          herb:disable
+          html-no-self-closing
+        %>
+      HTML
+    end
+
+    test "directive keeps the spacing inside its arguments" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:key [item.id,  item.kind] %>
+      HTML
+    end
+
+    test "directive with a line break inside its arguments" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:disable html-tag-name-lowercase,
+          html-no-self-closing %>
+      HTML
+    end
+
+    test "directive with a line break inside a quoted argument" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%# herb:key "first
+        second" %>
+      HTML
+    end
+
+    test "directive with a key that runs into its arguments" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%#herb:disablehtml-tag-name-lowercase %>
+      HTML
+    end
+
+    test "directive with multi-byte characters in its arguments" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true, strict_directives: true)
+        <%#  herb:key names["grüß"] %>
+      HTML
+    end
+
+    test "unclosed directive at the end of the file" do
+      ["<%# herb:slots client", "<%# herb:slots client ", "<%#herb:slots   client  ", "<%# herb:slots", "<%# herb:slots "].each do |source|
+        assert_parsed_snapshot(source, herb_directives: true, strict_directives: true)
+      end
+    end
+
+    test "unclosed state directive at the end of the file" do
+      ["<%# herb:state (open: false)", "<%# herb:state (open", "<%# herb:state "].each do |source|
+        assert_parsed_snapshot(source, herb_directives: true)
+      end
+    end
+
+    test "directive in a non-canonical spelling without strict_directives is read without an error" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <%#herb:slots   client%>
+      HTML
+    end
+
+    test "directive in a non-canonical spelling with only strict_directives stays an ERBCommentNode" do
+      assert_parsed_snapshot(<<~HTML, strict_directives: true)
+        <%#herb:slots   client%>
+      HTML
+    end
   end
 end

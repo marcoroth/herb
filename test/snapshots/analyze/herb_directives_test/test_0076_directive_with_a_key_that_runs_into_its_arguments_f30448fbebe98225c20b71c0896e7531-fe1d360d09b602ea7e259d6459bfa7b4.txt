@@ -1,0 +1,17 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0076_directive with a key that runs into its arguments"
+input: |2-
+<%#herb:disablehtml-tag-name-lowercase %>
+options: {herb_directives: true, strict_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HerbDirectiveNode (location: (1:0)-(1:41))
+    │   ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+    │   ├── content: "herb:disablehtml-tag-name-lowercase " (location: (1:3)-(1:39))
+    │   ├── tag_closing: "%>" (location: (1:39)-(1:41))
+    │   ├── key: "disablehtml" (location: (1:8)-(1:19))
+    │   └── arguments: "-tag-name-lowercase" (location: (1:19)-(1:38))
+    │
+    └── @ HTMLTextNode (location: (1:41)-(2:0))
+        └── content: "\n"
