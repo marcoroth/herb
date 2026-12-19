@@ -564,12 +564,13 @@ module Herb
     end
 
     class HelperOption
-      attr_reader :name, :type, :maps_to, :description
+      attr_reader :name, :type, :maps_to, :exclusive, :description
 
       def initialize(config)
         @name = config.fetch("name")
         @type = Array(config.fetch("type"))
         @maps_to = config.fetch("maps_to", nil)
+        @exclusive = config.fetch("exclusive", false)
         @description = config.fetch("description", "")
       end
 

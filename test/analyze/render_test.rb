@@ -421,5 +421,95 @@ module Analyze
         <%= render partial: "card", **options, title: @title %>
       HTML
     end
+
+    test "render with missing locals error for a render target keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", body: @body %>
+      HTML
+    end
+
+    test "render with missing locals error for every render target keyword" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", template: t, file: f, inline: i, body: b, plain: p, html: h, renderable: r %>
+      HTML
+    end
+
+    test "render with missing locals error moves render target keywords and keeps the other render keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, title: @title, html: @html %>
+      HTML
+    end
+
+    test "render shorthand with render target keywords raises no missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render "card", template: "page", body: @body, html: @html %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a locals variable in the suggestion" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: supplied_locals, body: @body %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a splatted locals hash in the suggestion" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { **supplied_locals }, title: @title %>
+      HTML
+    end
+
+    test "render with missing locals error next to a locals hash" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { user: @user }, title: @title %>
+      HTML
+    end
+
+    test "render with missing locals error next to a locals hash keeps the other render keywords" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", collection: @cards, locals: { user: @user }, body: @body %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a dynamic key outside the locals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", body: @body, option => @cards %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a shorthand locals variable in the suggestion" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals:, body: @body %>
+      HTML
+    end
+
+    test "render with a heredoc in the existing locals raises no missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", locals: { description: <<~TEXT }, body: @body
+        hello
+        TEXT
+        %>
+      HTML
+    end
+
+    test "render with a heredoc in a stray keyword raises no missing locals error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render partial: "card", title: <<~TEXT
+        hello
+        TEXT
+        %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a dynamic key before the partial in place" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render option => "other", partial: "card", body: @body %>
+      HTML
+    end
+
+    test "render with missing locals error keeps a keyword splat before the partial in place" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render **options, partial: "card", body: @body %>
+      HTML
+    end
   end
 end

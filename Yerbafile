@@ -281,6 +281,7 @@ rules:
             - name
             - type
             - maps_to
+            - exclusive
             - description
 
       - sort_keys:

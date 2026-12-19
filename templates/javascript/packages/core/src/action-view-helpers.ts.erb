@@ -22,6 +22,7 @@ export interface HelperOption {
   readonly name: string
   readonly type: string
   readonly mapsTo: string | null
+  readonly exclusive: boolean
   readonly description: string
 }
 
@@ -124,7 +125,7 @@ const <%= helper.lower_camel_case_name %>Entry: HelperEntry = {
   ],
   options: [
   <%- helper.options.each do |opt| -%>
-    { name: "<%= opt.name %>", type: "<%= opt.type_display %>", mapsTo: <%= opt.maps_to ? "\"#{opt.maps_to}\"" : "null" %>, description: "<%= opt.escaped_description %>" },
+    { name: "<%= opt.name %>", type: "<%= opt.type_display %>", mapsTo: <%= opt.maps_to ? "\"#{opt.maps_to}\"" : "null" %>, exclusive: <%= opt.exclusive %>, description: "<%= opt.escaped_description %>" },
   <%- end -%>
   ],
   blockArguments: [

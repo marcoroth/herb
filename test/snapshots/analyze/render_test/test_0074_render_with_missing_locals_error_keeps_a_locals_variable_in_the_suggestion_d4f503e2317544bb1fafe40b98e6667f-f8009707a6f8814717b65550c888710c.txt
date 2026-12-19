@@ -1,0 +1,50 @@
+---
+source: "Analyze::RenderTest#test_0074_render with missing locals error keeps a locals variable in the suggestion"
+input: |2-
+<%= render partial: "card", locals: supplied_locals, body: @body %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:67))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:67))
+    │   │       ├── message: "Wrap `body` in `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { **supplied_locals, body: @body }` instead. Outside `locals:`, these keyword arguments are ignored."
+    │   │       ├── keywords: "body"
+    │   │       └── suggestion: "partial: \"card\", locals: { **supplied_locals, body: @body }"
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render partial: "card", locals: supplied_locals, body: @body " (location: (1:3)-(1:65))
+    │   ├── tag_closing: "%>" (location: (1:65)-(1:67))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:67))
+    │   │       ├── partial: "card" (location: (1:20)-(1:26))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: "@body" (location: (1:59)-(1:64))
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: []
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:67)-(2:0))
+        └── content: "\n"
