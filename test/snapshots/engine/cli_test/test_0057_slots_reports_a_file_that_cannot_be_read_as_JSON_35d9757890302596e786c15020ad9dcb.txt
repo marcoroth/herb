@@ -1,0 +1,5 @@
+---
+source: "Engine::CLITest#test_0057_slots reports a file that cannot be read as JSON"
+input: "test_0057_slots reports a file that cannot be read as JSON"
+---
+{"file":"TEMPLATE","mode":null,"error":"Permission denied @ rb_sysopen - TEMPLATE"}

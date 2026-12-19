@@ -1271,7 +1271,7 @@ class Herb::CLI
 
                   Herb::Configuration.new(root).find_files(root).map { |file| [file.delete_prefix("#{Dir.pwd}/"), read_template(file)] }
                 else
-                  [[path, file_content]]
+                  [[path, path == "-" ? file_content : read_template(path)]]
                 end
 
     templates = templates.filter_map { |file, source|

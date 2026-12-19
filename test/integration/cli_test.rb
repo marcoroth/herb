@@ -818,5 +818,20 @@ module Engine
         assert_snapshot_matches(captured_output.gsub(File.realpath(directory), "<project>").gsub(directory, "<project>"), name)
       end
     end
+
+    test "slots reports a file that cannot be read as JSON" do
+      with_temp_file("<%# herb:slots client %>\n") do |file_path|
+        File.chmod(0o000, file_path)
+
+        error = assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path, "--json"]).call
+        end
+
+        assert_equal 1, error.status
+        assert_snapshot_matches(normalize_paths(captured_output), name)
+      ensure
+        File.chmod(0o644, file_path)
+      end
+    end
   end
 end
