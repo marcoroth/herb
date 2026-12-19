@@ -35,8 +35,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-static analyzed_ruby_T* herb_analyze_ruby(hb_string_T source, const parser_options_T* options) {
-  analyzed_ruby_T* analyzed = init_analyzed_ruby(source, options);
+static analyzed_ruby_T* herb_analyze_ruby(
+  hb_string_T source,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  analyzed_ruby_T* analyzed = init_analyzed_ruby(source, options, allocator);
 
   if (analyzed->valid) { return analyzed; }
 
@@ -63,7 +67,7 @@ static bool analyze_erb_content(const AST_NODE_T* node, void* data) {
     hb_string_T opening = erb_content_node->tag_opening->value;
 
     if (!erb_opening_is_custom(opening)) {
-      analyzed_ruby_T* analyzed = herb_analyze_ruby(erb_content_node->content->value, options);
+      analyzed_ruby_T* analyzed = herb_analyze_ruby(erb_content_node->content->value, options, allocator);
 
       erb_content_node->parsed = true;
       erb_content_node->valid = analyzed->valid;
@@ -1015,7 +1019,7 @@ static AST_ERB_CONTENT_NODE_T* erb_content_part_node(
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
-  analyzed_ruby_T* analyzed = herb_analyze_ruby(content->value, options);
+  analyzed_ruby_T* analyzed = herb_analyze_ruby(content->value, options, allocator);
 
   position_T start_position = tag_opening ? tag_opening->location.start : content->location.start;
   position_T end_position = tag_closing ? tag_closing->location.end : content->location.end;
@@ -1046,7 +1050,8 @@ static void append_control_role_parts(
   bool split_content = false;
 
   while (true) {
-    analyzed_ruby_T* analyzed = split_content ? herb_analyze_ruby(content->value, options) : erb_node->analyzed_ruby;
+    analyzed_ruby_T* analyzed =
+      split_content ? herb_analyze_ruby(content->value, options, allocator) : erb_node->analyzed_ruby;
     uint32_t offset = 0;
     bool split = control_role_split_offset(analyzed, options, allocator, &offset);
 
@@ -1263,6 +1268,19 @@ static void extracted_ruby_free(extracted_ruby_T* scope, hb_allocator_T* allocat
   hb_allocator_dealloc(allocator, scope);
 }
 
+typedef struct {
+  hb_allocator_T allocator;
+  source_offsets_T source_offsets;
+  extracted_ruby_T* extracted_ruby;
+} analyze_scratch_T;
+
+static void analyze_scratch_free(void* data) {
+  analyze_scratch_T* scratch = (analyze_scratch_T*) data;
+
+  extracted_ruby_free(scratch->extracted_ruby, &scratch->allocator);
+  source_offsets_free(&scratch->source_offsets);
+}
+
 void herb_analyze_parse_tree(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
@@ -1273,20 +1291,20 @@ void herb_analyze_parse_tree(
   analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = allocator };
   herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
 
-  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
+  analyze_scratch_T scratch = { .allocator = hb_allocator_with_malloc() };
+  source_offsets_init(&scratch.source_offsets, source, &scratch.allocator);
+  scratch.extracted_ruby = extracted_ruby_init(source, erb_tokens, options, &scratch.allocator);
 
-  source_offsets_T source_offsets;
-  source_offsets_init(&source_offsets, source, &scratch_allocator);
-
-  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, erb_tokens, options, &scratch_allocator);
+  hb_arena_cleanup_T cleanup;
+  hb_allocator_register_cleanup(allocator, &cleanup, analyze_scratch_free, &scratch);
 
   analyze_ruby_context_T context = {
     .document = document,
     .parent = NULL,
-    .extracted_ruby = extracted_ruby,
+    .extracted_ruby = scratch.extracted_ruby,
     .allocator = allocator,
     .source = source,
-    .source_offsets = &source_offsets,
+    .source_offsets = &scratch.source_offsets,
     .options = options,
   };
 
@@ -1326,10 +1344,10 @@ void herb_analyze_parse_tree(
 
   herb_visit_node((AST_NODE_T*) document, detect_invalid_erb_structures, &invalid_context);
 
-  herb_analyze_parse_errors(document, source, extracted_ruby, options, allocator);
+  herb_analyze_parse_errors(document, source, scratch.extracted_ruby, options, allocator);
 
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 
-  extracted_ruby_free(extracted_ruby, &scratch_allocator);
-  source_offsets_free(&source_offsets);
+  hb_arena_cleanup_cancel(&cleanup);
+  analyze_scratch_free(&scratch);
 }

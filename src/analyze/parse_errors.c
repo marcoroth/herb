@@ -65,6 +65,9 @@ static void parse_erb_content_errors(
 
   pm_parse(parser);
 
+  herb_prism_resources_T resources = { .arena = arena, .parser = parser, .options = options, .source = content };
+  herb_prism_resources_register(&resources, allocator);
+
   const pm_diagnostic_t* error = pm_parser_errors_first(parser);
 
   if (error != NULL) {
@@ -78,10 +81,7 @@ static void parse_erb_content_errors(
     hb_array_pointer_append_lazy(&erb_node->errors, parse_error, allocator);
   }
 
-  pm_parser_free(parser);
-  pm_arena_free(arena);
-  pm_options_free(options);
-  free(content);
+  herb_prism_resources_free(&resources);
 }
 
 void herb_analyze_parse_errors(

@@ -5,7 +5,11 @@
 #include <prism.h>
 #include <string.h>
 
-analyzed_ruby_T* init_analyzed_ruby(hb_string_T source, const parser_options_T* options) {
+static void cleanup_analyzed_ruby(void* analyzed) {
+  free_analyzed_ruby((analyzed_ruby_T*) analyzed);
+}
+
+analyzed_ruby_T* init_analyzed_ruby(hb_string_T source, const parser_options_T* options, hb_allocator_T* allocator) {
   analyzed_ruby_T* analyzed = malloc(sizeof(analyzed_ruby_T));
 
   if (!analyzed) { return NULL; }
@@ -39,11 +43,15 @@ analyzed_ruby_T* init_analyzed_ruby(hb_string_T source, const parser_options_T* 
   analyzed->control_type = CONTROL_TYPE_UNKNOWN;
   analyzed->control_type_detected = false;
 
+  hb_allocator_register_cleanup(allocator, &analyzed->cleanup, cleanup_analyzed_ruby, analyzed);
+
   return analyzed;
 }
 
 void free_analyzed_ruby(analyzed_ruby_T* analyzed) {
   if (!analyzed) { return; }
+
+  hb_arena_cleanup_cancel(&analyzed->cleanup);
 
   pm_parser_free(analyzed->parser);
   pm_arena_free(analyzed->arena);

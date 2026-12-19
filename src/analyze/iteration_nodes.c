@@ -236,6 +236,9 @@ static AST_ERB_ITERATION_BLOCK_NODE_T* try_transform_block_node(
     return NULL;
   }
 
+  herb_prism_resources_T resources = { .arena = arena, .parser = parser };
+  herb_prism_resources_register(&resources, allocator);
+
   size_t erb_content_offset = source_offsets_offset_at(context->source_offsets, block_node->content->location.start);
 
   const uint8_t* erb_content_source = pm_parser_start(parser);
@@ -306,8 +309,7 @@ static AST_ERB_ITERATION_BLOCK_NODE_T* try_transform_block_node(
     allocator
   );
 
-  pm_parser_free(parser);
-  pm_arena_free(arena);
+  herb_prism_resources_free(&resources);
 
   return iteration_block_node;
 }

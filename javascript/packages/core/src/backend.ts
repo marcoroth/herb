@@ -7,9 +7,9 @@ import type { DiffOptions, DiffResult } from "./diff-result.js"
 interface LibHerbBackendFunctions {
   lex: (source: string, options?: LexOptions) => SerializedLexResult
 
-  parse: (source: string, options?: ParseOptions) => SerializedParseResult
+  parse: (source: string, options?: ParseOptions) => SerializedParseResult | null
 
-  diff: (oldSource: string, newSource: string, options?: DiffOptions) => DiffResult
+  diff: (oldSource: string, newSource: string, options?: DiffOptions) => DiffResult | null
 
   extractRuby: (source: string, options?: ExtractRubyOptions) => string
   extractHTML: (source: string) => string

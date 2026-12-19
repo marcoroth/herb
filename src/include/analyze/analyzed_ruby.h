@@ -1,6 +1,7 @@
 #ifndef HERB_ANALYZED_RUBY_H
 #define HERB_ANALYZED_RUBY_H
 
+#include "../lib/hb_allocator.h"
 #include "../lib/hb_array.h"
 #include "../lib/hb_string.h"
 #include "../parser/parser_options.h"
@@ -58,9 +59,10 @@ typedef struct ANALYZED_RUBY_STRUCT {
   int unclosed_control_flow_count;
   control_type_t control_type;
   bool control_type_detected;
+  hb_arena_cleanup_T cleanup;
 } analyzed_ruby_T;
 
-analyzed_ruby_T* init_analyzed_ruby(hb_string_T source, const parser_options_T* options);
+analyzed_ruby_T* init_analyzed_ruby(hb_string_T source, const parser_options_T* options, hb_allocator_T* allocator);
 void free_analyzed_ruby(analyzed_ruby_T* analyzed);
 hb_string_T erb_keyword_from_analyzed_ruby(const analyzed_ruby_T* analyzed);
 

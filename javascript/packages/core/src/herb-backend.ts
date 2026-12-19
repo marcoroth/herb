@@ -70,14 +70,20 @@ export abstract class HerbBackend {
    * @param source - The source code to parse.
    * @param options - Optional parsing options.
    * @returns A `ParseResult` instance.
-   * @throws Error if the backend is not loaded.
+   * @throws Error if the backend is not loaded, or if it runs out of memory.
    */
   parse<const Options extends ParseOptions>(source: string, options?: Options): ParseResultFor<Options> {
     this.ensureBackend()
 
     const mergedOptions = { ...DEFAULT_PARSER_OPTIONS, ...options }
 
-    return ParseResult.from(this.backend.parse(ensureString(source), mergedOptions)) as ParseResultFor<Options>
+    const result = this.backend.parse(ensureString(source), mergedOptions)
+
+    if (!result) {
+      throw new Error("Ran out of memory while parsing")
+    }
+
+    return ParseResult.from(result) as ParseResultFor<Options>
   }
 
   /**
@@ -142,12 +148,18 @@ export abstract class HerbBackend {
    * @param newSource - The new source code.
    * @param options - Optional diff options.
    * @returns A DiffResult containing the operations.
-   * @throws Error if the backend is not loaded.
+   * @throws Error if the backend is not loaded, or if it runs out of memory.
    */
   diff(oldSource: string, newSource: string, options?: DiffOptions): DiffResult {
     this.ensureBackend()
 
-    return this.backend.diff(ensureString(oldSource), ensureString(newSource), options)
+    const result = this.backend.diff(ensureString(oldSource), ensureString(newSource), options)
+
+    if (!result) {
+      throw new Error("Ran out of memory while parsing")
+    }
+
+    return result
   }
 
   /**

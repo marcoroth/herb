@@ -180,6 +180,14 @@ napi_value Herb_parse(napi_env env, napi_callback_info info) {
   }
 
   AST_DOCUMENT_NODE_T* root = herb_parse(string, &parser_options, &allocator);
+
+  if (root == nullptr) {
+    hb_allocator_destroy(&allocator);
+    free(string);
+    napi_throw_error(env, nullptr, "Ran out of memory while parsing");
+    return nullptr;
+  }
+
   napi_value result = CreateParseResult(env, root, args[0], &parser_options);
 
   ast_node_free((AST_NODE_T *) root, &allocator);
@@ -409,9 +417,29 @@ napi_value Herb_diff(napi_env env, napi_callback_info info) {
   hb_allocator_T new_allocator;
   hb_allocator_T diff_allocator;
 
-  if (!hb_allocator_init(&old_allocator, HB_ALLOCATOR_ARENA)) { free(old_string); free(new_string); return nullptr; }
-  if (!hb_allocator_init(&new_allocator, HB_ALLOCATOR_ARENA)) { free(old_string); free(new_string); hb_allocator_destroy(&old_allocator); return nullptr; }
-  if (!hb_allocator_init(&diff_allocator, HB_ALLOCATOR_ARENA)) { free(old_string); free(new_string); hb_allocator_destroy(&old_allocator); hb_allocator_destroy(&new_allocator); return nullptr; }
+  if (!hb_allocator_init(&old_allocator, HB_ALLOCATOR_ARENA)) {
+    free(old_string);
+    free(new_string);
+    napi_throw_error(env, nullptr, "Failed to initialize allocator");
+    return nullptr;
+  }
+
+  if (!hb_allocator_init(&new_allocator, HB_ALLOCATOR_ARENA)) {
+    free(old_string);
+    free(new_string);
+    hb_allocator_destroy(&old_allocator);
+    napi_throw_error(env, nullptr, "Failed to initialize allocator");
+    return nullptr;
+  }
+
+  if (!hb_allocator_init(&diff_allocator, HB_ALLOCATOR_ARENA)) {
+    free(old_string);
+    free(new_string);
+    hb_allocator_destroy(&old_allocator);
+    hb_allocator_destroy(&new_allocator);
+    napi_throw_error(env, nullptr, "Failed to initialize allocator");
+    return nullptr;
+  }
 
   parser_options_T parser_options = HERB_DEFAULT_PARSER_OPTIONS;
   herb_diff_options_T diff_options = HERB_DEFAULT_DIFF_OPTIONS;
@@ -451,7 +479,7 @@ napi_value Herb_diff(napi_env env, napi_callback_info info) {
     free(old_string);
     free(new_string);
 
-    napi_throw_error(env, nullptr, "Failed to parse source");
+    napi_throw_error(env, nullptr, "Ran out of memory while parsing");
 
     return nullptr;
   }
