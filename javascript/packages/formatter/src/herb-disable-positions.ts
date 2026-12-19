@@ -8,20 +8,31 @@ export interface OutputPosition {
   column: number
 }
 
+export interface CapturedPosition extends OutputPosition {
+  target: Node | Token
+}
+
+interface CaptureFrame {
+  positions: CapturedPosition[]
+  unplaced: (Node | Token)[]
+}
+
 /**
  * HerbDisablePositions records where each herb:disable anchor's output ends
  * while printing, so the collected comments can be spliced back onto their
  * own anchor's line afterwards.
  *
  * Output rendered inside `capture()` only reaches the printed lines once the
- * captured string is written, so marks made while capturing stay pending
- * until the next top-level write.
+ * captured string is written. Marks made while capturing keep their line and
+ * column within the captured lines, so a caller that writes the captured lines
+ * one by one can place them exactly with `place()`. Any mark left unplaced when
+ * its capture ends is recorded at the next write.
  */
 export class HerbDisablePositions {
   private targets = new Set<Node | Token>()
   private positions = new Map<Node | Token, OutputPosition>()
   private pending: (Node | Token)[] = []
-  private captureDepth = 0
+  private frames: CaptureFrame[] = []
 
   constructor(collected: CollectedHerbDisable[] = []) {
     for (const entry of collected) {
@@ -32,11 +43,17 @@ export class HerbDisablePositions {
   }
 
   enterCapture(): void {
-    this.captureDepth++
+    this.frames.push({ positions: [], unplaced: [] })
   }
 
-  exitCapture(): void {
-    this.captureDepth--
+  exitCapture(): CapturedPosition[] {
+    const frame = this.frames.pop()
+
+    if (!frame) return []
+
+    this.unplaced.push(...frame.positions.map(position => position.target), ...frame.unplaced)
+
+    return frame.positions
   }
 
   mark(target: Node | Token, lines: string[]): void {
@@ -44,18 +61,48 @@ export class HerbDisablePositions {
 
     if (covered.length === 0) return
 
-    if (this.captureDepth > 0) {
-      this.pending.push(...covered)
+    const frame = this.currentFrame
+
+    if (frame) {
+      frame.positions.push(...covered.map(item => ({ target: item, ...this.endOf(lines) })))
     } else {
-      covered.forEach(item => this.record(item, lines))
+      covered.forEach(item => this.positions.set(item, this.endOf(lines)))
     }
   }
 
   resolvePending(lines: string[]): void {
-    if (this.captureDepth > 0) return
+    const frame = this.currentFrame
 
-    this.pending.forEach(target => this.record(target, lines))
-    this.pending = []
+    if (frame) {
+      frame.positions.push(...frame.unplaced.map(target => ({ target, ...this.endOf(lines) })))
+      frame.unplaced = []
+    } else {
+      this.pending.forEach(target => this.positions.set(target, this.endOf(lines)))
+      this.pending = []
+    }
+  }
+
+  /**
+   * Place marks from a capture whose lines are written starting at `startLine`. The first captured line is
+   * appended to that line, so its columns move by `firstLineShift`. The remaining lines follow unchanged.
+   */
+  place(captured: CapturedPosition[], startLine: number, firstLineShift: number): void {
+    const placed = new Set(captured.map(position => position.target))
+    const mapped = captured.map(position => ({
+      target: position.target,
+      line: startLine + position.line,
+      column: position.line === 0 ? position.column + firstLineShift : position.column,
+    }))
+
+    const frame = this.currentFrame
+
+    if (frame) {
+      frame.unplaced = frame.unplaced.filter(target => !placed.has(target))
+      frame.positions.push(...mapped)
+    } else {
+      this.pending = this.pending.filter(target => !placed.has(target))
+      mapped.forEach(({ target, line, column }) => this.positions.set(target, { line, column }))
+    }
   }
 
   shiftFrom(index: number): void {
@@ -68,6 +115,26 @@ export class HerbDisablePositions {
     return (entry.anchor && this.positions.get(entry.anchor)) || this.positions.get(entry.parentNode)
   }
 
+  private get currentFrame(): CaptureFrame | undefined {
+    return this.frames[this.frames.length - 1]
+  }
+
+  private get unplaced(): (Node | Token)[] {
+    return this.currentFrame?.unplaced ?? this.pending
+  }
+
+  private isRecorded(target: Node | Token): boolean {
+    return this.positions.has(target) ||
+      this.pending.includes(target) ||
+      this.frames.some(frame => frame.unplaced.includes(target) || frame.positions.some(position => position.target === target))
+  }
+
+  private endOf(lines: string[]): OutputPosition {
+    const line = Math.max(lines.length - 1, 0)
+
+    return { line, column: lines[line]?.length ?? 0 }
+  }
+
   /**
    * An element rendered as a string never visits its opening tag, so its opening tag and tag name take the
    * element's position.
@@ -77,18 +144,12 @@ export class HerbDisablePositions {
 
     const openTag = target.open_tag
 
-    if (this.positions.has(openTag) || this.pending.includes(openTag)) return []
+    if (this.isRecorded(openTag)) return []
 
-    if (isNode(openTag, HTMLOpenTagNode) && openTag.tag_name && !this.positions.has(openTag.tag_name)) {
+    if (isNode(openTag, HTMLOpenTagNode) && openTag.tag_name && !this.isRecorded(openTag.tag_name)) {
       return [openTag, openTag.tag_name]
     }
 
     return [openTag]
-  }
-
-  private record(target: Node | Token, lines: string[]): void {
-    const line = lines.length - 1
-
-    this.positions.set(target, { line, column: lines[line]?.length ?? 0 })
   }
 }

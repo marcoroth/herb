@@ -3,7 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
-import { HerbDisablePositions } from "./herb-disable-positions.js"
+import { HerbDisablePositions, type CapturedPosition } from "./herb-disable-positions.js"
 import { getPreservedBodyTags, hasMultilinePreservedBody, matchPreservedBodies, preservedBodySource } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter, isControlFlowGluedToOutput } from "./text-flow-helpers.js"
@@ -503,9 +503,19 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Useful for testing what output would be generated without affecting the main output
    */
   private capture(callback: () => void): string[] {
+    return this.captureWithPositions(callback).lines
+  }
+
+  /**
+   * Capture output like `capture()`, and also return where each herb:disable anchor ended within the captured
+   * lines, for a caller that writes those lines one by one.
+   */
+  private captureWithPositions(callback: () => void): { lines: string[], positions: CapturedPosition[] } {
     const previousLines = this.lines
     const previousInlineMode = this.inlineMode
     const previousStringLineCount = this.stringLineCount
+    let lines: string[] = []
+    let positions: CapturedPosition[] = []
 
     this.lines = []
     this.stringLineCount = 0
@@ -514,14 +524,16 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     try {
       callback()
-      return this.lines
+      lines = this.lines
     } finally {
-      this.herbDisablePositions.exitCapture()
+      positions = this.herbDisablePositions.exitCapture()
       this.lines = previousLines
       this.inlineMode = previousInlineMode
       this.stringLineCount = previousStringLineCount
       this.captureDepth--
     }
+
+    return { lines, positions }
   }
 
   /**
@@ -1948,9 +1960,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
 
       if (isNode(child, HTMLElementNode) && !this.analyzeElementFormatting(child).elementContentInline) {
-        const [firstLine, ...remainingLines] = this.capture(() => this.visit(child))
+        const { lines, positions } = this.captureWithPositions(() => this.visit(child))
+        const [firstLine = "", ...remainingLines] = lines
+        const prefix = hasSpaceBefore ? " " : ""
+        const startLine = Math.max(this.lines.length - 1, 0)
+        const startColumn = this.lines[startLine]?.length ?? 0
+        const leadingWhitespace = firstLine.length - firstLine.trimStart().length
 
-        this.pushToLastLine((hasSpaceBefore ? " " : "") + (firstLine ?? "").trimStart())
+        this.herbDisablePositions.place(positions, startLine, startColumn + prefix.length - leadingWhitespace)
+        this.pushToLastLine(prefix + firstLine.trimStart())
         remainingLines.forEach(line => this.push(line))
 
         return

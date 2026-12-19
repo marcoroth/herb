@@ -1039,4 +1039,32 @@ describe("herb:disable comment formatting", () => {
       </head>
     `)
   })
+
+  test("keeps herb:disable on its own line inside a multi-line element glued to a sibling", () => {
+    expectFormattedToMatch(dedent`
+      <div>
+        <span>x</span><span class="aaaaaaaaaaaaaaaaaaaaa">
+          <%= aaaaaaaaaaaaaaaaaaaaaaa %> <%# herb:disable r %>
+          <%= bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb %>
+        </span>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on the line of the text it follows when the text is glued to an ERB tag", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 30 })
+
+    const source = dedent`
+      <p>
+        alpha beta gamma delta epsilon<%# herb:disable rule-x %><%= x %>
+      </p>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <p>
+        alpha beta gamma delta
+        epsilon<%= x %> <%# herb:disable rule-x %>
+      </p>
+    `)
+  })
 })
