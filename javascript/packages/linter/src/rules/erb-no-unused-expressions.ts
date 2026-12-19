@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { ParserRule } from "../types.js"
 import { PrismVisitor, substringFromByteOffset , locationFromByteOffset } from "@herb-tools/core"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
@@ -6,7 +7,7 @@ import { isERBOutputNode, isRubyParameterNode, isPrismNodeType } from "@herb-too
 import { isAssignmentNode, isAttributeWriteCall, isDebugOutputCall, isSleepCall, isCallOnLocal, SIDE_EFFECT_METHODS } from "../utils/prism-rule-utils.js"
 import { StateScopeMap } from "../utils/state-directives-utils.js"
 
-import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
+import type { BaseAutofixContext, UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ERBContentNode, ERBRenderNode, ERBBlockNode, ParserOptions, PrismNode } from "@herb-tools/core"
 
 const MUTATION_METHODS = new Set([
@@ -26,13 +27,17 @@ const MUTATION_METHODS = new Set([
   "assert_valid_keys",
 ])
 
+export interface ERBNoUnusedExpressionsOptions {
+  allowedMethods: string[]
+}
+
 class UnusedExpressionCollector extends PrismVisitor {
   public readonly expressions: PrismNode[] = []
   private readonly blockLocalNames: Set<string>
   private readonly slotBuilderNames: Set<string>
   private readonly stateNames: Set<string>
 
-  constructor(blockLocalNames: Set<string> = new Set(), slotBuilderNames: Set<string> = new Set(), stateNames: Set<string> = new Set()) {
+  constructor(blockLocalNames: Set<string>, slotBuilderNames: Set<string>, stateNames: Set<string>, private readonly allowedMethods: Set<string>) {
     super()
 
     this.blockLocalNames = blockLocalNames
@@ -65,7 +70,7 @@ class UnusedExpressionCollector extends PrismVisitor {
   private isSideEffectCall(node: PrismNode): boolean {
     if (node.receiver) return false
 
-    return SIDE_EFFECT_METHODS.has(node.name)
+    return this.allowedMethods.has(node.name)
   }
 
   private isSlotSetterOnBlockLocal(node: PrismNode): boolean {
@@ -115,13 +120,15 @@ class UnusedExpressionCollector extends PrismVisitor {
 class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
   private exemptLocalNames: Set<string> = new Set()
   private blockLocalNames: Set<string> = new Set()
+  private readonly allowedMethods: Set<string>
   private states: StateScopeMap
   private scopeStack: (ERBBlockNode | null)[] = [null]
 
-  constructor(ruleName: string, states: StateScopeMap, context?: Partial<LintContext>) {
+  constructor(ruleName: string, states: StateScopeMap, options: ERBNoUnusedExpressionsOptions, context?: Partial<LintContext>) {
     super(ruleName, context)
 
     this.states = states
+    this.allowedMethods = new Set([...SIDE_EFFECT_METHODS, ...options.allowedMethods])
   }
 
   visitERBRenderNode(node: ERBRenderNode): void {
@@ -195,7 +202,7 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
     const source = node.source
     if (!source) return
 
-    const collector = new UnusedExpressionCollector(this.exemptLocalNames, this.blockLocalNames, new Set(this.states.namesIn(this.scopeStack)))
+    const collector = new UnusedExpressionCollector(this.exemptLocalNames, this.blockLocalNames, new Set(this.states.namesIn(this.scopeStack)), this.allowedMethods)
     collector.visit(prismNode)
 
     const tagOpening = node.tag_opening?.value ?? "<%"
@@ -221,7 +228,7 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
   }
 }
 
-export class ERBNoUnusedExpressionsRule extends ParserRule {
+export class ERBNoUnusedExpressionsRule extends ParserRule<BaseAutofixContext, ERBNoUnusedExpressionsOptions> {
   static ruleName = "erb-no-unused-expressions"
   static introducedIn = this.version("0.9.3")
   static defaultEnabledIn = this.version("0.9.3")
@@ -236,6 +243,18 @@ export class ERBNoUnusedExpressionsRule extends ParserRule {
     }
   }
 
+  get defaultOptions(): ERBNoUnusedExpressionsOptions {
+    return {
+      allowedMethods: []
+    }
+  }
+
+  get optionsSchema(): z.ZodType<ERBNoUnusedExpressionsOptions> {
+    return z.object({
+      allowedMethods: z.array(z.string())
+    }).strict()
+  }
+
   get parserOptions(): Partial<ParserOptions> {
     return {
       prism_nodes: true,
@@ -244,7 +263,7 @@ export class ERBNoUnusedExpressionsRule extends ParserRule {
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new ERBNoUnusedExpressionsVisitor(this.ruleName, StateScopeMap.collect(result.value), context)
+    const visitor = new ERBNoUnusedExpressionsVisitor(this.ruleName, StateScopeMap.collect(result.value), this.options, context)
 
     visitor.visit(result.value)
 

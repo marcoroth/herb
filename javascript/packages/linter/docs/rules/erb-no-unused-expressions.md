@@ -89,3 +89,17 @@ A `with_*` call on an object yielded by any ERB block is treated the same way, s
 ```erb
 <% User.count %>
 ```
+
+## Configuration
+
+The rule accepts these options:
+
+- `allowedMethods` (`string[]`): additional receiverless methods whose return values may be intentionally ignored. Defaults to `[]`.
+
+```yaml
+linter:
+  rules:
+    erb-no-unused-expressions:
+      allowedMethods:
+        - breadcrumb
+```
