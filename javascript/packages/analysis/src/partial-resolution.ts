@@ -256,24 +256,50 @@ export function layoutCandidatesFor(templateFile: string, viewRoot: string): str
   return candidates
 }
 
-function pickForCaller(candidates: string | string[], sourceFile: string): string | null {
+function pickForCaller(candidates: string | string[], sourceFile: string, viewRoots: string[]): string | null {
   if (!Array.isArray(candidates)) return candidates
   if (candidates.length === 0) return null
 
   const format = formatOf(sourceFile)
-
-  if (format === null) return candidates[0] ?? null
-
-  const ranked = [...candidates].sort((a, b) => rankForFormat(a, format) - rankForFormat(b, format))
+  const ranked = [...candidates].sort((left, right) => compareForCaller(left, right, format, viewRoots))
 
   return ranked[0] ?? null
 }
 
-function rankForFormat(file: string, format: string): number {
-  const candidate = formatOf(file)
-  const matches = candidate === format ? 0 : candidate === null ? 1 : 2
+function compareForCaller(left: string, right: string, format: string | null, viewRoots: string[]): number {
+  const leftKey = callerRank(left, format, viewRoots)
+  const rightKey = callerRank(right, format, viewRoots)
 
-  return matches * 4 + (variantOf(file) === null ? 0 : 2) + (hasLocale(file) ? 1 : 0)
+  for (const [index, value] of leftKey.entries()) {
+    if (value !== rightKey[index]) return value - rightKey[index]
+  }
+
+  return 0
+}
+
+function callerRank(file: string, format: string | null, viewRoots: string[]): number[] {
+  const rank = format === null ? templateRank(file) : formatRank(file, format)
+
+  return [rootIndexFor(file, viewRoots), rank, variantOf(file) === null ? 0 : 1, hasLocale(file) ? 1 : 0]
+}
+
+function formatRank(file: string, format: string): number {
+  const candidate = formatOf(file)
+
+  if (candidate === format) return 0
+
+  return candidate === null ? 1 : 2
+}
+
+export function templateRank(file: string): number {
+  const base = basename(normalize(file))
+  const dot = base.indexOf(".")
+
+  if (dot === -1) return PARTIAL_EXTENSIONS.length
+
+  const rank = PARTIAL_EXTENSIONS.indexOf(base.slice(dot) as (typeof PARTIAL_EXTENSIONS)[number])
+
+  return rank === -1 ? PARTIAL_EXTENSIONS.length : rank
 }
 
 export function resolvePartial(
@@ -286,20 +312,20 @@ export function resolvePartial(
 
   const exact = index.get(partialName)
 
-  if (exact !== undefined) return pickForCaller(exact, sourceFile)
+  if (exact !== undefined) return pickForCaller(exact, sourceFile, viewRoots)
 
   const sourceDirectory = relativeToViewRoots(dirname(normalize(sourceFile)), viewRoots)?.[1] ?? null
 
   if (sourceDirectory !== null && sourceDirectory !== ".") {
     const relative = index.get(`${sourceDirectory}/${partialName}`)
 
-    if (relative !== undefined) return pickForCaller(relative, sourceFile)
+    if (relative !== undefined) return pickForCaller(relative, sourceFile, viewRoots)
   }
 
   if (!partialName.includes("/")) {
     const application = index.get(`${APPLICATION_DIRECTORY}/${partialName}`)
 
-    if (application !== undefined) return pickForCaller(application, sourceFile)
+    if (application !== undefined) return pickForCaller(application, sourceFile, viewRoots)
   }
 
   return null

@@ -232,7 +232,7 @@ impl PartialIndex {
   pub fn resolve_for_caller(&self, partial_name: &str, source_file: Option<&str>) -> Option<String> {
     let files = self.resolve(partial_name, source_file);
 
-    preferred_for(&files, source_file).cloned()
+    preferred_for(&files, source_file, &self.root_strings()).cloned()
   }
 
   pub fn lookup(&mut self, partial_name: &str, source_file: Option<&str>) -> Option<&PartialDeclaration> {

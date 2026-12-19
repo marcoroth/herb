@@ -194,6 +194,14 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal ["html", "section"], graph_for.context_of(row).chains.first.tags
   end
 
+  test "a layout without a yield contributes no call sites" do
+    write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
+    write_layout("posts.html.erb", "<html><section></section></html>")
+    entry = write("index.html.erb", "<p>hello</p>")
+
+    assert_empty graph_for.callers_of(entry)
+  end
+
   test "records the layout as the caller" do
     write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
     entry = write("index.html.erb", "<p>hello</p>")

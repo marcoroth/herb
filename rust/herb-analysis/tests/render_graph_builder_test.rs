@@ -184,6 +184,16 @@ fn ignores_a_yield_that_names_a_content_area() {
 }
 
 #[test]
+fn a_layout_without_a_yield_contributes_no_call_sites() {
+  let project = Project::new("layout_without_yield");
+  project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
+  project.write("app/views/layouts/posts.html.erb", "<html><section></section></html>");
+  let entry = project.write("app/views/posts/index.html.erb", "<p>hello</p>");
+
+  assert!(project.graph(true).callers_of(&entry).is_empty());
+}
+
+#[test]
 fn records_the_layout_as_the_caller() {
   let project = Project::new("layout_caller");
   let layout = project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");

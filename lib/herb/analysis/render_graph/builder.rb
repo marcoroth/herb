@@ -172,7 +172,7 @@ module Herb
           files.each do |file|
             name = PartialResolution.template_name_for_roots(file, view_roots)
 
-            next unless name && layout_yields.key?(file)
+            next unless name&.start_with?("#{PartialResolution::LAYOUTS_DIRECTORY}/")
 
             existing = layouts[name]
 

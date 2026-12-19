@@ -1,5 +1,5 @@
 import { isERBStrictLocalsNode, isRubyParameterNode } from "@herb-tools/core"
-import { PARTIAL_EXTENSIONS, partialNameForRoots, resolvePartial, rootIndexFor } from "./partial-resolution"
+import { partialNameForRoots, resolvePartial, rootIndexFor, templateRank } from "./partial-resolution"
 
 import type { DocumentNode } from "@herb-tools/core"
 import type { PartialPaths } from "./partial-resolution"
@@ -7,7 +7,6 @@ import type { CallSiteLocation } from "./render-graph-utils"
 
 const KEYWORD_KIND = "keyword"
 const KEYWORD_REST_KIND = "keyword_rest"
-const VARIANT_RANK = PARTIAL_EXTENSIONS.length
 
 export interface StrictLocal {
   name: string
@@ -68,17 +67,6 @@ function outranksVariant(candidate: string, incumbent: string, variant: string):
   if (candidateRank !== incumbentRank) return candidateRank < incumbentRank
 
   return candidate < incumbent
-}
-
-export function templateRank(file: string): number {
-  const base = templateBasename(file)
-
-  const dot = base.indexOf(".")
-  if (dot === -1) return VARIANT_RANK
-
-  const rank = PARTIAL_EXTENSIONS.indexOf(base.slice(dot) as typeof PARTIAL_EXTENSIONS[number])
-
-  return rank === -1 ? VARIANT_RANK : rank
 }
 
 export function outranksTemplate(candidate: string, incumbent: string): boolean {
@@ -163,7 +151,9 @@ export class PartialIndex {
     this.byFile = new Map(declarationsByFile ?? [])
 
     for (const [name, declaration] of declarations) {
-      this.files.set(name, filesByName?.get(name) ?? declaration.file)
+      const candidates = filesByName?.get(name)
+
+      this.files.set(name, candidates === undefined ? declaration.file : this.ordered(candidates))
       this.byFile.set(declaration.file, declaration)
       this.updateVariant(name, declaration)
     }
@@ -182,7 +172,15 @@ export class PartialIndex {
 
     if (candidates.includes(file)) return
 
-    this.files.set(name, [...candidates, file].sort((left, right) => (this.outranks(left, right) ? -1 : 1)))
+    this.files.set(name, this.ordered([...candidates, file]))
+  }
+
+  private ordered(candidates: string[]): string[] {
+    return [...candidates].sort((left, right) => {
+      if (left === right) return 0
+
+      return this.outranks(left, right) ? -1 : 1
+    })
   }
 
   private removeCandidate(name: string, file: string): void {
@@ -228,17 +226,16 @@ export class PartialIndex {
     const name = partialNameForRoots(declaration.file, this.viewRoots)
     if (name === null) return null
 
-    const variantChanged = this.updateVariant(name, declaration)
+    this.updateVariant(name, declaration)
+
     const existing = this.declarations.get(name)
 
     this.byFile.set(declaration.file, declaration)
     this.addCandidate(name, declaration.file)
 
-    if (existing && existing.file !== declaration.file && !this.outranks(declaration.file, existing.file)) {
-      return variantChanged ? name : null
+    if (!existing || existing.file === declaration.file || this.outranks(declaration.file, existing.file)) {
+      this.declarations.set(name, declaration)
     }
-
-    this.declarations.set(name, declaration)
 
     return name
   }
@@ -249,21 +246,24 @@ export class PartialIndex {
 
     const variantRemoved = this.removeVariant(name, file)
     const existing = this.declarations.get(name)
+    const known = this.candidatesFor(name).includes(file)
 
     this.removeCandidate(name, file)
     this.byFile.delete(file)
 
-    if (!existing || existing.file !== file) return variantRemoved ? name : null
+    if (existing && existing.file === file) {
+      const promoted = this.candidatesFor(name)
+        .map(candidate => this.byFile.get(candidate))
+        .find((candidate): candidate is PartialDeclaration => candidate !== undefined)
 
-    const promoted = this.candidatesFor(name)
-      .map(candidate => this.byFile.get(candidate))
-      .find((candidate): candidate is PartialDeclaration => candidate !== undefined)
-
-    if (promoted) {
-      this.declarations.set(name, promoted)
-    } else {
-      this.declarations.delete(name)
+      if (promoted) {
+        this.declarations.set(name, promoted)
+      } else {
+        this.declarations.delete(name)
+      }
     }
+
+    if (!known && !variantRemoved) return null
 
     return name
   }

@@ -60,6 +60,37 @@ module Analysis
       end
     end
 
+    test "a variant does not cross into a later view root" do
+      Dir.mktmpdir do |dir|
+        app = File.join(dir, "app", "views")
+        engine = File.join(dir, "engines", "billing", "app", "views")
+
+        caller_file = write(app, "billing/index.html+phone.erb")
+        app_row = write(app, "billing/_row.html.erb", "<div>app</div>\n")
+        engine_row = write(engine, "billing/_row.html+phone.erb", "<div>engine</div>\n")
+
+        index = Herb::Analysis::PartialIndex.new([app, engine], [caller_file, app_row, engine_row])
+
+        assert_equal app_row, Herb::Analysis::PartialResolution.preferred_for(
+          index.resolve("billing/row", caller_file), caller_file, [app, engine]
+        )
+      end
+    end
+
+    test "a root is matched on a path boundary" do
+      Dir.mktmpdir do |dir|
+        views = File.join(dir, "views")
+        admin = File.join(dir, "views_admin")
+
+        entry = write(admin, "posts/index.html.erb")
+        row = write(admin, "posts/_row.html.erb")
+
+        index = Herb::Analysis::PartialIndex.new([views, admin], [entry, row])
+
+        assert_equal [row], index.resolve("row", entry)
+      end
+    end
+
     test "a single root still resolves" do
       Dir.mktmpdir do |dir|
         app = File.join(dir, "app", "views")

@@ -115,7 +115,7 @@ module Herb
 
       #: (String?, String?) -> PartialDeclaration?
       def lookup(partial_name, source_file)
-        file = PartialResolution.preferred_for(resolve(partial_name, source_file), source_file)
+        file = PartialResolution.preferred_for(resolve(partial_name, source_file), source_file, @view_roots)
 
         return nil unless file
 
@@ -186,14 +186,7 @@ module Herb
 
       #: (String) -> String?
       def source_directory_for(source_file)
-        directory = Pathname.new(File.dirname(source_file))
-        root = @view_roots.find { |candidate| directory.to_s.start_with?(candidate.to_s) }
-
-        return nil unless root
-
-        directory.relative_path_from(root).to_s
-      rescue ArgumentError
-        nil
+        PartialResolution.relative_to_view_roots(File.dirname(source_file), @view_roots)&.last
       end
 
       #: (String) -> PartialDeclaration?

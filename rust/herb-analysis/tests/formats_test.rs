@@ -117,3 +117,31 @@ fn the_plain_template_is_preferred_over_a_variant() {
   assert_eq!(plain, resolved[0]);
   assert!(resolved.contains(&variant), "the variant is still reachable: {resolved:?}");
 }
+
+#[test]
+fn a_variant_caller_keeps_its_own_format() {
+  let root = scratch("variant-format");
+  let views = root.join("app/views");
+
+  let caller = write(&views.join("posts/index.html+phone.erb"));
+  let json = write(&views.join("posts/_row.json+phone.erb"));
+  let html = write(&views.join("posts/_row.html.erb"));
+
+  let index = PartialIndex::new(&[views], vec![caller.clone(), json, html.clone()]);
+
+  assert_eq!(Some(html), index.resolve_for_caller("posts/row", Some(&caller)));
+}
+
+#[test]
+fn a_variant_caller_still_reaches_its_matching_variant() {
+  let root = scratch("variant-match");
+  let views = root.join("app/views");
+
+  let caller = write(&views.join("posts/index.html+phone.erb"));
+  let variant = write(&views.join("posts/_row.html+phone.erb"));
+  let plain = write(&views.join("posts/_row.html.erb"));
+
+  let index = PartialIndex::new(&[views], vec![caller.clone(), variant.clone(), plain]);
+
+  assert_eq!(Some(variant), index.resolve_for_caller("posts/row", Some(&caller)));
+}

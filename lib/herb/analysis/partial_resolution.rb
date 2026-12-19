@@ -158,13 +158,43 @@ module Herb
           variant.empty? ? nil : variant
         end
 
-        #: (Array[String], String?) -> String?
-        def preferred_for(files, source_file)
+        #: (Array[String], String?, ?Array[String | Pathname]) -> String?
+        def preferred_for(files, source_file, view_roots = [])
+          winner = files.first
+
+          return nil unless winner
+
           variant = template_variant(source_file)
 
-          return files.first unless variant
+          return winner unless variant
 
-          files.find { |file| template_variant(file) == variant } || files.first
+          tier = candidate_tier(winner, source_file, view_roots)
+          matching = files.find do |file|
+            template_variant(file) == variant && candidate_tier(file, source_file, view_roots) == tier
+          end
+
+          matching || winner
+        end
+
+        #: (String, String?, Array[String | Pathname]) -> [Integer, Integer]
+        def candidate_tier(file, source_file, view_roots)
+          format = source_file ? format_of(source_file) : nil
+
+          rank = if format
+                   candidate = format_of(file)
+
+                   if candidate == format
+                     0
+                   elsif candidate.nil?
+                     1
+                   else
+                     2
+                   end
+                 else
+                   template_rank(file)
+                 end
+
+          [root_index_for(file, view_roots), rank]
         end
 
         #: (String, String | Pathname) -> String?

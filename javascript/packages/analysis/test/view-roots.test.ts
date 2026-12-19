@@ -66,6 +66,21 @@ describe("resolvePartial", () => {
     expect(resolvePartial("row", caller, index, ROOTS)).toBe(`${ENGINE}/billing/_row.html.erb`)
   })
 
+  test("keeps root precedence ahead of the format match", () => {
+    const roots = [ENGINE, APP]
+    const index: PartialPaths = new Map([["billing/row", [`${ENGINE}/billing/_row.erb`, `${APP}/billing/_row.html.erb`]]])
+    const caller = `${APP}/billing/index.html.erb`
+
+    expect(resolvePartial("billing/row", caller, index, roots)).toBe(`${ENGINE}/billing/_row.erb`)
+  })
+
+  test("applies extension precedence when the caller has no format", () => {
+    const index: PartialPaths = new Map([["billing/row", [`${APP}/billing/_row.erb`, `${APP}/billing/_row.html.erb`]]])
+    const caller = `${APP}/billing/index.erb`
+
+    expect(resolvePartial("billing/row", caller, index, [APP])).toBe(`${APP}/billing/_row.html.erb`)
+  })
+
   test("resolves with a single root", () => {
     const index: PartialPaths = new Map([["shared/header", `${APP}/shared/_header.html.erb`]])
 

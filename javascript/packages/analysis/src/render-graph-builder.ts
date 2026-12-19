@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs"
 import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
 import { outranksTemplate } from "./partial-index"
 import { rootIndexFor } from "./partial-resolution"
-import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath } from "./partial-resolution"
+import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, LAYOUTS_DIRECTORY } from "./partial-resolution"
 import { renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
 
@@ -243,7 +243,7 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
   for (const file of files) {
     const name = templateNameForRoots(file, viewRoots)
 
-    if (name === null || !layoutYields.has(file)) {
+    if (name === null || !name.startsWith(`${LAYOUTS_DIRECTORY}/`)) {
       continue
     }
 

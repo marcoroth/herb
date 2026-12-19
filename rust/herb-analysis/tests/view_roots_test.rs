@@ -89,3 +89,45 @@ fn a_single_root_still_resolves() {
   assert_eq!(vec!["shared/header"], index.names());
   assert_eq!(1, index.resolve("shared/header", None).len());
 }
+
+#[test]
+fn a_variant_does_not_cross_into_a_later_view_root() {
+  let root = scratch("variant-root");
+  let app = root.join("app/views");
+  let engine = root.join("engines/billing/app/views");
+
+  write(&app.join("billing/_row.html.erb"), "<div>app</div>\n");
+  write(&engine.join("billing/_row.html+phone.erb"), "<div>engine</div>\n");
+
+  let templates = vec![
+    app.join("billing/_row.html.erb").to_str().unwrap().to_string(),
+    engine.join("billing/_row.html+phone.erb").to_str().unwrap().to_string(),
+  ];
+
+  let index = PartialIndex::new(&[app.clone(), engine], templates);
+  let caller = app.join("billing/index.html+phone.erb").to_str().unwrap().to_string();
+  let resolved = index.resolve_for_caller("billing/row", Some(&caller)).unwrap();
+
+  assert_eq!(app.join("billing/_row.html.erb").to_str().unwrap(), resolved);
+}
+
+#[test]
+fn a_root_is_matched_on_a_path_boundary() {
+  let root = scratch("boundary");
+  let views = root.join("views");
+  let admin = root.join("views_admin");
+
+  write(&admin.join("posts/index.html.erb"), "<div></div>\n");
+  write(&admin.join("posts/_row.html.erb"), "<div></div>\n");
+
+  let templates = vec![
+    admin.join("posts/index.html.erb").to_str().unwrap().to_string(),
+    admin.join("posts/_row.html.erb").to_str().unwrap().to_string(),
+  ];
+
+  let index = PartialIndex::new(&[views, admin.clone()], templates);
+  let caller = admin.join("posts/index.html.erb").to_str().unwrap().to_string();
+  let resolved = index.resolve_for_caller("row", Some(&caller)).unwrap();
+
+  assert_eq!(admin.join("posts/_row.html.erb").to_str().unwrap(), resolved);
+}

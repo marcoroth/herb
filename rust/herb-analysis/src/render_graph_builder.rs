@@ -199,7 +199,7 @@ impl<'a> Builder<'a> {
         continue;
       };
 
-      if !layout_yields.contains_key(file) {
+      if !name.starts_with(&format!("{}/", LAYOUTS_DIRECTORY)) {
         continue;
       }
 
@@ -222,7 +222,7 @@ impl<'a> Builder<'a> {
         }
 
         let Some(sites) = layout_yields.get(layout) else {
-          continue;
+          break;
         };
 
         let mut additions = BTreeMap::new();

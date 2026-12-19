@@ -133,17 +133,42 @@ describe("PartialIndex updates", () => {
   test("does not let a lower ranked template take over an indexed name", () => {
     const partials = index()
 
-    expect(partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))).toBeNull()
+    expect(partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))).toBe("users/card")
     expect(partials.lookup("users/card", "app/views/posts/index.html.erb")?.file).toBe("app/views/users/_card.html.erb")
+    expect(partials.lookup("users/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe("app/views/users/_card.turbo_stream.erb")
   })
 
   test("does not let a variant take over from the base template", () => {
     const partials = index()
 
     expect(partials.update(declaration("app/views/users/_card.html+phone.erb", []))).toBe("users/card")
-    expect(partials.update(declaration("app/views/users/_card.en.html.erb", []))).toBeNull()
+    expect(partials.update(declaration("app/views/users/_card.en.html.erb", []))).toBe("users/card")
     expect(partials.lookup("users/card", "app/views/posts/index.html.erb")?.file).toBe("app/views/users/_card.html.erb")
     expect(partials.size).toBe(1)
+  })
+
+  test("reports the name when a candidate other than the winner changes", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))
+
+    expect(partials.update(declaration("app/views/users/_card.turbo_stream.erb", [{ name: "user", required: true }]))).toBe("users/card")
+    expect(partials.lookup("users/card", "app/views/posts/index.turbo_stream.erb")?.locals).toEqual([{ name: "user", required: true }])
+  })
+
+  test("reports the name when a candidate other than the winner is removed", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))
+
+    expect(partials.remove("app/views/users/_card.turbo_stream.erb")).toBe("users/card")
+    expect(partials.lookup("users/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe("app/views/users/_card.html.erb")
+  })
+
+  test("reports nothing when a file the index never held is removed", () => {
+    const partials = index()
+
+    expect(partials.remove("app/views/users/_missing.html.erb")).toBeNull()
   })
 
   test("indexes a variant for callers of the same variant", () => {
