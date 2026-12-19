@@ -1,0 +1,14 @@
+---
+source: "Engine::CLITest#test_0046_slots lists the branches a client template parks"
+input: "test_0046_slots lists the branches a client template parks"
+---
+TEMPLATE
+
+  Line 2  picked on the server, every visitor receives every branch
+
+    <% if current_user&.admin? %>
+      <button>Ban user</button>
+    <% else %>
+      <span>Guest</span>
+
+  1 conditional picked on the server, 0 picked by `herb:state`.

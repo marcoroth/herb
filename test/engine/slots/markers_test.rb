@@ -579,6 +579,12 @@ module Engine
           options
         )
       end
+
+      test "strips slot markers and anchors from parked markup" do
+        markup = %(<p data-herb-slot="0:child">Hi</p><!--herb-slot:1:conditional--><!--/herb-slot:1--><!--herb-item:2:-->x<!--/herb-item:2-->)
+
+        assert_equal "<p>Hi</p>…x", Herb::Engine::Slots::Markers.strip(markup, placeholder: "…")
+      end
     end
   end
 end

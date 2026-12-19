@@ -5,6 +5,9 @@ require_relative "../snapshot_utils"
 require_relative "../../lib/herb/cli"
 
 require "tempfile"
+require "tmpdir"
+require "fileutils"
+require "json"
 
 module Engine
   class CLITest < Minitest::Spec
@@ -654,6 +657,135 @@ module Engine
         assert_snapshot_matches(normalize_paths(captured_output), name)
       ensure
         $stdin = original_stdin
+      end
+    end
+
+    test "slots lists the branches a client template parks" do
+      template = "<%# herb:slots client %>\n<% if current_user&.admin? %>\n  <button>Ban user</button>\n<% else %>\n  <span>Guest</span>\n<% end %>\n"
+
+      with_temp_file(template) do |file_path|
+        error = assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path]).call
+        end
+
+        assert_equal 0, error.status
+        assert_snapshot_matches(normalize_paths(captured_output), name)
+      end
+    end
+
+    test "slots previews client mode for a template without a directive" do
+      template = "<% if current_user&.admin? %>\n  <button>Ban user</button>\n<% end %>\n"
+
+      with_temp_file(template) do |file_path|
+        assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path, "--slots", "client"]).call
+        end
+
+        assert_snapshot_matches(normalize_paths(captured_output), name)
+      end
+    end
+
+    test "slots prints the parked markup as JSON" do
+      template = "<%# herb:slots client %>\n<% if current_user&.admin? %><button>Ban user</button><% end %>\n"
+
+      with_temp_file(template) do |file_path|
+        assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path, "--json"]).call
+        end
+
+        assert_snapshot_matches(normalize_paths(JSON.pretty_generate(JSON.parse(captured_output))), name)
+      end
+    end
+
+    test "slots scans a directory for client templates" do
+      Dir.mktmpdir("herb_slots_test") do |directory|
+        FileUtils.mkdir_p(File.join(directory, "app", "views", "comments"))
+        File.write(File.join(directory, "app", "views", "comments", "_comment.html.erb"), "<%# herb:slots client %>\n<% if editable %>\n  <a href=\"/edit\">Edit</a>\n<% end %>\n")
+        File.write(File.join(directory, "app", "views", "comments", "_reply.html.erb"), "<%# herb:slots client %>\n<p>Reply</p>\n")
+        File.write(File.join(directory, "app", "views", "comments", "_server.html.erb"), "<%# herb:slots server %>\n<% if editable %><b>Edit</b><% end %>\n")
+
+        error = assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", directory]).call
+        end
+
+        assert_equal 0, error.status
+        assert_snapshot_matches(captured_output.gsub(File.realpath(directory), "<project>").gsub(directory, "<project>"), name)
+      end
+    end
+
+    test "slots exits with 1 when a template does not compile" do
+      template = "<%# herb:slots client %>\n<% if %>\n"
+
+      with_temp_file(template) do |file_path|
+        error = assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path]).call
+        end
+
+        assert_equal 1, error.status
+        assert_snapshot_matches(normalize_paths(captured_output), name)
+      end
+    end
+
+    test "slots rejects a path that does not exist" do
+      error = assert_raises(SystemExit) do
+        Herb::CLI.new(["slots", "/path/that/does/not/exist.erb"]).call
+      end
+
+      assert_equal 1, error.status
+      assert_snapshot_matches(captured_output, name)
+    end
+
+    test "slots shows the case subject, nested conditionals and item markup" do
+      template = <<~ERB
+        <%# herb:slots client %>
+        <%# herb:state (open: false) %>
+        <% case comment.status %>
+        <% when "flagged" %>
+          <em>Flagged</em>
+        <% when "hidden" %>
+          <%= comment.reason %>
+        <% end %>
+        <% if current_user %>
+          <span>Signed in</span>
+          <% if current_user.admin? %>
+            <button>Ban user</button>
+          <% end %>
+        <% end %>
+        <% if open %>
+          <ul>
+            <% comment.replies.each do |reply| %>
+              <li><%= reply.body %> <button>Delete</button></li>
+            <% end %>
+          </ul>
+        <% end %>
+      ERB
+
+      with_temp_file(template) do |file_path|
+        assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path]).call
+        end
+
+        assert_snapshot_matches(normalize_paths(captured_output), name)
+      end
+    end
+
+    test "slots explains that server mode parks nothing" do
+      with_temp_file("<%# herb:slots server %>\n<% if current_user %><b>Hi</b><% end %>\n") do |file_path|
+        assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path]).call
+        end
+
+        assert_snapshot_matches(normalize_paths(captured_output), name)
+      end
+    end
+
+    test "slots explains that a template without a directive parks nothing" do
+      with_temp_file("<% if current_user %><b>Hi</b><% end %>\n") do |file_path|
+        assert_raises(SystemExit) do
+          Herb::CLI.new(["slots", file_path]).call
+        end
+
+        assert_snapshot_matches(normalize_paths(captured_output), name)
       end
     end
   end

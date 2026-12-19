@@ -10,6 +10,10 @@ module Herb
         SEED_VALUE_TYPES = "[true, false, ::Integer, ::String, ::Symbol, nil]" #: String
         PREFIX = "herb-" #: String
         COMMENT = %r{\A<!--/?#{PREFIX}} #: Regexp
+        MARKER = %r{<!--/?#{PREFIX}[^>]*-->} #: Regexp
+        EMPTY_SLOT = %r{<!--#{PREFIX}slot:(\d+)(?::[^>]*)?--><!--/#{PREFIX}slot:\1-->} #: Regexp
+        SLOT_ATTRIBUTE = "data-herb-slot" #: String
+        SLOT_ATTRIBUTE_PATTERN = / #{SLOT_ATTRIBUTE}="[^"]*"/ #: Regexp
         FOREIGN_ATTRIBUTE = "data-herb-foreign" #: String
         FOREIGN_ROOTS = { svg: "svg", math: "math" }.freeze #: Hash[Symbol, String]
         SVG_INTEGRATION_POINTS = ["foreignobject", "desc", "title"].freeze #: Array[String]
@@ -18,6 +22,11 @@ module Herb
         #: (String) -> bool
         def self.marker?(text)
           COMMENT.match?(text)
+        end
+
+        #: (String, ?placeholder: String) -> String
+        def self.strip(markup, placeholder: "")
+          markup.gsub(EMPTY_SLOT, placeholder).gsub(MARKER, "").gsub(SLOT_ATTRIBUTE_PATTERN, "")
         end
 
         #: (String) -> String
