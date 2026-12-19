@@ -980,4 +980,63 @@ describe("herb:disable comment formatting", () => {
       <section>12345678901234567890</section>
     `)
   })
+
+  test("keeps herb:disable on the line of an inline element when the comment sits inside its opening tag", () => {
+    const source = dedent`
+      <p>
+        Hello <a <%# herb:disable some-rule %> href="/">link</a> there.
+      </p>
+      <div>after</div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <p>
+        Hello <a href="/">link</a> there. <%# herb:disable some-rule %>
+      </p>
+
+      <div>after</div>
+    `)
+  })
+
+  test("keeps herb:disable on the line of the second of two adjacent ERB tags when the text wraps", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 30 })
+
+    const source = dedent`
+      <p>
+        alpha beta gamma delta epsilon <%= x %><%= y %> <%# herb:disable rule-y %>
+      </p>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <p>
+        alpha beta gamma delta
+        epsilon <%= x %><%= y %> <%# herb:disable rule-y %>
+      </p>
+    `)
+  })
+
+  test("keeps herb:disable after adjacent inline elements", () => {
+    expectFormattedToMatch(dedent`
+      <p>
+        <em>a</em><strong>b</strong> <%# herb:disable some-rule %>
+        tail
+      </p>
+    `)
+  })
+
+  test("keeps herb:disable inside the parent when it follows a loop written on one line", () => {
+    const source = dedent`
+      <head>
+        <% items.each do |item| %><%= tag.script(item.html_safe) %><% end %><%# herb:disable erb-no-unsafe-raw %>
+      </head>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <head>
+        <% items.each do |item| %>
+          <%= tag.script(item.html_safe) %>
+        <% end %> <%# herb:disable erb-no-unsafe-raw %>
+      </head>
+    `)
+  })
 })

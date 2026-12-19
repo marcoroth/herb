@@ -1,4 +1,6 @@
-import type { Node, Token } from "@herb-tools/core"
+import { Token, HTMLElementNode, HTMLOpenTagNode, isNode } from "@herb-tools/core"
+
+import type { Node } from "@herb-tools/core"
 import type { CollectedHerbDisable } from "./herb-disable-collector.js"
 
 export interface OutputPosition {
@@ -38,12 +40,14 @@ export class HerbDisablePositions {
   }
 
   mark(target: Node | Token, lines: string[]): void {
-    if (!this.targets.has(target)) return
+    const covered = [target, ...this.unvisitedOpeningTag(target)].filter(item => this.targets.has(item))
+
+    if (covered.length === 0) return
 
     if (this.captureDepth > 0) {
-      this.pending.push(target)
+      this.pending.push(...covered)
     } else {
-      this.record(target, lines)
+      covered.forEach(item => this.record(item, lines))
     }
   }
 
@@ -62,6 +66,24 @@ export class HerbDisablePositions {
 
   positionFor(entry: CollectedHerbDisable): OutputPosition | undefined {
     return (entry.anchor && this.positions.get(entry.anchor)) || this.positions.get(entry.parentNode)
+  }
+
+  /**
+   * An element rendered as a string never visits its opening tag, so its opening tag and tag name take the
+   * element's position.
+   */
+  private unvisitedOpeningTag(target: Node | Token): (Node | Token)[] {
+    if (target instanceof Token || !isNode(target, HTMLElementNode) || !target.open_tag) return []
+
+    const openTag = target.open_tag
+
+    if (this.positions.has(openTag) || this.pending.includes(openTag)) return []
+
+    if (isNode(openTag, HTMLOpenTagNode) && openTag.tag_name && !this.positions.has(openTag.tag_name)) {
+      return [openTag, openTag.tag_name]
+    }
+
+    return [openTag]
   }
 
   private record(target: Node | Token, lines: string[]): void {

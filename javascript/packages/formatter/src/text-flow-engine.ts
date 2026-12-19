@@ -87,9 +87,17 @@ export class TextFlowEngine {
 
   private renderAdjacentInlineElements(children: Node[], count: number, startIndex = 0, alreadyProcessed?: Set<number>): { processedIndices: Set<number>; lastIndex: number } {
     let inlineContent = ""
+    let inlineNodes: Node[] = []
     let processedCount = 0
     let lastProcessedIndex = -1
     const processedIndices = new Set<number>()
+
+    const pushInlineContent = () => {
+      this.delegate.pushWithIndent(inlineContent)
+      inlineNodes.forEach(node => this.delegate.markOutputEnd(node))
+      inlineContent = ""
+      inlineNodes = []
+    }
 
     for (let index = startIndex; index < children.length && processedCount < count; index++) {
       const child = children[index]
@@ -104,16 +112,17 @@ export class TextFlowEngine {
 
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
         inlineContent += this.delegate.renderInlineElementAsString(child)
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
 
         if (inlineContent && isLineBreakingElement(child)) {
-          this.delegate.pushWithIndent(inlineContent)
-          inlineContent = ""
+          pushInlineContent()
         }
       } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
@@ -134,6 +143,7 @@ export class TextFlowEngine {
 
         if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
           inlineContent += this.delegate.renderERBAsString(child)
+          inlineNodes.push(child)
           processedIndices.add(index)
           lastProcessedIndex = index
           continue
@@ -147,15 +157,18 @@ export class TextFlowEngine {
             const result = tryMergePunctuationTextHelper(inlineContent, trimmed, wrapWidth, this.delegate.indent)
 
             inlineContent = result.mergedContent
+            inlineNodes.push(child)
             processedIndices.add(index)
             lastProcessedIndex = index
 
             if (result.shouldStop) {
               if (inlineContent) {
-                this.delegate.pushWithIndent(inlineContent)
+                pushInlineContent()
               }
 
               result.wrappedLines.forEach(line => this.delegate.push(line))
+
+              if (result.wrappedLines.length > 0) this.delegate.markOutputEnd(child)
 
               return { processedIndices, lastIndex: lastProcessedIndex }
             }
@@ -167,7 +180,7 @@ export class TextFlowEngine {
     }
 
     if (inlineContent) {
-      this.delegate.pushWithIndent(inlineContent)
+      pushInlineContent()
     }
 
     return {
@@ -225,13 +238,14 @@ export class TextFlowEngine {
     const words: string[] = []
     const endingNodes = new Map<number, Node[]>()
 
-    for (const { unit, node } of unitsWithNodes) {
+    for (const { unit, node, mergedNodes } of unitsWithNodes) {
       if (unit.breaksFlow) {
         this.flushWords(words, endingNodes)
 
         if (node) {
           if (isNode(node, HTMLElementNode) && isLineBreakingElement(node)) {
             this.delegate.pushWithIndent(this.delegate.renderInlineElementAsString(node))
+            this.delegate.markOutputEnd(node)
           } else {
             this.delegate.visit(node)
           }
@@ -279,10 +293,12 @@ export class TextFlowEngine {
         }
       }
 
-      if (!unit.breaksFlow && node && words.length > 0) {
+      const unitNodes = [node, ...(mergedNodes ?? [])].filter(unitNode => unitNode !== null)
+
+      if (!unit.breaksFlow && unitNodes.length > 0 && words.length > 0) {
         const lastIndex = words.length - 1
 
-        endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), node])
+        endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), ...unitNodes])
       }
     }
 
