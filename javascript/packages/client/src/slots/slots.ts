@@ -33,6 +33,7 @@ import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
 import type { BindingEntry, TemplateManifest } from "./manifests"
@@ -379,8 +380,23 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
+  private relink(retained: Set<Slot>, kept: Element[]): void {
+    for (const slot of retained) {
+      this.index.relink(slot)
+    }
+
+    for (const region of this.regions()) {
+      if (region.ranges.some((range) => kept.some((element) => element.contains(range.start)))) {
+        this.index.relinkRegion(region)
+      }
+    }
+  }
+
   private rewrite(range: Range, source: DocumentFragment, context: ScanContext): ScanResult {
-    const adopted = adoptedInto(source, range.startContainer)
+    return this.insert(range, adoptedInto(source, range.startContainer), context)
+  }
+
+  private insert(range: Range, adopted: DocumentFragment, context: ScanContext): ScanResult {
     const added = [...adopted.childNodes]
 
     range.deleteContents()
@@ -468,7 +484,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    return withoutMarkers(this.current(slot)) === withoutMarkers(value)
+    return withoutMarkers(this.current(slot)) === withoutMarkers(value) || matchesAroundPermanent(slot.anchor, value, withoutMarkers)
   }
 
   holds(slot: Slot, value: SlotValue | null): boolean {
@@ -506,7 +522,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    return this.current(slot) === value
+    return this.current(slot) === value || matchesAroundPermanent(slot.anchor, value)
   }
 
   private announce(slot: Slot, operation: SlotOperation, tell: (delegate: SlotsDelegate) => void, { key = null, item = null, previousKey = null }: { key?: string | null; item?: Item | null; previousKey?: string | null } = {}): void {
@@ -574,26 +590,33 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     })
 
-    this.index.forgetChildren(slot)
+    const range = this.rangeOf(slot)
+    const parsed = range.createContextualFragment(html)
+    const replacement = slot.anchor.kind === "element" ? parsed : adoptedInto(parsed, range.startContainer)
+    const { focused, kept } = keepPermanent(slot.anchor, replacement)
+    const retained = new Set(this.index.slotsWithin(kept))
+
+    this.index.forgetChildren(slot, retained)
 
     if (slot.anchor.kind === "element") {
-      const replacement = this.rangeOf(slot).createContextualFragment(html)
       const element = slot.anchor.element
       const parent = element.parentNode
 
       element.replaceWith(replacement)
+      focused?.focus()
       this.index.forget(slot)
 
-      if (!parent) {
-        return this.scan([])
-      }
+      const result = parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
 
-      return this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item })
+      this.relink(retained, kept)
+
+      return result
     }
 
-    const range = this.rangeOf(slot)
-    const result = this.rewrite(range, range.createContextualFragment(html), { region: slot.region, slot, item: slot.item })
+    const result = this.insert(range, replacement, { region: slot.region, slot, item: slot.item })
 
+    this.relink(retained, kept)
+    focused?.focus()
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
 
     return result
