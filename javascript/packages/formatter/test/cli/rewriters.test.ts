@@ -203,8 +203,8 @@ describe("CLI", () => {
             this.baseDir = context.baseDir
           }
 
-          rewrite(formatted) {
-            return formatted + "<!-- ${rewriterName}: " + basename(this.baseDir) + " -->"
+          rewrite(formatted, context) {
+            return formatted + "<!-- ${rewriterName}: " + basename(this.baseDir) + ", " + basename(context.baseDir) + " -->"
           }
         }
       `)
@@ -260,7 +260,7 @@ describe("CLI", () => {
         expect(await readFile(testFile, "utf-8")).toBe(`<div>test</div><!-- root --><!-- strict -->\n`)
       })
 
-      it("initializes each custom rewriter with the folder it was loaded from", async () => {
+      it("initializes and runs each custom rewriter with the folder it was loaded from", async () => {
         const testFile = await writeProject(["base-root", "base-strict"])
 
         await writeBaseDirRewriter(testDir, "base-root")
@@ -269,7 +269,7 @@ describe("CLI", () => {
         const result = await execBinary([testFile, "--config-file", strictConfigPath])
 
         expectExitCode(result, 0)
-        expect(await readFile(testFile, "utf-8")).toBe(`<div>test</div><!-- base-root: test-rewriters --><!-- base-strict: strict -->\n`)
+        expect(await readFile(testFile, "utf-8")).toBe(`<div>test</div><!-- base-root: test-rewriters, test-rewriters --><!-- base-strict: strict, strict -->\n`)
       })
 
       it("prefers a custom rewriter next to the config file over a project root rewriter of the same name", async () => {

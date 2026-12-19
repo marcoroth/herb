@@ -267,6 +267,7 @@ export class CLI {
 
       const preRewriters: ASTRewriter[] = []
       const postRewriters: StringRewriter[] = []
+      const rewriterBaseDirs = new Map<string, string>()
       const rewriterNames = { pre: formatterConfig.rewriter?.pre || [], post: formatterConfig.rewriter?.post || [] }
 
       if (formatterConfig.rewriter && (rewriterNames.pre.length > 0 || rewriterNames.post.length > 0)) {
@@ -281,7 +282,9 @@ export class CLI {
         const loader = new CustomRewriterLoader({ baseDir: rewriterDirectories })
         const { rewriters: customRewriters, rewriterInfo, duplicateWarnings } = await loader.loadRewritersWithInfo()
 
-        const rewriterBaseDirs = new Map(rewriterInfo.map(info => [info.name, info.baseDir] as const))
+        for (const { name, baseDir: rewriterBaseDir } of rewriterInfo) {
+          rewriterBaseDirs.set(name, rewriterBaseDir)
+        }
 
         if (customRewriters.length > 0) {
           console.error(colorize(`\nLoaded ${customRewriters.length} custom ${pluralize(customRewriters.length, 'rewriter')}:`, "green"))
@@ -402,7 +405,7 @@ export class CLI {
         }
       }
 
-      const formatter = Formatter.from(Herb, config, { preRewriters, postRewriters })
+      const formatter = Formatter.from(Herb, config, { preRewriters, postRewriters, rewriterBaseDirs: Object.fromEntries(rewriterBaseDirs) })
 
       if (isUsingStdin) {
         if (isCheckMode) {

@@ -4,7 +4,24 @@ import { describe, test, expect, beforeAll } from "vitest"
 import { loadRewritersHelper } from "./helpers"
 
 import { Herb } from "@herb-tools/node-wasm"
+import { Config } from "@herb-tools/config"
+import { StringRewriter } from "@herb-tools/rewriter"
 import { Formatter } from "../../src/formatter"
+
+import type { RewriteContext } from "@herb-tools/rewriter"
+
+class BaseDirRewriter extends StringRewriter {
+  constructor(private rewriterName: string) {
+    super()
+  }
+
+  get name() { return this.rewriterName }
+  get description() { return "Appends the base directory it is rewritten with" }
+
+  rewrite(formatted: string, context: RewriteContext): string {
+    return `${formatted}<!-- ${this.name}: ${context.baseDir} -->`
+  }
+}
 
 describe("Formatter with Rewriters Integration", () => {
   beforeAll(async () => {
@@ -22,6 +39,33 @@ describe("Formatter with Rewriters Integration", () => {
 
     expect(result).toBeDefined()
     expect(result).toContain(`<div class="px-4 bg-blue-500 text-white rounded py-2"></div>`)
+  })
+
+  test("passes baseDir to rewriters while rewriting, overridden per rewriter by rewriterBaseDirs", () => {
+    const formatter = new Formatter(Herb, {
+      postRewriters: [new BaseDirRewriter("project"), new BaseDirRewriter("custom")],
+      baseDir: "/project",
+      rewriterBaseDirs: { custom: "/project/lint" },
+    })
+
+    expect(formatter.format("<div></div>")).toBe("<div></div><!-- project: /project --><!-- custom: /project/lint -->")
+  })
+
+  test("does not read rewriterBaseDirs entries from the object prototype", () => {
+    const formatter = new Formatter(Herb, {
+      postRewriters: [new BaseDirRewriter("toString")],
+      baseDir: "/project",
+      rewriterBaseDirs: {},
+    })
+
+    expect(formatter.format("<div></div>")).toBe("<div></div><!-- toString: /project -->")
+  })
+
+  test("Formatter.from defaults baseDir to the config's project path", () => {
+    const config = Config.fromObject({}, { projectPath: "/project" })
+    const formatter = Formatter.from(Herb, config, { postRewriters: [new BaseDirRewriter("project")] })
+
+    expect(formatter.format("<div></div>")).toBe("<div></div><!-- project: /project -->")
   })
 
   test("loadRewriters with empty options succeeds", async () => {

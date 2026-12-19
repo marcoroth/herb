@@ -9,6 +9,8 @@ import type { IndentStyle } from "@herb-tools/printer"
  * maxLineLength: maximum line length before wrapping text or attributes.
  * preRewriters: AST rewriters to run before formatting.
  * postRewriters: String rewriters to run after formatting.
+ * baseDir: base directory passed to rewriters while rewriting.
+ * rewriterBaseDirs: base directory per rewriter name, overriding baseDir.
  */
 export interface FormatOptions {
   /** number of spaces per indentation level; defaults to 2 */
@@ -21,6 +23,10 @@ export interface FormatOptions {
   preRewriters?: ASTRewriter[]
   /** Post-format rewriters (transform string after formatting); defaults to [] */
   postRewriters?: StringRewriter[]
+  /** Base directory passed to rewriters while rewriting; defaults to the current working directory */
+  baseDir?: string
+  /** Base directory per rewriter name, for rewriters loaded from a folder other than baseDir; defaults to {} */
+  rewriterBaseDirs?: Record<string, string>
 }
 
 /**
@@ -32,6 +38,12 @@ export const defaultFormatOptions: Required<FormatOptions> = {
   maxLineLength: 80,
   preRewriters: [],
   postRewriters: [],
+  baseDir: "",
+  rewriterBaseDirs: {},
+}
+
+function currentDirectory(): string {
+  return globalThis.process?.cwd?.() ?? defaultFormatOptions.baseDir
 }
 
 /**
@@ -48,5 +60,7 @@ export function resolveFormatOptions(
     maxLineLength: options.maxLineLength ?? defaultFormatOptions.maxLineLength,
     preRewriters: options.preRewriters ?? defaultFormatOptions.preRewriters,
     postRewriters: options.postRewriters ?? defaultFormatOptions.postRewriters,
+    baseDir: options.baseDir ?? currentDirectory(),
+    rewriterBaseDirs: options.rewriterBaseDirs ?? defaultFormatOptions.rewriterBaseDirs,
   }
 }

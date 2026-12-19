@@ -22,6 +22,7 @@ export class FormattingProvider {
   private config?: Config
   private preRewriters: ASTRewriter[] = []
   private postRewriters: StringRewriter[] = []
+  private rewriterBaseDir?: string
   private failedRewriters: Map<string, string> = new Map()
 
   constructor(connection: Connection, documents: Documents, project: Project, userSettings: UserSettings, capabilities: Capabilities) {
@@ -150,6 +151,7 @@ export class FormattingProvider {
 
       this.preRewriters = preRewriters
       this.postRewriters = postRewriters
+      this.rewriterBaseDir = baseDir
 
       this.connection.console.log(`[Rewriter] Loaded ${preRewriters.length} pre-rewriters: ${preRewriters.map(r => r.name).join(', ')}`)
       this.connection.console.log(`[Rewriter] Loaded ${postRewriters.length} post-rewriters: ${postRewriters.map(r => r.name).join(', ')}`)
@@ -268,7 +270,8 @@ export class FormattingProvider {
 
       const formatter = Formatter.from(this.project.herbBackend, config, {
         preRewriters: this.preRewriters,
-        postRewriters: this.postRewriters
+        postRewriters: this.postRewriters,
+        baseDir: this.rewriterBaseDir
       })
 
       let newText = formatter.format(text)
@@ -326,7 +329,8 @@ export class FormattingProvider {
       const config = await this.getConfigWithSettings(params.textDocument.uri)
       const formatter = Formatter.from(this.project.herbBackend, config, {
         preRewriters: this.preRewriters,
-        postRewriters: this.postRewriters
+        postRewriters: this.postRewriters,
+        baseDir: this.rewriterBaseDir
       })
 
       const rangeText = document.getText(params.range)
