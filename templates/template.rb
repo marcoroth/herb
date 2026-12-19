@@ -3,6 +3,7 @@
 
 require "erb"
 require "fileutils"
+require "json"
 require "yaml"
 
 module Herb
@@ -1192,7 +1193,7 @@ module Herb
 
     class ParserOptionField
       attr_reader :name, :type, :default, :description, :c_name, :nullable, :null_sentinel, :ruby_unit, :default_ms, :count_name,
-                  :validator
+                  :validator, :triggers
 
       def initialize(config)
         @name = config.fetch("name")
@@ -1210,6 +1211,21 @@ module Herb
         @skip = config.fetch("skip", [])
         @lex = config.fetch("lex", false)
         @validator = config["validator"]
+        @triggers = config["triggers"]
+      end
+
+      def triggers?
+        !@triggers.nil?
+      end
+
+      def trigger_texts
+        texts = @triggers.fetch("texts", [])
+        texts += Template.helpers.select(&:supported?).map(&:name).sort if @triggers["action_view_helpers"]
+        texts
+      end
+
+      def trigger_pattern
+        @triggers["pattern"]
       end
 
       def for?(language)
