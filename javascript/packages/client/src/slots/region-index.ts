@@ -706,9 +706,20 @@ export class RegionIndex {
   relink(slot: Slot): void {
     const node = anchorNodeOf(slot)
     const region = this.enclosingRegion(node) ?? slot.region
+
+    if (!sameRendering(region, slot.region)) {
+      return
+    }
+
     const { slot: parent, item } = this.placementIn(region, node)
 
     if (region !== slot.region || item !== slot.item) {
+      const taken = (item?.slots ?? region.slots).get(slot.index)
+
+      if (taken && taken !== slot) {
+        return
+      }
+
       const previous = this.owner(slot)
 
       if (previous.get(slot.index) === slot) {
@@ -834,4 +845,8 @@ export class RegionIndex {
   private slotConnected(slot: Slot): boolean {
     return connected(slot.anchor)
   }
+}
+
+function sameRendering(region: Region, other: Region): boolean {
+  return region.file === other.file && region.version === other.version && region.occurrence === other.occurrence
 }

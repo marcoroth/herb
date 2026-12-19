@@ -312,6 +312,27 @@ describe("a slot kept inside a permanent element of a partial that is rendered a
   })
 })
 
+describe("a slot kept inside a permanent element when another partial takes its place", () => {
+  const BEFORE = "app/views/posts/_draft.html.erb"
+  const AFTER = "app/views/posts/_published.html.erb"
+  const EDITOR = `<div id="post_body_editor" data-herb-permanent=""><!--herb-slot:1-->server<!--/herb-slot:1--></div>`
+
+  test("leaves the slot of the new partial registered", () => {
+    const index = mounted(`<!--herb-slot:0--><!--herb-region:${BEFORE}:cccccccc:0-->${EDITOR}<!--/herb-region:${BEFORE}--><!--/herb-slot:0-->`)
+    const kept = index.slot(BEFORE, 1)
+
+    index.apply(payload({ 0: `<!--herb-region:${AFTER}:dddddddd:0-->${EDITOR}<p><!--herb-slot:1-->draft<!--/herb-slot:1--></p><!--/herb-region:${AFTER}-->` }))
+
+    const fresh = index.slot(AFTER, 1)
+
+    expect(kept).not.toBeNull()
+    expect(fresh).not.toBe(kept)
+    expect(index.apply({ template: AFTER, version: "dddddddd", occurrence: 0, slots: { 1: "published" } }).applied).toBe(1)
+    expect(document.querySelector("p")?.textContent).toBe("published")
+    expect(document.getElementById("post_body_editor")?.textContent).toBe("server")
+  })
+})
+
 describe("a partial kept inside a moved range of its caller", () => {
   const CALLER = "app/views/posts/_layout.html.erb"
   const OTHER = "app/views/posts/_sidebar.html.erb"
