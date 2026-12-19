@@ -177,6 +177,33 @@ export class SourceOffsets {
   }
 
   /**
+   * Converts a Position from a Herb node location into a UTF-16 string index.
+   * Lines are 1-based, columns are 0-based characters (code points), so a
+   * supplementary character such as an emoji counts once in the column but
+   * spans two UTF-16 code units in the string.
+   *
+   * @param position - The Position to resolve, e.g. `node.location.start`
+   * @returns A UTF-16 string index, or `null` when the position falls outside of the source
+   */
+  stringIndexFromCharacterPosition(position: Position): number | null {
+    if (position.line < 1 || position.column < 0) return null
+    if (position.line > this.lineStarts.length) return null
+
+    const lineStart = this.lineStarts[position.line - 1]
+    const lineEnd = position.line < this.lineStarts.length ? this.lineStarts[position.line] - 1 : this.source.length
+
+    let index = lineStart
+
+    for (let character = 0; character < position.column; character++) {
+      if (index >= lineEnd) return null
+
+      index += (this.source.codePointAt(index) ?? 0) > 0xFFFF ? 2 : 1
+    }
+
+    return index
+  }
+
+  /**
    * Converts a UTF-8 byte offset into a Position.
    *
    * @param byteOffset - A UTF-8 byte offset, e.g. from `node.location.startOffset`
