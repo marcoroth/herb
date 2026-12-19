@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0004_an attribute evaluated before the splat it changes"
+input: "{source: \"<% attributes = { class: \\\"a\\\" } %>\\n<% classes = -> { [\\\"base\\\", attributes.delete(:class)].join(\\\" \\\") } %>\\n<%= content_tag :details, class: classes.call, **attributes do %>x<% end %>\\n\", locals: {}, type: \"rendered\"}"
+---
+<details class="base a">x</details>

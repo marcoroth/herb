@@ -102,9 +102,11 @@ module Herb
           if node.open_tag.is_a?(Herb::AST::ERBOpenTagNode) && tag_name && node.close_tag
             if node.close_tag.is_a?(Herb::AST::ERBEndNode)
               remove_trailing_whitespace_from_last_token! if @trim && left_trim?(node.close_tag)
+              trims_newline = @trim && at_line_start?
+              extract_and_remove_leading_space! if trims_newline
               add_text("</#{tag_name}>")
 
-              if @trim
+              if trims_newline
                 @trim_next_whitespace = true
                 pad_trimmed_close_tag_newline!
               end
