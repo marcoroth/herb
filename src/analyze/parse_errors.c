@@ -6,8 +6,8 @@
 #include "../include/lib/hb_string.h"
 #include "../include/lib/string.h"
 #include "../include/location/position.h"
-#include "../include/util/util.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/util/util.h"
 
 #include <prism.h>
 #include <prism/internal/diagnostic.h>
@@ -102,6 +102,11 @@ static newline_index_T newline_index_init(const char* source, size_t length) {
 
   if (count == 0) { return index; }
 
+  if (count > SIZE_MAX / sizeof(uint32_t)) {
+    index.failed = true;
+    return index;
+  }
+
   index.newline_offsets = malloc(count * sizeof(uint32_t));
   if (!index.newline_offsets) {
     index.failed = true;
@@ -133,7 +138,8 @@ static position_T newline_index_position(const newline_index_T* index, const cha
 
   if (low == 0) { return (position_T) { .line = 1, .column = (uint32_t) offset }; }
 
-  return (position_T) { .line = (uint32_t) low + 1, .column = (uint32_t) (offset - index->newline_offsets[low - 1] - 1) };
+  return (position_T) { .line = (uint32_t) low + 1,
+                        .column = (uint32_t) (offset - index->newline_offsets[low - 1] - 1) };
 }
 
 void herb_analyze_parse_errors(
