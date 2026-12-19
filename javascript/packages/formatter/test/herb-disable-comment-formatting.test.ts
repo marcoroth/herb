@@ -1067,4 +1067,66 @@ describe("herb:disable comment formatting", () => {
       </p>
     `)
   })
+
+  test("keeps herb:disable on its line when a blank line is added inside a glued multi-line element", () => {
+    const source = dedent`
+      <div>
+        <span>x</span><span>
+          <span>
+            <%= a %>
+          </span>
+          <span>
+            <%= b %> <%# herb:disable r %>
+          </span>
+        </span>
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <div>
+        <span>x</span><span>
+          <span>
+            <%= a %>
+          </span>
+
+          <span>
+            <%= b %> <%# herb:disable r %>
+          </span>
+        </span>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on the line of an inline element when it follows text nested inside it", () => {
+    const source = dedent`
+      <p>
+        Hello <a><em>foo <%# herb:disable r %></em></a> there.
+      </p>
+      <div>after</div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <p>
+        Hello <a><em>foo </em></a> there. <%# herb:disable r %>
+      </p>
+
+      <div>after</div>
+    `)
+  })
+
+  test("keeps herb:disable on a multi-line element's opening line when it follows an attribute", () => {
+    const source = dedent`
+      <div class="a" <%# herb:disable some-rule %>>
+        <p>first</p>
+        <p>second</p>
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <div class="a"> <%# herb:disable some-rule %>
+        <p>first</p>
+        <p>second</p>
+      </div>
+    `)
+  })
 })

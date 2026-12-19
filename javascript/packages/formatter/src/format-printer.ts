@@ -416,7 +416,12 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (!marker) return ""
 
     return this.collectedHerbDisable
-      .map((entry, index) => entry.shouldStayOnOpeningTag && entry.anchor === openTag ? `${marker}h${index}${marker}` : "")
+      .filter(entry => entry.shouldStayOnOpeningTag && entry.anchor === openTag)
+      .sort((a, b) =>
+        a.node.location.start.line - b.node.location.start.line ||
+        a.node.location.start.column - b.node.location.start.column
+      )
+      .map(entry => this.sentinelFor(entry))
       .join("")
   }
 
@@ -1035,7 +1040,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           this.lines.splice(childStartLine, 0, "")
           this.stringLineCount++
 
-          if (this.captureDepth === 0 && !this.capturingNodes) {
+          if (!this.capturingNodes) {
             this.herbDisablePositions.shiftFrom(childStartLine)
           }
         }

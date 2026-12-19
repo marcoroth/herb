@@ -33,6 +33,7 @@ export class HerbDisablePositions {
   private positions = new Map<Node | Token, OutputPosition>()
   private pending: (Node | Token)[] = []
   private frames: CaptureFrame[] = []
+  private visitedOpenTags = new WeakSet<Node>()
 
   constructor(collected: CollectedHerbDisable[] = []) {
     for (const entry of collected) {
@@ -57,7 +58,9 @@ export class HerbDisablePositions {
   }
 
   mark(target: Node | Token, lines: string[]): void {
-    const covered = [target, ...this.unvisitedOpeningTag(target)].filter(item => this.targets.has(item))
+    if (!(target instanceof Token) && isNode(target, HTMLOpenTagNode)) this.visitedOpenTags.add(target)
+
+    const covered = [target, ...this.unrecordedDescendants(target)].filter(item => this.targets.has(item))
 
     if (covered.length === 0) return
 
@@ -105,8 +108,13 @@ export class HerbDisablePositions {
     }
   }
 
+  /**
+   * Shift positions at or after `index` down by one line, within the current capture when there is one.
+   */
   shiftFrom(index: number): void {
-    for (const position of this.positions.values()) {
+    const positions = this.currentFrame?.positions ?? this.positions.values()
+
+    for (const position of positions) {
       if (position.line >= index) position.line++
     }
   }
@@ -136,20 +144,23 @@ export class HerbDisablePositions {
   }
 
   /**
-   * An element rendered as a string never visits its opening tag, so its opening tag and tag name take the
-   * element's position.
+   * An element rendered as a string never visits its opening tag or its children, so every anchor inside it
+   * without a position of its own takes the element's position.
    */
-  private unvisitedOpeningTag(target: Node | Token): (Node | Token)[] {
-    if (target instanceof Token || !isNode(target, HTMLElementNode) || !target.open_tag) return []
+  private unrecordedDescendants(target: Node | Token): (Node | Token)[] {
+    if (target instanceof Token || !isNode(target, HTMLElementNode)) return []
+    if (target.open_tag && this.visitedOpenTags.has(target.open_tag)) return []
 
-    const openTag = target.open_tag
-
-    if (this.isRecorded(openTag)) return []
-
-    if (isNode(openTag, HTMLOpenTagNode) && openTag.tag_name && !this.isRecorded(openTag.tag_name)) {
-      return [openTag, openTag.tag_name]
-    }
-
-    return [openTag]
+    return [...this.targets].filter(candidate =>
+      candidate !== target && contains(target, candidate) && !this.isRecorded(candidate)
+    )
   }
+}
+
+function contains(outer: Node, inner: Node | Token): boolean {
+  const { start, end } = inner.location
+  const startsInside = start.line > outer.location.start.line || (start.line === outer.location.start.line && start.column >= outer.location.start.column)
+  const endsInside = end.line < outer.location.end.line || (end.line === outer.location.end.line && end.column <= outer.location.end.column)
+
+  return startsInside && endsInside
 }
