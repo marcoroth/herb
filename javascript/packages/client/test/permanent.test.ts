@@ -253,6 +253,31 @@ describe("a partial inside a permanent element in a collection row", () => {
   })
 })
 
+describe("a partial inside a permanent element of a partial that is rendered again", () => {
+  const CALLER = "app/views/posts/_field.html.erb"
+  const PARTIAL = "app/views/posts/_editor.html.erb"
+
+  const caller = (error: string) =>
+    `<!--herb-region:${CALLER}:cccccccc:0--><!--herb-slot:0-->` +
+    `<div id="post_body_editor" data-herb-permanent=""><!--herb-region:${PARTIAL}:dddddddd:0-->server<!--/herb-region:${PARTIAL}--></div>` +
+    `<!--/herb-slot:0-->${error}<!--/herb-region:${CALLER}-->`
+
+  test("belongs to the caller built in its place", () => {
+    const index = mounted(`<!--herb-slot:0-->${caller("")}<!--/herb-slot:0-->`)
+    const partial = index.region(PARTIAL)
+    const before = index.region(CALLER)
+
+    index.apply(payload({ 0: caller(`<p class="error">can't be blank</p>`) }))
+
+    const after = index.region(CALLER)
+
+    expect(after).not.toBe(before)
+    expect(index.region(PARTIAL)).toBe(partial)
+    expect(partial?.parent).toBe(after)
+    expect(partial?.slot).toBe(index.slot(CALLER, 0))
+  })
+})
+
 describe("a partial with an element slot next to its region markers", () => {
   const PARTIAL = "app/views/posts/_title.html.erb"
 

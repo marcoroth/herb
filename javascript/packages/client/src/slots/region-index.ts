@@ -710,16 +710,47 @@ export class RegionIndex {
   }
 
   relinkRegion(region: Region): void {
-    const [range] = region.ranges
+    const range = region.ranges.find((candidate) => candidate.start.isConnected)
 
-    if (!region.parent || !range) {
+    if (!range) {
       return
     }
 
-    const { slot, item } = this.placementIn(region.parent, range.start)
+    const parent = this.enclosingRegion(region, range.start)
+
+    region.parent = parent
+
+    if (!parent) {
+      region.slot = null
+      region.item = null
+
+      return
+    }
+
+    const { slot, item } = this.placementIn(parent, range.start)
 
     region.slot = slot?.type === "child" ? slot : null
     region.item = item
+  }
+
+  private enclosingRegion(region: Region, node: Node): Region | null {
+    let found: Region | null = null
+
+    for (const candidate of this.held) {
+      const ranges = candidate.ranges.filter((range) => range.start.isConnected)
+
+      if (candidate === region || !ranges.some((range) => withinRegionRange(range, node))) {
+        continue
+      }
+
+      const current = found
+
+      if (!current || ranges.some((range) => withinConnectedRegion(current, range.start))) {
+        found = candidate
+      }
+    }
+
+    return found
   }
 
   private placementIn(region: Region, node: Node): Placement {
@@ -773,4 +804,8 @@ export class RegionIndex {
   private slotConnected(slot: Slot): boolean {
     return connected(slot.anchor)
   }
+}
+
+function withinConnectedRegion(region: Region, node: Node): boolean {
+  return region.ranges.some((range) => range.start.isConnected && withinRegionRange(range, node))
 }
