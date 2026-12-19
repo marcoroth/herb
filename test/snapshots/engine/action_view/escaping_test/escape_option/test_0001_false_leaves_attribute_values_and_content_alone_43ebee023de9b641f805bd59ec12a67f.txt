@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0001_false leaves attribute values and content alone"
+input: "{source: \"<%= tag.div \\\"a<b\\\", title: \\\"a&b\\\", data: { x: \\\"c&d\\\" }, escape: false %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="a&b" data-x="c&d">a<b</div>

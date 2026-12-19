@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::markup written in the template#test_0002_keeps its attribute values next to tag.attributes"
+input: "{source: \"<div title=\\\"a&b\\\" <%= tag.attributes(id: \\\"c&d\\\") %> lang=\\\"e&f\\\"></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a&b" id="c&amp;d" lang="e&f"></div>'.freeze

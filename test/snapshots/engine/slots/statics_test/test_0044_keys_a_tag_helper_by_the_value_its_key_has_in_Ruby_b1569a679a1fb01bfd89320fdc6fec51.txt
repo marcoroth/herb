@@ -1,0 +1,5 @@
+---
+source: "Engine::Slots::StaticsTest#test_0044_keys a tag helper by the value its key has in Ruby"
+input: "{source: \"<ul><% @ids.each do |id| %><%= tag.li \\\"herb-key\\\": \\\"a&\\\#{id}\\\" do %>x<% end %><% end %></ul>\", locals: {\"@ids\" => [1, 2]}, options: {visitors: [#<Herb::Engine::Slots::Visitor client>], filename: \"app/views/test.html.erb\"}}"
+---
+<!--herb-region:app/views/test.html.erb:a37b4e50:0--><ul><!--herb-slot:0:collection--><!--herb-item:0:a&1--><li herb-key="a&amp;1" data-herb-slot="1:attribute_interpolation:herb-key">x</li><!--/herb-item:0--><!--herb-item:0:a&2--><li herb-key="a&amp;2" data-herb-slot="1:attribute_interpolation:herb-key">x</li><!--/herb-item:0--><!--/herb-slot:0--></ul><!--/herb-region:app/views/test.html.erb-->

@@ -804,5 +804,18 @@ module Analyze::ActionView::TagHelper
         <%= tag.div(**attrs, class: "card") %>
       HTML
     end
+
+    test "tag.div keeps static strings the way they were written in Ruby" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div "a<b", title: 'a"b', data: { action: "click->menu#open" } %>
+      HTML
+    end
+
+    test "tag.div with adjacent string literals in an attribute value" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= tag.div class: "a " \
+                           "b" %>
+      HTML
+    end
   end
 end

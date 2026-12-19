@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0009_false on turbo_frame_tag"
+input: "{source: \"<%= turbo_frame_tag \\\"a&b\\\", title: \\\"c&d\\\", escape: false %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<turbo-frame title="c&d" id="a&b"></turbo-frame>'.freeze

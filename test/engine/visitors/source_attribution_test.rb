@@ -266,5 +266,9 @@ module Engine
         assert_equal "Herb::Engine::SourceAttributionVisitor requires the `track_locations` parser option to be true, but it is set to false", error.message
       end
     end
+
+    test "stamps a tag helper with a file path that is escaped once" do
+      assert_evaluated_snapshot(%(<%= link_to "Q&A", "/" %>), {}, attribution_options, filename: "app/views/q&a.html.erb")
+    end
   end
 end

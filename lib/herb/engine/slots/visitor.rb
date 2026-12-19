@@ -1648,7 +1648,7 @@ module Herb
 
           return nil unless children.all?(Herb::AST::LiteralNode)
 
-          children.map { |child| child.content.to_s }.join.strip
+          Herb::Engine::Helpers.unescape(children.map { |child| child.content.to_s }.join).strip
         end
 
         #: () -> void
@@ -1848,7 +1848,7 @@ module Herb
 
               [:expression, expression]
             when Herb::AST::LiteralNode
-              [:literal, child.content.to_s]
+              [:literal, Herb::Engine::Helpers.unescape(child.content.to_s)]
             when Herb::AST::RubyLiteralNode
               expression = child.content.to_s.strip
               return nil if expression.empty?

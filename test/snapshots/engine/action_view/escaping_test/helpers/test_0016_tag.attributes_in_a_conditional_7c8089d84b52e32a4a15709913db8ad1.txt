@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0016_tag.attributes in a conditional"
+input: "{source: \"<div <% if show %><%= tag.attributes(title: \\\"a&b\\\") %><% end %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {show: true}}}"
+---
+if show; "<div title=\"a&amp;b\"></div>".freeze; else "<div ></div>".freeze;end;

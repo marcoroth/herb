@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0006_html_safe and raw content"
+input: "{source: \"<%= tag.b \\\"a&b\\\".html_safe %><%= tag.i raw(\\\"a&b\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<b>'.freeze; _buf << ("a&b".html_safe).to_s; _buf << '</b><i>'.freeze; _buf << (raw("a&b")).to_s; _buf << '</i>'.freeze;
+_buf.to_s

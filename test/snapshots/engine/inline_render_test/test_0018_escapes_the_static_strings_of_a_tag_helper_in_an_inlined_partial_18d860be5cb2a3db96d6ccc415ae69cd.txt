@@ -1,0 +1,7 @@
+---
+source: "Engine::InlineRenderTest#test_0018_escapes the static strings of a tag helper in an inlined partial"
+input: "{source: \"<%= tag.b \\\"Q&A\\\" %><%= render \\\"shared/tag_helper\\\" %>\", options: {filename: \"app/views/posts/index.html.erb\", project_path: \"test/fixtures/render_inliner\", visitors: [#<Herb::Engine::InlineRender::Visitor>], parser_options: {action_view_helpers: true}, escape: false}}"
+---
+_buf = ::String.new; _buf << '<b>Q&amp;A</b>'.freeze; ->() {; _buf << '<p title="a&quot;b">a&lt;b</p><i title="c&d">e & f</i>
+'.freeze; }.call() ;
+_buf.to_s

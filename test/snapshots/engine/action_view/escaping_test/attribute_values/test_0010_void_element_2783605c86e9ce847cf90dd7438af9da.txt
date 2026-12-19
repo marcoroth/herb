@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0010_void element"
+input: "{source: \"<%= tag.img src: \\\"open & shut.png\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<img src="open &amp; shut.png">'.freeze

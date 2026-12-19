@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0005_newlines and tabs stay as they are"
+input: "{source: \"<%= tag.div title: \\\"a\\\\n\\\\tb\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a
+	b"></div>'.freeze

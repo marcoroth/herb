@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0002_double quote"
+input: "{source: \"<%= tag.div title: 'a\\\"b' %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a&quot;b"></div>'.freeze

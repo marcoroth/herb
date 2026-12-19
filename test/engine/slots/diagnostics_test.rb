@@ -499,6 +499,20 @@ module Engine
           assert_empty diagnostics
         end
       end
+
+      test "a tag helper whose listener names an event stays silent" do
+        [
+          %(<%= tag.input type: "checkbox", data: { herb_set: "change->unread=0" }, checked: unread > 3 %>),
+          %(<input type="checkbox" data-herb-set="change-&gt;unread=0" checked="<%= unread > 3 %>">)
+        ].each do |element|
+          diagnostics, = report(<<~ERB)
+            <%# herb:state (unread: 0) %>
+            #{element}
+          ERB
+
+          assert_empty diagnostics
+        end
+      end
     end
   end
 end

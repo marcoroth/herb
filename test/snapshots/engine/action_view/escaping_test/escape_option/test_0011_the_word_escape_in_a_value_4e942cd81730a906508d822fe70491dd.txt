@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0011_the word escape in a value"
+input: "{source: \"<%= tag.div \\\"escape: false & more\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>escape: false &amp; more</div>

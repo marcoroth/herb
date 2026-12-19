@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0001_string argument"
+input: "{source: \"<%= tag.div \\\"it's a<b & \\\\\\\"c\\\\\\\"\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div>it&#39;s a&lt;b &amp; &quot;c&quot;</div>'.freeze

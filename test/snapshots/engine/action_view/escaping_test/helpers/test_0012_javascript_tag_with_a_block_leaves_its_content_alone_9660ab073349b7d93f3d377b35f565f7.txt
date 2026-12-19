@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0012_javascript_tag with a block leaves its content alone"
+input: "{source: \"<%= javascript_tag id: \\\"a&b\\\" do %>if (a < b && c) alert(\\\"d\\\")<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script id="a&amp;b">
+//<![CDATA[
+if (a < b && c) alert("d")
+//]]>
+</script>'.freeze

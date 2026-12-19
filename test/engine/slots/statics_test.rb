@@ -303,6 +303,14 @@ module Engine
 
         assert_equal({ 0 => { branch: 0, slots: { 1 => nil } } }, evaluate_herb_source(source, { "@open" => true, "@css_class" => nil })[:slots])
       end
+
+      test "escapes the static strings of a tag helper in a parked branch" do
+        assert_evaluated_snapshot(%q(<div><% if @open %><%= tag.div "a<b", title: 'a"b' %><p title="c&d">e & f</p><% else %><p>Closed</p><% end %></div>), { "@open" => false }, options)
+      end
+
+      test "keys a tag helper by the value its key has in Ruby" do
+        assert_evaluated_snapshot('<ul><% @ids.each do |id| %><%= tag.li "herb-key": "a&#{id}" do %>x<% end %><% end %></ul>', { "@ids" => [1, 2] }, options)
+      end
     end
   end
 end

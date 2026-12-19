@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0005_link_to without a name"
+input: "{source: \"<%= link_to nil, \\\"/a?b=1&c=2\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a href="/a?b=1&amp;c=2">/a?b=1&amp;c=2</a>'.freeze

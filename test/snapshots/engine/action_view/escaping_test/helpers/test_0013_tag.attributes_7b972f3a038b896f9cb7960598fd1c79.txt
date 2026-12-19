@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0013_tag.attributes"
+input: "{source: \"<div <%= tag.attributes(title: 'a\\\"b', data: { x: \\\"a&b\\\" }, lang: :\\\"a&b\\\") %>></div>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="a&quot;b" data-x="a&amp;b" lang="a&amp;b"></div>

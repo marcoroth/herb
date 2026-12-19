@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0001_content_tag"
+input: "{source: \"<%= content_tag :div, \\\"a<b\\\", title: \\\"a&b\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a&amp;b">a&lt;b</div>'.freeze

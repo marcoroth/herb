@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0012_static and dynamic parts of an interpolated string"
+input: "{source: \"<%= tag.div title: \\\"a&\\\#{value}\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: \"b&\\\"c\\\"\"}}}"
+---
+_buf = ::String.new; _buf << '<div title="a&amp;'.freeze; _buf << ::Herb::Engine.attr((value)); _buf << '"></div>'.freeze;
+_buf.to_s

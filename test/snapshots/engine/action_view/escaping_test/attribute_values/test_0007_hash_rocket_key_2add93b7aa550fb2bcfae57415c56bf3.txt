@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0007_hash rocket key"
+input: "{source: \"<%= tag.div \\\"data-x\\\" => \\\"a&b\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div data-x="a&amp;b"></div>'.freeze

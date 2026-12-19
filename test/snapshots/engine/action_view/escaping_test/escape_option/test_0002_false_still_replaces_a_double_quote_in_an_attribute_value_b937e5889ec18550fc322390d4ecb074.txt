@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0002_false still replaces a double quote in an attribute value"
+input: "{source: \"<%= tag.div 'a\\\"b', title: 'a\\\"b', escape: false %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="a&quot;b">a"b</div>

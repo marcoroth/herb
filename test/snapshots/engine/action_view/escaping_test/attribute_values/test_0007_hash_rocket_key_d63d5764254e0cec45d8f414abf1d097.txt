@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0007_hash rocket key"
+input: "{source: \"<%= tag.div \\\"data-x\\\" => \\\"a&b\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div data-x="a&amp;b"></div>

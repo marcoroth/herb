@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0003_script and style elements"
+input: "{source: \"<%= tag.script \\\"a && b\\\" %><%= tag.style \\\"a > b\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script>a &amp;&amp; b</script><style>a &gt; b</style>'.freeze

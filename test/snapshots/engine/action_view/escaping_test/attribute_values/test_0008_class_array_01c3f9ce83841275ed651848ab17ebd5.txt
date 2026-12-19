@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0008_class array"
+input: "{source: \"<%= tag.div class: [\\\"[&>svg]:size-4\\\", \\\"flex\\\"] %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div class="[&amp;&gt;svg]:size-4 flex"></div>'.freeze

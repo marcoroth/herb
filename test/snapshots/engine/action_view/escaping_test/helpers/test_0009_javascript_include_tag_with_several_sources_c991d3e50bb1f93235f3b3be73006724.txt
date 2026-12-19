@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0009_javascript_include_tag with several sources"
+input: "{source: \"<%= javascript_include_tag \\\"https://example.com/a.js?a=1&b=2\\\", \\\"https://example.com/b.js?a=1&b=2\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script src="https://example.com/a.js?a=1&amp;b=2"></script>
+<script src="https://example.com/b.js?a=1&amp;b=2"></script>'.freeze
