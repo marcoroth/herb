@@ -851,6 +851,78 @@ describe("@herb-tools/formatter", () => {
       `)
     })
 
+    test("keeps a comment after a closing HTML tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <p><%= "a" %></p><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after an end tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <% if "a" %>
+          <%= x %>
+        <% end %><%# rubocop:enable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after an output tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <%= "a" %><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after a statement tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <% x = "a" %><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment on the elsif branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% if a %>
+          <%= x %>
+        <% elsif "b" %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of an unless block", () => {
+      expectFormattedToMatch(dedent`
+        <% unless "a" %><%# rubocop:disable Style/StringLiterals %>
+          <%= x %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the rescue clause opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% begin %>
+          <%= x %>
+        <% rescue "a" %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a block nested in an element", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <% if "a" %><%# rubocop:disable Style/StringLiterals %>
+            <%= x %>
+          <% end %>
+        </div>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a block with trimming tags", () => {
+      expectFormattedToMatch(dedent`
+        <%- if "a" -%><%# rubocop:disable Style/StringLiterals %>
+          <%= x %>
+        <%- end -%>
+      `)
+    })
+
     test("still moves a comment that sits on its own line inside a block", () => {
       expectFormattedToMatch(dedent`
         <% if ready? %>
