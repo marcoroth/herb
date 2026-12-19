@@ -154,25 +154,35 @@ module Herb
 
         private
 
+        #: (String, String, Array[String]) -> bool
+        def outranks_layout?(candidate, incumbent, view_roots)
+          candidate_root = PartialResolution.root_index_for(candidate, view_roots)
+          incumbent_root = PartialResolution.root_index_for(incumbent, view_roots)
+
+          return candidate_root < incumbent_root if candidate_root != incumbent_root
+
+          PartialResolution.outranks_template?(candidate, incumbent)
+        end
+
         #: (Array[String], Hash[String, Array[YieldSite]], Hash[String, Array[PartialCallSite]]) -> void
         def add_layout_call_sites(files, layout_yields, call_sites)
-          view_root = @partials.view_root
+          view_roots = @partials.view_roots
           layouts = {} #: Hash[String, String]
 
           files.each do |file|
-            name = PartialResolution.template_name_for(file, view_root)
+            name = PartialResolution.template_name_for_roots(file, view_roots)
 
             next unless name && layout_yields.key?(file)
 
             existing = layouts[name]
 
-            next if existing && !PartialResolution.outranks_template?(file, existing)
+            next if existing && !outranks_layout?(file, existing, view_roots)
 
             layouts[name] = file
           end
 
           files.each do |file|
-            PartialResolution.layout_candidates_for(file, view_root).each do |candidate|
+            PartialResolution.layout_candidates_for_roots(file, view_roots).each do |candidate|
               layout = layouts[candidate]
 
               next if layout.nil? || layout == file
