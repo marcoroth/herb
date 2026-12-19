@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include <prism.h>
 
@@ -12,6 +13,7 @@
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_string.h"
+#include "../include/macros.h"
 
 <%- nodes.each do |node| -%>
 <%- node_arguments = node.fields.any? ? node.fields.map { |field| [field.c_type, " ", field.name].join } : [] -%>
@@ -94,46 +96,75 @@ void ast_free_base_node(AST_NODE_T* node, hb_allocator_T* allocator) {
   hb_allocator_dealloc(allocator, node);
 }
 
+#define AST_NODE_STACK_INLINE_CAPACITY 32
+
 typedef struct {
   AST_NODE_T** nodes;
   size_t size;
   size_t capacity;
   hb_allocator_T allocator;
+  AST_NODE_T* inline_nodes[AST_NODE_STACK_INLINE_CAPACITY];
 } ast_node_stack_T;
 
-static void ast_node_stack_push(ast_node_stack_T* stack, AST_NODE_T* node) {
-  if (node == NULL) { return; }
+static bool ast_node_stack_grow(ast_node_stack_T* stack) {
+  size_t new_capacity = stack->capacity * 2;
+  AST_NODE_T** nodes = NULL;
 
-  if (stack->size == stack->capacity) {
-    size_t new_capacity = stack->capacity == 0 ? 64 : stack->capacity * 2;
-    AST_NODE_T** nodes = hb_allocator_realloc(
+  if (stack->nodes == stack->inline_nodes) {
+    nodes = hb_allocator_alloc(&stack->allocator, new_capacity * sizeof(AST_NODE_T*));
+    if (nodes != NULL) { memcpy(nodes, stack->inline_nodes, stack->size * sizeof(AST_NODE_T*)); }
+  } else {
+    nodes = hb_allocator_realloc(
       &stack->allocator,
       stack->nodes,
       stack->capacity * sizeof(AST_NODE_T*),
       new_capacity * sizeof(AST_NODE_T*)
     );
-
-    if (nodes == NULL) { return; }
-
-    stack->nodes = nodes;
-    stack->capacity = new_capacity;
   }
+
+  if (nodes == NULL) { return false; }
+
+  stack->nodes = nodes;
+  stack->capacity = new_capacity;
+
+  return true;
+}
+
+static inline void ast_node_stack_push(ast_node_stack_T* stack, AST_NODE_T* node) {
+  if (node == NULL) { return; }
+  if (stack->size == stack->capacity && !ast_node_stack_grow(stack)) { return; }
 
   stack->nodes[stack->size++] = node;
 }
 
-static ast_node_stack_T ast_node_stack_init(void) {
-  return (ast_node_stack_T) { .nodes = NULL, .size = 0, .capacity = 0, .allocator = hb_allocator_with_malloc() };
+static void ast_node_stack_init(ast_node_stack_T* stack) {
+  stack->nodes = stack->inline_nodes;
+  stack->size = 0;
+  stack->capacity = AST_NODE_STACK_INLINE_CAPACITY;
+  stack->allocator = hb_allocator_with_malloc();
 }
 
 static void ast_node_stack_deinit(ast_node_stack_T* stack) {
-  hb_allocator_dealloc(&stack->allocator, stack->nodes);
+  if (stack->nodes != stack->inline_nodes) { hb_allocator_dealloc(&stack->allocator, stack->nodes); }
+}
+
+static void ast_node_free_at_depth(AST_NODE_T* node, hb_allocator_T* allocator, size_t depth);
+
+static inline void ast_node_free_child(AST_NODE_T* child, hb_allocator_T* allocator, ast_node_stack_T* stack, size_t depth) {
+  if (child == NULL) { return; }
+
+  if (stack != NULL) {
+    ast_node_stack_push(stack, child);
+  } else {
+    ast_node_free_at_depth(child, allocator, depth + 1);
+  }
 }
 
 <%- nodes.each do |node| -%>
 
-static void ast_free_<%= node.human %>(<%= node.struct_type %>* <%= node.human %>, hb_allocator_T* allocator, ast_node_stack_T* stack) {
+static void ast_free_<%= node.human %>(<%= node.struct_type %>* <%= node.human %>, hb_allocator_T* allocator, ast_node_stack_T* stack, size_t depth) {
   (void) stack;
+  (void) depth;
 
   <%- if node.fields.none? -%>
   /* no <%= node.struct_type %> specific fields to free up */
@@ -145,11 +176,11 @@ static void ast_free_<%= node.human %>(<%= node.struct_type %>* <%= node.human %
   <%- when Herb::Template::BorrowedNodeField -%>
   /* <%= field.name %> is a borrowed reference, not freed here (owned by another field) */
   <%- when Herb::Template::NodeField -%>
-  ast_node_stack_push(stack, (AST_NODE_T*) <%= node.human %>-><%= field.name %>);
+  ast_node_free_child((AST_NODE_T*) <%= node.human %>-><%= field.name %>, allocator, stack, depth);
   <%- when Herb::Template::ArrayField -%>
   if (<%= node.human %>-><%= field.name %> != NULL) {
     for (size_t i = 0; i < hb_array_size(<%= node.human %>-><%= field.name %>); i++) {
-      ast_node_stack_push(stack, hb_array_pointer_get(<%= node.human %>-><%= field.name %>, i));
+      ast_node_free_child(hb_array_pointer_get(<%= node.human %>-><%= field.name %>, i), allocator, stack, depth);
     }
 
     hb_array_free(&<%= node.human %>-><%= field.name %>);
@@ -218,7 +249,8 @@ static void ast_node_rebase_own_tokens(AST_NODE_T* node, const char* from, const
 }
 
 void ast_node_rebase_tokens(AST_NODE_T* node, const char* from, const char* to, size_t length) {
-  ast_node_stack_T stack = ast_node_stack_init();
+  ast_node_stack_T stack;
+  ast_node_stack_init(&stack);
   ast_node_stack_push(&stack, node);
 
   while (stack.size > 0) {
@@ -228,23 +260,33 @@ void ast_node_rebase_tokens(AST_NODE_T* node, const char* from, const char* to, 
   ast_node_stack_deinit(&stack);
 }
 
-static void ast_node_free_own_fields(AST_NODE_T* node, hb_allocator_T* allocator, ast_node_stack_T* stack) {
+static void ast_node_free_own_fields(AST_NODE_T* node, hb_allocator_T* allocator, ast_node_stack_T* stack, size_t depth) {
   switch (node->type) {
     <%- nodes.each do |node| -%>
-    case <%= node.type %>: ast_free_<%= node.human %>((<%= node.struct_type %>*) node, allocator, stack); break;
+    case <%= node.type %>: ast_free_<%= node.human %>((<%= node.struct_type %>*) node, allocator, stack, depth); break;
     <%- end -%>
   }
 }
 
-void ast_node_free(AST_NODE_T* node, hb_allocator_T* allocator) {
+static void ast_node_free_at_depth(AST_NODE_T* node, hb_allocator_T* allocator, size_t depth) {
   if (!node) { return; }
 
-  ast_node_stack_T stack = ast_node_stack_init();
+  if (depth < HERB_WALK_RECURSION_LIMIT) {
+    ast_node_free_own_fields(node, allocator, NULL, depth);
+    return;
+  }
+
+  ast_node_stack_T stack;
+  ast_node_stack_init(&stack);
   ast_node_stack_push(&stack, node);
 
   while (stack.size > 0) {
-    ast_node_free_own_fields(stack.nodes[--stack.size], allocator, &stack);
+    ast_node_free_own_fields(stack.nodes[--stack.size], allocator, &stack, depth);
   }
 
   ast_node_stack_deinit(&stack);
+}
+
+void ast_node_free(AST_NODE_T* node, hb_allocator_T* allocator) {
+  ast_node_free_at_depth(node, allocator, 0);
 }

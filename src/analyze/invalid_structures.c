@@ -8,10 +8,12 @@
 #include "../include/lexer/token_struct.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_string.h"
+#include "../include/macros.h"
 #include "../include/visitor.h"
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdlib.h>
 
 typedef struct {
   const AST_NODE_T* node;
@@ -106,24 +108,39 @@ static void check_erb_if_subsequent(const AST_NODE_T* subsequent, invalid_erb_co
   }
 }
 
-static void push_frame(hb_array_T* stack, const AST_NODE_T* node, bool leaving) {
-  invalid_erb_frame_T frame = { .node = node, .leaving = leaving };
-  hb_array_push(stack, &frame);
+typedef struct {
+  invalid_erb_frame_T* items;
+  size_t size;
+  size_t capacity;
+} invalid_erb_stack_T;
+
+static void push_frame(invalid_erb_stack_T* stack, const AST_NODE_T* node, bool leaving) {
+  if (stack->size == stack->capacity) {
+    size_t capacity = stack->capacity == 0 ? 64 : stack->capacity * 2;
+    invalid_erb_frame_T* items = realloc(stack->items, capacity * sizeof(invalid_erb_frame_T));
+
+    if (items == NULL) { return; }
+
+    stack->items = items;
+    stack->capacity = capacity;
+  }
+
+  stack->items[stack->size++] = (invalid_erb_frame_T) { .node = node, .leaving = leaving };
 }
 
-static void reverse_frames(hb_array_T* stack, size_t first) {
-  for (size_t left = first, right = hb_array_size(stack); left + 1 < right; left++, right--) {
-    invalid_erb_frame_T swap = *(invalid_erb_frame_T*) hb_array_get(stack, left);
-    hb_array_set(stack, left, hb_array_get(stack, right - 1));
-    hb_array_set(stack, right - 1, &swap);
+static void reverse_frames(invalid_erb_stack_T* stack, size_t first) {
+  for (size_t left = first, right = stack->size; left + 1 < right; left++, right--) {
+    invalid_erb_frame_T swap = stack->items[left];
+    stack->items[left] = stack->items[right - 1];
+    stack->items[right - 1] = swap;
   }
 }
 
 static void push_child_frame(const AST_NODE_T* child, void* data) {
-  push_frame((hb_array_T*) data, child, false);
+  push_frame((invalid_erb_stack_T*) data, child, false);
 }
 
-static void push_statement_frames(hb_array_T* stack, hb_array_T* statements) {
+static void push_statement_frames(invalid_erb_stack_T* stack, hb_array_T* statements) {
   if (statements == NULL) { return; }
 
   for (size_t index = 0; index < hb_array_size(statements); index++) {
@@ -134,7 +151,7 @@ static void push_statement_frames(hb_array_T* stack, hb_array_T* statements) {
 }
 
 static void push_if_statement_frames(
-  hb_array_T* stack,
+  invalid_erb_stack_T* stack,
   const AST_ERB_IF_NODE_T* if_node,
   invalid_erb_context_T* context
 ) {
@@ -159,13 +176,12 @@ static void push_if_statement_frames(
   }
 }
 
-static void enter_node(hb_array_T* stack, const AST_NODE_T* node, invalid_erb_context_T* context) {
+static void enter_node(invalid_erb_stack_T* stack, const AST_NODE_T* node, invalid_erb_context_T* context) {
   if (node->type == AST_HTML_ATTRIBUTE_NAME_NODE) { return; }
-
-  size_t first = hb_array_size(stack);
 
   if (node->type == AST_ERB_IF_NODE) {
     const AST_ERB_IF_NODE_T* if_node = (const AST_ERB_IF_NODE_T*) node;
+    size_t first = stack->size;
 
     if (if_node->end_node == NULL) { check_erb_node_for_missing_end(node, context->allocator, context->options); }
 
@@ -182,11 +198,9 @@ static void enter_node(hb_array_T* stack, const AST_NODE_T* node, invalid_erb_co
     if (node->type == AST_ERB_BEGIN_NODE) { context->rescue_depth++; }
 
     push_frame(stack, node, true);
-    first = hb_array_size(stack);
   }
 
-  herb_visit_each_child_node(node, push_child_frame, stack);
-  reverse_frames(stack, first);
+  herb_visit_each_child_node_in_reverse(node, push_child_frame, stack);
 }
 
 static void leave_node(const AST_NODE_T* node, invalid_erb_context_T* context) {
@@ -196,19 +210,15 @@ static void leave_node(const AST_NODE_T* node, invalid_erb_context_T* context) {
   if (node->type == AST_ERB_BEGIN_NODE) { context->rescue_depth--; }
 }
 
-void detect_invalid_erb_structures(const AST_NODE_T* root, invalid_erb_context_T* context) {
-  if (root == NULL) { return; }
+static void detect_invalid_erb_structures_iteratively(const AST_NODE_T* root, invalid_erb_context_T* context) {
 
-  hb_allocator_T allocator = hb_allocator_with_malloc();
-  hb_array_T stack;
-
-  if (!hb_array_init(&stack, sizeof(invalid_erb_frame_T), 64, &allocator)) { return; }
+  invalid_erb_stack_T stack = { .items = NULL, .size = 0, .capacity = 0 };
 
   push_frame(&stack, root, false);
 
-  invalid_erb_frame_T frame;
+  while (stack.size > 0) {
+    invalid_erb_frame_T frame = stack.items[--stack.size];
 
-  while (hb_array_pop(&stack, &frame)) {
     if (frame.leaving) {
       leave_node(frame.node, context);
     } else if (frame.node != NULL) {
@@ -216,5 +226,83 @@ void detect_invalid_erb_structures(const AST_NODE_T* root, invalid_erb_context_T
     }
   }
 
-  hb_array_deinit(&stack);
+  free(stack.items);
+}
+
+typedef struct {
+  invalid_erb_context_T* context;
+  size_t depth;
+} invalid_erb_visit_T;
+
+static void visit_invalid_erb_node(const AST_NODE_T* node, invalid_erb_context_T* context, size_t depth);
+
+static void visit_invalid_erb_child(const AST_NODE_T* child, void* data) {
+  const invalid_erb_visit_T* visit = (const invalid_erb_visit_T*) data;
+
+  visit_invalid_erb_node(child, visit->context, visit->depth);
+}
+
+static void visit_invalid_erb_statements(hb_array_T* statements, invalid_erb_context_T* context, size_t depth) {
+  if (statements == NULL) { return; }
+
+  for (size_t index = 0; index < hb_array_size(statements); index++) {
+    visit_invalid_erb_node(hb_array_pointer_get(statements, index), context, depth);
+  }
+}
+
+static void visit_invalid_erb_node(const AST_NODE_T* node, invalid_erb_context_T* context, size_t depth) {
+  if (node == NULL) { return; }
+
+  if (depth >= HERB_WALK_RECURSION_LIMIT) {
+    detect_invalid_erb_structures_iteratively(node, context);
+    return;
+  }
+
+  if (node->type == AST_HTML_ATTRIBUTE_NAME_NODE) { return; }
+
+  if (node->type == AST_ERB_IF_NODE) {
+    const AST_ERB_IF_NODE_T* if_node = (const AST_ERB_IF_NODE_T*) node;
+
+    if (if_node->end_node == NULL) { check_erb_node_for_missing_end(node, context->allocator, context->options); }
+
+    visit_invalid_erb_statements(if_node->statements, context, depth + 1);
+
+    AST_NODE_T* subsequent = if_node->subsequent;
+
+    while (subsequent != NULL) {
+      check_erb_if_subsequent(subsequent, context);
+
+      if (subsequent->type == AST_ERB_IF_NODE) {
+        const AST_ERB_IF_NODE_T* elsif_node = (const AST_ERB_IF_NODE_T*) subsequent;
+
+        visit_invalid_erb_statements(elsif_node->statements, context, depth + 1);
+        subsequent = elsif_node->subsequent;
+      } else if (subsequent->type == AST_ERB_ELSE_NODE) {
+        visit_invalid_erb_statements(((const AST_ERB_ELSE_NODE_T*) subsequent)->statements, context, depth + 1);
+        break;
+      } else {
+        break;
+      }
+    }
+
+    return;
+  }
+
+  if (node->type == AST_ERB_CONTENT_NODE) { check_erb_content_node(node, context); }
+
+  bool container = is_container_node(node);
+
+  if (container) {
+    if (is_loop_node(node)) { context->loop_depth++; }
+    if (node->type == AST_ERB_BEGIN_NODE) { context->rescue_depth++; }
+  }
+
+  invalid_erb_visit_T visit = { .context = context, .depth = depth + 1 };
+  herb_visit_each_child_node(node, visit_invalid_erb_child, &visit);
+
+  if (container) { leave_node(node, context); }
+}
+
+void detect_invalid_erb_structures(const AST_NODE_T* root, invalid_erb_context_T* context) {
+  visit_invalid_erb_node(root, context, 0);
 }

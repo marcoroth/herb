@@ -18,6 +18,11 @@ void herb_visit_each_child_node(
   void (*callback)(const AST_NODE_T* child, void* data),
   void* data
 );
+void herb_visit_each_child_node_in_reverse(
+  const AST_NODE_T* node,
+  void (*callback)(const AST_NODE_T* child, void* data),
+  void* data
+);
 void herb_walk_node(
   const AST_NODE_T* node,
   bool (*enter)(const AST_NODE_T* node, void* data),
