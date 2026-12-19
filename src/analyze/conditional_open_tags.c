@@ -5,6 +5,7 @@
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_string.h"
+#include "../include/macros.h"
 #include "../include/visitor.h"
 
 #include <stdbool.h>
@@ -17,26 +18,125 @@ typedef struct {
 } conditional_open_tags_work_T;
 
 typedef struct {
+  conditional_open_tags_work_T* items;
+  size_t size;
+  size_t capacity;
+} conditional_open_tags_work_list_T;
+
+typedef struct {
   hb_array_T* document_errors;
   hb_allocator_T* allocator;
-  hb_array_T pending;
+  conditional_open_tags_work_list_T pending;
+  bool iterative;
+  size_t depth;
 } conditional_open_tags_context_T;
 
-static void schedule_conditional_open_tags_visit(conditional_open_tags_context_T* context, AST_NODE_T* node) {
-  conditional_open_tags_work_T work = { .node = node, .array = NULL };
-  hb_array_push(&context->pending, &work);
+static void conditional_open_tags_work_list_push(
+  conditional_open_tags_work_list_T* list,
+  conditional_open_tags_work_T work
+) {
+  if (list->size == list->capacity) {
+    size_t capacity = list->capacity == 0 ? 64 : list->capacity * 2;
+    conditional_open_tags_work_T* items = realloc(list->items, capacity * sizeof(conditional_open_tags_work_T));
+
+    if (items == NULL) { return; }
+
+    list->items = items;
+    list->capacity = capacity;
+  }
+
+  list->items[list->size++] = work;
 }
 
-static void schedule_conditional_open_tags_rewrite(conditional_open_tags_context_T* context, hb_array_T* array) {
-  conditional_open_tags_work_T work = { .node = NULL, .array = array };
-  hb_array_push(&context->pending, &work);
+static void schedule_conditional_open_tags_visit(conditional_open_tags_context_T* context, AST_NODE_T* node);
+static void schedule_conditional_open_tags_rewrite(conditional_open_tags_context_T* context, hb_array_T* array);
+static void rewrite_conditional_open_tags(hb_array_T* nodes, hb_array_T* document_errors, hb_allocator_T* allocator);
+
+static bool transform_conditional_open_tags_visitor(const AST_NODE_T* node, void* data);
+
+static void push_conditional_open_tags_child(const AST_NODE_T* child, void* data) {
+  if (child) {
+    conditional_open_tags_work_list_push(
+      (conditional_open_tags_work_list_T*) data,
+      (conditional_open_tags_work_T) { .node = (AST_NODE_T*) child, .array = NULL }
+    );
+  }
 }
 
-static void schedule_conditional_open_tags_child(const AST_NODE_T* child, void* data) {
+static void run_conditional_open_tags_iteratively(conditional_open_tags_context_T* context, AST_NODE_T* root) {
+  conditional_open_tags_work_list_T stack = { .items = NULL, .size = 0, .capacity = 0 };
+  conditional_open_tags_work_list_T outer_pending = context->pending;
+
+  context->pending = (conditional_open_tags_work_list_T) { .items = NULL, .size = 0, .capacity = 0 };
+  context->iterative = true;
+
+  conditional_open_tags_work_list_push(&stack, (conditional_open_tags_work_T) { .node = root, .array = NULL });
+
+  while (stack.size > 0) {
+    conditional_open_tags_work_T work = stack.items[--stack.size];
+
+    if (work.array) {
+      rewrite_conditional_open_tags(work.array, context->document_errors, context->allocator);
+      continue;
+    }
+
+    context->pending.size = 0;
+
+    if (transform_conditional_open_tags_visitor(work.node, context)) {
+      herb_visit_each_child_node_in_reverse(work.node, push_conditional_open_tags_child, &stack);
+      continue;
+    }
+
+    for (size_t index = context->pending.size; index > 0; index--) {
+      conditional_open_tags_work_list_push(&stack, context->pending.items[index - 1]);
+    }
+  }
+
+  free(stack.items);
+  free(context->pending.items);
+
+  context->pending = outer_pending;
+  context->iterative = false;
+}
+
+static void visit_conditional_open_tags_child(const AST_NODE_T* child, void* data) {
   if (child) { schedule_conditional_open_tags_visit((conditional_open_tags_context_T*) data, (AST_NODE_T*) child); }
 }
 
-static bool transform_conditional_open_tags_visitor(const AST_NODE_T* node, void* data);
+static void schedule_conditional_open_tags_visit(conditional_open_tags_context_T* context, AST_NODE_T* node) {
+  if (context->iterative) {
+    conditional_open_tags_work_list_push(
+      &context->pending,
+      (conditional_open_tags_work_T) { .node = node, .array = NULL }
+    );
+    return;
+  }
+
+  if (context->depth >= HERB_WALK_RECURSION_LIMIT) {
+    run_conditional_open_tags_iteratively(context, node);
+    return;
+  }
+
+  context->depth++;
+
+  if (transform_conditional_open_tags_visitor(node, context)) {
+    herb_visit_each_child_node(node, visit_conditional_open_tags_child, context);
+  }
+
+  context->depth--;
+}
+
+static void schedule_conditional_open_tags_rewrite(conditional_open_tags_context_T* context, hb_array_T* array) {
+  if (context->iterative) {
+    conditional_open_tags_work_list_push(
+      &context->pending,
+      (conditional_open_tags_work_T) { .node = NULL, .array = array }
+    );
+    return;
+  }
+
+  rewrite_conditional_open_tags(array, context->document_errors, context->allocator);
+}
 static void transform_conditional_open_tags_in_array(hb_array_T* array, conditional_open_tags_context_T* context);
 
 static bool is_non_void_open_tag(AST_NODE_T* node) {
@@ -627,42 +727,16 @@ static bool transform_conditional_open_tags_visitor(const AST_NODE_T* node, void
       return false;
     }
 
-    default: {
-      herb_visit_each_child_node(node, schedule_conditional_open_tags_child, context);
-      return false;
-    }
+    default: return true;
   }
 }
 
 void herb_transform_conditional_open_tags(AST_DOCUMENT_NODE_T* document, hb_allocator_T* allocator) {
-  conditional_open_tags_context_T context = { .document_errors = document->base.errors, .allocator = allocator };
-  hb_allocator_T stack_allocator = hb_allocator_with_malloc();
-  hb_array_T stack;
+  conditional_open_tags_context_T context = { .document_errors = document->base.errors,
+                                              .allocator = allocator,
+                                              .iterative = false,
+                                              .depth = 0 };
+  context.pending = (conditional_open_tags_work_list_T) { .items = NULL, .size = 0, .capacity = 0 };
 
-  if (!hb_array_init(&context.pending, sizeof(conditional_open_tags_work_T), 16, &stack_allocator)) { return; }
-
-  if (!hb_array_init(&stack, sizeof(conditional_open_tags_work_T), 64, &stack_allocator)) {
-    hb_array_deinit(&context.pending);
-    return;
-  }
-
-  conditional_open_tags_work_T work = { .node = (AST_NODE_T*) document, .array = NULL };
-  hb_array_push(&stack, &work);
-
-  while (hb_array_pop(&stack, &work)) {
-    if (work.array) {
-      rewrite_conditional_open_tags(work.array, context.document_errors, context.allocator);
-      continue;
-    }
-
-    context.pending.size = 0;
-    transform_conditional_open_tags_visitor(work.node, &context);
-
-    for (size_t index = hb_array_size(&context.pending); index > 0; index--) {
-      hb_array_push(&stack, hb_array_get(&context.pending, index - 1));
-    }
-  }
-
-  hb_array_deinit(&stack);
-  hb_array_deinit(&context.pending);
+  schedule_conditional_open_tags_visit(&context, (AST_NODE_T*) document);
 }
