@@ -645,7 +645,10 @@ export function adjacentTextSeparator(nodes: Node[], index: number): string {
   const previous = nodes[index - 1]
 
   if (!isNode(current, HTMLTextNode) || !isNode(previous, HTMLTextNode)) return ""
-  if (previous.content.trim() === "") return ""
+
+  if (previous.content.trim() === "") {
+    return followsTextWithTrailingWhitespace(nodes, index - 1) ? " " : ""
+  }
 
   return endsWithWhitespace(previous.content) || startsWithWhitespace(current.content) ? " " : ""
 }
