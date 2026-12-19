@@ -78,7 +78,7 @@ static pm_visit_result_t search_missing_node_before(const pm_node_t* node, void*
 
 static void parse_erb_content_errors(
   AST_NODE_T* erb_node,
-  const char* source,
+  const source_offsets_T* source_offsets,
   const parser_options_T* parser_options,
   hb_allocator_T* allocator
 ) {
@@ -113,26 +113,22 @@ static void parse_erb_content_errors(
       if (context.found) {
         error_start = context.location.start;
         error_end = herb_prism_location_end(context.location);
+      } else {
+        error_start = content_length;
+        error_end = content_length;
       }
     }
 
-    position_T start;
-    position_T end;
+    size_t from = content_start + error_start;
+    size_t to = content_start + (error_end > content_length ? content_length : error_end);
 
     if (error_start >= content_length && content_node->tag_closing) {
-      start = content_node->tag_closing->location.start;
-      end = content_node->tag_closing->location.end;
-    } else {
-      if (error_end > content_length) { error_end = content_length; }
-
-      source_offsets_T source_offsets = { 0 };
-      source_offsets_init(&source_offsets, source, allocator);
-
-      start = source_offsets_position_at(&source_offsets, content_start + error_start);
-      end = source_offsets_position_at(&source_offsets, content_start + error_end);
-
-      source_offsets_free(&source_offsets);
+      from = content_node->tag_closing->range.from;
+      to = content_node->tag_closing->range.to;
     }
+
+    position_T start = source_offsets_position_at(source_offsets, from);
+    position_T end = source_offsets_position_at(source_offsets, to);
 
     RUBY_PARSE_ERROR_T* parse_error = ruby_parse_error_from_prism_error_with_positions(error, start, end, allocator);
 
@@ -149,6 +145,7 @@ void herb_analyze_parse_errors(
   AST_DOCUMENT_NODE_T* document,
   const char* source,
   const extracted_ruby_T* extracted_ruby,
+  const source_offsets_T* source_offsets,
   const parser_options_T* parser_options,
   hb_allocator_T* allocator
 ) {
@@ -172,7 +169,7 @@ void herb_analyze_parse_errors(
         if (error_offset >= source_length || source[error_offset] != ';') {
           AST_NODE_T* erb_node = find_erb_content_at_offset(document, source, error_offset);
 
-          if (erb_node) { parse_erb_content_errors(erb_node, source, parser_options, allocator); }
+          if (erb_node) { parse_erb_content_errors(erb_node, source_offsets, parser_options, allocator); }
 
           continue;
         }

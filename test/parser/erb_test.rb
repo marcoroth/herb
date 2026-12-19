@@ -485,5 +485,13 @@ module Parser
     test "incomplete erb tag after a CRLF line ending points at the operator" do
       assert_parsed_snapshot("<%=\r\n  1 + %>")
     end
+
+    test "unclosed call before a newline points at the closing tag" do
+      assert_parsed_snapshot("<%= foo(1,\n%>")
+    end
+
+    test "unclosed call after a CRLF line ending points at the closing tag" do
+      assert_parsed_snapshot("<%=\r\nfoo(1, %>")
+    end
   end
 end
