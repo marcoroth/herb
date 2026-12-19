@@ -557,6 +557,37 @@ module Dev
       end
     end
 
+    test "an event outside the project that no watched link maps emits nothing" do
+      Dir.mktmpdir do |base|
+        base = File.realpath(base)
+        root = File.join(base, "project")
+        FileUtils.mkdir_p(File.join(root, "app"))
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        outside = write(base, "elsewhere/card.html.erb", "<p>Hi</p>")
+
+        watcher.send(:handle, RawEvent.new("created", outside))
+
+        assert_equal [], summary(events)
+        assert_empty watcher.file_states
+      end
+    end
+
+    test "a template replaced by a directory is a removal" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "app/views/card.html.erb", "<p>Hi</p>")
+        watcher.index
+
+        File.delete(path)
+        FileUtils.mkdir_p(path)
+        watcher.send(:handle, RawEvent.new("created", path))
+
+        assert_equal [[:removed, "app/views/card.html.erb"]], summary(events)
+        assert_empty watcher.file_states
+      end
+    end
+
     test "an excluded alias does not hide the directory it points at" do
       Dir.mktmpdir do |root|
         root = File.realpath(root)

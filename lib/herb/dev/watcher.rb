@@ -398,7 +398,7 @@ module Herb
       def reconcile(directory)
         prefix = directory == @root ? "#{@root}/" : "#{directory}/"
 
-        removed = @file_states.each_key.select { |path| path.start_with?(prefix) && !File.exist?(path) }
+        removed = @file_states.each_key.select { |path| (path == directory || path.start_with?(prefix)) && !File.file?(path) }
 
         removed.each do |path|
           @on_event.call(Event.new(kind: :removed, path: path, relative_path: relative_for(path), previous: @file_states.delete(path), current: nil))
@@ -469,6 +469,7 @@ module Herb
       def handle(raw)
         path = project_path_for(raw.path)
 
+        return unless path == @root || path.start_with?("#{@root}/")
         return reconcile(path) if directory_change?(path)
 
         relative_path = relative_for(path)
