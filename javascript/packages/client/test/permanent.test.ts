@@ -278,6 +278,64 @@ describe("a partial inside a permanent element of a partial that is rendered aga
   })
 })
 
+describe("a slot kept inside a permanent element of a partial that is rendered again", () => {
+  const PARTIAL = "app/views/posts/_field.html.erb"
+
+  const partial = (editor: string, error: string) =>
+    `<!--herb-region:${PARTIAL}:cccccccc:0--><div id="post_body_editor" data-herb-permanent="">${editor}</div>${error}<!--/herb-region:${PARTIAL}-->`
+
+  function rendered(editor: string): { index: Slots; kept: ReturnType<Slots["slot"]> } {
+    const index = mounted(`<!--herb-slot:0-->${partial(editor, "")}<!--/herb-slot:0-->`)
+    const kept = index.slot(PARTIAL, 1)
+
+    index.apply(payload({ 0: partial(editor, `<p class="error">can't be blank</p>`) }))
+
+    return { index, kept }
+  }
+
+  test("stays registered in the partial built in its place", () => {
+    const { index, kept } = rendered(`<!--herb-slot:1-->server<!--/herb-slot:1-->`)
+
+    expect(kept).not.toBeNull()
+    expect(index.slot(PARTIAL, 1)).toBe(kept)
+    expect(kept?.region).toBe(index.region(PARTIAL))
+    expect(index.apply({ template: PARTIAL, version: "cccccccc", occurrence: 0, slots: { 1: "other" } })).toEqual({ applied: 0, deferred: [] })
+  })
+
+  test("stays registered in the partial built in its place when it is anchored on an element", () => {
+    const { index, kept } = rendered(`<span data-herb-slot="1:child">server</span>`)
+
+    expect(kept).not.toBeNull()
+    expect(index.slot(PARTIAL, 1)).toBe(kept)
+    expect(kept?.region).toBe(index.region(PARTIAL))
+    expect(index.apply({ template: PARTIAL, version: "cccccccc", occurrence: 0, slots: { 1: "other" } })).toEqual({ applied: 0, deferred: [] })
+  })
+})
+
+describe("a partial kept inside a moved range of its caller", () => {
+  const CALLER = "app/views/posts/_layout.html.erb"
+  const OTHER = "app/views/posts/_sidebar.html.erb"
+  const PARTIAL = "app/views/posts/_editor.html.erb"
+
+  const caller = (error: string) =>
+    `<!--herb-region:${CALLER}:cccccccc:0-->main` +
+    `<!--herb-region:${OTHER}:dddddddd:0-->` +
+    `<!--herb-region:${CALLER}:cccccccc:0--><div id="post_body_editor" data-herb-permanent=""><!--herb-region:${PARTIAL}:eeeeeeee:0-->server<!--/herb-region:${PARTIAL}--></div><!--/herb-region:${CALLER}-->` +
+    `<!--/herb-region:${OTHER}-->${error}<!--/herb-region:${CALLER}-->`
+
+  test("belongs to the caller and not to the partial between the ranges", () => {
+    const index = mounted(`<!--herb-slot:0-->${caller("")}<!--/herb-slot:0-->`)
+    const partial = index.region(PARTIAL)
+
+    expect(partial?.parent).toBe(index.region(CALLER))
+
+    index.apply(payload({ 0: caller(`<p class="error">can't be blank</p>`) }))
+
+    expect(index.region(PARTIAL)).toBe(partial)
+    expect(partial?.parent).toBe(index.region(CALLER))
+  })
+})
+
 describe("a partial with an element slot next to its region markers", () => {
   const PARTIAL = "app/views/posts/_title.html.erb"
 

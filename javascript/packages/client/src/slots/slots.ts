@@ -32,7 +32,7 @@ import { applyPayload } from "./apply"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
-import { anchorNodeOf, anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
@@ -594,7 +594,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const parsed = range.createContextualFragment(html)
     const replacement = slot.anchor.kind === "element" ? parsed : adoptedInto(parsed, range.startContainer)
     const { focused, kept } = keepPermanent(slot.anchor, replacement)
-    const retained = new Set(descendantsOf(slot).filter((descendant) => kept.some((element) => element.contains(anchorNodeOf(descendant)))))
+    const retained = new Set(this.index.slotsWithin(kept))
 
     this.index.forgetChildren(slot, retained)
 

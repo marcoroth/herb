@@ -680,16 +680,42 @@ export class RegionIndex {
     slot.children = slot.children.filter((child) => retained.has(child))
   }
 
-  relink(slot: Slot): void {
-    const { slot: parent, item } = this.placementIn(slot.region, anchorNodeOf(slot))
+  slotsWithin(elements: Element[]): Slot[] {
+    if (elements.length === 0) {
+      return []
+    }
 
-    if (item !== slot.item) {
+    const found: Slot[] = []
+    const pending = this.held.map((region) => region.slots)
+
+    while (pending.length > 0) {
+      for (const slot of pending.pop()!.values()) {
+        if (elements.some((element) => element.contains(anchorNodeOf(slot)))) {
+          found.push(slot)
+        }
+
+        for (const item of slot.items.values()) {
+          pending.push(item.slots)
+        }
+      }
+    }
+
+    return found
+  }
+
+  relink(slot: Slot): void {
+    const node = anchorNodeOf(slot)
+    const region = this.enclosingRegion(node) ?? slot.region
+    const { slot: parent, item } = this.placementIn(region, node)
+
+    if (region !== slot.region || item !== slot.item) {
       const previous = this.owner(slot)
 
       if (previous.get(slot.index) === slot) {
         previous.delete(slot.index)
       }
 
+      slot.region = region
       slot.item = item
       this.owner(slot).set(slot.index, slot)
     }
@@ -716,7 +742,7 @@ export class RegionIndex {
       return
     }
 
-    const parent = this.enclosingRegion(region, range.start)
+    const parent = this.enclosingRegion(range.start, region)
 
     region.parent = parent
 
@@ -733,24 +759,28 @@ export class RegionIndex {
     region.item = item
   }
 
-  private enclosingRegion(region: Region, node: Node): Region | null {
-    let found: Region | null = null
+  private enclosingRegion(node: Node, excluded: Region | null = null): Region | null {
+    let found: RegionRange | null = null
+    let region: Region | null = null
 
     for (const candidate of this.held) {
-      const ranges = candidate.ranges.filter((range) => range.start.isConnected)
-
-      if (candidate === region || !ranges.some((range) => withinRegionRange(range, node))) {
+      if (candidate === excluded) {
         continue
       }
 
-      const current = found
+      for (const range of candidate.ranges) {
+        if (!range.start.isConnected || !withinRegionRange(range, node)) {
+          continue
+        }
 
-      if (!current || ranges.some((range) => withinConnectedRegion(current, range.start))) {
-        found = candidate
+        if (!found || withinRegionRange(found, range.start)) {
+          found = range
+          region = candidate
+        }
       }
     }
 
-    return found
+    return region
   }
 
   private placementIn(region: Region, node: Node): Placement {
@@ -804,8 +834,4 @@ export class RegionIndex {
   private slotConnected(slot: Slot): boolean {
     return connected(slot.anchor)
   }
-}
-
-function withinConnectedRegion(region: Region, node: Node): boolean {
-  return region.ranges.some((range) => range.start.isConnected && withinRegionRange(range, node))
 }
