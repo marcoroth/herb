@@ -61,7 +61,7 @@ static void parse_erb_content_errors(
   pm_options_t* options = pm_options_new();
   pm_options_partial_script_set(options, true);
   herb_prism_options_set_ruby_version(options, parser_options);
-  pm_parser_t* parser = pm_parser_new(arena, (const uint8_t*) content, strlen(content), options);
+  pm_parser_t* parser = herb_prism_parser_new_with_options(arena, (const uint8_t*) content, strlen(content), options);
 
   pm_parse(parser);
 

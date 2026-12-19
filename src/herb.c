@@ -7,6 +7,7 @@
 #include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
 #include "include/parser/parser.h"
+#include "include/prism/prism_helpers.h"
 #include "include/prism_version.h"
 #include "include/version.h"
 #include "include/visitor.h"
@@ -158,7 +159,7 @@ HERB_EXPORTED_FUNCTION herb_ruby_parse_result_T* herb_parse_ruby(const char* sou
   result->arena = pm_arena_new();
   result->options = pm_options_new();
   pm_options_line_set(result->options, 0);
-  result->parser = pm_parser_new(result->arena, (const uint8_t*) source, length, result->options);
+  result->parser = herb_prism_parser_new_with_options(result->arena, (const uint8_t*) source, length, result->options);
   result->root = pm_parse(result->parser);
 
   return result;
