@@ -316,6 +316,21 @@ module Engine
         assert_equal ["app/views/posts/index.html.erb", CARD], templates
       end
 
+      test "renders the lines after an inlined partial the same with instrumentation" do
+        source = %(<%= render "shared/header" %>\n<% if true %>\nz\n<% end %>\n)
+
+        outputs = [false, true].map do |instrument|
+          visitors = [Herb::Engine::InlineRender::Visitor.new]
+          visitors.push(Herb::Engine::InstrumentationVisitor.new) if instrument
+
+          Object.new.instance_eval(
+            Herb::Engine.new(source, filename: "app/views/posts/index.html.erb", project_path: PROJECT_PATH, escape: false, visitors: visitors).src
+          )
+        end
+
+        assert_equal ["<header>Hello</header>\n\nz\n"] * 2, outputs
+      end
+
       test "instruments nothing it wrote itself" do
         source = compiled(inline: true)
 

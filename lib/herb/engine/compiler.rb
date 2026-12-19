@@ -24,6 +24,7 @@ module Herb
         @literal_postfix = options[:literal_postfix] || "%>"
         @tokens = [] #: Array[untyped]
         @empty_text_skip = nil #: Hash[Integer, Integer]?
+        @line_start_after_index = nil #: Integer?
         @padding_before = nil #: Hash[Integer, Integer]?
         @element_stack = [] #: Array[String]
         @context_stack = [:html_content]
@@ -1066,6 +1067,7 @@ module Herb
 
       def at_line_start?
         return true if @tokens.empty?
+        return true if @line_start_after_index == @tokens.length - 1
 
         last_type = @tokens.last[0]
         last_value = @tokens.last[1]
@@ -1200,6 +1202,8 @@ module Herb
       def apply_trim(node, code)
         return add_code(code) unless @trim
 
+        @line_start_after_index = nil if without_source?(node)
+
         follows_newline = leading_space_follows_newline?
         removed_whitespace = left_trim?(node) ? remove_trailing_whitespace_from_last_token! : ""
         line_start = at_line_start?
@@ -1222,6 +1226,7 @@ module Herb
           @tokens << [:code, "#{effective_leading_space}#{code}#{right_space}", current_context]
           @trim_next_whitespace = true
 
+          @line_start_after_index = 0 if without_source?(node) && @tokens.one?
           @pending_trim_newline_index = @tokens.length - 1 if right_space.end_with?(" \n")
           @pending_trim_owns_next_whitespace = true if right_space.end_with?(" \n") || without_source?(node)
         else
