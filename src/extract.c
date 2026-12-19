@@ -7,6 +7,7 @@
 #include "include/lib/hb_string.h"
 #include "include/lib/string.h"
 #include "include/prism/prism_helpers.h"
+#include "include/util/source_length.h"
 #include "include/util/util.h"
 
 #include <assert.h>
@@ -311,6 +312,9 @@ static void extract_ruby_to_buffer(
   hb_array_T* tag_ranges,
   hb_allocator_T* allocator
 ) {
+  if (!source) { source = ""; }
+  if (!herb_source_length_supported(strlen(source))) { return; }
+
   extract_ruby_state_T state = {
     .options = options ? *options : HERB_EXTRACT_RUBY_DEFAULT_OPTIONS,
     .output = output,
@@ -331,7 +335,7 @@ static void extract_ruby_to_buffer(
 
   lexer_token_pool_T token_pool = { 0 };
   lexer_T lexer = { 0 };
-  lexer_init(&lexer, source ? source : "", allocator);
+  lexer_init(&lexer, source, allocator);
   lexer_apply_erb_openers(&lexer, &lex_options);
   lexer.token_pool = &token_pool;
 
@@ -376,6 +380,8 @@ static void extract_ruby_from_erb_tokens(
   bool keep_comment_tags,
   hb_array_T* tag_ranges
 ) {
+  if (source && !herb_source_length_supported(strlen(source))) { return; }
+
   extract_ruby_state_T state = {
     .options = options ? *options : HERB_EXTRACT_RUBY_DEFAULT_OPTIONS,
     .output = output,
@@ -438,6 +444,8 @@ void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_all
 }
 
 void herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
+  if (source && !herb_source_length_supported(strlen(source))) { return; }
+
   hb_array_T* tokens = herb_lex(source, allocator);
 
   for (size_t i = 0; i < hb_array_size(tokens); i++) {
@@ -462,8 +470,11 @@ char* herb_extract_ruby_with_semicolons_and_openers(
 ) {
   if (!source) { return NULL; }
 
+  size_t length = strlen(source);
+  if (!herb_source_length_supported(length)) { return NULL; }
+
   hb_buffer_T output;
-  hb_buffer_init(&output, strlen(source), allocator);
+  hb_buffer_init(&output, length, allocator);
 
   herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
   extract_options.erb_openers = erb_openers;
@@ -481,8 +492,11 @@ char* herb_extract_ruby_with_semicolons(const char* source, hb_allocator_T* allo
 char* herb_extract(const char* source, const herb_extract_language_T language, hb_allocator_T* allocator) {
   if (!source) { return NULL; }
 
+  size_t length = strlen(source);
+  if (!herb_source_length_supported(length)) { return NULL; }
+
   hb_buffer_T output;
-  hb_buffer_init(&output, strlen(source), allocator);
+  hb_buffer_init(&output, length, allocator);
 
   switch (language) {
     case HERB_EXTRACT_LANGUAGE_RUBY: herb_extract_ruby_to_buffer(source, &output, allocator); break;
