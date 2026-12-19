@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "prism"
 require "set"
 
 require_relative "partial_index"
@@ -523,6 +522,8 @@ module Herb
       end
 
       def extract_helper_methods(file)
+        require "prism"
+
         methods = [] #: Array[String]
         source = File.read(file)
         result = Prism.parse(source)

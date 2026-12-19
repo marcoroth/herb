@@ -55,6 +55,8 @@ begin
     "x86-linux-musl"
   ].freeze
 
+  RCD_NATIVE_RUBY = "4.1.0-preview2"
+
   exttask = Rake::ExtensionTask.new do |ext|
     ext.name = "herb"
     ext.source_pattern = "*.{c,h}"
@@ -82,7 +84,7 @@ begin
     sh "bundle config set cache_all true"
 
     PLATFORMS.each do |platform|
-      RakeCompilerDock.sh "bundle --local && rake native:#{platform} gem", platform: platform
+      RakeCompilerDock.sh "rake native:#{platform} gem", platform: platform, ruby: RCD_NATIVE_RUBY
     end
 
     RakeCompilerDock.sh "bundle --local && rake java gem", rubyvm: :jruby
@@ -115,8 +117,9 @@ begin
       desc "Build the native gem for #{platform}"
       task platform => "prepare" do
         RakeCompilerDock.sh(
-          "bundle --local && rake native:#{platform} gem RUBY_CC_VERSION='#{ENV.fetch("RUBY_CC_VERSION", nil)}'",
-          platform: platform
+          "rake native:#{platform} gem RUBY_CC_VERSION='#{ENV.fetch("RUBY_CC_VERSION", nil)}'",
+          platform: platform,
+          ruby: RCD_NATIVE_RUBY
         )
       end
     end

@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 # typed: true
 
-require "prism"
-
 module Herb
   # Answers what Ruby a span of a template holds, out of the one Prism program the parser built
   # for the whole document. `extract_ruby` blanks the HTML in place, so a Prism byte offset and a
