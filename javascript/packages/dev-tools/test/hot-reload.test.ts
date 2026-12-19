@@ -121,6 +121,37 @@ describe("a static edit with live collection items", () => {
   })
 })
 
+describe("a payload for a region the page does not have", () => {
+  test("reloads when the edited template no longer matches its region on the page", async () => {
+    document.body.innerHTML = COLLECTION_PAGE
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: FILE, version: "a571ac7d", occurrence: "post_3.ab12cd.0", slots: {},
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        if (reload.mock.calls.length === 0) {
+          throw new Error("still waiting")
+        }
+      })
+
+      expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
+})
+
 describe("a raising re-render", () => {
   test("reports the Ruby error class to the panel and holds the page", async () => {
     document.body.innerHTML = COLLECTION_PAGE

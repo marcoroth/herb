@@ -648,7 +648,7 @@ module Herb
 
         #: () -> String
         def region_enter_code
-          "#{RegionScope::OUTER} = ::Herb::Engine::Slots::RegionScope.enter(self, #{OCCURRENCES.inspect}, (#{region_key})); begin"
+          "#{RegionScope::OUTER} = ::Herb::Engine::Slots::RegionScope.enter(self, #{OCCURRENCES.inspect}, (#{region_key}), #{RegionScope.namespace(identifier).inspect}); begin"
         end
 
         #: () -> String

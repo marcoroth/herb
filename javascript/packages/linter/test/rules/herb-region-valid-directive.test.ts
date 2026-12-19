@@ -7,7 +7,7 @@ const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbR
 
 const MISSING_KEY = "`herb:region` needs a key, the expression that names this render of the partial, for example `<%# herb:region post %>`. Without one the regions keep their render-order numbers."
 const NOT_TOP_LEVEL = "`herb:region` only takes effect at the top level of a template, outside every element and block. Move it to the top of the template."
-const MISSING_SLOTS = "`herb:region` keys the regions of a template with slots, but this template never opts into slots, so the directive does nothing. Add `<%# herb:slots %>`, or remove the directive."
+const MISSING_SLOTS = "`herb:region` keys the regions of a template with slots, but this template never opts into slots, so the directive does nothing. Add `<%# herb:slots client %>` or `<%# herb:slots server %>`, or remove the directive."
 
 const duplicate = (key: string, line: number) => `This template already declares \`herb:region ${key}\` on line ${line}, and the engine reads only the first directive, so this one does nothing. Remove it.`
 

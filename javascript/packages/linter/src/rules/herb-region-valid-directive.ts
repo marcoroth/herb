@@ -54,7 +54,7 @@ class RegionValidDirectiveVisitor extends BaseRuleVisitor {
 
     if (first && !this.declaresSlots) {
       this.addOffense(
-        "`herb:region` keys the regions of a template with slots, but this template never opts into slots, so the directive does nothing. Add `<%# herb:slots %>`, or remove the directive.",
+        "`herb:region` keys the regions of a template with slots, but this template never opts into slots, so the directive does nothing. Add `<%# herb:slots client %>` or `<%# herb:slots server %>`, or remove the directive.",
         first.node.location,
       )
     }

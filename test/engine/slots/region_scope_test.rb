@@ -18,6 +18,15 @@ module Engine
 
       UNSCOPED = %(<%# herb:slots %><p><%= render_chip(1) %></p>)
 
+      SIDEBAR = <<~ERB.chomp
+        <%# herb:slots %>
+        <%# herb:region post %>
+        <aside><%= render_chip(3) %></aside>
+      ERB
+
+      SCOPE = "post_3.#{Herb::Engine::Slots::RegionScope.namespace("app/views/posts/_reactions.html.erb")}".freeze
+      SIDEBAR_SCOPE = "post_3.#{Herb::Engine::Slots::RegionScope.namespace("app/views/posts/_sidebar.html.erb")}".freeze
+
       Record = Struct.new(:id) do
         def to_key = [id]
         def model_name = Struct.new(:param_key).new("post")
@@ -49,6 +58,7 @@ module Engine
           chip: compile(CHIP, "app/views/posts/_chip.html.erb"),
           reactions: compile(REACTIONS, "app/views/posts/_reactions.html.erb"),
           unscoped: compile(UNSCOPED, "app/views/posts/_unscoped.html.erb"),
+          sidebar: compile(SIDEBAR, "app/views/posts/_sidebar.html.erb"),
         }
       end
 
@@ -71,9 +81,9 @@ module Engine
         html = View.new(html_templates).render(:reactions)
 
         assert_equal [
-          ["app/views/posts/_reactions.html.erb", "post_3.0"],
-          ["app/views/posts/_chip.html.erb", "post_3.0"],
-          ["app/views/posts/_chip.html.erb", "post_3.1"]
+          ["app/views/posts/_reactions.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.1"]
         ], occurrences(html)
       end
 
@@ -93,9 +103,9 @@ module Engine
         assert_equal [
           ["app/views/posts/_unscoped.html.erb", "0"],
           ["app/views/posts/_chip.html.erb", "0"],
-          ["app/views/posts/_reactions.html.erb", "post_3.0"],
-          ["app/views/posts/_chip.html.erb", "post_3.0"],
-          ["app/views/posts/_chip.html.erb", "post_3.1"],
+          ["app/views/posts/_reactions.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.1"],
           ["app/views/posts/_unscoped.html.erb", "1"],
           ["app/views/posts/_chip.html.erb", "1"]
         ], occurrences(html)
@@ -104,8 +114,8 @@ module Engine
       test "the values program gives the partial the occurrences the page gave it" do
         payload = View.new(values_templates).render(:reactions)
 
-        assert_equal "post_3.0", payload[:occurrence]
-        assert_equal(["post_3.0", "post_3.1"], payload[:slots].values_at(0, 1).map { |chip| chip[/occurrence: "([^"]+)"/, 1] })
+        assert_equal "#{SCOPE}.0", payload[:occurrence]
+        assert_equal(["#{SCOPE}.0", "#{SCOPE}.1"], payload[:slots].values_at(0, 1).map { |chip| chip[/occurrence: "([^"]+)"/, 1] })
       end
 
       test "the scope ends when the partial raises" do
@@ -149,6 +159,19 @@ module Engine
 
           assert_equal([0, 1], [view.render(:reactions), view.render(:reactions)].map { |payload| payload[:occurrence] })
         end
+      end
+
+      test "two templates with the same key give a partial they both render different regions" do
+        view = View.new(html_templates)
+        html = view.render(:reactions) + view.render(:sidebar)
+
+        assert_equal [
+          ["app/views/posts/_reactions.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.1"],
+          ["app/views/posts/_sidebar.html.erb", "#{SIDEBAR_SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SIDEBAR_SCOPE}.0"]
+        ], occurrences(html)
       end
 
       test "turns a record, an array and unsafe characters into a key the marker can carry" do

@@ -413,7 +413,8 @@ export class HotReload implements HotReloadHandler {
       const report = await refresh(runtime, invalidate.file, { needSchema: schema === null, rebuild })
 
       const blocked = report.deferred.some((deferral) =>
-        deferral.reason === "branch" || deferral.reason === "items" || deferral.reason === "stale-version"
+        deferral.reason === "branch" || deferral.reason === "items" || deferral.reason === "stale-version" ||
+        (deferral.reason === "no-region" && deferral.file === invalidate.file)
       )
 
       if (blocked) {

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 # typed: true
 
+require "digest"
+
 module Herb
   class Engine
     module Slots
@@ -10,8 +12,9 @@ module Herb
       # Every template numbers its regions per file with a counter on the view. A Turbo Stream or a
       # Turbo Frame renders a partial in a fresh view, so its counter starts over and the partial's
       # regions would take the numbers of regions already on the page. Inside a declared scope the
-      # counter starts over as well, but every occurrence is prefixed with the key, so the partial
-      # gets the same occurrences on the page, in a stream, in a frame and in a values response.
+      # counter starts over as well, but every occurrence is prefixed with the key and a short hash of
+      # the declaring template, so the partial gets the same occurrences on the page, in a stream, in a
+      # frame and in a values response, and two templates with the same key never share a child region.
       #
       module RegionScope
         SCOPE = "@_herb_region_scope" #: String
@@ -23,15 +26,20 @@ module Herb
           scope ? "#{scope}.#{count}" : count
         end
 
-        #: (untyped, String, untyped) -> [untyped, untyped]?
-        def self.enter(view, occurrences, value)
+        #: (String) -> String
+        def self.namespace(identifier)
+          Digest::SHA256.hexdigest(identifier).slice(0, 6).to_s
+        end
+
+        #: (untyped, String, untyped, String) -> [untyped, untyped]?
+        def self.enter(view, occurrences, value, namespace)
           key = key_for(value)
 
           return nil if key.nil?
 
           outer = [view.instance_variable_get(SCOPE), view.instance_variable_get(occurrences)] #: [untyped, untyped]
 
-          view.instance_variable_set(SCOPE, key)
+          view.instance_variable_set(SCOPE, "#{key}.#{namespace}")
           view.instance_variable_set(occurrences, ::Hash.new(0))
 
           outer

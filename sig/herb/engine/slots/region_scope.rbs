@@ -9,8 +9,9 @@ module Herb
       # Every template numbers its regions per file with a counter on the view. A Turbo Stream or a
       # Turbo Frame renders a partial in a fresh view, so its counter starts over and the partial's
       # regions would take the numbers of regions already on the page. Inside a declared scope the
-      # counter starts over as well, but every occurrence is prefixed with the key, so the partial
-      # gets the same occurrences on the page, in a stream, in a frame and in a values response.
+      # counter starts over as well, but every occurrence is prefixed with the key and a short hash of
+      # the declaring template, so the partial gets the same occurrences on the page, in a stream, in a
+      # frame and in a values response, and two templates with the same key never share a child region.
       module RegionScope
         SCOPE: String
 
@@ -21,8 +22,11 @@ module Herb
         # : (untyped, Integer) -> (Integer | String)
         def self.occurrence: (untyped, Integer) -> (Integer | String)
 
-        # : (untyped, String, untyped) -> [untyped, untyped]?
-        def self.enter: (untyped, String, untyped) -> [ untyped, untyped ]?
+        # : (String) -> String
+        def self.namespace: (String) -> String
+
+        # : (untyped, String, untyped, String) -> [untyped, untyped]?
+        def self.enter: (untyped, String, untyped, String) -> [ untyped, untyped ]?
 
         # : (untyped, String, [untyped, untyped]?) -> void
         def self.leave: (untyped, String, [ untyped, untyped ]?) -> void
