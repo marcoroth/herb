@@ -219,7 +219,7 @@ describe("herb:disable comment formatting", () => {
     const result = formatter.format(source)
 
     expect(result).toBe(
-      `<DIV>Some content here.More content.</DIV> <%# herb:disable another-rule %> <%# herb:disable html-tag-name-lowercase %>`
+      `<DIV>Some content here.More content.</DIV> <%# herb:disable html-tag-name-lowercase %> <%# herb:disable another-rule %>`
     )
   })
 
@@ -316,7 +316,7 @@ describe("herb:disable comment formatting", () => {
     const result = formatter.format(source)
 
     expect(result).toBe(
-      `<DIV>Content here.</DIV> <%# herb:disable rule-two %> <%# herb:disable rule-one %>`
+      `<DIV>Content here.</DIV> <%# herb:disable rule-one %> <%# herb:disable rule-two %>`
     )
   })
 
@@ -813,6 +813,136 @@ describe("herb:disable comment formatting", () => {
     `)
   })
 
+  test("keeps herb:disable on its own line when ERB tags have identical content", () => {
+    expectFormattedToMatch(dedent`
+      <% foo %> <%# herb:disable erb-no-unused-expressions %>
+      <% foo %> <%# herb:disable erb-no-unused-expressions %>
+    `)
+  })
+
+  test("keeps herb:disable on its own line when identical ERB tags are separated by other content", () => {
+    expectFormattedToMatch(dedent`
+      <% foo %> <%# herb:disable erb-no-unused-expressions %>
+
+      <p>between</p>
+      <% foo %> <%# herb:disable erb-no-unused-expressions %>
+    `)
+  })
+
+  test("keeps herb:disable on its own opening tag when an earlier sibling has the same tag name", () => {
+    expectFormattedToMatch(dedent`
+      <div>
+        first
+      </div>
+
+      <div> <%# herb:disable some-rule %>
+        <p>second</p>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on each opening tag when sibling elements share a tag name", () => {
+    expectFormattedToMatch(dedent`
+      <div> <%# herb:disable some-rule %>
+        <p>first</p>
+      </div>
+
+      <div> <%# herb:disable some-rule %>
+        <p>second</p>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on its own ERB output tag when an earlier tag has identical content", () => {
+    expectFormattedToMatch(dedent`
+      <%= foo %>
+      <%= foo %> <%# herb:disable some-rule %>
+    `)
+  })
+
+  test("keeps herb:disable on its own closing tag when an earlier sibling has the same tag name", () => {
+    expectFormattedToMatch(dedent`
+      <div>
+        <p>first</p>
+      </div>
+
+      <div>
+        <p>second</p>
+      </div> <%# herb:disable some-rule %>
+    `)
+  })
+
+  test("keeps herb:disable on its own attribute when an earlier element has the same attribute", () => {
+    expectFormattedToMatch(dedent`
+      <div
+        data-first-really-long-attribute-name="some-long-value-here"
+        data-second-really-long-attribute="another-long-value-here"
+      >
+        <p>first</p>
+      </div>
+
+      <div
+        data-first-really-long-attribute-name="some-long-value-here"
+        data-second-really-long-attribute="another-long-value-here" <%# herb:disable some-rule %>
+      >
+        <p>second</p>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on its own text when earlier text starts with the same word", () => {
+    expectFormattedToMatch(dedent`
+      <div>
+        <p>first</p>
+        hello world
+      </div>
+
+      <div>
+        <p>second</p>
+        hello again <%# herb:disable some-rule %>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on its own ERB tag when the formatter normalizes an earlier identical tag", () => {
+    const source = dedent`
+      <%=foo%>
+      <%= foo %> <%# herb:disable some-rule %>
+    `
+
+    const result = formatter.format(source)
+
+    expect(result).toBe(dedent`
+      <%= foo %>
+      <%= foo %> <%# herb:disable some-rule %>
+    `)
+  })
+
+  test("keeps herb:disable at the end of the text it follows when the text rewraps", () => {
+    const source = dedent`
+      <p>
+        hello lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor
+        hello incididunt ut labore et dolore magna aliqua <%# herb:disable some-rule %>
+      </p>
+    `
+
+    const result = formatter.format(source)
+
+    expect(result).toBe(dedent`
+      <p>
+        hello lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod
+        tempor hello incididunt ut labore et dolore magna aliqua <%# herb:disable some-rule %>
+      </p>
+    `)
+  })
+
+  test("keeps the source order of multiple herb:disable comments on the same anchor", () => {
+    expectFormattedToMatch(dedent`
+      <%= foo %>
+      <%= foo %> <%# herb:disable rule-a %> <%# herb:disable rule-b %>
+    `)
+  })
+
   test("keeps herb:disable on the html_safe line after a sibling element", () => {
     const source = dedent`
       <div>
@@ -848,6 +978,200 @@ describe("herb:disable comment formatting", () => {
       </div>
 
       <section>12345678901234567890</section>
+    `)
+  })
+
+  test("keeps herb:disable on the line of an inline element when the comment sits inside its opening tag", () => {
+    const source = dedent`
+      <p>
+        Hello <a <%# herb:disable some-rule %> href="/">link</a> there.
+      </p>
+      <div>after</div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <p>
+        Hello <a href="/">link</a> there. <%# herb:disable some-rule %>
+      </p>
+
+      <div>after</div>
+    `)
+  })
+
+  test("keeps herb:disable on the line of the second of two adjacent ERB tags when the text wraps", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 30 })
+
+    const source = dedent`
+      <p>
+        alpha beta gamma delta epsilon <%= x %><%= y %> <%# herb:disable rule-y %>
+      </p>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <p>
+        alpha beta gamma delta
+        epsilon <%= x %><%= y %> <%# herb:disable rule-y %>
+      </p>
+    `)
+  })
+
+  test("keeps herb:disable after adjacent inline elements", () => {
+    expectFormattedToMatch(dedent`
+      <p>
+        <em>a</em><strong>b</strong> <%# herb:disable some-rule %>
+        tail
+      </p>
+    `)
+  })
+
+  test("keeps herb:disable inside the parent when it follows a loop written on one line", () => {
+    const source = dedent`
+      <head>
+        <% items.each do |item| %><%= tag.script(item.html_safe) %><% end %><%# herb:disable erb-no-unsafe-raw %>
+      </head>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <head>
+        <% items.each do |item| %>
+          <%= tag.script(item.html_safe) %>
+        <% end %> <%# herb:disable erb-no-unsafe-raw %>
+      </head>
+    `)
+  })
+
+  test("keeps herb:disable on its own line inside a multi-line element glued to a sibling", () => {
+    expectFormattedToMatch(dedent`
+      <div>
+        <span>x</span><span class="aaaaaaaaaaaaaaaaaaaaa">
+          <%= aaaaaaaaaaaaaaaaaaaaaaa %> <%# herb:disable r %>
+          <%= bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb %>
+        </span>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on the line of the text it follows when the text is glued to an ERB tag", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 30 })
+
+    const source = dedent`
+      <p>
+        alpha beta gamma delta epsilon<%# herb:disable rule-x %><%= x %>
+      </p>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <p>
+        alpha beta gamma delta
+        epsilon<%= x %> <%# herb:disable rule-x %>
+      </p>
+    `)
+  })
+
+  test("keeps herb:disable on its line when a blank line is added inside a glued multi-line element", () => {
+    const source = dedent`
+      <div>
+        <span>x</span><span>
+          <span>
+            <%= a %>
+          </span>
+          <span>
+            <%= b %> <%# herb:disable r %>
+          </span>
+        </span>
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <div>
+        <span>x</span><span>
+          <span>
+            <%= a %>
+          </span>
+
+          <span>
+            <%= b %> <%# herb:disable r %>
+          </span>
+        </span>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on the line of an inline element when it follows text nested inside it", () => {
+    const source = dedent`
+      <p>
+        Hello <a><em>foo <%# herb:disable r %></em></a> there.
+      </p>
+      <div>after</div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <p>
+        Hello <a><em>foo </em></a> there. <%# herb:disable r %>
+      </p>
+
+      <div>after</div>
+    `)
+  })
+
+  test("keeps herb:disable on a multi-line element's opening line when it follows an attribute", () => {
+    const source = dedent`
+      <div class="a" <%# herb:disable some-rule %>>
+        <p>first</p>
+        <p>second</p>
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <div class="a"> <%# herb:disable some-rule %>
+        <p>first</p>
+        <p>second</p>
+      </div>
+    `)
+  })
+
+  test("keeps herb:disable on the line of an inline element when the text before it wraps", () => {
+    const narrow = new Formatter(Herb, { indentWidth: 2, maxLineLength: 40 })
+
+    const source = dedent`
+      <p>
+        One two three four five six seven eight nine ten eleven twelve.
+        <span><%= value %> <%# herb:disable r %></span>
+      </p>
+    `
+
+    expect(narrow.format(source)).toEqual(dedent`
+      <p>
+        One two three four five six seven
+        eight nine ten eleven twelve.
+        <span><%= value %></span> <%# herb:disable r %>
+      </p>
+    `)
+  })
+
+  test("keeps herb:disable on its line when an inline element falls back to block layout", () => {
+    const source = dedent`
+      <div>
+        before <span><%= value %> <%# herb:disable r %>
+          <% if flag %>
+            x
+          <% end %>
+        </span> after
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(dedent`
+      <div>
+        before
+        <span>
+          <%= value %> <%# herb:disable r %>
+
+          <% if flag %>
+            x
+          <% end %>
+        </span>
+        after
+      </div>
     `)
   })
 })

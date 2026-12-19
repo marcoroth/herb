@@ -3,6 +3,7 @@ import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
+import { HerbDisablePositions, type CapturedPosition } from "./herb-disable-positions.js"
 import { getPreservedBodyTags, hasMultilinePreservedBody, matchPreservedBodies, preservedBodySource } from "./format-ignore.js"
 
 import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter, isControlFlowGluedToOutput } from "./text-flow-helpers.js"
@@ -205,7 +206,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private inContentPreservingContext: boolean = false
   private inConditionalOpenTagContext: boolean = false
   private elementStack: HTMLElementNode[] = []
-  private openTagOutputLocations = new Map<HTMLOpenTagNode, { line: number, column: number }>()
   private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
   private preservedBodies: PreservedBody[] = []
   private preservedBodiesByElement = new Map<HTMLElementNode, PreservedBody>()
@@ -222,6 +222,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   private attributeRenderer: AttributeRenderer
   private spacingAnalyzer: SpacingAnalyzer
   private collectedHerbDisable: CollectedHerbDisable[] = []
+  private herbDisablePositions = new HerbDisablePositions()
   private sourceLines: string[] | null = null
   private herb?: HerbBackend
   private erbBlockTagNameCache = new Map<Node, string | null>()
@@ -259,6 +260,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const collector = new HerbDisableCollector()
     collector.visit(node)
     this.collectedHerbDisable = collector.collected
+    this.herbDisablePositions = new HerbDisablePositions(collector.collected)
 
     this.lines = []
     this.indentLevel = 0
@@ -268,7 +270,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.preservedBodyMarker = undefined
     this.preservedBodyMarkerMissing = false
     this.nodeIsMultiline.clear()
-    this.openTagOutputLocations.clear()
     this.inlineFlowContext.clear()
     this.erbBlockTagNameCache.clear()
     this.spacingAnalyzer.clear()
@@ -365,24 +366,37 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   }
 
   private spliceHerbDisableComments(): void {
-    const documentRootComments: string[] = []
+    const isDocumentRoot = (entry: CollectedHerbDisable) => !entry.anchor && isNode(entry.parentNode, DocumentNode)
+    const documentRootComments = this.collectedHerbDisable.filter(isDocumentRoot).map(entry => entry.commentText)
+    const anchored = this.lines.length > 0 ? this.collectedHerbDisable.filter(entry => !isDocumentRoot(entry) && !this.isERBOpeningTagHerbDisable(entry)) : []
+    const sentinelled = anchored.filter(entry => entry.shouldStayOnOpeningTag && this.hasOpeningTagSentinel(entry))
+    const lastLine = this.lines.length - 1
 
-    for (const entry of this.collectedHerbDisable) {
-      if (this.isERBOpeningTagHerbDisable(entry)) continue
+    const placements = anchored.filter(entry => !sentinelled.includes(entry)).map(entry => {
+      const { line, column } = this.herbDisablePositions.positionFor(entry) ?? { line: lastLine, column: this.lines[lastLine].length }
+      const lineBreak = this.lines[line].indexOf("\n", column)
+      const lineEnd = lineBreak >= 0 ? lineBreak : this.lines[line].length
 
-      if (!entry.anchor && isNode(entry.parentNode, DocumentNode)) {
-        documentRootComments.push(entry.commentText)
-        continue
-      }
+      return { entry, line, insertAt: entry.shouldStayOnOpeningTag ? column : lineEnd }
+    })
 
-      const outputLine = this.findOutputLineForHerbDisable(entry)
+    // Splice back to front so each insertion leaves the positions still to come intact. Comments
+    // sharing a spot go in last-to-first, which leaves them in source order.
+    placements.sort((a, b) =>
+      b.line - a.line ||
+      b.insertAt - a.insertAt ||
+      b.entry.node.location.start.line - a.entry.node.location.start.line ||
+      b.entry.node.location.start.column - a.entry.node.location.start.column
+    )
 
-      if (outputLine >= 0 && outputLine < this.lines.length) {
-        const currentLine = this.lines[outputLine].trimEnd()
-        const separator = currentLine.endsWith(" ") ? "" : " "
-        this.lines[outputLine] = currentLine + separator + entry.commentText
-      }
+    for (const { entry, line, insertAt } of placements) {
+      const before = this.lines[line].slice(0, insertAt).trimEnd()
+      const separator = before.endsWith(" ") ? "" : " "
+
+      this.lines[line] = before + separator + entry.commentText + this.lines[line].slice(insertAt)
     }
+
+    sentinelled.forEach(entry => this.replaceOpeningTagSentinel(entry))
 
     if (documentRootComments.length > 0) {
       this.lines.unshift(...documentRootComments, "")
@@ -392,8 +406,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   }
 
   /**
-   * An element rendered inline has no recorded opening-tag location, so its rendered opening tag is followed by a
-   * sentinel that marks where a `herb:disable` comment held back from its body goes.
+   * An element rendered inline as a string never visits its opening tag, so no output position is recorded for it.
+   * Its rendered opening tag is followed by a sentinel that marks where a `herb:disable` comment held back from its
+   * body goes.
    */
   private openingTagSentinel(openTag: Node | null): string {
     const marker = this.marker()
@@ -401,23 +416,39 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (!marker) return ""
 
     return this.collectedHerbDisable
-      .map((entry, index) => entry.shouldStayOnOpeningTag && entry.anchor === openTag ? `${marker}h${index}${marker}` : "")
+      .filter(entry => entry.shouldStayOnOpeningTag && entry.anchor === openTag)
+      .sort((a, b) =>
+        a.node.location.start.line - b.node.location.start.line ||
+        a.node.location.start.column - b.node.location.start.column
+      )
+      .map(entry => this.sentinelFor(entry))
       .join("")
   }
 
-  private replaceOpeningTagSentinel(entry: CollectedHerbDisable): boolean {
+  private sentinelFor(entry: CollectedHerbDisable): string | null {
     const marker = this.marker()
 
-    if (!marker) return false
+    if (!marker) return null
 
-    const sentinel = `${marker}h${this.collectedHerbDisable.indexOf(entry)}${marker}`
+    return `${marker}h${this.collectedHerbDisable.indexOf(entry)}${marker}`
+  }
+
+  private hasOpeningTagSentinel(entry: CollectedHerbDisable): boolean {
+    const sentinel = this.sentinelFor(entry)
+
+    return sentinel !== null && this.lines.some(line => line.includes(sentinel))
+  }
+
+  private replaceOpeningTagSentinel(entry: CollectedHerbDisable): void {
+    const sentinel = this.sentinelFor(entry)
+
+    if (!sentinel) return
+
     const index = this.lines.findIndex(line => line.includes(sentinel))
 
-    if (index === -1) return false
+    if (index === -1) return
 
     this.lines[index] = this.lines[index].replace(sentinel, () => entry.commentText)
-
-    return true
   }
 
   private removeOpeningTagSentinels(): void {
@@ -435,116 +466,22 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       entry.parentNode.tag_closing?.location.end.line === entry.node.location.start.line
   }
 
-  private occursOnceInSource(text: string): boolean {
-    const first = this.source.indexOf(text)
+  visit(node: Node | null | undefined): void {
+    super.visit(node)
 
-    return first !== -1 && this.source.indexOf(text, first + 1) === -1
+    if (node) this.markOutputEnd(node)
   }
 
-  private findOutputLineForHerbDisable(entry: CollectedHerbDisable): number {
-    if (isNode(entry.anchor, HTMLOpenTagNode) && isNode(entry.parentNode, HTMLElementNode)) {
-      if (entry.shouldStayOnOpeningTag) {
-        if (this.replaceOpeningTagSentinel(entry)) return -1
-
-        const location = this.openTagOutputLocations.get(entry.anchor)
-
-        if (location) {
-          const currentLine = this.lines[location.line]
-          const beforeTagEnd = currentLine.slice(0, location.column).trimEnd()
-          const afterTagEnd = currentLine.slice(location.column)
-          const separator = beforeTagEnd.endsWith(" ") ? "" : " "
-
-          this.lines[location.line] = `${beforeTagEnd}${separator}${entry.commentText}${afterTagEnd}`
-
-          return -1
-        }
-
-      }
-
-      const tagSearch = `<${getTagName(entry.anchor)}`
-
-      for (let index = 0; index < this.lines.length; index++) {
-        if (this.lines[index].includes(tagSearch)) {
-          if (this.lines[index].includes("\n")) {
-            const subLines = this.lines[index].split("\n")
-            const commentText = entry.commentText
-            const firstLine = subLines[0].trimEnd()
-            const separator = firstLine.endsWith(" ") ? "" : " "
-            subLines[0] = firstLine + separator + commentText
-            this.lines[index] = subLines.join("\n")
-
-            return -1
-          }
-
-          const analysis = this.elementFormattingAnalysis.get(entry.parentNode)
-          const openTagIsMultiline = analysis ? !analysis.openTagInline : true
-
-          if (openTagIsMultiline) {
-            for (let forward = index + 1; forward < this.lines.length; forward++) {
-              if (this.lines[forward].trim() === ">") return forward
-            }
-          }
-
-          return index
-        }
-      }
-    }
-
-    if (isNode(entry.anchor, HTMLElementNode)) {
-      const anchorText = IdentityPrinter.print(entry.anchor).trim()
-
-      if (anchorText && !anchorText.includes("\n") && this.occursOnceInSource(anchorText)) {
-        for (let index = 0; index < this.lines.length; index++) {
-          if (this.lines[index].includes(anchorText)) return index
-        }
-      }
-    }
-
-    const searchContent = this.getSearchableContentForNode(entry.anchor) ?? this.getSearchableContentForNode(entry.parentNode)
-
-    if (searchContent) {
-      for (let index = 0; index < this.lines.length; index++) {
-        if (this.lines[index].includes(searchContent)) return index
-      }
-    }
-
-    return this.lines.length > 0 ? this.lines.length - 1 : 0
+  markOutputEnd(target: Node | Token): void {
+    this.herbDisablePositions.mark(target, this.lines)
   }
 
-  private getSearchableContentForNode(node: Node | null): string | null {
-    if (!node) return null
+  collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] } {
+    return this.herbDisablePositions.collect(callback)
+  }
 
-    if (isNode(node, HTMLOpenTagNode)) {
-      return `<${getTagName(node)}`
-    }
-
-    if (isNode(node, HTMLElementNode)) {
-      if (node.close_tag) {
-        return `</${getTagName(node)}`
-      }
-
-      return `<${getTagName(node)}`
-    }
-
-    if (isNode(node, HTMLCloseTagNode)) {
-      return `</${getTagName(node)}`
-    }
-
-    if (isNode(node, HTMLAttributeNode) && isNode(node.name, HTMLAttributeNameNode)) {
-      return getCombinedAttributeName(node.name)
-    }
-
-    if (isNode(node, HTMLTextNode)) {
-      const firstWord = node.content.trim().split(/\s+/)[0]
-
-      return firstWord || null
-    }
-
-    if (isNode(node, ERBContentNode)) {
-      return IdentityPrinter.print(node).trim()
-    }
-
-    return null
+  deferMarks(targets: (Node | Token)[]): void {
+    this.herbDisablePositions.defer(targets)
   }
 
   /**
@@ -570,6 +507,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     } else {
       this.lines.push(text)
     }
+
+    this.herbDisablePositions.resolvePending(this.lines)
   }
 
   /**
@@ -577,23 +516,37 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Useful for testing what output would be generated without affecting the main output
    */
   private capture(callback: () => void): string[] {
+    return this.captureWithPositions(callback).lines
+  }
+
+  /**
+   * Capture output like `capture()`, and also return where each herb:disable anchor ended within the captured
+   * lines, for a caller that writes those lines one by one.
+   */
+  private captureWithPositions(callback: () => void): { lines: string[], positions: CapturedPosition[] } {
     const previousLines = this.lines
     const previousInlineMode = this.inlineMode
     const previousStringLineCount = this.stringLineCount
+    let lines: string[] = []
+    let positions: CapturedPosition[] = []
 
     this.lines = []
     this.stringLineCount = 0
+    this.herbDisablePositions.enterCapture()
     this.captureDepth++
 
     try {
       callback()
-      return this.lines
+      lines = this.lines
     } finally {
+      positions = this.herbDisablePositions.exitCapture()
       this.lines = previousLines
       this.inlineMode = previousInlineMode
       this.stringLineCount = previousStringLineCount
       this.captureDepth--
     }
+
+    return { lines, positions }
   }
 
   /**
@@ -641,11 +594,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const originalPush = this.push.bind(this)
     const originalPushToLastLine = this.pushToLastLine.bind(this)
     const originalVisit = this.visit.bind(this)
+    const originalMarkOutputEnd = this.markOutputEnd.bind(this)
 
     this.lines = []
     this.capturingNodes = true
     this.push = () => {}
     this.pushToLastLine = () => {}
+    this.markOutputEnd = () => {}
 
     this.visit = (node: Node) => {
       capturedNodes.push(node)
@@ -662,6 +617,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.capturingNodes = previousCapturingNodes
       this.push = originalPush
       this.pushToLastLine = originalPushToLastLine
+      this.markOutputEnd = originalMarkOutputEnd
       this.visit = originalVisit
     }
   }
@@ -672,6 +628,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   push(line: string) {
     this.lines.push(line)
     this.stringLineCount++
+    this.herbDisablePositions.resolvePending(this.lines)
   }
 
   /**
@@ -770,14 +727,18 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   /**
    * Render multiline attributes for a tag
    */
-  private renderMultilineAttributes(tagName: string, allChildren: Node[] = [], isSelfClosing: boolean = false,) {
+  private renderMultilineAttributes(node: HTMLOpenTagNode, isSelfClosing: boolean = false) {
+    const tagName = getTagName(node)
+
     this.pushWithIndent(`<${tagName}`)
+    if (node.tag_name) this.markOutputEnd(node.tag_name)
 
     this.withIndent(() => {
       this.attributeRenderer.indentLevel = this.indentLevel
-      allChildren.forEach(child => {
+      node.children.forEach(child => {
         if (isNode(child, HTMLAttributeNode)) {
           this.pushWithIndent(this.attributeRenderer.renderAttribute(child, tagName))
+          this.markOutputEnd(child)
         } else if (!isNode(child, WhitespaceNode)) {
           this.visit(child)
         }
@@ -847,7 +808,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       if (this.inlineMode && node.is_void && this.indentLevel === 0) {
         const openTag = this.capture(() => this.visit(node.open_tag)).join('')
         this.pushToLastLine(openTag)
-        this.recordOpenTagOutputLocation(node.open_tag)
         return
       }
 
@@ -857,8 +817,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         const sentinel = this.openingTagSentinel(node.open_tag)
 
         if (sentinel) this.pushToLastLine(sentinel)
-      } else {
-        this.recordOpenTagOutputLocation(node.open_tag)
       }
 
       if (preserved !== null) {
@@ -877,14 +835,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     }, preservedIsMultiline)
 
     this.elementStack.pop()
-  }
-
-  private recordOpenTagOutputLocation(node: Node | null): void {
-    if (this.capturingNodes || this.captureDepth > 0 || !node || !isHTMLOpenTagNode(node) || this.lines.length === 0) return
-
-    const line = this.lines.length - 1
-
-    this.openTagOutputLocations.set(node, { line, column: this.lines[line].length })
   }
 
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode) {
@@ -1098,10 +1048,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           this.lines.splice(childStartLine, 0, "")
           this.stringLineCount++
 
-          if (this.captureDepth === 0 && !this.capturingNodes) {
-            for (const location of this.openTagOutputLocations.values()) {
-              if (location.line >= childStartLine) location.line++
-            }
+          if (!this.capturingNodes) {
+            this.herbDisablePositions.shiftFrom(childStartLine)
           }
         }
       }
@@ -1190,7 +1138,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.push(this.inlineMode ? inline : this.indent + inline)
         return
       } else {
-        this.renderMultilineAttributes(getTagName(node), node.children, isSelfClosing)
+        this.renderMultilineAttributes(node, isSelfClosing)
 
         return
       }
@@ -1212,7 +1160,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (shouldKeepInline) {
       this.push(this.inlineMode ? inline : this.indent + inline)
     } else {
-      this.renderMultilineAttributes(getTagName(node), node.children, isSelfClosing)
+      this.renderMultilineAttributes(node, isSelfClosing)
     }
   }
 
@@ -2025,9 +1973,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
 
       if (isNode(child, HTMLElementNode) && !this.analyzeElementFormatting(child).elementContentInline) {
-        const [firstLine, ...remainingLines] = this.capture(() => this.visit(child))
+        const { lines, positions } = this.captureWithPositions(() => this.visit(child))
+        const [firstLine = "", ...remainingLines] = lines
+        const prefix = hasSpaceBefore ? " " : ""
+        const startLine = Math.max(this.lines.length - 1, 0)
+        const startColumn = this.lines[startLine]?.length ?? 0
+        const leadingWhitespace = firstLine.length - firstLine.trimStart().length
 
-        this.pushToLastLine((hasSpaceBefore ? " " : "") + (firstLine ?? "").trimStart())
+        this.herbDisablePositions.place(positions, startLine, startColumn + prefix.length - leadingWhitespace)
+        this.pushToLastLine(prefix + firstLine.trimStart())
         remainingLines.forEach(line => this.push(line))
 
         return
