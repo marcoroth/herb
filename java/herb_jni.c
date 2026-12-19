@@ -95,6 +95,8 @@ Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source) {
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobject options) {
   const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  if (src == NULL) { return NULL; }
+
   size_t length = strlen(src);
 
   if (!herb_source_length_supported(length)) {
@@ -318,6 +320,8 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractHTML(JNIEnv* env, jclass clazz, jstring source) {
   const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  if (src == NULL) { return NULL; }
+
   size_t length = strlen(src);
 
   if (!herb_source_length_supported(length)) {
