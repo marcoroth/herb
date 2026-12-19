@@ -2,7 +2,7 @@ import dedent from "dedent"
 
 import { readFileSync, writeFileSync, statSync, fstatSync, existsSync } from "fs"
 import { convertPathToPattern, glob } from "tinyglobby"
-import { isAbsolute, posix, resolve, relative } from "path"
+import { isAbsolute, posix, resolve, relative, sep } from "path"
 import { parseArgs } from "util"
 import { name, version, dependencies } from "../package.json"
 
@@ -27,8 +27,9 @@ export class CLI {
 
   protected relativeToProject(filePath: string, projectRoot: string): string {
     const relativePath = relative(projectRoot, filePath)
+    const outsideProject = relativePath === '..' || relativePath.startsWith('..' + sep) || isAbsolute(relativePath)
 
-    return relativePath.startsWith('..') || isAbsolute(relativePath) ? filePath : relativePath
+    return outsideProject ? filePath : relativePath
   }
 
   protected determineProjectPath(patterns: string[]): void {
