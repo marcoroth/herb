@@ -10,7 +10,7 @@ import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
 
 import { Linter } from "./linter.js"
 import { rules } from "./rules.js"
-import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories } from "./loader.js"
+import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories, exitOnDeprecatedCustomRule } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
 import { isStructuredFormat } from "./cli/output-format.js"
 import { FileProcessor } from "./cli/file-processor.js"
@@ -448,8 +448,8 @@ export class CLI {
         try {
           const result = await loadCustomRulesFromDisk({ baseDir: customRuleDirectories(this.projectPath, configFile), silent: true })
           customRules = result.rules
-        } catch {
-          // Ignore custom rule loading failures — updateCounters skips unknown rules.
+        } catch (error) {
+          exitOnDeprecatedCustomRule(error)
         }
       }
 

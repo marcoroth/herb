@@ -3009,6 +3009,43 @@ describe("CLI Output Formatting", () => {
         }
       }
     })
+
+    test("exits with an error when a custom rule uses the deprecated 'name' instance property in parallel workers", () => {
+      try {
+        mkdirSync(join(tempDir, ".herb/rules"), { recursive: true })
+        mkdirSync(join(tempDir, "app/views"), { recursive: true })
+
+        writeFileSync(join(tempDir, ".herb.yml"), dedent`
+          version: 0.11.3
+          linter:
+            enabled: true
+        `)
+
+        writeFileSync(join(tempDir, ".herb/rules/deprecated-rule.mjs"), dedent`
+          export default class DeprecatedRule {
+            name = "deprecated-rule"
+
+            check(document, context) {
+              return []
+            }
+          }
+        `)
+
+        for (let index = 1; index <= 10; index++) {
+          writeFileSync(join(tempDir, `app/views/test-${index}.html.erb`), "<div></div>")
+        }
+
+        const { output, exitCode } = runLinterFromPath(join(tempDir, "app/views"), "--jobs", "2")
+
+        expect(output).toContain("sets 'name' as an instance property")
+        expect(output).toContain("static ruleName = \"deprecated-rule\"")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
   })
 
   describe("--upgrade", () => {

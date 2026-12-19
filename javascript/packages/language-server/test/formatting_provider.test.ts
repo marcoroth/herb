@@ -2,6 +2,10 @@ import dedent from 'dedent'
 
 import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest'
 
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
+
 import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, Range, Position, TextDocumentSaveReason } from 'vscode-languageserver/node'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
@@ -670,6 +674,56 @@ describe('FormattingProvider', () => {
         '        without being reset to the <b><i>start of the line</i></b>.\n' +
         '      </p>'
       )
+    })
+  })
+
+  describe('custom rewriters', () => {
+    function writeRewriter(directory: string, rewriterName: string) {
+      mkdirSync(join(directory, '.herb/rewriters'), { recursive: true })
+
+      writeFileSync(join(directory, `.herb/rewriters/${rewriterName}.mjs`), [
+        'import { basename } from "node:path"',
+        'class StringRewriter {}',
+        'export default class extends StringRewriter {',
+        `  get name() { return "${rewriterName}" }`,
+        '  get description() { return "Appends its base directories" }',
+        '  async initialize(context) { this.baseDir = context.baseDir }',
+        `  rewrite(formatted, context) { return formatted + "<!-- ${rewriterName}: " + basename(this.baseDir) + ", " + basename(context.baseDir) + " -->" }`,
+        '}',
+      ].join('\n'))
+    }
+
+    it('loads custom rewriters from the workspace root and from the folder of a config file above it, each with its own baseDir', async () => {
+      const configDir = mkdtempSync(join(tmpdir(), 'herb-ls-rewriters-'))
+      const root = join(configDir, 'app')
+
+      try {
+        writeRewriter(configDir, 'config-rewriter')
+        writeRewriter(root, 'root-rewriter')
+
+        project = { ...project, root } as unknown as Project
+        formattingProvider = new FormattingProvider(connection, documents, project, userSettings, {} as Capabilities)
+
+        await formattingProvider.refreshConfig(Config.fromObject({
+          formatter: { enabled: true, rewriter: { post: ['root-rewriter', 'config-rewriter'] } }
+        }, { projectPath: configDir }))
+
+        vi.mocked(userSettings.getDocumentSettings).mockResolvedValue(null as any)
+        const uri = `file://${join(root, 'app/views/test.html.erb')}`
+
+        vi.mocked(documents.get).mockReturnValue(TextDocument.create(uri, 'erb', 1, '<div>test</div>'))
+
+        const result = await formattingProvider.formatDocument({
+          textDocument: { uri },
+          options: { tabSize: 2, insertSpaces: true }
+        })
+
+        const configName = basename(configDir)
+
+        expect(result[0].newText).toBe(`<div>test</div><!-- root-rewriter: app, app --><!-- config-rewriter: ${configName}, ${configName} -->\n`)
+      } finally {
+        rmSync(configDir, { recursive: true, force: true })
+      }
     })
   })
 })
