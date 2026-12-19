@@ -734,6 +734,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
     slot.captured = captured
 
+    for (const child of descendantsOf(slot)) {
+      if (child.type === "collection") {
+        this.collections.keepRow(child)
+      }
+    }
+
     this.remember(slot, slot.branch, valuesIn(contents))
 
     return this.statics.park(slot.region, branchKey(slot.index, slot.branch), this.statics.blanked(contents))
