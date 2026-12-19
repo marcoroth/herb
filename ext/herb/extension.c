@@ -226,7 +226,7 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
   rb_scan_args(argc, argv, "1:", &source, &options);
 
   char* string = (char*) check_string(source);
-  size_t length = strlen(string);
+  size_t length = string ? strlen(string) : 0;
 
   if (!herb_source_length_supported(length)) { raise_source_too_large(length); }
 
@@ -278,7 +278,7 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
 
 static VALUE Herb_extract_html(VALUE self, VALUE source) {
   char* string = (char*) check_string(source);
-  size_t length = strlen(string);
+  size_t length = string ? strlen(string) : 0;
 
   if (!herb_source_length_supported(length)) { raise_source_too_large(length); }
 
@@ -403,7 +403,7 @@ static VALUE Herb_leak_check(VALUE self, VALUE source) {
     if (!hb_allocator_init(&allocator, HB_ALLOCATOR_TRACKING)) { return Qnil; }
 
     hb_buffer_T output;
-    if (!hb_buffer_init(&output, strlen(string), &allocator)) { return Qnil; }
+    if (!hb_buffer_init(&output, string ? strlen(string) : 0, &allocator)) { return Qnil; }
 
     herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
     herb_extract_ruby_to_buffer_with_options(string, &output, &extract_options, &allocator);
@@ -420,7 +420,7 @@ static VALUE Herb_leak_check(VALUE self, VALUE source) {
     if (!hb_allocator_init(&allocator, HB_ALLOCATOR_TRACKING)) { return Qnil; }
 
     hb_buffer_T output;
-    if (!hb_buffer_init(&output, strlen(string), &allocator)) { return Qnil; }
+    if (!hb_buffer_init(&output, string ? strlen(string) : 0, &allocator)) { return Qnil; }
 
     herb_extract_html_to_buffer(string, &output, &allocator);
 

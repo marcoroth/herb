@@ -193,5 +193,9 @@ module Extractor
 
       assert_equal "  herb_helper  ;", actual
     end
+
+    test "nil source" do
+      assert_equal "", Herb.extract_ruby(nil)
+    end
   end
 end
