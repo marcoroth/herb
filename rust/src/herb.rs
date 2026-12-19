@@ -280,7 +280,12 @@ pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> 
       erb_opener_count: opener_items.len(),
     };
 
-    crate::ffi::herb_extract_ruby_to_buffer_with_options(c_source.as_ptr(), &mut output, &c_options, &mut allocator);
+    if !crate::ffi::herb_extract_ruby_to_buffer_with_options(c_source.as_ptr(), &mut output, &c_options, &mut allocator) {
+      crate::ffi::hb_buffer_free(&mut output);
+      crate::ffi::hb_allocator_destroy(&mut allocator);
+
+      return Err(source_too_large_message(source));
+    }
 
     let c_str = std::ffi::CStr::from_ptr(crate::ffi::hb_buffer_value(&output));
     let rust_str = c_str.to_string_lossy().into_owned();
@@ -290,6 +295,10 @@ pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> 
 
     Ok(rust_str)
   }
+}
+
+fn source_too_large_message(source: &str) -> String {
+  format!("Source is {} bytes, but Herb can extract at most {} bytes.", source.len(), u32::MAX)
 }
 
 pub fn extract_html(source: &str) -> Result<String, String> {
@@ -306,7 +315,7 @@ pub fn extract_html(source: &str) -> Result<String, String> {
 
     if result.is_null() {
       crate::ffi::hb_allocator_destroy(&mut allocator);
-      return Ok(String::new());
+      return Err(source_too_large_message(source));
     }
 
     let c_str = std::ffi::CStr::from_ptr(result);

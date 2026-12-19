@@ -8,9 +8,24 @@
 #include "../../src/include/diff/herb_diff.h"
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_buffer.h"
+#include "../../src/include/util/source_length.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+static void throw_source_too_large(JNIEnv* env, size_t length) {
+  char message[128];
+  snprintf(
+    message,
+    sizeof(message),
+    "Source is %zu bytes, but Herb can extract at most %zu bytes.",
+    length,
+    HERB_MAX_SOURCE_LENGTH
+  );
+
+  (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"), message);
+}
 
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_herbVersion(JNIEnv* env, jclass clazz) {
@@ -119,7 +134,15 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
     }
   }
 
-  herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator);
+  if (!herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator)) {
+    throw_source_too_large(env, strlen(src));
+
+    hb_buffer_free(&output);
+    hb_allocator_destroy(&allocator);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+
+    return NULL;
+  }
 
   jstring result = (*env)->NewStringUTF(env, output.value);
 
@@ -303,7 +326,15 @@ Java_org_herb_Herb_extractHTML(JNIEnv* env, jclass clazz, jstring source) {
     return NULL;
   }
 
-  herb_extract_html_to_buffer(src, &output, &allocator);
+  if (!herb_extract_html_to_buffer(src, &output, &allocator)) {
+    throw_source_too_large(env, strlen(src));
+
+    hb_buffer_free(&output);
+    hb_allocator_destroy(&allocator);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+
+    return NULL;
+  }
 
   jstring result = (*env)->NewStringUTF(env, output.value);
 

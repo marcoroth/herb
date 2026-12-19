@@ -304,7 +304,7 @@ static void extract_ruby_token(
   }
 }
 
-static void extract_ruby_to_buffer(
+static bool extract_ruby_to_buffer(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
@@ -313,7 +313,7 @@ static void extract_ruby_to_buffer(
   hb_allocator_T* allocator
 ) {
   if (!source) { source = ""; }
-  if (!herb_source_length_supported(strlen(source))) { return; }
+  if (!herb_source_length_supported(strlen(source))) { return false; }
 
   extract_ruby_state_T state = {
     .options = options ? *options : HERB_EXTRACT_RUBY_DEFAULT_OPTIONS,
@@ -370,9 +370,11 @@ static void extract_ruby_to_buffer(
   }
 
   token_pool_free(&token_pool, allocator);
+
+  return true;
 }
 
-static void extract_ruby_from_erb_tokens(
+static bool extract_ruby_from_erb_tokens(
   const char* source,
   const hb_array_T* erb_tokens,
   hb_buffer_T* output,
@@ -380,7 +382,7 @@ static void extract_ruby_from_erb_tokens(
   bool keep_comment_tags,
   hb_array_T* tag_ranges
 ) {
-  if (source && !herb_source_length_supported(strlen(source))) { return; }
+  if (source && !herb_source_length_supported(strlen(source))) { return false; }
 
   extract_ruby_state_T state = {
     .options = options ? *options : HERB_EXTRACT_RUBY_DEFAULT_OPTIONS,
@@ -409,42 +411,44 @@ static void extract_ruby_from_erb_tokens(
   }
 
   if (source_string.length > cursor) { extract_ruby_data(&state, source_string.data, cursor, source_string.length); }
+
+  return true;
 }
 
-void herb_extract_ruby_from_erb_tokens(
+bool herb_extract_ruby_from_erb_tokens(
   const char* source,
   const hb_array_T* erb_tokens,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options
 ) {
-  extract_ruby_from_erb_tokens(source, erb_tokens, output, options, false, NULL);
+  return extract_ruby_from_erb_tokens(source, erb_tokens, output, options, false, NULL);
 }
 
-void herb_extract_ruby_to_buffer_with_options(
+bool herb_extract_ruby_to_buffer_with_options(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
   hb_allocator_T* allocator
 ) {
-  extract_ruby_to_buffer(source, output, options, false, NULL, allocator);
+  return extract_ruby_to_buffer(source, output, options, false, NULL, allocator);
 }
 
-void herb_extract_ruby_for_prism_program(
+bool herb_extract_ruby_for_prism_program(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
   hb_array_T* tag_ranges,
   hb_allocator_T* allocator
 ) {
-  extract_ruby_to_buffer(source, output, options, true, tag_ranges, allocator);
+  return extract_ruby_to_buffer(source, output, options, true, tag_ranges, allocator);
 }
 
-void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
-  herb_extract_ruby_to_buffer_with_options(source, output, NULL, allocator);
+bool herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
+  return herb_extract_ruby_to_buffer_with_options(source, output, NULL, allocator);
 }
 
-void herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
-  if (source && !herb_source_length_supported(strlen(source))) { return; }
+bool herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator) {
+  if (source && !herb_source_length_supported(strlen(source))) { return false; }
 
   hb_array_T* tokens = herb_lex(source, allocator);
 
@@ -460,6 +464,8 @@ void herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_all
   }
 
   herb_free_tokens(&tokens, allocator);
+
+  return true;
 }
 
 char* herb_extract_ruby_with_semicolons_and_openers(
