@@ -565,9 +565,10 @@ impl ERBNode for <%= node.name %> {
 <%- end -%>
 <%- end -%>
 
-<%- nodes.each do |node| -%>
+<%- child_field_classes = [Herb::Template::ArrayField, Herb::Template::NodeField, Herb::Template::BorrowedNodeField] -%>
+<%- nodes_with_children = nodes.select { |node| node.fields.any? { |field| child_field_classes.include?(field.class) } } -%>
+<%- nodes_with_children.each do |node| -%>
 impl <%= node.name %> {
-  #[allow(unused_variables)]
   fn take_child_nodes(&mut self, out: &mut Vec<AnyNode>) {
     <%- node.fields.each do |field| -%>
     <%- case field -%>
@@ -601,7 +602,11 @@ impl AnyNode {
   fn take_child_nodes(&mut self, out: &mut Vec<AnyNode>) {
     match self {
       <%- nodes.each do |node| -%>
+      <%- if nodes_with_children.include?(node) -%>
       AnyNode::<%= node.name %>(node) => node.take_child_nodes(out),
+      <%- else -%>
+      AnyNode::<%= node.name %>(_) => {}
+      <%- end -%>
       <%- end -%>
     }
   }
