@@ -82,11 +82,31 @@ module Dev
       blocked_temp_path = "#{entry_path}.#{Process.pid}.#{Thread.current.object_id}.tmp"
       FileUtils.mkdir_p(blocked_temp_path)
 
-      assert_raises(Errno::EISDIR) { Herb::Dev::Server.new(port: port).start }
+      server = Herb::Dev::Server.new(port: port)
+
+      assert_raises(Errno::EISDIR) { server.start }
+      server.stop
       assert_equal published, File.read(entry_path)
     ensure
       Dir.rmdir(blocked_temp_path) if blocked_temp_path
       FileUtils.rm_f(entry_path) if entry_path
+    end
+
+    test "stopping a server again leaves the entry of the next server alone" do
+      entry_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
+      lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock")
+      first = Herb::Dev::Server.new(port: Herb::Dev::Server.find_available_port(65_000), project_path: "/tmp/first")
+      first.start
+      first.stop
+
+      second = Herb::Dev::Server.new(port: Herb::Dev::Server.find_available_port(65_000), project_path: "/tmp/second")
+      second.start
+      first.stop
+
+      assert File.exist?(entry_path)
+      assert Herb::Dev::ServerEntry.lock_held?(lock_path)
+    ensure
+      second&.stop
     end
 
     test "a started server holds the lock on its entry until it stops" do

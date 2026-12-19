@@ -65,6 +65,7 @@ module Herb
           @entry.save
         rescue StandardError
           @entry.unlock
+          @entry = nil
           safely_close(@server)
           raise
         end
@@ -90,6 +91,7 @@ module Herb
 
         @accept_thread&.kill
         @entry&.remove
+        @entry = nil
       end
 
       #: (Hash[Symbol, untyped] | String, ?to: Symbol) -> void
