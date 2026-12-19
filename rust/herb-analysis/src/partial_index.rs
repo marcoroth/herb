@@ -5,9 +5,7 @@ use std::path::{Path, PathBuf};
 use herb::herb::{parse_with_options, ParserOptions};
 
 use crate::partial_declaration::PartialDeclaration;
-use crate::partial_resolution::{
-  self, by_precedence, partial_name_for_roots, preferred_for, root_index_for, template_path, view_root_for, APPLICATION_DIRECTORY,
-};
+use crate::partial_resolution::{self, by_precedence, partial_name_for_roots, root_index_for, template_path, view_root_for, APPLICATION_DIRECTORY};
 
 pub struct PartialIndex {
   view_roots: Vec<PathBuf>,
@@ -177,26 +175,11 @@ impl PartialIndex {
 
   pub fn resolve(&self, partial_name: &str, source_file: Option<&str>) -> Vec<String> {
     let candidates = self.candidates(partial_name, source_file);
-    let format = source_file.and_then(partial_resolution::format_of);
     let roots = self.root_strings();
 
     let mut ordered = candidates.to_vec();
-    ordered.sort_by_key(|file| {
-      let rank = match &format {
-        Some(format) => match partial_resolution::format_of(file) {
-          Some(candidate) if &candidate == format => 0,
-          None => 1,
-          Some(_) => 2,
-        },
-        None => partial_resolution::template_rank(file),
-      };
-
-      (
-        partial_resolution::root_index_for(file, &roots),
-        rank,
-        usize::from(partial_resolution::variant_of(file).is_some()),
-        usize::from(partial_resolution::has_locale(file)),
-      )
+    ordered.sort_by(|left, right| {
+      (partial_resolution::candidate_rank(left, source_file, &roots), left).cmp(&(partial_resolution::candidate_rank(right, source_file, &roots), right))
     });
 
     ordered
@@ -230,9 +213,7 @@ impl PartialIndex {
   }
 
   pub fn resolve_for_caller(&self, partial_name: &str, source_file: Option<&str>) -> Option<String> {
-    let files = self.resolve(partial_name, source_file);
-
-    preferred_for(&files, source_file, &self.root_strings()).cloned()
+    self.resolve(partial_name, source_file).into_iter().next()
   }
 
   pub fn lookup(&mut self, partial_name: &str, source_file: Option<&str>) -> Option<&PartialDeclaration> {

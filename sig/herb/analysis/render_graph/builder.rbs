@@ -127,9 +127,6 @@ module Herb
 
         private
 
-        # : (String, String, Array[String]) -> bool
-        def outranks_layout?: (String, String, Array[String]) -> bool
-
         # : (Array[String], Hash[String, Array[YieldSite]], Hash[String, Array[PartialCallSite]]) -> void
         def add_layout_call_sites: (Array[String], Hash[String, Array[YieldSite]], Hash[String, Array[PartialCallSite]]) -> void
 

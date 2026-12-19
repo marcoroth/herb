@@ -6,7 +6,7 @@ use herb::nodes::{AnyNode, ERBCaseNode, ERBIfNode, ERBRenderNode, ERBUnlessNode,
 use herb::visitor::Visitor;
 
 use crate::partial_index::PartialIndex;
-use crate::partial_resolution::{layout_candidates_for_roots, outranks_template, partial_path, root_index_for, template_name_for_roots, LAYOUTS_DIRECTORY};
+use crate::partial_resolution::{candidate_rank, format_compatible, layout_candidates_for_roots, partial_path, template_name_for_roots, LAYOUTS_DIRECTORY};
 use crate::render_graph::{CallSiteLocation, PartialCallSite, RenderGraph, StaticAttributeMap, TemplateRoots};
 
 const RENDER_MARKER: &str = "render";
@@ -178,21 +178,10 @@ impl<'a> Builder<'a> {
     graph
   }
 
-  fn outranks_layout(candidate: &str, incumbent: &str, view_roots: &[String]) -> bool {
-    let candidate_root = root_index_for(candidate, view_roots);
-    let incumbent_root = root_index_for(incumbent, view_roots);
-
-    if candidate_root != incumbent_root {
-      return candidate_root < incumbent_root;
-    }
-
-    outranks_template(candidate, incumbent)
-  }
-
   fn add_layout_call_sites(&self, files: &[String], layout_yields: &BTreeMap<String, Vec<YieldSite>>, graph: &mut RenderGraph) {
     let view_roots: Vec<String> = self.partials.view_roots().iter().filter_map(|root| root.to_str().map(str::to_string)).collect();
 
-    let mut layouts: BTreeMap<String, String> = BTreeMap::new();
+    let mut layouts: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
     for file in files {
       let Some(name) = template_name_for_roots(file, &view_roots) else {
@@ -203,17 +192,20 @@ impl<'a> Builder<'a> {
         continue;
       }
 
-      match layouts.get(&name) {
-        Some(existing) if !Self::outranks_layout(file, existing, &view_roots) => continue,
-        _ => {
-          layouts.insert(name, file.clone());
-        }
-      }
+      layouts.entry(name).or_default().push(file.clone());
     }
 
     for file in files {
       for candidate in layout_candidates_for_roots(file, &view_roots) {
-        let Some(layout) = layouts.get(&candidate) else {
+        let Some(available) = layouts.get(&candidate) else {
+          continue;
+        };
+
+        let Some(layout) = available
+          .iter()
+          .filter(|layout| format_compatible(layout, Some(file)))
+          .min_by_key(|layout| (candidate_rank(layout, Some(file), &view_roots), (*layout).clone()))
+        else {
           continue;
         };
 

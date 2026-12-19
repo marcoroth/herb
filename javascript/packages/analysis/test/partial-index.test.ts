@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, test } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
 
-import { PartialIndex, declarationFromDocument, templateVariant } from "../src/partial-index"
+import { PartialIndex, declarationFromDocument } from "../src/partial-index"
+import { templateVariant } from "../src/partial-resolution"
 
 import type { PartialDeclaration } from "../src/partial-index"
 
@@ -183,6 +184,41 @@ describe("PartialIndex updates", () => {
     partials.remove("app/views/users/_card.html+phone.erb")
 
     expect(partials.lookup("users/card", "app/views/users/index.html+phone.erb")?.file).toBe("engine/views/users/_card.html+phone.erb")
+  })
+
+  test("reaches the variant of the format the caller asked for", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.html+phone.erb", []))
+    partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))
+    partials.update(declaration("app/views/users/_card.turbo_stream+phone.erb", []))
+
+    expect(partials.lookup("users/card", "app/views/users/index.turbo_stream+phone.erb")?.file)
+      .toBe("app/views/users/_card.turbo_stream+phone.erb")
+  })
+
+  test("prefers a matching variant over a localised base for a formatless caller", () => {
+    const partials = new PartialIndex(["app/views"], new Map([
+      ["users/card", declaration("app/views/users/_card.en.html.erb", [])],
+    ]))
+
+    partials.update(declaration("app/views/users/_card.html+phone.erb", []))
+
+    expect(partials.lookup("users/card", "app/views/users/index+phone.erb")?.file)
+      .toBe("app/views/users/_card.html+phone.erb")
+  })
+
+  test("round trips a partial named like an object prototype key", () => {
+    const partials = new PartialIndex(["app/views"], new Map([
+      ["__proto__", declaration("app/views/___proto__.html.erb", [])],
+    ]))
+
+    partials.update(declaration("app/views/___proto__.turbo_stream.erb", []))
+
+    const restored = PartialIndex.from(structuredClone(partials.toJSON()))
+
+    expect(restored.lookup("__proto__", "app/views/index.turbo_stream.erb")?.file)
+      .toBe("app/views/___proto__.turbo_stream.erb")
   })
 
   test("reports nothing when a file the index never held is removed", () => {

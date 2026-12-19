@@ -96,3 +96,42 @@ describe("serialization", () => {
     expect(restored.viewRoots).toEqual(ROOTS)
   })
 })
+
+describe("resolution parity", () => {
+  const PARTIALS = [
+    `${APP}/posts/_row.html.erb`,
+    `${APP}/posts/_row.erb`,
+    `${APP}/posts/_row.turbo_stream.erb`,
+    `${APP}/posts/_row.html+phone.erb`,
+    `${APP}/posts/_row.turbo_stream+phone.erb`,
+    `${APP}/posts/_row.en.html.erb`,
+    `${APP}/posts/_row.json+phone.erb`,
+    `${ENGINE}/posts/_row.html.erb`,
+    `${ENGINE}/posts/_row.html+phone.erb`,
+  ]
+
+  test("resolves the same partial as the other implementations", () => {
+    const index: PartialPaths = new Map([["posts/row", PARTIALS]])
+    const roots = [APP, ENGINE]
+
+    const actual = [
+      `${APP}/posts/index.html.erb`,
+      `${APP}/posts/index.turbo_stream.erb`,
+      `${APP}/posts/index.erb`,
+      `${APP}/posts/index.html+phone.erb`,
+      `${APP}/posts/index+phone.erb`,
+      `${APP}/posts/index.turbo_stream+phone.erb`,
+      `${ENGINE}/posts/index.html.erb`,
+    ].map(caller => [caller, resolvePartial("posts/row", caller, index, roots) ?? "<unresolved>"])
+
+    expect(actual).toEqual([
+      [`${APP}/posts/index.html.erb`, `${APP}/posts/_row.html.erb`],
+      [`${APP}/posts/index.turbo_stream.erb`, `${APP}/posts/_row.turbo_stream.erb`],
+      [`${APP}/posts/index.erb`, `${APP}/posts/_row.html.erb`],
+      [`${APP}/posts/index.html+phone.erb`, `${APP}/posts/_row.html+phone.erb`],
+      [`${APP}/posts/index+phone.erb`, `${APP}/posts/_row.html+phone.erb`],
+      [`${APP}/posts/index.turbo_stream+phone.erb`, `${APP}/posts/_row.turbo_stream+phone.erb`],
+      [`${ENGINE}/posts/index.html.erb`, `${APP}/posts/_row.html.erb`],
+    ])
+  })
+})

@@ -228,6 +228,27 @@ describe("layouts", () => {
     expect(graph.callersOf(ENTRY).map(site => site.caller)).toEqual(["app/views/layouts/application.html.erb"])
   })
 
+  test("a layout of another format does not block the fallback", async () => {
+    const graph = await graphFor({
+      "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",
+      "app/views/layouts/posts.turbo_stream.erb": "<turbo-stream></turbo-stream>",
+      [ENTRY]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(ENTRY).map(site => site.caller)).toEqual(["app/views/layouts/application.html.erb"])
+  })
+
+  test("a layout matching the caller format wins its name", async () => {
+    const turbo = "app/views/posts/index.turbo_stream.erb"
+    const graph = await graphFor({
+      "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",
+      "app/views/layouts/posts.turbo_stream.erb": "<turbo-stream><%= yield %></turbo-stream>",
+      [turbo]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(turbo).map(site => site.caller)).toEqual(["app/views/layouts/posts.turbo_stream.erb"])
+  })
+
   test("a layout without a yield contributes no call sites", async () => {
     const graph = await graphFor({
       "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",

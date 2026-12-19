@@ -48,30 +48,9 @@ module Herb
       #: (String?, String?) -> Array[String]
       def resolve(partial_name, source_file)
         candidates = candidates_for(partial_name, source_file)
-        format = source_file ? PartialResolution.format_of(source_file) : nil
         roots = @view_roots.map(&:to_s)
 
-        candidates.sort_by do |file|
-          root = PartialResolution.root_index_for(file, roots)
-          variant = PartialResolution.variant_of(file) ? 1 : 0
-          locale = PartialResolution.has_locale?(file) ? 1 : 0
-
-          if format
-            candidate = PartialResolution.format_of(file)
-
-            matches = if candidate == format
-                        0
-                      elsif candidate.nil?
-                        1
-                      else
-                        2
-                      end
-
-            [root, matches, variant, locale]
-          else
-            [root, PartialResolution.template_rank(File.basename(file)), variant, locale]
-          end
-        end
+        candidates.sort_by { |file| [PartialResolution.candidate_rank(file, source_file, roots), file] }
       end
 
       #: (String?, String?) -> Array[String]
@@ -115,7 +94,7 @@ module Herb
 
       #: (String?, String?) -> PartialDeclaration?
       def lookup(partial_name, source_file)
-        file = PartialResolution.preferred_for(resolve(partial_name, source_file), source_file, @view_roots)
+        file = resolve(partial_name, source_file).first
 
         return nil unless file
 

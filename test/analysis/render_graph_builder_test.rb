@@ -202,6 +202,22 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_empty graph_for.callers_of(entry)
   end
 
+  test "a layout of another format does not block the fallback" do
+    layout = write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
+    write_layout("posts.turbo_stream.erb", "<turbo-stream></turbo-stream>")
+    entry = write("index.html.erb", "<p>hello</p>")
+
+    assert_equal layout, graph_for.callers_of(entry).first.caller
+  end
+
+  test "a layout matching the caller format wins its name" do
+    write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
+    turbo = write_layout("posts.turbo_stream.erb", "<turbo-stream><%= yield %></turbo-stream>")
+    entry = write("index.turbo_stream.erb", "<p>hello</p>")
+
+    assert_equal turbo, graph_for.callers_of(entry).first.caller
+  end
+
   test "records the layout as the caller" do
     write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
     entry = write("index.html.erb", "<p>hello</p>")

@@ -71,9 +71,7 @@ module Analysis
 
         index = Herb::Analysis::PartialIndex.new([app, engine], [caller_file, app_row, engine_row])
 
-        assert_equal app_row, Herb::Analysis::PartialResolution.preferred_for(
-          index.resolve("billing/row", caller_file), caller_file, [app, engine]
-        )
+        assert_equal app_row, index.resolve("billing/row", caller_file).first
       end
     end
 

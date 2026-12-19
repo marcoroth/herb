@@ -159,3 +159,99 @@ fn a_formatless_caller_still_reaches_its_matching_variant() {
 
   assert_eq!(Some(variant), index.resolve_for_caller("posts/row", Some(&caller)));
 }
+
+#[test]
+fn a_variant_caller_reaches_the_variant_of_its_own_format() {
+  let root = scratch("variant-of-format");
+  let views = root.join("app/views");
+
+  let caller = write(&views.join("posts/index.turbo_stream+phone.erb"));
+  let html_variant = write(&views.join("posts/_row.html+phone.erb"));
+  let turbo_base = write(&views.join("posts/_row.turbo_stream.erb"));
+  let turbo_variant = write(&views.join("posts/_row.turbo_stream+phone.erb"));
+
+  let index = PartialIndex::new(&[views], vec![caller.clone(), html_variant, turbo_base, turbo_variant.clone()]);
+
+  assert_eq!(Some(turbo_variant), index.resolve_for_caller("posts/row", Some(&caller)));
+}
+
+#[test]
+fn a_formatless_caller_prefers_a_variant_over_a_localised_base() {
+  let root = scratch("formatless-locale");
+  let views = root.join("app/views");
+
+  let caller = write(&views.join("posts/index+phone.erb"));
+  let localised = write(&views.join("posts/_row.en.html.erb"));
+  let variant = write(&views.join("posts/_row.html+phone.erb"));
+
+  let index = PartialIndex::new(&[views], vec![caller.clone(), localised, variant.clone()]);
+
+  assert_eq!(Some(variant), index.resolve_for_caller("posts/row", Some(&caller)));
+}
+
+fn resolution_matrix(root: &std::path::Path) -> Vec<(String, Option<String>)> {
+  let views = root.join("app/views");
+  let engine = root.join("engine/views");
+
+  let files = vec![
+    write(&views.join("posts/_row.html.erb")),
+    write(&views.join("posts/_row.erb")),
+    write(&views.join("posts/_row.turbo_stream.erb")),
+    write(&views.join("posts/_row.html+phone.erb")),
+    write(&views.join("posts/_row.turbo_stream+phone.erb")),
+    write(&views.join("posts/_row.en.html.erb")),
+    write(&views.join("posts/_row.json+phone.erb")),
+    write(&engine.join("posts/_row.html.erb")),
+    write(&engine.join("posts/_row.html+phone.erb")),
+  ];
+
+  let callers = [
+    write(&views.join("posts/index.html.erb")),
+    write(&views.join("posts/index.turbo_stream.erb")),
+    write(&views.join("posts/index.erb")),
+    write(&views.join("posts/index.html+phone.erb")),
+    write(&views.join("posts/index+phone.erb")),
+    write(&views.join("posts/index.turbo_stream+phone.erb")),
+    write(&engine.join("posts/index.html.erb")),
+  ];
+
+  let mut templates = files;
+  templates.extend(callers.iter().cloned());
+
+  let index = PartialIndex::new(&[views.clone(), engine], templates);
+
+  callers
+    .iter()
+    .map(|caller| {
+      let relative = caller.strip_prefix(root.to_str().unwrap()).unwrap().trim_start_matches('/').to_string();
+      let resolved = index
+        .resolve_for_caller("posts/row", Some(caller))
+        .map(|file| file.strip_prefix(root.to_str().unwrap()).unwrap().trim_start_matches('/').to_string());
+
+      (relative, resolved)
+    })
+    .collect()
+}
+
+#[test]
+fn resolves_the_same_partial_as_the_other_implementations() {
+  let root = scratch("matrix");
+  let resolved = resolution_matrix(&root);
+
+  let expected: Vec<(&str, &str)> = vec![
+    ("app/views/posts/index.html.erb", "app/views/posts/_row.html.erb"),
+    ("app/views/posts/index.turbo_stream.erb", "app/views/posts/_row.turbo_stream.erb"),
+    ("app/views/posts/index.erb", "app/views/posts/_row.html.erb"),
+    ("app/views/posts/index.html+phone.erb", "app/views/posts/_row.html+phone.erb"),
+    ("app/views/posts/index+phone.erb", "app/views/posts/_row.html+phone.erb"),
+    ("app/views/posts/index.turbo_stream+phone.erb", "app/views/posts/_row.turbo_stream+phone.erb"),
+    ("engine/views/posts/index.html.erb", "app/views/posts/_row.html.erb"),
+  ];
+
+  let actual: Vec<(&str, &str)> = resolved
+    .iter()
+    .map(|(caller, target)| (caller.as_str(), target.as_deref().unwrap_or("<unresolved>")))
+    .collect();
+
+  assert_eq!(expected, actual);
+}

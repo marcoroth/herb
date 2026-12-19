@@ -105,9 +105,7 @@ module Analysis
 
         index = Herb::Analysis::PartialIndex.new([views], [caller_file, json_variant, html_partial])
 
-        assert_equal html_partial, Herb::Analysis::PartialResolution.preferred_for(
-          index.resolve("posts/row", caller_file), caller_file, [views]
-        )
+        assert_equal html_partial, index.resolve("posts/row", caller_file).first
       end
     end
 
@@ -121,9 +119,7 @@ module Analysis
 
         index = Herb::Analysis::PartialIndex.new([views], [caller_file, variant, plain])
 
-        assert_equal variant, Herb::Analysis::PartialResolution.preferred_for(
-          index.resolve("posts/row", caller_file), caller_file, [views]
-        )
+        assert_equal variant, index.resolve("posts/row", caller_file).first
       end
     end
 
@@ -137,9 +133,56 @@ module Analysis
 
         index = Herb::Analysis::PartialIndex.new([views], [caller_file, variant, plain])
 
-        assert_equal variant, Herb::Analysis::PartialResolution.preferred_for(
-          index.resolve("posts/row", caller_file), caller_file, [views]
-        )
+        assert_equal variant, index.resolve("posts/row", caller_file).first
+      end
+    end
+
+    test "resolves the same partial as the other implementations" do
+      Dir.mktmpdir do |dir|
+        views = File.join(dir, "app", "views")
+        engine = File.join(dir, "engine", "views")
+
+        files = [
+          write(views, "posts/_row.html.erb"),
+          write(views, "posts/_row.erb"),
+          write(views, "posts/_row.turbo_stream.erb"),
+          write(views, "posts/_row.html+phone.erb"),
+          write(views, "posts/_row.turbo_stream+phone.erb"),
+          write(views, "posts/_row.en.html.erb"),
+          write(views, "posts/_row.json+phone.erb"),
+          write(engine, "posts/_row.html.erb"),
+          write(engine, "posts/_row.html+phone.erb")
+        ]
+
+        callers = [
+          write(views, "posts/index.html.erb"),
+          write(views, "posts/index.turbo_stream.erb"),
+          write(views, "posts/index.erb"),
+          write(views, "posts/index.html+phone.erb"),
+          write(views, "posts/index+phone.erb"),
+          write(views, "posts/index.turbo_stream+phone.erb"),
+          write(engine, "posts/index.html.erb")
+        ]
+
+        index = Herb::Analysis::PartialIndex.new([views, engine], files + callers)
+
+        actual = callers.map do |caller_file|
+          resolved = index.resolve("posts/row", caller_file).first
+
+          [caller_file.delete_prefix("#{dir}/"), resolved&.delete_prefix("#{dir}/") || "<unresolved>"]
+        end
+
+        expected = [
+          ["app/views/posts/index.html.erb", "app/views/posts/_row.html.erb"],
+          ["app/views/posts/index.turbo_stream.erb", "app/views/posts/_row.turbo_stream.erb"],
+          ["app/views/posts/index.erb", "app/views/posts/_row.html.erb"],
+          ["app/views/posts/index.html+phone.erb", "app/views/posts/_row.html+phone.erb"],
+          ["app/views/posts/index+phone.erb", "app/views/posts/_row.html+phone.erb"],
+          ["app/views/posts/index.turbo_stream+phone.erb", "app/views/posts/_row.turbo_stream+phone.erb"],
+          ["engine/views/posts/index.html.erb", "app/views/posts/_row.html.erb"]
+        ]
+
+        assert_equal expected, actual
       end
     end
 

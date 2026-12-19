@@ -5,9 +5,7 @@ import { join } from "node:path"
 import { readFileSync } from "node:fs"
 
 import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
-import { outranksTemplate } from "./partial-index"
-import { rootIndexFor } from "./partial-resolution"
-import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, LAYOUTS_DIRECTORY } from "./partial-resolution"
+import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, compareForCaller, formatCompatible, LAYOUTS_DIRECTORY } from "./partial-resolution"
 import { renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
 
@@ -62,15 +60,6 @@ function templatePatterns(viewRoot: string, include: string[]): string[] {
   const base = viewRoot === "." ? `**/${TEMPLATE_GLOB_PATTERN}` : `${viewRoot}/**/${TEMPLATE_GLOB_PATTERN}`
 
   return [base, ...include]
-}
-
-function outranksLayout(candidate: string, incumbent: string, viewRoots: string[]): boolean {
-  const candidateRoot = rootIndexFor(candidate, viewRoots)
-  const incumbentRoot = rootIndexFor(incumbent, viewRoots)
-
-  if (candidateRoot !== incumbentRoot) return candidateRoot < incumbentRoot
-
-  return outranksTemplate(candidate, incumbent)
 }
 
 function templatesIn(projectPath: string, viewRoot: string, include: string[]): Promise<string[]> {
@@ -238,7 +227,7 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
 }
 
 function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoots: string[], callSites: Map<string, PartialCallSite[]>): void {
-  const layouts = new Map<string, string>()
+  const layouts = new Map<string, string[]>()
 
   for (const file of files) {
     const name = templateNameForRoots(file, viewRoots)
@@ -247,18 +236,18 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
       continue
     }
 
-    const existing = layouts.get(name)
-
-    if (existing && !outranksLayout(file, existing, viewRoots)) {
-      continue
-    }
-
-    layouts.set(name, file)
+    layouts.set(name, [...(layouts.get(name) ?? []), file])
   }
 
   for (const file of files) {
     for (const candidate of layoutCandidatesForRoots(file, viewRoots)) {
-      const layout = layouts.get(candidate)
+      const available = (layouts.get(candidate) ?? []).filter(layout => formatCompatible(layout, file))
+
+      if (available.length === 0) {
+        continue
+      }
+
+      const [layout] = [...available].sort((left, right) => compareForCaller(left, right, file, viewRoots))
 
       if (!layout || layout === file) {
         continue
@@ -332,7 +321,7 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
   }
 
   if (options.resolveLayouts !== false) {
-    addLayoutCallSites(scanned, layoutYields, partials.viewRoots, callSites)
+    addLayoutCallSites(scanned, layoutYields, searchRoots, callSites)
   }
 
   return new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles)

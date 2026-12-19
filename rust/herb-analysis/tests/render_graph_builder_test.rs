@@ -240,3 +240,29 @@ fn records_a_template_it_could_not_read_as_skipped() {
   assert_eq!(graph.skipped_file_count(), 1);
   assert!(!graph.is_complete());
 }
+
+#[test]
+fn a_layout_of_another_format_does_not_block_the_fallback() {
+  let project = Project::new("layout_format");
+  let layout = project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
+  project.write("app/views/layouts/posts.turbo_stream.erb", "<turbo-stream></turbo-stream>");
+  let entry = project.write("app/views/posts/index.html.erb", "<p>hello</p>");
+
+  let graph = project.graph(true);
+  let call_site = graph.callers_of(&entry).first().expect("call site");
+
+  assert_eq!(call_site.caller, layout);
+}
+
+#[test]
+fn a_layout_matching_the_caller_format_wins_its_name() {
+  let project = Project::new("layout_format_match");
+  project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
+  let turbo = project.write("app/views/layouts/posts.turbo_stream.erb", "<turbo-stream><%= yield %></turbo-stream>");
+  let entry = project.write("app/views/posts/index.turbo_stream.erb", "<p>hello</p>");
+
+  let graph = project.graph(true);
+  let call_site = graph.callers_of(&entry).first().expect("call site");
+
+  assert_eq!(call_site.caller, turbo);
+}

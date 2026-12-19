@@ -176,7 +176,7 @@ fn resolve_keeps_every_template_of_a_partial_for_a_variant_caller() {
   let phone = project.write("app/views/things/_item.html+phone.erb");
   let caller = project.write("app/views/things/show.html+phone.erb");
 
-  assert_eq!(project.index().resolve("item", Some(&caller)), &[base, phone]);
+  assert_eq!(project.index().resolve("item", Some(&caller)), &[phone, base]);
 }
 
 #[test]

@@ -1,5 +1,5 @@
 import { isERBStrictLocalsNode, isRubyParameterNode } from "@herb-tools/core"
-import { candidateTier, partialNameForRoots, resolvePartial, rootIndexFor, templateRank } from "./partial-resolution"
+import { partialNameForRoots, resolvePartial, rootIndexFor, templateRank } from "./partial-resolution"
 
 import type { DocumentNode } from "@herb-tools/core"
 import type { PartialPaths } from "./partial-resolution"
@@ -22,51 +22,11 @@ export interface PartialDeclaration {
   location?: CallSiteLocation
 }
 
-export type PartialVariants = Map<string, Map<string, PartialDeclaration>>
-
 export interface SerializedPartialIndex {
   viewRoots: string[]
   partials: Record<string, PartialDeclaration>
-  variants?: Record<string, Record<string, PartialDeclaration>>
   files?: Record<string, string[]>
   candidates?: Record<string, PartialDeclaration>
-}
-
-const VARIANT_SEPARATOR = "+"
-
-function templateBasename(file: string): string {
-  const separated = file.replace(/\\/g, "/")
-  const separator = separated.lastIndexOf("/")
-
-  return separator === -1 ? separated : separated.slice(separator + 1)
-}
-
-export function templateVariant(file: string | undefined): string | null {
-  if (!file) return null
-
-  const base = templateBasename(file)
-  const start = base.indexOf(VARIANT_SEPARATOR)
-
-  if (start === -1) return null
-
-  const rest = base.slice(start + 1)
-  const end = rest.indexOf(".")
-  const variant = end === -1 ? rest : rest.slice(0, end)
-
-  return variant === "" ? null : variant
-}
-
-function withoutVariant(file: string, variant: string): string {
-  return templateBasename(file).replace(`${VARIANT_SEPARATOR}${variant}`, "")
-}
-
-function outranksVariant(candidate: string, incumbent: string, variant: string): boolean {
-  const candidateRank = templateRank(withoutVariant(candidate, variant))
-  const incumbentRank = templateRank(withoutVariant(incumbent, variant))
-
-  if (candidateRank !== incumbentRank) return candidateRank < incumbentRank
-
-  return candidate < incumbent
 }
 
 export function outranksTemplate(candidate: string, incumbent: string): boolean {
@@ -126,27 +86,19 @@ export class PartialIndex {
   readonly viewRoots: string[]
 
   private readonly declarations: Map<string, PartialDeclaration>
-  private readonly variants: PartialVariants
   private readonly files: PartialPaths
   private readonly byFile: Map<string, PartialDeclaration>
 
   static from(data: SerializedPartialIndex): PartialIndex {
-    const variants: PartialVariants = new Map()
-
-    for (const [name, byVariant] of Object.entries(data.variants ?? {})) {
-      variants.set(name, new Map(Object.entries(byVariant)))
-    }
-
     const filesByName = new Map(Object.entries(data.files ?? {}))
     const candidates = new Map(Object.entries(data.candidates ?? {}))
 
-    return new PartialIndex(data.viewRoots, new Map(Object.entries(data.partials)), variants, filesByName, candidates)
+    return new PartialIndex(data.viewRoots, new Map(Object.entries(data.partials)), filesByName, candidates)
   }
 
-  constructor(viewRoots: string[], declarations: Map<string, PartialDeclaration>, variants: PartialVariants = new Map(), filesByName?: Map<string, string[]>, declarationsByFile?: Map<string, PartialDeclaration>) {
+  constructor(viewRoots: string[], declarations: Map<string, PartialDeclaration>, filesByName?: Map<string, string[]>, declarationsByFile?: Map<string, PartialDeclaration>) {
     this.viewRoots = viewRoots
     this.declarations = declarations
-    this.variants = variants
     this.files = new Map()
     this.byFile = new Map(declarationsByFile ?? [])
 
@@ -155,7 +107,6 @@ export class PartialIndex {
 
       this.files.set(name, candidates === undefined ? declaration.file : this.ordered(candidates))
       this.byFile.set(declaration.file, declaration)
-      this.updateVariant(name, declaration)
     }
   }
 
@@ -211,32 +162,12 @@ export class PartialIndex {
 
     if (file === null) return null
 
-    const declaration = this.byFile.get(file) ?? null
-    const variant = templateVariant(sourceFile)
-
-    if (variant === null) return declaration
-
-    const name = partialNameForRoots(file, this.viewRoots)
-    const matching = name === null ? undefined : this.variants.get(name)?.get(variant)
-
-    if (matching === undefined) return declaration
-    if (!this.sameTier(matching.file, file, sourceFile)) return declaration
-
-    return matching
-  }
-
-  private sameTier(candidate: string, incumbent: string, sourceFile: string | undefined): boolean {
-    const [candidateRoot, candidateRank] = candidateTier(candidate, sourceFile, this.viewRoots)
-    const [incumbentRoot, incumbentRank] = candidateTier(incumbent, sourceFile, this.viewRoots)
-
-    return candidateRoot === incumbentRoot && candidateRank === incumbentRank
+    return this.byFile.get(file) ?? null
   }
 
   update(declaration: PartialDeclaration): string | null {
     const name = partialNameForRoots(declaration.file, this.viewRoots)
     if (name === null) return null
-
-    this.updateVariant(name, declaration)
 
     const existing = this.declarations.get(name)
 
@@ -254,16 +185,11 @@ export class PartialIndex {
     const name = partialNameForRoots(file, this.viewRoots)
     if (name === null) return null
 
-    const variantRemoved = this.removeVariant(name, file)
     const existing = this.declarations.get(name)
     const known = this.candidatesFor(name).includes(file)
 
     this.removeCandidate(name, file)
     this.byFile.delete(file)
-
-    if (variantRemoved) {
-      this.reelectVariant(name, templateVariant(file))
-    }
 
     if (existing && existing.file === file) {
       const promoted = this.candidatesFor(name)
@@ -277,7 +203,7 @@ export class PartialIndex {
       }
     }
 
-    if (!known && !variantRemoved) return null
+    if (!known) return null
 
     return name
   }
@@ -287,69 +213,14 @@ export class PartialIndex {
   }
 
   toJSON(): SerializedPartialIndex {
-    const variants: Record<string, Record<string, PartialDeclaration>> = {}
-
-    for (const [name, byVariant] of this.variants) {
-      variants[name] = Object.fromEntries(byVariant)
-    }
-
-    const files: Record<string, string[]> = {}
-
-    for (const [name] of this.declarations) files[name] = this.candidatesFor(name)
+    const files = [...this.declarations.keys()].map((name): [string, string[]] => [name, this.candidatesFor(name)])
 
     return {
       viewRoots: this.viewRoots,
       partials: Object.fromEntries(this.declarations),
-      variants,
-      files,
+      files: Object.fromEntries(files),
       candidates: Object.fromEntries(this.byFile),
     }
   }
 
-  private updateVariant(name: string, declaration: PartialDeclaration): boolean {
-    const variant = templateVariant(declaration.file)
-    if (variant === null) return false
-
-    const byVariant = this.variants.get(name) ?? new Map<string, PartialDeclaration>()
-    const existing = byVariant.get(variant)
-
-    if (existing && existing.file !== declaration.file) {
-      const candidateRoot = rootIndexFor(declaration.file, this.viewRoots)
-      const incumbentRoot = rootIndexFor(existing.file, this.viewRoots)
-
-      if (candidateRoot > incumbentRoot) return false
-      if (candidateRoot === incumbentRoot && !outranksVariant(declaration.file, existing.file, variant)) return false
-    }
-
-    byVariant.set(variant, declaration)
-    this.variants.set(name, byVariant)
-
-    return true
-  }
-
-  private reelectVariant(name: string, variant: string | null): void {
-    if (variant === null) return
-
-    for (const candidate of this.candidatesFor(name)) {
-      if (templateVariant(candidate) !== variant) continue
-
-      const declaration = this.byFile.get(candidate)
-
-      if (declaration) this.updateVariant(name, declaration)
-    }
-  }
-
-  private removeVariant(name: string, file: string): boolean {
-    const variant = templateVariant(file)
-    if (variant === null) return false
-
-    const byVariant = this.variants.get(name)
-    if (byVariant?.get(variant)?.file !== file) return false
-
-    byVariant.delete(variant)
-
-    if (byVariant.size === 0) this.variants.delete(name)
-
-    return true
-  }
 }

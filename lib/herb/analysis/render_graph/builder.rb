@@ -154,36 +154,30 @@ module Herb
 
         private
 
-        #: (String, String, Array[String]) -> bool
-        def outranks_layout?(candidate, incumbent, view_roots)
-          candidate_root = PartialResolution.root_index_for(candidate, view_roots)
-          incumbent_root = PartialResolution.root_index_for(incumbent, view_roots)
-
-          return candidate_root < incumbent_root if candidate_root != incumbent_root
-
-          PartialResolution.outranks_template?(candidate, incumbent)
-        end
-
         #: (Array[String], Hash[String, Array[YieldSite]], Hash[String, Array[PartialCallSite]]) -> void
         def add_layout_call_sites(files, layout_yields, call_sites)
           view_roots = @partials.view_roots
-          layouts = {} #: Hash[String, String]
+          layouts = {} #: Hash[String, Array[String]]
 
           files.each do |file|
             name = PartialResolution.template_name_for_roots(file, view_roots)
 
             next unless name&.start_with?("#{PartialResolution::LAYOUTS_DIRECTORY}/")
 
-            existing = layouts[name]
-
-            next if existing && !outranks_layout?(file, existing, view_roots)
-
-            layouts[name] = file
+            (layouts[name] ||= []) << file
           end
 
           files.each do |file|
             PartialResolution.layout_candidates_for_roots(file, view_roots).each do |candidate|
-              layout = layouts[candidate]
+              available = layouts[candidate]
+
+              next if available.nil?
+
+              compatible = available.select { |layout| PartialResolution.format_compatible?(layout, file) }
+
+              next if compatible.empty?
+
+              layout = compatible.min_by { |candidate_layout| [PartialResolution.candidate_rank(candidate_layout, file, view_roots), candidate_layout] }
 
               next if layout.nil? || layout == file
 

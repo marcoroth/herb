@@ -154,7 +154,7 @@ class PartialIndexTest < Minitest::Spec
     phone = write("app/views/things/_item.html+phone.erb")
     caller_file = write("app/views/things/show.html+phone.erb")
 
-    assert_equal [base, phone], Herb::Analysis::PartialIndex.build(@project_path).resolve("item", caller_file)
+    assert_equal [phone, base], Herb::Analysis::PartialIndex.build(@project_path).resolve("item", caller_file)
   end
 
   test "resolves a partial named relative to the rendering template" do

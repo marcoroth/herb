@@ -261,27 +261,27 @@ function pickForCaller(candidates: string | string[], sourceFile: string, viewRo
   if (!Array.isArray(candidates)) return candidates
   if (candidates.length === 0) return null
 
-  const format = formatOf(sourceFile)
-  const ranked = [...candidates].sort((left, right) => compareForCaller(left, right, format, viewRoots))
+  const ranked = [...candidates].sort((left, right) => compareForCaller(left, right, sourceFile, viewRoots))
 
   return ranked[0] ?? null
 }
 
-function compareForCaller(left: string, right: string, format: string | null, viewRoots: string[]): number {
-  const leftKey = callerRank(left, format, viewRoots)
-  const rightKey = callerRank(right, format, viewRoots)
-
-  for (const [index, value] of leftKey.entries()) {
-    if (value !== rightKey[index]) return value - rightKey[index]
+export function compareRanks(left: number[], right: number[]): number {
+  for (const [index, value] of left.entries()) {
+    if (value !== right[index]) return value - right[index]
   }
 
   return 0
 }
 
-function callerRank(file: string, format: string | null, viewRoots: string[]): number[] {
-  const rank = format === null ? templateRank(file) : formatRank(file, format)
+export function compareForCaller(left: string, right: string, sourceFile: string | undefined, viewRoots: string[]): number {
+  const ranked = compareRanks(candidateRank(left, sourceFile, viewRoots), candidateRank(right, sourceFile, viewRoots))
 
-  return [rootIndexFor(file, viewRoots), rank, variantOf(file) === null ? 0 : 1, hasLocale(file) ? 1 : 0]
+  if (ranked !== 0) return ranked
+
+  if (left === right) return 0
+
+  return left < right ? -1 : 1
 }
 
 function formatRank(file: string, format: string): number {
@@ -290,6 +290,47 @@ function formatRank(file: string, format: string): number {
   if (candidate === format) return 0
 
   return candidate === null ? 1 : 2
+}
+
+function variantRank(file: string, callerVariant: string | null): number {
+  const candidate = templateVariant(file)
+
+  if (callerVariant !== null && candidate === callerVariant) return 0
+
+  return candidate === null ? 1 : 2
+}
+
+export function candidateRank(file: string, sourceFile: string | undefined, viewRoots: string[]): number[] {
+  const callerFormat = sourceFile === undefined ? null : formatOf(sourceFile)
+  const callerVariant = sourceFile === undefined ? null : templateVariant(sourceFile)
+  const format = callerFormat === null ? templateRank(withoutVariant(file)) : formatRank(file, callerFormat)
+
+  return [rootIndexFor(file, viewRoots), format, variantRank(file, callerVariant), hasLocale(file) ? 1 : 0]
+}
+
+export function formatCompatible(file: string, sourceFile: string | undefined): boolean {
+  const callerFormat = sourceFile === undefined ? null : formatOf(sourceFile)
+
+  if (callerFormat === null) return true
+
+  const candidate = formatOf(file)
+
+  return candidate === null || candidate === callerFormat
+}
+
+export function templateVariant(file: string | undefined): string | null {
+  if (file === undefined) return null
+
+  const base = basename(normalize(file))
+  const start = base.indexOf(VARIANT_SEPARATOR)
+
+  if (start === -1) return null
+
+  const rest = base.slice(start + 1)
+  const end = rest.indexOf(".")
+  const variant = end === -1 ? rest : rest.slice(0, end)
+
+  return variant === "" ? null : variant
 }
 
 export function templateRank(file: string): number {
@@ -312,13 +353,6 @@ export function withoutVariant(file: string): string {
   const end = base.indexOf(".", start)
 
   return end === -1 ? base.slice(0, start) : base.slice(0, start) + base.slice(end)
-}
-
-export function candidateTier(file: string, sourceFile: string | undefined, viewRoots: string[]): [number, number] {
-  const format = sourceFile === undefined ? null : formatOf(sourceFile)
-  const rank = format === null ? templateRank(withoutVariant(file)) : formatRank(file, format)
-
-  return [rootIndexFor(file, viewRoots), rank]
 }
 
 export function resolvePartial(

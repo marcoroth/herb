@@ -58,14 +58,14 @@ module Herb
       # : (String?) -> String?
       def self.template_variant: (String?) -> String?
 
-      # : (Array[String], String?, ?Array[String | Pathname]) -> String?
-      def self.preferred_for: (Array[String], String?, ?Array[String | Pathname]) -> String?
-
       # : (String) -> String
       def self.without_variant: (String) -> String
 
-      # : (String, String?, Array[String | Pathname]) -> [Integer, Integer]
-      def self.candidate_tier: (String, String?, Array[String | Pathname]) -> [ Integer, Integer ]
+      # : (String, String?) -> bool
+      def self.format_compatible?: (String, String?) -> bool
+
+      # : (String, String?, Array[String | Pathname]) -> [Integer, Integer, Integer, Integer]
+      def self.candidate_rank: (String, String?, Array[String | Pathname]) -> [ Integer, Integer, Integer, Integer ]
 
       # : (String, String | Pathname) -> String?
       def self.template_name_for: (String, String | Pathname) -> String?

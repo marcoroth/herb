@@ -296,21 +296,6 @@ pub fn template_variant(file: &str) -> Option<String> {
   }
 }
 
-pub fn preferred_for<'a>(files: &'a [String], source_file: Option<&str>, view_roots: &[String]) -> Option<&'a String> {
-  let winner = files.first()?;
-
-  let Some(variant) = source_file.and_then(template_variant) else {
-    return Some(winner);
-  };
-
-  let tier = candidate_tier(winner, source_file, view_roots);
-
-  files
-    .iter()
-    .find(|file| template_variant(file).as_deref() == Some(variant.as_str()) && candidate_tier(file, source_file, view_roots) == tier)
-    .or(Some(winner))
-}
-
 pub fn without_variant(file: &str) -> String {
   let base = basename(&normalize(file)).to_string();
 
@@ -320,19 +305,37 @@ pub fn without_variant(file: &str) -> String {
   }
 }
 
-fn candidate_tier(file: &str, source_file: Option<&str>, view_roots: &[String]) -> (usize, usize) {
-  let format = source_file.and_then(format_of);
+pub fn format_compatible(file: &str, source_file: Option<&str>) -> bool {
+  let Some(caller_format) = source_file.and_then(format_of) else {
+    return true;
+  };
 
-  let rank = match &format {
-    Some(format) => match format_of(file) {
-      Some(candidate) if &candidate == format => 0,
+  match format_of(file) {
+    None => true,
+    Some(candidate) => candidate == caller_format,
+  }
+}
+
+pub fn candidate_rank(file: &str, source_file: Option<&str>, view_roots: &[String]) -> (usize, usize, usize, usize) {
+  let caller_format = source_file.and_then(format_of);
+  let caller_variant = source_file.and_then(template_variant);
+
+  let format = match &caller_format {
+    Some(caller_format) => match format_of(file) {
+      Some(candidate) if &candidate == caller_format => 0,
       None => 1,
       Some(_) => 2,
     },
     None => template_rank(&without_variant(file)),
   };
 
-  (root_index_for(file, view_roots), rank)
+  let variant = match (&caller_variant, template_variant(file)) {
+    (Some(caller), Some(candidate)) if caller == &candidate => 0,
+    (_, None) => 1,
+    (_, Some(_)) => 2,
+  };
+
+  (root_index_for(file, view_roots), format, variant, usize::from(has_locale(file)))
 }
 
 pub fn by_precedence(files: &mut [String]) {
