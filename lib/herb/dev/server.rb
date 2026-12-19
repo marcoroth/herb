@@ -61,8 +61,10 @@ module Herb
         @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
 
         begin
+          @entry.lock
           @entry.save
         rescue StandardError
+          @entry.remove
           safely_close(@server)
           raise
         end

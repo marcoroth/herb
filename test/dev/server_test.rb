@@ -68,9 +68,25 @@ module Dev
       begin
         assert_raises(Errno::EISDIR) { Herb::Dev::Server.new(port: port).start }
         assert Herb::Dev::Server.port_available?(port)
+        refute File.exist?(File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock"))
       ensure
         Dir.rmdir(blocked_entry)
       end
+    end
+
+    test "a started server holds the lock on its entry until it stops" do
+      port = Herb::Dev::Server.find_available_port(65_000)
+      lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock")
+      server = Herb::Dev::Server.new(port: port, project_path: "/tmp/project")
+      server.start
+
+      begin
+        assert Herb::Dev::ServerEntry.lock_held?(lock_path)
+      ensure
+        server.stop
+      end
+
+      refute File.exist?(lock_path)
     end
 
     test "the welcome payload reports what the server was told is broken" do

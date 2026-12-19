@@ -9,6 +9,8 @@ module Herb
 
       KINDS: Array[String]
 
+      LOCK_ATTEMPTS: Integer
+
       attr_reader pid: Integer
 
       attr_reader port: Integer
@@ -27,6 +29,9 @@ module Herb
 
       # : () -> void
       def save: () -> void
+
+      # : () -> void
+      def lock: () -> void
 
       # : () -> void
       def remove: () -> void
@@ -72,19 +77,40 @@ module Herb
       # : (Integer?) -> bool
       def self.process_alive?: (Integer?) -> bool
 
+      # : (String) -> bool?
+      def self.lock_held?: (String) -> bool?
+
+      # : (String) -> void
+      def self.remove_unheld_lock: (String) -> void
+
+      # : (String, File) -> bool
+      def self.same_file?: (String, File) -> bool
+
       # : (Integer?) -> bool
       def self.port_listening?: (Integer?) -> bool
 
       # : (String, ServerEntry?) -> void
       private def self.delete_stale: (String, ServerEntry?) -> void
 
+      # : (String, ServerEntry) -> bool
+      private def self.published?: (String, ServerEntry) -> bool
+
       # : (String) -> ServerEntry?
       private def self.load_file: (String) -> ServerEntry?
 
       private
 
+      # : () -> void
+      def unpublish: () -> void
+
       # : (?String) -> String
       def file_path: (?String) -> String
+
+      # : () -> String
+      def lock_path: () -> String
+
+      # : () -> File?
+      def take_lock: () -> File?
 
       # : (String) -> String
       def temp_file_path: (String) -> String
