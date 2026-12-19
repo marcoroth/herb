@@ -331,6 +331,16 @@ export class RegionIndex {
         const range = region?.ranges.find((candidate) => candidate.start === comment)
 
         if (region && range) {
+          const parent = last(state.openRegions)?.region ?? null
+
+          if (parent) {
+            const enclosing = this.slotOpenIn(state, parent)
+
+            region.parent = parent
+            region.slot = enclosing?.type === "child" ? enclosing : null
+            region.item = this.itemAt(state, parent)
+          }
+
           state.openRegions.push({ region, range })
         }
 

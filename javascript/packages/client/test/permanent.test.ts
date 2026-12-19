@@ -215,6 +215,27 @@ describe("a slot kept inside a permanent element in a collection row", () => {
   })
 })
 
+describe("a partial inside a permanent element in a collection row", () => {
+  const PARTIAL = "app/views/posts/_editor.html.erb"
+
+  const row = (error: string) =>
+    `<ul><!--herb-slot:2:collection--><!--herb-item:2:a--><li><!--herb-slot:3-->` +
+    `<div id="post_body_editor" data-herb-permanent=""><!--herb-region:${PARTIAL}:bbbbbbbb:0-->server<!--/herb-region:${PARTIAL}--></div>` +
+    `<!--/herb-slot:3--></li><!--/herb-item:2--><!--/herb-slot:2--></ul>${error}`
+
+  test("belongs to the row and slot built in its place", () => {
+    const index = mounted(`<!--herb-slot:0-->${row("")}<!--/herb-slot:0-->`)
+    const partial = index.region(PARTIAL)
+
+    index.apply(payload({ 0: row(`<p class="error">can't be blank</p>`) }))
+
+    expect(partial).not.toBeNull()
+    expect(index.region(PARTIAL)).toBe(partial)
+    expect(partial?.item).toBe(index.itemsFor(FILE, 2).get("a"))
+    expect(partial?.slot).toBe(index.slotInItem(FILE, 2, "a", 3))
+  })
+})
+
 describe("a permanent element moved out of another permanent element", () => {
   test("links the slot inside it to the slot that now encloses it", () => {
     const inner = `<div id="q" data-herb-permanent=""><!--herb-slot:2-->x<!--/herb-slot:2--></div>`
