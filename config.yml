@@ -187,6 +187,17 @@ errors:
 
       fields: []
 
+    - name: "NestingTooDeepError"
+      message:
+        template: "Control flow is nested more than %zu levels deep. The tags past that depth are kept as written."
+        arguments:
+          - "maximum"
+      suggestion:
+        template: "Reduce the nesting, for example by moving part of the template into a partial."
+      fields:
+        - name: "maximum"
+          type: "size_t"
+
     - name: "ConditionalElementMultipleTagsError"
       message:
         template: "Conditional element pattern detected at (%zu:%zu) but the conditional block contains multiple HTML tags. Each conditional element must wrap exactly one opening and one closing tag. Consider nesting the conditionals individually."

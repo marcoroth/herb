@@ -9,13 +9,54 @@ extern "C" {
 #include "../extension/libherb/include/herb.h"
 #include "../extension/libherb/include/lexer/token.h"
 #include "../extension/libherb/include/lib/hb_array.h"
+#include "../extension/libherb/include/visitor.h"
 }
 
-napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node, const parser_options_T* options);
-napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array, const parser_options_T* options);
+#include <vector>
+
+struct NodeBuild {
+  napi_env env;
+  const parser_options_T* options;
+  std::vector<napi_value> values;
+  std::vector<size_t> bases;
+  size_t cursor;
+};
+
+static napi_value NodeBuildTake(NodeBuild* build) {
+  if (build->cursor < build->values.size()) { return build->values[build->cursor++]; }
+
+  napi_value null_value;
+  napi_get_null(build->env, &null_value);
+  return null_value;
+}
+
+static napi_value NodeBuildTakeOrNull(NodeBuild* build, const void* field) {
+  if (field != nullptr) { return NodeBuildTake(build); }
+
+  napi_value null_value;
+  napi_get_null(build->env, &null_value);
+  return null_value;
+}
+
+static napi_value NodesArrayTake(napi_env env, hb_array_T* array, NodeBuild* build) {
+  napi_value result;
+  napi_create_array(env, &result);
+
+  if (array) {
+    uint32_t index = 0;
+
+    for (size_t i = 0; i < hb_array_size(array); i++) {
+      if (hb_array_pointer_get(array, i)) { napi_set_element(env, result, index++, NodeBuildTake(build)); }
+    }
+  }
+
+  return result;
+}
 
 <%- nodes.each do |node| -%>
-napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %>* <%= node.human %>, const parser_options_T* options) {
+static napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %>* <%= node.human %>, NodeBuild* build) {
+  const parser_options_T* options = build->options;
+
   if (!<%= node.human %>) {
     napi_value null_value;
     napi_get_null(env, &null_value);
@@ -46,7 +87,7 @@ napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
-  napi_value <%= field.name %> = NodeFromCStruct(env, (AST_NODE_T*) <%= node.human %>-><%= field.name %>, options);
+  napi_value <%= field.name %> = NodeBuildTakeOrNull(build, <%= node.human %>-><%= field.name %>);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::TokenField -%>
@@ -59,7 +100,7 @@ napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::ArrayField -%>
-  napi_value <%= field.name %> = NodesArrayFromCArray(env, <%= node.human %>-><%= field.name %>, options);
+  napi_value <%= field.name %> = NodesArrayTake(env, <%= node.human %>-><%= field.name %>, build);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::ElementSourceField -%>
@@ -124,23 +165,38 @@ napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %
 }
 <%- end -%>
 
-napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array, const parser_options_T* options) {
-  napi_value result;
-  napi_create_array(env, &result);
-
-  if (array) {
-    uint32_t index = 0;
-
-    for (size_t i = 0; i < hb_array_size(array); i++) {
-      AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
-      if (child_node) {
-        napi_value js_child = NodeFromCStruct(env, child_node, options);
-        napi_set_element(env, result, index++, js_child);
-      }
-    }
+static napi_value NodeBuildOne(napi_env env, AST_NODE_T* node, NodeBuild* build) {
+  switch (node->type) {
+  <%- nodes.each do |node| -%>
+    case <%= node.type %>:
+      return <%= node.human %>NodeFromCStruct(env, (<%= node.struct_type %>*) node, build);
+  <%- end -%>
+    default:
+      napi_value null_value;
+      napi_get_null(env, &null_value);
+      return null_value;
   }
+}
 
-  return result;
+static bool NodeBuildEnter(const AST_NODE_T* node, void* data) {
+  if (node == nullptr) { return false; }
+
+  NodeBuild* build = static_cast<NodeBuild*>(data);
+  build->bases.push_back(build->values.size());
+
+  return true;
+}
+
+static void NodeBuildLeave(const AST_NODE_T* node, void* data) {
+  NodeBuild* build = static_cast<NodeBuild*>(data);
+  size_t base = build->bases.back();
+  build->bases.pop_back();
+  build->cursor = base;
+
+  napi_value value = NodeBuildOne(build->env, const_cast<AST_NODE_T*>(node), build);
+
+  build->values.resize(base);
+  build->values.push_back(value);
 }
 
 napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node, const parser_options_T* options) {
@@ -150,15 +206,15 @@ napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node, const parser_options_
     return null_value;
   }
 
-  switch (node->type) {
-  <%- nodes.each do |node| -%>
-    case <%= node.type %>:
-      return <%= node.human %>NodeFromCStruct(env, (<%= node.struct_type %>*) node, options);
-      break;
-  <%- end -%>
-    default:
-      napi_value null_value;
-      napi_get_null(env, &null_value);
-      return null_value;
+  NodeBuild build = { env, options, {}, {}, 0 };
+
+  herb_walk_node(node, NodeBuildEnter, NodeBuildLeave, &build);
+
+  if (build.values.empty()) {
+    napi_value null_value;
+    napi_get_null(env, &null_value);
+    return null_value;
   }
+
+  return build.values[0];
 }

@@ -333,7 +333,5 @@ bool transform_strict_locals_nodes(const AST_NODE_T* node, void* data) {
 
   transform_strict_locals_in_node(node, context);
 
-  herb_visit_child_nodes(node, transform_strict_locals_nodes, data);
-
-  return false;
+  return true;
 }

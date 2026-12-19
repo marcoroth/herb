@@ -19,4 +19,8 @@
 
 #define unlikely(x) __builtin_expect(!!(x), 0)
 
+#ifndef HERB_DEPTH_MAXIMUM
+#  define HERB_DEPTH_MAXIMUM 256
+#endif
+
 #endif

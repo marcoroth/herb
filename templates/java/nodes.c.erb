@@ -5,16 +5,53 @@
 #include "../../src/include/ast/ast_node.h"
 #include "../../src/include/ast/ast_nodes.h"
 #include "../../src/include/location/location.h"
+#include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_array.h"
+#include "../../src/include/visitor.h"
 
 #include <stdlib.h>
 
 jobject NodeFromCStruct(JNIEnv* env, AST_NODE_T* node, const parser_options_T* options);
-jobject NodesArrayFromCArray(JNIEnv* env, hb_array_T* array, const parser_options_T* options);
+
+typedef struct {
+  JNIEnv* env;
+  const parser_options_T* options;
+  hb_array_T values;
+  hb_array_T bases;
+  size_t cursor;
+} node_build_T;
+
+static jobject NodeBuildTake(node_build_T* build) {
+  if (build->cursor >= hb_array_size(&build->values)) { return NULL; }
+
+  return *(jobject*) hb_array_get(&build->values, build->cursor++);
+}
+
+static jobject NodesArrayTake(JNIEnv* env, hb_array_T* array, node_build_T* build) {
+  jclass arrayListClass = (*env)->FindClass(env, "java/util/ArrayList");
+  jmethodID arrayListConstructor = (*env)->GetMethodID(env, arrayListClass, "<init>", "(I)V");
+  jmethodID addMethod = (*env)->GetMethodID(env, arrayListClass, "add", "(Ljava/lang/Object;)Z");
+
+  if (!array) {
+    return (*env)->NewObject(env, arrayListClass, arrayListConstructor, 0);
+  }
+
+  jobject javaList = (*env)->NewObject(env, arrayListClass, arrayListConstructor, (jint) hb_array_size(array));
+
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    if (hb_array_pointer_get(array, i)) {
+      (*env)->CallBooleanMethod(env, javaList, addMethod, NodeBuildTake(build));
+    }
+  }
+
+  return javaList;
+}
 
 <%- nodes.each do |node| -%>
-jobject <%= node.name %>FromCStruct(JNIEnv* env, <%= node.struct_type %>* <%= node.human %>, const parser_options_T* options) {
+static jobject <%= node.name %>FromCStruct(JNIEnv* env, <%= node.struct_type %>* <%= node.human %>, node_build_T* build) {
   if (!<%= node.human %>) { return NULL; }
+
+  const parser_options_T* options = build->options;
 
   jclass nodeClass = (*env)->FindClass(env, "org/herb/ast/<%= node.name %>");
   if (!nodeClass) { return NULL; }
@@ -31,9 +68,9 @@ jobject <%= node.name %>FromCStruct(JNIEnv* env, <%= node.struct_type %>* <%= no
   <%- elsif field.is_a?(Herb::Template::BooleanField) -%>
   jboolean <%= field.name %> = <%= node.human %>-><%= field.name %> ? JNI_TRUE : JNI_FALSE;
   <%- elsif field.is_a?(Herb::Template::ArrayField) -%>
-  jobject <%= field.name %> = NodesArrayFromCArray(env, <%= node.human %>-><%= field.name %>, options);
+  jobject <%= field.name %> = NodesArrayTake(env, <%= node.human %>-><%= field.name %>, build);
   <%- elsif field.is_a?(Herb::Template::NodeField) || field.is_a?(Herb::Template::BorrowedNodeField) -%>
-  jobject <%= field.name %> = <%= node.human %>-><%= field.name %> ? NodeFromCStruct(env, (AST_NODE_T*) <%= node.human %>-><%= field.name %>, options) : NULL;
+  jobject <%= field.name %> = <%= node.human %>-><%= field.name %> ? NodeBuildTake(build) : NULL;
   <%- elsif field.is_a?(Herb::Template::ElementSourceField) -%>
   jstring <%= field.name %> = <%= node.human %>-><%= field.name %>.data ? (*env)->NewStringUTF(env, <%= node.human %>-><%= field.name %>.data) : NULL;
   <%- elsif field.is_a?(Herb::Template::LocationField) -%>
@@ -77,40 +114,62 @@ jobject <%= node.name %>FromCStruct(JNIEnv* env, <%= node.struct_type %>* <%= no
 
 <%- end -%>
 
-jobject NodeFromCStruct(JNIEnv* env, AST_NODE_T* node, const parser_options_T* options) {
-  if (!node) { return NULL; }
-
+static jobject NodeBuildOne(AST_NODE_T* node, node_build_T* build) {
   switch (node->type) {
   <%- nodes.each do |node| -%>
   case <%= node.type %>:
-    return <%= node.name %>FromCStruct(env, (<%= node.struct_type %>*) node, options);
+    return <%= node.name %>FromCStruct(build->env, (<%= node.struct_type %>*) node, build);
   <%- end -%>
   default:
     return NULL;
   }
 }
 
-jobject NodesArrayFromCArray(JNIEnv* env, hb_array_T* array, const parser_options_T* options) {
-  jclass arrayListClass = (*env)->FindClass(env, "java/util/ArrayList");
-  jmethodID arrayListConstructor = (*env)->GetMethodID(env, arrayListClass, "<init>", "(I)V");
-  jmethodID addMethod = (*env)->GetMethodID(env, arrayListClass, "add", "(Ljava/lang/Object;)Z");
+static bool NodeBuildEnter(const AST_NODE_T* node, void* data) {
+  if (node == NULL) { return false; }
 
-  if (!array) {
-    return (*env)->NewObject(env, arrayListClass, arrayListConstructor, 0);
+  node_build_T* build = (node_build_T*) data;
+  size_t base = hb_array_size(&build->values);
+
+  hb_array_push(&build->bases, &base);
+
+  return true;
+}
+
+static void NodeBuildLeave(const AST_NODE_T* node, void* data) {
+  node_build_T* build = (node_build_T*) data;
+  size_t base = 0;
+
+  hb_array_pop(&build->bases, &base);
+  build->cursor = base;
+
+  jobject value = NodeBuildOne((AST_NODE_T*) node, build);
+
+  build->values.size = base;
+  hb_array_push(&build->values, &value);
+}
+
+jobject NodeFromCStruct(JNIEnv* env, AST_NODE_T* node, const parser_options_T* options) {
+  if (!node) { return NULL; }
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  node_build_T build = { .env = env, .options = options, .cursor = 0 };
+
+  if (!hb_array_init(&build.values, sizeof(jobject), 64, &allocator)) { return NULL; }
+
+  if (!hb_array_init(&build.bases, sizeof(size_t), 64, &allocator)) {
+    hb_array_deinit(&build.values);
+    return NULL;
   }
 
-  jobject javaList = (*env)->NewObject(env, arrayListClass, arrayListConstructor, (jint) hb_array_size(array));
+  herb_walk_node(node, NodeBuildEnter, NodeBuildLeave, &build);
 
-  for (size_t i = 0; i < hb_array_size(array); i++) {
-    AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
+  jobject result = hb_array_size(&build.values) > 0 ? *(jobject*) hb_array_get(&build.values, 0) : NULL;
 
-    if (child_node) {
-      jobject nodeObj = NodeFromCStruct(env, child_node, options);
-      (*env)->CallBooleanMethod(env, javaList, addMethod, nodeObj);
-    }
-  }
+  hb_array_deinit(&build.bases);
+  hb_array_deinit(&build.values);
 
-  return javaList;
+  return result;
 }
 
 jobject CreateASTNode(JNIEnv* env, AST_NODE_T* node, const parser_options_T* options) {
@@ -119,7 +178,7 @@ jobject CreateASTNode(JNIEnv* env, AST_NODE_T* node, const parser_options_T* opt
 
 <%- nodes.each do |node| -%>
 jobject Create<%= node.name %>(JNIEnv* env, <%= node.struct_type %>* <%= node.human %>, const parser_options_T* options) {
-  return <%= node.name %>FromCStruct(env, <%= node.human %>, options);
+  return NodeFromCStruct(env, (AST_NODE_T*) <%= node.human %>, options);
 }
 
 <%- end -%>

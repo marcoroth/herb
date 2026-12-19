@@ -9,12 +9,54 @@ use std::os::raw::c_void;
 pub struct ConvertContext<'a> {
   pub source: &'a std::sync::Arc<str>,
   pub track_locations: bool,
+  values: std::cell::RefCell<Vec<Option<AnyNode>>>,
+  cursor: std::cell::Cell<usize>,
 }
 
 impl<'a> ConvertContext<'a> {
   pub fn new(source: &'a std::sync::Arc<str>, track_locations: bool) -> Self {
-    Self { source, track_locations }
+    Self {
+      source,
+      track_locations,
+      values: std::cell::RefCell::new(Vec::new()),
+      cursor: std::cell::Cell::new(0),
+    }
   }
+
+  fn take_node(&self) -> Option<AnyNode> {
+    let index = self.cursor.get();
+    self.cursor.set(index + 1);
+    self.values.borrow_mut().get_mut(index).and_then(Option::take)
+  }
+}
+
+struct BuildState<'c, 'a> {
+  context: &'c ConvertContext<'a>,
+  bases: Vec<usize>,
+}
+
+unsafe extern "C" fn build_enter(node: *const AST_NODE_T, data: *mut c_void) -> bool {
+  if node.is_null() {
+    return false;
+  }
+
+  let state = &mut *(data as *mut BuildState);
+  let base = state.context.values.borrow().len();
+  state.bases.push(base);
+
+  true
+}
+
+unsafe extern "C" fn build_leave(node: *const AST_NODE_T, data: *mut c_void) {
+  let state = &mut *(data as *mut BuildState);
+  let base = state.bases.pop().unwrap_or(0);
+  state.context.cursor.set(base);
+
+  let value = build_node(node as *const c_void, state.context);
+
+  let mut values = state.context.values.borrow_mut();
+  values.truncate(base);
+  values.push(value);
 }
 
 unsafe fn convert_location(c_location: location_T) -> Location {
@@ -141,7 +183,7 @@ unsafe fn convert_children(children_array: *mut hb_array_T, context: &ConvertCon
   for index in 0..count {
     let child_ptr = hb_array_pointer_get(children_array, index);
     if !child_ptr.is_null() {
-      if let Some(node) = convert_node(child_ptr as *const c_void, context) {
+      if let Some(node) = context.take_node() {
         children.push(node);
       }
     }
@@ -155,30 +197,11 @@ unsafe fn convert_node_field(node_pointer: *mut c_void, context: &ConvertContext
   if node_pointer.is_null() {
     None
   } else {
-    convert_node(node_pointer, context).map(Box::new)
+    context.take_node().map(Box::new)
   }
 }
 
-macro_rules! convert_specific_node_field {
-  ($node_pointer:expr, $expected_type:expr, $convert_fn:ident, $node_type:ty, $context:expr) => {
-    if $node_pointer.is_null() {
-      None
-    } else {
-      let ast_base_ptr = $node_pointer as *const AST_NODE_T;
-      let ast_base_ref = &*ast_base_ptr;
-      let node_type = ast_base_ref.type_;
-
-      if node_type != $expected_type {
-        eprintln!("Warning: Expected node type {} but got {}", $expected_type, node_type);
-        None
-      } else {
-        $convert_fn($node_pointer as *const c_void, $context).map(Box::new)
-      }
-    }
-  };
-}
-
-pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &ConvertContext) -> Option<AnyNode> {
+unsafe fn build_node(node_pointer: *const c_void, context: &ConvertContext) -> Option<AnyNode> {
   if node_pointer.is_null() {
     return None;
   }
@@ -189,7 +212,7 @@ pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &Convert
 
   match node_type {
     <%- nodes.each do |node| -%>
-    <%= node.type %> => convert_<%= node.human %>(node_pointer, context).map(|n| AnyNode::<%= node.name %>(Box::new(n))),
+    <%= node.type %> => build_<%= node.human %>(node_pointer, context).map(|n| AnyNode::<%= node.name %>(Box::new(n))),
     <%- end -%>
     _ => {
       eprintln!("Warning: Unknown node type {}", node_type);
@@ -198,17 +221,44 @@ pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &Convert
   }
 }
 
+pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &ConvertContext) -> Option<AnyNode> {
+  if node_pointer.is_null() {
+    return None;
+  }
+
+  let base = context.values.borrow().len();
+  let mut state = BuildState { context, bases: Vec::new() };
+
+  herb_walk_node(
+    node_pointer as *const AST_NODE_T,
+    Some(build_enter),
+    Some(build_leave),
+    &mut state as *mut BuildState as *mut c_void,
+  );
+
+  let mut values = context.values.borrow_mut();
+  let result = values.get_mut(base).and_then(Option::take);
+  values.truncate(base);
+
+  result
+}
+
+/// Converts a C document node pointer to a Rust DocumentNode.
+///
+/// # Safety
+///
+/// The caller must ensure that `node_pointer` is a valid pointer to a C document node
+/// structure with properly initialized fields.
+pub unsafe fn convert_document_node(node_pointer: *const c_void, context: &ConvertContext) -> Option<DocumentNode> {
+  match convert_node(node_pointer, context) {
+    Some(AnyNode::DocumentNode(node)) => Some(*node),
+    _ => None,
+  }
+}
+
   <%- nodes.each do |node| -%>
-  <%- if node.name == "DocumentNode" -%>
-  /// Converts a C document node pointer to a Rust DocumentNode.
-  ///
-  /// # Safety
-  ///
-  /// The caller must ensure that `node_pointer` is a valid pointer to a C document node
-  /// structure with properly initialized fields.
-  <%- end -%>
   #[allow(unused_variables)]
-  <%= node.name == "DocumentNode" ? "pub " : "" %>unsafe fn convert_<%= node.human %>(node_pointer: *const c_void, context: &ConvertContext) -> Option<<%= node.name %>> {
+  unsafe fn build_<%= node.human %>(node_pointer: *const c_void, context: &ConvertContext) -> Option<<%= node.name %>> {
     if node_pointer.is_null() {
       return None;
     }
@@ -235,7 +285,18 @@ pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &Convert
       <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
       <%- if field.specific_kind && field.specific_kind != "Node" -%>
       <%- specific_node = nodes.find { |n| n.name == field.specific_kind } -%>
-      <%= field.name %>: convert_specific_node_field!((*c_node_pointer).<%= field.name %>, <%= specific_node.type %>, convert_<%= specific_node.human %>, <%= field.specific_kind %>, context),
+      <%= field.name %>: if (*c_node_pointer).<%= field.name %>.is_null() {
+        None
+      } else {
+        match context.take_node() {
+          Some(AnyNode::<%= field.specific_kind %>(node)) => Some(node),
+          Some(_) => {
+            eprintln!("Warning: Expected node type {} but got another node type", <%= specific_node.type %>);
+            None
+          }
+          None => None,
+        }
+      },
       <%- elsif field.union_kind -%>
       <%- snake_name = Herb::Template.underscore(field.union_type_name).downcase -%>
       <%= field.name %>: convert_<%= snake_name %>_field((*c_node_pointer).<%= field.name %> as *mut c_void, context),
@@ -274,15 +335,9 @@ unsafe fn convert_<%= snake_name %>_field(node_pointer: *mut c_void, context: &C
     return None;
   }
 
-  let base_node = node_pointer as *const AST_NODE_STRUCT;
-  let node_type = (*base_node).type_;
-
-  match node_type {
+  match context.take_node() {
     <%- kinds.each do |kind| -%>
-    <%- node = nodes.find { |n| n.name == kind } -%>
-    <%= node.type %> => {
-      Some(<%= enum_name %>::<%= kind %>(Box::new(convert_<%= node.human %>(node_pointer as *const c_void, context)?)))
-    }
+    Some(AnyNode::<%= kind %>(node)) => Some(<%= enum_name %>::<%= kind %>(node)),
     <%- end -%>
     _ => None,
   }

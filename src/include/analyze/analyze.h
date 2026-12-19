@@ -25,6 +25,7 @@ typedef struct ANALYZE_RUBY_CONTEXT_STRUCT {
   const char* source;
   const source_offsets_T* source_offsets;
   bool found_strict_locals;
+  size_t control_depth;
   const parser_options_T* options;
 } analyze_ruby_context_T;
 
