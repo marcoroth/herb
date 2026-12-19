@@ -1,6 +1,6 @@
 import type { Occurrence, Seeds, SlotType, StaticsIdentity } from "../types"
 
-const REGION_OPEN = /^herb-region:(.*):([0-9a-f]+):([A-Za-z0-9_%.]+)$/
+const REGION_OPEN = /^herb-region:(.*):([0-9a-f]+):([A-Za-z0-9_%.-]+)$/
 const REGION_CLOSE = /^\/herb-region:(.*)$/
 const SLOT_OPEN = /^herb-slot:(\d+)(?::([a-z_]+)(?::([\s\S]*))?)?$/
 const SLOT_CLOSE = /^\/herb-slot:(\d+)$/

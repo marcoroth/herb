@@ -127,6 +127,30 @@ module Engine
         ], occurrences(html)
       end
 
+      test "a partial without a key keeps counting across renders in a fresh view" do
+        [nil, ""].each do |key|
+          view = View.new(html_templates, post: key)
+          html = view.render(:reactions) + view.render(:reactions)
+
+          assert_equal [
+            ["app/views/posts/_reactions.html.erb", "0"],
+            ["app/views/posts/_chip.html.erb", "0"],
+            ["app/views/posts/_chip.html.erb", "1"],
+            ["app/views/posts/_reactions.html.erb", "1"],
+            ["app/views/posts/_chip.html.erb", "2"],
+            ["app/views/posts/_chip.html.erb", "3"]
+          ], occurrences(html)
+        end
+      end
+
+      test "the values program keeps counting across renders without a key" do
+        [nil, ""].each do |key|
+          view = View.new(values_templates, post: key)
+
+          assert_equal([0, 1], [view.render(:reactions), view.render(:reactions)].map { |payload| payload[:occurrence] })
+        end
+      end
+
       test "turns a record, an array and unsafe characters into a key the marker can carry" do
         assert_equal "post_7", Herb::Engine::Slots::RegionScope.key_for(Record.new(7))
         assert_equal "post_7-reactions", Herb::Engine::Slots::RegionScope.key_for([Record.new(7), :reactions])

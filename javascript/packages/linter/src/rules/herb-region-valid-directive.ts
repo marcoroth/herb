@@ -1,24 +1,13 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { isERBComment, slotsDirectiveMode } from "../utils/state-directives-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ERBCommentNode, ERBContentNode, Node } from "@herb-tools/core"
-
-const REGION_DIRECTIVE = /^\s*herb:region(?:\s+([\s\S]*?))?\s*$/
+import type { ParseResult, HerbDirectiveNode, Node } from "@herb-tools/core"
 
 interface RegionDirective {
-  node: ERBCommentNode
+  node: HerbDirectiveNode
   key: string
   topLevel: boolean
-}
-
-function regionDirectiveKey(node: ERBContentNode | ERBCommentNode): string | null {
-  if (!isERBComment(node)) return null
-
-  const match = REGION_DIRECTIVE.exec(node.content?.value ?? "")
-
-  return match ? (match[1] ?? "") : null
 }
 
 class RegionValidDirectiveVisitor extends BaseRuleVisitor {
@@ -26,14 +15,16 @@ class RegionValidDirectiveVisitor extends BaseRuleVisitor {
   public declaresSlots = false
   public topLevel = new Set<Node>()
 
-  visitERBCommentNode(node: ERBCommentNode): void {
-    const key = regionDirectiveKey(node)
+  visitHerbDirectiveNode(node: HerbDirectiveNode): void {
+    const directive = node.key?.value
 
-    if (key !== null) {
+    if (directive === "region") {
+      const key = (node.arguments?.value ?? "").trim()
+
       this.directives.push({ node, key, topLevel: this.topLevel.has(node) })
     }
 
-    if (slotsDirectiveMode(node) !== null) {
+    if (directive === "slots") {
       this.declaresSlots = true
     }
   }
@@ -74,6 +65,12 @@ export class HerbRegionValidDirectiveRule extends ParserRule {
   static ruleName = "herb-region-valid-directive"
   static introducedIn = this.version("unreleased")
   static defaultEnabledIn = this.version("unreleased")
+
+  get parserOptions() {
+    return {
+      herb_directives: true,
+    }
+  }
 
   get defaultConfig(): FullRuleConfig {
     return {

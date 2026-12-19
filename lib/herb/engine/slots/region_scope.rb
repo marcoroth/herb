@@ -23,12 +23,13 @@ module Herb
           scope ? "#{scope}.#{count}" : count
         end
 
-        #: (untyped, String, untyped) -> [untyped, untyped]
+        #: (untyped, String, untyped) -> [untyped, untyped]?
         def self.enter(view, occurrences, value)
-          outer = [view.instance_variable_get(SCOPE), view.instance_variable_get(occurrences)]
           key = key_for(value)
 
-          return outer if key.nil?
+          return nil if key.nil?
+
+          outer = [view.instance_variable_get(SCOPE), view.instance_variable_get(occurrences)] #: [untyped, untyped]
 
           view.instance_variable_set(SCOPE, key)
           view.instance_variable_set(occurrences, ::Hash.new(0))
@@ -36,8 +37,10 @@ module Herb
           outer
         end
 
-        #: (untyped, String, [untyped, untyped]) -> void
+        #: (untyped, String, [untyped, untyped]?) -> void
         def self.leave(view, occurrences, outer)
+          return if outer.nil?
+
           view.instance_variable_set(SCOPE, outer[0])
           view.instance_variable_set(occurrences, outer[1])
         end

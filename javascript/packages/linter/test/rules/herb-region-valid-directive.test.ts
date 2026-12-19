@@ -28,6 +28,24 @@ describe("herb-region-valid-directive", () => {
     `)
   })
 
+  test("allows directives that trim whitespace", () => {
+    expectNoOffenses(dedent`
+      <%#- herb:slots -%>
+      <%#- herb:region post -%>
+      <div><%= post.title %></div>
+    `)
+  })
+
+  test("flags a directive that trims whitespace without a key", () => {
+    expectError(MISSING_KEY)
+
+    assertOffenses(dedent`
+      <%# herb:slots %>
+      <%#- herb:region -%>
+      <div><%= post.title %></div>
+    `)
+  })
+
   test("allows a template without the directive", () => {
     expectNoOffenses(dedent`
       <%# herb:slots %>

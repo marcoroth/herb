@@ -56,6 +56,7 @@ describe("region identity across a Turbo Stream render", () => {
     expect(parseMarker(regionOpenMarker(PARTIAL, "aaaaaaaa", 3))).toEqual({ kind: "region-open", file: PARTIAL, version: "aaaaaaaa", occurrence: 3 })
     expect(parseMarker(regionOpenMarker(PARTIAL, "aaaaaaaa", "post_3.0"))).toEqual({ kind: "region-open", file: PARTIAL, version: "aaaaaaaa", occurrence: "post_3.0" })
     expect(parseMarker(regionOpenMarker(PARTIAL, "aaaaaaaa", "a%3Ab.0"))).toEqual({ kind: "region-open", file: PARTIAL, version: "aaaaaaaa", occurrence: "a%3Ab.0" })
+    expect(parseMarker(regionOpenMarker(PARTIAL, "aaaaaaaa", "post_7-reactions.0"))).toEqual({ kind: "region-open", file: PARTIAL, version: "aaaaaaaa", occurrence: "post_7-reactions.0" })
   })
 
   test("a partial a stream renders with herb:region gets a region of its own", async () => {

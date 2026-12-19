@@ -21,11 +21,11 @@ module Herb
         # : (untyped, Integer) -> (Integer | String)
         def self.occurrence: (untyped, Integer) -> (Integer | String)
 
-        # : (untyped, String, untyped) -> [untyped, untyped]
-        def self.enter: (untyped, String, untyped) -> [ untyped, untyped ]
+        # : (untyped, String, untyped) -> [untyped, untyped]?
+        def self.enter: (untyped, String, untyped) -> [ untyped, untyped ]?
 
-        # : (untyped, String, [untyped, untyped]) -> void
-        def self.leave: (untyped, String, [ untyped, untyped ]) -> void
+        # : (untyped, String, [untyped, untyped]?) -> void
+        def self.leave: (untyped, String, [ untyped, untyped ]?) -> void
 
         # : (untyped) -> String?
         def self.key_for: (untyped) -> String?
