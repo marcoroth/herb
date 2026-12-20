@@ -1,0 +1,28 @@
+---
+source: "Parser::ERBTest#test_0081_unclosed call before a newline points at the closing tag"
+input: |2-
+<%= foo(1,
+%>
+---
+@ DocumentNode (location: (1:0)-(2:2))
+└── children: (1 item)
+    └── @ ERBContentNode (location: (1:0)-(2:2))
+        ├── errors: (2 errors)
+        │   ├── @ RubyParseError (location: (2:0)-(2:2))
+        │   │   ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
+        │   │   ├── error_message: "unexpected end-of-input; expected a `)` to close the arguments"
+        │   │   ├── diagnostic_id: "argument_term_paren"
+        │   │   └── level: "syntax"
+        │   │
+        │   └── @ RubyParseError (location: (2:0)-(2:2))
+        │       ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
+        │       ├── error_message: "unexpected end-of-input; expected a `)` to close the arguments"
+        │       ├── diagnostic_id: "argument_term_paren"
+        │       └── level: "syntax"
+        │
+        ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        ├── content: " foo(1,
+        " (location: (1:3)-(2:0))
+        ├── tag_closing: "%>" (location: (2:0)-(2:2))
+        ├── parsed: true
+        └── valid: false
