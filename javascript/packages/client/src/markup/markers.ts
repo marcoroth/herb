@@ -6,7 +6,7 @@ const SLOT_OPEN = /^herb-slot:(\d+)(?::([a-z_]+)(?::([\s\S]*))?)?$/
 const SLOT_CLOSE = /^\/herb-slot:(\d+)$/
 const ITEM_OPEN = /^herb-item:(\d+):([\s\S]*)$/
 const ITEM_CLOSE = /^\/herb-item:(\d+)$/
-const BRANCH = /^herb-branch:(\d+):(\w+)$/
+const BRANCH = /^herb-branch:(\d+):(\w+)(?::(provisional))?$/
 const SEEDS = /^herb-seeds:([\s\S]*)$/
 const MARKER = /^\/?herb-(region|slot|item|branch|seeds):/
 const STATICS_REGION = /^(.*):([0-9a-f]+)$/
@@ -63,6 +63,7 @@ export interface BranchMarker {
   kind: "branch"
   index: number
   branch: string
+  provisional?: true
 }
 
 export type MarkerData =
@@ -144,6 +145,10 @@ export function branchOf(data: string): BranchMarker | null {
 
   if (!branch) {
     return null
+  }
+
+  if (branch[3]) {
+    return { kind: "branch", index: Number(branch[1]), branch: branch[2], provisional: true }
   }
 
   return { kind: "branch", index: Number(branch[1]), branch: branch[2] }

@@ -286,6 +286,26 @@ module Engine
       test "a fragment inside a conditional that rendered parks its fallback with its ERB evaluated" do
         assert_evaluated_snapshot(GUARDED, { "@admin" => true, "@report" => "private report" }, page_options)
       end
+
+      def render_guarded(*admins)
+        source = Herb::Engine.new(GUARDED, **page_options).src
+        view = Object.new
+        view.instance_variable_set(:@report, "private report")
+        view.define_singleton_method(:render) do |admin|
+          @admin = admin
+          instance_eval(source, __FILE__, __LINE__)
+        end
+
+        admins.map { |admin| view.render(admin) }.join("\n")
+      end
+
+      test "a fragment rendered after a skipped occurrence of the same template parks its evaluated fallback too" do
+        assert_snapshot_matches(render_guarded(false, true), GUARDED, { admins: [false, true] })
+      end
+
+      test "a skipped occurrence after a rendered one parks no fallback of its own" do
+        assert_snapshot_matches(render_guarded(true, false), GUARDED, { admins: [true, false] })
+      end
     end
   end
 end

@@ -10,6 +10,6 @@ input: "{source: \"<%# herb:slots client %>\\n<%# herb:state (peek: \\\"basel\\\
 <!--herb-branch:2:0-->
     <p id="card">located <!--herb-slot:3--><!--/herb-slot:3--></p>
     
-  <!--herb-branch:2:1-->
+  <!--herb-branch:2:1:provisional-->
       <p id="card" class="pulse">Looking up </p>
     </template>

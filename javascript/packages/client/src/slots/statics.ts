@@ -21,17 +21,18 @@ import type { FragmentMap, PartsResolver, RenderMode, SlotValues, StaticsIdentit
 interface Parked {
   version: string
   fragments: FragmentMap
+  provisional: Set<string>
   sent: Set<string>
 }
 
 export class Statics {
   private held = new Map<string, Parked>()
 
-  park(identity: StaticsIdentity, key: string, fragment: DocumentFragment): boolean {
+  park(identity: StaticsIdentity, key: string, fragment: DocumentFragment, provisional = false): boolean {
     const { file, version } = identity
     const held = this.held.get(file)
 
-    let parked: Parked = { version, fragments: new Map(), sent: new Set() }
+    let parked: Parked = { version, fragments: new Map(), provisional: new Set(), sent: new Set() }
 
     if (held && held.version === version) {
       parked = held
@@ -39,11 +40,17 @@ export class Statics {
 
     this.held.set(file, parked)
 
-    if (parked.fragments.has(key)) {
+    if (parked.fragments.has(key) && (provisional || !parked.provisional.has(key))) {
       return false
     }
 
     parked.fragments.set(key, fragment)
+
+    if (provisional) {
+      parked.provisional.add(key)
+    } else {
+      parked.provisional.delete(key)
+    }
 
     return true
   }
@@ -52,7 +59,7 @@ export class Statics {
     const { file, version } = identity
     const held = this.held.get(file)
 
-    let parked: Parked = { version, fragments: new Map(), sent: new Set() }
+    let parked: Parked = { version, fragments: new Map(), provisional: new Set(), sent: new Set() }
 
     if (held && held.version === version) {
       parked = held
@@ -60,6 +67,7 @@ export class Statics {
 
     this.held.set(file, parked)
     parked.fragments.set(key, fragment)
+    parked.provisional.delete(key)
   }
 
   adopt(root: Node): void {
@@ -70,8 +78,8 @@ export class Statics {
         continue
       }
 
-      for (const [key, fragment] of parkedBranches(element)) {
-        this.park(identity, key, fragment)
+      for (const { key, fragment, provisional } of parkedBranches(element)) {
+        this.park(identity, key, fragment, provisional)
         this.held.get(identity.file)?.sent.add(key)
       }
 

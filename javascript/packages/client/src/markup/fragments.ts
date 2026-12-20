@@ -6,7 +6,7 @@ import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 import { DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
 import { ANCHOR_ATTRIBUTE, NAME_ATTRIBUTE } from "./anchors"
 
-import type { AnchorEntry, AttributeParts, FragmentMap, NameMap, PartsResolver, SlotValue, SlotValues } from "../types"
+import type { AnchorEntry, AttributeParts, NameMap, PartsResolver, SlotValue, SlotValues } from "../types"
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
 
@@ -260,8 +260,14 @@ export function attributeNames(template: DocumentFragment): NameMap {
   return names
 }
 
-export function parkedBranches(element: HTMLTemplateElement): FragmentMap {
-  const branches: FragmentMap = new Map()
+export interface ParkedBranch {
+  key: string
+  fragment: DocumentFragment
+  provisional: boolean
+}
+
+export function parkedBranches(element: HTMLTemplateElement): ParkedBranch[] {
+  const branches: ParkedBranch[] = []
 
   let current: DocumentFragment | null = null
 
@@ -272,14 +278,14 @@ export function parkedBranches(element: HTMLTemplateElement): FragmentMap {
       if (branch) {
         current = document.createDocumentFragment()
 
-        branches.set(branchKey(branch.index, branch.branch), current)
+        branches.push({ key: branchKey(branch.index, branch.branch), fragment: current, provisional: branch.provisional === true })
       }
     }
 
     current?.append(node)
   }
 
-  for (const fragment of branches.values()) {
+  for (const { fragment } of branches) {
     unwrapForeign(fragment)
   }
 

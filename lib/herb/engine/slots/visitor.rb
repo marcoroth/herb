@@ -2023,29 +2023,27 @@ module Herb
           withheld = deferred_entries.keys.to_set { |index| "#{index}:0" }
           entries.reject! { |key, _| withheld.include?(key) }
 
-          entries.concat(fallback_statics_entries)
+          guarded_entries = entries.map { |key, parked|
+            reference = covered_reference(key)
+            body = parked.is_a?(String) ? [raw_text_node(parked)] : parked
 
-          return if entries.empty?
+            [reference, [*body, erb_code_node("#{reference} = true")]]
+          } #: Array[[String, Array[untyped]]]
 
-          references = entries.map { |key, _| "#{COVERED}[#{covered_key(key).inspect}]" }
+          guarded_entries.concat(fallback_statics_entries)
+
+          return if guarded_entries.empty?
 
           nodes = [
-            erb_code_node("unless #{references.join(" && ")}"),
+            erb_code_node("unless #{guarded_entries.map(&:first).join(" && ")}"),
             text_node(@markers.statics_open(identifier, version))
           ] #: Array[Herb::AST::Node]
 
-          guarded = entries.size > 1
+          guarded = guarded_entries.size > 1
 
-          entries.zip(references).each do |(_, parked), reference|
+          guarded_entries.each do |reference, body|
             nodes.push(erb_code_node("unless #{reference}")) if guarded
-
-            if parked.is_a?(String)
-              nodes.push(raw_text_node(parked))
-            else
-              nodes.concat(parked)
-            end
-
-            nodes.push(erb_code_node("#{reference} = true"))
+            nodes.concat(body)
             nodes.push(erb_code_node("end")) if guarded
           end
 
@@ -2090,15 +2088,26 @@ module Herb
             rendered = "_herb_fragment_#{index}_rendered"
             node.statements.unshift(erb_code_node("#{rendered} = true"))
 
-            [@markers.statics_key(index, 1), [
+            key = @markers.statics_key(index, 1)
+            evaluated = covered_reference(key)
+            provisional = covered_reference("#{key}:#{Markers::PROVISIONAL}")
+
+            ["(#{evaluated} || !#{rendered} && #{provisional})", [
               erb_code_node("if #{rendered}"),
               text_node(@markers.branch(index, 1)),
               *marked,
+              erb_code_node("#{evaluated} = true"),
               erb_code_node("else"),
-              raw_text_node("#{@markers.branch(index, 1)}#{Statics.new(@standing).markup(marked)}"),
+              raw_text_node("#{@markers.provisional_branch(index, 1)}#{Statics.new(@standing).markup(marked)}"),
+              erb_code_node("#{provisional} = true"),
               erb_code_node("end")
             ]]
           }
+        end
+
+        #: (String) -> String
+        def covered_reference(key)
+          "#{COVERED}[#{covered_key(key).inspect}]"
         end
 
         #: () -> Array[String]
