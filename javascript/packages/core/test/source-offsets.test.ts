@@ -21,6 +21,7 @@ const sources = {
   multibyte: "<p>Grüße</p>\n<%= \"Grüße\" %>\n",
   astral: "<span>🎉</span>\n<%= \"🎉 party\" %>\n",
   crlf: "<div>\r\n  <%= title %>\r\n</div>\r\n",
+  cr: "<div>\r  <%= \"Grüße\" %>\r\r\n</div>\r",
   lone: "a\ud800b\udc00c",
   empty: "",
 }
@@ -53,7 +54,7 @@ describe("SourceOffsets", () => {
       })
 
       test("matches offsetFromPosition for every position", () => {
-        const lineCount = source.split("\n").length
+        const lineCount = source.split(/\r\n|\r|\n/).length
 
         for (let line = 0; line <= lineCount + 1; line++) {
           for (let column = -1; column <= source.length + 1; column++) {
@@ -108,6 +109,16 @@ describe("SourceOffsets", () => {
     expect(offsets.locationFromByteOffset(13, 5)).toEqual(Location.from(2, 6, 2, 11))
     expect(offsets.positionFromByteOffset(source.indexOf("\r\n</div>")).toHash()).toEqual({ line: 2, column: 14 })
     expect(offsets.positionFromByteOffset(source.indexOf("</div>")).toHash()).toEqual({ line: 3, column: 0 })
+  })
+
+  test("counts a lone carriage return as a line break", () => {
+    const source = "a\r<%= foo(1, %>"
+    const offsets = new SourceOffsets(source)
+
+    expect(offsets.locationFromByteOffset(source.indexOf("%>", 5), 2)).toEqual(Location.from(2, 11, 2, 13))
+    expect(offsets.positionFromByteOffset(1).toHash()).toEqual({ line: 1, column: 1 })
+    expect(offsets.stringIndexFromPosition(new Position(1, 2))).toBe(null)
+    expect(offsets.stringIndexFromPosition(new Position(2, 0))).toBe(2)
   })
 
   test("for reuses the instance for the same source", () => {
