@@ -67,7 +67,7 @@ module Herb
 
       begin
         Herb::Dependencies.ensure_installed("cruise")
-      rescue StandardError
+      rescue LoadError, StandardError
         logger.call("Herb dev server not started. The 'cruise' gem is required, add it to the Gemfile.")
 
         return nil
