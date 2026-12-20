@@ -75,6 +75,26 @@ class RenderAnalyzerTest < Minitest::Spec
     assert_equal ["posts/a", "posts/b", "posts/c"], analyzer.send(:static_branches, 'flag ? "posts/a" : other ? "posts/b" : "posts/c"')
   end
 
+  test "static_branches unwraps parentheses around the conditional" do
+    analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
+
+    assert_equal ["posts/a", "posts/b"], analyzer.send(:static_branches, '(flag ? "posts/a" : "posts/b")')
+    assert_equal ["posts/a", "posts/b"], analyzer.send(:static_branches, '((flag ? "posts/a" : "posts/b"))')
+  end
+
+  test "resolves a conditional wrapped in parentheses" do
+    directory = create_project(
+      "app/views/posts/index.html.erb" => '<%= render partial: (flag ? "posts/a" : "posts/b") %>',
+      "app/views/posts/_a.html.erb" => "<div></div>",
+      "app/views/posts/_b.html.erb" => "<div></div>"
+    )
+
+    result = check(directory)
+
+    assert_empty result.unresolved
+    assert_empty result.unused
+  end
+
   test "static_branches accepts a nonliteral condition" do
     analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
 

@@ -135,6 +135,9 @@ module Herb
       # : (String) -> untyped
       def conditional_node: (String) -> untyped
 
+      # : (untyped) -> untyped
+      def unwrap_parentheses: (untyped) -> untyped
+
       # : (String) -> Array[String]
       def static_branches: (String) -> Array[String]
 

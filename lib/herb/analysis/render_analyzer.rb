@@ -1298,9 +1298,20 @@ module Herb
 
         return nil unless statements.size == 1
 
-        node = statements.first
+        node = unwrap_parentheses(statements.first)
 
         node.is_a?(Prism::IfNode) ? node : nil
+      end
+
+      #: (untyped) -> untyped
+      def unwrap_parentheses(node)
+        return node unless node.is_a?(Prism::ParenthesesNode)
+
+        body = node.body
+
+        return node unless body.is_a?(Prism::StatementsNode) && body.body.size == 1
+
+        unwrap_parentheses(body.body.first)
       end
 
       #: (String) -> Array[String]
