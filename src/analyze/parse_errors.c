@@ -186,7 +186,7 @@ void herb_analyze_parse_errors(
           AST_NODE_T* erb_node = find_erb_content_at_offset(document, error_offset);
 
           if (erb_node && !contains_node(reparsed_nodes, erb_node)) {
-            hb_array_pointer_append(reparsed_nodes, erb_node);
+            if (reparsed_nodes) { hb_array_pointer_append(reparsed_nodes, erb_node); }
             parse_erb_content_errors(erb_node, source_offsets, parser_options, allocator);
           }
 
