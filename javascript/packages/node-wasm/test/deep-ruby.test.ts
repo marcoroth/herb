@@ -42,7 +42,9 @@ describe("@herb-tools/node-wasm - deeply nested Ruby", () => {
   })
 
   test("keeps parsing after a stack error", () => {
-    Herb.parse(`<% ${words(5000)} %>`)
+    const deep = Herb.parse(`<% ${words(5000)} %>`)
+
+    expect(deep.recursiveErrors()[0].message).toBe("stack_exhausted: stack level too deep")
 
     const result = Herb.parse(`<div><%= user.name %></div>`)
 
