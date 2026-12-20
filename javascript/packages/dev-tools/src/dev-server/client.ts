@@ -21,6 +21,7 @@ export class HerbClient {
   private state: ClientState = "disconnected"
   private hasConnectedBefore = false
   private projectMatch: boolean | null = null
+  private serverInstance: string | null = null
   private connectionDot: ConnectionDot
 
   constructor(options: HerbClientOptions = {}) {
@@ -170,16 +171,19 @@ export class HerbClient {
     } else {
       this.projectMatch = true
 
-      this.reportBroken(message.broken_files)
+      const sameServer = message.instance !== undefined && message.instance === this.serverInstance
+
+      this.serverInstance = message.instance ?? null
+      this.reportBroken(message.broken_files, sameServer)
     }
   }
 
-  private reportBroken(files: BrokenFile[] | undefined): void {
+  private reportBroken(files: BrokenFile[] | undefined, replace: boolean): void {
     const sink = this.getDiagnostics()
 
     if (!sink || files === undefined) return
 
-    sink.clearAll()
+    if (replace) sink.clearAll()
 
     for (const broken of files) {
       sink.report(broken.file, diagnosticsFromBrokenFile(broken))

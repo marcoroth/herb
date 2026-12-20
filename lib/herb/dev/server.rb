@@ -3,6 +3,7 @@
 require "fileutils"
 require "socket"
 require "json"
+require "securerandom"
 require "uri"
 
 require_relative "../../herb"
@@ -25,6 +26,7 @@ module Herb
       Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
       attr_reader :port #: Integer
+      attr_reader :instance #: String
       attr_reader :project_path #: String?
 
       #: (String) -> [String, String, Integer]?
@@ -44,6 +46,7 @@ module Herb
       def initialize(port: DEFAULT_PORT, project_path: nil, kind: "standalone", allowed_origins: ENV.fetch(ALLOWED_ORIGINS_VARIABLE, "").split(","))
         @port = port
         @project_path = project_path
+        @instance = SecureRandom.hex(8)
         @kind = kind
         @allowed_origins = allowed_origins.filter_map { |origin| self.class.origin_key(origin) }
         @refused_origins = Set.new #: Set[String]
@@ -238,11 +241,11 @@ module Herb
         warn "[Herb Dev Server] refused a connection from #{origin}. Add it to #{ALLOWED_ORIGINS_VARIABLE} to allow it."
       end
 
-      #: () -> Array[Hash[Symbol, untyped]]
+      #: () -> Array[Hash[Symbol, untyped]]?
       def broken_entries
         @on_welcome&.call || []
       rescue StandardError
-        []
+        nil
       end
 
       #: (untyped) -> void
@@ -310,7 +313,7 @@ module Herb
 
         welcome = WebSocket::Frame::Outgoing::Server.new(
           version: handshake.version,
-          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
+          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries, instance: @instance)),
           type: :text
         )
 

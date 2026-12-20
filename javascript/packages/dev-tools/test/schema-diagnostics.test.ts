@@ -101,7 +101,7 @@ test("a reconnect whose welcome no longer names a template removes its card", ()
   try {
     const internals = devTools as unknown as { panel: { diagnosticCount: number }, diagnosticSink(): unknown }
     const client = new HerbClient({ diagnostics: () => internals.diagnosticSink() as never })
-    const welcome = (broken_files: WelcomeMessage["broken_files"]) => ({ type: "welcome", project: "/app", broken_files }) as WelcomeMessage
+    const welcome = (broken_files: WelcomeMessage["broken_files"]) => ({ type: "welcome", project: "/app", instance: "one", broken_files }) as WelcomeMessage
 
     client["handleWelcome"](welcome([{ file: WIRE_DIAGNOSTIC.template, diagnostics: [WIRE_DIAGNOSTIC] as never }]))
 
@@ -110,6 +110,27 @@ test("a reconnect whose welcome no longer names a template removes its card", ()
     client["handleWelcome"](welcome([]))
 
     expect(internals.panel.diagnosticCount).toBe(0)
+  } finally {
+    devTools?.stop()
+  }
+})
+
+test("a cleared Dev server card leaves a later local card with the same key alone", () => {
+  const devTools = HerbDevTools.start({ devServer: false, overlay: false })
+
+  expect(devTools).not.toBeNull()
+
+  try {
+    const internals = devTools as unknown as { panel: { diagnosticCount: number }, diagnosticSink(): unknown }
+    const client = new HerbClient({ diagnostics: () => internals.diagnosticSink() as never })
+    const welcome = (broken_files: WelcomeMessage["broken_files"]) => ({ type: "welcome", project: "/app", instance: "one", broken_files }) as WelcomeMessage
+
+    client["handleWelcome"](welcome([{ file: WIRE_DIAGNOSTIC.template, diagnostics: [WIRE_DIAGNOSTIC] as never }]))
+    devTools!.clear()
+    devTools!.report({ ...WIRE_DIAGNOSTIC, origin: "Herb Linter (Rendered Page)" } as never)
+    client["handleWelcome"](welcome([]))
+
+    expect(internals.panel.diagnosticCount).toBe(1)
   } finally {
     devTools?.stop()
   }

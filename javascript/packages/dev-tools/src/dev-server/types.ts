@@ -66,6 +66,7 @@ export interface WelcomeMessage {
   type: "welcome"
   project: string
   compiler?: boolean
+  instance?: string
   broken_files?: BrokenFile[]
 }
 

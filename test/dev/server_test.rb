@@ -158,6 +158,7 @@ module Dev
 
       refute_nil clear_index, "the connecting browser should receive the schema that clears the stale welcome error"
       assert_equal [{ "file" => "a.html.erb" }], welcome["broken_files"]
+      assert_equal server.instance, welcome["instance"]
       assert_operator clear_index, :>, welcome_index
     ensure
       socket&.release_welcome&.push(true)
@@ -175,7 +176,11 @@ module Dev
       server = build_server
       server.on_welcome { raise "boom" }
 
-      assert_equal [], server.send(:broken_entries)
+      assert_nil server.send(:broken_entries)
+    end
+
+    test "every server run has its own instance" do
+      refute_equal build_server.instance, build_server.instance
     end
 
     test "a hello frame sets the client's role" do

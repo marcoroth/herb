@@ -30,6 +30,8 @@ module Herb
 
       attr_reader port: Integer
 
+      attr_reader instance: String
+
       attr_reader project_path: String?
 
       # : (String) -> [String, String, Integer]?
@@ -82,8 +84,8 @@ module Herb
       # : (untyped, String) -> void
       def refuse: (untyped, String) -> void
 
-      # : () -> Array[Hash[Symbol, untyped]]
-      def broken_entries: () -> Array[Hash[Symbol, untyped]]
+      # : () -> Array[Hash[Symbol, untyped]]?
+      def broken_entries: () -> Array[Hash[Symbol, untyped]]?
 
       # : (untyped) -> void
       def safely_close: (untyped) -> void
