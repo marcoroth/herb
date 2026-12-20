@@ -6,8 +6,9 @@ require "json"
 require "uri"
 
 require_relative "../../herb"
+require_relative "../dependencies"
 
-Herb.ensure_installed("websocket")
+Herb::Dependencies.ensure_installed("websocket")
 
 require_relative "protocol"
 require_relative "server_entry"
