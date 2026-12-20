@@ -1280,7 +1280,7 @@ void herb_analyze_parse_tree(
   hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
 
   source_offsets_T source_offsets;
-  source_offsets_init(&source_offsets, source, &scratch_allocator);
+  bool source_offsets_ready = source_offsets_init(&source_offsets, source, &scratch_allocator);
 
   extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, erb_tokens, options, &scratch_allocator);
 
@@ -1330,7 +1330,14 @@ void herb_analyze_parse_tree(
 
   herb_visit_node((AST_NODE_T*) document, detect_invalid_erb_structures, &invalid_context);
 
-  herb_analyze_parse_errors(document, source, extracted_ruby, &source_offsets, options, allocator);
+  herb_analyze_parse_errors(
+    document,
+    source,
+    extracted_ruby,
+    source_offsets_ready ? &source_offsets : NULL,
+    options,
+    allocator
+  );
 
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 
