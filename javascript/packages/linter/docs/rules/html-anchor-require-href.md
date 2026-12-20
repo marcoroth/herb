@@ -10,7 +10,7 @@ An `<a>` element that has an `href` attribute represents a hyperlink (a hypertex
 
 Anchor tags without an `href` attribute are not focusable via keyboard navigation and are not visible to screen readers. This makes them inaccessible to users who rely on assistive technologies.
 
-Adding `tabindex="0"` to an `<a>` without an `href` does not fix this, and the rule still reports it. The attribute makes the element focusable, but assistive technologies still don't expose it as a link or any other interactive control, so `<a tabindex="0">` behaves the same as `<span tabindex="0">`. If the element performs an action and doesn't navigate anywhere, use a `<button type="button">` and style it like a link if that is the look you want. A `<button>` is focusable, is announced as a button, and responds to both <kbd>Enter</kbd> and <kbd>Space</kbd> without extra JavaScript.
+Adding `tabindex="0"` to an `<a>` without an `href` does not fix this, and the rule still reports it. The attribute makes the element focusable, but assistive technologies still don't expose it as a link or any other interactive control, so `<a tabindex="0">` behaves the same as `<span tabindex="0">`. Adding `role="button"` as well makes assistive technologies announce it as a button, but you then have to handle <kbd>Space</kbd> and the rest of a button's keyboard behavior yourself, which a `<button>` already does. If the element performs an action and doesn't navigate anywhere, use a `<button type="button">` and style it like a link if that is the look you want. A `<button>` is focusable, is announced as a button, and responds to both <kbd>Enter</kbd> and <kbd>Space</kbd> without extra JavaScript.
 
 ## Examples
 
@@ -40,6 +40,10 @@ Adding `tabindex="0"` to an `<a>` without an `href` does not fix this, and the r
 
 ```erb
 <a tabindex="0" data-action="click->example#doSomething">I'm a focusable fake link</a>
+```
+
+```erb
+<a tabindex="0" role="button" data-action="click->example#doSomething">I'm a focusable fake button</a>
 ```
 
 ## References
