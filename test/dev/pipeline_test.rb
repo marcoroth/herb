@@ -349,6 +349,22 @@ module Dev
       assert_equal [["schema", []], ["invalidate", []]], server.broken_at_broadcast
     end
 
+    test "recovering from compile diagnostics without a compiler broadcasts a clearing schema" do
+      server = FakeServer.new
+      results = [compiled(diagnostics: [{ message: "bad state read", severity: :error }]), nil].each
+      subject = pipeline(server, compiler: ->(_source, _path) { results.next })
+
+      subject.handle_event(event(:changed, "a.html.erb", "<p>Hi</p>", "<p>Hello</p>"))
+      server.messages.clear
+      subject.handle_event(event(:changed, "a.html.erb", "<p>Hello</p>", "<p>Howdy</p>"))
+
+      types = server.messages.map { |message, _| message[:type] }
+
+      assert_equal ["schema", "invalidate"], types
+      assert_equal [], server.messages.find { |message, _| message[:type] == "schema" }.first[:diagnostics]
+      assert_equal [], subject.broken_entries
+    end
+
     test "compile diagnostics are recorded before broadcasting" do
       server = BrokenRecordingServer.new
       server.pipeline = pipeline(server, compiler: ->(_source, _path) { compiled(diagnostics: [{ message: "bad state read", severity: :error }]) })

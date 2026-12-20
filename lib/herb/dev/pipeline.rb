@@ -288,12 +288,12 @@ module Herb
       #: (Watcher::Event, Classifier::Classification) -> void
       def handle_without_compiler(event, classification)
         file = event.relative_path
-        was_parse_error = @file_state[file] == :parse_error
+        was_broken = @file_state[file] && @file_state[file] != :ok
 
         @file_state[file] = :ok
         @broken.delete(file)
 
-        broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil)) if was_parse_error
+        broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil)) if was_broken
 
         message = Protocol.invalidate(
           file: file,

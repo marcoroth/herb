@@ -111,7 +111,7 @@ module Dev
       assert_equal [{ file: "a.html.erb" }], server.send(:broken_entries)
     end
 
-    test "a clear broadcast during the welcome snapshot reaches the connecting browser" do
+    test "a broadcast during a stalled welcome does not wait and reaches the browser after it" do
       server = build_server
       server.on_welcome { [{ file: "a.html.erb" }] }
 
@@ -144,12 +144,8 @@ module Dev
         server.broadcast({ type: "schema", file: "a.html.erb", diagnostics: [] }, to: :browsers)
       end
 
-      Timeout.timeout(5) do
-        Thread.pass until broadcast_thread.stop?
-      end
-
-      socket.release_welcome << true
       Timeout.timeout(5) { broadcast_thread.value }
+      socket.release_welcome << true
       client.close
       Timeout.timeout(5) { handler.value }
 

@@ -21,7 +21,7 @@ module Herb
       ROLES = [:browser, :app].freeze #: Array[Symbol]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
 
-      Client = Struct.new(:socket, :version, :mutex, :role, keyword_init: true)
+      Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
       attr_reader :port #: Integer
       attr_reader :project_path #: String?
@@ -102,8 +102,12 @@ module Herb
           frame = WebSocket::Frame::Outgoing::Server.new(version: client.version, data: data, type: :text)
 
           client.mutex.synchronize do
-            client.socket.write(frame.to_s)
-            client.socket.flush
+            if client.pending
+              client.pending << frame.to_s
+            else
+              client.socket.write(frame.to_s)
+              client.socket.flush
+            end
           end
         rescue StandardError
           safely_close(client.socket)
@@ -245,6 +249,23 @@ module Herb
         nil
       end
 
+      #: (Client) -> void
+      def deliver_pending(client)
+        loop do
+          frames = client.mutex.synchronize {
+            queued = client.pending || []
+            client.pending = queued.empty? ? nil : []
+
+            queued
+          }
+
+          return if frames.empty?
+
+          frames.each { |frame| client.socket.write(frame) }
+          client.socket.flush
+        end
+      end
+
       #: (untyped) -> void
       def handle_connection(socket)
         socket.setsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY, 1)
@@ -280,26 +301,24 @@ module Herb
         socket.write(handshake.to_s)
         socket.flush
 
-        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser)
+        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser, pending: [])
 
-        count = client.mutex.synchronize do
-          registered = @mutex.synchronize {
-            @clients << client
+        count = @mutex.synchronize {
+          @clients << client
 
-            @clients.size
-          }
+          @clients.size
+        }
 
-          welcome = WebSocket::Frame::Outgoing::Server.new(
-            version: handshake.version,
-            data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
-            type: :text
-          )
+        welcome = WebSocket::Frame::Outgoing::Server.new(
+          version: handshake.version,
+          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
+          type: :text
+        )
 
-          socket.write(welcome.to_s)
-          socket.flush
+        socket.write(welcome.to_s)
+        socket.flush
 
-          registered
-        end
+        deliver_pending(client)
 
         @on_client&.call(:connected, count)
 
