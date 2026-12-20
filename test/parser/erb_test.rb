@@ -493,5 +493,17 @@ module Parser
     test "unclosed call after a CRLF line ending points at the closing tag" do
       assert_parsed_snapshot("<%=\r\nfoo(1, %>")
     end
+
+    test "ruby error after CRLF line endings in HTML counts each line once" do
+      assert_parsed_snapshot("<p>\r\n</p>\r\n<%= foo) %>")
+    end
+
+    test "incomplete erb tag after multibyte characters on the same line keeps its error" do
+      assert_parsed_snapshot("<p>日本語日本語</p><%= 1 + %>")
+    end
+
+    test "unclosed call after multibyte characters on the same line keeps its error" do
+      assert_parsed_snapshot("<p>日本語日本語</p><%= foo(1, %>")
+    end
   end
 end
