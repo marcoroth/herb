@@ -1,0 +1,7 @@
+---
+source: "Engine::CLITest#test_0054_slots explains that a template without a directive parks nothing"
+input: "test_0054_slots explains that a template without a directive parks nothing"
+---
+TEMPLATE
+
+  No `herb:slots` directive. Pass `--slots client` to preview client mode.

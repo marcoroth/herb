@@ -1,0 +1,41 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0005_records a nested conditional on its own and marks its place in the outer branch"
+input: |2-
+<%# herb:slots client %>
+<% if current_user %>
+  <span>Signed in</span>
+  <% if current_user.admin? %>
+    <button>Ban user</button>
+  <% end %>
+<% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 2,
+    "tag": "<% if current_user %>",
+    "head_line": 2,
+    "head": "<% if current_user %>",
+    "picked_by": "server",
+    "markup": "\n  <span>Signed in</span>\n  <!--herb-slot:1:conditional--><!--/herb-slot:1-->\n",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<span>Signed in</span>\n…"
+  },
+  {
+    "slot": 1,
+    "type": "conditional",
+    "branch": 0,
+    "line": 4,
+    "tag": "<% if current_user.admin? %>",
+    "head_line": 4,
+    "head": "<% if current_user.admin? %>",
+    "picked_by": "server",
+    "markup": "\n    <button>Ban user</button>\n  ",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<button>Ban user</button>"
+  }
+]

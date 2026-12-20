@@ -1,0 +1,23 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0011_strips the slot attribute after a newline in the open tag"
+input: |2-
+<%# herb:slots client %>
+<% if flag %><p
+><%= name %></p><% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 2,
+    "tag": "<% if flag %>",
+    "head_line": 2,
+    "head": "<% if flag %>",
+    "picked_by": "server",
+    "markup": "<p\ndata-herb-slot=\"1:child\"></p>",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<p></p>"
+  }
+]

@@ -138,6 +138,67 @@ module Herb
           def item_key: () -> String?
         end
 
+        class ParkedBranch < Data
+          attr_reader slot_index(): Integer
+
+          attr_reader type(): Symbol
+
+          attr_reader branch(): Integer | String
+
+          attr_reader head(): Herb::Location?
+
+          attr_reader tag(): Herb::Location?
+
+          attr_reader markup(): String
+
+          attr_reader state(): bool
+
+          def self.new: (Integer slot_index, Symbol type, Integer | String branch, Herb::Location? head, Herb::Location? tag, String markup, bool state) -> instance
+                      | (slot_index: Integer, type: Symbol, branch: Integer | String, head: Herb::Location?, tag: Herb::Location?, markup: String, state: bool) -> instance
+
+          def self.members: () -> [ :slot_index, :type, :branch, :head, :tag, :markup, :state ]
+
+          def members: () -> [ :slot_index, :type, :branch, :head, :tag, :markup, :state ]
+        end
+
+        class ParkedBranch
+          PLACEHOLDER: String
+
+          LINE: Regexp
+
+          # : () -> Integer?
+          def line: () -> Integer?
+
+          # : () -> Integer?
+          def head_line: () -> Integer?
+
+          # : () -> bool
+          def conditional?: () -> bool
+
+          # : () -> bool
+          def picked_on_server?: () -> bool
+
+          # : () -> bool
+          def static?: () -> bool
+
+          # : () -> String
+          def display: () -> String
+
+          # : (String) -> String?
+          def head_in: (String) -> String?
+
+          # : (String) -> String?
+          def tag_in: (String) -> String?
+
+          # : (String) -> Hash[Symbol, untyped]
+          def to_entry: (String) -> Hash[Symbol, untyped]
+
+          private
+
+          # : (String, Herb::Location?) -> String?
+          def slice: (String, Herb::Location?) -> String?
+        end
+
         # : (String) -> bool
         def self.directive?: (String) -> bool
 
@@ -188,6 +249,9 @@ module Herb
 
         # : (untyped) -> bool
         def fallback_state_read?: (untyped) -> bool
+
+        # : (untyped, untyped, untyped) -> void
+        def record_component: (untyped, untyped, untyped) -> void
 
         # : (untyped, mode: String, state: String, timing: Hash[String, Integer]) -> void
         def record_deferred: (untyped, mode: String, state: String, timing: Hash[String, Integer]) -> void
@@ -319,6 +383,9 @@ module Herb
 
         # : () -> Hash[String, String]?
         def statics: () -> Hash[String, String]?
+
+        # : () -> Array[ParkedBranch]
+        def parked_branches: () -> Array[ParkedBranch]
 
         # : (untyped) -> void
         def finish: (untyped) -> void
@@ -561,8 +628,14 @@ module Herb
         # : (untyped, Integer?, ?Symbol) -> void
         def mark_branches: (untyped, Integer?, ?Symbol) -> void
 
-        # : (String, String, Array[untyped], Symbol) -> void
-        def park_branch: (String, String, Array[untyped], Symbol) -> void
+        # : (String, String, Array[untyped], Symbol) -> String?
+        def park_branch: (String, String, Array[untyped], Symbol) -> String?
+
+        # : (Integer, Symbol, Integer | String, untyped, untyped, String?) -> void
+        def record_parked: (Integer, Symbol, Integer | String, untyped, untyped, String?) -> void
+
+        # : (untyped) -> Herb::Location?
+        def opening_tag_location: (untyped) -> Herb::Location?
 
         # : (Herb::AST::DocumentNode) -> void
         def append_statics: (Herb::AST::DocumentNode) -> void
@@ -591,6 +664,9 @@ module Herb
         # : (untyped) -> Array[Array[Herb::AST::Node]]
         def branch_bodies: (untyped) -> Array[Array[Herb::AST::Node]]
 
+        # : (untyped) -> Array[untyped]
+        def branch_owners: (untyped) -> Array[untyped]
+
         # : (Array[untyped], Integer, Integer?) -> Integer
         def insert_position_counter: (Array[untyped], Integer, Integer?) -> Integer
 
@@ -603,8 +679,8 @@ module Herb
         # : (Integer, untyped, Symbol) -> void
         def park_keyed: (Integer, untyped, Symbol) -> void
 
-        # : (untyped, untyped, Symbol) -> Array[untyped]?
-        def park_item: (untyped, untyped, Symbol) -> Array[untyped]?
+        # : (untyped, untyped, Symbol) -> String?
+        def park_item: (untyped, untyped, Symbol) -> String?
 
         def anchor_attributes: (untyped node, ?untyped content_index) -> untyped
 
