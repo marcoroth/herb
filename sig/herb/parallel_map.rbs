@@ -5,8 +5,8 @@ module Herb
     # : () -> bool
     def self.available?: () -> bool
 
-    # : [T, R] (Array[T], ?finish: (^(T, Integer, R) -> void)?) { (T) -> R } -> Array[R]
-    def self.map: [T, R] (Array[T], ?finish: (^(T, Integer, R) -> void)?) { (T) -> R } -> Array[R]
+    # : [T, R] (Array[T], ?finish: ^(T, Integer, R) -> void) { (T) -> R } -> Array[R]
+    def self.map: [T, R] (Array[T], ?finish: ^(T, Integer, R) -> void) { (T) -> R } -> Array[R]
 
     # : () -> void
     def self.warn_unavailable: () -> void

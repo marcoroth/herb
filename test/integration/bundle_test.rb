@@ -30,6 +30,7 @@ class BundleTest < Minitest::Spec
 
         output, status = Open3.capture2e(environment, Gem.ruby, "-S", "bundle", "exec", Gem.ruby, File.join(root, "exe/herb"), "analyze", ".", chdir: directory)
         assert status.success?, output
+        assert_match "The `parallel` gem is not available, so Herb is processing files one at a time.", output
         assert_match "1 parsed", output
         assert_match "1 compiled", output
       end

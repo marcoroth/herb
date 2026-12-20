@@ -17,8 +17,8 @@ module Herb
       end
     end
 
-    #: [T, R] (Array[T], ?finish: (^(T, Integer, R) -> void)?) { (T) -> R } -> Array[R]
-    def self.map(items, finish: nil, &block)
+    #: [T, R] (Array[T], ?finish: ^(T, Integer, R) -> void) { (T) -> R } -> Array[R]
+    def self.map(items, finish: ->(_item, _index, _result) {}, &block)
       if available?
         return ::Parallel.map(items, in_processes: ::Parallel.processor_count, finish: finish, &block)
       end
@@ -27,7 +27,7 @@ module Herb
 
       items.each_with_index.map do |item, index|
         result = yield(item)
-        finish&.call(item, index, result)
+        finish.call(item, index, result)
         result
       end
     end
