@@ -162,9 +162,7 @@ bun add -g @herb-tools/linter
 Then register the `herb` linter for the `eruby` filetype and trigger it from an autocommand:
 
 ```lua
-require('lint').linters_by_ft = {
-  eruby = { 'herb' },
-}
+require('lint').linters_by_ft.eruby = { 'herb' }
 
 vim.api.nvim_create_autocmd({ "BufWritePost" }, {
   callback = function()
