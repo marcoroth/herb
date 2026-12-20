@@ -35,7 +35,36 @@ afterEach(() => {
   }
 })
 
+function backendFailingOn(marker: string) {
+  return new Proxy(Herb, {
+    get(target, property) {
+      if (property === "parse") {
+        return (...parameters: Parameters<typeof Herb.parse>) => {
+          if (parameters[0].includes(marker)) throw new Error("parse failed")
+
+          return target.parse(...parameters)
+        }
+      }
+
+      const value = Reflect.get(target, property)
+
+      return typeof value === "function" ? value.bind(target) : value
+    },
+  })
+}
+
 describe("buildPartialIndex", () => {
+  test("keeps the readable sibling when the preferred template fails to load", async () => {
+    const root = project({
+      "app/views/users/_card.html.erb": `<%# locals: (user:) %>\n<article data-broken></article>\n`,
+      "app/views/users/_card.json.erb": `<%# locals: (user:) %>\n{}\n`,
+    })
+
+    const index = await buildPartialIndex(backendFailingOn("data-broken"), root)
+
+    expect(index.lookup("users/card", "app/views/users/show.html.erb")?.file).toBe("app/views/users/_card.json.erb")
+  })
+
   test("prefers the base template over every variant", async () => {
     const root = project({
       "app/views/users/_card.en.html.erb": `<%# locals: (locale_variant:) %>\n`,

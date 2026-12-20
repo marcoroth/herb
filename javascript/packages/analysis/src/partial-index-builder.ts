@@ -52,11 +52,10 @@ export async function buildPartialIndex(herb: HerbBackend, projectPath: string):
     const name = partialNameForFile(file, viewRoot)
     if (name === null) continue
 
-    filesByName.set(name, [...(filesByName.get(name) ?? []), file])
-
     const declaration = declarationFromFile(herb, projectPath, file)
     if (!declaration) continue
 
+    filesByName.set(name, [...(filesByName.get(name) ?? []), file])
     declarationsByFile.set(file, declaration)
 
     const existing = declarations.get(name)
