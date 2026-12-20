@@ -158,7 +158,7 @@ export class RuntimeReports {
 
     if (!shard) return []
 
-    const lines = source.split("\n")
+    const lines = source.split(/\r\n|\r|\n/)
 
     return shard.findings.filter(finding => includeValues || !this.overlays(finding)).map(finding => this.hint(finding, lines))
   }
