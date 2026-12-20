@@ -576,6 +576,9 @@ module Herb
         # : () -> Array[[String, Array[untyped]]]
         def fallback_statics_entries: () -> Array[[ String, Array[untyped] ]]
 
+        # : () -> Array[String]
+        def fragment_rendered_locals: () -> Array[String]
+
         # : (Array[untyped]) -> Array[untyped]
         def marked_fallback: (Array[untyped]) -> Array[untyped]
 

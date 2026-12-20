@@ -264,6 +264,28 @@ module Engine
 
         assert_equal Herb::Engine::Slots::ComponentDefinitions::DEFERRED, deferred.keys
       end
+
+      GUARDED = <<~ERB
+        <%# herb:slots client %>
+        <%# herb:state (peek: "basel") %>
+        <input value="<%= peek %>">
+        <% if @admin %>
+          <Fragment>
+            <p id="card">located <%= peek.upcase %></p>
+            <Fallback>
+              <p id="card" class="pulse">Looking up <%= @report %></p>
+            </Fallback>
+          </Fragment>
+        <% end %>
+      ERB
+
+      test "a fragment inside a conditional that did not render parks its fallback without running its Ruby" do
+        assert_evaluated_snapshot(GUARDED, { "@admin" => false, "@report" => "private report" }, page_options)
+      end
+
+      test "a fragment inside a conditional that rendered parks its fallback with its ERB evaluated" do
+        assert_evaluated_snapshot(GUARDED, { "@admin" => true, "@report" => "private report" }, page_options)
+      end
     end
   end
 end

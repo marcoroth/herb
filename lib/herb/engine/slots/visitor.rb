@@ -2052,6 +2052,7 @@ module Herb
           nodes.push(text_node(@markers.statics_close), erb_code_node("end"))
 
           document_node.children.unshift(erb_code_node("#{COVERED} ||= {}"))
+          fragment_rendered_locals.reverse_each { |local| document_node.children.unshift(erb_code_node(local)) }
           document_node.children.concat(nodes)
         end
 
@@ -2085,7 +2086,27 @@ module Herb
 
             next unless index
 
-            [@markers.statics_key(index, 1), [text_node(@markers.branch(index, 1)), *marked_fallback(body)]]
+            marked = marked_fallback(body)
+            rendered = "_herb_fragment_#{index}_rendered"
+            node.statements.unshift(erb_code_node("#{rendered} = true"))
+
+            [@markers.statics_key(index, 1), [
+              erb_code_node("if #{rendered}"),
+              text_node(@markers.branch(index, 1)),
+              *marked,
+              erb_code_node("else"),
+              raw_text_node("#{@markers.branch(index, 1)}#{Statics.new(@standing).markup(marked)}"),
+              erb_code_node("end")
+            ]]
+          }
+        end
+
+        #: () -> Array[String]
+        def fragment_rendered_locals
+          @fragment_fallbacks.filter_map { |node, _body|
+            index = @indices[node]
+
+            "_herb_fragment_#{index}_rendered = false" if index
           }
         end
 
