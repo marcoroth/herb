@@ -7,6 +7,8 @@ import { UnavailableAlert } from "./unavailable-alert"
 import { diagnosticsFromError, diagnosticsFromBrokenFile } from "./diagnostics"
 import { heldRuntime } from "./runtime-handle"
 
+import type { RuntimeDiagnostic } from "../runtime/report"
+
 import type { AssetMessage, BrokenFile, DiagnosticSink, HerbClientOptions, HerbMessage, WelcomeMessage, SchemaMessage, InvalidateMessage, ErrorMessage } from "./types"
 
 const DEFAULT_PORT = 8592
@@ -22,6 +24,7 @@ export class HerbClient {
   private hasConnectedBefore = false
   private projectMatch: boolean | null = null
   private serverInstance: string | null = null
+  private reportedFiles = new Set<string>()
   private connectionDot: ConnectionDot
 
   constructor(options: HerbClientOptions = {}) {
@@ -183,17 +186,40 @@ export class HerbClient {
 
     if (!sink || files === undefined) return
 
-    if (replace) sink.clearAll()
+    if (replace) {
+      const named = new Set(files.map(broken => broken.file))
+
+      for (const file of this.reportedFiles) {
+        if (named.has(file)) continue
+
+        sink.clear(file)
+        this.reportedFiles.delete(file)
+      }
+    }
 
     for (const broken of files) {
-      sink.report(broken.file, diagnosticsFromBrokenFile(broken))
+      this.report(broken.file, diagnosticsFromBrokenFile(broken))
+    }
+  }
+
+  private report(file: string, diagnostics: RuntimeDiagnostic[]): void {
+    const sink = this.getDiagnostics()
+
+    if (!sink) return
+
+    sink.report(file, diagnostics)
+
+    if (diagnostics.length > 0) {
+      this.reportedFiles.add(file)
+    } else {
+      this.reportedFiles.delete(file)
     }
   }
 
   private handleSchema(message: SchemaMessage): void {
     this.options.onSchema?.(message)
 
-    this.getDiagnostics()?.report(message.file, message.diagnostics ?? [])
+    this.report(message.file, message.diagnostics ?? [])
 
     this.options.hotReload?.onSchema(message)
   }
@@ -212,7 +238,7 @@ export class HerbClient {
   private handleError(message: ErrorMessage): void {
     this.options.onError?.(message)
 
-    this.getDiagnostics()?.report(message.file, diagnosticsFromError(message))
+    this.report(message.file, diagnosticsFromError(message))
 
     this.options.hotReload?.onError(message)
   }

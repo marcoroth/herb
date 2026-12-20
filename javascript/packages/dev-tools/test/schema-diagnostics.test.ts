@@ -135,3 +135,24 @@ test("a cleared Dev server card leaves a later local card with the same key alon
     devTools?.stop()
   }
 })
+
+test("a reconnect to the same server keeps the hot reload hints and refresh failures", () => {
+  const devTools = HerbDevTools.start({ devServer: false, overlay: false })
+
+  expect(devTools).not.toBeNull()
+
+  try {
+    const internals = devTools as unknown as { panel: { diagnosticCount: number }, diagnosticSink(): { report(file: string, d: unknown[]): void } }
+    const client = new HerbClient({ diagnostics: () => internals.diagnosticSink() as never })
+    const welcome = { type: "welcome", project: "/app", instance: "one", broken_files: [] } as WelcomeMessage
+
+    client["handleWelcome"](welcome)
+    internals.diagnosticSink().report("herb-dev-server-capability-statics", [{ template: "(this page)", message: "hint", severity: "hint", origin: "Herb Dev Server" }])
+    internals.diagnosticSink().report("app/views/posts/index.html.erb", [{ template: "app/views/posts/index.html.erb", message: "the server answered 500", severity: "error", origin: "Herb Dev Server" }])
+    client["handleWelcome"](welcome)
+
+    expect(internals.panel.diagnosticCount).toBe(2)
+  } finally {
+    devTools?.stop()
+  }
+})

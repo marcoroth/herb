@@ -157,10 +157,10 @@ describe("templates the server says were already broken", () => {
           reported.push([file, diagnostics.length])
           calls.push(`report ${file}`)
         },
-        clear: () => {},
-        clearAll: () => {
-          calls.push("clearAll")
+        clear: (file: string) => {
+          calls.push(`clear ${file}`)
         },
+        clearAll: () => {},
       },
     }
   }
@@ -203,15 +203,38 @@ describe("templates the server says were already broken", () => {
     expect(reported).toEqual([])
   })
 
-  test("a reconnect to the same server clears earlier reports before reporting what the welcome names", () => {
+  test("a reconnect to the same server clears the templates its welcome no longer names", () => {
     const { calls, sink } = collectingSink()
     const client = new HerbClient({ diagnostics: () => sink })
-    const broken = [{ file: "a.html.erb", errors: errorMessage().errors }]
+    const errors = errorMessage().errors
 
-    client["handleWelcome"](welcome(broken, "one"))
-    client["handleWelcome"](welcome(broken, "one"))
+    client["handleWelcome"](welcome([{ file: "a.html.erb", errors }, { file: "b.html.erb", errors }], "one"))
+    client["handleWelcome"](welcome([{ file: "a.html.erb", errors }], "one"))
 
-    expect(calls).toEqual(["report a.html.erb", "clearAll", "report a.html.erb"])
+    expect(calls).toEqual(["report a.html.erb", "report b.html.erb", "clear b.html.erb", "report a.html.erb"])
+  })
+
+  test("a reconnect to the same server clears a template a schema reported", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+    const diagnostics = [{ template: "c.html.erb", message: "slot outside a region", severity: "error" as const }]
+
+    client["handleWelcome"](welcome([], "one"))
+    client["handleSchema"]({ type: "schema", file: "c.html.erb", diagnostics } as never)
+    client["handleWelcome"](welcome([], "one"))
+
+    expect(calls).toEqual(["report c.html.erb", "clear c.html.erb"])
+  })
+
+  test("a reconnect to the same server leaves reports the client did not make alone", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome([], "one"))
+    sink.report("herb-dev-server-capability-statics", [{}])
+    client["handleWelcome"](welcome([], "one"))
+
+    expect(calls).toEqual(["report herb-dev-server-capability-statics"])
   })
 
   test("a welcome from a restarted server keeps earlier reports", () => {
