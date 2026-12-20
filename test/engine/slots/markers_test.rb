@@ -579,6 +579,24 @@ module Engine
           options
         )
       end
+
+      test "strips slot markers and anchors from parked markup" do
+        markup = %(<p data-herb-slot="0:child">Hi</p><!--herb-slot:1:conditional--><!--/herb-slot:1--><!--herb-item:2:-->x<!--/herb-item:2-->)
+
+        assert_equal "<p>Hi</p>…x", Herb::Engine::Slots::Markers.strip(markup, placeholder: "…")
+      end
+
+      test "strips a slot attribute written after a newline" do
+        assert_equal "<p></p>", Herb::Engine::Slots::Markers.strip(%(<p\ndata-herb-slot="0:child"></p>))
+      end
+
+      test "strips text that repeats an unclosed marker prefix in linear time" do
+        markup = "<!--herb-slot:1:" * 20_000
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+        assert_equal markup, Herb::Engine::Slots::Markers.strip(markup)
+        assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 1
+      end
     end
   end
 end

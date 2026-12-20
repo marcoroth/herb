@@ -14,6 +14,14 @@ module Herb
 
         COMMENT: Regexp
 
+        MARKER: Regexp
+
+        EMPTY_SLOT: Regexp
+
+        SLOT_ATTRIBUTE: String
+
+        SLOT_ATTRIBUTE_PATTERN: Regexp
+
         FOREIGN_ATTRIBUTE: String
 
         FOREIGN_ROOTS: Hash[Symbol, String]
@@ -24,6 +32,9 @@ module Herb
 
         # : (String) -> bool
         def self.marker?: (String) -> bool
+
+        # : (String, ?placeholder: String) -> String
+        def self.strip: (String, ?placeholder: String) -> String
 
         # : (String) -> String
         def self.seeds_expression: (String) -> String
