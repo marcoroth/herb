@@ -379,3 +379,47 @@ fn check_ends_with_a_summary() {
   assert!(output.contains("Ruby"), "{output}");
   assert!(output.contains("Duration"), "{output}");
 }
+
+#[test]
+fn check_accepts_a_nested_conditional_whose_every_branch_is_a_literal() {
+  let project = Project::new("check_nested_conditional");
+  project.write(
+    "app/views/posts/index.html.erb",
+    "<%= render partial: flag ? \"posts/a\" : (other ? \"posts/b\" : \"posts/c\") %>",
+  );
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+  project.write("app/views/posts/_c.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("Conditional render calls"), "{output}");
+  assert!(!output.contains("Unresolved render calls"), "{output}");
+  assert!(!output.contains("Unused partials"), "{output}");
+}
+
+#[test]
+fn check_accepts_a_conditional_that_names_the_same_partial_twice() {
+  let project = Project::new("check_same_conditional");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/row\" : \"posts/row\" %>");
+  project.write("app/views/posts/_row.html.erb", "<tr></tr>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("Conditional render calls"), "{output}");
+  assert_eq!(output.matches("posts/_row.html.erb").count(), 1, "{output}");
+}
+
+#[test]
+fn check_reports_a_conditional_with_a_nonliteral_branch() {
+  let project = Project::new("check_nonliteral_conditional");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/a\" : missing_name %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 1, "{output}");
+  assert!(output.contains("Unresolved render calls"), "{output}");
+}

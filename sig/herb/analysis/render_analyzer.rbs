@@ -109,6 +109,9 @@ module Herb
 
       def partition_dynamic: (untyped render_calls) -> untyped
 
+      # : (Hash[Symbol, untyped]) -> bool
+      def dynamic_call?: (Hash[Symbol, untyped]) -> bool
+
       def dynamic_partial?: (untyped partial_name) -> untyped
 
       def collect_all_dynamic_prefixes: (untyped dynamic_calls, untyped ruby_references) -> untyped
@@ -127,13 +130,19 @@ module Herb
       def missing_format?: (String) -> bool
 
       # : (String) -> bool
-      def only_literal_branches?: (String) -> bool
-
-      # : (String) -> bool
       def partial_path_segment?: (String) -> bool
+
+      # : (String) -> untyped
+      def conditional_node: (String) -> untyped
 
       # : (String) -> Array[String]
       def static_branches: (String) -> Array[String]
+
+      # : (untyped) -> Array[String]?
+      def literal_branches: (untyped) -> Array[String]?
+
+      # : (untyped) -> Array[String]?
+      def single_literal_branch: (untyped) -> Array[String]?
 
       # : (String) -> String?
       def render_name_kind: (String) -> String?

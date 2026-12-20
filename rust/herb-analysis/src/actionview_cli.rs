@@ -162,61 +162,81 @@ fn missing_format(file: &str) -> bool {
   herb_analysis::partial_resolution::format_of(file).is_none()
 }
 
-fn only_literal_branches(branches: &str) -> bool {
-  let mut rest = branches;
-  let mut residue = String::new();
+fn conditional_node<'a>(result: &'a ruby_prism::ParseResult<'a>) -> Option<ruby_prism::IfNode<'a>> {
+  let node = result.node();
+  let program = node.as_program_node()?;
+  let statements = program.statements();
+  let body = statements.body();
 
-  while let Some(start) = rest.find(['"', '\'']) {
-    residue.push_str(&rest[..start]);
-
-    let quote = rest.as_bytes()[start] as char;
-    let after = &rest[start + 1..];
-
-    let Some(end) = after.find(quote) else {
-      return false;
-    };
-
-    rest = &after[end + 1..];
+  if body.iter().count() != 1 {
+    return None;
   }
 
-  residue.push_str(rest);
+  body.iter().next()?.as_if_node()
+}
 
-  residue
-    .chars()
-    .all(|character| matches!(character, '?' | ':' | '(' | ')') || character.is_whitespace())
+fn parse_conditional(expression: &str) -> Option<ruby_prism::ParseResult<'_>> {
+  if !expression.contains('?') {
+    return None;
+  }
+
+  let result = ruby_prism::parse(expression.as_bytes());
+
+  if result.errors().count() > 0 {
+    return None;
+  }
+
+  conditional_node(&result)?;
+
+  Some(result)
+}
+
+fn literal_branches(node: &ruby_prism::Node) -> Option<Vec<String>> {
+  if let Some(string) = node.as_string_node() {
+    let value = String::from_utf8(string.unescaped().to_vec()).ok()?;
+
+    return if value.is_empty() { None } else { Some(vec![value]) };
+  }
+
+  if let Some(parentheses) = node.as_parentheses_node() {
+    return literal_branches(&parentheses.body()?);
+  }
+
+  if let Some(statements) = node.as_statements_node() {
+    let body = statements.body();
+
+    if body.iter().count() != 1 {
+      return None;
+    }
+
+    return literal_branches(&body.iter().next()?);
+  }
+
+  if let Some(conditional) = node.as_if_node() {
+    let consequent = literal_branches(&conditional.statements()?.as_node())?;
+    let subsequent = conditional.subsequent()?;
+
+    let alternative = match subsequent.as_else_node() {
+      Some(otherwise) => literal_branches(&otherwise.statements()?.as_node())?,
+      None => literal_branches(&subsequent)?,
+    };
+
+    return Some([consequent, alternative].concat());
+  }
+
+  None
 }
 
 fn static_branches(expression: &str) -> Vec<String> {
-  let mut found: Vec<String> = Vec::new();
-
-  let Some((_, branches)) = expression.split_once('?') else {
-    return found;
+  let Some(result) = parse_conditional(expression) else {
+    return Vec::new();
   };
 
-  if branches.contains('+') || !only_literal_branches(branches) {
-    return found;
-  }
+  let Some(conditional) = conditional_node(&result) else {
+    return Vec::new();
+  };
 
-  let mut rest = branches;
-
-  while let Some(start) = rest.find(['"', '\'']) {
-    let quote = rest.as_bytes()[start] as char;
-    let after = &rest[start + 1..];
-
-    let Some(end) = after.find(quote) else {
-      break;
-    };
-
-    let literal = &after[..end];
-
-    if !literal.is_empty() && !literal.contains("#{") && !found.iter().any(|seen| seen == literal) {
-      found.push(literal.to_string());
-    }
-
-    rest = &after[end + 1..];
-  }
-
-  found
+  literal_branches(&conditional.as_node()).unwrap_or_default()
 }
 
 fn render_name_kind(name: &str) -> Option<&'static str> {
@@ -408,11 +428,18 @@ fn check(arguments: &[String]) -> i32 {
 
           if branches.len() > 1 && targets.len() == branches.len() {
             rendered.extend(targets.iter().cloned());
-            branching_sites.push((
-              relative(file, &root),
-              name.clone(),
-              targets.iter().map(|target| relative(target, &root)).collect(),
-            ));
+
+            let mut shown: Vec<String> = Vec::new();
+
+            for target in &targets {
+              let path = relative(target, &root);
+
+              if !shown.contains(&path) {
+                shown.push(path);
+              }
+            }
+
+            branching_sites.push((relative(file, &root), name.clone(), shown));
           } else if !guessed {
             unresolved.push((relative(file, &root), name.clone()));
           }

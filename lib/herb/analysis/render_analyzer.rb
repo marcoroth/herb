@@ -2,6 +2,7 @@
 # typed: false
 
 require "pathname"
+require "prism"
 
 require_relative "../colors"
 require_relative "../configuration"
@@ -487,11 +488,11 @@ module Herb
 
             calls.each do |call|
               location = call[:location] ? dimmed("at #{call[:location]}") : nil
-              expected = expected_file_path(call[:partial], result.view_root)
               kind = render_name_kind(call[:partial])
               label = kind ? " #{dimmed("(#{kind})")}" : ""
+              expected = partial_path_segment?(call[:partial]) ? " #{dimmed("-")} #{dimmed(expected_file_path(call[:partial], result.view_root))}" : ""
 
-              puts "   #{bold(red("\u2717"))} #{bold(call[:partial])}#{label} #{location} #{dimmed("-")} #{dimmed(expected)}"
+              puts "   #{bold(red("\u2717"))} #{bold(call[:partial])}#{label} #{location}#{expected}"
             end
           end
         end
@@ -547,7 +548,7 @@ module Herb
       def print_summary_line(result)
         render_parts = [] #: Array[String]
 
-        partials_only = result.render_calls.count { |call| call[:partial] && !dynamic_partial?(call[:partial]) }
+        partials_only = result.render_calls.count { |call| call[:partial] && !dynamic_call?(call) }
         render_parts << stat(result.render_calls.count, "total", :green)
         render_parts << stat(partials_only, "with partial", :green)
         render_parts << stat(result.dynamic_calls.count, "dynamic", :red) if result.dynamic_calls.any?
@@ -1191,7 +1192,7 @@ module Herb
         dynamic = [] #: Array[Hash[Symbol, untyped]]
 
         render_calls.each do |call|
-          if call[:interpolated] || (call[:partial] && dynamic_partial?(call[:partial]))
+          if dynamic_call?(call)
             dynamic << call
           else
             static << call
@@ -1199,6 +1200,16 @@ module Herb
         end
 
         [static, dynamic]
+      end
+
+      #: (Hash[Symbol, untyped]) -> bool
+      def dynamic_call?(call)
+        partial = call[:partial]
+
+        return false if partial && conditional_node(partial)
+        return true if call[:interpolated]
+
+        !partial.nil? && dynamic_partial?(partial)
       end
 
       def dynamic_partial?(partial_name)
@@ -1247,7 +1258,7 @@ module Herb
           branches = static_branches(call[:partial])
           targets = branches.filter_map { |branch| resolve_partial(branch, call[:file], result.partial_files, result.view_root) }
 
-          [call, targets] if branches.size > 1 && targets.size == branches.size
+          [call, targets.uniq] if branches.size > 1 && targets.size == branches.size
         end
       end
 
@@ -1271,26 +1282,55 @@ module Herb
       end
 
       #: (String) -> bool
-      def only_literal_branches?(branches)
-        residue = branches.gsub(/"[^"]*"|'[^']*'/, "")
-
-        residue.match?(/\A[?:()\s]*\z/)
-      end
-
-      #: (String) -> bool
       def partial_path_segment?(value)
         value.match?(%r{\A[a-z0-9_/-]+\z})
       end
 
+      #: (String) -> untyped
+      def conditional_node(expression)
+        return nil unless expression.include?("?")
+
+        result = Prism.parse(expression)
+
+        return nil unless result.success?
+
+        statements = result.value.statements.body
+
+        return nil unless statements.size == 1
+
+        node = statements.first
+
+        node.is_a?(Prism::IfNode) ? node : nil
+      end
+
       #: (String) -> Array[String]
       def static_branches(expression)
-        head, branches = expression.split("?", 2)
+        node = conditional_node(expression)
 
-        return [] if branches.nil? || head.nil?
-        return [] if branches.include?("+")
-        return [] unless only_literal_branches?(branches)
+        node ? literal_branches(node) || [] : []
+      end
 
-        branches.scan(/["']([^"'\#]+)["']/).flatten.uniq
+      #: (untyped) -> Array[String]?
+      def literal_branches(node)
+        case node
+        when Prism::StringNode
+          node.unescaped.empty? ? nil : [node.unescaped]
+        when Prism::ParenthesesNode
+          single_literal_branch(node.body)
+        when Prism::StatementsNode
+          node.body.size == 1 ? literal_branches(node.body.first) : nil
+        when Prism::IfNode
+          subsequent = node.subsequent
+          consequent = single_literal_branch(node.statements)
+          alternative = single_literal_branch(subsequent.is_a?(Prism::ElseNode) ? subsequent.statements : subsequent)
+
+          consequent && alternative ? consequent + alternative : nil
+        end
+      end
+
+      #: (untyped) -> Array[String]?
+      def single_literal_branch(node)
+        node.nil? ? nil : literal_branches(node)
       end
 
       #: (String) -> String?

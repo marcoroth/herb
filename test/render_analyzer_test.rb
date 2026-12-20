@@ -65,6 +65,64 @@ class RenderAnalyzerTest < Minitest::Spec
 
     assert_empty analyzer.send(:static_branches, 'flag ? "posts/a" : (other ? "posts/b" : missing_name)')
     assert_empty analyzer.send(:static_branches, 'flag ? "posts/a" : fallback')
+    assert_empty analyzer.send(:static_branches, 'flag ? "posts/#{slug}" : "posts/b"')
+  end
+
+  test "static_branches takes every branch of a nested conditional" do
+    analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
+
+    assert_equal ["posts/a", "posts/b", "posts/c"], analyzer.send(:static_branches, 'flag ? "posts/a" : (other ? "posts/b" : "posts/c")')
+    assert_equal ["posts/a", "posts/b", "posts/c"], analyzer.send(:static_branches, 'flag ? "posts/a" : other ? "posts/b" : "posts/c"')
+  end
+
+  test "static_branches accepts a nonliteral condition" do
+    analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
+
+    assert_equal ["posts/a", "posts/b"], analyzer.send(:static_branches, 'post.featured? && current_user.admin? ? "posts/a" : "posts/b"')
+  end
+
+  test "static_branches counts a repeated literal as two branches" do
+    analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
+
+    assert_equal ["posts/row", "posts/row"], analyzer.send(:static_branches, 'flag ? "posts/row" : "posts/row"')
+  end
+
+  test "resolves a conditional that names the same partial on both sides" do
+    directory = create_project(
+      "app/views/posts/index.html.erb" => '<%= render partial: flag ? "posts/row" : "posts/row" %>',
+      "app/views/posts/_row.html.erb" => "<tr></tr>"
+    )
+
+    result = check(directory)
+
+    assert_empty result.unresolved
+    assert_empty result.unused
+  end
+
+  test "resolves a nested conditional where every branch is a literal" do
+    directory = create_project(
+      "app/views/posts/index.html.erb" => '<%= render partial: flag ? "posts/a" : (other ? "posts/b" : "posts/c") %>',
+      "app/views/posts/_a.html.erb" => "<div></div>",
+      "app/views/posts/_b.html.erb" => "<div></div>",
+      "app/views/posts/_c.html.erb" => "<div></div>"
+    )
+
+    result = check(directory)
+
+    assert_empty result.unresolved
+    assert_empty result.unused
+  end
+
+  test "reports a conditional render whose branch is not a literal" do
+    directory = create_project(
+      "app/views/posts/index.html.erb" => '<%= render partial: flag ? "posts/a" : missing_name %>',
+      "app/views/posts/_a.html.erb" => "<div></div>"
+    )
+
+    result = check(directory)
+
+    assert_equal 1, result.unresolved.size
+    assert_equal 'flag ? "posts/a" : missing_name', result.unresolved.first[:partial]
   end
 
   test "detects unused partial" do
