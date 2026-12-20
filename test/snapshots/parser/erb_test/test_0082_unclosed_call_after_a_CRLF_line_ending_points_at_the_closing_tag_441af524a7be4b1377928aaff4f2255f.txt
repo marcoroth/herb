@@ -7,13 +7,7 @@ foo(1, %>
 @ DocumentNode (location: (1:0)-(2:9))
 └── children: (1 item)
     └── @ ERBContentNode (location: (1:0)-(2:9))
-        ├── errors: (2 errors)
-        │   ├── @ RubyParseError (location: (2:7)-(2:9))
-        │   │   ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
-        │   │   ├── error_message: "unexpected end-of-input; expected a `)` to close the arguments"
-        │   │   ├── diagnostic_id: "argument_term_paren"
-        │   │   └── level: "syntax"
-        │   │
+        ├── errors: (1 error)
         │   └── @ RubyParseError (location: (2:7)-(2:9))
         │       ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
         │       ├── error_message: "unexpected end-of-input; expected a `)` to close the arguments"

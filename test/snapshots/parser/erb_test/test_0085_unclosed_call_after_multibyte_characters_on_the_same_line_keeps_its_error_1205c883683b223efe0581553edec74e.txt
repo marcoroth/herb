@@ -29,13 +29,7 @@ input: "<p>日本語日本語</p><%= foo(1, %>"
     │   └── element_source: "HTML"
     │
     └── @ ERBContentNode (location: (1:13)-(1:26))
-        ├── errors: (2 errors)
-        │   ├── @ RubyParseError (location: (1:24)-(1:26))
-        │   │   ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
-        │   │   ├── error_message: "unexpected end-of-input; expected a `)` to close the arguments"
-        │   │   ├── diagnostic_id: "argument_term_paren"
-        │   │   └── level: "syntax"
-        │   │
+        ├── errors: (1 error)
         │   └── @ RubyParseError (location: (1:24)-(1:26))
         │       ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
         │       ├── error_message: "unexpected end-of-input; expected a `)` to close the arguments"
