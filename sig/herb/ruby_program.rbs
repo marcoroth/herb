@@ -47,5 +47,14 @@ module Herb
 
     # : (untyped) -> Integer?
     def offset_of: (untyped) -> Integer?
+
+    # : (String, Integer) -> Integer
+    def column_bytesize: (String, Integer) -> Integer
+
+    # : (String, Integer) -> Integer
+    def sequence_length: (String, Integer) -> Integer
+
+    # : (Integer) -> Integer
+    def lead_length: (Integer) -> Integer
   end
 end

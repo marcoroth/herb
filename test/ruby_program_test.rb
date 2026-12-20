@@ -99,6 +99,16 @@ class RubyProgramTest < Minitest::Spec
     )
   end
 
+  test "resolves ERB tags after overlong and truncated UTF-8 sequences on the same line" do
+    assert_equal(
+      [
+        [" a.b ", ["a.b"]],
+        [" c ", ["c"]]
+      ],
+      resolved_sources("\xE0\x80\x80<%= a.b %>\xE3<%= c %>")
+    )
+  end
+
   test "answers nothing when the document carries no program" do
     document = Herb.parse(%(<p><%= @a %></p>)).value
 

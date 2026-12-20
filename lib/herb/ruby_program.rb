@@ -111,7 +111,39 @@ module Herb
 
       return nil unless start && line
 
-      start + line[0, position.column].to_s.bytesize
+      start + column_bytesize(line, position.column)
+    end
+
+    #: (String, Integer) -> Integer
+    def column_bytesize(line, column)
+      index = 0
+
+      column.times do
+        break if index >= line.bytesize
+
+        index += sequence_length(line, index)
+      end
+
+      index
+    end
+
+    #: (String, Integer) -> Integer
+    def sequence_length(line, index)
+      length = lead_length(line.getbyte(index).to_i)
+
+      return 1 if index + length > line.bytesize
+      return 1 unless (1...length).all? { |offset| (line.getbyte(index + offset).to_i & 0xC0) == 0x80 }
+
+      length
+    end
+
+    #: (Integer) -> Integer
+    def lead_length(lead)
+      if (lead & 0xE0) == 0xC0 then 2
+      elsif (lead & 0xF0) == 0xE0 then 3
+      elsif (lead & 0xF8) == 0xF0 then 4
+      else 1
+      end
     end
   end
 end
