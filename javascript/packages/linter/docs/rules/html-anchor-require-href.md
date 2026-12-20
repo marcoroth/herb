@@ -21,7 +21,7 @@ Adding `tabindex="0"` to an `<a>` without an `href` does not fix this, and the r
 ```
 
 ```erb
-<button type="button" data-action="click->doSomething">I perform an action</button>
+<button type="button" data-action="click->example#doSomething">I perform an action</button>
 ```
 
 ### 🚫 Bad
@@ -35,11 +35,11 @@ Adding `tabindex="0"` to an `<a>` without an `href` does not fix this, and the r
 ```
 
 ```erb
-<a data-action="click->doSomething">I'm a fake link</a>
+<a data-action="click->example#doSomething">I'm a fake link</a>
 ```
 
 ```erb
-<a tabindex="0" data-action="click->doSomething">I'm a focusable fake link</a>
+<a tabindex="0" data-action="click->example#doSomething">I'm a focusable fake link</a>
 ```
 
 ## References
