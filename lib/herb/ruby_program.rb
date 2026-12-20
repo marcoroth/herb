@@ -41,7 +41,9 @@ module Herb
       @lines = [] #: Array[String]
       @starts = [0] #: Array[Integer]
 
-      source.scrub { |bytes| "?" * bytes.bytesize }.scan(/[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+\z/) do |line|
+      scanned = source.scrub { |bytes| "?" * bytes.bytesize }.scan(/[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+\z/) #: Array[String]
+
+      scanned.each do |line|
         start = @starts.fetch(-1)
 
         @lines << source.byteslice(start, line.bytesize).to_s
