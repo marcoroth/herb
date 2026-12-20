@@ -1,6 +1,12 @@
 import { EMPTY_CHAIN, NO_ROOTS, MAX_ANCESTOR_CHAINS } from "./render-graph-utils.js"
 
-import type { PartialContext, PartialCallSite, TemplateRoots, SerializedRenderGraph, InferredSignature, AncestorChain, CallFrame } from "./render-graph-utils.js"
+import type { PartialContext, PartialCallSite, TemplateRoots, SerializedRenderGraph, InferredSignature, AncestorChain, CallFrame, YieldSite } from "./render-graph-utils.js"
+
+function sameYield(left: PartialCallSite, right?: PartialCallSite): boolean {
+  if (!right) return false
+
+  return left.location?.line === right.location?.line && left.location?.column === right.location?.column && left.ancestors.join(">") === right.ancestors.join(">")
+}
 
 const UNRESOLVED: PartialContext = Object.freeze({ chains: [], resolved: false })
 const DOCUMENT_ROOT: PartialContext = Object.freeze({ chains: [EMPTY_CHAIN], resolved: true })
@@ -73,6 +79,44 @@ export class RenderGraph {
       changed = true
 
       this.callSites.set(partialFile, [...this.callersOf(partialFile), ...callSites])
+    }
+
+    if (changed) this.contexts.clear()
+
+    return changed
+  }
+
+  replaceLayoutYieldsFrom(layout: string, yields: YieldSite[]): boolean {
+    let changed = false
+
+    for (const [partialFile, callSites] of this.callSites) {
+      const isYield = (callSite: PartialCallSite) => callSite.caller === layout && (callSite.via ?? "render") === "layout"
+      const previous = callSites.filter(isYield)
+
+      if (previous.length === 0) continue
+
+      const kept = callSites.filter(callSite => !isYield(callSite))
+
+      const replacements: PartialCallSite[] = yields.map(({ ancestors, ancestorAttributes, location }) => ({
+        caller: layout,
+        locals: [],
+        ancestors,
+        ancestorAttributes,
+        via: "layout",
+        location,
+      }))
+
+      if (previous.length === replacements.length && replacements.every((replacement, index) => sameYield(replacement, previous[index]))) {
+        continue
+      }
+
+      changed = true
+
+      if (kept.length + replacements.length > 0) {
+        this.callSites.set(partialFile, [...kept, ...replacements])
+      } else {
+        this.callSites.delete(partialFile)
+      }
     }
 
     if (changed) this.contexts.clear()

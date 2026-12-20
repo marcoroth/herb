@@ -127,6 +127,7 @@ export class Session {
       this.saveOrchestrator.forget(change.document.uri)
       this.changes.cancel(change.document.uri)
       this.diagnostics.clear(change.document.uri)
+      this.projects.get(change.document.uri)?.index.forget(change.document.uri)
     })
 
     this.documents.onDidChangeContent((change) => {

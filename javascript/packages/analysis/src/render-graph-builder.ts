@@ -13,7 +13,7 @@ import { RenderGraph } from "./render-graph"
 
 import type { PartialIndex } from "./partial-index"
 import type { ERBRenderNode, ERBYieldNode, HerbBackend, Node } from "@herb-tools/core"
-import type { CallSiteLocation, PartialCallSite, SerializedRenderGraph, StaticAttributeMap, TemplateRoots } from "./render-graph-utils"
+import type { CallSiteLocation, PartialCallSite, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
 
 import { NO_ROOTS } from "./render-graph-utils"
 import { TEMPLATE_GLOB_PATTERN } from "./partial-resolution"
@@ -41,12 +41,6 @@ interface RenderSite {
   node: ERBRenderNode
   ancestors: string[]
   ancestorAttributes?: StaticAttributeMap[]
-}
-
-export interface YieldSite {
-  ancestors: string[]
-  ancestorAttributes?: StaticAttributeMap[]
-  location?: CallSiteLocation
 }
 
 interface ScannedTemplate {

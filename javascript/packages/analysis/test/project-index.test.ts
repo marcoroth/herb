@@ -110,6 +110,64 @@ describe("ProjectIndex", () => {
       expect(index.partials?.lookup("posts/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe(created)
       expect(index.callers?.callersOf(created).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
     })
+
+    test("keeps the open buffer declaration when the created partial is being edited", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<%= render "posts/card" %>\n`,
+      })
+
+      const created = "app/views/posts/_card.html.erb"
+
+      writeFileSync(join(root, created), `<%# locals: (post:) %>\n<article></article>\n`, "utf-8")
+
+      await index.handleCreate(uriFor(created), `<%# locals: (post:, featured:) %>\n<article></article>\n`)
+
+      expect(index.partials?.lookup("posts/card", "app/views/posts/index.html.erb")?.locals.map(local => local.name)).toEqual(["post", "featured"])
+    })
+
+    test("keeps the unsaved caller edges after a partial is created", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<div></div>\n`,
+        "app/views/posts/_card.html.erb": `<article></article>\n`,
+      })
+
+      const caller = "app/views/posts/index.html.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "shared/header" %>\n`)
+
+      const created = "app/views/shared/_header.html.erb"
+
+      mkdirSync(dirname(join(root, created)), { recursive: true })
+      writeFileSync(join(root, created), `<header></header>\n`, "utf-8")
+
+      await index.handleCreate(uriFor(created))
+
+      expect(index.callers?.callersOf(created).map(site => site.caller)).toEqual([caller])
+    })
+  })
+
+  describe("forget", () => {
+    test("drops the cached buffer so a later removal reads the caller from disk", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<div></div>\n`,
+        "app/views/posts/_card.html.erb": `<article></article>\n`,
+        "app/views/shared/_header.html.erb": `<header></header>\n`,
+      })
+
+      const caller = "app/views/posts/index.html.erb"
+      const header = "app/views/shared/_header.html.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "shared/header" %>\n`)
+
+      expect(index.callers?.callersOf(header).map(site => site.caller)).toEqual([caller])
+
+      index.forget(uriFor(caller))
+
+      rmSync(join(root, "app/views/posts/_card.html.erb"))
+      index.remove(uriFor("app/views/posts/_card.html.erb"))
+
+      expect(index.callers?.callersOf(header)).toEqual([])
+    })
   })
 
   describe("handleChange", () => {
@@ -245,6 +303,33 @@ describe("ProjectIndex", () => {
 
       index.remove(uriFor("app/views/posts/_card.html.erb"))
 
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
+    })
+
+    test("drops the layout edge when the layout stops yielding", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
+
+      index.handleChange(uriFor(layout), `<body></body>`)
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb")).toEqual([])
+    })
+
+    test("keeps the layout edge when the layout changes around its yield", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+
+      expect(index.handleChange(uriFor(layout), `<body><%= yield %></body>`)).toBe(false)
       expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
     })
 
