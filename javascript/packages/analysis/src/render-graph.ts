@@ -65,8 +65,36 @@ export class RenderGraph {
   replaceCallsFrom(caller: string, sites: Map<string, PartialCallSite[]>, unresolved = 0): boolean {
     let changed = this.replaceUnresolvedFrom(caller, unresolved)
 
+    if (this.dropCallsFrom(caller, callSite => (callSite.via ?? "render") === "render")) changed = true
+
+    for (const [partialFile, callSites] of sites) {
+      if (callSites.length === 0) continue
+
+      changed = true
+
+      this.callSites.set(partialFile, [...this.callersOf(partialFile), ...callSites])
+    }
+
+    if (changed) this.contexts.clear()
+
+    return changed
+  }
+
+  removeCallsFrom(caller: string): boolean {
+    let changed = this.replaceUnresolvedFrom(caller, 0)
+
+    if (this.dropCallsFrom(caller, () => true)) changed = true
+
+    if (changed) this.contexts.clear()
+
+    return changed
+  }
+
+  private dropCallsFrom(caller: string, matches: (callSite: PartialCallSite) => boolean): boolean {
+    let changed = false
+
     for (const [partialFile, callSites] of this.callSites) {
-      const remaining = callSites.filter(callSite => callSite.caller !== caller)
+      const remaining = callSites.filter(callSite => callSite.caller !== caller || !matches(callSite))
 
       if (remaining.length === callSites.length) continue
 
@@ -78,16 +106,6 @@ export class RenderGraph {
         this.callSites.delete(partialFile)
       }
     }
-
-    for (const [partialFile, callSites] of sites) {
-      if (callSites.length === 0) continue
-
-      changed = true
-
-      this.callSites.set(partialFile, [...this.callersOf(partialFile), ...callSites])
-    }
-
-    if (changed) this.contexts.clear()
 
     return changed
   }

@@ -153,7 +153,11 @@ export class ProjectIndex {
 
     if (!file) return false
 
-    if (source !== undefined) this.sources.set(file, source)
+    if (source === undefined) {
+      this.sources.delete(file)
+    } else {
+      this.sources.set(file, source)
+    }
 
     return this.recollectCallSites(file, source)
   }
@@ -189,7 +193,7 @@ export class ProjectIndex {
       return false
     }
 
-    const stoppedCalling = this.callerIndex.replaceCallsFrom(file, new Map())
+    const stoppedCalling = this.callerIndex.removeCallsFrom(file)
 
     return this.callerIndex.removeCallsTo(file) || stoppedCalling
   }

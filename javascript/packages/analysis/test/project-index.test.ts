@@ -45,8 +45,8 @@ describe("ProjectIndex", () => {
     return pathToFileURL(join(root, path)).toString()
   }
 
-  async function analyzerFor(files: Record<string, string> = FILES): Promise<ProjectIndex> {
-    const index = new ProjectIndex({ root: projectWith(files), backend: Herb })
+  async function analyzerFor(files: Record<string, string> = FILES, resolveLayouts = false): Promise<ProjectIndex> {
+    const index = new ProjectIndex({ root: projectWith(files), backend: Herb, resolveLayouts })
 
     await index.indexAll()
 
@@ -104,6 +104,25 @@ describe("ProjectIndex", () => {
       const declaration = index.partials?.lookup("posts/card", undefined)
 
       expect(declaration?.locals.map(local => local.name)).toContain("featured")
+    })
+
+    test("reads from disk once the editor update is replaced by a saved change", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/shared/_header.html.erb": "<header></header>",
+        "app/views/posts/index.html.erb": `<%= render "posts/card" %>`,
+      })
+
+      const caller = "app/views/posts/index.html.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "posts/card" %>`)
+
+      writeFileSync(join(root, caller), `<%= render "shared/header" %>`, "utf-8")
+
+      index.handleChange(uriFor(caller))
+
+      expect(index.callers?.callersOf("app/views/shared/_header.html.erb").map(site => site.caller)).toEqual([caller])
+      expect(index.callers?.callersOf("app/views/posts/_card.html.erb")).toEqual([])
     })
 
     test("reads from disk when no source is given", async () => {
@@ -193,6 +212,22 @@ describe("ProjectIndex", () => {
       index.remove(uriFor("app/views/posts/_card.turbo_stream.erb"))
 
       expect(index.callers?.unresolvedRenderCount).toBe(1)
+    })
+
+    test("keeps the layout context of a caller it re-resolves", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= render "posts/card" %><%= yield %></body>`,
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.via)).toEqual(["layout"])
+
+      index.remove(uriFor("app/views/posts/_card.html.erb"))
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
     })
 
     test("says nothing changed for a file it never indexed", async () => {
