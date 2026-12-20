@@ -423,3 +423,46 @@ fn check_reports_a_conditional_with_a_nonliteral_branch() {
   assert_eq!(status, 1, "{output}");
   assert!(output.contains("Unresolved render calls"), "{output}");
 }
+
+#[test]
+fn check_accepts_a_conditional_wrapped_in_parentheses() {
+  let project = Project::new("check_parenthesized_conditional");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: (flag ? \"posts/a\" : \"posts/b\") %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("Conditional render calls"), "{output}");
+  assert!(!output.contains("Unused partials"), "{output}");
+}
+
+#[test]
+fn check_counts_the_variants_of_a_conditional_branch_as_rendered() {
+  let project = Project::new("check_conditional_variants");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/a\" : \"posts/b\" %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_a.html+phone.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(!output.contains("Unused partials"), "{output}");
+}
+
+#[test]
+fn graph_reaches_the_branches_of_a_conditional_render() {
+  let project = Project::new("graph_conditional_branches");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/a\" : \"posts/b\" %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["graph", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("posts/a"), "{output}");
+  assert!(output.contains("posts/b"), "{output}");
+  assert!(!output.contains("not rendered"), "{output}");
+}

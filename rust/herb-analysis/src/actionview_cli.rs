@@ -172,7 +172,50 @@ fn conditional_node<'a>(result: &'a ruby_prism::ParseResult<'a>) -> Option<ruby_
     return None;
   }
 
-  body.iter().next()?.as_if_node()
+  unwrap_parentheses(body.iter().next()?).as_if_node()
+}
+
+fn same_format_variants(resolved: &[String]) -> Vec<String> {
+  let Some(target) = resolved.first() else {
+    return Vec::new();
+  };
+
+  let format = herb_analysis::partial_resolution::format_of(target);
+
+  resolved
+    .iter()
+    .skip(1)
+    .filter(|candidate| herb_analysis::partial_resolution::variant_of(candidate).is_some() && herb_analysis::partial_resolution::format_of(candidate) == format)
+    .cloned()
+    .collect()
+}
+
+fn unwrap_parentheses<'pr>(node: ruby_prism::Node<'pr>) -> ruby_prism::Node<'pr> {
+  let mut current = node;
+
+  loop {
+    let Some(parentheses) = current.as_parentheses_node() else {
+      return current;
+    };
+
+    let Some(body) = parentheses.body() else {
+      return current;
+    };
+
+    let Some(statements) = body.as_statements_node() else {
+      return current;
+    };
+
+    if statements.body().iter().count() != 1 {
+      return current;
+    }
+
+    let Some(inner) = statements.body().iter().next() else {
+      return current;
+    };
+
+    current = inner;
+  }
 }
 
 fn parse_conditional(expression: &str) -> Option<ruby_prism::ParseResult<'_>> {
@@ -410,24 +453,19 @@ fn check(arguments: &[String]) -> i32 {
       match resolved.first() {
         Some(target) => {
           rendered.push(target.clone());
-
-          let format = herb_analysis::partial_resolution::format_of(target);
-
-          for candidate in resolved.iter().skip(1) {
-            if herb_analysis::partial_resolution::variant_of(candidate).is_some() && herb_analysis::partial_resolution::format_of(candidate) == format {
-              rendered.push(candidate.clone());
-            }
-          }
+          rendered.extend(same_format_variants(&resolved));
         }
         None => {
           let branches = static_branches(name);
-          let targets: Vec<String> = branches
-            .iter()
-            .filter_map(|branch| index.resolve(branch, Some(file)).first().cloned())
-            .collect();
+          let candidates: Vec<Vec<String>> = branches.iter().map(|branch| index.resolve(branch, Some(file))).collect();
+          let targets: Vec<String> = candidates.iter().filter_map(|resolved| resolved.first().cloned()).collect();
 
           if branches.len() > 1 && targets.len() == branches.len() {
             rendered.extend(targets.iter().cloned());
+
+            for resolved in &candidates {
+              rendered.extend(same_format_variants(resolved));
+            }
 
             let mut shown: Vec<String> = Vec::new();
 
@@ -943,6 +981,20 @@ fn graph_file(file: &Path) -> i32 {
   0
 }
 
+fn expand_conditional(index: &mut PartialIndex, name: &str, file: &str) -> Vec<String> {
+  if !index.resolve(name, Some(file)).is_empty() {
+    return vec![name.to_string()];
+  }
+
+  let branches = static_branches(name);
+
+  if branches.len() < 2 || branches.iter().any(|branch| index.resolve(branch, Some(file)).is_empty()) {
+    return vec![name.to_string()];
+  }
+
+  branches
+}
+
 fn collect_renders(index: &mut PartialIndex, templates: &[String]) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>, BTreeSet<String>) {
   let mut renders: BTreeMap<String, Vec<String>> = BTreeMap::new();
   let mut prefixes: BTreeSet<String> = BTreeSet::new();
@@ -961,8 +1013,10 @@ fn collect_renders(index: &mut PartialIndex, templates: &[String]) -> (BTreeMap<
         .or_else(|| call.object.as_deref().and_then(herb_analysis::template_dependencies::object_partial_name));
 
       if let Some(name) = target {
-        if !names.contains(&name) {
-          names.push(name);
+        for expanded in expand_conditional(index, &name, file) {
+          if !names.contains(&expanded) {
+            names.push(expanded);
+          }
         }
       }
 
