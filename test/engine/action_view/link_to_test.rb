@@ -135,6 +135,43 @@ module Engine
       test "link_to with nil data attribute" do
         assert_optimized_snapshot('<%= link_to "Cart", "/cart", id: "cart", data: { turbo_permanent: nil } %>')
       end
+
+      test "link_to with data attribute from a nil local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", data: { turbo_permanent: permanent } %>', { permanent: nil })
+      end
+
+      test "link_to with data attribute from a false local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", data: { turbo_permanent: permanent } %>', { permanent: false })
+      end
+
+      test "link_to with data attribute from an empty string local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", data: { turbo_permanent: permanent } %>', { permanent: "" })
+      end
+
+      test "link_to with class from a nil local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", class: css_class %>', { css_class: nil })
+      end
+
+      test "link_to with dasherized string key from a nil local" do
+        assert_optimized_snapshot('<%= link_to "Cart", "/cart", "data-turbo-permanent": permanent %>', { permanent: nil })
+      end
+
+      test "link_to with a splat" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { class: "nav", data: { turbo: false } } })
+      end
+
+      test "link_to with a splat carrying method" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { method: :delete } })
+      end
+
+      # TODO: The options passed as a variable next to a block are dropped (#2737).
+      test "link_to with a block and options in a variable" do
+        assert_optimized_mismatch_snapshot('<%= link_to "/", options do %>Home<% end %>', { options: { class: "nav" } })
+      end
+
+      test "button_to with a splat" do
+        assert_optimized_snapshot('<%= button_to "Delete", "/posts/1", **attrs %>', { attrs: { class: "btn", form: { id: "delete" } } })
+      end
     end
   end
 end

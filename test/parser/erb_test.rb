@@ -449,5 +449,49 @@ module Parser
     test "unterminated nested if tag followed by a nested ERB tag" do
       assert_parsed_snapshot("<% if a %><% if b\n<%= c %>")
     end
+
+    test "trailing comment in an output tag before a same-line end tag" do
+      assert_parsed_snapshot("<% if a %><%= b # comment %><% end %>")
+    end
+
+    test "trailing comment in an opening control flow tag before a same-line end tag" do
+      assert_parsed_snapshot("<% if a # comment %><% end %>")
+    end
+
+    test "trailing comment in a block tag before a same-line end tag" do
+      assert_parsed_snapshot("<% items.each do |item| # comment %><%= item %><% end %>")
+    end
+
+    test "trailing comment with non-ASCII characters before a same-line end tag" do
+      assert_parsed_snapshot("<% if a %><%= b # héllo 😀 %><% end %>")
+    end
+
+    test "syntax error after a same-line trailing comment keeps its location" do
+      assert_parsed_snapshot("<%= a # comment %><%= b + %>")
+    end
+
+    test "hash inside a string before a same-line end tag is not a comment" do
+      assert_parsed_snapshot(%(<% if a %><%= "b # c" %><% end %>))
+    end
+
+    test "incomplete multi-line erb tag points at the operator" do
+      assert_parsed_snapshot("<p>ü</p><%=\n  1 +\n%>")
+    end
+
+    test "incomplete erb tag after a multibyte character points at the operator" do
+      assert_parsed_snapshot(%(<%= "ü" + %>))
+    end
+
+    test "incomplete erb tag after a CRLF line ending points at the operator" do
+      assert_parsed_snapshot("<%=\r\n  1 + %>")
+    end
+
+    test "unclosed call before a newline points at the closing tag" do
+      assert_parsed_snapshot("<%= foo(1,\n%>")
+    end
+
+    test "unclosed call after a CRLF line ending points at the closing tag" do
+      assert_parsed_snapshot("<%=\r\nfoo(1, %>")
+    end
   end
 end

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0022_content_tag with class from a nil local and a block"
+input: "{source: \"<%= content_tag :div, class: css_class do %>1 item<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {css_class: nil}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (css_class)).nil?; _buf << ' class="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '>1 item</div>'.freeze;
+_buf.to_s

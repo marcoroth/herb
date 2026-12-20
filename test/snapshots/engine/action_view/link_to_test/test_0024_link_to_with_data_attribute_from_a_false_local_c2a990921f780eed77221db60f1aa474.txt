@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0024_link_to with data attribute from a false local"
+input: "{source: \"<%= link_to \\\"Cart\\\", \\\"/cart\\\", data: { turbo_permanent: permanent } %>\", locals: {permanent: false}, options: {action_view_helpers: true}}"
+---
+<a data-turbo-permanent="false" href="/cart">Cart</a>

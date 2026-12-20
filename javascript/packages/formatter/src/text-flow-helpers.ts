@@ -1,4 +1,4 @@
-import { isNode, getTagName, isERBNode, isERBOutputNode } from "@herb-tools/core"
+import { isNode, getTagName, isERBNode, isERBOutputNode, isERBControlFlowNode } from "@herb-tools/core"
 import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 import type { ContentUnitWithNode } from "./format-helpers.js"
@@ -44,7 +44,7 @@ export function isTextFlowWhitespace(node: Node): boolean {
 /**
  * Collect a run of text flow nodes starting at the given index.
  * Returns the nodes in the run and the index after the last node.
- * Returns null if the run doesn't qualify (needs 2+ text flow nodes with both text and atomic content).
+ * A run needs text mixed with atomic content, or a control-flow node glued to ERB output.
  */
 export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: Node[], endIndex: number } | null {
   const nodes: Node[] = []
@@ -93,7 +93,7 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
       isGluedControlFlowNode(nodes, nodeIndex)
     )
 
-    if (hasText && hasAtomicContent) {
+    if ((hasText && hasAtomicContent) || nodes.some((_, index) => isControlFlowGluedToOutput(nodes, index))) {
       return { nodes, endIndex: index }
     }
   }
@@ -141,6 +141,18 @@ export function isInTextFlowContext(children: Node[]): boolean {
  *   break; there is nothing to glue across.
  */
 type FlowRole = 'visible' | 'transparent' | 'separator'
+
+export function isControlFlowGluedToOutput(children: Node[], index: number): boolean {
+  const node = children[index]
+
+  if (!isERBControlFlowNode(node) || node.location.start.line !== node.location.end.line) return false
+
+  const previous = children[index - 1]
+  const next = children[index + 1]
+
+  return (previous !== undefined && isERBOutputNode(previous)) ||
+    (next !== undefined && isERBOutputNode(next))
+}
 
 function flowRole(node: Node): FlowRole {
   if (isNode(node, HTMLTextNode)) {
@@ -256,6 +268,7 @@ export function tryMergeTextAfterAtomic(result: ContentUnitWithNode[], textNode:
   }
 
   lastUnit.unit.content += firstWord
+  addMergedNode(lastUnit, textNode)
 
   if (words.length > 1) {
     let remainingText = ' ' + words.slice(1).join(' ')
@@ -307,7 +320,8 @@ export function tryMergeAtomicAfterText(result: ContentUnitWithNode[], children:
 
   result.push({
     unit: { content: lastWord + atomicContent, type: atomicType, isAtomic: true, breaksFlow: false },
-    node: atomicNode
+    node: atomicNode,
+    mergedNodes: [lastUnit.node, ...(lastUnit.mergedNodes ?? [])].filter(node => node !== null)
   })
 
   return true
@@ -324,7 +338,7 @@ export function tryMergeAtomicAfterText(result: ContentUnitWithNode[], children:
  *
  * Returns true if the fuse was performed.
  */
-export function tryFuseAdjacentAtomic(result: ContentUnitWithNode[], content: string): boolean {
+export function tryFuseAdjacentAtomic(result: ContentUnitWithNode[], content: string, node: Node): boolean {
   if (result.length === 0) return false
 
   const lastUnit = result[result.length - 1]
@@ -334,6 +348,7 @@ export function tryFuseAdjacentAtomic(result: ContentUnitWithNode[], content: st
   if (endsWithWhitespace(lastUnit.unit.content)) return false
 
   lastUnit.unit.content += content
+  addMergedNode(lastUnit, node)
 
   return true
 }
@@ -458,5 +473,13 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
     mergedContent,
     shouldStop: true,
     wrappedLines
+  }
+}
+
+function addMergedNode(unit: ContentUnitWithNode, node: Node): void {
+  if (unit.mergedNodes) {
+    unit.mergedNodes.push(node)
+  } else {
+    unit.mergedNodes = [node]
   }
 }

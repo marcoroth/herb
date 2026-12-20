@@ -65,7 +65,6 @@
         "./extension/libherb/lib/hb_arena.c",
         "./extension/libherb/lib/hb_array.c",
         "./extension/libherb/lib/hb_buffer.c",
-        "./extension/libherb/lib/hb_narray.c",
         "./extension/libherb/lib/hb_string.c",
         "./extension/libherb/location/location.c",
         "./extension/libherb/location/position.c",

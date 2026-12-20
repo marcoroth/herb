@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0100_link_to with a splat carrying a nil href"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", locals: {attrs: {href: nil}}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

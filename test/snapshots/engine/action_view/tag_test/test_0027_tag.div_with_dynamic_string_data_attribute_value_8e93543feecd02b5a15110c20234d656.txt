@@ -2,5 +2,5 @@
 source: "Engine::ActionView::TagTest#test_0027_tag.div with dynamic string data attribute value"
 input: "{source: \"<%= tag.div data: { controller: controller_name } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {controller_name: \"navigation\"}}}"
 ---
-_buf = ::String.new; _buf << '<div data-controller="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.nested_attribute_value(controller_name))); _buf << '"></div>'.freeze;
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (controller_name)).nil?; _buf << ' data-controller="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.nested_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></div>'.freeze;
 _buf.to_s

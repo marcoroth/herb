@@ -7,6 +7,7 @@
 #include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
 #include "include/parser/parser.h"
+#include "include/prism/prism_helpers.h"
 #include "include/prism_version.h"
 #include "include/version.h"
 #include "include/visitor.h"
@@ -26,14 +27,17 @@ HERB_EXPORTED_FUNCTION hb_array_T* herb_lex_with_options(
   lexer_init(&lexer, source, allocator);
   lexer_apply_erb_openers(&lexer, options);
 
+  hb_array_T* tokens = hb_array_pointer_new(128, allocator);
+
+  if (!tokens) { return NULL; }
+
   token_T* token = NULL;
-  hb_array_T* tokens = hb_array_init(128, allocator);
 
   while ((token = lexer_next_token(&lexer))->type != TOKEN_EOF) {
-    hb_array_append(tokens, token);
+    hb_array_pointer_append(tokens, token);
   }
 
-  hb_array_append(tokens, token);
+  hb_array_pointer_append(tokens, token);
 
   return tokens;
 }
@@ -81,23 +85,28 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
 
   lexer_apply_erb_openers(&lexer, &parser_options);
 
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
   lexer_erb_tokens_T erb_tokens = { 0 };
 
-  if (parser_options.analyze && hb_narray_init(&erb_tokens.tokens, sizeof(token_T), 32, allocator)) {
+  if (parser_options.analyze && hb_array_init(&erb_tokens.tokens, sizeof(token_T), 32, &scratch_allocator)) {
     lexer.erb_tokens = &erb_tokens;
   }
+
+  lexer_token_pool_T token_pool = { 0 };
+  lexer.token_pool = &token_pool;
 
   herb_parser_init(&parser, &lexer, parser_options);
 
   AST_DOCUMENT_NODE_T* document = herb_parser_parse(&parser);
 
   herb_parser_deinit(&parser);
+  token_pool_free(&token_pool, allocator);
 
   if (parser_options.analyze) {
     herb_analyze_parse_tree(document, source, lexer.erb_tokens, &parser_options, allocator);
   }
 
-  if (lexer.erb_tokens) { hb_narray_deinit(&erb_tokens.tokens); }
+  if (lexer.erb_tokens) { hb_array_deinit(&erb_tokens.tokens); }
 
   if (parser_options.error_count != NULL) {
     *parser_options.error_count = 0;
@@ -126,7 +135,7 @@ HERB_EXPORTED_FUNCTION void herb_free_tokens(hb_array_T** tokens, hb_allocator_T
   if (!tokens || !*tokens) { return; }
 
   for (size_t i = 0; i < hb_array_size(*tokens); i++) {
-    token_T* token = hb_array_get(*tokens, i);
+    token_T* token = hb_array_pointer_get(*tokens, i);
     if (token) { token_free(token, allocator); }
   }
 
@@ -150,7 +159,7 @@ HERB_EXPORTED_FUNCTION herb_ruby_parse_result_T* herb_parse_ruby(const char* sou
   result->arena = pm_arena_new();
   result->options = pm_options_new();
   pm_options_line_set(result->options, 0);
-  result->parser = pm_parser_new(result->arena, (const uint8_t*) source, length, result->options);
+  result->parser = herb_prism_parser_new_with_options(result->arena, (const uint8_t*) source, length, result->options);
   result->root = pm_parse(result->parser);
 
   return result;

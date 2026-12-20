@@ -31,6 +31,8 @@ location_T* compute_then_keyword(
   hb_allocator_T* allocator
 );
 
+void free_replaced_erb_node(AST_ERB_CONTENT_NODE_T* erb_node, hb_allocator_T* allocator);
+
 AST_NODE_T* create_control_node(
   AST_ERB_CONTENT_NODE_T* erb_node,
   hb_array_T* children,

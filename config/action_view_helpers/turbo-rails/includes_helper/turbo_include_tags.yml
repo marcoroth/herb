@@ -12,7 +12,12 @@ documentation_url: "https://www.rubydoc.info/github/hotwired/turbo-rails/Turbo/I
 description: |-
   Deprecated. Returns a `<script>` tag to include the Turbo JavaScript. Use `javascript_include_tag "turbo", type: "module"` directly instead.
 
-tag: null
+tag:
+  name: "script"
+  is_void: false
+  preferred: false
+  detect_style: "call_name"
+
 arguments: []
 options: []
 block_arguments: []

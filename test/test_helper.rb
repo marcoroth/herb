@@ -4,6 +4,7 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
 require "herb"
 require "pathname"
+require "tmpdir"
 require "maxitest/autorun"
 require "minitest/spec"
 
@@ -22,6 +23,10 @@ require "herb/engine/visitors/debug_visitor"
 require "herb/engine/visitors/optimize_visitor"
 require "herb/engine/runtime/middleware"
 require "herb/engine/runtime/error_page"
+require "herb/dev/server_entry"
+
+Herb::Dev::ServerEntry.servers_dir = Dir.mktmpdir("herb-dev-servers")
+Minitest.after_run { FileUtils.rm_rf(Herb::Dev::ServerEntry.servers_dir) }
 
 require_relative "snapshot_utils"
 

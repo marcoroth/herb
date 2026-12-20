@@ -2,6 +2,6 @@
 source: "Engine::ActionView::StylesheetLinkTagTest#test_0007_stylesheet_link_tag with multiple sources"
 input: "{source: \"<%= stylesheet_link_tag \\\"random.styles\\\", \\\"/css/stylish\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
 ---
-_buf = ::String.new; _buf << '<link rel="stylesheet" href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("random.styles"))); _buf << '" />
-<link rel="stylesheet" href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("/css/stylish"))); _buf << '" />'.freeze;
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("random.styles"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />
+<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("/css/stylish"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
 _buf.to_s

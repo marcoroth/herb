@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0084_tag.div with an explicit data key overriding a data splat"
+input: "{source: \"<%= tag.div(data: { **extra, controller: \\\"a\\\" }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**extra}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(data: ::Herb::Engine.splat_attributes(_herb_attributes_1, "data", [["data-controller", true]], [], keys: nil)))).to_s; _buf << ' data-controller="a"></div>'.freeze;
+_buf.to_s

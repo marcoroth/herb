@@ -198,6 +198,56 @@ module Herb
       value.is_a?(::String) || value.is_a?(::Symbol) ? value.to_s : value.to_json
     end
 
+    def self.spaced_attributes(value)
+      string = value.to_s
+
+      string.empty? ? string : raw(" #{string}")
+    end
+
+    def self.attribute_overridden?(name, splats, grouped: true, keys: nil, truthy: false)
+      token = [keys == :string ? ::String : ::Symbol, name]
+
+      splats.any? do |hash, prefix|
+        hash.any? { |key, value| (!truthy || value) && splat_key_covers?(splat_key_token(key, prefix, keys), prefix, token, grouped) }
+      end
+    end
+
+    def self.splat_attributes(hash, prefix, names, splats, keys: nil)
+      kind = keys == :string ? ::String : ::Symbol
+      later_groups = splats.filter_map { |_other, other_prefix| [kind, other_prefix] if other_prefix }
+
+      hash.reject do |key, value|
+        token = splat_key_token(key, prefix, keys)
+
+        (prefix.nil? && later_groups.include?(token)) ||
+          names.any? { |name, grouped, falsy| (!falsy || !value) && splat_key_covers?(token, prefix, [kind, name], grouped) } ||
+          splats.any? { |other, other_prefix|
+            other.each_key.any? { |other_key| splat_key_covers?(splat_key_token(other_key, other_prefix, keys), other_prefix, token, !prefix.nil?) }
+          }
+      end
+    end
+
+    def self.splat_key_token(key, prefix, keys)
+      kind = if !key.is_a?(::Symbol) && !key.is_a?(::String)
+               ::Object
+             elsif keys == :string
+               ::String
+             elsif keys == :symbol
+               ::Symbol
+             else
+               key.class
+             end
+
+      [kind, prefix ? "#{prefix}-#{key.to_s.tr("_", "-")}" : key.to_s]
+    end
+
+    def self.splat_key_covers?(token, prefix, other, grouped)
+      return true if token == other
+      return false unless grouped && prefix.nil? && token[0] == other[0]
+
+      ["data", "aria"].include?(token[1]) && other[1].start_with?("#{token[1]}-")
+    end
+
     protected
 
     #: () -> untyped

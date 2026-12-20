@@ -4,7 +4,7 @@ import { Config } from "@herb-tools/config"
 import { Worker } from "node:worker_threads"
 
 import { rules } from "../rules.js"
-import { loadCustomRules } from "../loader.js"
+import { loadCustomRules, customRuleDirectories, exitOnDeprecatedCustomRule } from "../loader.js"
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -118,7 +118,7 @@ export class FileProcessor {
 
     try {
       const result = await loadCustomRules({
-        baseDir: context.projectPath,
+        baseDir: customRuleDirectories(context.projectPath, context.configPath),
         silent: isStructuredFormat(formatOption)
       })
 
@@ -144,6 +144,8 @@ export class FileProcessor {
         console.log()
       }
     } catch (error) {
+      exitOnDeprecatedCustomRule(error)
+
       if (!isStructuredFormat(formatOption)) {
         console.warn(colorize(`Warning: Failed to load custom rules: ${error}`, "yellow"))
       }

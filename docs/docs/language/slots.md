@@ -30,21 +30,22 @@ In a Rails app, ReActionView's `config.slots` sets the mode for templates withou
 ::: code-group
 ```erb [app/views/users/_greeting.html.erb]
 <%# herb:slots client %>
+<%# herb:state (open: false) %>
 <p>Hello <%= name %></p>
-<% if admin %>
-  <a href="/admin">Admin</a>
+<% if open %>
+  <p>Welcome back!</p>
 <% end %>
 ```
 :::
 
-With `name` set to `"Marco"` and `admin` false, this renders:
+With `name` set to `"Marco"`, this renders:
 
 ```html
-<!--herb-region:app/views/users/_greeting.html.erb:498628c5:0-->
+<!--herb-region:app/views/users/_greeting.html.erb:8065b81f:0-->
 <p>Hello <!--herb-slot:0-->Marco<!--/herb-slot:0--></p>
 <!--herb-slot:1:conditional--><!--/herb-slot:1-->
-<!--/herb-region:app/views/users/_greeting.html.erb--><template data-herb-region="app/views/users/_greeting.html.erb:498628c5"><!--herb-branch:1:0-->
-  <a href="/admin">Admin</a>
+<!--/herb-region:app/views/users/_greeting.html.erb--><template data-herb-region="app/views/users/_greeting.html.erb:8065b81f"><!--herb-branch:1:0-->
+  <p>Welcome back!</p>
 </template>
 ```
 
@@ -55,6 +56,35 @@ In `client` mode, the branch that did not render is parked in a `<template>`, an
 In `server` mode the output is the same without the `<template>`.
 
 The markers are comments and `data-` attributes, so the page renders the same with or without the [client runtime](/projects/client). The marker format may change between releases.
+
+## What `client` mode sends
+
+A `client` mode template sends every branch of every conditional with the page, to every visitor, whatever the server rendered. The rule holds for any condition, whether it reads a [state](/language/state), a local or the current user, so the directive alone says what a page carries.
+
+A parked branch is part of the page, so anyone who loads it can read the branch's markup. With `admin` false, the link below still reaches the page in the `<template>`:
+
+```erb
+<%# herb:slots client %>
+<% if admin %>
+  <a href="/admin">Admin</a>
+  <%= render "admin/tools" %>
+<% end %>
+```
+
+```html
+<!--herb-region:app/views/users/_greeting.html.erb:61da871b:0-->
+<!--herb-slot:0:conditional--><!--/herb-slot:0-->
+<!--/herb-region:app/views/users/_greeting.html.erb--><template data-herb-region="app/views/users/_greeting.html.erb:61da871b"><!--herb-branch:0:0-->
+  <a href="/admin">Admin</a>
+  <!--herb-slot:1--><!--/herb-slot:1-->
+</template>
+```
+
+Only the static markup of a branch is parked. The server does not run the Ruby in a branch that did not render, so the output of `<%= render "admin/tools" %>` stays an empty slot until the server renders that branch.
+
+::: warning
+Never write markup that only some users may see into a `client` mode template. Put it in a partial and render the partial from the branch, or declare the template `<%# herb:slots server %>`, which parks no branch.
+:::
 
 ## Compile errors
 

@@ -182,7 +182,7 @@ export class TextFlowAnalyzer {
 
       const fused =
         tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, inlineContent, 'inline', child) ||
-        tryFuseAdjacentAtomicHelper(result, inlineContent)
+        tryFuseAdjacentAtomicHelper(result, inlineContent, child)
 
       if (!fused) {
         result.push({
@@ -204,7 +204,7 @@ export class TextFlowAnalyzer {
         return true
       }
 
-      if (tryFuseAdjacentAtomicHelper(result, inlineContent)) {
+      if (tryFuseAdjacentAtomicHelper(result, inlineContent, child)) {
         return true
       }
     }
@@ -246,7 +246,7 @@ export class TextFlowAnalyzer {
           return true
         }
 
-        if (tryFuseAdjacentAtomicHelper(result, inlineContent)) {
+        if (tryFuseAdjacentAtomicHelper(result, inlineContent, child)) {
           return true
         }
       }
@@ -271,7 +271,7 @@ export class TextFlowAnalyzer {
           return true
         }
 
-        if (tryFuseAdjacentAtomicHelper(result, erbContent)) {
+        if (tryFuseAdjacentAtomicHelper(result, erbContent, child)) {
           return true
         }
       }

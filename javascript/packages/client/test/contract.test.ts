@@ -12,6 +12,7 @@ import aConditionalInsideABlock from "./fixtures/contract/a-conditional-inside-a
 import aConditionalMatchingNothing from "./fixtures/contract/a-conditional-matching-nothing.json"
 import aConditionalThatBranches from "./fixtures/contract/a-conditional-that-branches.json"
 import aConditionalThatCollapses from "./fixtures/contract/a-conditional-that-collapses.json"
+import aHelperAttributeThatBecomesNil from "./fixtures/contract/a-helper-attribute-that-becomes-nil.json"
 import aHelperBlockBuildingAnElement from "./fixtures/contract/a-helper-block-building-an-element.json"
 import aKeyedCollection from "./fixtures/contract/a-keyed-collection.json"
 import aKeyedCollectionWithDeclaredItemState from "./fixtures/contract/a-keyed-collection-with-declared-item-state.json"
@@ -53,6 +54,7 @@ const FIXTURES: Record<string, Fixture> = {
   "a conditional matching nothing": aConditionalMatchingNothing as Fixture,
   "a conditional that branches": aConditionalThatBranches as Fixture,
   "a conditional that collapses": aConditionalThatCollapses as Fixture,
+  "a helper attribute that becomes nil": aHelperAttributeThatBecomesNil as Fixture,
   "a helper block building an element": aHelperBlockBuildingAnElement as Fixture,
   "a keyed collection": aKeyedCollection as Fixture,
   "a keyed collection with declared item state": aKeyedCollectionWithDeclaredItemState as Fixture,

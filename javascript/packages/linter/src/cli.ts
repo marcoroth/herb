@@ -10,7 +10,7 @@ import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
 
 import { Linter } from "./linter.js"
 import { rules } from "./rules.js"
-import { loadCustomRules as loadCustomRulesFromDisk } from "./loader.js"
+import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories, exitOnDeprecatedCustomRule } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
 import { isStructuredFormat } from "./cli/output-format.js"
 import { FileProcessor } from "./cli/file-processor.js"
@@ -382,6 +382,8 @@ export class CLI {
 
       const disableFailingContext: ProcessingContext = {
         projectPath: this.projectPath,
+        configPath: configFile,
+        loadCustomRules,
         config,
         jobs,
       }
@@ -444,10 +446,10 @@ export class CLI {
       let customRules: RuleClass[] | undefined = undefined
       if (loadCustomRules) {
         try {
-          const result = await loadCustomRulesFromDisk({ baseDir: this.projectPath, silent: true })
+          const result = await loadCustomRulesFromDisk({ baseDir: customRuleDirectories(this.projectPath, configFile), silent: true })
           customRules = result.rules
-        } catch {
-          // Ignore custom rule loading failures — updateCounters skips unknown rules.
+        } catch (error) {
+          exitOnDeprecatedCustomRule(error)
         }
       }
 
@@ -534,7 +536,7 @@ export class CLI {
       }
 
       if (only) {
-        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, loadCustomRules }, formatOption, this.additionalRuleNames())
+        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption, this.additionalRuleNames())
 
         if (unknownRules.length > 0) {
           const messages = unknownRules.map(({ name, suggestion }) => {

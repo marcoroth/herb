@@ -139,13 +139,13 @@ static bool append_branch_statement(
     HERB_PRISM_NODE_EMPTY,
     erb_node->base.location.start,
     erb_node->base.location.end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
   if (!branch_erb_node) { return false; }
 
-  hb_array_append(statements, (AST_NODE_T*) branch_erb_node);
+  hb_array_pointer_append(statements, (AST_NODE_T*) branch_erb_node);
 
   return true;
 }
@@ -166,8 +166,8 @@ AST_NODE_T* transform_ternary_expression(
   position_T start = erb_node->base.location.start;
   position_T end = erb_node->base.location.end;
 
-  hb_array_T* true_statements = hb_array_init(1, allocator);
-  hb_array_T* false_statements = hb_array_init(1, allocator);
+  hb_array_T* true_statements = hb_array_pointer_new(1, allocator);
+  hb_array_T* false_statements = hb_array_pointer_new(1, allocator);
 
   if (!append_branch_statement(true_statements, if_node->statements, erb_node, static_node_type, allocator)) {
     return NULL;
@@ -188,7 +188,7 @@ AST_NODE_T* transform_ternary_expression(
     false_statements,
     end,
     end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 
@@ -211,8 +211,15 @@ AST_NODE_T* transform_ternary_expression(
   token_T* end_content = create_synthetic_token(allocator, " end ", TOKEN_ERB_CONTENT, end, end);
   token_T* end_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
 
-  AST_ERB_END_NODE_T* end_node =
-    ast_erb_end_node_init(end_opening, end_content, end_closing, end, end, hb_array_init(0, allocator), allocator);
+  AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
+    end_opening,
+    end_content,
+    end_closing,
+    end,
+    end,
+    hb_array_pointer_new(0, allocator),
+    allocator
+  );
 
   herb_prism_node_T empty_prism_node = HERB_PRISM_NODE_EMPTY;
 
@@ -227,7 +234,7 @@ AST_NODE_T* transform_ternary_expression(
     end_node,
     start,
     end,
-    hb_array_init(0, allocator),
+    hb_array_pointer_new(0, allocator),
     allocator
   );
 }
@@ -240,7 +247,7 @@ static void transform_ternary_array(
   if (!array || !context) { return; }
 
   for (size_t i = 0; i < hb_array_size(array); i++) {
-    AST_NODE_T* child = hb_array_get(array, i);
+    AST_NODE_T* child = hb_array_pointer_get(array, i);
     if (!child) { continue; }
     if (child->type != AST_ERB_CONTENT_NODE) { continue; }
 
@@ -254,7 +261,7 @@ static void transform_ternary_array(
     AST_NODE_T* replacement =
       transform_ternary_expression(erb_node, (pm_if_node_t*) ternary_node, static_node_type, context->allocator);
     if (replacement) {
-      hb_array_set(array, i, replacement);
+      hb_array_pointer_set(array, i, replacement);
       ast_node_free(child, context->allocator);
     }
   }
