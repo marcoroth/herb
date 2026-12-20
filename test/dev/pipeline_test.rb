@@ -19,6 +19,21 @@ module Dev
       end
     end
 
+    class BrokenRecordingServer < FakeServer
+      attr_accessor :pipeline #: Herb::Dev::Pipeline?
+      attr_reader :broken_at_broadcast #: Array[Array[untyped]]
+
+      def initialize
+        super
+        @broken_at_broadcast = []
+      end
+
+      def broadcast(message, to: :all)
+        @broken_at_broadcast << [message[:type], pipeline.broken_entries.map { |entry| entry[:file] }]
+        super
+      end
+    end
+
     Compiled = Struct.new(:mode, :manifest, :version, :slot_entries, :statics, :static_markup, :diagnostics)
 
     def event(kind, relative_path, previous, current)
@@ -306,6 +321,41 @@ module Dev
 
       assert_equal ["schema", "invalidate"], types
       assert_equal [], server.messages.find { |message, _| message[:type] == "schema" }.first[:diagnostics]
+    end
+
+    test "recovering from a parse error without a compiler clears the broken file before broadcasting" do
+      server = BrokenRecordingServer.new
+      server.pipeline = pipeline(server)
+
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<div></div>", "<div>\n  <form>\n</div>\n"))
+      server.broken_at_broadcast.clear
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<div>\n  <form>\n</div>\n", "<div>\n  <form></form>\n</div>\n"))
+
+      assert_equal [["schema", []], ["invalidate", []]], server.broken_at_broadcast
+    end
+
+    test "a clean compile clears the broken file before broadcasting" do
+      server = BrokenRecordingServer.new
+      results = [
+        compiled(diagnostics: [{ message: "bad state read", severity: :error }]),
+        compiled
+      ].each
+      server.pipeline = pipeline(server, compiler: ->(_source, _path) { results.next })
+
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<p>Hi</p>", "<p>Hello</p>"))
+      server.broken_at_broadcast.clear
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<p>Hello</p>", "<p>Howdy</p>"))
+
+      assert_equal [["schema", []], ["invalidate", []]], server.broken_at_broadcast
+    end
+
+    test "compile diagnostics are recorded before broadcasting" do
+      server = BrokenRecordingServer.new
+      server.pipeline = pipeline(server, compiler: ->(_source, _path) { compiled(diagnostics: [{ message: "bad state read", severity: :error }]) })
+
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<p>Hi</p>", "<p>Hello</p>"))
+
+      assert_equal [["schema", ["a.html.erb"]], ["invalidate", ["a.html.erb"]]], server.broken_at_broadcast
     end
 
     test "a rebuilt stylesheet broadcasts an asset message to browsers" do
