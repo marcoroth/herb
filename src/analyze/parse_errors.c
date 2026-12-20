@@ -172,7 +172,7 @@ void herb_analyze_parse_errors(
     if (strstr(pm_diagnostic_message(error), "unexpected ';'") != NULL) {
       if (error_offset < extracted_length && extracted_source[error_offset] == ';') {
         if (error_offset >= source_length || source[error_offset] != ';') {
-          AST_NODE_T* erb_node = find_erb_content_at_offset(document, source, error_offset);
+          AST_NODE_T* erb_node = find_erb_content_at_offset(document, error_offset);
 
           if (erb_node) { parse_erb_content_errors(erb_node, source_offsets, parser_options, allocator); }
 
