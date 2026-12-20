@@ -7,7 +7,13 @@ import type { ParseResult, ParserOptions, HTMLElementNode } from "@herb-tools/co
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const GENERIC_ELEMENTS = ["span", "div"]
-const NAME_RESTRICTED_ELEMENTS = ["h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "i", "p", "b", "code"]
+// https://www.w3.org/TR/html-aria/#docconformance
+const NAME_RESTRICTED_ELEMENTS = [
+  "h1", "h2", "h3", "h4", "h5", "h6",
+  "strong", "em", "i", "p", "b", "code",
+  "abbr", "bdi", "bdo", "cite", "del", "ins", "kbd", "mark", "pre", "q", "rp", "rt",
+  "s", "samp", "small", "sub", "sup", "time", "u", "var", "wbr",
+]
 const LABEL_ATTRIBUTES = ["aria-label", "aria-labelledby"] as const
 
 // https://w3c.github.io/aria/#namefromprohibited

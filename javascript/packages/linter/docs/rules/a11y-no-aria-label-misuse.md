@@ -12,6 +12,10 @@ Enforce that `aria-label` and `aria-labelledby` are only used on interactive ele
 
 This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span` elements if set to a role other than the ones listed in [W3C: roles which cannot be named](https://w3c.github.io/aria/#namefromprohibited). This rule will never permit usage on `h1`–`h6`, `strong`, `em`, `i`, `p`, `b`, or `code`.
 
+It also never permits usage on the elements that [ARIA in HTML](https://www.w3.org/TR/html-aria/#docconformance) marks as "Naming Prohibited", which are `abbr`, `bdi`, `bdo`, `cite`, `del`, `ins`, `kbd`, `mark`, `pre`, `q`, `rp`, `rt`, `s`, `samp`, `small`, `sub`, `sup`, `time`, `u`, and `var`. The same goes for `wbr`, which allows no `aria-*` attributes other than `aria-hidden`.
+
+Elements whose role can be named, like `li`, `blockquote`, `address`, `dt`, `dd`, `dfn`, and `ruby`, are not restricted by this rule.
+
 ## Examples
 
 ### ✅ Good
@@ -54,9 +58,14 @@ This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span
 <div role="none" aria-label="Hidden">Content</div>
 ```
 
+```erb
+<time datetime="2026-12-20" aria-label="Today">December 20</time>
+```
+
 ## References
 
 - [erblint-github: NoAriaLabelMisuse](https://github.com/github/erblint-github/blob/main/lib/erblint-github/linters/github/accessibility/no_aria_label_misuse.rb)
 - [erblint-github docs](https://github.com/github/erblint-github/blob/main/docs/rules/accessibility/no-aria-label-misuse.md)
 - [W3C: roles which cannot be named](https://w3c.github.io/aria/#namefromprohibited)
+- [ARIA in HTML: document conformance requirements](https://www.w3.org/TR/html-aria/#docconformance)
 - [Not so short note on aria-label usage](https://html5accessibility.com/stuff/2020/11/07/not-so-short-note-on-aria-label-usage-big-table-edition/)

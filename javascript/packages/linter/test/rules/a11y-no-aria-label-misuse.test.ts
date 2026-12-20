@@ -109,6 +109,140 @@ describe("a11y-no-aria-label-misuse", () => {
     assertOffenses('<code aria-label="Override">Code</code>')
   })
 
+  test("fails for abbr with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<abbr>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<abbr title="HyperText Markup Language" aria-label="Override">HTML</abbr>')
+  })
+
+  test("fails for bdi with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<bdi>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<bdi aria-label="Override">Username</bdi>')
+  })
+
+  test("fails for bdo with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<bdo>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<bdo dir="rtl" aria-label="Override">Text</bdo>')
+  })
+
+  test("fails for cite with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<cite>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<cite aria-label="Override">The Scream</cite>')
+  })
+
+  test("fails for del with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<del>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<del aria-label="Override">Removed</del>')
+  })
+
+  test("fails for ins with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<ins>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<ins aria-label="Override">Added</ins>')
+  })
+
+  test("fails for kbd with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<kbd>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<kbd aria-label="Override">Ctrl</kbd>')
+  })
+
+  test("fails for mark with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<mark>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<mark aria-label="Override">Highlighted</mark>')
+  })
+
+  test("fails for pre with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<pre>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<pre aria-label="Override">Preformatted</pre>')
+  })
+
+  test("fails for q with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<q>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<q aria-label="Override">Quote</q>')
+  })
+
+  test("fails for rp with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<rp>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<ruby>漢<rp aria-label="Override">(</rp><rt>kan</rt><rp>)</rp></ruby>')
+  })
+
+  test("fails for rt with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<rt>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<ruby>漢<rt aria-label="Override">kan</rt></ruby>')
+  })
+
+  test("fails for s with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<s>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<s aria-label="Override">Old price</s>')
+  })
+
+  test("fails for samp with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<samp>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<samp aria-label="Override">Output</samp>')
+  })
+
+  test("fails for small with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<small>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<small aria-label="Override">Fine print</small>')
+  })
+
+  test("fails for sub with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<sub>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<sub aria-label="Override">2</sub>')
+  })
+
+  test("fails for sup with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<sup>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<sup aria-label="Override">2</sup>')
+  })
+
+  test("fails for time with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<time>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<time datetime="2026-12-20" aria-label="Override">Today</time>')
+  })
+
+  test("fails for u with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<u>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<u aria-label="Override">Underlined</u>')
+  })
+
+  test("fails for var with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<var>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<var aria-label="Override">x</var>')
+  })
+
+  test("fails for wbr with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<wbr>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<wbr aria-label="Override">')
+  })
+
+  test("fails for time with aria-labelledby", () => {
+    expectWarning('The `aria-labelledby` attribute must not be used on the `<time>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<time datetime="2026-12-20" aria-labelledby="ref">Today</time>')
+  })
+
+  test("passes for li inside ul with aria-label", () => {
+    expectNoOffenses('<ul><li aria-label="First item">One</li></ul>')
+  })
+
+  test("passes for blockquote with aria-label", () => {
+    expectNoOffenses('<blockquote aria-label="Quote from the docs">Text</blockquote>')
+  })
+
+  test("passes for address with aria-label", () => {
+    expectNoOffenses('<address aria-label="Contact">Street 1</address>')
+  })
+
+  test("passes for dt and dd with aria-label", () => {
+    expectNoOffenses('<dl><dt aria-label="Term">Herb</dt><dd aria-label="Definition">HTML+ERB</dd></dl>')
+  })
+
+  test("passes for dfn with aria-label", () => {
+    expectNoOffenses('<dfn aria-label="Herb">Herb</dfn>')
+  })
+
+  test("passes for ruby with aria-label", () => {
+    expectNoOffenses('<ruby aria-label="Kan">漢<rt>kan</rt></ruby>')
+  })
+
   test("fails for p with aria-labelledby", () => {
     expectWarning('The `aria-labelledby` attribute must not be used on the `<p>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
     assertOffenses('<p aria-labelledby="ref">Paragraph</p>')
@@ -192,6 +326,11 @@ describe("a11y-no-aria-label-misuse", () => {
   test("fails for tag.h1 with aria-label", () => {
     expectWarning('The `aria-label` attribute must not be used on the `<h1>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
     assertOffenses('<%= tag.h1 aria_label: "Override" %>')
+  })
+
+  test("fails for tag.small with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<small>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<%= tag.small aria_label: "Override" %>')
   })
 
   test("fails for tag.span with aria-label and no role", () => {
