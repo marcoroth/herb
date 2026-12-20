@@ -493,5 +493,9 @@ module Parser
     test "unclosed call after a CRLF line ending points at the closing tag" do
       assert_parsed_snapshot("<%=\r\nfoo(1, %>")
     end
+
+    test "ruby error after CRLF line endings in HTML counts each line once" do
+      assert_parsed_snapshot("<p>\r\n</p>\r\n<%= foo) %>")
+    end
   end
 end

@@ -4,9 +4,9 @@ input: |2-
 <%=
 foo(1, %>
 ---
-@ DocumentNode (location: (1:0)-(3:9))
+@ DocumentNode (location: (1:0)-(2:9))
 └── children: (1 item)
-    └── @ ERBContentNode (location: (1:0)-(3:9))
+    └── @ ERBContentNode (location: (1:0)-(2:9))
         ├── errors: (2 errors)
         │   ├── @ RubyParseError (location: (2:7)-(2:9))
         │   │   ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
@@ -22,7 +22,7 @@ foo(1, %>
         │
         ├── tag_opening: "<%=" (location: (1:0)-(1:3))
         ├── content: "
-        foo(1, " (location: (1:3)-(3:7))
-        ├── tag_closing: "%>" (location: (3:7)-(3:9))
+        foo(1, " (location: (1:3)-(2:7))
+        ├── tag_closing: "%>" (location: (2:7)-(2:9))
         ├── parsed: true
         └── valid: false
