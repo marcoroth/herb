@@ -163,6 +163,10 @@ module Engine
           <% end %>
         ERB
       end
+
+      test "reads excerpts and markup from a template with bare carriage returns" do
+        assert_parked_snapshot("<%# herb:slots client %>\r<% if admin %>\r<div class=\"tools\">\r<p>Edit</p>\r</div>\r<% end %>\r")
+      end
     end
   end
 end

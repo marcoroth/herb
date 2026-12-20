@@ -135,6 +135,7 @@ module Herb
 
         class ParkedBranch
           PLACEHOLDER = "…" #: String
+          LINE = /[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+\z/ #: Regexp
 
           #: () -> Integer?
           def line = tag&.start&.line
@@ -153,7 +154,7 @@ module Herb
 
           #: () -> String
           def display
-            lines = Markers.strip(markup, placeholder: PLACEHOLDER).lines.map(&:rstrip)
+            lines = Markers.strip(markup, placeholder: PLACEHOLDER).scan(LINE).map { |line| line.to_s.rstrip }
 
             lines.shift while lines.first&.strip&.empty?
             lines.pop while lines.last&.strip&.empty?
@@ -193,7 +194,7 @@ module Herb
           def slice(source, location)
             return nil unless location
 
-            lines = source.lines
+            lines = source.scan(LINE)
             start = location.start
             finish = location.end
 

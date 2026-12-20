@@ -164,6 +164,8 @@ module Herb
         class ParkedBranch
           PLACEHOLDER: String
 
+          LINE: Regexp
+
           # : () -> Integer?
           def line: () -> Integer?
 
