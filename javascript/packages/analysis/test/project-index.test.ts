@@ -94,6 +94,24 @@ describe("ProjectIndex", () => {
     })
   })
 
+  describe("handleCreate", () => {
+    test("indexes a created partial before it rebuilds the caller graph", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %>\n`,
+        "app/views/posts/_card.html.erb": `<article></article>\n`,
+      })
+
+      const created = "app/views/posts/_card.turbo_stream.erb"
+
+      writeFileSync(join(root, created), `<turbo-stream></turbo-stream>\n`, "utf-8")
+
+      await index.handleCreate(uriFor(created))
+
+      expect(index.partials?.lookup("posts/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe(created)
+      expect(index.callers?.callersOf(created).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
+    })
+  })
+
   describe("handleChange", () => {
     test("takes a new strict locals declaration from the given source", async () => {
       const index = await analyzerFor()

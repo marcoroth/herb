@@ -96,6 +96,14 @@ export class ProjectIndex {
     }
   }
 
+  async handleCreate(uri: string): Promise<boolean> {
+    this.updatePartial(uri)
+
+    await this.indexCallers()
+
+    return true
+  }
+
   handleChange(uri: string, source?: string): boolean {
     const declarationChanged = this.updatePartial(uri, source)
     const callsChanged = this.updateCallSites(uri, source)
