@@ -31,9 +31,24 @@ module Dev
       end
     end
 
+    test "boots nothing and logs when the websocket gem cannot be loaded in a bundle" do
+      Dir.mktmpdir do |root|
+        missing = ->(name) { raise LoadError, "Herb needs the `#{name}` gem." if name == "websocket" }
+
+        Herb::Dependencies.stub(:ensure_installed, missing) do
+          assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+        end
+
+        assert_nil Herb::Dev.booted
+        assert_equal ["Herb dev server not started. The 'websocket' gem is required, add it to the Gemfile."], logged
+      end
+    end
+
     test "boots nothing and logs when the cruise gem cannot be loaded in a bundle" do
       Dir.mktmpdir do |root|
-        Herb::Dependencies.stub(:ensure_installed, ->(*) { raise LoadError, "Herb needs the `cruise` gem." }) do
+        missing = ->(name) { raise LoadError, "Herb needs the `#{name}` gem." if name == "cruise" }
+
+        Herb::Dependencies.stub(:ensure_installed, missing) do
           assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
         end
 
