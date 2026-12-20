@@ -41,14 +41,7 @@ module Herb
       @lines = [] #: Array[String]
       @starts = [0] #: Array[Integer]
 
-      scanned = source.scrub { |bytes| "?" * bytes.bytesize }.scan(/[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+\z/) #: Array[String]
-
-      scanned.each do |line|
-        start = @starts.fetch(-1)
-
-        @lines << source.byteslice(start, line.bytesize).to_s
-        @starts << (start + line.bytesize)
-      end
+      split_lines(source)
 
       @nodes = flatten(program)
     end
@@ -66,6 +59,24 @@ module Herb
     end
 
     private
+
+    #: (String) -> void
+    def split_lines(source)
+      binary = source.b
+
+      loop do
+        start = @starts.fetch(-1)
+
+        break if start >= binary.bytesize
+
+        line_break = binary.index(/\r\n|\r|\n/, start)
+        finish = binary.bytesize
+        finish = line_break + (binary.byteslice(line_break, 2) == "\r\n" ? 2 : 1) if line_break
+
+        @lines << source.byteslice(start, finish - start).to_s
+        @starts << finish
+      end
+    end
 
     #: (untyped) -> Array[untyped]
     def flatten(program)

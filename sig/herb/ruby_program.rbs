@@ -39,6 +39,9 @@ module Herb
 
     private
 
+    # : (String) -> void
+    def split_lines: (String) -> void
+
     # : (untyped) -> Array[untyped]
     def flatten: (untyped) -> Array[untyped]
 
