@@ -89,6 +89,16 @@ class RubyProgramTest < Minitest::Spec
     )
   end
 
+  test "resolves ERB tags in a source with invalid UTF-8 bytes" do
+    assert_equal(
+      [
+        [" a.b ", ["a.b"]],
+        [" c ", ["c"]]
+      ],
+      resolved_sources("<p>\xff</p>\r<%= a.b %>\n<%= c %>")
+    )
+  end
+
   test "answers nothing when the document carries no program" do
     document = Herb.parse(%(<p><%= @a %></p>)).value
 

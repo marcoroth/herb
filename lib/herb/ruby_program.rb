@@ -38,10 +38,15 @@ module Herb
     #: (String, untyped) -> void
     def initialize(source, program)
       @source = source
-      @lines = source.scan(/[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+\z/)
+      @lines = [] #: Array[String]
       @starts = [0] #: Array[Integer]
 
-      @lines.each { |line| @starts << (@starts.fetch(-1) + line.bytesize) }
+      source.scrub { |bytes| "?" * bytes.bytesize }.scan(/[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+\z/) do |line|
+        start = @starts.fetch(-1)
+
+        @lines << source.byteslice(start, line.bytesize).to_s
+        @starts << (start + line.bytesize)
+      end
 
       @nodes = flatten(program)
     end
