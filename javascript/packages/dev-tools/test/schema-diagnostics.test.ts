@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vitest"
 import { HerbDevTools } from "../src/herb-dev-tools"
 import { HerbClient } from "../src/dev-server/client"
 
-import type { SchemaMessage } from "../src/dev-server/types"
+import type { SchemaMessage, WelcomeMessage } from "../src/dev-server/types"
 
 beforeEach(() => {
   document.body.innerHTML = ""
@@ -88,6 +88,28 @@ test("a pushed slots-read diagnostic reaches the panel and clears on the next cl
     client["handleSchema"](schema([]))
 
     expect(document.body.textContent).not.toContain("slots-read")
+  } finally {
+    devTools?.stop()
+  }
+})
+
+test("a reconnect whose welcome no longer names a template removes its card", () => {
+  const devTools = HerbDevTools.start({ devServer: false, overlay: false })
+
+  expect(devTools).not.toBeNull()
+
+  try {
+    const internals = devTools as unknown as { panel: { diagnosticCount: number }, diagnosticSink(): unknown }
+    const client = new HerbClient({ diagnostics: () => internals.diagnosticSink() as never })
+    const welcome = (broken_files: WelcomeMessage["broken_files"]) => ({ type: "welcome", project: "/app", broken_files }) as WelcomeMessage
+
+    client["handleWelcome"](welcome([{ file: WIRE_DIAGNOSTIC.template, diagnostics: [WIRE_DIAGNOSTIC] as never }]))
+
+    expect(internals.panel.diagnosticCount).toBe(1)
+
+    client["handleWelcome"](welcome([]))
+
+    expect(internals.panel.diagnosticCount).toBe(0)
   } finally {
     devTools?.stop()
   }

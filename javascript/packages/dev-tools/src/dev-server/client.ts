@@ -170,14 +170,16 @@ export class HerbClient {
     } else {
       this.projectMatch = true
 
-      this.reportBroken(message.broken_files ?? [])
+      this.reportBroken(message.broken_files)
     }
   }
 
-  private reportBroken(files: BrokenFile[]): void {
+  private reportBroken(files: BrokenFile[] | undefined): void {
     const sink = this.getDiagnostics()
 
-    if (!sink) return
+    if (!sink || files === undefined) return
+
+    sink.clearAll()
 
     for (const broken of files) {
       sink.report(broken.file, diagnosticsFromBrokenFile(broken))

@@ -147,15 +147,20 @@ describe("diagnostics from a dev server error", () => {
 describe("templates the server says were already broken", () => {
   function collectingSink() {
     const reported: Array<[string, number]> = []
+    const calls: string[] = []
 
     return {
       reported,
+      calls,
       sink: {
         report: (file: string, diagnostics: unknown[]) => {
           reported.push([file, diagnostics.length])
+          calls.push(`report ${file}`)
         },
         clear: () => {},
-        clearAll: () => {},
+        clearAll: () => {
+          calls.push("clearAll")
+        },
       },
     }
   }
@@ -191,6 +196,24 @@ describe("templates the server says were already broken", () => {
     client["handleWelcome"](welcome())
 
     expect(reported).toEqual([])
+  })
+
+  test("clears earlier reports before reporting what the welcome names", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome([{ file: "a.html.erb", errors: errorMessage().errors }]))
+
+    expect(calls).toEqual(["clearAll", "report a.html.erb"])
+  })
+
+  test("keeps earlier reports when the server is old enough not to say", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome())
+
+    expect(calls).toEqual([])
   })
 
   test("turns a parse failure into the same diagnostics a live error would", () => {
