@@ -77,6 +77,18 @@ class RubyProgramTest < Minitest::Spec
     assert_equal template.byteindex(" draft"), resolved&.offset
   end
 
+  test "resolves ERB tags after lone carriage return, CRLF and line feed line breaks" do
+    assert_equal(
+      [
+        [" a ", ["a"]],
+        [" b.c ", ["b.c"]],
+        [" d ", ["d"]],
+        [" e ", ["e"]]
+      ],
+      resolved_sources("<%= a %>\r<p>\r</p><%= b.c %>\r\n<%= d %>\n\r<%= e %>")
+    )
+  end
+
   test "answers nothing when the document carries no program" do
     document = Herb.parse(%(<p><%= @a %></p>)).value
 

@@ -38,7 +38,7 @@ module Herb
     #: (String, untyped) -> void
     def initialize(source, program)
       @source = source
-      @lines = source.lines
+      @lines = source.scan(/[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+\z/)
       @starts = [0] #: Array[Integer]
 
       @lines.each { |line| @starts << (@starts.fetch(-1) + line.bytesize) }
