@@ -30,27 +30,27 @@ typedef struct {
 
 extern const herb_extract_ruby_options_T HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
 
-void herb_extract_ruby_to_buffer_with_options(
+bool herb_extract_ruby_to_buffer_with_options(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
   hb_allocator_T* allocator
 );
-void herb_extract_ruby_from_erb_tokens(
+bool herb_extract_ruby_from_erb_tokens(
   const char* source,
   const hb_array_T* erb_tokens,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options
 );
-void herb_extract_ruby_for_prism_program(
+bool herb_extract_ruby_for_prism_program(
   const char* source,
   hb_buffer_T* output,
   const herb_extract_ruby_options_T* options,
   hb_array_T* tag_ranges,
   hb_allocator_T* allocator
 );
-void herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator);
-void herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator);
+bool herb_extract_ruby_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator);
+bool herb_extract_html_to_buffer(const char* source, hb_buffer_T* output, hb_allocator_T* allocator);
 
 char* herb_extract_ruby_with_semicolons(const char* source, hb_allocator_T* allocator);
 
