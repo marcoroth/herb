@@ -49,6 +49,6 @@ describe("@herb-tools/node-wasm - deeply nested Ruby", () => {
     const result = Herb.parse(`<div><%= user.name %></div>`)
 
     expect(result.recursiveErrors()).toHaveLength(0)
-    expect(result.value.children).toHaveLength(1)
+    expect(result.value.inspect().trim()).toMatchSnapshot()
   })
 })
