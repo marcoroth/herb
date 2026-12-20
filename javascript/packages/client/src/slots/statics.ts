@@ -87,6 +87,10 @@ export class Statics {
     }
   }
 
+  provisional(file: string, key: string): boolean {
+    return this.held.get(file)?.provisional.has(key) ?? false
+  }
+
   parked(file: string, key: string): DocumentFragment | null {
     return this.held.get(file)?.fragments.get(key) ?? null
   }

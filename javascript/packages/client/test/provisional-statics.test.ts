@@ -1,5 +1,6 @@
 import { describe, test, expect } from "vitest"
 
+import { Slots } from "../src/slots/slots"
 import { Statics } from "../src/slots/statics"
 
 const FILE = "app/views/test.html.erb"
@@ -61,5 +62,34 @@ describe("a fragment fallback parked by more than one occurrence of a template",
     statics.adopt(page(EVALUATED))
 
     expect(fallback(statics)).toBe(`<p id="card" class="pulse">Looking up private report</p>`)
+  })
+})
+
+describe("a provisional fallback the page showed", () => {
+  const LIVE =
+    `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:1--><p id="card" class="pulse">Looking up </p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+    `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p>${PROVISIONAL}</template>`
+
+  function shown(slots: Slots, branch: number): string | undefined {
+    slots.apply({ template: FILE, version: VERSION, occurrence: 0, slots: { 2: { branch } } })
+
+    return document.getElementById("card")?.outerHTML
+  }
+
+  test("stays provisional once captured, so an evaluated fallback still replaces it", () => {
+    document.body.innerHTML = LIVE
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+
+    expect(shown(slots, 0)).toBe(`<p id="card">located</p>`)
+
+    const holder = page(EVALUATED)
+
+    document.body.append(...holder.childNodes)
+    slots.scan(document.body)
+
+    expect(shown(slots, 1)).toBe(`<p id="card" class="pulse">Looking up private report</p>`)
   })
 })

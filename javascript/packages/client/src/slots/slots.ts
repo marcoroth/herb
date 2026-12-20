@@ -751,10 +751,17 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
+    const key = branchKey(slot.index, slot.branch)
+    const provisional = this.statics.provisional(slot.region.file, key)
     const contents = this.rangeOf(slot).cloneContents()
     const captured = slot.captured ?? new Map<number, DocumentFragment>()
 
-    captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
+    if (provisional) {
+      captured.delete(slot.branch)
+    } else {
+      captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
+    }
+
     slot.captured = captured
 
     for (const child of descendantsOf(slot)) {
@@ -765,7 +772,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     this.remember(slot, slot.branch, valuesIn(contents))
 
-    return this.statics.park(slot.region, branchKey(slot.index, slot.branch), this.statics.blanked(contents))
+    return this.statics.park(slot.region, key, this.statics.blanked(contents), provisional)
   }
 
   private remember(slot: Slot, branch: number, values: SlotValues): void {
