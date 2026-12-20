@@ -7,6 +7,8 @@ module Herb
 
       HANDSHAKE_TIMEOUT: Integer
 
+      MAX_PENDING_FRAMES: Integer
+
       ROLES: Array[Symbol]
 
       ALLOWED_ORIGINS_VARIABLE: String

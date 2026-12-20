@@ -18,6 +18,7 @@ module Herb
     class Server
       DEFAULT_PORT = 8592 #: Integer # "HERB".bytes.map { (it - 64).digits.sum }.join
       HANDSHAKE_TIMEOUT = 5 #: Integer
+      MAX_PENDING_FRAMES = 1000 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
 
@@ -103,6 +104,8 @@ module Herb
 
           client.mutex.synchronize do
             if client.pending
+              raise IOError, "too many frames pending during the welcome" if client.pending.size >= MAX_PENDING_FRAMES
+
               client.pending << frame.to_s
             else
               client.socket.write(frame.to_s)
@@ -303,11 +306,7 @@ module Herb
 
         client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser, pending: [])
 
-        count = @mutex.synchronize {
-          @clients << client
-
-          @clients.size
-        }
+        @mutex.synchronize { @clients << client }
 
         welcome = WebSocket::Frame::Outgoing::Server.new(
           version: handshake.version,
@@ -320,7 +319,7 @@ module Herb
 
         deliver_pending(client)
 
-        @on_client&.call(:connected, count)
+        @on_client&.call(:connected, client_count)
 
         frame_parser = WebSocket::Frame::Incoming::Server.new(version: handshake.version)
 

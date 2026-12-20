@@ -146,6 +146,9 @@ module Dev
 
       Timeout.timeout(5) { broadcast_thread.value }
       socket.release_welcome << true
+      Timeout.timeout(5) do
+        Thread.pass until socket.writes.any? { |write| write.include?('"type":"schema"') }
+      end
       client.close
       Timeout.timeout(5) { handler.value }
 
@@ -243,6 +246,18 @@ module Dev
 
       refute_empty browser.socket.written
       refute_empty app.socket.written
+    end
+
+    test "a browser whose welcome stalls past the pending limit is dropped" do
+      server = build_server
+      browser = build_client
+      browser.pending = Array.new(Herb::Dev::Server::MAX_PENDING_FRAMES, "frame")
+
+      register(server, browser)
+      server.broadcast({ type: "invalidate" })
+
+      assert_equal 0, server.client_count
+      assert_empty browser.socket.written
     end
 
     test "a broadcast to browsers skips the app" do
