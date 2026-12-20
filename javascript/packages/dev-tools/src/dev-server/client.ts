@@ -24,7 +24,7 @@ export class HerbClient {
   private hasConnectedBefore = false
   private projectMatch: boolean | null = null
   private serverInstance: string | null = null
-  private reportedFiles = new Set<string>()
+  private reportedFiles = new Map<string, RuntimeDiagnostic[]>()
   private connectionDot: ConnectionDot
 
   constructor(options: HerbClientOptions = {}) {
@@ -176,6 +176,8 @@ export class HerbClient {
 
       const sameServer = message.instance !== undefined && message.instance === this.serverInstance
 
+      if (!sameServer) this.reportedFiles.clear()
+
       this.serverInstance = message.instance ?? null
       this.reportBroken(message.broken_files, sameServer)
     }
@@ -189,10 +191,10 @@ export class HerbClient {
     if (replace) {
       const named = new Set(files.map(broken => broken.file))
 
-      for (const file of this.reportedFiles) {
+      for (const [file, diagnostics] of this.reportedFiles) {
         if (named.has(file)) continue
 
-        sink.clear(file)
+        sink.clear(file, diagnostics)
         this.reportedFiles.delete(file)
       }
     }
@@ -210,7 +212,7 @@ export class HerbClient {
     sink.report(file, diagnostics)
 
     if (diagnostics.length > 0) {
-      this.reportedFiles.add(file)
+      this.reportedFiles.set(file, diagnostics)
     } else {
       this.reportedFiles.delete(file)
     }

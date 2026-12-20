@@ -156,3 +156,23 @@ test("a reconnect to the same server keeps the hot reload hints and refresh fail
     devTools?.stop()
   }
 })
+
+test("a reconnect to the same server keeps a refresh failure that replaced the client's report", () => {
+  const devTools = HerbDevTools.start({ devServer: false, overlay: false })
+
+  expect(devTools).not.toBeNull()
+
+  try {
+    const internals = devTools as unknown as { panel: { diagnosticCount: number }, diagnosticSink(): { report(file: string, d: unknown[]): void } }
+    const client = new HerbClient({ diagnostics: () => internals.diagnosticSink() as never })
+    const welcome = (broken_files: WelcomeMessage["broken_files"]) => ({ type: "welcome", project: "/app", instance: "one", broken_files }) as WelcomeMessage
+
+    client["handleWelcome"](welcome([{ file: WIRE_DIAGNOSTIC.template, diagnostics: [WIRE_DIAGNOSTIC] as never }]))
+    internals.diagnosticSink().report(WIRE_DIAGNOSTIC.template, [{ template: WIRE_DIAGNOSTIC.template, message: "the server answered 500", severity: "error", origin: "Herb Dev Server" }])
+    client["handleWelcome"](welcome([]))
+
+    expect(internals.panel.diagnosticCount).toBe(1)
+  } finally {
+    devTools?.stop()
+  }
+})

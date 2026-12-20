@@ -247,6 +247,17 @@ describe("templates the server says were already broken", () => {
     expect(calls).toEqual([])
   })
 
+  test("a second welcome from a restarted server keeps the earlier server's reports", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome([{ file: "a.html.erb", errors: errorMessage().errors }], "one"))
+    client["handleWelcome"](welcome([], "two"))
+    client["handleWelcome"](welcome([], "two"))
+
+    expect(calls).toEqual(["report a.html.erb"])
+  })
+
   test("a welcome without an instance keeps earlier reports", () => {
     const { calls, sink } = collectingSink()
     const client = new HerbClient({ diagnostics: () => sink })
