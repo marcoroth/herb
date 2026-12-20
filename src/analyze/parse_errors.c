@@ -127,8 +127,13 @@ static void parse_erb_content_errors(
       to = content_node->tag_closing->range.to;
     }
 
-    position_T start = source_offsets_position_at(source_offsets, from);
-    position_T end = source_offsets_position_at(source_offsets, to);
+    position_T start = erb_node->location.start;
+    position_T end = erb_node->location.end;
+
+    if (source_offsets) {
+      start = source_offsets_position_at(source_offsets, from);
+      end = source_offsets_position_at(source_offsets, to);
+    }
 
     RUBY_PARSE_ERROR_T* parse_error = ruby_parse_error_from_prism_error_with_positions(error, start, end, allocator);
 
