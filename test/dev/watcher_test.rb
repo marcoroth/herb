@@ -490,6 +490,38 @@ module Dev
       end
     end
 
+    test "an event for a named pipe reads nothing" do
+      with_watcher do |root, watcher, events|
+        FileUtils.mkdir_p(File.join(root, "app/views"))
+        pipe = File.join(root, "app/views/pipe.html.erb")
+        File.mkfifo(pipe)
+
+        handling = Thread.new { watcher.send(:handle, RawEvent.new("created", pipe)) }
+
+        assert handling.join(2)
+        assert_equal [], summary(events)
+      ensure
+        File.open(pipe, File::WRONLY | File::NONBLOCK, &:close) if handling&.alive?
+        handling&.join(1)
+      end
+    end
+
+    test "skips a named pipe in the asset builds when it relayouts" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/assets/builds/application.css", "body {}")
+        pipe = File.join(root, "app/assets/builds/pipe.css")
+        File.mkfifo(pipe)
+
+        relaying = Thread.new { relayout(watcher) }
+
+        assert relaying.join(2)
+        assert_equal [[:stylesheet, "app/assets/builds/application.css"]], summary(events)
+      ensure
+        File.open(pipe, File::WRONLY | File::NONBLOCK, &:close) if relaying&.alive?
+        relaying&.join(1)
+      end
+    end
+
     test "reports the new content when a watched symlink points somewhere else" do
       Dir.mktmpdir do |base|
         base = File.realpath(base)
@@ -523,11 +555,16 @@ module Dev
     test "stop leaves no listener running" do
       with_watcher do |root, watcher, _events|
         FileUtils.mkdir_p(File.join(root, "app"))
+        listeners = -> { Thread.list.select { |thread| thread.name == "herb-dev-listener" && thread.alive? } }
         watcher.spawn
-        sleep(0.2)
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+        sleep(0.01) while listeners.call.empty? && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+
+        refute_empty listeners.call
+
         watcher.stop
 
-        assert_empty(Thread.list.select { |thread| thread.name == "herb-dev-listener" && thread.alive? })
+        assert_empty listeners.call
       end
     end
 
@@ -547,8 +584,14 @@ module Dev
 
     test "stop gives up on a listener stuck delivering an event" do
       with_watcher do |_root, watcher, _events|
-        stuck = Thread.new { Thread.handle_interrupt(Object => :never) { sleep } }
-        sleep(0.05)
+        ready = Queue.new
+        stuck = Thread.new do
+          Thread.handle_interrupt(Object => :never) do
+            ready << true
+            sleep
+          end
+        end
+        ready.pop
 
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         watcher.send(:close, stuck)

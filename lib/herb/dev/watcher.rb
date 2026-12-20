@@ -498,7 +498,7 @@ module Herb
           return Event.new(kind: :removed, path: path, relative_path: relative_path, previous: previous, current: nil)
         end
 
-        return nil unless File.exist?(path)
+        return nil unless File.file?(path)
 
         current = File.read(path)
         previous = @file_states[path]
