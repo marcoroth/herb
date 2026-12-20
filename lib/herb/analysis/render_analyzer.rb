@@ -5,6 +5,7 @@ require "pathname"
 
 require_relative "../colors"
 require_relative "../configuration"
+require_relative "../parallel_map"
 require_relative "partial_resolution"
 require_relative "partial_index"
 
@@ -949,9 +950,7 @@ module Herb
         @dynamic_prefixes_from_erb = [] #: Array[String]
         @layout_refs_from_erb = [] #: Array[String]
 
-        ensure_parallel!
-
-        file_results = Parallel.map(files, in_processes: Parallel.processor_count) do |file|
+        file_results = Herb::ParallelMap.map(files) do |file|
           process_file_for_render_calls(file)
         end
 
@@ -1007,12 +1006,6 @@ module Herb
       rescue StandardError => e
         warn "Warning: Could not parse #{file}: #{e.message}"
         nil
-      end
-
-      def ensure_parallel!
-        return if defined?(Parallel)
-
-        Herb.ensure_installed("parallel")
       end
 
       def collect_ruby_render_references

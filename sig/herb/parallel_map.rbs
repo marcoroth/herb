@@ -1,0 +1,14 @@
+# Generated from lib/herb/parallel_map.rb with RBS::Inline
+
+module Herb
+  module ParallelMap
+    # : () -> bool
+    def self.available?: () -> bool
+
+    # : [T, R] (Array[T], ?finish: (^(T, Integer, R) -> void)?) { (T) -> R } -> Array[R]
+    def self.map: [T, R] (Array[T], ?finish: (^(T, Integer, R) -> void)?) { (T) -> R } -> Array[R]
+
+    # : () -> void
+    def self.warn_unavailable: () -> void
+  end
+end

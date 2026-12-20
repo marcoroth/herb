@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 # typed: true
 
+require_relative "dependencies"
 require_relative "dev/watcher"
 require_relative "dev/classifier"
 require_relative "dev/protocol"
@@ -65,7 +66,7 @@ module Herb
       require_relative "dev/server"
 
       begin
-        Herb.ensure_installed("cruise")
+        Herb::Dependencies.ensure_installed("cruise")
       rescue StandardError
         logger.call("Herb dev server not started. The 'cruise' gem is required, add it to the Gemfile.")
 
