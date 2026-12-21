@@ -105,28 +105,36 @@ export function javaScriptTagBlockContent(node: Nodes.ERBBlockNode): Node[] {
  * The static value of the top-level `type` option passed to a
  * `javascript_tag` call, in any of the `type: "..."`, `:type => "..."` or
  * `"type" => "..."` forms. Options nested in another hash, such as
- * `data: { type: "..." }`, are ignored.
+ * `data: { type: "..." }`, are ignored. Options are read in order, as Ruby
+ * applies them: a later `type` wins, and a `**splat` after it could replace
+ * it, so the value is unknown unless another `type` follows the splat.
  */
 function javaScriptTagTypeOption(call: PrismNode | null): string | null {
   if (!call || !isPrismNodeType(call, "CallNode")) return null
 
   const args: PrismNode[] = call.arguments_?.arguments_ ?? []
+  let type: string | null = null
 
   for (const argument of args) {
     if (!isPrismNodeType(argument, "KeywordHashNode") && !isPrismNodeType(argument, "HashNode")) continue
 
     for (const element of argument.elements) {
+      if (isPrismNodeType(element, "AssocSplatNode")) {
+        type = null
+        continue
+      }
+
       if (!isPrismNodeType(element, "AssocNode")) continue
 
       const key = element.key
       if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) continue
       if (key.unescaped?.value !== "type") continue
 
-      return isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
+      type = isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
     }
   }
 
-  return null
+  return type
 }
 
 /**

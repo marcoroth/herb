@@ -17,6 +17,8 @@ import type { ParseResult, ParserOptions, HTMLElementNode, ERBBlockNode, Node } 
 const END_PATTERN = /^\s*end\b/
 
 class ERBNoStatementInScriptVisitor extends BaseRuleVisitor {
+  private checkedNodes = new Set<Node>()
+
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (!isHTMLOpenTagNode(node.open_tag)) {
       super.visitHTMLElementNode(node)
@@ -68,6 +70,9 @@ class ERBNoStatementInScriptVisitor extends BaseRuleVisitor {
       const content = child.content?.value || ""
 
       if (END_PATTERN.test(content)) continue
+      if (this.checkedNodes.has(child)) continue
+
+      this.checkedNodes.add(child)
 
       this.addOffense(
         "Avoid `<% %>` tags inside `<script>`. Use `<%= %>` to interpolate values into JavaScript.",

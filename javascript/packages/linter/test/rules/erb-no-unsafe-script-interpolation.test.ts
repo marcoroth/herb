@@ -425,5 +425,23 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <script><%= javascript_tag do %><%= @name %><% end %></script>
       `)
     })
+
+    test("options splat after type text/html does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(type: "text/html", **options) do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("type text/html after options splat skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag(**options, type: "text/html") do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
   })
 })
