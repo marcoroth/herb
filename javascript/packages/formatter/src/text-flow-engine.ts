@@ -115,7 +115,11 @@ export class TextFlowEngine {
       }
 
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
-        inlineContent += this.delegate.renderInlineElementAsString(child)
+        const rendered = this.delegate.renderInlineElementAsString(child)
+
+        if (!rendered) break
+
+        inlineContent += rendered
         inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
@@ -226,12 +230,15 @@ export class TextFlowEngine {
         const { processedIndices: newProcessedIndices, lastIndex } =
           this.renderAdjacentInlineElements(children, adjacentCount, index, processedIndices)
 
-        newProcessedIndices.forEach(i => processedIndices.add(i))
-        index = lastIndex + 1
-      } else {
-        textFlowBuffer.push(child)
-        index++
+        if (newProcessedIndices.size > 0) {
+          newProcessedIndices.forEach(i => processedIndices.add(i))
+          index = lastIndex + 1
+          continue
+        }
       }
+
+      textFlowBuffer.push(child)
+      index++
     }
 
     flushTextFlow()

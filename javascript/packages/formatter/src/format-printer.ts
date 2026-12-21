@@ -60,6 +60,7 @@ import {
   NON_SQUIGGLY_HEREDOC,
   LEADING_ASCII_WHITESPACE,
   trimAsciiWhitespace,
+  trimTrailingAsciiWhitespace,
   LEADING_LINE_BREAK,
   LEADING_NEWLINE,
   WHITESPACE_ONLY,
@@ -394,7 +395,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     )
 
     for (const { entry, line, insertAt } of placements) {
-      const before = this.lines[line].slice(0, insertAt).trimEnd()
+      const before = trimTrailingAsciiWhitespace(this.lines[line].slice(0, insertAt))
       const separator = before.endsWith(" ") ? "" : " "
 
       this.lines[line] = before + separator + entry.commentText + this.lines[line].slice(insertAt)
