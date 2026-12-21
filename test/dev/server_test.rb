@@ -183,6 +183,18 @@ module Dev
       refute_equal build_server.instance, build_server.instance
     end
 
+    test "a server started again gets a new instance" do
+      server = build_server
+      server.start
+      first = server.instance
+      server.stop
+      server.start
+
+      refute_equal first, server.instance
+    ensure
+      server&.stop
+    end
+
     test "a hello frame sets the client's role" do
       server = build_server
       client = build_client
