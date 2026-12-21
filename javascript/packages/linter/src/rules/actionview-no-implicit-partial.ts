@@ -191,8 +191,9 @@ class ComponentLocalCollector extends PrismVisitor {
       const before = this.assigned
 
       this.visit(node.predicate)
-      if (containsBreak(node.predicate)) this.assigned = before
       this.visitOptional(node.statements)
+
+      if (containsBreak(node.predicate)) this.assigned = before
     }
   }
 
