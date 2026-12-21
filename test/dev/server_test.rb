@@ -183,6 +183,17 @@ module Dev
       refute_equal build_server.instance, build_server.instance
     end
 
+    test "a start that cannot bind keeps the running server's instance" do
+      server = Herb::Dev::Server.new(port: Herb::Dev::Server.find_available_port(65_000))
+      server.start
+      running = server.instance
+
+      assert_raises(Errno::EADDRINUSE) { server.start }
+      assert_equal running, server.instance
+    ensure
+      server&.stop
+    end
+
     test "a server started again gets a new instance" do
       server = build_server
       server.start

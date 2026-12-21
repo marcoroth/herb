@@ -61,8 +61,8 @@ module Herb
 
       #: () -> void
       def start
-        @instance = SecureRandom.hex(8)
         @server = TCPServer.new("0.0.0.0", @port)
+        @instance = SecureRandom.hex(8)
         @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
 
         begin
