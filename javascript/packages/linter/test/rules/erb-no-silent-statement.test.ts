@@ -247,6 +247,7 @@ describe("ERBNoSilentStatementRule", () => {
   test.each([
     ["a nested multiple assignment", "<% (card, other), extra = values %>"],
     ["an output tag", "<%= card = build_card %>"],
+    ["a nested assignment", "<% other = (card = build_card) %>"],
   ])("should report after the render block argument is reassigned in %s", (_description, assignment) => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
@@ -256,6 +257,39 @@ describe("ERBNoSilentStatementRule", () => {
     assertOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         ${assignment}
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test.each([
+    ["an if condition", "<% if card = other %>"],
+    ["a while condition", "<% while card = next_card %>"],
+    ["a block call argument", "<% items(card = other).each do |item| %>"],
+  ])("should report after the render block argument is reassigned in %s", (_description, header) => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 4 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        ${header}
+          <% card.with_header { "Header" } %>
+        <% end %>
+      <% end %>
+    `)
+  })
+
+  test("should keep the render block argument when a brace block assigns its own parameter", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `items.each { |card| card = build_card }` to a controller, helper, or presenter.',
+      { line: 2, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% items.each { |card| card = build_card } %>
         <% card.with_header { "Header" } %>
       <% end %>
     `)

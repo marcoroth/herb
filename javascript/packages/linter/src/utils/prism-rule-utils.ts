@@ -1,4 +1,4 @@
-import { isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
+import { PrismVisitor, isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
 import type { Node, PrismNode } from "@herb-tools/core"
 
 export const BINDING_DEBUGGER_METHODS = new Set(["pry", "irb"])
@@ -182,37 +182,54 @@ export function blockLocalVariableNames(node: PrismNode | null | undefined): str
   return locals.map((local: PrismNode) => local?.name).filter((name: unknown): name is string => typeof name === "string")
 }
 
-function localTargetNames(target: PrismNode | null | undefined): string[] {
-  if (!target) return []
-  if (isPrismNodeType(target, "LocalVariableTargetNode")) return [target.name]
-  if (isPrismNodeType(target, "SplatNode")) return localTargetNames(target.expression)
-  if (isPrismNodeType(target, "MultiTargetNode") || isPrismNodeType(target, "MultiWriteNode")) {
-    return [...(target.lefts ?? []), target.rest, ...(target.rights ?? [])].flatMap(localTargetNames)
+const LOCAL_WRITE_TYPES = [
+  "LocalVariableWriteNode",
+  "LocalVariableAndWriteNode",
+  "LocalVariableOrWriteNode",
+  "LocalVariableOperatorWriteNode",
+  "LocalVariableTargetNode",
+] as const
+
+const NEW_SCOPE_TYPES = ["DefNode", "ClassNode", "ModuleNode", "SingletonClassNode"] as const
+
+class LocalWriteCollector extends PrismVisitor {
+  public readonly names: string[] = []
+
+  override visit(node: PrismNode): void {
+    if (!node) return
+    if (NEW_SCOPE_TYPES.some(type => isPrismNodeType(node, type))) return
+
+    if (isPrismNodeType(node, "BlockNode") || isPrismNodeType(node, "LambdaNode")) {
+      const ownLocals = new Set<string>(node.locals ?? [])
+
+      const innerNames = [...collectAssignedLocalNames(node.parameters), ...collectAssignedLocalNames(node.body)]
+
+      this.names.push(...innerNames.filter(name => !ownLocals.has(name)))
+
+      return
+    }
+
+    if (LOCAL_WRITE_TYPES.some(type => isPrismNodeType(node, type)) && typeof node.name === "string") {
+      this.names.push(node.name)
+    }
+
+    for (const child of node.childNodes?.() ?? []) {
+      if (child) this.visit(child)
+    }
   }
-
-  return []
 }
 
 /**
- * The names a `for` loop binds, as in `for card in cards` or `for (key, *rest), value in pairs`.
+ * Every local variable name a Ruby expression writes, as in `card = ...`, `if card = other`,
+ * `items(card = other)` or `for card in cards`. Writes to a block's own locals are left out.
  */
-export function forLoopIndexNames(node: PrismNode | null | undefined): string[] {
-  if (!node || !isPrismNodeType(node, "ForNode")) return []
+export function collectAssignedLocalNames(node: PrismNode | null | undefined): string[] {
+  if (!node) return []
 
-  return localTargetNames(node.index)
-}
+  const collector = new LocalWriteCollector()
+  collector.visit(node)
 
-/**
- * The local variable names an assignment statement writes, as in `card = ...` or `(card, other), extra = ...`.
- */
-export function assignedLocalNames(node: PrismNode): string[] {
-  if (isPrismNodeType(node, "MultiWriteNode")) return localTargetNames(node)
-
-  const type: string = node?.constructor?.name ?? ""
-
-  if (type.startsWith("LocalVariable") && type.endsWith("WriteNode")) return [node.name]
-
-  return []
+  return collector.names
 }
 
 export function isStaticPartialPath(node: PrismNode): boolean {

@@ -1,9 +1,8 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import {
-  assignedLocalNames,
   blockArgumentNames,
   blockLocalVariableNames,
-  forLoopIndexNames,
+  collectAssignedLocalNames,
   isAssignmentNode,
   isControlFlowNode,
   isDirectCallOnLocal,
@@ -14,10 +13,10 @@ import {
 } from "../utils/prism-rule-utils.js"
 import { ParserRule } from "../types.js"
 
-import { isERBOutputNode } from "@herb-tools/core"
+import { isERBBlockNode, isERBOutputNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ERBBlockNode, ERBContentNode, ERBForNode, ParserOptions, PrismNode } from "@herb-tools/core"
+import type { ParseResult, ERBBlockNode, ERBContentNode, ERBNode, ParserOptions, PrismNode } from "@herb-tools/core"
 
 interface SlotScope {
   boundNames: Set<string>
@@ -32,6 +31,8 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
     const argumentNames = blockArgumentNames(node)
     const yieldsSlotBuilder = Boolean(call) && (isSlotBuilderRenderCall(call) || isSlotSetterCall(call))
 
+    this.reassign(collectAssignedLocalNames(call))
+
     this.scopes.push({
       boundNames: new Set([...argumentNames, ...blockLocalVariableNames(call)]),
       builderNames: new Set(yieldsSlotBuilder ? argumentNames : []),
@@ -42,10 +43,10 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
     this.scopes.pop()
   }
 
-  visitERBForNode(node: ERBForNode): void {
-    this.reassign(forLoopIndexNames(node.prismNode))
+  visitERBNode(node: ERBNode): void {
+    if (isERBBlockNode(node)) return
 
-    super.visitERBForNode(node)
+    if ("prismNode" in node) this.reassign(collectAssignedLocalNames(node.prismNode))
   }
 
   private reassign(names: string[]): void {
@@ -80,9 +81,9 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    const prismNode = node.prismNode
+    super.visitERBContentNode(node)
 
-    if (prismNode) this.reassign(assignedLocalNames(unwrapModifierStatement(prismNode)))
+    const prismNode = node.prismNode
 
     if (isERBOutputNode(node)) return
     if (!prismNode) return
