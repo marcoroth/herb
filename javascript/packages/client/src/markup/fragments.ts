@@ -260,6 +260,48 @@ export function attributeNames(template: DocumentFragment): NameMap {
   return names
 }
 
+export function replaceProvisional(fragment: DocumentFragment, file: string, evaluated: (file: string, key: string) => DocumentFragment | null): void {
+  const files = [file]
+
+  for (const node of [...markers(fragment)]) {
+    if (node.nodeType !== Node.COMMENT_NODE || !fragment.contains(node)) {
+      continue
+    }
+
+    const comment = node as Comment
+    const marker = parseMarker(comment.data.trim())
+
+    if (marker?.kind === "region-open") {
+      files.push(marker.file)
+    } else if (marker?.kind === "region-close") {
+      files.pop()
+    }
+
+    if (marker?.kind !== "branch" || !marker.provisional) {
+      continue
+    }
+
+    const close = closingFor(comment, marker.index)
+
+    if (!close) {
+      continue
+    }
+
+    const replacement = evaluated(files[files.length - 1] ?? file, branchKey(marker.index, marker.branch))
+
+    if (!replacement) {
+      continue
+    }
+
+    const range = document.createRange()
+
+    range.setStartBefore(comment)
+    range.setEndBefore(close)
+    range.deleteContents()
+    range.insertNode(replacement)
+  }
+}
+
 export interface ParkedBranch {
   key: string
   fragment: DocumentFragment

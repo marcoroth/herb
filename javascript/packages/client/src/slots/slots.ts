@@ -31,7 +31,7 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
@@ -346,6 +346,22 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private branchMarkup(slot: Slot, branch: number, dynamics: SlotValues): DocumentFragment | null {
+    const markup = this.rememberedMarkup(slot, branch, dynamics)
+
+    if (markup) {
+      replaceProvisional(markup, slot.region.file, (file, key) => {
+        if (this.statics.provisional(file, key)) {
+          return null
+        }
+
+        return this.materialize(file, key, file === slot.region.file ? dynamics : {})
+      })
+    }
+
+    return markup
+  }
+
+  private rememberedMarkup(slot: Slot, branch: number, dynamics: SlotValues): DocumentFragment | null {
     const captured = slot.captured?.get(branch)
 
     if (captured) {
@@ -755,11 +771,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
 
     const key = branchKey(slot.index, slot.branch)
-    const provisional = slot.provisional || this.statics.provisional(slot.region.file, key)
     const contents = this.rangeOf(slot).cloneContents()
     const captured = slot.captured ?? new Map<number, DocumentFragment>()
 
-    if (provisional) {
+    if (slot.provisional) {
       captured.delete(slot.branch)
     } else {
       captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
@@ -773,9 +788,13 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     }
 
-    this.remember(slot, slot.branch, valuesIn(contents))
+    if (slot.provisional) {
+      slot.shown?.delete(slot.branch)
+    } else {
+      this.remember(slot, slot.branch, valuesIn(contents))
+    }
 
-    return this.statics.park(slot.region, key, this.statics.blanked(contents), provisional)
+    return this.statics.park(slot.region, key, this.statics.blanked(contents), slot.provisional)
   }
 
   private remember(slot: Slot, branch: number, values: SlotValues): void {

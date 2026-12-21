@@ -113,3 +113,81 @@ describe("a provisional fallback the page showed", () => {
     expect(shown(slots, 1)).toBe(`<p id="card" class="pulse">Looking up private report</p>`)
   })
 })
+
+describe("a provisional fallback holding a slot", () => {
+  const LIVE =
+    `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+    `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--></p></template>`
+
+  test("leaves its empty values behind once an evaluated fallback replaces it", () => {
+    document.body.innerHTML = LIVE
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.textContent).toBe("Looking up ")
+
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--></p>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.textContent).toBe("Looking up Basel")
+  })
+})
+
+describe("a provisional fallback inside another branch", () => {
+  const PARTIAL = "app/views/_card.html.erb"
+  const FRAGMENT = `<!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2-->`
+
+  function live(inner: string, statics: string): string {
+    return (
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:1:conditional--><!--herb-branch:1:0--><section>${inner}</section><!--/herb-slot:1--></div><!--/herb-region:${FILE}-->` +
+      statics
+    )
+  }
+
+  function parked(file: string, markup: string): string {
+    return `<template data-herb-region="${file}:${VERSION}">${markup}</template>`
+  }
+
+  function restored(file: string, inner: string, arriving: string | null): string {
+    document.body.innerHTML = live(inner, parked(file, `<!--herb-branch:2:0--><p id="card">located</p>${PROVISIONAL}`))
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(file, 2)!, 1)
+    slots.switchBranch(slots.slot(FILE, 1)!, null)
+
+    expect(document.getElementById("card")).toBeNull()
+
+    if (arriving) {
+      document.body.insertAdjacentHTML("beforeend", parked(file, arriving))
+      slots.scan(document.body)
+    }
+
+    slots.switchBranch(slots.slot(FILE, 1)!, 0)
+
+    expect(slots.slot(file, 2)!.branch).toBe(1)
+    expect(slots.slot(file, 2)!.provisional).toBe(arriving === null)
+
+    return document.getElementById("card")!.textContent!
+  }
+
+  test("comes back evaluated when the outer branch is restored", () => {
+    expect(restored(FILE, FRAGMENT, EVALUATED)).toBe("Looking up private report")
+  })
+
+  test("comes back evaluated when it belongs to a partial inside the outer branch", () => {
+    const partial = `<!--herb-region:${PARTIAL}:${VERSION}:0-->${FRAGMENT}<!--/herb-region:${PARTIAL}-->`
+
+    expect(restored(PARTIAL, partial, EVALUATED)).toBe("Looking up private report")
+  })
+
+  test("comes back provisional when no evaluated fallback arrived", () => {
+    expect(restored(FILE, FRAGMENT, null)).toBe("Looking up ")
+  })
+})
