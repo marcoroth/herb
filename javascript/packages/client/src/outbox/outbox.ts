@@ -354,9 +354,31 @@ export class Outbox {
       return null
     }
 
-    const slot = this.slots.slot(target.file, index, target.occurrence ?? 0)
+    if (target.occurrence !== undefined) {
+      const slot = this.slots.slot(target.file, index, target.occurrence)
 
-    return slot?.type === "collection" ? slot : null
+      return slot?.type === "collection" ? slot : null
+    }
+
+    const collections = this.slots
+      .regionsFor(target.file)
+      .map((region) => this.slots.slot(target.file, index, region.occurrence))
+      .filter((slot): slot is Slot => slot?.type === "collection")
+
+    if (collections.length > 1) {
+      report({
+        template: target.file,
+        message: `\`outbox.submit\` named a collection that appears in ${collections.length} copies of this template and passed no \`occurrence\`, so the optimistic row is left out until the server confirms.`,
+        code: "herb-ambiguous-mutation-target",
+        severity: "warning",
+        suggestion: "pass the region's `occurrence` in `into`, the value a form with `data-herb-into` sends",
+        value: String(index),
+      })
+
+      return null
+    }
+
+    return collections[0] ?? null
   }
 
   private realKey(payload: Payload, temp: string): string | null {

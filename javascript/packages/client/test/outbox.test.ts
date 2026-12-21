@@ -538,6 +538,74 @@ describe("Outbox", () => {
   })
 })
 
+describe("a submit that names no occurrence", () => {
+  const PARTIAL = "app/views/conversations/_thread.html.erb"
+  const PARTIAL_MANIFEST = { file: PARTIAL, identifier: PARTIAL, version: "cccccccc", names: { messages: 0 }, parts: {}, states: null }
+
+  function thread(occurrence: string): string {
+    return (
+      `<!--herb-region:${PARTIAL}:cccccccc:${occurrence}-->` +
+      `<ul data-herb-name="messages"><!--herb-slot:0:collection-->` +
+      `<!--herb-item:0:message_${occurrence}--><li id="message_${occurrence}">${occurrence}</li><!--/herb-item:0-->` +
+      `<!--/herb-slot:0--></ul>` +
+      `<!--/herb-region:${PARTIAL}-->`
+    )
+  }
+
+  function mount(...occurrences: string[]): void {
+    document.body.innerHTML =
+      occurrences.map(thread).join("") +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+  }
+
+  afterEach(() => {
+    delete (window as unknown as { HerbDevTools?: unknown }).HerbDevTools
+  })
+
+  test("finds the one collection on the page when its region is keyed", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() => new Promise(() => {}))
+
+    outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages" }, values: {} })
+
+    expect(document.querySelector("ul")!.querySelectorAll("li")).toHaveLength(2)
+  })
+
+  test("reports and leaves every copy alone when several copies hold the collection", async () => {
+    const entries: { code: string }[] = []
+
+    ;(window as unknown as { HerbDevTools?: unknown }).HerbDevTools = {
+      report: (input: unknown) => entries.push(input as { code: string }),
+    }
+
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve(null))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages" }, values: {} })
+
+    expect(outcome.status).toBe("detached")
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 1])
+    expect(entries.map((entry) => entry.code)).toEqual(["herb-ambiguous-mutation-target"])
+  })
+
+  test("goes into the copy it names when it passes an occurrence", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => new Promise(() => {}))
+
+    outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages", occurrence: "conversation_8.4c1d2e.0" }, values: {} })
+
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+  })
+})
+
 describe("a template that declares no mutation states", () => {
   const PLAIN_FILE = "app/views/conversations/plain.html.erb"
 

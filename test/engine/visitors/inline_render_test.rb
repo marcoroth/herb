@@ -278,6 +278,10 @@ module Engine
         refute_inlined(%(<%= render "shared/keyed_dash" %>))
         refute_inlined(%(<%= render partial: "shared/keyed_dash", collection: @posts, as: :post %>))
       end
+
+      test "leaves a partial that declares a region key starting with a non-ASCII letter and no space" do
+        refute_inlined(%(<%= render "shared/keyed_unicode" %>))
+      end
     end
 
     describe "what an inlined partial still reports" do
