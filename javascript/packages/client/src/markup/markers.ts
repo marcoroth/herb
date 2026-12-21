@@ -184,6 +184,10 @@ export function itemMarker(index: number, key: string): string {
   return `herb-item:${index}:${key}`
 }
 
+export function branchMarker(index: number, branch: number | string): string {
+  return `herb-branch:${index}:${branch}`
+}
+
 export function keyedSlotMarker(index: number, key: string): string {
   return `herb-slot:${index}:keyed:${key}`
 }

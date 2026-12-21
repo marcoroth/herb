@@ -335,6 +335,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
+    slot.provisional = false
+
     this.writeFragment(slot, markup)
 
     slot.branch = branch
@@ -349,13 +351,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const markup = this.rememberedMarkup(slot, branch, dynamics)
 
     if (markup) {
-      replaceProvisional(markup, slot.region, (identity, key) => {
-        if (!this.statics.evaluated(identity, key)) {
-          return null
-        }
-
-        return this.materialize(identity.file, key, identity.file === slot.region.file ? dynamics : {})
-      })
+      replaceProvisional(
+        markup,
+        slot.region,
+        (identity, key) => (this.statics.evaluated(identity, key) ? this.materialize(identity.file, key) : null),
+        (file) => (index) => this.manifests.partsForFile(file, index),
+      )
     }
 
     return markup
@@ -774,12 +775,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const contents = this.rangeOf(slot).cloneContents()
     const captured = slot.captured ?? new Map<number, DocumentFragment>()
 
-    if (slot.provisional) {
-      captured.delete(slot.branch)
-    } else {
-      captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
-    }
-
+    captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
     slot.captured = captured
 
     for (const child of descendantsOf(slot)) {
@@ -788,13 +784,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     }
 
-    const values = valuesIn(contents)
-
-    if (slot.provisional) {
-      this.remember(slot, slot.branch, Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")))
-    } else {
-      this.remember(slot, slot.branch, values)
-    }
+    this.remember(slot, slot.branch, valuesIn(contents))
 
     return this.statics.park(slot.region, key, this.statics.blanked(contents), slot.provisional)
   }

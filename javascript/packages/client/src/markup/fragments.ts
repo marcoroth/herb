@@ -1,6 +1,6 @@
 import { asList } from "../shared/arrays"
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
-import { branchKey, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
+import { branchKey, branchMarker, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
 import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 
 import { DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
@@ -260,7 +260,7 @@ export function attributeNames(template: DocumentFragment): NameMap {
   return names
 }
 
-export function replaceProvisional(fragment: DocumentFragment, identity: StaticsIdentity, evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null): void {
+export function replaceProvisional(fragment: DocumentFragment, identity: StaticsIdentity, evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null, parts?: (file: string) => PartsResolver): void {
   const regions = [identity]
 
   for (const node of [...markers(fragment)]) {
@@ -283,11 +283,12 @@ export function replaceProvisional(fragment: DocumentFragment, identity: Statics
 
     const close = closingFor(comment, marker.index)
 
-    if (!close) {
+    if (!close && comment.parentNode !== fragment) {
       continue
     }
 
-    const replacement = evaluated(regions[regions.length - 1] ?? identity, branchKey(marker.index, marker.branch))
+    const region = regions[regions.length - 1] ?? identity
+    const replacement = evaluated(region, branchKey(marker.index, marker.branch))
 
     if (!replacement) {
       continue
@@ -296,10 +297,64 @@ export function replaceProvisional(fragment: DocumentFragment, identity: Statics
     const range = document.createRange()
 
     range.setStartBefore(comment)
-    range.setEndBefore(close)
-    range.deleteContents()
+
+    if (close) {
+      range.setEndBefore(close)
+    } else {
+      range.setEndAfter(fragment.lastChild ?? comment)
+    }
+
+    carrySupplied(range.extractContents(), replacement, parts?.(region.file))
+
+    if (!startsWithBranch(replacement, marker.index)) {
+      replacement.prepend(document.createComment(branchMarker(marker.index, marker.branch)))
+    }
+
     range.insertNode(replacement)
   }
+}
+
+function startsWithBranch(fragment: DocumentFragment, index: number): boolean {
+  return [...fragment.childNodes].some((node) => node.nodeType === Node.COMMENT_NODE && branchOf((node as Comment).data.trim())?.index === index)
+}
+
+export function carrySupplied(from: DocumentFragment, into: DocumentFragment, parts?: PartsResolver): void {
+  const values = Object.entries(valuesIn(from)).filter(([, value]) => value !== "")
+
+  fillSlots(into, Object.fromEntries(values), false, parts)
+
+  const targets = new Map<string, Element>()
+
+  for (const [element, entry] of anchoredSlots(into)) {
+    if (entry.attribute !== null) {
+      targets.set(branchKey(entry.index, entry.attribute), element)
+    }
+  }
+
+  for (const [element, entry] of anchoredSlots(from)) {
+    if (entry.attribute === null || insideItem(element, from)) {
+      continue
+    }
+
+    const target = targets.get(branchKey(entry.index, entry.attribute))
+    const value = element.getAttribute(entry.attribute)
+
+    if (!target || value === null || (value === "" && entry.type !== "boolean_attribute") || value === blankAttribute(entry, parts)) {
+      continue
+    }
+
+    target.setAttribute(entry.attribute, value)
+  }
+}
+
+function blankAttribute(entry: AnchorEntry, parts?: PartsResolver): string | null {
+  if (entry.type !== "attribute_interpolation") {
+    return null
+  }
+
+  const pieces = parts?.(entry.index) ?? null
+
+  return pieces ? interpolateParts(pieces, pieces.slice(1).map(() => "")) : null
 }
 
 export interface ParkedBranch {

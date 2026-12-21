@@ -210,3 +210,108 @@ describe("a provisional fallback inside another branch", () => {
     expect(restored(FILE, FRAGMENT, null)).toBe("Looking up ")
   })
 })
+
+describe("a provisional fallback holding an attribute slot", () => {
+  const LIVE =
+    `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+    `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><p id="card" title="" data-herb-slot="3:attribute:title">Looking up</p></template>`
+
+  function start(): Slots {
+    document.body.innerHTML = LIVE
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+
+    return slots
+  }
+
+  test("keeps a value supplied to it while no evaluated fallback has arrived", () => {
+    const slots = start()
+
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, { 3: "Zurich" })
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.outerHTML).toBe(`<p id="card" title="Zurich" data-herb-slot="3:attribute:title">Looking up</p>`)
+  })
+
+  test("carries a value supplied to it into an evaluated fallback", () => {
+    const slots = start()
+
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, { 3: "Zurich" })
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card" title="Basel" data-herb-slot="3:attribute:title">Looking up private report</p>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.outerHTML).toBe(`<p id="card" title="Zurich" data-herb-slot="3:attribute:title">Looking up private report</p>`)
+  })
+})
+
+describe("a provisional fallback the page showed before another version of its template arrived", () => {
+  test("comes back as it was shown", () => {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p>${PROVISIONAL}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+    slots.switchBranch(slots.slot(FILE, 2)!, null)
+    document.body.insertAdjacentHTML("beforeend", `<template data-herb-region="${FILE}:d91f8183"><!--herb-branch:2:1--><p id="card">Looking up a newer report</p></template>`)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.outerHTML).toBe(`<p id="card" class="pulse">Looking up </p>`)
+  })
+})
+
+describe("a provisional fallback inside another branch, holding a slot", () => {
+  const PARTIAL = "app/views/_card.html.erb"
+  const FRAGMENT = `<!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2-->`
+
+  function restored(file: string, inner: string, arriving: (slots: Slots) => void): string {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:1:conditional--><!--herb-branch:1:0--><section>${inner}</section><!--/herb-slot:1--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${file}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--></p></template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(file, 2)!, 1, { 3: "Zurich" })
+    slots.switchBranch(slots.slot(FILE, 1)!, null)
+    arriving(slots)
+    slots.switchBranch(slots.slot(FILE, 1)!, 0)
+
+    expect(slots.slot(file, 2)!.branch).toBe(1)
+
+    return document.getElementById("card")!.textContent!
+  }
+
+  function adopted(file: string): (slots: Slots) => void {
+    return (slots) => {
+      document.body.insertAdjacentHTML("beforeend", `<template data-herb-region="${file}:${VERSION}"><!--herb-branch:2:1--><p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--></p></template>`)
+      slots.scan(document.body)
+    }
+  }
+
+  test("keeps the value supplied to it when an evaluated fallback replaces it", () => {
+    expect(restored(FILE, FRAGMENT, adopted(FILE))).toBe("Looking up Zurich")
+  })
+
+  test("keeps the value supplied to it when it belongs to a partial inside the outer branch", () => {
+    const partial = `<!--herb-region:${PARTIAL}:${VERSION}:0-->${FRAGMENT}<!--/herb-region:${PARTIAL}-->`
+
+    expect(restored(PARTIAL, partial, adopted(PARTIAL))).toBe("Looking up Zurich")
+  })
+
+  test("keeps its branch when payload statics without a branch marker replace it", () => {
+    const statics = (slots: Slots) => {
+      slots.holdStatics({ file: FILE, version: VERSION }, { "2:1": `<p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--></p>` })
+    }
+
+    expect(restored(FILE, FRAGMENT, statics)).toBe("Looking up Zurich")
+  })
+})
