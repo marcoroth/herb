@@ -76,6 +76,8 @@ module Herb
         @lines << source.byteslice(start, finish - start).to_s
         @starts << finish
       end
+
+      @lines << ""
     end
 
     #: (untyped) -> Array[untyped]
