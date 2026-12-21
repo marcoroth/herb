@@ -248,6 +248,86 @@ describe("actionview-no-implicit-partial", () => {
     `)
   })
 
+  test("does not flag a component local assigned after another statement in the same tag", () => {
+    expectNoOffenses(dedent`
+      <%
+        title = "Cards"
+        card = CardComponent.new(title: title)
+      %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local reassigned in the same tag", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new; card = @product %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local assigned with a modifier condition", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new if show_component? %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local assigned in only one branch", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% if show_component? %>
+        <% card = CardComponent.new %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a component local rendered in the branch that assigns it", () => {
+    expectNoOffenses(dedent`
+      <% if show_component? %>
+        <% card = CardComponent.new %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("does not flag a component local assigned in every branch", () => {
+    expectNoOffenses(dedent`
+      <% if compact? %>
+        <% card = CompactCardComponent.new %>
+      <% elsif wide? %>
+        <% card = WideCardComponent.new %>
+      <% else %>
+        <% card = CardComponent.new %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a component local assigned in a condition", () => {
+    expectNoOffenses(dedent`
+      <% if (card = CardComponent.new).render? %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a component local assigned in a block and rendered after it", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% @posts.each do |post| %>
+        <% card = CardComponent.new(post: post) %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
   test("flags a render in a view folder named components", () => {
     expectInfo(message("card"))
 

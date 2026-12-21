@@ -4,9 +4,9 @@ import { constructsObject, isStaticPartialPath, rootReceiver } from "../utils/pr
 import { isComponentTemplate } from "../utils/file-utils.js"
 import { renderPartialExpression } from "@herb-tools/analysis"
 
-import { isERBOutputNode, isPrismNodeType, locationFromByteOffset, PrismVisitor, SourcePath, Visitor } from "@herb-tools/core"
+import { isERBOutputNode, isPrismNodeType, locationFromByteOffset, PrismVisitor, SourcePath } from "@herb-tools/core"
 
-import type { ERBNode, ERBRenderNode, ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
+import type { ERBRenderNode, ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
 function constructsComponent(node: PrismNode): boolean {
@@ -19,90 +19,176 @@ function constructsComponent(node: PrismNode): boolean {
   return receiver.name?.endsWith("Component") ?? false
 }
 
-class LocalBindingCollector extends PrismVisitor {
-  readonly components = new Set<string>()
-  readonly others = new Set<string>()
+class ComponentLocalCollector extends PrismVisitor {
+  private readonly otherLocals = new Set<string>()
+  private readonly componentReads = new Map<number, string>()
+  private assigned = new Set<string>()
+
+  get componentReadOffsets(): Set<number> {
+    const reads = [...this.componentReads].filter(([_offset, name]) => !this.otherLocals.has(name))
+
+    return new Set(reads.map(([offset]) => offset))
+  }
+
+  override visitLocalVariableReadNode(node: PrismNodes.LocalVariableReadNode): void {
+    if (this.assigned.has(node.name)) this.componentReads.set(node.location.startOffset, node.name)
+  }
 
   override visitLocalVariableWriteNode(node: PrismNodes.LocalVariableWriteNode): void {
-    this.bind(node.name, constructsComponent(node.value))
     this.visitChildNodes(node)
+
+    if (constructsComponent(node.value)) {
+      this.assigned.add(node.name)
+    } else {
+      this.otherLocals.add(node.name)
+    }
   }
 
   override visitLocalVariableOperatorWriteNode(node: PrismNodes.LocalVariableOperatorWriteNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
     this.visitChildNodes(node)
   }
 
   override visitLocalVariableOrWriteNode(node: PrismNodes.LocalVariableOrWriteNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
     this.visitChildNodes(node)
   }
 
   override visitLocalVariableAndWriteNode(node: PrismNodes.LocalVariableAndWriteNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
     this.visitChildNodes(node)
   }
 
   override visitLocalVariableTargetNode(node: PrismNodes.LocalVariableTargetNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
   }
 
   override visitRequiredParameterNode(node: PrismNodes.RequiredParameterNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
   }
 
   override visitOptionalParameterNode(node: PrismNodes.OptionalParameterNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
     this.visitChildNodes(node)
   }
 
   override visitRequiredKeywordParameterNode(node: PrismNodes.RequiredKeywordParameterNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
   }
 
   override visitOptionalKeywordParameterNode(node: PrismNodes.OptionalKeywordParameterNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
     this.visitChildNodes(node)
   }
 
   override visitRestParameterNode(node: PrismNodes.RestParameterNode): void {
-    if (node.name) this.bind(node.name, false)
+    if (node.name) this.otherLocals.add(node.name)
   }
 
   override visitKeywordRestParameterNode(node: PrismNodes.KeywordRestParameterNode): void {
-    if (node.name) this.bind(node.name, false)
+    if (node.name) this.otherLocals.add(node.name)
   }
 
   override visitBlockParameterNode(node: PrismNodes.BlockParameterNode): void {
-    if (node.name) this.bind(node.name, false)
+    if (node.name) this.otherLocals.add(node.name)
   }
 
   override visitBlockLocalVariableNode(node: PrismNodes.BlockLocalVariableNode): void {
-    this.bind(node.name, false)
+    this.otherLocals.add(node.name)
   }
 
-  get componentLocals(): Set<string> {
-    return new Set([...this.components].filter(name => !this.others.has(name)))
+  override visitIfNode(node: PrismNodes.IfNode): void {
+    this.visit(node.predicate)
+    this.visitBranches([node.statements, node.subsequent])
   }
 
-  private bind(name: string, component: boolean): void {
-    if (component) this.components.add(name)
-    else this.others.add(name)
+  override visitUnlessNode(node: PrismNodes.UnlessNode): void {
+    this.visit(node.predicate)
+    this.visitBranches([node.statements, node.elseClause])
   }
-}
 
-class ERBPrismCollector extends Visitor {
-  readonly bindings = new LocalBindingCollector()
+  override visitCaseNode(node: PrismNodes.CaseNode): void {
+    if (node.predicate) this.visit(node.predicate)
 
-  visitERBNode(node: ERBNode): void {
-    const prismNode = (node as ERBNode & { prismNode?: PrismNode | null }).prismNode
+    this.visitBranches([...node.conditions, node.elseClause])
+  }
 
-    if (prismNode) this.bindings.visit(prismNode)
+  override visitCaseMatchNode(node: PrismNodes.CaseMatchNode): void {
+    if (node.predicate) this.visit(node.predicate)
+
+    this.visitBranches([...node.conditions, node.elseClause])
+  }
+
+  override visitAndNode(node: PrismNodes.AndNode): void {
+    this.visit(node.left)
+    this.visitBranches([node.right, null])
+  }
+
+  override visitOrNode(node: PrismNodes.OrNode): void {
+    this.visit(node.left)
+    this.visitBranches([node.right, null])
+  }
+
+  override visitBeginNode(node: PrismNodes.BeginNode): void {
+    if (node.rescueClause) {
+      this.visitOptionalChildNodes(node)
+    } else {
+      this.visitChildNodes(node)
+    }
+  }
+
+  override visitRescueNode(node: PrismNodes.RescueNode): void {
+    this.visitOptionalChildNodes(node)
+  }
+
+  override visitRescueModifierNode(node: PrismNodes.RescueModifierNode): void {
+    this.visitOptionalChildNodes(node)
+  }
+
+  override visitWhileNode(node: PrismNodes.WhileNode): void {
+    this.visitOptionalChildNodes(node)
+  }
+
+  override visitUntilNode(node: PrismNodes.UntilNode): void {
+    this.visitOptionalChildNodes(node)
+  }
+
+  override visitForNode(node: PrismNodes.ForNode): void {
+    this.visitOptionalChildNodes(node)
+  }
+
+  override visitBlockNode(node: PrismNodes.BlockNode): void {
+    this.visitOptionalChildNodes(node)
+  }
+
+  override visitLambdaNode(node: PrismNodes.LambdaNode): void {
+    this.visitOptionalChildNodes(node)
+  }
+
+  private visitOptionalChildNodes(node: PrismNode): void {
+    const before = new Set(this.assigned)
+
+    this.visitChildNodes(node)
+    this.assigned = before
+  }
+
+  private visitBranches(branches: (PrismNode | null)[]): void {
+    const before = this.assigned
+
+    const outcomes = branches.map(branch => {
+      this.assigned = new Set(before)
+
+      if (branch) this.visit(branch)
+
+      return this.assigned
+    })
+
+    this.assigned = new Set([...outcomes[0]].filter(name => outcomes.every(outcome => outcome.has(name))))
   }
 }
 
 class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
-  constructor(ruleName: string, context: Partial<LintContext> | undefined, private readonly componentLocals: Set<string>) {
+  constructor(ruleName: string, context: Partial<LintContext> | undefined, private readonly componentReadOffsets: Set<number>) {
     super(ruleName, context)
   }
 
@@ -127,7 +213,7 @@ class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
     if (isStaticPartialPath(expression.node)) return
     if (isPrismNodeType(expression.node, "InterpolatedStringNode")) return
     if (this.isRenderableObject(expression.node)) return
-    if (isPrismNodeType(expression.node, "LocalVariableReadNode") && this.componentLocals.has(expression.node.name)) return
+    if (this.componentReadOffsets.has(expression.node.location.startOffset)) return
 
     const object = node.keywords?.object?.value
 
@@ -180,6 +266,7 @@ export class ActionViewNoImplicitPartialRule extends ParserRule {
     return {
       render_nodes: true,
       prism_nodes: true,
+      prism_program: true,
     }
   }
 
@@ -187,11 +274,11 @@ export class ActionViewNoImplicitPartialRule extends ParserRule {
     const fileName = context?.fileName
     if (fileName && isComponentTemplate(new SourcePath(fileName, { projectPath: context?.projectPath }).absolutePath)) return []
 
-    const collector = new ERBPrismCollector()
+    const collector = new ComponentLocalCollector()
 
-    collector.visit(result.value)
+    if (result.value.prismNode) collector.visit(result.value.prismNode)
 
-    const visitor = new ActionViewNoImplicitPartialVisitor(this.ruleName, context, collector.bindings.componentLocals)
+    const visitor = new ActionViewNoImplicitPartialVisitor(this.ruleName, context, collector.componentReadOffsets)
 
     visitor.visit(result.value)
 
