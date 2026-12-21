@@ -443,5 +443,15 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <% end %>
       `)
     })
+
+    test("dynamic option key after type text/html does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(type: "text/html", option_name => "text/javascript") do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
   })
 })
