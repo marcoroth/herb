@@ -1,0 +1,19 @@
+---
+source: "Parser::ERBTest#test_0079_incomplete erb tag after a multibyte character points at the operator"
+input: "<%= \"ü\" + %>"
+---
+@ DocumentNode (location: (1:0)-(1:12))
+└── children: (1 item)
+    └── @ ERBContentNode (location: (1:0)-(1:12))
+        ├── errors: (1 error)
+        │   └── @ RubyParseError (location: (1:8)-(1:9))
+        │       ├── message: "expect_expression_after_operator: unexpected end-of-input; expected an expression after the operator"
+        │       ├── error_message: "unexpected end-of-input; expected an expression after the operator"
+        │       ├── diagnostic_id: "expect_expression_after_operator"
+        │       └── level: "syntax"
+        │
+        ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        ├── content: " "ü" + " (location: (1:3)-(1:10))
+        ├── tag_closing: "%>" (location: (1:10)-(1:12))
+        ├── parsed: true
+        └── valid: false

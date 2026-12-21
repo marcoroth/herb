@@ -169,6 +169,10 @@ export function elementOf(anchor: SlotAnchor): Element | null {
   return anchor.element
 }
 
+export function anchorNodeOf(slot: { anchor: SlotAnchor }): Node {
+  return slot.anchor.kind === "range" ? slot.anchor.start : slot.anchor.element
+}
+
 export function hostOf(anchor: SlotAnchor): Element | null {
   if (anchor.kind === "range") {
     return anchor.start.parentElement

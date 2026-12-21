@@ -6,7 +6,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
 
 import { Linter } from "../linter.js"
-import { loadCustomRules, customRuleDirectories } from "../loader.js"
+import { loadCustomRules, customRuleDirectories, exitOnDeprecatedCustomRule } from "../loader.js"
 import { fixabilityFor } from "../fixability.js"
 import { partialIndexFrom, refreshPartialAfterFix } from "@herb-tools/analysis/node"
 import { renderGraphFrom } from "@herb-tools/analysis/node"
@@ -72,8 +72,8 @@ async function run() {
     try {
       const result = await loadCustomRules({ baseDir: customRuleDirectories(data.projectPath, data.configPath), silent: true })
       customRules = result.rules
-    } catch {
-      // Silently ignore custom rule loading failures in workers
+    } catch (error) {
+      exitOnDeprecatedCustomRule(error)
     }
   }
 

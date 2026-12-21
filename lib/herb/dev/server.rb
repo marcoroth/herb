@@ -6,8 +6,9 @@ require "json"
 require "uri"
 
 require_relative "../../herb"
+require_relative "../dependencies"
 
-Herb.ensure_installed("websocket")
+Herb::Dependencies.ensure_installed("websocket")
 
 require_relative "protocol"
 require_relative "server_entry"
@@ -18,10 +19,11 @@ module Herb
     class Server
       DEFAULT_PORT = 8592 #: Integer # "HERB".bytes.map { (it - 64).digits.sum }.join
       HANDSHAKE_TIMEOUT = 5 #: Integer
+      MAX_PENDING_FRAMES = 1000 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
 
-      Client = Struct.new(:socket, :version, :mutex, :role, keyword_init: true)
+      Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
       attr_reader :port #: Integer
       attr_reader :project_path #: String?
@@ -102,8 +104,14 @@ module Herb
           frame = WebSocket::Frame::Outgoing::Server.new(version: client.version, data: data, type: :text)
 
           client.mutex.synchronize do
-            client.socket.write(frame.to_s)
-            client.socket.flush
+            if client.pending
+              raise IOError, "too many frames pending during the welcome" if client.pending.size >= MAX_PENDING_FRAMES
+
+              client.pending << frame.to_s
+            else
+              client.socket.write(frame.to_s)
+              client.socket.flush
+            end
           end
         rescue StandardError
           safely_close(client.socket)
@@ -245,6 +253,23 @@ module Herb
         nil
       end
 
+      #: (Client) -> void
+      def deliver_pending(client)
+        loop do
+          frames = client.mutex.synchronize {
+            queued = client.pending || []
+            client.pending = queued.empty? ? nil : []
+
+            queued
+          }
+
+          return if frames.empty?
+
+          frames.each { |frame| client.socket.write(frame) }
+          client.socket.flush
+        end
+      end
+
       #: (untyped) -> void
       def handle_connection(socket)
         socket.setsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY, 1)
@@ -280,6 +305,10 @@ module Herb
         socket.write(handshake.to_s)
         socket.flush
 
+        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser, pending: [])
+
+        @mutex.synchronize { @clients << client }
+
         welcome = WebSocket::Frame::Outgoing::Server.new(
           version: handshake.version,
           data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
@@ -289,9 +318,9 @@ module Herb
         socket.write(welcome.to_s)
         socket.flush
 
-        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser)
+        deliver_pending(client)
 
-        register(client)
+        @on_client&.call(:connected, client_count)
 
         frame_parser = WebSocket::Frame::Incoming::Server.new(version: handshake.version)
 

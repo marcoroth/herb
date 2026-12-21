@@ -1,11 +1,11 @@
 import { IdentityPrinter } from "@herb-tools/printer"
-import { Visitor, Node, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
+import { Visitor, Node, Token, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
 import { isHerbDisableComment } from "./format-helpers.js"
 import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
 export interface CollectedHerbDisable {
   node: ERBContentNode | ERBCommentNode
-  anchor: Node | null
+  anchor: Node | Token | null
   parentNode: Node
   commentText: string
   shouldStayOnOpeningTag: boolean
@@ -53,8 +53,9 @@ export class HerbDisableCollector extends Visitor {
 
       const precedesPreservedBody = this.precedesMultilinePreservedBody(array, index)
       const anchor = this.findAnchor(array, index, parentNode)
-      const anchorsOpeningTag = isNode(parentNode, HTMLElementNode) && anchor === parentNode.open_tag
-      const openingTagHasAttributes = isNode(anchor, HTMLOpenTagNode) && anchor.children.some(child => isNode(child, HTMLAttributeNode))
+      const openTag = isNode(parentNode, HTMLElementNode) && anchor === parentNode.open_tag ? parentNode.open_tag : null
+      const anchorsOpeningTag = openTag !== null
+      const openingTagHasAttributes = isNode(openTag, HTMLOpenTagNode) && openTag.children.some(child => isNode(child, HTMLAttributeNode))
       const shouldStayOnOpeningTag = precedesPreservedBody && anchorsOpeningTag && openingTagHasAttributes
 
       if (precedesPreservedBody && !shouldStayOnOpeningTag) continue
@@ -90,7 +91,7 @@ export class HerbDisableCollector extends Visitor {
     return false
   }
 
-  private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | null {
+  private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | Token | null {
     const herbDisableNode = array[herbDisableIndex]
 
     for (let index = herbDisableIndex - 1; index >= 0; index--) {
@@ -110,8 +111,10 @@ export class HerbDisableCollector extends Visitor {
       break
     }
 
+    // Anchored on the tag name rather than the open tag: once the attributes wrap,
+    // the open tag ends on a later line than `<tag <%# herb:disable ... %>`.
     if (isNode(parentNode, HTMLOpenTagNode)) {
-      return parentNode
+      return parentNode.tag_name ?? parentNode
     }
 
     if (isNode(parentNode, HTMLElementNode)) {

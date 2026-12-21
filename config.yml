@@ -680,6 +680,20 @@ errors:
         - name: "timeout_ms"
           type: "size_t"
 
+    - name: "SourceTooLargeError"
+      message:
+        template: "Source is %zu bytes, but Herb can parse at most %zu bytes."
+        arguments:
+          - "length"
+          - "max_length"
+
+      fields:
+        - name: "length"
+          type: "size_t"
+
+        - name: "max_length"
+          type: "size_t"
+
 warnings:
   fields: []
   types: []
