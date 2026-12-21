@@ -273,6 +273,11 @@ module Engine
       test "leaves a collection of partials that declare a region key" do
         refute_inlined(%(<%= render partial: "shared/keyed", collection: @posts, as: :post %>))
       end
+
+      test "leaves a partial that declares a region key after a spaced dash" do
+        refute_inlined(%(<%= render "shared/keyed_dash" %>))
+        refute_inlined(%(<%= render partial: "shared/keyed_dash", collection: @posts, as: :post %>))
+      end
     end
 
     describe "what an inlined partial still reports" do

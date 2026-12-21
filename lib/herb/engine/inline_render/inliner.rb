@@ -8,7 +8,7 @@ module Herb
       class Inliner
         VIRTUAL_PATH_DEPENDENT = /\bI18n\.[tl]\b|\b(?:t|l|translate|localize)\(|\bcache\b/
         STRICT_LOCALS = /<%#[-\s]*locals:/
-        REGION_DIRECTIVE = /<%#-?\s*herb:region\b/
+        REGION_DIRECTIVE = /<%#[-\s]*herb:region\b/
 
         attr_reader :filename
 
