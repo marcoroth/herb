@@ -18,7 +18,7 @@ import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
 import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
 
-import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift } from "./types.js"
+import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift, LinterRule } from "./types.js"
 import type { DocumentNode, LexResult, HerbBackend } from "@herb-tools/core"
 import type { Environment } from "@herb-tools/config"
 import type { RuleConfig, Config } from "@herb-tools/config"
@@ -710,6 +710,7 @@ export class Linter {
       framework,
       templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? this.backendEnvironment,
+      projectPath: context?.projectPath ?? this.config?.projectPath,
       herb: context?.herb ?? this.herb
     }
 
@@ -939,6 +940,8 @@ export class Linter {
     if (!ruleClass && !rule) {
       return unboundOffenses.map(offense => ({
         ...offense,
+        rule: offense.rule || ruleName as LinterRule,
+        code: offense.code || ruleName,
         severity: "error" as const
       }))
     }
@@ -953,6 +956,8 @@ export class Linter {
 
     return unboundOffenses.map(offense => ({
       ...offense,
+      rule: offense.rule || ruleName as LinterRule,
+      code: offense.code || ruleName,
       severity: offense.severity ?? severity
     }))
   }

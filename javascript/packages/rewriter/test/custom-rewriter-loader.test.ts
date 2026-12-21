@@ -140,6 +140,34 @@ describe("CustomRewriterLoader", () => {
     expect(duplicateWarnings).toEqual([])
   })
 
+  test("loadRewritersWithInfo records the base directory each rewriter was loaded from", async () => {
+    const appDir = join(tempDir, "app")
+
+    const writeRewriter = (baseDir: string, name: string) => {
+      const rewritersDir = join(baseDir, ".herb", "rewriters")
+      mkdirSync(rewritersDir, { recursive: true })
+
+      writeFileSync(join(rewritersDir, `${name}.mjs`), [
+        "class StringRewriter {}",
+        "export default class extends StringRewriter {",
+        `  get name() { return "${name}" }`,
+        "  rewrite(content) { return content }",
+        "}",
+      ].join("\n"))
+    }
+
+    writeRewriter(tempDir, "root")
+    writeRewriter(appDir, "app")
+
+    const loader = new CustomRewriterLoader({ baseDir: [tempDir, appDir], silent: true })
+    const { rewriterInfo } = await loader.loadRewritersWithInfo()
+
+    expect(rewriterInfo).toEqual([
+      { name: "root", path: join(tempDir, ".herb", "rewriters", "root.mjs"), baseDir: tempDir },
+      { name: "app", path: join(appDir, ".herb", "rewriters", "app.mjs"), baseDir: appDir },
+    ])
+  })
+
   test("detects duplicate rewriter names", async () => {
     const rewritersDir = join(tempDir, ".herb", "rewriters")
     mkdirSync(rewritersDir, { recursive: true })

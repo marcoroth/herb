@@ -268,6 +268,7 @@ export function tryMergeTextAfterAtomic(result: ContentUnitWithNode[], textNode:
   }
 
   lastUnit.unit.content += firstWord
+  addMergedNode(lastUnit, textNode)
 
   if (words.length > 1) {
     let remainingText = ' ' + words.slice(1).join(' ')
@@ -319,7 +320,8 @@ export function tryMergeAtomicAfterText(result: ContentUnitWithNode[], children:
 
   result.push({
     unit: { content: lastWord + atomicContent, type: atomicType, isAtomic: true, breaksFlow: false },
-    node: atomicNode
+    node: atomicNode,
+    mergedNodes: [lastUnit.node, ...(lastUnit.mergedNodes ?? [])].filter(node => node !== null)
   })
 
   return true
@@ -336,7 +338,7 @@ export function tryMergeAtomicAfterText(result: ContentUnitWithNode[], children:
  *
  * Returns true if the fuse was performed.
  */
-export function tryFuseAdjacentAtomic(result: ContentUnitWithNode[], content: string): boolean {
+export function tryFuseAdjacentAtomic(result: ContentUnitWithNode[], content: string, node: Node): boolean {
   if (result.length === 0) return false
 
   const lastUnit = result[result.length - 1]
@@ -346,6 +348,7 @@ export function tryFuseAdjacentAtomic(result: ContentUnitWithNode[], content: st
   if (endsWithWhitespace(lastUnit.unit.content)) return false
 
   lastUnit.unit.content += content
+  addMergedNode(lastUnit, node)
 
   return true
 }
@@ -470,5 +473,13 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
     mergedContent,
     shouldStop: true,
     wrappedLines
+  }
+}
+
+function addMergedNode(unit: ContentUnitWithNode, node: Node): void {
+  if (unit.mergedNodes) {
+    unit.mergedNodes.push(node)
+  } else {
+    unit.mergedNodes = [node]
   }
 }

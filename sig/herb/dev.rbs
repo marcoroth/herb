@@ -46,6 +46,9 @@ module Herb
     # : (String, ?watch_paths: Array[String]?, ?environment: String?, ?logger: ^(String) -> void) -> Embedded?
     def self.boot: (String, ?watch_paths: Array[String]?, ?environment: String?, ?logger: ^(String) -> void) -> Embedded?
 
+    # : () -> String?
+    def self.missing_dependency: () -> String?
+
     # : (Watcher::Event, Classifier::Classification?) -> String?
     def self.activity_line: (Watcher::Event, Classifier::Classification?) -> String?
 

@@ -152,10 +152,13 @@ module Herb
 
         return handle_without_compiler(event, classification) if compiled == :unsupported
 
-        broadcast(schema_for(file, event, compiled, classification))
-        broadcast(invalidate_for(event, classification, compiled))
+        schema = schema_for(file, event, compiled, classification)
+        invalidate = invalidate_for(event, classification, compiled)
 
         remember(file, compiled)
+
+        broadcast(schema)
+        broadcast(invalidate)
       end
 
       #: (Herb::Dev::_Compiler, Watcher::Event) -> untyped
@@ -285,13 +288,12 @@ module Herb
       #: (Watcher::Event, Classifier::Classification) -> void
       def handle_without_compiler(event, classification)
         file = event.relative_path
-
-        if @file_state[file] == :parse_error
-          broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil))
-        end
+        was_broken = @file_state[file] && @file_state[file] != :ok
 
         @file_state[file] = :ok
         @broken.delete(file)
+
+        broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil)) if was_broken
 
         message = Protocol.invalidate(
           file: file,

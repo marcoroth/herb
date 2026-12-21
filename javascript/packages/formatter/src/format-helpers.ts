@@ -29,6 +29,7 @@ export interface ContentUnit {
 export interface ContentUnitWithNode {
   unit: ContentUnit
   node: Node | null
+  mergedNodes?: Node[]
 }
 
 // --- Constants ---

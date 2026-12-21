@@ -19,6 +19,7 @@
 #include "../../include/visitor.h"
 
 #include "../../include/prism/prism_helpers.h"
+#include "../../include/prism/prism_walk.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -104,7 +105,7 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
   local_read_search_T search = { .scope = context->extracted_ruby, .from = from, .to = to };
   hb_array_pointer_init(&search.constants, 4, context->allocator);
 
-  pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
+  herb_prism_walk(context->extracted_ruby->root, search_local_variable_reads, &search);
 
   size_t locals_count = hb_array_size(&search.constants);
   pm_options_t* options = NULL;
@@ -225,8 +226,12 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   parse_context->arena = pm_arena_new();
   if (parse_context->options) {
-    parse_context->parser =
-      pm_parser_new(parse_context->arena, parse_context->prism_source, content_length, parse_context->options);
+    parse_context->parser = herb_prism_parser_new_with_options(
+      parse_context->arena,
+      parse_context->prism_source,
+      content_length,
+      parse_context->options
+    );
   } else {
     parse_context->parser = herb_prism_parser_new(
       parse_context->arena,

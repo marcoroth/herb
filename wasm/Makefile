@@ -40,6 +40,7 @@ WASM_FLAGS = -s WASM=1 \
              -s MODULARIZE=1 \
              -s EXPORT_NAME="Herb" \
              -s ALLOW_MEMORY_GROWTH=1 \
+             -s STACK_SIZE=512KB \
              -s EMBIND_STD_STRING_IS_UTF8=1 \
              -flto \
              --bind
@@ -65,11 +66,11 @@ $(OBJ_DIR)/prism/%.o: $(PRISM_PATH)/src/%.c $(CFLAGS_STAMP) | $(OBJ_DIR)
 	@mkdir -p $(@D)
 	emcc -c $< -o $@ $(CFLAGS)
 
-$(BROWSER_WASM_OUTPUT): $(ALL_OBJECTS)
+$(BROWSER_WASM_OUTPUT): $(ALL_OBJECTS) Makefile
 	mkdir -p $(BROWSER_BUILD_DIR)
 	em++ $(ALL_OBJECTS) $(CFLAGS) $(WASM_FLAGS) -s ENVIRONMENT='web' -o $(BROWSER_WASM_OUTPUT)
 
-$(NODE_WASM_OUTPUT): $(ALL_OBJECTS)
+$(NODE_WASM_OUTPUT): $(ALL_OBJECTS) Makefile
 	mkdir -p $(NODE_BUILD_DIR)
 	em++ $(ALL_OBJECTS) $(CFLAGS) $(WASM_FLAGS) -s ENVIRONMENT='node' -o $(NODE_WASM_OUTPUT)
 

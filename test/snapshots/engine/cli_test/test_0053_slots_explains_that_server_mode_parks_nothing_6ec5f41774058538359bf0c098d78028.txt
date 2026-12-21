@@ -1,0 +1,7 @@
+---
+source: "Engine::CLITest#test_0053_slots explains that server mode parks nothing"
+input: "test_0053_slots explains that server mode parks nothing"
+---
+TEMPLATE
+
+  `herb:slots server` parks no branches. Pass `--slots client` to preview client mode.
