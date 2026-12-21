@@ -7,6 +7,8 @@ module Herb
 
       HANDSHAKE_TIMEOUT: Integer
 
+      MAX_PENDING_FRAMES: Integer
+
       ROLES: Array[Symbol]
 
       ALLOWED_ORIGINS_VARIABLE: String
@@ -20,8 +22,10 @@ module Herb
 
         attr_accessor role(): untyped
 
-        def self.new: (?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped) -> instance
-                    | ({ ?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped }) -> instance
+        attr_accessor pending(): untyped
+
+        def self.new: (?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped) -> instance
+                    | ({ ?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped }) -> instance
       end
 
       attr_reader port: Integer
@@ -83,6 +87,9 @@ module Herb
 
       # : (untyped) -> void
       def safely_close: (untyped) -> void
+
+      # : (Client) -> void
+      def deliver_pending: (Client) -> void
 
       # : (untyped) -> void
       def handle_connection: (untyped) -> void

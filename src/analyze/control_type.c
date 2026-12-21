@@ -7,6 +7,7 @@
 #include "../include/lib/hb_array.h"
 
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -183,7 +184,7 @@ static control_type_t find_earliest_control_keyword(pm_node_t* root, const uint8
 
   location_walker_context_T context = { .result = &result, .source_start = source_start };
 
-  pm_visit_node(root, find_earliest_control_keyword_walker, &context);
+  herb_prism_walk(root, find_earliest_control_keyword_walker, &context);
 
   return result.found ? result.type : CONTROL_TYPE_UNKNOWN;
 }

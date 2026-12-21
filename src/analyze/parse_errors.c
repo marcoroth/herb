@@ -127,8 +127,13 @@ static void parse_erb_content_errors(
       to = content_node->tag_closing->range.to;
     }
 
-    position_T start = source_offsets_position_at(source_offsets, from);
-    position_T end = source_offsets_position_at(source_offsets, to);
+    position_T start = erb_node->location.start;
+    position_T end = erb_node->location.end;
+
+    if (source_offsets) {
+      start = source_offsets_position_at(source_offsets, from);
+      end = source_offsets_position_at(source_offsets, to);
+    }
 
     RUBY_PARSE_ERROR_T* parse_error = ruby_parse_error_from_prism_error_with_positions(error, start, end, allocator);
 
@@ -139,6 +144,14 @@ static void parse_erb_content_errors(
   pm_arena_free(arena);
   pm_options_free(options);
   free(content);
+}
+
+static bool contains_node(const hb_array_T* nodes, const AST_NODE_T* node) {
+  for (size_t index = 0; index < hb_array_size(nodes); index++) {
+    if (hb_array_pointer_get(nodes, index) == node) { return true; }
+  }
+
+  return false;
 }
 
 void herb_analyze_parse_errors(
@@ -158,6 +171,9 @@ void herb_analyze_parse_errors(
   bool strict_locals_enabled = parser_options && parser_options->strict_locals;
   bool has_anonymous_keyword_rest = strict_locals_enabled && document_has_anonymous_keyword_rest(document);
 
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
+  hb_array_T* reparsed_nodes = hb_array_pointer_new(0, &scratch_allocator);
+
   for (const pm_diagnostic_t* error = pm_parser_errors_first(extracted_ruby->parser); error != NULL;
        error = pm_diagnostic_next(error)) {
     if (should_skip_forwarding_error(error, strict_locals_enabled, has_anonymous_keyword_rest)) { continue; }
@@ -167,9 +183,12 @@ void herb_analyze_parse_errors(
     if (strstr(pm_diagnostic_message(error), "unexpected ';'") != NULL) {
       if (error_offset < extracted_length && extracted_source[error_offset] == ';') {
         if (error_offset >= source_length || source[error_offset] != ';') {
-          AST_NODE_T* erb_node = find_erb_content_at_offset(document, source, error_offset);
+          AST_NODE_T* erb_node = find_erb_content_at_offset(document, error_offset);
 
-          if (erb_node) { parse_erb_content_errors(erb_node, source_offsets, parser_options, allocator); }
+          if (erb_node && !contains_node(reparsed_nodes, erb_node)) {
+            if (reparsed_nodes) { hb_array_pointer_append(reparsed_nodes, erb_node); }
+            parse_erb_content_errors(erb_node, source_offsets, parser_options, allocator);
+          }
 
           continue;
         }
@@ -180,4 +199,6 @@ void herb_analyze_parse_errors(
       ruby_parse_error_from_prism_error(error, (AST_NODE_T*) document, source, extracted_ruby->parser, allocator);
     hb_array_pointer_append_lazy(&document->base.errors, parse_error, allocator);
   }
+
+  hb_array_free(&reparsed_nodes);
 }
