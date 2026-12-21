@@ -106,8 +106,9 @@ export function javaScriptTagBlockContent(node: Nodes.ERBBlockNode): Node[] {
  * `javascript_tag` call, in any of the `type: "..."`, `:type => "..."` or
  * `"type" => "..."` forms. Options nested in another hash, such as
  * `data: { type: "..." }`, are ignored. Options are read in order, as Ruby
- * applies them: a later `type` wins, and a `**splat` after it could replace
- * it, so the value is unknown unless another `type` follows the splat.
+ * applies them: a later `type` wins, and a `**splat` or a key that isn't a
+ * literal symbol or string after it could replace it, so the value is
+ * unknown unless another `type` follows.
  */
 function javaScriptTagTypeOption(call: PrismNode | null): string | null {
   if (!call || !isPrismNodeType(call, "CallNode")) return null
@@ -127,7 +128,12 @@ function javaScriptTagTypeOption(call: PrismNode | null): string | null {
       if (!isPrismNodeType(element, "AssocNode")) continue
 
       const key = element.key
-      if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) continue
+
+      if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) {
+        type = null
+        continue
+      }
+
       if (key.unescaped?.value !== "type") continue
 
       type = isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
