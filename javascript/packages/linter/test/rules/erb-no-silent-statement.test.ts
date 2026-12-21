@@ -244,6 +244,99 @@ describe("ERBNoSilentStatementRule", () => {
     `)
   })
 
+  test.each([
+    ["a nested multiple assignment", "<% (card, other), extra = values %>"],
+    ["an output tag", "<%= card = build_card %>"],
+  ])("should report after the render block argument is reassigned in %s", (_description, assignment) => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        ${assignment}
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test("should report after the render block argument is reassigned behind a modifier", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card = build_card if replace?` to a controller, helper, or presenter.',
+      { line: 2, column: 2 },
+    )
+
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% card = build_card if replace? %>
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test("should report after the render block argument is reassigned inside a nested block", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 5, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% items.each do %>
+          <% card = build_card %>
+        <% end %>
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test("should report after a for loop reassigns the render block argument", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 4, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% for card in cards %>
+        <% end %>
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test("should keep the render block argument when a nested block parameter is reassigned", () => {
+    expectNoOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% items.each do |card| %>
+          <% card = build_card %>
+        <% end %>
+        <% card.with_header { "Header" } %>
+      <% end %>
+    `)
+  })
+
+  test("should report when a for loop with a splat target shadows the render block argument", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
+      { line: 3, column: 4 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% for item, *rest, card in rows %>
+          <% card.with_header { "Header" } %>
+        <% end %>
+      <% end %>
+    `)
+  })
+
   test("should report when a for loop shadows the render block argument", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',

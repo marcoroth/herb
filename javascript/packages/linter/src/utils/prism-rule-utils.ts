@@ -182,28 +182,31 @@ export function blockLocalVariableNames(node: PrismNode | null | undefined): str
   return locals.map((local: PrismNode) => local?.name).filter((name: unknown): name is string => typeof name === "string")
 }
 
-/**
- * The names a `for` loop binds, as in `for card in cards` or `for key, value in hash`.
- */
-export function forLoopIndexNames(node: PrismNode | null | undefined): string[] {
-  if (!node || !isPrismNodeType(node, "ForNode") || !node.index) return []
+function localTargetNames(target: PrismNode | null | undefined): string[] {
+  if (!target) return []
+  if (isPrismNodeType(target, "LocalVariableTargetNode")) return [target.name]
+  if (isPrismNodeType(target, "SplatNode")) return localTargetNames(target.expression)
+  if (isPrismNodeType(target, "MultiTargetNode") || isPrismNodeType(target, "MultiWriteNode")) {
+    return [...(target.lefts ?? []), target.rest, ...(target.rights ?? [])].flatMap(localTargetNames)
+  }
 
-  const targets = isPrismNodeType(node.index, "MultiTargetNode") ? (node.index.lefts ?? []) : [node.index]
-
-  return targets.map((target: PrismNode) => target?.name).filter((name: unknown): name is string => typeof name === "string")
+  return []
 }
 
 /**
- * The local variable names an assignment statement writes, as in `card = ...` or `card, other = ...`.
+ * The names a `for` loop binds, as in `for card in cards` or `for (key, *rest), value in pairs`.
+ */
+export function forLoopIndexNames(node: PrismNode | null | undefined): string[] {
+  if (!node || !isPrismNodeType(node, "ForNode")) return []
+
+  return localTargetNames(node.index)
+}
+
+/**
+ * The local variable names an assignment statement writes, as in `card = ...` or `(card, other), extra = ...`.
  */
 export function assignedLocalNames(node: PrismNode): string[] {
-  if (isPrismNodeType(node, "MultiWriteNode")) {
-    const rest = isPrismNodeType(node.rest, "SplatNode") ? node.rest.expression : null
-
-    return [...(node.lefts ?? []), rest, ...(node.rights ?? [])]
-      .filter((target: PrismNode) => isPrismNodeType(target, "LocalVariableTargetNode"))
-      .map((target: PrismNode) => target.name)
-  }
+  if (isPrismNodeType(node, "MultiWriteNode")) return localTargetNames(node)
 
   const type: string = node?.constructor?.name ?? ""
 

@@ -19,51 +19,74 @@ import { isERBOutputNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ERBBlockNode, ERBContentNode, ERBForNode, ParserOptions, PrismNode } from "@herb-tools/core"
 
+interface SlotScope {
+  boundNames: Set<string>
+  builderNames: Set<string>
+}
+
 class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
-  private slotBuilderNames: Set<string> = new Set()
+  private scopes: SlotScope[] = [{ boundNames: new Set(), builderNames: new Set() }]
 
   visitERBBlockNode(node: ERBBlockNode): void {
     const call = node.prismNode
+    const argumentNames = blockArgumentNames(node)
     const yieldsSlotBuilder = Boolean(call) && (isSlotBuilderRenderCall(call) || isSlotSetterCall(call))
 
-    this.withScope(
-      yieldsSlotBuilder ? blockArgumentNames(node) : [],
-      [...blockArgumentNames(node), ...blockLocalVariableNames(call)],
-      () => super.visitERBBlockNode(node),
-    )
+    this.scopes.push({
+      boundNames: new Set([...argumentNames, ...blockLocalVariableNames(call)]),
+      builderNames: new Set(yieldsSlotBuilder ? argumentNames : []),
+    })
+
+    super.visitERBBlockNode(node)
+
+    this.scopes.pop()
   }
 
   visitERBForNode(node: ERBForNode): void {
-    this.withScope([], forLoopIndexNames(node.prismNode), () => super.visitERBForNode(node))
+    this.reassign(forLoopIndexNames(node.prismNode))
+
+    super.visitERBForNode(node)
   }
 
-  private withScope(builderNames: string[], shadowedNames: string[], visitChildren: () => void): void {
-    const previousNames = this.slotBuilderNames
-    this.slotBuilderNames = new Set(previousNames)
+  private reassign(names: string[]): void {
+    for (const name of names) {
+      for (let index = this.scopes.length - 1; index >= 0; index--) {
+        const scope = this.scopes[index]
 
-    for (const name of shadowedNames) this.slotBuilderNames.delete(name)
-    for (const name of builderNames) this.slotBuilderNames.add(name)
+        scope.builderNames.delete(name)
 
-    visitChildren()
+        if (scope.boundNames.has(name)) break
+      }
+    }
+  }
 
-    this.slotBuilderNames = previousNames
+  private isSlotBuilder(name: string): boolean {
+    for (let index = this.scopes.length - 1; index >= 0; index--) {
+      const scope = this.scopes[index]
+
+      if (scope.builderNames.has(name)) return true
+      if (scope.boundNames.has(name)) return false
+    }
+
+    return false
   }
 
   private isSlotSetterOnBuilder(node: PrismNode): boolean {
-    return isSlotSetterCall(node) && isDirectCallOnLocal(node, this.slotBuilderNames)
+    if (!isSlotSetterCall(node)) return false
+
+    const candidates = new Set(this.scopes.flatMap(scope => [...scope.builderNames]).filter(name => this.isSlotBuilder(name)))
+
+    return isDirectCallOnLocal(node, candidates)
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    if (isERBOutputNode(node)) return
-
     const prismNode = node.prismNode
+
+    if (prismNode) this.reassign(assignedLocalNames(unwrapModifierStatement(prismNode)))
+
+    if (isERBOutputNode(node)) return
     if (!prismNode) return
-
-    if (isAssignmentNode(prismNode)) {
-      for (const name of assignedLocalNames(prismNode)) this.slotBuilderNames.delete(name)
-
-      return
-    }
+    if (isAssignmentNode(prismNode)) return
 
     const statement = unwrapModifierStatement(prismNode)
 
