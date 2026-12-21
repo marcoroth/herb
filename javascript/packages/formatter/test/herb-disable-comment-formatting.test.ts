@@ -1295,6 +1295,29 @@ describe("herb:disable comment formatting", () => {
     )
   })
 
+  test("keeps a single space when only whitespace separates three lifted herb:disable comments", () => {
+    const source = `<div>One<%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One Two</div> <%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>`
+    )
+  })
+
+  test("keeps a non-breaking space between two lifted herb:disable comments", () => {
+    const source = `<div>One <%# herb:disable a %>\u00A0<%# herb:disable b %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One \u00A0Two</div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("is idempotent for a non-breaking space between two lifted herb:disable comments", () => {
+    expectFormattedToMatch(
+      `<div>One \u00A0Two</div> <%# herb:disable a %> <%# herb:disable b %>`,
+      { passes: 3 }
+    )
+  })
+
   test("keeps suppressions held back from a preserved body in source order", () => {
     const source = `<p id="a"><%# herb:disable a %><%# herb:disable b %><span><%# herb:formatter ignore:content %>\nA\n   B\n</span></p>`
 

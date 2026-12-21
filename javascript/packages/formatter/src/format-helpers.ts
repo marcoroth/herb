@@ -163,7 +163,7 @@ export function filterSignificantChildren(body: Node[]): Node[] {
     if (isNode(child, HTMLTextNode)) {
       if (child.content === " ") return true
 
-      return child.content.trim() !== ""
+      return !isAsciiWhitespaceOnly(child.content)
     }
 
     return true
@@ -621,6 +621,18 @@ export function isAsciiWhitespace(character: string): boolean {
 }
 
 /**
+ * Check if text consists only of ASCII whitespace, so NBSP and other
+ * non-ASCII whitespace count as content
+ */
+export function isAsciiWhitespaceOnly(text: string): boolean {
+  for (const character of text) {
+    if (!isAsciiWhitespace(character)) return false
+  }
+
+  return true
+}
+
+/**
  * Check if text starts with whitespace
  */
 export function startsWithWhitespace(text: string): boolean {
@@ -646,8 +658,18 @@ export function adjacentTextSeparator(nodes: Node[], index: number): string {
 
   if (!isNode(current, HTMLTextNode) || !isNode(previous, HTMLTextNode)) return ""
 
-  if (previous.content.trim() === "") {
-    return followsTextWithTrailingWhitespace(nodes, index - 1) ? " " : ""
+  if (isAsciiWhitespaceOnly(previous.content)) {
+    let runStart = index - 1
+
+    while (runStart > 0) {
+      const before = nodes[runStart - 1]
+
+      if (!isNode(before, HTMLTextNode) || !isAsciiWhitespaceOnly(before.content)) break
+
+      runStart--
+    }
+
+    return followsTextWithTrailingWhitespace(nodes, runStart) ? " " : ""
   }
 
   return endsWithWhitespace(previous.content) || startsWithWhitespace(current.content) ? " " : ""
