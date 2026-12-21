@@ -79,4 +79,26 @@ describe("ERBNoStatementInScriptRule", () => {
       `)
     })
   })
+
+  describe("javascript_tag helper", () => {
+    test("ERB silent tag inside javascript_tag block is not allowed", () => {
+      expectWarning("Avoid `<% %>` tags inside `<script>`. Use `<%= %>` to interpolate values into JavaScript.")
+
+      assertOffenses(dedent`
+        <%= javascript_tag nonce: true do %>
+          <% if foo? %>
+            bla
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("ERB output tag inside javascript_tag block is allowed", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag nonce: true do %>
+          const name = <%= @name.to_json %>;
+        <% end %>
+      `)
+    })
+  })
 })

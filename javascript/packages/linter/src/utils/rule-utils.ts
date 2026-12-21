@@ -17,6 +17,7 @@ export enum ControlFlowType {
 }
 
 const DETACHED_BLOCK_HELPERS = new Set(["content_for", "javascript_tag"])
+const JAVASCRIPT_TAG_HELPER = new Set(["javascript_tag"])
 
 
 const NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS = new Set([
@@ -67,6 +68,20 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
   const [call] = (node.content?.value ?? "").trim().split(/[\s(]/, 1)
 
   return helpers.has(call)
+}
+
+const HTML_TEMPLATE_TYPE_OPTION = /\btype:\s*["']text\/html["']/
+
+/**
+ * Whether an ERB block is a `javascript_tag ... do` block whose body Action
+ * View renders inside a `<script>` element. Blocks passing
+ * `type: "text/html"` are excluded, matching how `<script type="text/html">`
+ * templates are treated.
+ */
+export function isJavaScriptTagBlock(node: Nodes.ERBBlockNode): boolean {
+  if (!blockOpensWith(node, JAVASCRIPT_TAG_HELPER)) return false
+
+  return !HTML_TEMPLATE_TYPE_OPTION.test(node.content?.value ?? "")
 }
 
 /**

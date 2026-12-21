@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
 import {
   getTagLocalName,
   getAttribute,
@@ -12,7 +12,7 @@ import {
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, HTMLElementNode, Node } from "@herb-tools/core"
+import type { ParseResult, HTMLElementNode, ERBBlockNode, Node } from "@herb-tools/core"
 
 const END_PATTERN = /^\s*end\b/
 
@@ -28,6 +28,14 @@ class ERBNoStatementInScriptVisitor extends BaseRuleVisitor {
     }
 
     super.visitHTMLElementNode(node)
+  }
+
+  visitERBBlockNode(node: ERBBlockNode): void {
+    if (isJavaScriptTagBlock(node)) {
+      this.checkNodesForStatements(node.body)
+    }
+
+    super.visitERBBlockNode(node)
   }
 
   private checkScriptElement(node: HTMLElementNode): void {
