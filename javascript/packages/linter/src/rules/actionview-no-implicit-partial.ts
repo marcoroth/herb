@@ -4,9 +4,9 @@ import { constructsObject, isStaticPartialPath, rootReceiver } from "../utils/pr
 import { isComponentTemplate } from "../utils/file-utils.js"
 import { renderPartialExpression } from "@herb-tools/analysis"
 
-import { isERBOutputNode, isPrismNodeType, locationFromByteOffset, PrismVisitor, SourcePath } from "@herb-tools/core"
+import { isERBOutputNode, isPrismNodeType, locationFromByteOffset, PrismVisitor, SourcePath, Visitor } from "@herb-tools/core"
 
-import type { ERBRenderNode, ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
+import type { ERBNode, ERBRenderNode, ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
 function constructsComponent(node: PrismNode): boolean {
@@ -19,40 +19,90 @@ function constructsComponent(node: PrismNode): boolean {
   return receiver.name?.endsWith("Component") ?? false
 }
 
-class ConstructedRenderCollector extends PrismVisitor {
-  readonly offsets = new Set<number>()
+class LocalBindingCollector extends PrismVisitor {
+  readonly components = new Set<string>()
+  readonly others = new Set<string>()
 
-  override visitStatementsNode(node: PrismNodes.StatementsNode): void {
-    let binding: string | null = null
-
-    for (const statement of node.body) {
-      if (isPrismNodeType(statement, "LocalVariableWriteNode")) {
-        binding = constructsComponent(statement.value) ? statement.name : null
-
-        continue
-      }
-
-      if (binding && isPrismNodeType(statement, "CallNode") && !statement.receiver && statement.name === "render") {
-        const arguments_ = statement.arguments_?.arguments_ ?? []
-        const object = arguments_[0]
-
-        if (isPrismNodeType(object, "LocalVariableReadNode") && object.name === binding) {
-          this.offsets.add(object.location.startOffset)
-
-          if (!statement.block && arguments_.length === 1) continue
-        }
-      }
-
-      // Other Ruby statements (including render blocks) can change the binding.
-      binding = null
-    }
-
+  override visitLocalVariableWriteNode(node: PrismNodes.LocalVariableWriteNode): void {
+    this.bind(node.name, constructsComponent(node.value))
     this.visitChildNodes(node)
+  }
+
+  override visitLocalVariableOperatorWriteNode(node: PrismNodes.LocalVariableOperatorWriteNode): void {
+    this.bind(node.name, false)
+    this.visitChildNodes(node)
+  }
+
+  override visitLocalVariableOrWriteNode(node: PrismNodes.LocalVariableOrWriteNode): void {
+    this.bind(node.name, false)
+    this.visitChildNodes(node)
+  }
+
+  override visitLocalVariableAndWriteNode(node: PrismNodes.LocalVariableAndWriteNode): void {
+    this.bind(node.name, false)
+    this.visitChildNodes(node)
+  }
+
+  override visitLocalVariableTargetNode(node: PrismNodes.LocalVariableTargetNode): void {
+    this.bind(node.name, false)
+  }
+
+  override visitRequiredParameterNode(node: PrismNodes.RequiredParameterNode): void {
+    this.bind(node.name, false)
+  }
+
+  override visitOptionalParameterNode(node: PrismNodes.OptionalParameterNode): void {
+    this.bind(node.name, false)
+    this.visitChildNodes(node)
+  }
+
+  override visitRequiredKeywordParameterNode(node: PrismNodes.RequiredKeywordParameterNode): void {
+    this.bind(node.name, false)
+  }
+
+  override visitOptionalKeywordParameterNode(node: PrismNodes.OptionalKeywordParameterNode): void {
+    this.bind(node.name, false)
+    this.visitChildNodes(node)
+  }
+
+  override visitRestParameterNode(node: PrismNodes.RestParameterNode): void {
+    if (node.name) this.bind(node.name, false)
+  }
+
+  override visitKeywordRestParameterNode(node: PrismNodes.KeywordRestParameterNode): void {
+    if (node.name) this.bind(node.name, false)
+  }
+
+  override visitBlockParameterNode(node: PrismNodes.BlockParameterNode): void {
+    if (node.name) this.bind(node.name, false)
+  }
+
+  override visitBlockLocalVariableNode(node: PrismNodes.BlockLocalVariableNode): void {
+    this.bind(node.name, false)
+  }
+
+  get componentLocals(): Set<string> {
+    return new Set([...this.components].filter(name => !this.others.has(name)))
+  }
+
+  private bind(name: string, component: boolean): void {
+    if (component) this.components.add(name)
+    else this.others.add(name)
+  }
+}
+
+class ERBPrismCollector extends Visitor {
+  readonly bindings = new LocalBindingCollector()
+
+  visitERBNode(node: ERBNode): void {
+    const prismNode = (node as ERBNode & { prismNode?: PrismNode | null }).prismNode
+
+    if (prismNode) this.bindings.visit(prismNode)
   }
 }
 
 class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
-  constructor(ruleName: string, context: Partial<LintContext> | undefined, private readonly constructedRenderOffsets: Set<number>) {
+  constructor(ruleName: string, context: Partial<LintContext> | undefined, private readonly componentLocals: Set<string>) {
     super(ruleName, context)
   }
 
@@ -77,7 +127,7 @@ class ActionViewNoImplicitPartialVisitor extends BaseRuleVisitor {
     if (isStaticPartialPath(expression.node)) return
     if (isPrismNodeType(expression.node, "InterpolatedStringNode")) return
     if (this.isRenderableObject(expression.node)) return
-    if (this.constructedRenderOffsets.has(expression.node.location.startOffset)) return
+    if (isPrismNodeType(expression.node, "LocalVariableReadNode") && this.componentLocals.has(expression.node.name)) return
 
     const object = node.keywords?.object?.value
 
@@ -130,7 +180,6 @@ export class ActionViewNoImplicitPartialRule extends ParserRule {
     return {
       render_nodes: true,
       prism_nodes: true,
-      prism_program: true,
     }
   }
 
@@ -138,11 +187,11 @@ export class ActionViewNoImplicitPartialRule extends ParserRule {
     const fileName = context?.fileName
     if (fileName && isComponentTemplate(new SourcePath(fileName, { projectPath: context?.projectPath }).absolutePath)) return []
 
-    const constructed = new ConstructedRenderCollector()
+    const collector = new ERBPrismCollector()
 
-    if (result.value.prismNode) constructed.visit(result.value.prismNode)
+    collector.visit(result.value)
 
-    const visitor = new ActionViewNoImplicitPartialVisitor(this.ruleName, context, constructed.offsets)
+    const visitor = new ActionViewNoImplicitPartialVisitor(this.ruleName, context, collector.bindings.componentLocals)
 
     visitor.visit(result.value)
 

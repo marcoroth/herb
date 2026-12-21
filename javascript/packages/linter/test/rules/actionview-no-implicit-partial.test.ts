@@ -161,6 +161,93 @@ describe("actionview-no-implicit-partial", () => {
     expectNoOffenses(`<%= render @row %>`, { fileName: "C:\\app\\app\\components\\table\\table_component.html.erb" })
   })
 
+  test("does not flag a local assigned from a component constructor", () => {
+    expectNoOffenses(dedent`
+      <% card = CardComponent.new %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a local assigned from a namespaced component constructor", () => {
+    expectNoOffenses(dedent`
+      <% navbar = Shared::Navbar::Component.new(user: current_user) %>
+      <%= render(navbar) %>
+    `)
+  })
+
+  test("does not flag a component local rendered after other code", () => {
+    expectNoOffenses(dedent`
+      <% card = CardComponent.new(post: @post) %>
+      <div id="<%= card.dom_id %>">
+        <% if card.render? %>
+          <%= render card %>
+        <% end %>
+      </div>
+    `)
+  })
+
+  test("does not flag a component local assigned inside a loop", () => {
+    expectNoOffenses(dedent`
+      <% @posts.each do |post| %>
+        <% card = CardComponent.new(post: post) %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a local assigned from a record constructor", () => {
+    expectInfo(message("post"))
+
+    assertOffenses(dedent`
+      <% post = Post.new %>
+      <%= render post %>
+    `)
+  })
+
+  test("flags a component local that is also assigned a record", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <% card = @product %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local that is assigned a record in a conditional", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <% if show_product? %>
+        <% card = @product %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local whose name is also a block argument", () => {
+    expectInfo(message("card"))
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <%= render card %>
+      <% @cards.each do |card| %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a local only assigned through multiple assignment", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card, other = CardComponent.new, nil %>
+      <%= render card %>
+    `)
+  })
+
   test("flags a render in a view folder named components", () => {
     expectInfo(message("card"))
 
@@ -171,53 +258,5 @@ describe("actionview-no-implicit-partial", () => {
     expectInfo(message("@products"))
 
     assertOffenses(`<%= render @products %>`, { fileName: "app/views/products/index.html.erb" })
-  })
-})
-
-describe("local component renders", () => {
-  test("does not flag an immediately assigned component or its render block", () => {
-    expectNoOffenses(dedent`
-      <% card = CardComponent.new %>
-      <%= render card %>
-      <%= render card do %>content<% end %>
-    `)
-  })
-
-  test("flags a locally constructed record", () => {
-    expectInfo(message("post"))
-
-    assertOffenses(dedent`
-      <% post = Post.new %>
-      <%= render post %>
-    `)
-  })
-
-  test("does not flag a namespaced component assigned to a local", () => {
-    expectNoOffenses(dedent`
-      <% banner = Admin::BannerComponent.new %>
-      <%= render banner %>
-    `)
-  })
-
-  test("flags a local that was reassigned to a record", () => {
-    expectInfo(message("card"))
-
-    assertOffenses(dedent`
-      <% card = CardComponent.new %>
-      <% card = @product %>
-      <%= render card %>
-    `)
-  })
-
-  test("does not infer a component assignment made in a conditional", () => {
-    expectInfo(message("card"))
-
-    assertOffenses(dedent`
-      <% card = @product %>
-      <% if show_details? %>
-        <% card = CardComponent.new %>
-      <% end %>
-      <%= render card %>
-    `)
   })
 })

@@ -30,11 +30,9 @@ The implicit form is common Rails, so this reports at `info`: it is guidance for
 
 ::: tip Component renders are not reported
 `render FlashComponent.new(...)` and `render Primer::Alpha::Banner.new(...)` call `render_in` on the object rather than looking up a partial, so there is no partial name to write. Any render whose object is built from a constant is left alone, and so is any render whose call chain constructs an object with `.new`, which covers the factory helpers component libraries use: `render component("ui/modal").new(title: t(".title"))`. A render whose call chain goes through `with_collection` draws a ViewComponent collection and is left alone too.
-
-A local assigned directly from a constructor whose class name ends in `Component` (such as `Admin::BannerComponent.new`) is also exempt in the following Ruby statement or consecutive simple render calls. Other constructors, such as `Post.new`, do not exempt a local. This uses a naming convention, not type inference, and does not carry assignments across intervening control flow.
 :::
 
-A variable can hold a component too, and the template does not show which. Two places make a component the likely value, so renders there are not reported either. One is a render that passes a block, since a partial rendered from an object rarely yields. The other is a template under `app/components`, where a render almost always draws a child component. Anywhere else `render card` is still reported, so disable the rule on that line when `card` holds a component:
+A variable can hold a component too, and the template does not show which. Three cases make a component the likely value, so renders there are not reported either. The first is a render that passes a block, since a partial rendered from an object rarely yields. The second is a template under `app/components`, where a render almost always draws a child component. The third is a local whose every assignment in the template constructs a class named like a component, such as `card = CardComponent.new(post: @post)`. A local that is also assigned anything else, or bound as a block argument, does not count. Anywhere else `render card` is still reported, so disable the rule on that line when `card` holds a component:
 
 ```erb
 <%= render card %> <%# herb:disable actionview-no-implicit-partial %>
