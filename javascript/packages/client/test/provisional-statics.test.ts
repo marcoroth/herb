@@ -414,3 +414,23 @@ describe("a provisional fallback replaced after a newer version of its template'
     expect(document.getElementById("card")!.outerHTML).toBe(`<p id="card" class="card warm" data-herb-slot="3:attribute_interpolation:class">Looking up</p>`)
   })
 })
+
+describe("a provisional fallback with an entity in the static part of an interpolated attribute", () => {
+  test("leaves its blank value behind when its manifest arrived as JSON", () => {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><p id="card" title="&amp; " data-herb-slot="3:attribute_interpolation:title">Looking up</p></template>`
+
+    const slots = new Slots()
+
+    slots.adoptManifests({ [`${FILE}:${VERSION}`]: { file: FILE, identifier: FILE, version: VERSION, names: {}, parts: { 3: ["&amp; ", ""] }, states: null } })
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card" title="&amp; Artist" data-herb-slot="3:attribute_interpolation:title">Looking up</p>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.getAttribute("title")).toBe("& Artist")
+  })
+})

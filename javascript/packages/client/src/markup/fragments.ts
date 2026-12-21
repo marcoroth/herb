@@ -378,7 +378,17 @@ function blankValue(entry: AnchorEntry, parts?: PartsResolver): string | null {
 
   const pieces = parts?.(entry.index) ?? null
 
-  return pieces ? interpolateParts(pieces, pieces.slice(1).map(() => "")) : null
+  const blank = pieces ? interpolateParts(pieces, pieces.slice(1).map(() => "")) : null
+
+  return blank === null ? null : decoded(blank)
+}
+
+function decoded(markup: string): string {
+  const holder = document.createElement("textarea")
+
+  holder.innerHTML = markup
+
+  return holder.value
 }
 
 export interface ParkedBranch {
