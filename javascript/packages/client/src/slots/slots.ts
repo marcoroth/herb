@@ -55,6 +55,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private wrote = false
   private leaving = new Set<Item>()
   private unsaved = new WeakSet<Item>()
+  private writes = new WeakMap<Slot, number>()
   private delegates = new Set<SlotsDelegate>()
   private elements: ElementObserver | null = null
   private unobserve: (() => void) | null = null
@@ -332,9 +333,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    const focused = this.writeFragment(slot, markup)
+    const { focused, current } = this.writeBranch(slot, markup, branch)
 
-    slot.branch = branch
+    if (!current) {
+      return true
+    }
 
     this.built?.branches.push(slot)
     this.restoreFocus(slot, focused)
@@ -388,17 +391,30 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
-  private keepingPermanent<T>(slot: Slot, replacement: DocumentFragment, write: () => T): { result: T; focused: HTMLElement | null } {
+  private keepingPermanent<T>(slot: Slot, replacement: DocumentFragment, write: (current: () => boolean) => T): { result: T; focused: HTMLElement | null; current: boolean } {
     const { focused, kept } = keepPermanent(slot.anchor, replacement)
     const retained = new Set(this.index.slotsWithin(kept))
+    const current = this.writing(slot)
 
     this.index.forgetChildren(slot, retained)
 
-    const result = write()
+    const result = write(current)
+
+    if (!current()) {
+      return { result, focused: null, current: false }
+    }
 
     this.relink(retained, kept)
 
-    return { result, focused }
+    return { result, focused, current: true }
+  }
+
+  private writing(slot: Slot): () => boolean {
+    const count = (this.writes.get(slot) ?? 0) + 1
+
+    this.writes.set(slot, count)
+
+    return () => this.writes.get(slot) === count
   }
 
   private relink(retained: Set<Slot>, kept: Element[]): void {
@@ -417,24 +433,34 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.insert(range, adoptedInto(source, range.startContainer), context)
   }
 
-  private insert(range: Range, adopted: DocumentFragment, context: ScanContext): ScanResult {
+  private insert(range: Range, adopted: DocumentFragment, context: ScanContext, current: () => boolean = () => true): ScanResult {
     const added = [...adopted.childNodes]
 
     range.deleteContents()
     range.insertNode(adopted)
 
+    if (!current()) {
+      return { regions: [], slots: [] }
+    }
+
     return this.scan(added, context)
   }
 
-  private writeFragment(slot: Slot, fragment: DocumentFragment): HTMLElement | null {
+  private writeBranch(slot: Slot, fragment: DocumentFragment, branch: number): { focused: HTMLElement | null; current: boolean } {
     const range = this.rangeOf(slot)
     const adopted = adoptedInto(fragment, range.startContainer)
 
-    const { focused } = this.keepingPermanent(slot, adopted, () => this.insert(range, adopted, { region: slot.region, slot, item: slot.item }))
+    const { focused, current } = this.keepingPermanent(slot, adopted, (current) => {
+      slot.branch = branch
 
-    this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
+      return this.insert(range, adopted, { region: slot.region, slot, item: slot.item }, current)
+    })
 
-    return focused
+    if (current) {
+      this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
+    }
+
+    return { focused, current }
   }
 
   currentText(slot: Slot): string {
@@ -636,7 +662,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return result
     }
 
-    const { result, focused } = this.keepingPermanent(slot, replacement, () => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }))
+    const { result, focused, current } = this.keepingPermanent(slot, replacement, (current) => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }, current))
+
+    if (!current) {
+      return result
+    }
 
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
     focused?.focus()
@@ -961,15 +991,18 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const range = this.rangeOf(slot)
     const adopted = adoptedInto(fragment, range.startContainer)
 
-    const { focused } = this.keepingPermanent(slot, adopted, () => {
+    const { focused, current } = this.keepingPermanent(slot, adopted, (current) => {
       slot.items.clear()
       slot.items.set(key, held)
+      held.start.data = keyedSlotMarker(slot.index, key)
+      slot.key = key
 
-      return this.insert(range, adopted, { region: slot.region, slot, item: held })
+      return this.insert(range, adopted, { region: slot.region, slot, item: held }, current)
     })
 
-    slot.anchor.start.data = keyedSlotMarker(slot.index, key)
-    slot.key = key
+    if (!current) {
+      return true
+    }
 
     this.announce(slot, "keyed", (delegate) => delegate.keyedRebuilt?.(slot, key, previous), { key, previousKey: previous })
     this.restoreFocus(slot, focused)
