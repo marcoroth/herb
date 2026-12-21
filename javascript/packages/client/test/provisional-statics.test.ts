@@ -67,8 +67,18 @@ describe("a fragment fallback parked by more than one occurrence of a template",
 
 describe("a provisional fallback the page showed", () => {
   const LIVE =
-    `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:1--><p id="card" class="pulse">Looking up </p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+    `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
     `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p>${PROVISIONAL}</template>`
+
+  function start(): Slots {
+    document.body.innerHTML = LIVE
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+
+    return slots
+  }
 
   function shown(slots: Slots, branch: number): string | undefined {
     slots.apply({ template: FILE, version: VERSION, occurrence: 0, slots: { 2: { branch } } })
@@ -76,20 +86,30 @@ describe("a provisional fallback the page showed", () => {
     return document.getElementById("card")?.outerHTML
   }
 
-  test("stays provisional once captured, so an evaluated fallback still replaces it", () => {
-    document.body.innerHTML = LIVE
-
-    const slots = new Slots()
-
+  function adopt(slots: Slots, markup: string): void {
+    document.body.append(...page(markup).childNodes)
     slots.scan(document.body)
+  }
 
+  test("stays provisional once captured, so an evaluated fallback adopted later still replaces it", () => {
+    const slots = start()
+
+    expect(shown(slots, 1)).toBe(`<p id="card" class="pulse">Looking up </p>`)
     expect(shown(slots, 0)).toBe(`<p id="card">located</p>`)
 
-    const holder = page(EVALUATED)
+    adopt(slots, EVALUATED)
 
-    document.body.append(...holder.childNodes)
-    slots.scan(document.body)
+    expect(shown(slots, 1)).toBe(`<p id="card" class="pulse">Looking up private report</p>`)
+  })
 
+  test("stays provisional once captured, even when the evaluated fallback arrived while it was showing", () => {
+    const slots = start()
+
+    expect(shown(slots, 1)).toBe(`<p id="card" class="pulse">Looking up </p>`)
+
+    adopt(slots, EVALUATED)
+
+    expect(shown(slots, 0)).toBe(`<p id="card">located</p>`)
     expect(shown(slots, 1)).toBe(`<p id="card" class="pulse">Looking up private report</p>`)
   })
 })

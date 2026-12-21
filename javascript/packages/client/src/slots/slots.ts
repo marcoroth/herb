@@ -308,11 +308,13 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     this.journal.record(slot, () => {
       const before = this.current(slot)
       const previous = slot.branch
+      const provisional = slot.provisional
 
       return (live) => {
         this.update(live, before)
 
         live.branch = previous
+        live.provisional = provisional
       }
     })
 
@@ -322,6 +324,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       this.update(slot, "")
 
       slot.branch = null
+      slot.provisional = false
 
       return true
     }
@@ -752,7 +755,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
 
     const key = branchKey(slot.index, slot.branch)
-    const provisional = this.statics.provisional(slot.region.file, key)
+    const provisional = slot.provisional || this.statics.provisional(slot.region.file, key)
     const contents = this.rangeOf(slot).cloneContents()
     const captured = slot.captured ?? new Map<number, DocumentFragment>()
 
