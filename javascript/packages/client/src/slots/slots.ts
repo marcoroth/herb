@@ -332,12 +332,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    this.writeFragment(slot, markup)
+    const focused = this.writeFragment(slot, markup)
 
     slot.branch = branch
 
     this.built?.branches.push(slot)
-    this.focusAutofocus(slot)
+    this.restoreFocus(slot, focused)
 
     return true
   }
@@ -354,6 +354,14 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
 
     return this.materialize(slot.region.file, branchKey(slot.index, branch), { ...(slot.shown?.get(branch) ?? {}), ...dynamics })
+  }
+
+  private restoreFocus(slot: Slot, focused: HTMLElement | null): void {
+    if (focused) {
+      focused.focus()
+    } else {
+      this.focusAutofocus(slot)
+    }
   }
 
   private focusAutofocus(slot: Slot): void {
@@ -380,7 +388,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
-  private keepingPermanent<T>(slot: Slot, replacement: DocumentFragment, write: () => T): T {
+  private keepingPermanent<T>(slot: Slot, replacement: DocumentFragment, write: () => T): { result: T; focused: HTMLElement | null } {
     const { focused, kept } = keepPermanent(slot.anchor, replacement)
     const retained = new Set(this.index.slotsWithin(kept))
 
@@ -389,9 +397,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const result = write()
 
     this.relink(retained, kept)
-    focused?.focus()
 
-    return result
+    return { result, focused }
   }
 
   private relink(retained: Set<Slot>, kept: Element[]): void {
@@ -419,12 +426,15 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.scan(added, context)
   }
 
-  private writeFragment(slot: Slot, fragment: DocumentFragment): void {
+  private writeFragment(slot: Slot, fragment: DocumentFragment): HTMLElement | null {
     const range = this.rangeOf(slot)
     const adopted = adoptedInto(fragment, range.startContainer)
 
-    this.keepingPermanent(slot, adopted, () => this.insert(range, adopted, { region: slot.region, slot, item: slot.item }))
+    const { focused } = this.keepingPermanent(slot, adopted, () => this.insert(range, adopted, { region: slot.region, slot, item: slot.item }))
+
     this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
+
+    return focused
   }
 
   currentText(slot: Slot): string {
@@ -614,17 +624,22 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       const element = slot.anchor.element
       const parent = element.parentNode
 
-      return this.keepingPermanent(slot, replacement, () => {
+      const { result, focused } = this.keepingPermanent(slot, replacement, () => {
         element.replaceWith(replacement)
         this.index.forget(slot)
 
         return parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
       })
+
+      focused?.focus()
+
+      return result
     }
 
-    const result = this.keepingPermanent(slot, replacement, () => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }))
+    const { result, focused } = this.keepingPermanent(slot, replacement, () => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }))
 
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
+    focused?.focus()
 
     return result
   }
@@ -946,7 +961,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const range = this.rangeOf(slot)
     const adopted = adoptedInto(fragment, range.startContainer)
 
-    this.keepingPermanent(slot, adopted, () => {
+    const { focused } = this.keepingPermanent(slot, adopted, () => {
       slot.items.clear()
       slot.items.set(key, held)
 
@@ -956,8 +971,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     slot.anchor.start.data = keyedSlotMarker(slot.index, key)
     slot.key = key
 
-    this.focusAutofocus(slot)
     this.announce(slot, "keyed", (delegate) => delegate.keyedRebuilt?.(slot, key, previous), { key, previousKey: previous })
+    this.restoreFocus(slot, focused)
 
     return true
   }

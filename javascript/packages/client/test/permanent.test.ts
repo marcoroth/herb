@@ -553,6 +553,35 @@ describe("a permanent element in a conditional that switches branches", () => {
     expect(document.activeElement).toBe(input)
   })
 
+  test("keeps focus inside it when the new branch has an autofocus input", () => {
+    const tags = `<div id="post_tags" data-herb-permanent=""><input></div>`
+    const index = mounted(conditional(tags, `<input id="post_title" autofocus>${tags}`))
+    const input = document.querySelector("input")!
+
+    input.focus()
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(document.getElementById("post_title")).not.toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("holds the branch a focus handler switches to", () => {
+    const tags = `<div id="post_tags" data-herb-permanent=""><input></div>`
+    const index = mounted(conditional(`<label>New post</label>${tags}`, `<label>Edit post</label>${tags}`))
+    const slot = index.slot(FILE, 0)!
+    const input = document.querySelector("input")!
+
+    input.focus()
+    input.addEventListener("focus", () => index.switchBranch(slot, 0), { once: true })
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(slot.branch).toBe(0)
+    expect(document.querySelector("label")?.textContent).toBe("New post")
+    expect(document.activeElement).toBe(input)
+  })
+
   test("removes it when the new branch has no element with its id", () => {
     const index = mounted(conditional(NEW, `<p>Read only</p>`))
 
@@ -609,6 +638,33 @@ describe("a permanent element in a keyed slot that is built again", () => {
     index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
 
     expect(document.querySelector("input")).toBe(input)
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus inside it when the rebuilt markup has an autofocus input", () => {
+    const index = mounted(keyed(`<input id="post_title" autofocus><div id="post_tags" data-herb-permanent=""><input></div>`))
+    const input = document.querySelector<HTMLInputElement>("#post_tags input")!
+
+    input.focus()
+
+    index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("holds the key a focus handler rebuilds it for", () => {
+    const index = mounted(keyed(`<div id="post_tags" data-herb-permanent=""><input></div>`))
+    const slot = index.slot(FILE, 0)!
+    const input = document.querySelector("input")!
+
+    input.focus()
+    input.addEventListener("focus", () => index.rebuildKeyed(slot, "post:3", { 2: "Post 3" }), { once: true })
+
+    index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+
+    expect(slot.key).toBe("post:3")
+    expect([...slot.items.keys()]).toEqual(["post:3"])
+    expect(document.querySelector("label")?.textContent).toBe("Post 3")
     expect(document.activeElement).toBe(input)
   })
 
