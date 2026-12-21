@@ -6,7 +6,7 @@ import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 import { DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
 import { ANCHOR_ATTRIBUTE, NAME_ATTRIBUTE } from "./anchors"
 
-import type { AnchorEntry, AttributeParts, NameMap, PartsResolver, SlotValue, SlotValues } from "../types"
+import type { AnchorEntry, AttributeParts, NameMap, PartsResolver, SlotValue, SlotValues, StaticsIdentity } from "../types"
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
 
@@ -260,8 +260,8 @@ export function attributeNames(template: DocumentFragment): NameMap {
   return names
 }
 
-export function replaceProvisional(fragment: DocumentFragment, file: string, evaluated: (file: string, key: string) => DocumentFragment | null): void {
-  const files = [file]
+export function replaceProvisional(fragment: DocumentFragment, identity: StaticsIdentity, evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null): void {
+  const regions = [identity]
 
   for (const node of [...markers(fragment)]) {
     if (node.nodeType !== Node.COMMENT_NODE || !fragment.contains(node)) {
@@ -272,9 +272,9 @@ export function replaceProvisional(fragment: DocumentFragment, file: string, eva
     const marker = parseMarker(comment.data.trim())
 
     if (marker?.kind === "region-open") {
-      files.push(marker.file)
+      regions.push({ file: marker.file, version: marker.version })
     } else if (marker?.kind === "region-close") {
-      files.pop()
+      regions.pop()
     }
 
     if (marker?.kind !== "branch" || !marker.provisional) {
@@ -287,7 +287,7 @@ export function replaceProvisional(fragment: DocumentFragment, file: string, eva
       continue
     }
 
-    const replacement = evaluated(files[files.length - 1] ?? file, branchKey(marker.index, marker.branch))
+    const replacement = evaluated(regions[regions.length - 1] ?? identity, branchKey(marker.index, marker.branch))
 
     if (!replacement) {
       continue

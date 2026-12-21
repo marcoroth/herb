@@ -349,12 +349,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const markup = this.rememberedMarkup(slot, branch, dynamics)
 
     if (markup) {
-      replaceProvisional(markup, slot.region.file, (file, key) => {
-        if (this.statics.provisional(file, key)) {
+      replaceProvisional(markup, slot.region, (identity, key) => {
+        if (!this.statics.evaluated(identity, key)) {
           return null
         }
 
-        return this.materialize(file, key, file === slot.region.file ? dynamics : {})
+        return this.materialize(identity.file, key, identity.file === slot.region.file ? dynamics : {})
       })
     }
 
@@ -788,10 +788,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     }
 
+    const values = valuesIn(contents)
+
     if (slot.provisional) {
-      slot.shown?.delete(slot.branch)
+      this.remember(slot, slot.branch, Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")))
     } else {
-      this.remember(slot, slot.branch, valuesIn(contents))
+      this.remember(slot, slot.branch, values)
     }
 
     return this.statics.park(slot.region, key, this.statics.blanked(contents), slot.provisional)

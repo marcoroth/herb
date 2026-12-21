@@ -87,8 +87,10 @@ export class Statics {
     }
   }
 
-  provisional(file: string, key: string): boolean {
-    return this.held.get(file)?.provisional.has(key) ?? false
+  evaluated(identity: StaticsIdentity, key: string): boolean {
+    const held = this.held.get(identity.file)
+
+    return held !== undefined && held.version === identity.version && held.fragments.has(key) && !held.provisional.has(key)
   }
 
   parked(file: string, key: string): DocumentFragment | null {

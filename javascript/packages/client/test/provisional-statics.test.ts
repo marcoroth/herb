@@ -136,6 +136,19 @@ describe("a provisional fallback holding a slot", () => {
 
     expect(document.getElementById("card")!.textContent).toBe("Looking up Basel")
   })
+
+  test("keeps a value supplied to it while no evaluated fallback has arrived", () => {
+    document.body.innerHTML = LIVE
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, { 3: "Zurich" })
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.textContent).toBe("Looking up Zurich")
+  })
 })
 
 describe("a provisional fallback inside another branch", () => {
@@ -149,11 +162,11 @@ describe("a provisional fallback inside another branch", () => {
     )
   }
 
-  function parked(file: string, markup: string): string {
-    return `<template data-herb-region="${file}:${VERSION}">${markup}</template>`
+  function parked(file: string, markup: string, version = VERSION): string {
+    return `<template data-herb-region="${file}:${version}">${markup}</template>`
   }
 
-  function restored(file: string, inner: string, arriving: string | null): string {
+  function restored(file: string, inner: string, arriving: string | null, version = VERSION): string {
     document.body.innerHTML = live(inner, parked(file, `<!--herb-branch:2:0--><p id="card">located</p>${PROVISIONAL}`))
 
     const slots = new Slots()
@@ -165,14 +178,14 @@ describe("a provisional fallback inside another branch", () => {
     expect(document.getElementById("card")).toBeNull()
 
     if (arriving) {
-      document.body.insertAdjacentHTML("beforeend", parked(file, arriving))
+      document.body.insertAdjacentHTML("beforeend", parked(file, arriving, version))
       slots.scan(document.body)
     }
 
     slots.switchBranch(slots.slot(FILE, 1)!, 0)
 
     expect(slots.slot(file, 2)!.branch).toBe(1)
-    expect(slots.slot(file, 2)!.provisional).toBe(arriving === null)
+    expect(slots.slot(file, 2)!.provisional).toBe(arriving === null || version !== VERSION)
 
     return document.getElementById("card")!.textContent!
   }
@@ -185,6 +198,12 @@ describe("a provisional fallback inside another branch", () => {
     const partial = `<!--herb-region:${PARTIAL}:${VERSION}:0-->${FRAGMENT}<!--/herb-region:${PARTIAL}-->`
 
     expect(restored(PARTIAL, partial, EVALUATED)).toBe("Looking up private report")
+  })
+
+  test("ignores an evaluated fallback from another version of its partial", () => {
+    const partial = `<!--herb-region:${PARTIAL}:${VERSION}:0-->${FRAGMENT}<!--/herb-region:${PARTIAL}-->`
+
+    expect(restored(PARTIAL, partial, EVALUATED, "d91f8183")).toBe("Looking up ")
   })
 
   test("comes back provisional when no evaluated fallback arrived", () => {
