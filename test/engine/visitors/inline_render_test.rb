@@ -265,6 +265,14 @@ module Engine
 
         assert_snapshot_matches(compiled, "inline_render_test-7")
       end
+
+      test "leaves a partial that declares a region key" do
+        refute_inlined(%(<%= render "shared/keyed" %>))
+      end
+
+      test "leaves a collection of partials that declare a region key" do
+        refute_inlined(%(<%= render partial: "shared/keyed", collection: @posts, as: :post %>))
+      end
     end
 
     describe "what an inlined partial still reports" do

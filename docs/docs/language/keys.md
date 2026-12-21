@@ -84,6 +84,8 @@ turbo_stream.append "posts", partial: "posts/post", locals: { post: @post }
 
 Place it at the top level of the template, next to `herb:slots`. The expression is Ruby, evaluated once per render. A record gives its `dom_id`, an array joins the keys of its parts, and anything else is converted with `to_s`. The key should be unique for the partial on the page. Two renders of the same partial with the same key share their regions, and so their state. Two different partials can use the same key, for example a card and a sidebar that both use `post`, and they keep separate regions, including for a partial they both render.
 
+A partial without its own `herb:region` takes its place from the partial that renders it. When a stream or an action response also renders that inner partial on its own, give it its own `herb:region`, so both renders produce the same region.
+
 A template that renders its regions only once per page, such as a page template or a layout, does not need the directive.
 
 ## `data-herb-name`

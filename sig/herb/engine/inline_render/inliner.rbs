@@ -8,6 +8,8 @@ module Herb
 
         STRICT_LOCALS: ::Regexp
 
+        REGION_DIRECTIVE: ::Regexp
+
         attr_reader filename: untyped
 
         def initialize: (?untyped options) -> untyped

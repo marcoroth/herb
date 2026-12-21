@@ -26,6 +26,7 @@ export interface RefreshReport {
 type RefreshWaiter = (report: RefreshReport) => void
 
 const HEADER_BUDGET = 4096
+const ENTRY_OVERHEAD = 8
 
 const OCCURRENCES_KEY = "@occurrences"
 
@@ -168,7 +169,7 @@ export function steeringFor(regions: Region[], delegate: RefreshDelegate): Recor
       continue
     }
 
-    const differences = withinBudget(differencesFrom(base, values), budget)
+    const differences = withinBudget(differencesFrom(base, values), budget, String(region.occurrence).length + ENTRY_OVERHEAD)
 
     if (Object.keys(differences).length === 0) {
       continue
@@ -194,17 +195,19 @@ function differencesFrom(base: Record<string, unknown>, values: Record<string, u
   return differences
 }
 
-function withinBudget(values: Record<string, unknown>, budget: { left: number }): Record<string, unknown> {
+function withinBudget(values: Record<string, unknown>, budget: { left: number }, keyCost = 0): Record<string, unknown> {
   const taken: Record<string, unknown> = {}
+  let unpaid = keyCost
 
   for (const [name, value] of Object.entries(values)) {
-    const cost = name.length + JSON.stringify(value ?? null).length + 8
+    const cost = name.length + JSON.stringify(value ?? null).length + ENTRY_OVERHEAD + unpaid
 
     if (cost > budget.left) {
       continue
     }
 
     budget.left -= cost
+    unpaid = 0
     taken[name] = value
   }
 
