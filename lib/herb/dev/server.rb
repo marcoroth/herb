@@ -56,7 +56,7 @@ module Herb
         @accept_thread = nil
         @entry = nil
         @on_client = nil #: (^(Symbol, Integer) -> void)?
-        @on_welcome = nil #: (^() -> Array[Hash[Symbol, untyped]])?
+        @on_welcome = nil #: (^() -> Array[Hash[Symbol, untyped]]?)?
       end
 
       #: () -> void
@@ -130,7 +130,7 @@ module Herb
         @on_client = block
       end
 
-      #: () { () -> Array[Hash[Symbol, untyped]] } -> void
+      #: () { () -> Array[Hash[Symbol, untyped]]? } -> void
       def on_welcome(&block)
         @on_welcome = block
       end
