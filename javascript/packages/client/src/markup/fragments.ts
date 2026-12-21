@@ -380,11 +380,11 @@ export function carrySupplied(from: DocumentFragment, into: DocumentFragment, pa
 
   const targets = new Map<string, Element>()
 
-  for (const [element, entry] of anchoredSlots(into)) {
+  for (const [element, entry] of ownAnchoredSlots(into, nestedInRegion(into))) {
     targets.set(anchorKey(entry), element)
   }
 
-  for (const [element, entry] of anchoredSlots(from)) {
+  for (const [element, entry] of ownAnchoredSlots(from, nestedInRegion(from))) {
     if (entry.type === DEFAULT_SLOT_TYPE || insideItem(element, from)) {
       continue
     }

@@ -434,3 +434,65 @@ describe("a provisional fallback with an entity in the static part of an interpo
     expect(document.getElementById("card")!.getAttribute("title")).toBe("& Artist")
   })
 })
+
+describe("a provisional fallback holding a partial with slots of the same index", () => {
+  const PARTIAL = "app/views/_tag.html.erb"
+
+  function tag(inner: string): string {
+    return `<!--herb-region:${PARTIAL}:${VERSION}:0-->${inner}<!--/herb-region:${PARTIAL}-->`
+  }
+
+  function replaced(fallback: string, evaluated: string, supplied: Record<number, string>, values: Record<number, string> = {}): string {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><i id="idle">idle</i><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><i id="idle">idle</i><!--herb-branch:2:1:provisional-->${fallback}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, supplied)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1-->${evaluated}`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, values)
+
+    return document.getElementById("card")!.outerHTML
+  }
+
+  test("carries a supplied attribute value to its own slot only", () => {
+    const partial = (title: string) => tag(`<b id="tag" title="${title}" data-herb-slot="3:attribute:title">tag</b>`)
+
+    expect(
+      replaced(
+        `<p id="card" title="" data-herb-slot="3:attribute:title">Looking up ${partial("")}</p>`,
+        `<p id="card" title="Basel" data-herb-slot="3:attribute:title">Looking up ${partial("partial")}</p>`,
+        { 3: "Zurich" },
+      ),
+    ).toBe(`<p id="card" title="Zurich" data-herb-slot="3:attribute:title">Looking up ${partial("partial")}</p>`)
+  })
+
+  test("carries a supplied value to its own slot only", () => {
+    const partial = (value: string) => tag(`<b id="tag"><!--herb-slot:3-->${value}<!--/herb-slot:3--></b>`)
+
+    expect(
+      replaced(
+        `<p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${partial("new")}</p>`,
+        `<p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--> ${partial("old")}</p>`,
+        { 3: "Zurich" },
+      ),
+    ).toBe(`<p id="card">Looking up <!--herb-slot:3-->Zurich<!--/herb-slot:3--> ${partial("old")}</p>`)
+  })
+
+  test("fills the values passed to the switch into its own slots only", () => {
+    const partial = (value: string) => tag(`<b id="tag"><!--herb-slot:3-->${value}<!--/herb-slot:3--></b>`)
+
+    expect(
+      replaced(
+        `<p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${partial("new")}</p>`,
+        `<p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--> ${partial("old")}</p>`,
+        { 3: "Zurich" },
+        { 3: "" },
+      ),
+    ).toBe(`<p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${partial("old")}</p>`)
+  })
+})
