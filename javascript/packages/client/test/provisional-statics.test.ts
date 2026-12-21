@@ -315,3 +315,75 @@ describe("a provisional fallback inside another branch, holding a slot", () => {
     expect(restored(FILE, FRAGMENT, statics)).toBe("Looking up Zurich")
   })
 })
+
+describe("a provisional fallback holding an interpolated textarea", () => {
+  const MANIFEST = { file: FILE, identifier: FILE, version: VERSION, names: {}, parts: { 3: ["", "11"] }, states: null }
+
+  const LIVE =
+    `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+    `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><textarea id="card" data-herb-slot="3:raw_text_interpolation">11</textarea></template>` +
+    `<template data-herb-manifests>${JSON.stringify({ [`${FILE}:${VERSION}`]: MANIFEST })}</template>`
+
+  function restored(supplied: boolean): string {
+    document.body.innerHTML = LIVE
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, supplied ? { 3: ["Zurich"] } : {})
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text_interpolation">Basel11</textarea>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    return document.getElementById("card")!.textContent!
+  }
+
+  test("carries the content supplied to it into an evaluated fallback", () => {
+    expect(restored(true)).toBe("Zurich11")
+  })
+
+  test("leaves its empty content behind once an evaluated fallback replaces it", () => {
+    expect(restored(false)).toBe("Basel11")
+  })
+})
+
+describe("a provisional fallback switched back to with explicit values after an evaluated fallback arrived", () => {
+  function switchedBack(fallback: string, evaluated: string, values: Record<number, string | null>): HTMLElement {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional-->${fallback}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, { 3: "Zurich" })
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1-->${evaluated}`).childNodes)
+    slots.scan(document.body)
+
+    expect(slots.switchBranch(slots.slot(FILE, 2)!, 1, values)).toBe(true)
+
+    return document.getElementById("card")!
+  }
+
+  test("shows an empty value supplied for a slot", () => {
+    const card = switchedBack(
+      `<p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--></p>`,
+      `<p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--></p>`,
+      { 3: "" },
+    )
+
+    expect(card.textContent).toBe("Looking up ")
+  })
+
+  test("removes an attribute supplied as null", () => {
+    const card = switchedBack(
+      `<p id="card" title="" data-herb-slot="3:attribute:title">Looking up</p>`,
+      `<p id="card" title="Basel" data-herb-slot="3:attribute:title">Looking up</p>`,
+      { 3: null },
+    )
+
+    expect(card.outerHTML).toBe(`<p id="card" data-herb-slot="3:attribute:title">Looking up</p>`)
+  })
+})

@@ -3,7 +3,7 @@ import { HERB_ATTRIBUTES } from "../grammar/attributes"
 import { branchKey, branchMarker, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
 import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 
-import { DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
+import { DEFAULT_SLOT_TYPE, INTERPOLATED_SLOT_TYPES, PART_MARKER } from "./markers"
 import { ANCHOR_ATTRIBUTE, NAME_ATTRIBUTE } from "./anchors"
 
 import type { AnchorEntry, AttributeParts, NameMap, PartsResolver, SlotValue, SlotValues, StaticsIdentity } from "../types"
@@ -260,7 +260,13 @@ export function attributeNames(template: DocumentFragment): NameMap {
   return names
 }
 
-export function replaceProvisional(fragment: DocumentFragment, identity: StaticsIdentity, evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null, parts?: (file: string) => PartsResolver): void {
+export function replaceProvisional(
+  fragment: DocumentFragment,
+  identity: StaticsIdentity,
+  evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null,
+  parts?: (file: string) => PartsResolver,
+  explicit?: (identity: StaticsIdentity) => SlotValues,
+): void {
   const regions = [identity]
 
   for (const node of [...markers(fragment)]) {
@@ -305,6 +311,7 @@ export function replaceProvisional(fragment: DocumentFragment, identity: Statics
     }
 
     carrySupplied(range.extractContents(), replacement, parts?.(region.file))
+    fillSlots(replacement, explicit?.(region) ?? {}, false, parts?.(region.file))
 
     if (!startsWithBranch(replacement, marker.index)) {
       replacement.prepend(document.createComment(branchMarker(marker.index, marker.branch)))
@@ -326,20 +333,33 @@ export function carrySupplied(from: DocumentFragment, into: DocumentFragment, pa
   const targets = new Map<string, Element>()
 
   for (const [element, entry] of anchoredSlots(into)) {
-    if (entry.attribute !== null) {
-      targets.set(branchKey(entry.index, entry.attribute), element)
-    }
+    targets.set(anchorKey(entry), element)
   }
 
   for (const [element, entry] of anchoredSlots(from)) {
-    if (entry.attribute === null || insideItem(element, from)) {
+    if (entry.type === DEFAULT_SLOT_TYPE || insideItem(element, from)) {
       continue
     }
 
-    const target = targets.get(branchKey(entry.index, entry.attribute))
+    const target = targets.get(anchorKey(entry))
+
+    if (!target) {
+      continue
+    }
+
+    if (entry.attribute === null) {
+      const content = element.textContent ?? ""
+
+      if (content !== "" && content !== blankValue(entry, parts)) {
+        target.textContent = content
+      }
+
+      continue
+    }
+
     const value = element.getAttribute(entry.attribute)
 
-    if (!target || value === null || (value === "" && entry.type !== "boolean_attribute") || value === blankAttribute(entry, parts)) {
+    if (value === null || (value === "" && entry.type !== "boolean_attribute") || value === blankValue(entry, parts)) {
       continue
     }
 
@@ -347,8 +367,12 @@ export function carrySupplied(from: DocumentFragment, into: DocumentFragment, pa
   }
 }
 
-function blankAttribute(entry: AnchorEntry, parts?: PartsResolver): string | null {
-  if (entry.type !== "attribute_interpolation") {
+function anchorKey(entry: AnchorEntry): string {
+  return branchKey(entry.index, entry.attribute ?? entry.type)
+}
+
+function blankValue(entry: AnchorEntry, parts?: PartsResolver): string | null {
+  if (!INTERPOLATED_SLOT_TYPES.includes(entry.type)) {
     return null
   }
 
