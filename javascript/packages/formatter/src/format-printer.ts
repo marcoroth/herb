@@ -34,7 +34,6 @@ import {
   isERBCommentNode,
   isInlineRubyCommentNode,
   isHTMLOpenTagNode,
-  isPureWhitespaceNode,
   filterNodes,
   getHelper,
   continuesIntoNextNode,
@@ -55,10 +54,12 @@ import {
   endsWithHeredocTerminator,
   isFrontmatter,
   isInlineElement,
+  isAsciiWhitespaceNode,
   isOwnLineERBTag,
   isERBBlockCommentDelimiter,
   NON_SQUIGGLY_HEREDOC,
   LEADING_ASCII_WHITESPACE,
+  trimAsciiWhitespace,
   LEADING_LINE_BREAK,
   LEADING_NEWLINE,
   WHITESPACE_ONLY,
@@ -344,8 +345,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.collectInlineFlowContext(branch, inheritedBefore, inheritedAfter)
     }
 
-    const firstIndex = list.findIndex(child => !isPureWhitespaceNode(child))
-    const lastIndex = list.reduce((found, child, index) => isPureWhitespaceNode(child) ? found : index, -1)
+    const firstIndex = list.findIndex(child => !isAsciiWhitespaceNode(child))
+    const lastIndex = list.reduce((found, child, index) => isAsciiWhitespaceNode(child) ? found : index, -1)
 
     list.forEach((child, index) => {
       const before = hasFlowContentBefore(list, index) || (firstIndex >= 0 && index <= firstIndex && inheritedBefore)
@@ -638,7 +639,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * @deprecated refactor to use @herb-tools/printer infrastructre (or rework printer use push and this.lines)
    */
   pushWithIndent(line: string) {
-    const indent = line.trim() === "" ? "" : this.indent
+    const indent = WHITESPACE_ONLY.test(line) ? "" : this.indent
 
     this.push(indent + line)
   }
@@ -850,7 +851,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
         this.withIndent(() => {
           for (const child of node.body) {
-            if (!isPureWhitespaceNode(child)) {
+            if (!isAsciiWhitespaceNode(child)) {
               this.visit(child)
             }
           }
@@ -944,7 +945,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
             } else if (shouldPreserveSpaces && normalizedContent) {
               this.push(normalizedContent)
             } else {
-              const trimmedContent = setEdgeWhitespace(normalizedContent, false, false)
+              const trimmedContent = trimAsciiWhitespace(normalizedContent)
 
               if (trimmedContent) {
                 this.push(adjacentTextSeparator(nodesToRender, index) + trimmedContent)
@@ -1192,7 +1193,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       return
     }
 
-    const text = setEdgeWhitespace(node.content, false, false)
+    const text = trimAsciiWhitespace(node.content)
 
     if (!text) return
 
@@ -1915,8 +1916,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const first = body[0]
     const last = body[body.length - 1]
 
-    const gluedStart = !isPureWhitespaceNode(first) && !(isNode(first, HTMLTextNode) && startsWithWhitespace(first.content))
-    const gluedEnd = !isPureWhitespaceNode(last) && !(isNode(last, HTMLTextNode) && endsWithWhitespace(last.content))
+    const gluedStart = !isAsciiWhitespaceNode(first) && !(isNode(first, HTMLTextNode) && startsWithWhitespace(first.content))
+    const gluedEnd = !isAsciiWhitespaceNode(last) && !(isNode(last, HTMLTextNode) && endsWithWhitespace(last.content))
 
     return gluedStart || gluedEnd
   }
@@ -1957,14 +1958,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private appendChildToLastLine(child: Node, siblings?: Node[], index?: number): void {
     if (isNode(child, HTMLTextNode)) {
-      this.pushToLastLine(child.content.trim())
+      this.pushToLastLine(trimAsciiWhitespace(child.content))
     } else {
       let hasSpaceBefore = false
 
       if (siblings && index !== undefined && index > 0) {
         const prevSibling = siblings[index - 1]
 
-        if (isPureWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode)) {
+        if (isAsciiWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode)) {
           hasSpaceBefore = true
         }
 
@@ -2054,7 +2055,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.withPreservedInlineWhitespace(() => this.capture(() => this.visit(node)).join(""))
     )
 
-    return rendered.trim() ? rendered : null
+    return trimAsciiWhitespace(rendered) ? rendered : null
   }
 
   /**
@@ -2166,7 +2167,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
         const hasLeadingSpace = startsWithWhitespace(child.content)
         const hasTrailingSpace = endsWithWhitespace(child.content)
-        const trimmedContent = normalizedContent.trim()
+        const trimmedContent = trimAsciiWhitespace(normalizedContent)
 
         if (trimmedContent) {
           if (hasLeadingSpace && (result || shouldPreserveSpaces) && !result.endsWith(' ')) {
@@ -2183,7 +2184,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         }
       }
 
-      if (isPureWhitespaceNode(child) && !result.endsWith(' ')) {
+      if (isAsciiWhitespaceNode(child) && !result.endsWith(' ')) {
         if (result) {
           result += ' '
           hasInternalWhitespace = true
@@ -2207,7 +2208,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         }
 
         result += childInline
-      } else if (!isNode(child, HTMLTextNode) && !isPureWhitespaceNode(child)) {
+      } else if (!isNode(child, HTMLTextNode) && !isAsciiWhitespaceNode(child)) {
         const captured = this.withInlineMode(() => this.capture(() => this.visit(child)).join(""))
         result += captured
       }
@@ -2272,6 +2273,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
     }
 
-    return content.replace(ASCII_WHITESPACE, ' ').trim()
+    return trimAsciiWhitespace(content.replace(ASCII_WHITESPACE, ' '))
   }
 }

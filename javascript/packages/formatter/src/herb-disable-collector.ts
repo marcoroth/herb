@@ -1,6 +1,6 @@
 import { IdentityPrinter } from "@herb-tools/printer"
-import { Visitor, Node, Token, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
-import { isHerbDisableComment } from "./format-helpers.js"
+import { Visitor, Node, Token, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode } from "@herb-tools/core"
+import { isAsciiWhitespaceNode, isHerbDisableComment } from "./format-helpers.js"
 import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
 export interface CollectedHerbDisable {
@@ -101,7 +101,7 @@ export class HerbDisableCollector extends Visitor {
     for (let index = herbDisableIndex - 1; index >= 0; index--) {
       const sibling = array[index]
 
-      if (isPureWhitespaceNode(sibling) || isNode(sibling, WhitespaceNode)) continue
+      if (isAsciiWhitespaceNode(sibling) || isNode(sibling, WhitespaceNode)) continue
       if (isHerbDisableComment(sibling)) continue
 
       if (sibling.location.end.line === herbDisableNode.location.start.line) {

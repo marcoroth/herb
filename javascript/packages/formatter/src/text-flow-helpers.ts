@@ -6,11 +6,13 @@ import type { ContentUnitWithNode } from "./format-helpers.js"
 import {
   endsWithWhitespace,
   hasWhitespaceBetween,
+  isAsciiWhitespaceOnly,
   isInlineElement,
   isOwnLineERBTag,
   isERBTagNode,
   normalizeAndSplitWords,
   startsWithWhitespace,
+  trimAsciiWhitespace,
 } from "./format-helpers.js"
 
 /**
@@ -23,7 +25,7 @@ import {
  */
 export function isTextFlowNode(node: Node, children?: Node[], index?: number): boolean {
   if (isERBTagNode(node)) return !isOwnLineERBTag(node)
-  if (isNode(node, HTMLTextNode) && node.content.trim() !== "") return true
+  if (isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content)) return true
   if (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) return true
 
   if (children && index !== undefined && isGluedControlFlowNode(children, index)) return true
@@ -36,7 +38,7 @@ export function isTextFlowNode(node: Node, children?: Node[], index?: number): b
  */
 export function isTextFlowWhitespace(node: Node): boolean {
   if (isNode(node, WhitespaceNode)) return true
-  if (isNode(node, HTMLTextNode) && node.content.trim() === "" && !node.content.includes('\n\n')) return true
+  if (isNode(node, HTMLTextNode) && isAsciiWhitespaceOnly(node.content) && !node.content.includes('\n\n')) return true
 
   return false
 }
@@ -86,7 +88,7 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
   }
 
   if (textFlowCount >= 2) {
-    const hasText = nodes.some(node => isNode(node, HTMLTextNode) && node.content.trim() !== "")
+    const hasText = nodes.some(node => isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content))
     const hasAtomicContent = nodes.some((node, nodeIndex) =>
       isERBTagNode(node) ||
       (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) ||
@@ -106,7 +108,7 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
  * (has text content mixed with inline elements or ERB)
  */
 export function isInTextFlowContext(children: Node[]): boolean {
-  const hasTextContent = children.some(child => isNode(child, HTMLTextNode) && child.content.trim() !== "")
+  const hasTextContent = children.some(child => isNode(child, HTMLTextNode) && !isAsciiWhitespaceOnly(child.content))
   const nonTextChildren = children.filter(child => !isNode(child, HTMLTextNode))
 
   if (!hasTextContent) return false
@@ -156,7 +158,7 @@ export function isControlFlowGluedToOutput(children: Node[], index: number): boo
 
 function flowRole(node: Node): FlowRole {
   if (isNode(node, HTMLTextNode)) {
-    return node.content.trim() !== "" ? 'visible' : 'separator'
+    return isAsciiWhitespaceOnly(node.content) ? 'separator' : 'visible'
   }
 
   if (isNode(node, WhitespaceNode)) return 'separator'
@@ -431,7 +433,7 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   }
 
   const punctuation = match[0]
-  const restText = trimmedText.substring(punctuation.length).trim()
+  const restText = trimAsciiWhitespace(trimmedText.substring(punctuation.length))
 
   if (!restText) {
     return {
