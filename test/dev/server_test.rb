@@ -168,8 +168,8 @@ module Dev
       broadcast_thread&.join(5)
     end
 
-    test "a server nobody told about broken templates welcomes with an empty list" do
-      assert_equal [], build_server.send(:broken_entries)
+    test "a server without a welcome hook sends no snapshot" do
+      assert_nil build_server.send(:broken_entries)
     end
 
     test "a welcome hook that raises still lets the client connect" do

@@ -243,7 +243,7 @@ module Herb
 
       #: () -> Array[Hash[Symbol, untyped]]?
       def broken_entries
-        @on_welcome&.call || []
+        @on_welcome&.call
       rescue StandardError
         nil
       end
