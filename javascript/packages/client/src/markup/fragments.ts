@@ -264,7 +264,7 @@ export function replaceProvisional(
   fragment: DocumentFragment,
   identity: StaticsIdentity,
   evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null,
-  parts?: (file: string) => PartsResolver,
+  parts?: (identity: StaticsIdentity) => PartsResolver,
   explicit?: (identity: StaticsIdentity) => SlotValues,
 ): void {
   const regions = [identity]
@@ -310,8 +310,8 @@ export function replaceProvisional(
       range.setEndAfter(fragment.lastChild ?? comment)
     }
 
-    carrySupplied(range.extractContents(), replacement, parts?.(region.file))
-    fillSlots(replacement, explicit?.(region) ?? {}, false, parts?.(region.file))
+    carrySupplied(range.extractContents(), replacement, parts?.(region))
+    fillSlots(replacement, explicit?.(region) ?? {}, false, parts?.(region))
 
     if (!startsWithBranch(replacement, marker.index)) {
       replacement.prepend(document.createComment(branchMarker(marker.index, marker.branch)))

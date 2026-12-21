@@ -355,7 +355,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
         markup,
         slot.region,
         (identity, key) => (this.statics.evaluated(identity, key) ? this.materialize(identity.file, key) : null),
-        (file) => (index) => this.manifests.partsForFile(file, index),
+        (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index),
         (identity) => (identity.file === slot.region.file ? dynamics : {}),
       )
     }

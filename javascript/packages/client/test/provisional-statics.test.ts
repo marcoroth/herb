@@ -387,3 +387,30 @@ describe("a provisional fallback switched back to with explicit values after an 
     expect(card.outerHTML).toBe(`<p id="card" data-herb-slot="3:attribute:title">Looking up</p>`)
   })
 })
+
+describe("a provisional fallback replaced after a newer version of its template's manifest arrived", () => {
+  const NEWER = "d91f8183"
+
+  function manifest(version: string, parts: string[]) {
+    return { file: FILE, identifier: FILE, version, names: {}, parts: { 3: parts }, states: null }
+  }
+
+  test("tells supplied values apart with the manifest of its own version", () => {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><p id="card" class="card " data-herb-slot="3:attribute_interpolation:class">Looking up</p></template>` +
+      `<template data-herb-manifests>${JSON.stringify({ [`${FILE}:${VERSION}`]: manifest(VERSION, ["card ", ""]) })}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    slots.adoptManifests({ [`${FILE}:${NEWER}`]: manifest(NEWER, ["tile ", ""]) })
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card" class="card warm" data-herb-slot="3:attribute_interpolation:class">Looking up</p>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.outerHTML).toBe(`<p id="card" class="card warm" data-herb-slot="3:attribute_interpolation:class">Looking up</p>`)
+  })
+})
