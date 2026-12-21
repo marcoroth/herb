@@ -408,6 +408,16 @@ describe("actionview-no-implicit-partial", () => {
     `)
   })
 
+  test("flags a component local assigned in a loop condition that can break first", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% while (stop? ? break : (card = CardComponent.new)).render? %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
   test("does not flag a component local when the other branch skips the iteration", () => {
     expectNoOffenses(dedent`
       <% @posts.each do |post| %>

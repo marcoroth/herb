@@ -40,6 +40,13 @@ const OTHER_BINDING_NODES = [
   "BlockLocalVariableNode",
 ] as const
 
+function containsBreak(node: PrismNode | null): boolean {
+  if (!node) return false
+  if (isPrismNodeType(node, "BreakNode")) return true
+
+  return node.childNodes().some((child: PrismNode | null) => containsBreak(child))
+}
+
 function constructsComponent(node: PrismNode): boolean {
   if (!isPrismNodeType(node, "CallNode") || node.name !== "new") return false
 
@@ -181,7 +188,10 @@ class ComponentLocalCollector extends PrismVisitor {
       this.visitOptional(node.statements)
       this.visitOptional(node.predicate)
     } else {
+      const before = this.assigned
+
       this.visit(node.predicate)
+      if (containsBreak(node.predicate)) this.assigned = before
       this.visitOptional(node.statements)
     }
   }
