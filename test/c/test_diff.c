@@ -5,8 +5,11 @@
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_buffer.h"
 
+#include <pthread.h>
+
 static herb_diff_result_T* diff_sources(const char* old_source, const char* new_source, hb_allocator_T* allocator) {
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.timeout_ms = 0;
 
   hb_allocator_T old_allocator;
   hb_allocator_T new_allocator;
@@ -594,6 +597,68 @@ TEST(test_diff_long_elsif_chains)
   hb_allocator_destroy(&allocator);
 END
 
+typedef struct {
+  const char* old_source;
+  const char* new_source;
+  size_t operation_count;
+  herb_diff_operation_type_T operation_type;
+} nested_diff_T;
+
+static void* diff_nested_sources(void* data) {
+  nested_diff_T* diff = data;
+
+  hb_allocator_T allocator;
+  hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA);
+
+  herb_diff_result_T* result = diff_sources(diff->old_source, diff->new_source, &allocator);
+
+  diff->operation_count = herb_diff_operation_count(result);
+  if (diff->operation_count > 0) { diff->operation_type = herb_diff_operation_at(result, 0)->type; }
+
+  hb_allocator_destroy(&allocator);
+
+  return NULL;
+}
+
+TEST(test_diff_deeply_nested_elements_on_a_small_stack)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_buffer_T old_source;
+  hb_buffer_T new_source;
+  hb_buffer_init(&old_source, 1024, &allocator);
+  hb_buffer_init(&new_source, 1024, &allocator);
+
+  for (size_t index = 0; index < 3000; index++) {
+    hb_buffer_append(&old_source, "<div>");
+    hb_buffer_append(&new_source, "<div>");
+  }
+
+  hb_buffer_append(&old_source, "old");
+  hb_buffer_append(&new_source, "new");
+
+  for (size_t index = 0; index < 3000; index++) {
+    hb_buffer_append(&old_source, "</div>");
+    hb_buffer_append(&new_source, "</div>");
+  }
+
+  nested_diff_T diff = { .old_source = hb_buffer_value(&old_source), .new_source = hb_buffer_value(&new_source) };
+
+  pthread_attr_t attributes;
+  pthread_attr_init(&attributes);
+  pthread_attr_setstacksize(&attributes, 512 * 1024);
+
+  pthread_t thread;
+  ck_assert_int_eq(pthread_create(&thread, &attributes, diff_nested_sources, &diff), 0);
+  ck_assert_int_eq(pthread_join(thread, NULL), 0);
+  pthread_attr_destroy(&attributes);
+
+  ck_assert_int_eq(diff.operation_count, 1);
+  ck_assert_int_eq(diff.operation_type, HERB_DIFF_TEXT_CHANGED);
+
+  hb_buffer_free(&old_source);
+  hb_buffer_free(&new_source);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *diff_tests(void) {
   TCase *diff = tcase_create("Diff");
 
@@ -632,6 +697,7 @@ TCase *diff_tests(void) {
   tcase_add_test(diff, test_diff_moves_a_sibling_past_a_conditional_open_tag);
   tcase_add_test(diff, test_diff_attribute_value_changed_in_a_conditional_open_tag);
   tcase_add_test(diff, test_diff_long_elsif_chains);
+  tcase_add_test(diff, test_diff_deeply_nested_elements_on_a_small_stack);
 
   return diff;
 }

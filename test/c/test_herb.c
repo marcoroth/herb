@@ -597,6 +597,7 @@ END
 
 TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.timeout_ms = 0;
   hb_allocator_T allocator = hb_allocator_with_malloc();
 
   hb_buffer_T source;
@@ -625,6 +626,7 @@ END
 
 TEST(test_herb_parses_a_long_elsif_chain)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.timeout_ms = 0;
   hb_allocator_T allocator = hb_allocator_with_malloc();
 
   hb_buffer_T source;
@@ -659,6 +661,7 @@ END
 
 TEST(test_herb_builds_elements_nested_deeper_than_the_depth_maximum)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.timeout_ms = 0;
   hb_allocator_T allocator = hb_allocator_with_malloc();
   size_t depth = HERB_DEPTH_MAXIMUM * 4;
 
@@ -690,6 +693,7 @@ END
 
 TEST(test_herb_reports_control_flow_nested_deeper_than_the_depth_maximum)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.timeout_ms = 0;
   hb_allocator_T allocator = hb_allocator_with_malloc();
   size_t depth = HERB_DEPTH_MAXIMUM + 10;
 
@@ -706,6 +710,46 @@ TEST(test_herb_reports_control_flow_nested_deeper_than_the_depth_maximum)
   ck_assert_int_gt(error_count, 0);
 
   ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
+static void* parse_nested_cases(void* data) {
+  const char* source = data;
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.timeout_ms = 0;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+
+  size_t error_count = 0;
+  herb_visit_node((AST_NODE_T*) document, count_nesting_too_deep_errors, &error_count);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+
+  return error_count > 0 ? data : NULL;
+}
+
+TEST(test_herb_transforms_deeply_nested_cases_on_a_small_stack)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  hb_buffer_T source;
+  hb_buffer_init(&source, 1024, &allocator);
+  append_nested(&source, "<% case a %><% when 1 %>", "text", "<% end %>", 1500);
+
+  pthread_attr_t attributes;
+  pthread_attr_init(&attributes);
+  pthread_attr_setstacksize(&attributes, 512 * 1024);
+
+  pthread_t thread;
+  void* reported = NULL;
+  ck_assert_int_eq(pthread_create(&thread, &attributes, parse_nested_cases, hb_buffer_value(&source)), 0);
+  ck_assert_int_eq(pthread_join(thread, &reported), 0);
+  pthread_attr_destroy(&attributes);
+
+  ck_assert_ptr_nonnull(reported);
+
   hb_buffer_free(&source);
   hb_allocator_destroy(&allocator);
 END
@@ -740,6 +784,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_parses_a_long_elsif_chain);
   tcase_add_test(herb, test_herb_builds_elements_nested_deeper_than_the_depth_maximum);
   tcase_add_test(herb, test_herb_reports_control_flow_nested_deeper_than_the_depth_maximum);
+  tcase_add_test(herb, test_herb_transforms_deeply_nested_cases_on_a_small_stack);
 
   return herb;
 }
