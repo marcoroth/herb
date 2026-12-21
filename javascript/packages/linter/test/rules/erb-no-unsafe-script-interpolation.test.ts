@@ -378,5 +378,52 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <% end %>
       `)
     })
+
+    test("javascript_tag with :type => text/html is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag :type => "text/html" do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag with \"type\" => text/html is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag "type" => "text/html" do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("nested data type option does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag data: { type: "text/html" } do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("unsafe ERB output in javascript_tag ensure clause", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          setup();
+        <% ensure %>
+          init(<%= @name %>);
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag inside script tag reports each output tag once", () => {
+      expectError(MESSAGE, [1, 8])
+      expectError(MESSAGE, [1, 32])
+
+      assertOffenses(dedent`
+        <script><%= javascript_tag do %><%= @name %><% end %></script>
+      `)
+    })
   })
 })
