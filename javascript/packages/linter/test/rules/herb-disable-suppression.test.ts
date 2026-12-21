@@ -52,6 +52,16 @@ describe("file-scoped herb:disable suppression semantics", () => {
     expect(lintWith(source).counterSuppressed).toBe(4)
   })
 
+  test("autofix updates a drifted count after a lone carriage return and keeps every line ending", () => {
+    const linter = new Linter(Herb, [HTMLTagNameLowercaseRule, HerbDisableCommentOutOfDateRule])
+    const source = "<p></p>\r<%# herb:disable html-tag-name-lowercase 8 %>\r\n<DIV></DIV>\n"
+    const drift = lintWith(source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")
+
+    expect(linter.autofix(source, undefined, drift).source).toBe(
+      "<p></p>\r<%# herb:disable html-tag-name-lowercase 2 %>\r\n<DIV></DIV>\n"
+    )
+  })
+
   test("N > E reports every offense AND emits herb-disable-comment-out-of-date", () => {
     const source = dedent`
       <%# herb:disable html-tag-name-lowercase 8 %>

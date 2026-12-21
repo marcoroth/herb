@@ -649,7 +649,7 @@ export class Linter {
 
     const lexResult = this.herb.lex(source)
     const hasParserErrors = parseResult.recursiveErrors().length > 0
-    const sourceLines = source.split("\n")
+    const sourceLines = source.split(/\r\n|\r|\n/)
     const ignoredOffensesByLine = new Map<number, Set<string>>()
     const herbDisableCache = new Map<number, string[]>()
     const herbCounterCache = new Map<string, HerbCounterCacheEntry>()
