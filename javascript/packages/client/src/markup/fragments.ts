@@ -31,8 +31,52 @@ const HTML_ENTITIES: Record<string, string> = {
   "#x27": "'",
 }
 
+function nestedInRegion(fragment: DocumentFragment): Set<Node> {
+  const nested = new Set<Node>()
+
+  let depth = 0
+
+  for (const marker of markers(fragment)) {
+    if (marker.nodeType === Node.COMMENT_NODE) {
+      const kind = parseMarker((marker as Comment).data.trim())?.kind
+
+      if (kind === "region-open") {
+        depth += 1
+
+        continue
+      }
+
+      if (kind === "region-close") {
+        depth = Math.max(0, depth - 1)
+
+        continue
+      }
+    }
+
+    if (depth > 0) {
+      nested.add(marker)
+    }
+  }
+
+  return nested
+}
+
+function ownSlotOpeners(fragment: DocumentFragment, nested: Set<Node>): Comment[] {
+  return slotOpeners(fragment).filter((open) => !nested.has(open))
+}
+
+function* ownAnchoredSlots(fragment: DocumentFragment, nested: Set<Node>): Generator<[Element, AnchorEntry]> {
+  for (const [element, entry] of anchoredSlots(fragment)) {
+    if (!nested.has(element)) {
+      yield [element, entry]
+    }
+  }
+}
+
 export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text = false, parts?: PartsResolver): void {
-  for (const open of slotOpeners(fragment)) {
+  const nested = nestedInRegion(fragment)
+
+  for (const open of ownSlotOpeners(fragment, nested)) {
     const index = slotOpenIndex(open.data.trim())
 
     if (index === null) {
@@ -59,7 +103,7 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
     range.insertNode(range.createContextualFragment(markup(value, text)))
   }
 
-  for (const [element, entry] of anchoredSlots(fragment)) {
+  for (const [element, entry] of ownAnchoredSlots(fragment, nested)) {
     const value = dynamics[entry.index]
 
     if (value === undefined) {
@@ -148,9 +192,11 @@ function insideItem(node: Node, fragment: DocumentFragment): boolean {
 }
 
 export function valuesIn(fragment: DocumentFragment): SlotValues {
+  const nested = nestedInRegion(fragment)
+
   const found: SlotValues = {}
 
-  for (const open of slotOpeners(fragment)) {
+  for (const open of ownSlotOpeners(fragment, nested)) {
     const index = slotOpenIndex(open.data.trim())
 
     if (index === null || insideItem(open, fragment)) {
@@ -171,7 +217,7 @@ export function valuesIn(fragment: DocumentFragment): SlotValues {
     found[index] = fragmentMarkup(range.cloneContents())
   }
 
-  for (const [element, entry] of anchoredSlots(fragment)) {
+  for (const [element, entry] of ownAnchoredSlots(fragment, nested)) {
     if (entry.attribute !== null || entry.type !== DEFAULT_SLOT_TYPE) {
       continue
     }
@@ -207,7 +253,9 @@ export function blankSeeds(fragment: DocumentFragment): void {
 }
 
 export function blankSlots(fragment: DocumentFragment): void {
-  for (const open of slotOpeners(fragment)) {
+  const nested = nestedInRegion(fragment)
+
+  for (const open of ownSlotOpeners(fragment, nested)) {
     if (!fragment.contains(open)) {
       continue
     }
@@ -231,7 +279,7 @@ export function blankSlots(fragment: DocumentFragment): void {
     range.deleteContents()
   }
 
-  for (const [element, entry] of anchoredSlots(fragment)) {
+  for (const [element, entry] of ownAnchoredSlots(fragment, nested)) {
     if (entry.attribute !== null) {
       if (entry.type === "boolean_attribute") {
         element.removeAttribute(entry.attribute)
