@@ -1,7 +1,7 @@
-import { Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
+import { Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -70,18 +70,63 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
   return helpers.has(call)
 }
 
-const HTML_TEMPLATE_TYPE_OPTION = /\btype:\s*["']text\/html["']/
-
 /**
  * Whether an ERB block is a `javascript_tag ... do` block whose body Action
- * View renders inside a `<script>` element. Blocks passing
- * `type: "text/html"` are excluded, matching how `<script type="text/html">`
- * templates are treated.
+ * View renders inside a `<script>` element. Blocks whose top-level `type`
+ * option is `"text/html"` are excluded, matching how
+ * `<script type="text/html">` templates are treated. Reading the option needs
+ * the block's Prism node, so rules using this should enable `prism_nodes`.
  */
 export function isJavaScriptTagBlock(node: Nodes.ERBBlockNode): boolean {
   if (!blockOpensWith(node, JAVASCRIPT_TAG_HELPER)) return false
 
-  return !HTML_TEMPLATE_TYPE_OPTION.test(node.content?.value ?? "")
+  return javaScriptTagTypeOption(node.prismNode)?.toLowerCase() !== "text/html"
+}
+
+/**
+ * The nodes of a `javascript_tag` block that end up inside the `<script>`
+ * element: its body and the statements of its `rescue`, `else` and `ensure`
+ * clauses.
+ */
+export function javaScriptTagBlockContent(node: Nodes.ERBBlockNode): Node[] {
+  const nodes = [...node.body]
+
+  for (let rescue = node.rescue_clause; rescue; rescue = rescue.subsequent) {
+    nodes.push(...rescue.statements)
+  }
+
+  if (node.else_clause) nodes.push(...node.else_clause.statements)
+  if (node.ensure_clause) nodes.push(...node.ensure_clause.statements)
+
+  return nodes
+}
+
+/**
+ * The static value of the top-level `type` option passed to a
+ * `javascript_tag` call, in any of the `type: "..."`, `:type => "..."` or
+ * `"type" => "..."` forms. Options nested in another hash, such as
+ * `data: { type: "..." }`, are ignored.
+ */
+function javaScriptTagTypeOption(call: PrismNode | null): string | null {
+  if (!call || !isPrismNodeType(call, "CallNode")) return null
+
+  const args: PrismNode[] = call.arguments_?.arguments_ ?? []
+
+  for (const argument of args) {
+    if (!isPrismNodeType(argument, "KeywordHashNode") && !isPrismNodeType(argument, "HashNode")) continue
+
+    for (const element of argument.elements) {
+      if (!isPrismNodeType(element, "AssocNode")) continue
+
+      const key = element.key
+      if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) continue
+      if (key.unescaped?.value !== "type") continue
+
+      return isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
+    }
+  }
+
+  return null
 }
 
 /**

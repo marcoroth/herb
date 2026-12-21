@@ -100,5 +100,37 @@ describe("ERBNoStatementInScriptRule", () => {
         <% end %>
       `)
     })
+
+    test("ERB silent tag inside HTML in javascript_tag block is not allowed", () => {
+      expectWarning("Avoid `<% %>` tags inside `<script>`. Use `<%= %>` to interpolate values into JavaScript.")
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          const html = "<code><% prepare_value %></code>";
+        <% end %>
+      `)
+    })
+
+    test("ERB silent tag in javascript_tag ensure clause is not allowed", () => {
+      expectWarning("Avoid `<% %>` tags inside `<script>`. Use `<%= %>` to interpolate values into JavaScript.")
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          setup();
+        <% ensure %>
+          <% cleanup %>
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag with type text/html is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag :type => "text/html" do %>
+          <% if foo? %>
+            <div>bla</div>
+          <% end %>
+        <% end %>
+      `)
+    })
   })
 })

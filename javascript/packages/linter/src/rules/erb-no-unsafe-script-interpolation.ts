@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, isJavaScriptTagBlock, javaScriptTagBlockContent } from "../utils/rule-utils.js"
 import { PrismVisitor } from "@herb-tools/core"
 
 import {
@@ -78,6 +78,8 @@ function isSerializedOutput(node: PrismNode | null | undefined): boolean {
 }
 
 class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
+  private checkedNodes = new Set<ERBContentNode>()
+
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (!isHTMLOpenTagNode(node.open_tag)) {
       super.visitHTMLElementNode(node)
@@ -93,7 +95,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
 
   visitERBBlockNode(node: ERBBlockNode): void {
     if (isJavaScriptTagBlock(node)) {
-      this.checkNodesForUnsafeOutput(node.body)
+      this.checkNodesForUnsafeOutput(javaScriptTagBlockContent(node))
     }
 
     super.visitERBBlockNode(node)
@@ -122,6 +124,10 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
   }
 
   private checkOutputNode(node: ERBContentNode): void {
+    if (this.checkedNodes.has(node)) return
+
+    this.checkedNodes.add(node)
+
     const prismNode = node.prismNode
 
     if (isSerializedOutput(prismNode)) return
