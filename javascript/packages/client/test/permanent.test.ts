@@ -582,6 +582,23 @@ describe("a permanent element in a conditional that switches branches", () => {
     expect(document.activeElement).toBe(input)
   })
 
+  test("leaves the values of the branch a focus handler switches to", () => {
+    const tags = `<div id="post_tags" data-herb-permanent=""><input></div>`
+    const branch = `<label data-herb-slot="2:child"></label>${tags}`
+    const index = mounted(conditional(branch, branch))
+    const slot = index.slot(FILE, 0)!
+    const input = document.querySelector("input")!
+
+    input.focus()
+    input.addEventListener("focus", () => index.switchBranch(slot, 0, { 2: "New post" }), { once: true })
+
+    const report = index.apply(payload({ 0: { branch: 1, slots: { 2: "Edit post" } } }))
+
+    expect(report).toEqual({ applied: 1, deferred: [] })
+    expect(slot.branch).toBe(0)
+    expect(document.querySelector("label")?.textContent).toBe("New post")
+  })
+
   test("removes it when the new branch has no element with its id", () => {
     const index = mounted(conditional(NEW, `<p>Read only</p>`))
 
@@ -660,8 +677,9 @@ describe("a permanent element in a keyed slot that is built again", () => {
     input.focus()
     input.addEventListener("focus", () => index.rebuildKeyed(slot, "post:3", { 2: "Post 3" }), { once: true })
 
-    index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+    const report = index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
 
+    expect(report).toEqual({ applied: 0, deferred: [] })
     expect(slot.key).toBe("post:3")
     expect([...slot.items.keys()]).toEqual(["post:3"])
     expect(document.querySelector("label")?.textContent).toBe("Post 3")

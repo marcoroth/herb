@@ -163,6 +163,10 @@ function applyKeyed(slots: Slots, payload: Payload, slot: Slot, value: KeyedValu
       }
     }
 
+    if (slot.key !== value.key) {
+      return
+    }
+
     const held = slot.items.get(value.key)
 
     applySlots(slots, payload, held?.slots ?? owner(slot), value.slots ?? {}, report, mode)
@@ -255,7 +259,7 @@ function applyBranch(slots: Slots, payload: Payload, slot: Slot, value: Branched
       report.applied += 1
     }
 
-    if (value.slots) {
+    if (value.slots && slot.branch === value.branch) {
       applySlots(slots, payload, owner(slot), value.slots, report, mode)
     }
   }
