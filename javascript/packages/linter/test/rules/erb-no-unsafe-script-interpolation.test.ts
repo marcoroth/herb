@@ -341,4 +341,42 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
       `)
     })
   })
+
+  describe("javascript_tag helper", () => {
+    test("unsafe ERB output inside javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag nonce: true do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("escape_javascript inside javascript_tag block", () => {
+      expectError(ESCAPE_JS_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          const name = <%= j @name %>;
+        <% end %>
+      `)
+    })
+
+    test("to_json inside javascript_tag block is safe", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag nonce: true do %>
+          const name = <%= @name.to_json %>;
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag with type text/html is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+  })
 })

@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
 import { PrismVisitor } from "@herb-tools/core"
 
 import {
@@ -13,7 +13,7 @@ import {
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, HTMLElementNode, Node, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
+import type { ParseResult, HTMLElementNode, ERBBlockNode, Node, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
 
 const SERIALIZE_METHOD_NAMES = new Set([
   "to_json",
@@ -89,6 +89,14 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
     }
 
     super.visitHTMLElementNode(node)
+  }
+
+  visitERBBlockNode(node: ERBBlockNode): void {
+    if (isJavaScriptTagBlock(node)) {
+      this.checkNodesForUnsafeOutput(node.body)
+    }
+
+    super.visitERBBlockNode(node)
   }
 
   private checkScriptElement(node: HTMLElementNode): void {
