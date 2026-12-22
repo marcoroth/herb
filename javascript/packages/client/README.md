@@ -129,6 +129,28 @@ Values alone cannot do everything, and the report is the difference. `applied` c
 
 A branch the server parked is built for you, so a template in client mode toggles a conditional with no round trip. That is the same `materialize` path, taken for you.
 
+## Permanent elements
+
+A widget such as a rich text editor or a select replacement rewrites its own markup when it connects. The page then never matches what the server sent, so every payload would replace the widget and lose what the user typed. Mark the element that holds the widget with `data-herb-permanent` and give it an `id`:
+
+```html
+<div id="post_body_editor" data-herb-permanent>...</div>
+```
+
+A slot that contains a permanent element still takes the payload's markup around it. The element on the page is moved into the new markup in place of the payload's element with the same `id`, and focus inside it stays where it was. If the payload has no element with that `id`, the element is removed. The payload's element needs `data-herb-permanent` as well, so a template that renders the element without the attribute ends the preservation and the element is replaced. A slot that differs from the payload only inside its permanent elements is not written, and a payload writes nothing inside a permanent element.
+
+Put the attribute on an element that holds everything the widget adds. Markup the widget puts next to the element is part of the slot and is replaced with the rest of it. That includes a hidden input the widget writes its value to: a hidden input's value is its `value` attribute, so once the widget writes to it the slot no longer matches the payload, and the payload replaces the input with the server's value while the widget itself is kept. Rails' `rich_text_area` renders that input next to `<trix-editor>`, so wrap both:
+
+```erb
+<div id="post_body_field" data-herb-permanent>
+  <%= form.rich_text_area :body %>
+</div>
+```
+
+The element is moved and not rebuilt, but it leaves the document for a moment, so a custom element gets `disconnectedCallback` and `connectedCallback` when the markup around it changes.
+
+A permanent element is only kept when the slot around it is written with new markup. When a conditional switches branches or a keyed collection item is built again, the element is built anew and the widget connects again. Its markup comes from the server's copy, or from a copy the page took when that branch was last shown, so text the widget wrote then can come back with it.
+
 ## Setting state
 
 `apply` answers what to do with values once you have them. `state` is how a page asks for them.

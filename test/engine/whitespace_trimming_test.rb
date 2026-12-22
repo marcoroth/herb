@@ -513,5 +513,26 @@ module Engine
       assert_compiled_snapshot(template)
       assert_evaluated_snapshot(template, enforce_erubi_equality: true)
     end
+
+    test "trims an indented statement line that follows an indented comment line" do
+      template = "  <%# a comment %>\n  <% a = 1 %>\n  hi\n"
+
+      assert_compiled_snapshot(template)
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "trims an indented statement line that follows an indented comment line inside a block" do
+      template = "<% if true %>\n  <%# a comment %>\n  <% a = 1 %>\n  hi\n<% end %>\n"
+
+      assert_compiled_snapshot(template)
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
+
+    test "trims an indented expression line that follows an indented comment line" do
+      template = "  <%# a comment %>\n  <%= 1 %>\n"
+
+      assert_compiled_snapshot(template)
+      assert_evaluated_snapshot(template, enforce_erubi_equality: true)
+    end
   end
 end

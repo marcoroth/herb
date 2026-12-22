@@ -59,7 +59,7 @@ export class HerbDevTools {
 
   private devServerClient: HerbClient | null = null
   private hotReload: HotReload | null = null
-  private devServerReports = new Map<string, RuntimeReportHandle>()
+  private devServerReports = new Map<string, { handle: RuntimeReportHandle, diagnostics: RuntimeDiagnostic[] }>()
   private devToolsOverlay: HerbOverlay | null = null
   private panel: RuntimePanel | null = null
   private styleElement: HTMLStyleElement | null = null
@@ -179,7 +179,7 @@ export class HerbDevTools {
 
     return {
       report: (file, diagnostics) => {
-        this.devServerReports.get(file)?.dismiss()
+        this.devServerReports.get(file)?.handle.dismiss()
         this.devServerReports.delete(file)
 
         panel.clearTemplate(file, { except: LIVE_DIAGNOSTIC_ORIGINS })
@@ -188,14 +188,18 @@ export class HerbDevTools {
           return
         }
 
-        this.devServerReports.set(file, panel.report(diagnostics))
+        this.devServerReports.set(file, { handle: panel.report(diagnostics), diagnostics })
       },
-      clear: file => {
-        this.devServerReports.get(file)?.dismiss()
+      clear: (file, diagnostics) => {
+        const report = this.devServerReports.get(file)
+
+        if (!report || (diagnostics !== undefined && report.diagnostics !== diagnostics)) return
+
+        report.handle.dismiss()
         this.devServerReports.delete(file)
       },
       clearAll: () => {
-        for (const handle of this.devServerReports.values()) {
+        for (const { handle } of this.devServerReports.values()) {
           handle.dismiss()
         }
 

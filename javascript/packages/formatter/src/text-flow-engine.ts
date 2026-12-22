@@ -1,22 +1,25 @@
-import { isNode, getTagName, isPureWhitespaceNode } from "@herb-tools/core"
-import { Node, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
+import { isNode, getTagName } from "@herb-tools/core"
+import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
-import type { ContentUnitWithNode } from "./format-helpers.js"
 
 import {
   ASCII_WHITESPACE,
   buildLineWithWord,
   countAdjacentInlineElements,
+  isAsciiWhitespaceNode,
   isClosingPunctuation,
   isInlineElement,
   isLineBreakingElement,
   isOwnLineERBTag,
   isERBTagNode,
   needsSpaceBetween,
+  trimAsciiWhitespace,
+  trimTrailingAsciiWhitespace,
 } from "./format-helpers.js"
 
 import {
   collectTextFlowRun as collectTextFlowRunHelper,
+  isControlFlowGluedToOutput,
   isInTextFlowContext as isInTextFlowContextHelper,
   isTextFlowNode as isTextFlowNodeHelper,
   tryMergePunctuationText as tryMergePunctuationTextHelper,
@@ -37,6 +40,9 @@ export interface TextFlowDelegate extends TextFlowAnalyzerDelegate {
   pushWithIndent(line: string): void
   renderInlineElementAsString(element: HTMLElementNode): string
   visit(node: Node): void
+  markOutputEnd(target: Node | Token): void
+  collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] }
+  deferMarks(targets: (Node | Token)[]): void
 }
 
 /**
@@ -53,6 +59,12 @@ export class TextFlowEngine {
   }
 
   visitTextFlowChildren(children: Node[]): void {
+    // The adjacent-inline shortcut does not include control-flow nodes.
+    if (children.some((_, index) => isControlFlowGluedToOutput(children, index))) {
+      this.buildAndWrapTextFlow(children)
+      return
+    }
+
     const adjacentInlineCount = countAdjacentInlineElements(children)
 
     if (adjacentInlineCount >= 2) {
@@ -79,14 +91,22 @@ export class TextFlowEngine {
 
   private renderAdjacentInlineElements(children: Node[], count: number, startIndex = 0, alreadyProcessed?: Set<number>): { processedIndices: Set<number>; lastIndex: number } {
     let inlineContent = ""
+    let inlineNodes: Node[] = []
     let processedCount = 0
     let lastProcessedIndex = -1
     const processedIndices = new Set<number>()
 
+    const pushInlineContent = () => {
+      this.delegate.pushWithIndent(inlineContent)
+      inlineNodes.forEach(node => this.delegate.markOutputEnd(node))
+      inlineContent = ""
+      inlineNodes = []
+    }
+
     for (let index = startIndex; index < children.length && processedCount < count; index++) {
       const child = children[index]
 
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+      if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
         continue
       }
 
@@ -95,17 +115,22 @@ export class TextFlowEngine {
       }
 
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
-        inlineContent += this.delegate.renderInlineElementAsString(child)
+        const rendered = this.delegate.renderInlineElementAsString(child)
+
+        if (!rendered) break
+
+        inlineContent += rendered
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
 
         if (inlineContent && isLineBreakingElement(child)) {
-          this.delegate.pushWithIndent(inlineContent)
-          inlineContent = ""
+          pushInlineContent()
         }
       } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
@@ -116,7 +141,7 @@ export class TextFlowEngine {
       for (let index = lastProcessedIndex + 1; index < children.length; index++) {
         const child = children[index]
 
-        if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+        if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
           continue
         }
 
@@ -126,28 +151,32 @@ export class TextFlowEngine {
 
         if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
           inlineContent += this.delegate.renderERBAsString(child)
+          inlineNodes.push(child)
           processedIndices.add(index)
           lastProcessedIndex = index
           continue
         }
 
         if (isNode(child, HTMLTextNode)) {
-          const trimmed = child.content.trim()
+          const trimmed = trimAsciiWhitespace(child.content)
 
           if (trimmed && /^[.!?:;%]/.test(trimmed)) {
             const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
             const result = tryMergePunctuationTextHelper(inlineContent, trimmed, wrapWidth, this.delegate.indent)
 
             inlineContent = result.mergedContent
+            inlineNodes.push(child)
             processedIndices.add(index)
             lastProcessedIndex = index
 
             if (result.shouldStop) {
               if (inlineContent) {
-                this.delegate.pushWithIndent(inlineContent)
+                pushInlineContent()
               }
 
               result.wrappedLines.forEach(line => this.delegate.push(line))
+
+              if (result.wrappedLines.length > 0) this.delegate.markOutputEnd(child)
 
               return { processedIndices, lastIndex: lastProcessedIndex }
             }
@@ -159,7 +188,7 @@ export class TextFlowEngine {
     }
 
     if (inlineContent) {
-      this.delegate.pushWithIndent(inlineContent)
+      pushInlineContent()
     }
 
     return {
@@ -187,7 +216,7 @@ export class TextFlowEngine {
         continue
       }
 
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+      if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
         textFlowBuffer.push(child)
         index++
         continue
@@ -201,28 +230,34 @@ export class TextFlowEngine {
         const { processedIndices: newProcessedIndices, lastIndex } =
           this.renderAdjacentInlineElements(children, adjacentCount, index, processedIndices)
 
-        newProcessedIndices.forEach(i => processedIndices.add(i))
-        index = lastIndex + 1
-      } else {
-        textFlowBuffer.push(child)
-        index++
+        if (newProcessedIndices.size > 0) {
+          newProcessedIndices.forEach(i => processedIndices.add(i))
+          index = lastIndex + 1
+          continue
+        }
       }
+
+      textFlowBuffer.push(child)
+      index++
     }
 
     flushTextFlow()
   }
 
   private buildAndWrapTextFlow(children: Node[]): void {
-    const unitsWithNodes: ContentUnitWithNode[] = this.analyzer.buildContentUnits(children)
+    const { result: unitsWithNodes, targets } = this.delegate.collectMarks(() => this.analyzer.buildContentUnits(children))
+    const unclaimed = new Set(targets)
     const words: string[] = []
+    const endingNodes = new Map<number, (Node | Token)[]>()
 
-    for (const { unit, node } of unitsWithNodes) {
+    for (const { unit, node, mergedNodes } of unitsWithNodes) {
       if (unit.breaksFlow) {
-        this.flushWords(words)
+        this.flushWords(words, endingNodes)
 
         if (node) {
           if (isNode(node, HTMLElementNode) && isLineBreakingElement(node)) {
             this.delegate.pushWithIndent(this.delegate.renderInlineElementAsString(node))
+            this.delegate.markOutputEnd(node)
           } else {
             this.delegate.visit(node)
           }
@@ -233,7 +268,7 @@ export class TextFlowEngine {
         const text = unit.content.replace(ASCII_WHITESPACE, ' ')
         const hasLeadingSpace = text.startsWith(' ')
         const hasTrailingSpace = text.endsWith(' ')
-        const trimmedText = text.trim()
+        const trimmedText = trimAsciiWhitespace(text)
 
         if (trimmedText) {
           if (hasLeadingSpace && words.length > 0) {
@@ -269,36 +304,50 @@ export class TextFlowEngine {
           }
         }
       }
+
+      const unitNodes = [node, ...(mergedNodes ?? [])].filter(unitNode => unitNode !== null)
+
+      if (!unit.breaksFlow && unitNodes.length > 0 && words.length > 0) {
+        const lastIndex = words.length - 1
+        const rendered = [...unclaimed].filter(target => unitNodes.some(unitNode => unitNode.location.covers(target.location)))
+
+        rendered.forEach(target => unclaimed.delete(target))
+        endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), ...unitNodes, ...rendered])
+      }
     }
+
+    this.delegate.deferMarks([...unclaimed])
 
     // Trim trailing space from last word before final flush
     if (words.length > 0) {
-      words[words.length - 1] = words[words.length - 1].trimEnd()
+      words[words.length - 1] = trimTrailingAsciiWhitespace(words[words.length - 1])
     }
 
-    this.flushWords(words)
+    this.flushWords(words, endingNodes)
   }
 
-  private flushWords(words: string[]): void {
+  private flushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     if (words.length > 0) {
-      this.wrapAndPushWords(words)
+      this.wrapAndPushWords(words, endingNodes)
       words.length = 0
+      endingNodes.clear()
     }
   }
 
-  private wrapAndPushWords(words: string[]): void {
+  private wrapAndPushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
     const lines: string[] = []
+    const nodesEndingOnLine: (Node | Token)[][] = []
     let currentLine = ""
     let effectiveLength = 0
 
-    for (const word of words) {
+    for (const [wordIndex, word] of words.entries()) {
       const nextLine = buildLineWithWord(currentLine, word)
       const spaceBefore = currentLine && needsSpaceBetween(currentLine, word) ? 1 : 0
       const nextEffectiveLength = effectiveLength + spaceBefore + word.length
 
       if (currentLine && !isClosingPunctuation(word) && nextEffectiveLength > wrapWidth) {
-        const trimmedLine = currentLine.trim()
+        const trimmedLine = trimAsciiWhitespace(currentLine)
 
         if (trimmedLine) {
           lines.push(this.delegate.indent + trimmedLine)
@@ -312,16 +361,21 @@ export class TextFlowEngine {
         currentLine = nextLine
         effectiveLength = nextEffectiveLength
       }
+
+      nodesEndingOnLine[lines.length] = [...(nodesEndingOnLine[lines.length] ?? []), ...(endingNodes.get(wordIndex) ?? [])]
     }
 
     if (currentLine) {
-      const trimmedLine = currentLine.trim()
+      const trimmedLine = trimAsciiWhitespace(currentLine)
 
       if (trimmedLine) {
         lines.push(this.delegate.indent + trimmedLine)
       }
     }
 
-    lines.forEach(line => this.delegate.push(line))
+    lines.forEach((line, index) => {
+      this.delegate.push(line)
+      nodesEndingOnLine[index]?.forEach(node => this.delegate.markOutputEnd(node))
+    })
   }
 }

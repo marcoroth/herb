@@ -8,6 +8,7 @@ import { findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
 import { ParseCache } from "./parse-cache.js"
+import { contextForRule } from "./cross-file-guard.js"
 import { domToAST, sourcePathsIn, domNodesIn } from "./browser/dom-to-ast.js"
 import { browserRules } from "./browser/rules.js"
 
@@ -18,7 +19,7 @@ import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
 import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
 
-import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift } from "./types.js"
+import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift, LinterRule } from "./types.js"
 import type { DocumentNode, LexResult, HerbBackend } from "@herb-tools/core"
 import type { Environment } from "@herb-tools/config"
 import type { RuleConfig, Config } from "@herb-tools/config"
@@ -128,6 +129,25 @@ export class Linter {
     this.rules = rules !== undefined ? rules : this.getDefaultRules()
     this.allAvailableRules = allAvailableRules !== undefined ? allAvailableRules : this.rules
     this.offenses = []
+  }
+
+  /**
+   * Whether a rule reads the partial index or the render graph, so a run
+   * without them would see only part of its offenses.
+   */
+  static needsCrossFileIndexes(ruleClass: RuleClass): boolean {
+    return ruleClass.needsPartialIndex === true || ruleClass.needsPartialCallerIndex === true
+  }
+
+  /**
+   * Which cross-file indexes the given rules need. The render graph is built
+   * from the partial index, so needing it implies needing both.
+   */
+  static crossFileIndexesFor(ruleClasses: RuleClass[]): { partials: boolean, partialCallers: boolean } {
+    const partialCallers = ruleClasses.some(ruleClass => ruleClass.needsPartialCallerIndex === true)
+    const partials = partialCallers || ruleClasses.some(ruleClass => ruleClass.needsPartialIndex === true)
+
+    return { partials, partialCallers }
   }
 
   /**
@@ -425,6 +445,8 @@ export class Linter {
       return []
     }
 
+    context = contextForRule(ruleClass, context)
+
     let isEnabled = true
     let ruleOffenses: UnboundLintOffense[]
 
@@ -546,11 +568,13 @@ export class Linter {
    *   - Comment, N > 0 and E == 0: nothing to suppress; drift map triggers
    *     `herb-disable-comment-out-of-date` with the "remove the count" variant.
    *   - Comment, `all`: suppress every offense, never emit drift.
+   *   - Rule in `incompleteRuleNames`: the count is an upper bound, since a
+   *     caller or partial may hold the rest. Suppress up to E, never emit drift.
    *
    * Drift is recorded on `counterDriftByRule` for the file-scoped meta-rule
    * to consume after the main rule loop.
    */
-  private applyCounterSuppression(offenses: LintOffense[], ruleName: string, herbCounterCache: Map<string, HerbCounterCacheEntry>, counterDriftByRule: Map<string, HerbCounterDrift>, ignoreCounterComments?: boolean): { kept: LintOffense[], suppressed: LintOffense[] } {
+  private applyCounterSuppression(offenses: LintOffense[], ruleName: string, herbCounterCache: Map<string, HerbCounterCacheEntry>, context: Partial<LintContext>): { kept: LintOffense[], suppressed: LintOffense[] } {
     if (this.nonExcludableRules.includes(ruleName)) {
       return { kept: offenses, suppressed: [] }
     }
@@ -560,6 +584,8 @@ export class Linter {
       return { kept: offenses, suppressed: [] }
     }
 
+    const ignoreCounterComments = context.ignoreCounterComments || context.ignoreDisableComments
+    const incomplete = context.incompleteRuleNames?.has(ruleName) ?? false
     const actual = offenses.length
 
     if (entry.count === "all") {
@@ -570,17 +596,19 @@ export class Linter {
 
     const expected = entry.count
 
-    counterDriftByRule.set(ruleName, {
-      ruleName,
-      expected,
-      actual,
-      line: entry.line,
-      column: entry.column,
-      raw: entry.raw,
-      countOffset: entry.countOffset,
-      countLength: entry.countLength,
-      measurable: true,
-    })
+    if (!incomplete) {
+      context.counterDriftByRule?.set(ruleName, {
+        ruleName,
+        expected,
+        actual,
+        line: entry.line,
+        column: entry.column,
+        raw: entry.raw,
+        countOffset: entry.countOffset,
+        countLength: entry.countLength,
+        measurable: true,
+      })
+    }
 
     if (ignoreCounterComments) {
       return { kept: offenses, suppressed: [] }
@@ -589,7 +617,7 @@ export class Linter {
     if (actual === 0) return { kept: [], suppressed: [] }
     if (expected === 0) return { kept: offenses, suppressed: [] }
 
-    if (expected > actual) {
+    if (expected > actual && !incomplete) {
       return { kept: offenses, suppressed: [] }
     }
 
@@ -627,10 +655,11 @@ export class Linter {
 
     const regularRules = this.rules.filter(ruleClass => !deferredRuleNames.has(ruleClass.ruleName))
     const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: new ruleClass() }))
+    const framework = context?.framework ?? this.config?.framework
 
     const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share([
       {},
-      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, context?.framework ?? this.config?.framework)),
+      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, framework)),
     ])
 
     const parseResult = this.parseCache.get(source, baseParserOptions)
@@ -653,6 +682,9 @@ export class Linter {
     const herbDisableCache = new Map<number, string[]>()
     const herbCounterCache = new Map<string, HerbCounterCacheEntry>()
     const counterDriftByRule = new Map<string, HerbCounterDrift>()
+    const incompleteRuleNames = context?.crossFile === false
+      ? new Set(this.rules.filter(ruleClass => Linter.needsCrossFileIndexes(ruleClass)).map(ruleClass => ruleClass.ruleName))
+      : undefined
 
     let counterSuppressedCount = 0
 
@@ -703,12 +735,14 @@ export class Linter {
       validRuleNames: this.getAvailableRules().map(ruleClass => ruleClass.ruleName),
       ignoredOffensesByLine,
       counterDriftByRule,
+      incompleteRuleNames,
       ignoreCounterComments: context?.ignoreCounterComments,
       indentWidth: context?.indentWidth ?? this.config?.formatter?.indentWidth,
       indentStyle: context?.indentStyle ?? this.config?.formatter?.indentStyle,
-      framework: context?.framework ?? this.config?.framework,
+      framework,
       templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? this.backendEnvironment,
+      projectPath: context?.projectPath ?? this.config?.projectPath,
       herb: context?.herb ?? this.herb
     }
 
@@ -760,8 +794,7 @@ export class Linter {
         kept,
         ruleClass.ruleName,
         herbCounterCache,
-        counterDriftByRule,
-        context?.ignoreCounterComments || context?.ignoreDisableComments,
+        context,
       )
 
       counterSuppressedCount += suppressed.length
@@ -775,13 +808,13 @@ export class Linter {
       const deferredRule = new deferredRuleClass() as Rule
 
       if (this.isSourceRuleClass(deferredRuleClass)) {
-        const unboundOffenses = (deferredRule as SourceRule).check(source, context)
+        const unboundOffenses = (deferredRule as SourceRule).check(source, contextForRule(deferredRuleClass, context))
         const boundOffenses = this.bindSeverity(unboundOffenses, deferredRuleClass.ruleName)
         this.offenses.push(...boundOffenses)
       } else {
         const parserRule = deferredRule as ParserRule
         const deferredParseResult = this.parseCache.get(source, parserRule.parserOptions)
-        const unboundOffenses = parserRule.check(deferredParseResult, context)
+        const unboundOffenses = parserRule.check(deferredParseResult, contextForRule(deferredRuleClass, context))
         const boundOffenses = this.bindSeverity(unboundOffenses, deferredRuleClass.ruleName)
         this.offenses.push(...boundOffenses)
       }
@@ -938,6 +971,8 @@ export class Linter {
     if (!ruleClass && !rule) {
       return unboundOffenses.map(offense => ({
         ...offense,
+        rule: offense.rule || ruleName as LinterRule,
+        code: offense.code || ruleName,
         severity: "error" as const
       }))
     }
@@ -952,6 +987,8 @@ export class Linter {
 
     return unboundOffenses.map(offense => ({
       ...offense,
+      rule: offense.rule || ruleName as LinterRule,
+      code: offense.code || ruleName,
       severity: offense.severity ?? severity
     }))
   }
@@ -1053,7 +1090,7 @@ export class Linter {
           }
         }
 
-        const fixedResult = rule.autofix(offense, parseResult, context)
+        const fixedResult = rule.autofix(offense, parseResult, contextForRule(ruleClass, context))
 
         if (fixedResult) {
           fixed.push(offense)
@@ -1111,7 +1148,7 @@ export class Linter {
           continue
         }
 
-        const correctedSource = rule.autofix(offense, currentSource, context)
+        const correctedSource = rule.autofix(offense, currentSource, contextForRule(ruleClass, context))
 
         if (correctedSource) {
           currentSource = correctedSource

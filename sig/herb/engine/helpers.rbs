@@ -8,6 +8,12 @@ module Herb
       # : (untyped) -> bool
       def self.nil_attribute?: (untyped) -> bool
 
+      # : (untyped) -> Herb::AST::RubyLiteralNode?
+      def self.attribute_literal: (untyped) -> Herb::AST::RubyLiteralNode?
+
+      # : (String) -> [String, bool]
+      def self.attribute_expression: (String) -> [ String, bool ]
+
       # : (String) -> bool
       def self.comment?: (String) -> bool
 

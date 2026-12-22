@@ -284,6 +284,25 @@ module Engine
       test "leaves a helper attribute set to nil out of a parked branch" do
         assert_evaluated_snapshot(%(<div><% if @open %><%= tag.div id: "a", class: nil, data: { turbo_permanent: nil } do %>Open<% end %><% else %><p>Closed</p><% end %></div>), { "@open" => false }, options)
       end
+
+      test "renders a helper attribute that is nil at render time without it, and keeps its anchor and parked placeholder" do
+        assert_evaluated_snapshot(%(<div><% if @open %><%= tag.div "Open", class: @css_class, data: { turbo_permanent: @permanent } %><% else %><p>Closed</p><% end %></div>), { "@open" => true, "@css_class" => nil, "@permanent" => nil }, options)
+      end
+
+      test "the values payload carries nil for a helper attribute that is nil at render time" do
+        template = %(<div><%= tag.div "Saved", class: @css_class, data: { turbo_permanent: @permanent } %></div>)
+        source = Herb::Engine::Slots::DynamicsCompiler.new(template, filename: "app/views/test.html.erb").src
+
+        assert_equal({ 0 => nil, 1 => nil }, evaluate_herb_source(source, { "@css_class" => nil, "@permanent" => nil })[:slots])
+        assert_equal({ 0 => "", 1 => "false" }, evaluate_herb_source(source, { "@css_class" => "", "@permanent" => false })[:slots])
+      end
+
+      test "the values payload carries nil for a helper attribute in a branch that is nil at render time" do
+        template = %(<div><% if @open %><%= tag.p "Open", class: @css_class %><% else %><p>Closed</p><% end %></div>)
+        source = Herb::Engine::Slots::DynamicsCompiler.new(template, filename: "app/views/test.html.erb").src
+
+        assert_equal({ 0 => { branch: 0, slots: { 1 => nil } } }, evaluate_herb_source(source, { "@open" => true, "@css_class" => nil })[:slots])
+      end
     end
   end
 end

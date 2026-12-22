@@ -12,6 +12,7 @@ import { A11yNoVisuallyHiddenInteractiveElementsRule } from "./rules/a11y-no-vis
 import { A11ySVGHasAccessibleTextRule } from "./rules/a11y-svg-has-accessible-text.js"
 
 import { ActionViewNoContentArgumentWithBlockRule } from "./rules/actionview-no-content-argument-with-block.js"
+import { ActionViewNoCurrentAttributesInPartialsRule } from "./rules/actionview-no-current-attributes-in-partials.js"
 import { ActionViewNoDuplicateYieldRule } from "./rules/actionview-no-duplicate-yield.js"
 import { ActionViewNoDynamicPartialPathRule } from "./rules/actionview-no-dynamic-partial-path.js"
 import { ActionViewNoHelperShadowingRule } from "./rules/actionview-no-helper-shadowing.js"
@@ -92,6 +93,7 @@ import { ERBStrictLocalsRequiredRule } from "./rules/erb-strict-locals-required.
 
 import { HerbComponentRequiresSlotsRule } from "./rules/herb-component-requires-slots.js"
 import { HerbConfigFrameworkOptionRule } from "./rules/herb-config-framework-option.js"
+import { HerbDebugValidDirectiveRule } from "./rules/herb-debug-valid-directive.js"
 import { HerbDisableCommentMalformedRule } from "./rules/herb-disable-comment-malformed.js"
 import { HerbDisableCommentMissingRulesRule } from "./rules/herb-disable-comment-missing-rules.js"
 import { HerbDisableCommentNoDuplicateRulesRule } from "./rules/herb-disable-comment-no-duplicate-rules.js"
@@ -196,6 +198,7 @@ export const rules: RuleClass[] = [
   A11ySVGHasAccessibleTextRule,
 
   ActionViewNoContentArgumentWithBlockRule,
+  ActionViewNoCurrentAttributesInPartialsRule,
   ActionViewNoDuplicateYieldRule,
   ActionViewNoDynamicPartialPathRule,
   ActionViewNoHelperShadowingRule,
@@ -276,6 +279,7 @@ export const rules: RuleClass[] = [
 
   HerbComponentRequiresSlotsRule,
   HerbConfigFrameworkOptionRule,
+  HerbDebugValidDirectiveRule,
   HerbDisableCommentMalformedRule,
   HerbDisableCommentMissingRulesRule,
   HerbDisableCommentNoDuplicateRulesRule,

@@ -2,6 +2,8 @@
 
 require "tmpdir"
 
+require "minitest/mock"
+
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev"
 require_relative "../../lib/herb/dev/server"
@@ -29,10 +31,37 @@ module Dev
       end
     end
 
+    test "boots nothing and logs when the websocket gem cannot be loaded in a bundle" do
+      Dir.mktmpdir do |root|
+        missing = ->(name) { raise LoadError, "Herb needs the `#{name}` gem." if name == "websocket" }
+
+        Herb::Dependencies.stub(:ensure_installed, missing) do
+          assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+        end
+
+        assert_nil Herb::Dev.booted
+        assert_equal ["Herb dev server not started. The 'websocket' gem is required, add it to the Gemfile."], logged
+      end
+    end
+
+    test "boots nothing and logs when the cruise gem cannot be loaded in a bundle" do
+      Dir.mktmpdir do |root|
+        missing = ->(name) { raise LoadError, "Herb needs the `#{name}` gem." if name == "cruise" }
+
+        Herb::Dependencies.stub(:ensure_installed, missing) do
+          assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+        end
+
+        assert_nil Herb::Dev.booted
+        assert_equal ["Herb dev server not started. The 'cruise' gem is required, add it to the Gemfile."], logged
+      end
+    end
+
     test "boots nothing when a standalone server owns the project" do
       Dir.mktmpdir do |root|
         expanded = File.realpath(root)
-        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: 65_001, project: expanded)
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: expanded)
         entry.save
 
         begin
@@ -40,6 +69,35 @@ module Dev
           assert(logged.any? { |message| message.include?("already running") })
         ensure
           entry.remove
+          listener.close
+        end
+      end
+    end
+
+    test "a stale entry whose PID now belongs to another process is cleared before booting on its port" do
+      Dir.mktmpdir do |root|
+        Dir.mktmpdir do |other|
+          other_project = File.realpath(other)
+          unrelated = Process.spawn(RbConfig.ruby, "-e", "sleep")
+          port = Herb::Dev::Server.find_available_port
+          entry = Herb::Dev::ServerEntry.new(pid: unrelated, port: port, project: other_project)
+          entry.save
+
+          begin
+            embedded = Herb::Dev.boot(root, environment: "development", logger: quiet)
+
+            skip "cruise unavailable" if embedded.nil? && logged.any? { |message| message.include?("cruise") }
+
+            refute_nil embedded
+            assert_equal port, embedded.server.port
+            assert_nil Herb::Dev::ServerEntry.find_by_project(other_project)
+            refute File.exist?(File.join(Herb::Dev::ServerEntry.servers_dir, "#{unrelated}.json"))
+          ensure
+            Herb::Dev.shutdown
+            entry.remove
+            Process.kill("KILL", unrelated)
+            Process.wait(unrelated)
+          end
         end
       end
     end

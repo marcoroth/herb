@@ -3,45 +3,75 @@
 require "fileutils"
 require "socket"
 require "json"
+require "securerandom"
+require "uri"
 
 require_relative "../../herb"
+require_relative "../dependencies"
 
-Herb.ensure_installed("websocket")
+Herb::Dependencies.ensure_installed("websocket")
 
 require_relative "protocol"
 require_relative "server_entry"
+require_relative "trusted_hosts"
 
 module Herb
   module Dev
     class Server
       DEFAULT_PORT = 8592 #: Integer # "HERB".bytes.map { (it - 64).digits.sum }.join
       HANDSHAKE_TIMEOUT = 5 #: Integer
+      MAX_PENDING_FRAMES = 1000 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
+      ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
 
-      Client = Struct.new(:socket, :version, :mutex, :role, keyword_init: true)
+      Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
       attr_reader :port #: Integer
+      attr_reader :instance #: String
       attr_reader :project_path #: String?
 
-      #: (?port: Integer, ?project_path: String?, ?kind: String) -> void
-      def initialize(port: DEFAULT_PORT, project_path: nil, kind: "standalone")
+      #: (String) -> [String, String, Integer]?
+      def self.origin_key(origin)
+        uri = URI.parse(origin.strip)
+        scheme = uri.scheme&.downcase
+        hostname = uri.hostname&.downcase
+
+        return nil unless ["http", "https"].include?(scheme) && hostname && !hostname.empty?
+
+        [scheme, hostname, uri.port]
+      rescue URI::InvalidURIError
+        nil
+      end
+
+      #: (?port: Integer, ?project_path: String?, ?kind: String, ?allowed_origins: Array[String]) -> void
+      def initialize(port: DEFAULT_PORT, project_path: nil, kind: "standalone", allowed_origins: ENV.fetch(ALLOWED_ORIGINS_VARIABLE, "").split(","))
         @port = port
         @project_path = project_path
+        @instance = SecureRandom.hex(8)
         @kind = kind
+        @allowed_origins = allowed_origins.filter_map { |origin| self.class.origin_key(origin) }
+        @refused_origins = Set.new #: Set[String]
         @clients = [] #: Array[Client]
         @mutex = Mutex.new
         @server = nil
         @accept_thread = nil
         @entry = nil
         @on_client = nil #: (^(Symbol, Integer) -> void)?
-        @on_welcome = nil #: (^() -> Array[Hash[Symbol, untyped]])?
+        @on_welcome = nil #: (^() -> Array[Hash[Symbol, untyped]]?)?
       end
 
       #: () -> void
       def start
-        @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
-        @entry.save
         @server = TCPServer.new("0.0.0.0", @port)
+        @instance = SecureRandom.hex(8)
+        @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
+
+        begin
+          @entry.save
+        rescue StandardError
+          safely_close(@server)
+          raise
+        end
 
         @accept_thread = Thread.new do
           loop do
@@ -78,8 +108,14 @@ module Herb
           frame = WebSocket::Frame::Outgoing::Server.new(version: client.version, data: data, type: :text)
 
           client.mutex.synchronize do
-            client.socket.write(frame.to_s)
-            client.socket.flush
+            if client.pending
+              raise IOError, "too many frames pending during the welcome" if client.pending.size >= MAX_PENDING_FRAMES
+
+              client.pending << frame.to_s
+            else
+              client.socket.write(frame.to_s)
+              client.socket.flush
+            end
           end
         rescue StandardError
           safely_close(client.socket)
@@ -95,7 +131,7 @@ module Herb
         @on_client = block
       end
 
-      #: () { () -> Array[Hash[Symbol, untyped]] } -> void
+      #: () { () -> Array[Hash[Symbol, untyped]]? } -> void
       def on_welcome(&block)
         @on_welcome = block
       end
@@ -171,13 +207,47 @@ module Herb
         nil
       end
 
+      #: (String?) -> bool
+      def allowed_origin?(origin)
+        return true if origin.nil?
+
+        key = self.class.origin_key(origin)
+
+        return false unless key
+
+        hostname = key[1]
+
+        TrustedHosts::HOSTS.include?(hostname) || hostname.end_with?(*TrustedHosts::DOMAIN_SUFFIXES) || @allowed_origins.any? { |allowed| origin_matches?(allowed, key) }
+      end
+
       private
 
-      #: () -> Array[Hash[Symbol, untyped]]
+      #: ([String, String, Integer], [String, String, Integer]) -> bool
+      def origin_matches?(allowed, key)
+        allowed_scheme, allowed_hostname, allowed_port = allowed
+        scheme, hostname, port = key
+
+        return false unless allowed_scheme == scheme && allowed_port == port
+        return hostname.end_with?(allowed_hostname.delete_prefix("*")) if allowed_hostname.match?(/\A\*\.[^.*]/)
+
+        allowed_hostname == hostname
+      end
+
+      #: (untyped, String) -> void
+      def refuse(socket, origin)
+        socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+        socket.flush
+
+        return unless @mutex.synchronize { @refused_origins.add?(origin) }
+
+        warn "[Herb Dev Server] refused a connection from #{origin}. Add it to #{ALLOWED_ORIGINS_VARIABLE} to allow it."
+      end
+
+      #: () -> Array[Hash[Symbol, untyped]]?
       def broken_entries
-        @on_welcome&.call || []
+        @on_welcome&.call
       rescue StandardError
-        []
+        nil
       end
 
       #: (untyped) -> void
@@ -185,6 +255,23 @@ module Herb
         resource&.close
       rescue StandardError
         nil
+      end
+
+      #: (Client) -> void
+      def deliver_pending(client)
+        loop do
+          frames = client.mutex.synchronize {
+            queued = client.pending || []
+            client.pending = queued.empty? ? nil : []
+
+            queued
+          }
+
+          return if frames.empty?
+
+          frames.each { |frame| client.socket.write(frame) }
+          client.socket.flush
+        end
       end
 
       #: (untyped) -> void
@@ -212,21 +299,32 @@ module Herb
           return
         end
 
+        origin = handshake.headers["origin"]
+
+        unless allowed_origin?(origin)
+          refuse(socket, origin)
+          return
+        end
+
         socket.write(handshake.to_s)
         socket.flush
 
+        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser, pending: [])
+
+        @mutex.synchronize { @clients << client }
+
         welcome = WebSocket::Frame::Outgoing::Server.new(
           version: handshake.version,
-          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
+          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries, instance: @instance)),
           type: :text
         )
 
         socket.write(welcome.to_s)
         socket.flush
 
-        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser)
+        deliver_pending(client)
 
-        register(client)
+        @on_client&.call(:connected, client_count)
 
         frame_parser = WebSocket::Frame::Incoming::Server.new(version: handshake.version)
 

@@ -8,27 +8,39 @@ module Herb
 
       #: (untyped) -> bool
       def self.nil_attribute?(node)
-        return false unless node.is_a?(Herb::AST::HTMLAttributeNode)
+        literal = attribute_literal(node)
+
+        return false unless literal
+
+        attribute_expression(literal.content.to_s).first.strip == "nil"
+      end
+
+      #: (untyped) -> Herb::AST::RubyLiteralNode?
+      def self.attribute_literal(node)
+        return nil unless node.is_a?(Herb::AST::HTMLAttributeNode)
 
         value = node.value
 
-        return false unless value && value.open_quote.nil?
+        return nil unless value && value.open_quote.nil?
 
         children = value.children || []
 
-        return false unless children.length == 1
+        return nil unless children.length == 1
 
         literal = children.first
 
-        return false unless literal.is_a?(Herb::AST::RubyLiteralNode)
+        literal if literal.is_a?(Herb::AST::RubyLiteralNode)
+      end
 
-        content = literal.content.to_s.strip
+      #: (String) -> [String, bool]
+      def self.attribute_expression(content)
+        stripped = content.strip
 
-        if content.start_with?(NESTED_ATTRIBUTE_VALUE_PREFIX) && content.end_with?(")")
-          content = content.delete_prefix(NESTED_ATTRIBUTE_VALUE_PREFIX).delete_suffix(")").strip
+        if stripped.start_with?(NESTED_ATTRIBUTE_VALUE_PREFIX) && stripped.end_with?(")")
+          [stripped.delete_prefix(NESTED_ATTRIBUTE_VALUE_PREFIX).delete_suffix(")"), true]
+        else
+          [content, false]
         end
-
-        content == "nil"
       end
 
       #: (String) -> bool

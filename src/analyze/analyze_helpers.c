@@ -10,9 +10,11 @@
 #include "../include/ast/ast_nodes.h"
 #include "../include/lexer/token.h"
 #include "../include/lib/hb_array.h"
+#include "../include/lib/hb_buffer.h"
 #include "../include/lib/string.h"
 #include "../include/location/source_offsets.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 
 bool has_if_node(analyzed_ruby_T* analyzed) {
   return analyzed && analyzed->if_node_count > 0;
@@ -118,9 +120,7 @@ static pm_visit_result_t search_inline_condition_offset(const pm_node_t* node, v
     context->found = true;
   }
 
-  pm_visit_child_nodes(node, search_inline_condition_offset, context);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 static hb_string_T control_continuation_keywords[] = HB_STRING_LIST("else", "elsif", "when", "in", "rescue", "ensure");
@@ -151,12 +151,71 @@ static bool is_control_role_keyword(hb_string_T keyword) {
       );
 }
 
-bool control_role_split_offset(const analyzed_ruby_T* analyzed, uint32_t* offset) {
-  if (!analyzed || !offset) { return false; }
+static const pm_in_node_t* first_in_node(const pm_node_t* root) {
+  if (!root || root->type != PM_PROGRAM_NODE) { return NULL; }
 
+  const pm_statements_node_t* statements = ((const pm_program_node_t*) root)->statements;
+
+  if (!statements || statements->body.size == 0) { return NULL; }
+
+  const pm_node_t* statement = statements->body.nodes[0];
+
+  if (statement->type != PM_CASE_MATCH_NODE) { return NULL; }
+
+  const pm_case_match_node_t* case_match_node = (const pm_case_match_node_t*) statement;
+
+  if (case_match_node->conditions.size == 0) { return NULL; }
+
+  const pm_node_t* condition = case_match_node->conditions.nodes[0];
+
+  return condition->type == PM_IN_NODE ? (const pm_in_node_t*) condition : NULL;
+}
+
+static uint32_t in_clause_header_end_offset(
+  const analyzed_ruby_T* analyzed,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  const char* source = (const char*) pm_parser_start(analyzed->parser);
+  size_t source_length = (size_t) (pm_parser_end(analyzed->parser) - pm_parser_start(analyzed->parser));
+
+  hb_buffer_T buffer;
+
+  if (!hb_buffer_init(&buffer, source_length + 16, allocator)) { return 0; }
+
+  hb_buffer_append(&buffer, "case x\n");
+  size_t prefix_length = hb_buffer_length(&buffer);
+  hb_buffer_append_with_length(&buffer, source, source_length);
+  hb_buffer_append(&buffer, "\nend");
+
+  pm_arena_t* arena = pm_arena_new();
+  pm_parser_t* parser =
+    herb_prism_parser_new(arena, (const uint8_t*) hb_buffer_value(&buffer), hb_buffer_length(&buffer), options);
+
+  const pm_in_node_t* in_node = first_in_node(pm_parse(parser));
+  uint32_t header_end = 0;
+
+  if (in_node && in_node->pattern) {
+    uint32_t pattern_end = herb_prism_location_end(in_node->pattern->location);
+
+    if (pattern_end > prefix_length) { header_end = pattern_end - (uint32_t) prefix_length; }
+  }
+
+  pm_parser_free(parser);
+  pm_arena_free(arena);
+  hb_buffer_free(&buffer);
+
+  return header_end;
+}
+
+static bool find_control_role_offsets(
+  const analyzed_ruby_T* analyzed,
+  uint32_t header_end,
+  hb_string_T* first_keyword,
+  uint32_t* second_offset
+) {
   uint32_t first = UINT32_MAX;
   uint32_t second = UINT32_MAX;
-  bool first_continues = false;
 
   const uint8_t* source = pm_parser_start(analyzed->parser);
 
@@ -172,16 +231,41 @@ bool control_role_split_offset(const analyzed_ruby_T* analyzed, uint32_t* offset
     uint32_t start = diagnostic->location.start;
 
     if (start < first) {
-      second = first;
+      if (first >= header_end) { second = first; }
+
       first = start;
-      first_continues = is_control_continuation_keyword(keyword);
-    } else if (start < second) {
+      *first_keyword = keyword;
+    } else if (start >= header_end && start < second) {
       second = start;
     }
   }
 
   if (second == UINT32_MAX) { return false; }
-  if (!first_continues) { return false; }
+
+  *second_offset = second;
+
+  return true;
+}
+
+bool control_role_split_offset(
+  const analyzed_ruby_T* analyzed,
+  const parser_options_T* options,
+  hb_allocator_T* allocator,
+  uint32_t* offset
+) {
+  if (!analyzed || !offset) { return false; }
+
+  hb_string_T keyword = HB_STRING_NULL;
+  uint32_t second = 0;
+
+  if (!find_control_role_offsets(analyzed, 0, &keyword, &second)) { return false; }
+  if (!is_control_continuation_keyword(keyword)) { return false; }
+
+  if (hb_string_equals(keyword, hb_string("in"))) {
+    uint32_t header_end = in_clause_header_end_offset(analyzed, options, allocator);
+
+    if (second < header_end && !find_control_role_offsets(analyzed, header_end, &keyword, &second)) { return false; }
+  }
 
   *offset = second;
 
@@ -207,7 +291,7 @@ bool inline_condition_keyword_offset(const analyzed_ruby_T* analyzed, uint32_t* 
     .found = false,
   };
 
-  pm_visit_node(analyzed->root, search_inline_condition_offset, &context);
+  herb_prism_walk(analyzed->root, search_inline_condition_offset, &context);
 
   if (!context.found) { return false; }
 
@@ -337,9 +421,7 @@ pm_visit_result_t search_control_flow_nodes(const pm_node_t* node, void* data) {
     default: break;
   }
 
-  pm_visit_child_nodes(node, search_control_flow_nodes, analyzed);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 void search_unexpected_keyword_errors(analyzed_ruby_T* analyzed) {
@@ -519,9 +601,7 @@ pm_visit_result_t search_unclosed_control_flows(const pm_node_t* node, void* dat
     default: break;
   }
 
-  pm_visit_child_nodes(node, search_unclosed_control_flows, analyzed);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 static pm_block_node_t* find_first_block_node(pm_node_t* node) {
@@ -583,7 +663,7 @@ static void append_parameter(
   position_T end,
   hb_allocator_T* allocator
 ) {
-  hb_array_append(
+  hb_array_pointer_append(
     result,
     ast_ruby_parameter_node_init(
       name_token,
@@ -592,7 +672,7 @@ static void append_parameter(
       required,
       start,
       end,
-      hb_array_init(0, allocator),
+      hb_array_pointer_new(0, allocator),
       allocator
     )
   );
@@ -723,14 +803,14 @@ hb_array_T* extract_parameters_from_prism(
   const uint8_t* prism_source_start,
   hb_allocator_T* allocator
 ) {
-  if (!parameters) { return hb_array_init(0, allocator); }
+  if (!parameters) { return hb_array_pointer_new(0, allocator); }
 
   size_t count = parameters->requireds.size + parameters->optionals.size + parameters->keywords.size;
   if (parameters->rest) { count++; }
   if (parameters->keyword_rest) { count++; }
   if (parameters->block) { count++; }
 
-  hb_array_T* result = hb_array_init(count, allocator);
+  hb_array_T* result = hb_array_pointer_new(count, allocator);
 
   // Required positional: |item|, including destructured |(key, value)|
   for (size_t index = 0; index < parameters->requireds.size; index++) {
@@ -780,7 +860,7 @@ hb_array_T* extract_parameters_from_prism(
         hb_string_from_c_string(value_string),
         value_start,
         value_end,
-        hb_array_init(0, allocator),
+        hb_array_pointer_new(0, allocator),
         allocator
       );
       hb_allocator_dealloc(allocator, value_string);
@@ -895,7 +975,7 @@ hb_array_T* extract_parameters_from_prism(
           hb_string_from_c_string(value_string),
           value_start,
           value_end,
-          hb_array_init(0, allocator),
+          hb_array_pointer_new(0, allocator),
           allocator
         );
 
@@ -1018,13 +1098,15 @@ hb_array_T* extract_block_arguments_from_erb_node(
   hb_array_T** errors,
   hb_allocator_T* allocator
 ) {
-  if (!erb_node || !erb_node->analyzed_ruby || !erb_node->analyzed_ruby->parsed) { return hb_array_init(0, allocator); }
+  if (!erb_node || !erb_node->analyzed_ruby || !erb_node->analyzed_ruby->parsed) {
+    return hb_array_pointer_new(0, allocator);
+  }
 
   pm_parser_t* parser = erb_node->analyzed_ruby->parser;
   pm_block_node_t* block_node = find_first_block_node(erb_node->analyzed_ruby->root);
 
-  if (!block_node || !block_node->parameters) { return hb_array_init(0, allocator); }
-  if (block_node->parameters->type != PM_BLOCK_PARAMETERS_NODE) { return hb_array_init(0, allocator); }
+  if (!block_node || !block_node->parameters) { return hb_array_pointer_new(0, allocator); }
+  if (block_node->parameters->type != PM_BLOCK_PARAMETERS_NODE) { return hb_array_pointer_new(0, allocator); }
 
   pm_block_parameters_node_t* block_parameters = (pm_block_parameters_node_t*) block_node->parameters;
   size_t erb_content_offset = 0;
@@ -1051,7 +1133,7 @@ hb_array_T* extract_block_arguments_from_erb_node(
       RUBY_PARSE_ERROR_T* parse_error =
         ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator);
 
-      hb_array_append_lazy(errors, parse_error, allocator);
+      hb_array_pointer_append_lazy(errors, parse_error, allocator);
     }
   }
 
@@ -1150,12 +1232,12 @@ static AST_NODE_T* create_static_output_node(
     case STATIC_OUTPUT_NODE_HTML_TEXT:
       return (
         AST_NODE_T*
-      ) ast_html_text_node_init(content, start_position, end_position, hb_array_init(0, allocator), allocator);
+      ) ast_html_text_node_init(content, start_position, end_position, hb_array_pointer_new(0, allocator), allocator);
 
     case STATIC_OUTPUT_NODE_LITERAL:
       return (
         AST_NODE_T*
-      ) ast_literal_node_init(content, start_position, end_position, hb_array_init(0, allocator), allocator);
+      ) ast_literal_node_init(content, start_position, end_position, hb_array_pointer_new(0, allocator), allocator);
 
     default: return NULL;
   }
@@ -1195,7 +1277,7 @@ bool append_static_output_node(
 
   if (!node) { return false; }
 
-  hb_array_append(statements, node);
+  hb_array_pointer_append(statements, node);
 
   return true;
 }

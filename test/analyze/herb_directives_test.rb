@@ -388,5 +388,13 @@ module Analyze
         <%# herb:state (greeting: "grüß", after: 0) %>
       HTML
     end
+
+    test "state directive without the ERB comment closing" do
+      assert_parsed_snapshot("<%# herb:state (open: false) ", herb_directives: true)
+    end
+
+    test "unknown directive without the ERB comment closing" do
+      assert_parsed_snapshot("<%# herb:blahblah ", herb_directives: true)
+    end
   end
 end

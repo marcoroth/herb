@@ -3,6 +3,7 @@
 
 require_relative "../colors"
 require_relative "../configuration"
+require_relative "../dependencies"
 require_relative "../diagnostic"
 require_relative "../diagnostic/formatter"
 require_relative "classifier"
@@ -180,8 +181,8 @@ module Herb
 
       #: () -> void
       def require_cruise
-        Herb.ensure_installed("cruise")
-      rescue StandardError
+        Herb::Dependencies.ensure_installed("cruise")
+      rescue LoadError, StandardError
         abort <<~MESSAGE
           The 'cruise' gem is required for the Herb Dev Server.
 
@@ -238,7 +239,7 @@ module Herb
 
         puts "  #{fg("Herb:".ljust(11), 245)}#{fg(Herb::VERSION, 250)}"
         puts "  #{fg("Project:".ljust(11), 245)}#{fg(expanded_path, 250)}"
-        puts "  #{fg("PID:".ljust(11), 245)}#{fg(Process.pid, 250)} #{fg("(#{File.join(Herb::Dev::ServerEntry::SERVERS_DIR, "#{Process.pid}.json")})", 241)}"
+        puts "  #{fg("PID:".ljust(11), 245)}#{fg(Process.pid, 250)} #{fg("(#{File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")})", 241)}"
 
         if config.config_path
           relative_config = config.config_path.to_s.delete_prefix("#{expanded_path}/")

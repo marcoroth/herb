@@ -10,7 +10,13 @@ Enforce that `aria-label` and `aria-labelledby` are only used on interactive ele
 
 `aria-label` and `aria-labelledby` support is only guaranteed on interactive elements like `button` or `a`, or on static elements like `div` and `span` with a permitted `role`. Using these attributes on non-interactive elements without a role, or on elements like headings, can lead to unexpected behavior with assistive technologies.
 
-This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span` elements if set to a role other than the ones listed in [W3C: roles which cannot be named](https://w3c.github.io/aria/#namefromprohibited). This rule will never permit usage on `h1`–`h6`, `strong`, `em`, `i`, `p`, `b`, or `code`.
+This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span` elements if set to a role other than the ones listed in [W3C: roles which cannot be named](https://w3c.github.io/aria/#namefromprohibited). This rule will never permit usage on `h1`–`h6`, `strong`, `em`, `i`, `p`, `b`, `code`, or `wbr`, which allows no `aria-*` attributes other than `aria-hidden`.
+
+[ARIA in HTML](https://www.w3.org/TR/html-aria/#docconformance) marks `abbr`, `bdi`, `bdo`, `cite`, `del`, `ins`, `kbd`, `mark`, `pre`, `q`, `rp`, `rt`, `s`, `samp`, `small`, `sub`, `sup`, `time`, `u`, and `var` as "Naming Prohibited" unless they have an explicit `role`. This rule treats them like `div` and `span`, so they need a `role` that can be named.
+
+When the `role` attribute lists several roles, the rule uses the first one that is a recognized ARIA role, matched without regard to case, the same way browsers pick the role. A `role` that holds no recognized role counts as missing. The `doc-pageheader` and `doc-pagefooter` roles from [Digital Publishing ARIA](https://w3c.github.io/dpub-aria/) cannot be named either.
+
+Elements whose role can be named, like `li`, `blockquote`, `address`, `dt`, `dd`, `dfn`, and `ruby`, are not restricted by this rule.
 
 ## Examples
 
@@ -36,6 +42,10 @@ This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span
 <a href="/about" aria-label="About us">About</a>
 ```
 
+```erb
+<pre role="img" aria-label="ASCII art of a fish">ASCII art</pre>
+```
+
 ### 🚫 Bad
 
 ```erb
@@ -54,9 +64,14 @@ This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span
 <div role="none" aria-label="Hidden">Content</div>
 ```
 
+```erb
+<time datetime="2026-12-20" aria-label="Today">December 20</time>
+```
+
 ## References
 
 - [erblint-github: NoAriaLabelMisuse](https://github.com/github/erblint-github/blob/main/lib/erblint-github/linters/github/accessibility/no_aria_label_misuse.rb)
 - [erblint-github docs](https://github.com/github/erblint-github/blob/main/docs/rules/accessibility/no-aria-label-misuse.md)
 - [W3C: roles which cannot be named](https://w3c.github.io/aria/#namefromprohibited)
+- [ARIA in HTML: document conformance requirements](https://www.w3.org/TR/html-aria/#docconformance)
 - [Not so short note on aria-label usage](https://html5accessibility.com/stuff/2020/11/07/not-so-short-note-on-aria-label-usage-big-table-edition/)

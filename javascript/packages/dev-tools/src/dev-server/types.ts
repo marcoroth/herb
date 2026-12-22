@@ -35,6 +35,7 @@ export interface InvalidateMessage {
   version: string | null
   node_path: number[]
   scope: "state" | "static" | "fetch"
+  debug_disabled?: boolean
 }
 
 export interface ParseError {
@@ -65,6 +66,7 @@ export interface WelcomeMessage {
   type: "welcome"
   project: string
   compiler?: boolean
+  instance?: string
   broken_files?: BrokenFile[]
 }
 
@@ -93,7 +95,7 @@ export interface ConnectionOptions {
 
 export interface DiagnosticSink {
   report(file: string, diagnostics: RuntimeDiagnostic[]): void
-  clear(file: string): void
+  clear(file: string, diagnostics?: RuntimeDiagnostic[]): void
   clearAll(): void
 }
 
@@ -105,6 +107,7 @@ export interface HotReloadHandler {
 }
 
 export interface HerbClientOptions {
+  url?: string
   port?: number
   host?: string
   diagnostics?: () => DiagnosticSink | null
