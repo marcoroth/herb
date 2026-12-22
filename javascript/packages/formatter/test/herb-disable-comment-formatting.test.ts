@@ -1331,10 +1331,17 @@ describe("herb:disable comment formatting", () => {
   test.each([
     ["after text", `<div>\n  a\u00A0<%# herb:disable a %>\n</div>`, `<div>\n  a\u00A0 <%# herb:disable a %>\n</div>`],
     ["on its own line", `<div>\n  \u00A0<%# herb:disable a %>\n  <p>y</p>\n</div>`, `<div>\n  \u00A0 <%# herb:disable a %>\n  <p>y</p>\n</div>`],
-    ["after a block element", `<div>\n  <p>x</p>\u00A0<%# herb:disable a %>\n  <p>y</p>\n</div>`, `<div>\n  <p>x</p>\n  \u00A0 <%# herb:disable a %>\n  <p>y</p>\n</div>`],
     ["after an inline element", `<div>\n  <b>x</b>\u00A0<%# herb:disable a %>\n</div>`, `<div>\n  <b>x</b>\u00A0 <%# herb:disable a %>\n</div>`],
     ["after an ERB output tag", `<div>\n  <%= a %>\u00A0<%# herb:disable a %>\n</div>`, `<div>\n  <%= a %>\u00A0 <%# herb:disable a %>\n</div>`],
   ])("keeps a non-breaking space before a lifted herb:disable comment %s", (_name, source, expected) => {
+    expect(formatter.format(source)).toEqual(expected)
+    expectFormattedToMatch(expected, { passes: 3 })
+  })
+
+  test.each([
+    ["one comment", `<div>\n  <DIV>x</DIV>\u00A0<%# herb:disable a %>\n  <p>y</p>\n</div>`, `<div>\n  <DIV>x</DIV> <%# herb:disable a %>\n  \u00A0\n  <p>y</p>\n</div>`],
+    ["two comments", `<div>\n  <DIV>x</DIV><%# herb:disable a %>\u00A0<%# herb:disable all %>\n</div>`, `<div>\n  <DIV>x</DIV> <%# herb:disable a %> <%# herb:disable all %>\n  \u00A0\n</div>`],
+  ])("keeps %s on the line of the block element before a non-breaking space", (_name, source, expected) => {
     expect(formatter.format(source)).toEqual(expected)
     expectFormattedToMatch(expected, { passes: 3 })
   })

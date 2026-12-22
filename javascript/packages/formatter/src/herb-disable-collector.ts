@@ -1,5 +1,5 @@
 import { IdentityPrinter } from "@herb-tools/printer"
-import { Visitor, Node, Token, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode } from "@herb-tools/core"
+import { Visitor, Node, Token, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
 import { isAsciiWhitespaceNode, isHerbDisableComment } from "./format-helpers.js"
 import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
@@ -95,8 +95,13 @@ export class HerbDisableCollector extends Visitor {
     return false
   }
 
+  /**
+   * Find the node a lifted comment is placed after. Text made only of non-ASCII whitespace, such as a non-breaking space,
+   * is the anchor only when nothing else ends on the comment's line, so the comment keeps the line it suppresses.
+   */
   private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | Token | null {
     const herbDisableNode = array[herbDisableIndex]
+    let whitespaceAnchor: Node | null = null
 
     for (let index = herbDisableIndex - 1; index >= 0; index--) {
       const sibling = array[index]
@@ -104,9 +109,16 @@ export class HerbDisableCollector extends Visitor {
       if (isAsciiWhitespaceNode(sibling) || isNode(sibling, WhitespaceNode)) continue
       if (isHerbDisableComment(sibling)) continue
 
+      if (isPureWhitespaceNode(sibling)) {
+        whitespaceAnchor ??= sibling
+        continue
+      }
+
       if (sibling.location.end.line === herbDisableNode.location.start.line) {
         return sibling
       }
+
+      if (whitespaceAnchor) return whitespaceAnchor
 
       if (isNode(parentNode, HTMLElementNode)) {
         return sibling
@@ -114,6 +126,8 @@ export class HerbDisableCollector extends Visitor {
 
       break
     }
+
+    if (whitespaceAnchor) return whitespaceAnchor
 
     // Anchored on the tag name rather than the open tag: once the attributes wrap,
     // the open tag ends on a later line than `<tag <%# herb:disable ... %>`.
