@@ -610,9 +610,14 @@ export class CLI {
    * defaults, so that the `node_modules` or `vendor` of a nested package is still left out.
    */
   private searchIgnorePatterns(directory: string, config: Config): string[] {
-    const { filesConfigForFormatter } = directory === resolve(config.projectPath) ? config : Config.fromObject({})
+    if (directory !== resolve(config.projectPath)) {
+      return Config.fromObject({}).filesConfigForFormatter.exclude || []
+    }
 
-    return filesConfigForFormatter.exclude || []
+    const { include = [], exclude = [] } = config.filesConfigForFormatter
+
+    // An include pattern can opt files back in, so leave a directory it points into to `rejectExcludedFiles`
+    return exclude.filter(pattern => !include.some(includePattern => includePattern.startsWith(`${pattern.split('/')[0]}/`)))
   }
 
   /**
@@ -622,8 +627,8 @@ export class CLI {
   private rejectExcludedFiles(files: string[], config: Config): string[] {
     const exclude = config.filesConfigForFormatter.exclude || []
 
-    // A search leaves out everything in a directory that is excluded as `mail` or `mail/`, a path check needs `mail/**`
-    const directories = exclude.filter(pattern => !pattern.endsWith('*')).map(pattern => `${pattern.replace(/\/+$/, '')}/**`)
+    // A search leaves out everything in a directory that matches `mail`, `mail/` or `mail*`, a path check needs `mail/**`
+    const directories = exclude.map(pattern => `${pattern.replace(/\/+$/, '')}/**`)
 
     // With --force the formatter can run while it is disabled, and then no path counts as enabled
     const enabledConfig = Config.fromObject(

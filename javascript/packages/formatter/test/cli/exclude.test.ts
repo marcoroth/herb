@@ -116,6 +116,8 @@ describe("CLI exclude patterns", () => {
     ["mail/", ["mail/notice.html.erb"], "."],
     ["mail", ["notice.html.erb"], "mail"],
     ["mail/", ["."], "mail"],
+    ["**/mail*", ["mail/notice.html.erb"], "."],
+    ["**/mail*", ["."], "mail"],
   ])("skips the files of a directory excluded as %s, given %j from %s", async (pattern, args, cwd) => {
     await writeFile(join(project, ".herb.yml"), `formatter:\n  enabled: true\n  exclude:\n    - "${pattern}"\n`)
 
@@ -123,6 +125,45 @@ describe("CLI exclude patterns", () => {
 
     expectExitCode(result, 0)
     expect(await readFile(excluded, "utf-8")).toBe(UNFORMATTED)
+  })
+
+  it.each([
+    ["a directory", ["."]],
+    ["a glob", ["**/*.erb"]],
+  ])("skips a directory that matches a wildcard when searching from its parent, given %s", async (_description, args) => {
+    const parent = join(project, "views")
+    const nested = join(parent, "mail", "notice.html.erb")
+
+    await mkdir(join(parent, "mail"), { recursive: true })
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  exclude:\n    - "**/mail*"\n')
+    await writeFile(nested, UNFORMATTED)
+
+    const result = await execBinary(args, undefined, { cwd: parent })
+
+    expectExitCode(result, 0)
+    expect(await readFile(nested, "utf-8")).toBe(UNFORMATTED)
+  })
+
+  it.each([
+    ["a file", ["vendor/keep/file.html.erb", "vendor/skip/file.html.erb"]],
+    ["a glob", ["vendor/**/*.erb"]],
+    ["a directory", ["vendor"]],
+    ["no arguments", []],
+  ])("formats only the included part of an excluded directory, given %s", async (_description, args) => {
+    const kept = join(project, "vendor", "keep", "file.html.erb")
+    const skipped = join(project, "vendor", "skip", "file.html.erb")
+
+    await mkdir(join(project, "vendor", "keep"), { recursive: true })
+    await mkdir(join(project, "vendor", "skip"), { recursive: true })
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "vendor/keep/**/*"\n')
+    await writeFile(kept, UNFORMATTED)
+    await writeFile(skipped, UNFORMATTED)
+
+    const result = await execBinary(args, undefined, { cwd: project, stdin: "ignore" })
+
+    expectExitCode(result, 0)
+    expect(await readFile(kept, "utf-8")).not.toBe(UNFORMATTED)
+    expect(await readFile(skipped, "utf-8")).toBe(UNFORMATTED)
   })
 
   it("formats an excluded file from a subdirectory with --force", async () => {
