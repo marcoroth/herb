@@ -272,6 +272,24 @@ describe("a11y-no-aria-label-misuse", () => {
     assertOffenses('<div role=" none " aria-label="Label">Content</div>')
   })
 
+  test("fails for small with an unknown role followed by role=generic and aria-labelledby", () => {
+    expectWarning('The `aria-labelledby` attribute on `<small>` is not allowed with ARIA role `generic` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-labelledby` attribute.')
+    assertOffenses('<small role="foo generic" aria-labelledby="ref">Fine print</small>')
+  })
+
+  test("fails for span with an unknown role followed by role=presentation and aria-label", () => {
+    expectWarning('The `aria-label` attribute on `<span>` is not allowed with ARIA role `presentation` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-label` attribute.')
+    assertOffenses('<span role="foo presentation" aria-label="Label">Content</span>')
+  })
+
+  test("passes for small with role=img followed by role=generic and aria-label", () => {
+    expectNoOffenses('<small role="img generic" aria-label="Label">Fine print</small>')
+  })
+
+  test("passes for small with a DPub role followed by role=generic and aria-label", () => {
+    expectNoOffenses('<small role="doc-pagebreak generic" aria-label="Page 7">7</small>')
+  })
+
   test("passes for pre with padded role=img and aria-label", () => {
     expectNoOffenses('<pre role=" img " aria-label="ASCII Fish">ASCII art</pre>')
   })

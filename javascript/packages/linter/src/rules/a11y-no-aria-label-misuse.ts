@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, VALID_ARIA_ROLES } from "../utils/rule-utils.js"
 
 import { getTagLocalName, getStaticAttributeValue, hasStaticAttributeValue, getAttribute, getTokenList } from "@herb-tools/core"
 
@@ -38,11 +38,17 @@ const ROLES_WHICH_CANNOT_BE_NAMED = [
   "tooltip",
 ]
 
+function isRecognizedRole(role: string): boolean {
+  return VALID_ARIA_ROLES.has(role) || ROLES_WHICH_CANNOT_BE_NAMED.includes(role) || role.startsWith("doc-")
+}
+
 function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | undefined {
   if (!roleAttribute) return undefined
   if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
 
-  return getTokenList(getStaticAttributeValue(roleAttribute))[0]
+  const tokens = getTokenList(getStaticAttributeValue(roleAttribute))
+
+  return tokens.find(isRecognizedRole) ?? tokens[0]
 }
 
 class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
