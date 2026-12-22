@@ -10,9 +10,9 @@ Enforce that `aria-label` and `aria-labelledby` are only used on interactive ele
 
 `aria-label` and `aria-labelledby` support is only guaranteed on interactive elements like `button` or `a`, or on static elements like `div` and `span` with a permitted `role`. Using these attributes on non-interactive elements without a role, or on elements like headings, can lead to unexpected behavior with assistive technologies.
 
-This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span` elements if set to a role other than the ones listed in [W3C: roles which cannot be named](https://w3c.github.io/aria/#namefromprohibited). This rule will never permit usage on `h1`–`h6`, `strong`, `em`, `i`, `p`, `b`, or `code`.
+This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span` elements if set to a role other than the ones listed in [W3C: roles which cannot be named](https://w3c.github.io/aria/#namefromprohibited). This rule will never permit usage on `h1`–`h6`, `strong`, `em`, `i`, `p`, `b`, `code`, or `wbr`, which allows no `aria-*` attributes other than `aria-hidden`.
 
-It also never permits usage on the elements that [ARIA in HTML](https://www.w3.org/TR/html-aria/#docconformance) marks as "Naming Prohibited", which are `abbr`, `bdi`, `bdo`, `cite`, `del`, `ins`, `kbd`, `mark`, `pre`, `q`, `rp`, `rt`, `s`, `samp`, `small`, `sub`, `sup`, `time`, `u`, and `var`. The same goes for `wbr`, which allows no `aria-*` attributes other than `aria-hidden`.
+[ARIA in HTML](https://www.w3.org/TR/html-aria/#docconformance) marks `abbr`, `bdi`, `bdo`, `cite`, `del`, `ins`, `kbd`, `mark`, `pre`, `q`, `rp`, `rt`, `s`, `samp`, `small`, `sub`, `sup`, `time`, `u`, and `var` as "Naming Prohibited" unless they have an explicit `role`. This rule treats them like `div` and `span`, so they need a `role` that can be named.
 
 Elements whose role can be named, like `li`, `blockquote`, `address`, `dt`, `dd`, `dfn`, and `ruby`, are not restricted by this rule.
 
@@ -38,6 +38,10 @@ Elements whose role can be named, like `li`, `blockquote`, `address`, `dt`, `dd`
 
 ```erb
 <a href="/about" aria-label="About us">About</a>
+```
+
+```erb
+<pre role="img" aria-label="ASCII art of a fish">ASCII art</pre>
 ```
 
 ### 🚫 Bad

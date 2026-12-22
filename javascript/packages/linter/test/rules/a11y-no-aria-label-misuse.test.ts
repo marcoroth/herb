@@ -219,6 +219,24 @@ describe("a11y-no-aria-label-misuse", () => {
     assertOffenses('<time datetime="2026-12-20" aria-labelledby="ref">Today</time>')
   })
 
+  test("passes for pre with role=img and aria-label", () => {
+    expectNoOffenses('<pre role="img" aria-label="ASCII Fish">ASCII art</pre>')
+  })
+
+  test("passes for small with dynamic role and aria-label", () => {
+    expectNoOffenses('<small role="<%= role %>" aria-label="Label">Fine print</small>')
+  })
+
+  test("fails for small with role=generic and aria-label", () => {
+    expectWarning('The `aria-label` attribute on `<small>` is not allowed with ARIA role `generic` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-label` attribute.')
+    assertOffenses('<small role="generic" aria-label="Label">Fine print</small>')
+  })
+
+  test("fails for wbr with role and aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<wbr>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<wbr role="none" aria-label="Override">')
+  })
+
   test("passes for li inside ul with aria-label", () => {
     expectNoOffenses('<ul><li aria-label="First item">One</li></ul>')
   })
