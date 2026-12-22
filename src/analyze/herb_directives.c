@@ -433,14 +433,107 @@ static bool is_single_space(const directive_content_T* content, const size_t sta
 }
 
 static bool content_has_newline(const directive_content_T* content, const size_t start, const size_t end) {
-  for (size_t offset = start; offset < end; offset++) {
-    if (content->bytes[offset] == '\n') { return true; }
+  size_t offset = start;
+
+  while (offset < end) {
+    char character = content->bytes[offset];
+
+    if (character == '"' || character == '\'') {
+      offset = skip_quoted(content, offset, end);
+
+      continue;
+    }
+
+    if (character == '\n') { return true; }
+
+    offset++;
   }
 
   return false;
 }
 
-static void report_non_canonical(
+static void append_arguments_on_one_line(
+  hb_buffer_T* buffer,
+  const directive_content_T* content,
+  const size_t start,
+  const size_t end
+) {
+  size_t offset = start;
+
+  while (offset < end) {
+    char character = content->bytes[offset];
+
+    if (character == '"' || character == '\'') {
+      size_t closing = skip_quoted(content, offset, end);
+
+      hb_buffer_append_with_length(buffer, content->bytes + offset, closing - offset);
+      offset = closing;
+
+      continue;
+    }
+
+    if (!is_whitespace(character)) {
+      hb_buffer_append_with_length(buffer, content->bytes + offset, 1);
+      offset++;
+
+      continue;
+    }
+
+    size_t run_end = offset;
+
+    while (run_end < end && is_whitespace(content->bytes[run_end])) {
+      run_end++;
+    }
+
+    if (content_has_newline(content, offset, run_end)) {
+      hb_buffer_append(buffer, " ");
+    } else {
+      hb_buffer_append_with_length(buffer, content->bytes + offset, run_end - offset);
+    }
+
+    offset = run_end;
+  }
+}
+
+static bool find_non_canonical_range(
+  const AST_ERB_COMMENT_NODE_T* erb_node,
+  const directive_content_T* content,
+  const directive_key_T* key,
+  const size_t arguments_start,
+  const size_t arguments_end,
+  position_T* start,
+  position_T* end
+) {
+  size_t prefix_start = key->key_start - strlen(HERB_DIRECTIVE_PREFIX);
+  bool has_arguments = arguments_end > arguments_start;
+  size_t directive_end = has_arguments ? arguments_end : key->key_end;
+
+  if (!token_value_equals(erb_node->tag_opening, hb_string(CANONICAL_TAG_OPENING))) {
+    *start = erb_node->tag_opening->location.start;
+    *end = erb_node->tag_opening->location.end;
+  } else if (!is_single_space(content, 0, prefix_start)) {
+    *start = content_position(content, 0);
+    *end = content_position(content, prefix_start);
+  } else if (has_arguments && !is_single_space(content, key->key_end, arguments_start)) {
+    *start = content_position(content, key->key_end);
+    *end = content_position(content, arguments_start);
+  } else if (!is_single_space(content, directive_end, content->length)) {
+    *start = content_position(content, directive_end);
+    *end = content_position(content, content->length);
+  } else if (erb_node->tag_closing && !token_value_equals(erb_node->tag_closing, hb_string(CANONICAL_TAG_CLOSING))) {
+    *start = erb_node->tag_closing->location.start;
+    *end = erb_node->tag_closing->location.end;
+  } else if (has_arguments && content_has_newline(content, arguments_start, arguments_end)) {
+    *start = content_position(content, arguments_start);
+    *end = content_position(content, arguments_end);
+  } else {
+    return false;
+  }
+
+  return true;
+}
+
+static void report_non_canonical_state(
   const AST_ERB_COMMENT_NODE_T* erb_node,
   const directive_content_T* content,
   const directive_key_T* key,
@@ -450,30 +543,12 @@ static void report_non_canonical(
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
+  if (!erb_node->tag_closing) { return; }
+
   position_T start;
   position_T end;
 
-  if (!token_value_equals(erb_node->tag_opening, hb_string(CANONICAL_TAG_OPENING))) {
-    start = erb_node->tag_opening->location.start;
-    end = erb_node->tag_opening->location.end;
-  } else if (!is_single_space(content, 0, key->key_start - strlen(HERB_DIRECTIVE_PREFIX))) {
-    start = content_position(content, 0);
-    end = content_position(content, key->key_start - strlen(HERB_DIRECTIVE_PREFIX));
-  } else if (!is_single_space(content, key->key_end, signature_start)) {
-    start = content_position(content, key->key_end);
-    end = content_position(content, signature_start);
-  } else if (content_has_newline(content, signature_start, signature_end)) {
-    start = content_position(content, signature_start);
-    end = content_position(content, signature_end);
-  } else if (!is_single_space(content, signature_end, content->length)) {
-    start = content_position(content, signature_end);
-    end = content_position(content, content->length);
-  } else if (erb_node->tag_closing && !token_value_equals(erb_node->tag_closing, hb_string(CANONICAL_TAG_CLOSING))) {
-    start = erb_node->tag_closing->location.start;
-    end = erb_node->tag_closing->location.end;
-  } else {
-    return;
-  }
+  if (!find_non_canonical_range(erb_node, content, key, signature_start, signature_end, &start, &end)) { return; }
 
   hb_buffer_T found;
   hb_buffer_T expected;
@@ -487,6 +562,62 @@ static void report_non_canonical(
   }
 
   append_herb_state_non_canonical_directive_error(
+    buffer_string(&found),
+    buffer_string(&expected),
+    start,
+    end,
+    allocator,
+    errors,
+    options
+  );
+
+  hb_buffer_free(&found);
+  hb_buffer_free(&expected);
+}
+
+static void report_non_canonical_directive(
+  const AST_ERB_COMMENT_NODE_T* erb_node,
+  const directive_content_T* content,
+  const directive_key_T* key,
+  const size_t arguments_start,
+  const size_t arguments_end,
+  hb_array_T** errors,
+  hb_allocator_T* allocator,
+  const parser_options_T* options
+) {
+  bool has_arguments = arguments_end > arguments_start;
+
+  if (!options || !options->strict_directives) { return; }
+  if (!erb_node->tag_closing) { return; }
+  if (has_arguments && arguments_start == key->key_end) { return; }
+
+  position_T start;
+  position_T end;
+
+  if (!find_non_canonical_range(erb_node, content, key, arguments_start, arguments_end, &start, &end)) { return; }
+
+  hb_buffer_T found;
+  hb_buffer_T expected;
+
+  if (!append_directive_source(&found, erb_node, content, allocator)) { return; }
+
+  if (!hb_buffer_init(&expected, content->length + 16, allocator)) {
+    hb_buffer_free(&found);
+
+    return;
+  }
+
+  hb_buffer_append(&expected, CANONICAL_TAG_OPENING " " HERB_DIRECTIVE_PREFIX);
+  hb_buffer_append_with_length(&expected, content->bytes + key->key_start, key->key_end - key->key_start);
+
+  if (has_arguments) {
+    hb_buffer_append(&expected, " ");
+    append_arguments_on_one_line(&expected, content, arguments_start, arguments_end);
+  }
+
+  hb_buffer_append(&expected, " " CANONICAL_TAG_CLOSING);
+
+  append_herb_non_canonical_directive_error(
     buffer_string(&found),
     buffer_string(&expected),
     start,
@@ -543,7 +674,7 @@ static AST_NODE_T* create_herb_state_directive_node(
 
   if (signature_end < content->length) { signature_end++; }
 
-  report_non_canonical(erb_node, content, key, signature_start, signature_end, &errors, allocator, options);
+  report_non_canonical_state(erb_node, content, key, signature_start, signature_end, &errors, allocator, options);
 
   hb_buffer_T synthetic;
   size_t signature_length = signature_end - signature_start;
@@ -618,7 +749,8 @@ static AST_NODE_T* create_herb_directive_node(
   AST_ERB_COMMENT_NODE_T* erb_node,
   const directive_content_T* content,
   const directive_key_T* key,
-  hb_allocator_T* allocator
+  hb_allocator_T* allocator,
+  const parser_options_T* options
 ) {
   hb_array_T* errors = erb_node->base.errors;
   erb_node->base.errors = NULL;
@@ -629,6 +761,8 @@ static AST_NODE_T* create_herb_directive_node(
   token_T* arguments = arguments_end > arguments_start
                        ? content_token(content, arguments_start, arguments_end, TOKEN_ERB_CONTENT, allocator)
                        : NULL;
+
+  report_non_canonical_directive(erb_node, content, key, arguments_start, arguments_end, &errors, allocator, options);
 
   return (AST_NODE_T*) ast_herb_directive_node_init(
     token_copy(erb_node->tag_opening, allocator),
@@ -686,7 +820,7 @@ static void transform_herb_directives_in_array(hb_array_T* array, analyze_ruby_c
         }
       }
     } else {
-      directive_node = create_herb_directive_node(erb_node, &content, &key, context->allocator);
+      directive_node = create_herb_directive_node(erb_node, &content, &key, context->allocator, context->options);
     }
 
     if (!directive_node) { continue; }

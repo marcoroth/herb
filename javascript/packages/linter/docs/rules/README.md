@@ -107,6 +107,7 @@ This page contains documentation for all Herb Linter rules.
 
 - [`herb-config-framework-option`](./herb-config-framework-option.md) - Require the `framework` option to be set in `.herb.yml`.
 - [`herb-debug-valid-directive`](./herb-debug-valid-directive.md) - Disallow `herb:debug` comments that have no effect.
+- [`herb-directive-syntax`](./herb-directive-syntax.md) - Spell Herb directives in their canonical form.
 - [`herb-disable-comment-malformed`](./herb-disable-comment-malformed.md) - Detect malformed `herb:disable` comments.
 - [`herb-disable-comment-missing-rules`](./herb-disable-comment-missing-rules.md) - Require rule names in `herb:disable` comments.
 - [`herb-disable-comment-no-duplicate-rules`](./herb-disable-comment-no-duplicate-rules.md) - Disallow duplicate rule names in `herb:disable` comments.
