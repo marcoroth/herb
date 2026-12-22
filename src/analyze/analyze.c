@@ -619,8 +619,14 @@ static size_t process_begin_structure(
     hb_array_T* ensure_children = hb_array_pointer_new(8, allocator);
     index++;
 
-    const control_type_t ensure_stop[] = { CONTROL_TYPE_END };
-    collect_children_until(array, &index, ensure_children, ensure_stop, sizeof(ensure_stop) / sizeof(ensure_stop[0]));
+    index = process_block_children(node, array, index, ensure_children, context, CONTROL_TYPE_ENSURE);
+
+    control_type_t stop_type = CONTROL_TYPE_UNKNOWN;
+
+    while (peek_control_type(array, index, &stop_type, NULL) && stop_type == CONTROL_TYPE_BLOCK_CLOSE) {
+      hb_array_pointer_append(ensure_children, hb_array_pointer_get(array, index));
+      index = process_block_children(node, array, index + 1, ensure_children, context, CONTROL_TYPE_ENSURE);
+    }
 
     hb_array_T* ensure_errors = next_erb->base.errors;
     next_erb->base.errors = NULL;
@@ -736,8 +742,7 @@ static size_t process_block_structure(
     hb_array_T* ensure_children = hb_array_pointer_new(8, allocator);
     index++;
 
-    const control_type_t ensure_stop[] = { CONTROL_TYPE_END, CONTROL_TYPE_BLOCK_CLOSE };
-    collect_children_until(array, &index, ensure_children, ensure_stop, sizeof(ensure_stop) / sizeof(ensure_stop[0]));
+    index = process_block_children(node, array, index, ensure_children, context, CONTROL_TYPE_ENSURE);
 
     hb_array_T* ensure_errors = next_erb->base.errors;
     next_erb->base.errors = NULL;

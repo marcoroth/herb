@@ -550,14 +550,8 @@ void herb_annotate_prism_nodes(
   }
 
   if (prism_nodes) {
-<<<<<<< HEAD
     collect_prism_nodes(context->root, &scratch.node_list);
-||||||| 475b02e46
-    collect_prism_nodes(context->root, &node_list);
-=======
-    collect_prism_nodes(context->root, &node_list);
-    sort_prism_nodes(&node_list);
->>>>>>> origin/main
+    sort_prism_nodes(&scratch.node_list);
 
     if (!prism_nodes_deep) {
       herb_visit_node((AST_NODE_T*) document, collect_content_ranges_visitor, &scratch.content_ranges);
@@ -592,14 +586,8 @@ void herb_annotate_prism_nodes(
         remove_injected_line_offsets(context->structural_parser, &scratch.injected_newlines);
 
         if (context->structural_root && context->structural_root->type == PM_PROGRAM_NODE) {
-<<<<<<< HEAD
           collect_prism_nodes(context->structural_root, &scratch.structural_node_list);
-||||||| 475b02e46
-          collect_prism_nodes(context->structural_root, &structural_node_list);
-=======
-          collect_prism_nodes(context->structural_root, &structural_node_list);
-          sort_prism_nodes(&structural_node_list);
->>>>>>> origin/main
+          sort_prism_nodes(&scratch.structural_node_list);
         }
       }
     }
