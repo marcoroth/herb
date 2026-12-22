@@ -404,13 +404,13 @@ export class Config {
    */
   public async findFilesForTool(tool: 'linter' | 'formatter', cwd?: string): Promise<string[]> {
     const searchDirectory = path.resolve(cwd || this.projectPath)
-    const { include, negated } = this.includePatternsForTool(tool)
+    const scope = this.scopeWithinProject(searchDirectory)
+    const { include, negated } = this.includePatternsForTool(tool, scope !== undefined)
 
     if (include.length === 0) {
       return []
     }
 
-    const scope = this.scopeWithinProject(searchDirectory)
     const anchor = scope === undefined ? searchDirectory : path.resolve(this.projectPath)
     const excludePatterns = this.excludePatternsForSearch(tool, searchDirectory)
 
@@ -430,7 +430,7 @@ export class Config {
       ignore: Config.patternsWithin([...Config.prunablePatterns(excludePatterns, include), ...negated], scope)
     })
 
-    const isIncluded = scope ? picomatch(Config.withDirectoryPatterns(include)) : () => true
+    const isIncluded = scope ? picomatch(Config.withExpandedDirectories(include)) : () => true
     const isNegated = Config.excludedPathMatcher(Config.withDirectoryPatterns(negated))
     const isExcluded = Config.excludedPathMatcher(Config.withDirectoryPatterns(excludePatterns), include)
 
@@ -486,15 +486,17 @@ export class Config {
   /**
    * Split a tool's include patterns into the ones that select files and the negated ones that leave files out.
    * @param tool - The tool to get the patterns for
+   * @param withinProject - Whether the patterns are matched against the project, which makes absolute patterns for paths in it relative
    * @returns The selecting patterns, and the negated patterns without their `!`
    */
-  private includePatternsForTool(tool: 'linter' | 'formatter'): { include: string[], negated: string[] } {
+  private includePatternsForTool(tool: 'linter' | 'formatter', withinProject: boolean = true): { include: string[], negated: string[] } {
     const patterns = this.getFilesConfigForTool(tool).include || []
     const isNegated = (pattern: string) => /^!(?!\()/.test(pattern)
+    const normalize = (pattern: string) => withinProject ? this.projectRelativePattern(pattern) : pattern
 
     return {
-      include: patterns.filter(pattern => !isNegated(pattern)).map(pattern => this.projectRelativePattern(pattern)),
-      negated: patterns.filter(isNegated).map(pattern => this.projectRelativePattern(pattern.slice(1)))
+      include: patterns.filter(pattern => !isNegated(pattern)).map(normalize),
+      negated: patterns.filter(isNegated).map(pattern => normalize(pattern.slice(1)))
     }
   }
 
@@ -519,8 +521,14 @@ export class Config {
    * @returns The exclude patterns
    */
   private excludePatternsForSearch(tool: 'linter' | 'formatter', searchDirectory: string): string[] {
-    const excludePatterns = this.getFilesConfigForTool(tool).exclude || []
+    const configuredPatterns = this.getFilesConfigForTool(tool).exclude || []
     const scope = this.scopeWithinProject(searchDirectory)
+
+    if (scope === undefined) {
+      return configuredPatterns
+    }
+
+    const excludePatterns = configuredPatterns.map(pattern => this.projectRelativePattern(pattern))
 
     if (!scope) {
       return excludePatterns
@@ -528,7 +536,7 @@ export class Config {
 
     const nestedDefaults = (PARSED_DEFAULTS.files?.exclude || [])
       .filter(pattern => Config.literalPrefixSegments(pattern).length > 0)
-      .map(pattern => path.posix.join(scope, pattern))
+      .map(pattern => path.posix.join(Config.escapeGlob(scope), pattern))
 
     return [...excludePatterns, ...nestedDefaults]
   }
@@ -573,11 +581,34 @@ export class Config {
     }
 
     return patterns.flatMap(pattern => {
-      if (pattern.startsWith(`${scope}/`)) return [pattern.slice(scope.length + 1)]
+      const rewritten = Config.patternBelowScope(pattern, scope)
+
+      if (rewritten !== undefined) return [rewritten]
       if (pattern.startsWith("**/")) return [pattern]
 
       return []
     })
+  }
+
+  /**
+   * The rest of a pattern that starts with the path of a subdirectory, written as it is or with its glob characters escaped.
+   * @param pattern - A pattern relative to the project
+   * @param scope - The subdirectory relative to the project
+   * @returns The rest of the pattern, relative to the subdirectory, or undefined when the pattern doesn't start with it
+   */
+  private static patternBelowScope(pattern: string, scope: string): string | undefined {
+    const prefix = [scope, Config.escapeGlob(scope)].find(prefix => pattern.startsWith(`${prefix}/`))
+
+    return prefix === undefined ? undefined : pattern.slice(prefix.length + 1)
+  }
+
+  /**
+   * Escape the glob characters in a path, so a pattern matches it literally.
+   * @param literalPath - The path
+   * @returns The path with a backslash before each glob character
+   */
+  private static escapeGlob(literalPath: string): string {
+    return literalPath.replace(/[*?[\]{}()|!@+\\]/g, "\\$&")
   }
 
   /**
@@ -589,9 +620,10 @@ export class Config {
    */
   private static includePatternWithin(includePattern: string, scope: string): string | undefined {
     const pattern = includePattern.replace(/\/+$/, "")
+    const rewritten = Config.patternBelowScope(pattern, scope)
 
-    if (pattern.startsWith(`${scope}/`)) {
-      return pattern.slice(scope.length + 1)
+    if (rewritten !== undefined) {
+      return rewritten
     }
 
     const scopeSegments = scope.split("/")
@@ -617,6 +649,18 @@ export class Config {
    */
   private static withDirectoryPatterns(patterns: string[]): string[] {
     return [...patterns, ...patterns.map(pattern => `${pattern.replace(/\/+$/, "")}/**`)]
+  }
+
+  /**
+   * Add a pattern for the contents of each directory the include patterns name, the way a search expands them.
+   * A pattern that ends in `*`, such as `ma*`, isn't expanded, so it never includes the files in a `mail` directory.
+   * @param patterns - The include patterns
+   * @returns The patterns, followed by one for the contents of each one a search expands
+   */
+  private static withExpandedDirectories(patterns: string[]): string[] {
+    const expandable = patterns.map(pattern => pattern.replace(/\/+$/, "")).filter(pattern => !pattern.endsWith("*"))
+
+    return [...patterns, ...expandable.map(pattern => `${pattern}/**`)]
   }
 
   /**
@@ -774,6 +818,7 @@ export class Config {
 
   /**
    * Return the leading path segments of a glob pattern that contain no glob metacharacters.
+   * An escaped metacharacter such as `\(` is literal, and the segment is returned without its backslash.
    * @param pattern - The glob pattern to inspect
    * @returns The literal leading segments, empty when the first segment is already a glob
    */
@@ -781,9 +826,9 @@ export class Config {
     const segments: string[] = []
 
     for (const segment of pattern.split("/")) {
-      if (GLOB_CHARACTERS.test(segment)) break
+      if (GLOB_CHARACTERS.test(segment.replace(/\\./g, ""))) break
 
-      segments.push(segment)
+      segments.push(segment.replace(/\\(.)/g, "$1"))
     }
 
     return segments
