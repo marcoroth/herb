@@ -120,5 +120,8 @@ fn a_locale_only_template_appears_in_the_formatless_report() {
 
   let output = check(&root);
 
-  assert!(output.contains("_row.en.erb"), "a locale only template has no format:\n{output}");
+  let section = output.split("Templates without a format:").nth(1).expect("the formatless section");
+  let section = section.split("Unused partials:").next().unwrap();
+
+  assert!(section.contains("_row.en.erb"), "a locale only template has no format:\n{output}");
 }

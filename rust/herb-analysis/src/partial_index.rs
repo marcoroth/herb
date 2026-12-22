@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -10,6 +10,7 @@ use crate::partial_resolution::{self, by_precedence, partial_name_for_roots, roo
 pub struct PartialIndex {
   view_roots: Vec<PathBuf>,
   templates: Vec<String>,
+  excluded: BTreeSet<String>,
   by_name: BTreeMap<String, Vec<String>>,
   declarations: BTreeMap<String, PartialDeclaration>,
 }
@@ -32,6 +33,14 @@ fn collect_templates(directory: &Path, found: &mut Vec<String>) {
   }
 }
 
+fn excluded_by_config(file: &str, project_path: &Path, files_config: &herb_config::FilesConfig) -> bool {
+  let relative = Path::new(file).strip_prefix(project_path).unwrap_or(Path::new(file)).to_string_lossy();
+  let include = files_config.include.as_deref().unwrap_or_default();
+  let exclude = files_config.exclude.as_deref().unwrap_or_default();
+
+  herb_config::is_path_matching(&relative, include) || herb_config::is_path_excluded(&relative, exclude, include)
+}
+
 impl PartialIndex {
   pub fn build_with_config(project_path: &Path) -> Self {
     let mut index = Self::build(project_path);
@@ -43,8 +52,15 @@ impl PartialIndex {
         let mut templates: Vec<String> = files.into_iter().filter(|file| crate::partial_resolution::template_path(file)).collect();
 
         if !templates.is_empty() {
-          let known: std::collections::BTreeSet<&String> = templates.iter().collect();
+          let known: BTreeSet<&String> = templates.iter().collect();
           let extra: Vec<String> = index.templates.iter().filter(|file| !known.contains(file)).cloned().collect();
+          let files_config = config.files_config_for_linter();
+
+          index.excluded = extra
+            .iter()
+            .filter(|file| excluded_by_config(file, project_path, &files_config))
+            .cloned()
+            .collect();
 
           templates.extend(extra);
           templates.sort();
@@ -76,6 +92,7 @@ impl PartialIndex {
     let mut index = Self {
       view_roots: view_roots.to_vec(),
       templates,
+      excluded: BTreeSet::new(),
       by_name: BTreeMap::new(),
       declarations: BTreeMap::new(),
     };
@@ -119,6 +136,10 @@ impl PartialIndex {
 
   pub fn templates(&self) -> &[String] {
     &self.templates
+  }
+
+  pub fn checked_templates(&self) -> Vec<String> {
+    self.templates.iter().filter(|file| !self.excluded.contains(*file)).cloned().collect()
   }
 
   pub fn names(&self) -> Vec<&str> {

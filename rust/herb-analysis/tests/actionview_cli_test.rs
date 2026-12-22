@@ -466,3 +466,69 @@ fn graph_reaches_the_branches_of_a_conditional_render() {
   assert!(output.contains("posts/b"), "{output}");
   assert!(!output.contains("not rendered"), "{output}");
 }
+
+fn project_excluding_legacy(name: &str) -> Project {
+  let project = Project::new(name);
+
+  fs::write(
+    project.root.join(".herb.yml"),
+    "framework: actionview\nfiles:\n  exclude:\n    - \"app/views/legacy/**/*\"\n",
+  )
+  .expect("configure project");
+
+  project
+}
+
+#[test]
+fn check_leaves_excluded_templates_out_of_its_verdict() {
+  let project = project_excluding_legacy("excluded_verdict");
+
+  project.write("app/views/posts/index.html.erb", "<h1>Posts</h1>");
+  project.write("app/views/legacy/index.html.erb", "<%= render \"legacy/missing\" %>");
+  project.write("app/views/legacy/show.erb", "<%= render \"legacy/gone\" %>");
+  project.write("app/views/legacy/_unused.html.erb", "<div></div>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(!text.contains("legacy"), "{text}");
+  assert_eq!(status, 0, "{text}");
+}
+
+#[test]
+fn check_resolves_a_render_to_an_excluded_partial() {
+  let project = project_excluding_legacy("excluded_target");
+
+  project.write("app/views/posts/index.html.erb", "<%= render \"legacy/row\" %>");
+  project.write("app/views/legacy/_row.html.erb", "<div></div>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(!text.contains("Unresolved render calls"), "{text}");
+  assert_eq!(status, 0, "{text}");
+}
+
+#[test]
+fn check_still_covers_a_formatless_template_the_globs_miss() {
+  let project = project_excluding_legacy("formatless_caller");
+
+  project.write("app/views/posts/index.html.erb", "<h1>Posts</h1>");
+  project.write("app/views/posts/show.erb", "<%= render \"posts/missing\" %>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(text.contains("posts/missing"), "{text}");
+  assert_eq!(status, 1, "{text}");
+}
+
+#[test]
+fn check_counts_a_guessed_object_render_it_could_not_verify() {
+  let project = Project::new("unverified_object");
+
+  project.write("app/views/posts/index.html.erb", "<%= render post %>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(text.contains("1 unverified"), "{text}");
+  assert!(!text.contains("All render calls resolve"), "{text}");
+  assert_eq!(status, 0, "{text}");
+}

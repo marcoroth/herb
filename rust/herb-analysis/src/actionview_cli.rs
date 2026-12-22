@@ -363,7 +363,7 @@ fn check(arguments: &[String]) -> i32 {
   let started = std::time::Instant::now();
   let root = project_root(arguments);
   let mut index = PartialIndex::build_with_config(&root);
-  let templates = index.templates().to_vec();
+  let templates = index.checked_templates();
 
   header(&format!("{}", root.display()));
 
@@ -374,6 +374,7 @@ fn check(arguments: &[String]) -> i32 {
   let mut dynamic_sites: Vec<(String, String, Vec<String>)> = Vec::new();
   let mut branching_sites: Vec<(String, String, Vec<String>)> = Vec::new();
   let mut other_renders = 0usize;
+  let mut unverified_renders = 0usize;
   let mut with_partial_count = 0usize;
 
   let flow = StateFlow::new(&root);
@@ -478,7 +479,9 @@ fn check(arguments: &[String]) -> i32 {
             }
 
             branching_sites.push((relative(file, &root), name.clone(), shown));
-          } else if !guessed {
+          } else if guessed {
+            unverified_renders += 1;
+          } else {
             unresolved.push((relative(file, &root), name.clone()));
           }
         }
@@ -630,6 +633,10 @@ fn check(arguments: &[String]) -> i32 {
     renders_line.push(format!("{other_renders} other").yellow().bold().to_string());
   }
 
+  if unverified_renders > 0 {
+    renders_line.push(format!("{unverified_renders} unverified").yellow().bold().to_string());
+  }
+
   println!("  {} {}", label("Renders"), renders_line.join(&" | ".dimmed().to_string()));
 
   let mut partials_line = vec![format!("{} on disk", partials.len()).green().bold().to_string()];
@@ -716,12 +723,14 @@ fn check(arguments: &[String]) -> i32 {
   );
 
   if issues == 0 {
+    let verdict = if unverified_renders > 0 {
+      "All verified render calls resolve and all partials are used!"
+    } else {
+      "All render calls resolve and all partials are used!"
+    };
+
     println!();
-    println!(
-      " {} {}",
-      "\u{2713}".green().bold(),
-      "All render calls resolve and all partials are used!".green()
-    );
+    println!(" {} {}", "\u{2713}".green().bold(), verdict.green());
     println!();
 
     return 0;
