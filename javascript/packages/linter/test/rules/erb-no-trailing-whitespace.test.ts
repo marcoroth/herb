@@ -211,6 +211,10 @@ describe("erb-no-trailing-whitespace", () => {
       assertOffenses("a\rb\nc  \nd\n")
     })
 
+    test("does not report a lone carriage return at the end of the file", () => {
+      expectNoOffenses("a\r")
+    })
+
     test("herb:disable suppresses trailing whitespace on its own line", async () => {
       await Herb.load()
 

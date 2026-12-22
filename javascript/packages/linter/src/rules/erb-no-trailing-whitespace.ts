@@ -9,16 +9,20 @@ import type { HTMLElementNode, HTMLTextNode, LiteralNode, WhitespaceNode, ParseR
 
 const WHITESPACE_CHARACTERS = new Set([" ", "\t", "\r", "\v", "\f", "\u00A0"])
 
-function trailingWhitespaceStart(value: string): number {
+function trailingWhitespaceStart(value: string, isBeforeNewline = false): number {
   let start = value.length
 
-  while (start > 0 && WHITESPACE_CHARACTERS.has(value[start - 1])) start--
+  while (start > 0 && WHITESPACE_CHARACTERS.has(value[start - 1])) {
+    if (value[start - 1] === "\r" && !isBeforeNewline) break
+
+    start--
+  }
 
   return start
 }
 
-function trimTrailingWhitespace(value: string): string {
-  const start = trailingWhitespaceStart(value)
+function trimTrailingWhitespace(value: string, isBeforeNewline = false): string {
+  const start = trailingWhitespaceStart(value, isBeforeNewline)
 
   return start === value.length ? value : value.slice(0, start)
 }
@@ -29,7 +33,7 @@ function trimWhitespaceBeforeNewlines(value: string): string {
   const segments = value.split("\n")
 
   for (let index = 0; index < segments.length - 1; index++) {
-    segments[index] = trimTrailingWhitespace(segments[index])
+    segments[index] = trimTrailingWhitespace(segments[index], true)
   }
 
   return segments.join("\n")
@@ -130,7 +134,8 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
     let lineStart = 0
 
     for (const line of source.split("\n")) {
-      const start = trailingWhitespaceStart(line)
+      const isBeforeNewline = lineStart + line.length < source.length
+      const start = trailingWhitespaceStart(line, isBeforeNewline)
 
       if (start < line.length) {
         candidates.push(new Location(
