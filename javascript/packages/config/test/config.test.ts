@@ -1719,6 +1719,123 @@ describe("@herb-tools/config", () => {
 
       expect(files.sort()).toEqual([file1, file2].sort())
     })
+
+    test("findFilesForTool matches exclude patterns against the project from a subdirectory", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { exclude: ["mail/notice.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("formatter", join(testDir, "mail"))
+
+      expect(files).toEqual([other])
+    })
+
+    test("findFilesForTool doesn't apply an exclude pattern for the project root to a subdirectory", async () => {
+      const notice = createTestFile(testDir, "mail/notice.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { exclude: ["notice.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("formatter", join(testDir, "mail"))
+
+      expect(files).toEqual([notice, other])
+    })
+
+    test("findFilesForTool matches include patterns against the project from a subdirectory", async () => {
+      const text = createTestFile(testDir, "mail/texts/welcome.text.erb")
+      createTestFile(testDir, "mail/texts/nested/goodbye.text.erb")
+      createTestFile(testDir, "mail/welcome.text.erb")
+
+      const config = Config.fromObject({
+        files: { include: ["mail/texts/*.text.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([text])
+    })
+
+    test("findFilesForTool applies negated include patterns from a subdirectory", async () => {
+      createTestFile(testDir, "mail/generated.html.erb")
+      createTestFile(testDir, "mail/skipped.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({
+        files: { include: ["!*/generated.html.erb", "!mail/skipped.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([other])
+    })
+
+    test("findFilesForTool applies the default exclude patterns to a subdirectory", async () => {
+      createTestFile(testDir, "mail/node_modules/pkg/dep.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({}, { projectPath: testDir })
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([other])
+    })
+
+    test("findFilesForTool leaves out the files of a directory excluded by name", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      createTestFile(testDir, "views/mailers/welcome.html.erb")
+      const index = createTestFile(testDir, "views/index.html.erb")
+
+      const config = Config.fromObject({
+        linter: { exclude: ["mail", "**/mail*"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect(await config.findFilesForTool("linter", testDir)).toEqual([index])
+      expect(await config.findFilesForTool("linter", join(testDir, "views"))).toEqual([index])
+    })
+
+    test("findFilesForTool finds nothing for an include pattern that points elsewhere", async () => {
+      createTestFile(testDir, "mail/welcome.text.erb")
+
+      const config = Config.fromObject({
+        linter: { include: ["app/views/**/*.text.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([])
+    })
+
+    test("globFilesForTool matches exclude patterns against the project", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      createTestFile(testDir, "mail/other.html.erb")
+      createTestFile(testDir, "mail/node_modules/pkg/dep.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { exclude: ["mail/notice.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.globFilesForTool("formatter", "**/*.html.erb", join(testDir, "mail"))
+
+      expect(files).toEqual(["other.html.erb"])
+    })
+
+    test("isPathExcludedForTool matches against the project whether or not the tool is enabled", () => {
+      const config = Config.fromObject({
+        formatter: { enabled: false, exclude: ["mail/notice.html.erb", "vendor"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect([
+        config.isPathExcludedForTool(join(testDir, "mail/notice.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "mail/other.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "vendor/gem/file.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "mail/node_modules/dep.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "mail/node_modules/dep.html.erb"), "formatter", join(testDir, "mail")),
+      ]).toEqual([true, false, true, false, true])
+    })
   })
 
   describe("Default patterns", () => {

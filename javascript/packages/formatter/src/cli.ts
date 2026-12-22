@@ -1,7 +1,7 @@
 import dedent from "dedent"
 
 import { readFileSync, writeFileSync, statSync, fstatSync, existsSync } from "fs"
-import { convertPathToPattern, glob } from "tinyglobby"
+import { convertPathToPattern } from "tinyglobby"
 import { isAbsolute, posix, resolve, relative, sep } from "path"
 import { parseArgs } from "util"
 import { name, version, dependencies } from "../package.json"
@@ -464,7 +464,7 @@ export class CLI {
 
         this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       } else {
-        const files = await this.findFilesInDirectory(process.cwd(), config)
+        const files = await config.findFilesForTool('formatter', process.cwd())
 
         if (files.length === 0) {
           console.log(`No files found matching configured patterns`)
@@ -587,99 +587,6 @@ export class CLI {
     return supported
   }
 
-  /**
-   * Find the files to format in a directory.
-   */
-  private async findFilesInDirectory(directory: string, config: Config): Promise<string[]> {
-    const projectPath = resolve(config.projectPath)
-
-    if (directory === projectPath) {
-      return this.rejectExcludedFiles(await config.findFilesForTool('formatter', directory), config).sort()
-    }
-
-    // The include patterns are relative to the project, so look for the file names they end with and check the whole path after
-    const { include = [] } = config.filesConfigForFormatter
-    const negated = include.filter(pattern => /^!(?!\()/.test(pattern))
-    const included = include.filter(pattern => !negated.includes(pattern))
-    const names = included.map(pattern => /\{[^}]*\//.test(pattern) ? '**/*' : `**/${posix.basename(pattern)}`)
-
-    const base = convertPathToPattern(this.projectRelativePath(directory, config))
-    const ignore = this.searchIgnorePatterns(directory, config).map(pattern => posix.join(base, pattern))
-
-    const candidates = await glob([...new Set(names)].map(name => posix.join(base, name)), {
-      cwd: projectPath,
-      absolute: true,
-      dot: true,
-      ignore: [...ignore, ...negated.map(pattern => pattern.slice(1))]
-    })
-
-    const includeConfig = Config.fromObject({ formatter: { include: included } }, { projectPath: config.projectPath })
-    const files = candidates.filter(file => includeConfig.isPathIncludedForTool(file, 'formatter'))
-
-    return this.rejectExcludedFiles(files, config, directory).sort()
-  }
-
-  /**
-   * The exclude patterns for a search that starts in a directory, relative to that directory. Outside of the
-   * project root these are the defaults, so that the `node_modules` or `vendor` of a nested package is left out.
-   */
-  private searchExcludePatterns(directory: string, config: Config): string[] {
-    const searchConfig = directory === resolve(config.projectPath) ? config : Config.fromObject({})
-
-    return searchConfig.filesConfigForFormatter.exclude || []
-  }
-
-  /**
-   * The patterns a search can leave out right away. An include pattern can opt files back in, so a
-   * directory it points into is left to `rejectExcludedFiles`.
-   */
-  private searchIgnorePatterns(directory: string, config: Config): string[] {
-    const { include = [] } = config.filesConfigForFormatter
-    const base = this.projectRelativePath(directory, config)
-
-    return this.searchExcludePatterns(directory, config).filter(pattern => {
-      const prefix = this.literalPrefix(pattern)
-
-      // A pattern that starts with a wildcard, such as `**/node_modules/**`, can't be overridden
-      return prefix === '' || !include.some(includePattern => `${includePattern}/`.startsWith(`${posix.join(base, prefix)}/`))
-    })
-  }
-
-  /**
-   * The leading directories of a pattern that contain no wildcard, by the same rule the config uses.
-   */
-  private literalPrefix(pattern: string): string {
-    const segments = pattern.replace(/\/+$/, '').split('/')
-    const wildcard = segments.findIndex(segment => /[*?[\]{}]/.test(segment))
-
-    return segments.slice(0, wildcard === -1 ? segments.length : wildcard).join('/')
-  }
-
-  private projectRelativePath(directory: string, config: Config): string {
-    return relative(resolve(config.projectPath), directory).split(sep).join('/')
-  }
-
-  /**
-   * Drop the files the config excludes. The exclude patterns are relative to the project, so a search
-   * that starts in another directory doesn't apply them correctly on its own.
-   */
-  private rejectExcludedFiles(files: string[], config: Config, searchDirectory: string = resolve(config.projectPath)): string[] {
-    const base = convertPathToPattern(this.projectRelativePath(searchDirectory, config))
-    const searchExclude = this.searchExcludePatterns(searchDirectory, config).filter(pattern => this.literalPrefix(pattern) !== '')
-    const exclude = [...config.filesConfigForFormatter.exclude || [], ...searchExclude.map(pattern => posix.join(base, pattern))]
-
-    // A search leaves out everything in a directory that matches `mail`, `mail/` or `mail*`, a path check needs `mail/**`
-    const directories = exclude.map(pattern => `${pattern.replace(/\/+$/, '')}/**`)
-
-    // With --force the formatter can run while it is disabled, and then no path counts as enabled
-    const enabledConfig = Config.fromObject(
-      { ...config.config, formatter: { ...config.config.formatter, enabled: true, exclude: [...exclude, ...directories] } },
-      { projectPath: config.projectPath }
-    )
-
-    return files.filter(file => enabledConfig.isFormatterEnabledForPath(resolve(file)))
-  }
-
   private hasStdinInput(): boolean {
     if (process.stdin.isTTY) {
       return false
@@ -717,9 +624,9 @@ export class CLI {
     }
 
     if (isDirectory) {
-      return this.findFilesInDirectory(resolve(pattern), config)
+      return config.findFilesForTool('formatter', resolve(pattern))
     } else if (isFile) {
-      if (this.rejectExcludedFiles([pattern], config).length === 0) {
+      if (config.isPathExcludedForTool(pattern, 'formatter')) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)
@@ -734,7 +641,7 @@ export class CLI {
       return [pattern]
     }
 
-    const files = this.rejectExcludedFiles(await glob(pattern, { ignore: this.searchIgnorePatterns(process.cwd(), config) }), config, process.cwd())
+    const files = await config.globFilesForTool('formatter', pattern)
 
     if (files.length === 0) {
       try {

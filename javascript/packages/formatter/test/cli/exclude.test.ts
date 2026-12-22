@@ -8,7 +8,6 @@ import { execBinary, expectExitCode } from "./cli-helpers"
 const UNFORMATTED = "<div><p>   Not formatted   </p></div>\n"
 
 describe("CLI exclude patterns", () => {
-  // Outside of the package, because other tests format every file they find in there
   let project: string
   let mail: string
   let excluded: string
