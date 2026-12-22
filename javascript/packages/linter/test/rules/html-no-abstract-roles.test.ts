@@ -160,6 +160,8 @@ describe("html-no-abstract-roles", () => {
       '<%= tag.div role: "&#119;idget" %>',
       '<%= tag.div "role" => "&#119;idget" %>',
       '<div <%= tag.attributes role: "&#119;idget" %>></div>',
+      '<%= tag.div role: "&#119;" "idget" %>',
+      '<div <%= tag.attributes role: "&#119;" "idget" %>></div>',
     ])("does not decode character references in %j", (source) => {
       expectNoOffenses(source)
     })

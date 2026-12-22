@@ -132,6 +132,8 @@ describe("html-aria-role-must-be-valid", () => {
       '<%= tag.div role: "&#105;mg" %>',
       '<%= tag.div "role" => "&#105;mg" %>',
       '<div <%= tag.attributes role: "&#105;mg" %>></div>',
+      '<%= tag.div role: "&#105;" "mg" %>',
+      '<div <%= tag.attributes role: "&#105;" "mg" %>></div>',
     ])("does not decode character references in %j", (source) => {
       expectWarning("The `role` attribute must be a valid ARIA role. Role `&#105;mg` is not recognized.")
 

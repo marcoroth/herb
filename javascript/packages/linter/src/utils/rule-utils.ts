@@ -584,11 +584,17 @@ export function decodeCharacterReferences(text: string): string {
 
 /**
  * Decodes the character references in a static attribute value the way a browser does.
- * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings
- * separated from their name by `:` or `=>`, so they are returned as written.
+ * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings,
+ * so they are returned as written. Their separator is `:` or `=>`, or a synthetic `=` positioned
+ * at the start of the attribute.
  */
 export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
-  return attribute.equals?.value.trim() === "=" ? decodeCharacterReferences(value) : value
+  const { equals } = attribute
+
+  if (equals?.value.trim() !== "=") return value
+  if (isPositionEqual(equals.location.start, attribute.location.start)) return value
+
+  return decodeCharacterReferences(value)
 }
 
 /**

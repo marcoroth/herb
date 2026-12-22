@@ -478,6 +478,8 @@ describe("a11y-no-aria-label-misuse", () => {
     '<%= tag.span role: "&#105;mg", aria_label: "Warning" %>',
     '<%= tag.span "role" => "&#105;mg", aria_label: "Warning" %>',
     '<span <%= tag.attributes role: "&#105;mg" %> aria-label="Warning"></span>',
+    '<%= tag.span role: "&#105;" "mg", aria_label: "Warning" %>',
+    '<span <%= tag.attributes role: "&#105;" "mg" %> aria-label="Warning"></span>',
   ])("does not decode character references in a tag helper role %j", (source) => {
     expectWarning('The `aria-label` attribute on `<span>` requires a permitted ARIA `role`. Add a valid `role` attribute (e.g. `role="region"`, `role="group"`, or `role="img"`), or use an interactive element like `<button>` or `<a>` instead.')
 
