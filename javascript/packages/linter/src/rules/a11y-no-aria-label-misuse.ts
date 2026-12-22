@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, VALID_ARIA_ROLES, getRoleTokens, asciiLowercase } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, VALID_ARIA_ROLES, decodeAttributeValue, getRoleTokens, asciiLowercase } from "../utils/rule-utils.js"
 
 import { getTagLocalName, getStaticAttributeValue, hasStaticAttributeValue, getAttribute } from "@herb-tools/core"
 
@@ -45,7 +45,8 @@ function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | 
   if (!roleAttribute) return undefined
   if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
 
-  const tokens = getRoleTokens(getStaticAttributeValue(roleAttribute)).map(asciiLowercase)
+  const value = decodeAttributeValue(getStaticAttributeValue(roleAttribute) ?? "", roleAttribute)
+  const tokens = getRoleTokens(value).map(asciiLowercase)
 
   return tokens.find(token => VALID_ARIA_ROLES.has(token))
 }

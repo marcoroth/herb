@@ -1,4 +1,4 @@
-import { Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
@@ -559,6 +559,36 @@ export const MATHML_KNOWN_ELEMENTS = new Set([
 
 export function isKnownMathMLElement(tagName: string): boolean {
   return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
+}
+
+function decodeCodePoint(codePoint: number): string {
+  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+    return String.fromCodePoint(0xfffd)
+  }
+
+  return String.fromCodePoint(codePoint)
+}
+
+/**
+ * Replaces the character references in `text` with the characters they stand for.
+ * Unknown named references are kept as written.
+ */
+export function decodeCharacterReferences(text: string): string {
+  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
+    if (hex) return decodeCodePoint(parseInt(hex, 16))
+    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
+
+    return (name && getNamedCharacterReference(name)?.characters) ?? reference
+  })
+}
+
+/**
+ * Decodes the character references in a static attribute value the way a browser does.
+ * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings
+ * separated from their name by `:` or `=>`, so they are returned as written.
+ */
+export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
+  return attribute.equals?.value.trim() === "=" ? decodeCharacterReferences(value) : value
 }
 
 /**

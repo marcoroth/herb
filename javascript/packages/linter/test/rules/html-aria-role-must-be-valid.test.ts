@@ -83,6 +83,22 @@ describe("html-aria-role-must-be-valid", () => {
     expectNoOffenses(`<div role="invalid-role-<%= role %>"></div>`)
   })
 
+  it.each(["&#105;mg", "&#x69;mg", "&#X69;mg", "img&Tab;button"])("should not show an error for character references in %s", (role) => {
+    expectNoOffenses(`<div role="${role}"></div>`)
+  })
+
+  it("should show the decoded role for an invalid role with a character reference", () => {
+    expectWarning("The `role` attribute must be a valid ARIA role. Role `buton` is not recognized.")
+
+    assertOffenses('<div role="&#98;uton"></div>')
+  })
+
+  it("should keep an unknown named character reference as written", () => {
+    expectWarning("The `role` attribute must be a valid ARIA role. Role `&unknown;` is not recognized.")
+
+    assertOffenses('<div role="&unknown;"></div>')
+  })
+
   describe("ActionView tag helpers", () => {
     it("passes for tag.div with a valid role", () => {
       expectNoOffenses('<%= tag.div role: "button" %>')
@@ -110,6 +126,16 @@ describe("html-aria-role-must-be-valid", () => {
 
     it("passes for an interpolated role", () => {
       expectNoOffenses('<%= tag.div role: "but#{suffix}" %>')
+    })
+
+    it.each([
+      '<%= tag.div role: "&#105;mg" %>',
+      '<%= tag.div "role" => "&#105;mg" %>',
+      '<div <%= tag.attributes role: "&#105;mg" %>></div>',
+    ])("does not decode character references in %j", (source) => {
+      expectWarning("The `role` attribute must be a valid ARIA role. Role `&#105;mg` is not recognized.")
+
+      assertOffenses(source)
     })
   })
 })

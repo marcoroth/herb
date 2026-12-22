@@ -121,6 +121,12 @@ describe("html-no-abstract-roles", () => {
     assertOffenses('<div role="Widget">Content</div>')
   })
 
+  test.each(["&#119;idget", "&#x77;idget", "&#X77;idget", "button&Tab;widget"])("fails for an abstract role with character references in %s", (role) => {
+    expectWarning("The `role` attribute must not use abstract ARIA role `widget`. Abstract roles are not meant to be used directly.")
+
+    assertOffenses(`<div role="${role}">Content</div>`)
+  })
+
   describe("ActionView tag helpers", () => {
     test("passes for tag.div with a concrete role", () => {
       expectNoOffenses('<%= tag.div role: "button" %>')
@@ -148,6 +154,14 @@ describe("html-no-abstract-roles", () => {
 
     test("passes for an interpolated role", () => {
       expectNoOffenses('<%= tag.div role: "widg#{suffix}" %>')
+    })
+
+    test.each([
+      '<%= tag.div role: "&#119;idget" %>',
+      '<%= tag.div "role" => "&#119;idget" %>',
+      '<div <%= tag.attributes role: "&#119;idget" %>></div>',
+    ])("does not decode character references in %j", (source) => {
+      expectNoOffenses(source)
     })
   })
 })
