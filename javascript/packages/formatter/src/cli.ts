@@ -461,7 +461,7 @@ export class CLI {
 
         this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       } else {
-        const files = await config.findFilesForTool('formatter', process.cwd())
+        const files = this.rejectExcludedFiles(await config.findFilesForTool('formatter', process.cwd()), config)
 
         if (files.length === 0) {
           console.log(`No files found matching configured patterns`)
@@ -584,6 +584,19 @@ export class CLI {
     return supported
   }
 
+  /**
+   * Drop the files the config excludes. The exclude patterns are relative to the project, so a search
+   * that starts in another directory doesn't apply them correctly on its own.
+   */
+  private rejectExcludedFiles(files: string[], config: Config): string[] {
+    // With --force the formatter can run while it is disabled, and then no path counts as enabled
+    if (!config.isFormatterEnabled) {
+      return files
+    }
+
+    return files.filter(file => config.isFormatterEnabledForPath(resolve(file)))
+  }
+
   private hasStdinInput(): boolean {
     if (process.stdin.isTTY) {
       return false
@@ -624,14 +637,14 @@ export class CLI {
 
     if (isDirectory) {
       const files = await config.findFilesForTool('formatter', resolve(pattern))
-      return files
+      return this.rejectExcludedFiles(files, config)
     } else if (isFile) {
       const testFiles = await glob(pattern, {
         cwd: process.cwd(),
         ignore: filesConfig.exclude || []
       })
 
-      if (testFiles.length === 0) {
+      if (this.rejectExcludedFiles(testFiles, config).length === 0) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)
@@ -646,7 +659,7 @@ export class CLI {
       return [pattern]
     }
 
-    const files = await glob(pattern, { ignore: filesConfig.exclude || [] })
+    const files = this.rejectExcludedFiles(await glob(pattern, { ignore: filesConfig.exclude || [] }), config)
 
     if (files.length === 0) {
       try {
