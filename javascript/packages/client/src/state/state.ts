@@ -1243,6 +1243,10 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
   }
 
   private switchTo(slot: Slot, target: number | null, file: string): void {
+    if (this.slots.afterWrite(slot, () => this.switchTo(slot, target, file))) {
+      return
+    }
+
     const host = hostOf(slot.anchor)
 
     if (host?.querySelector(TRANSITION_SELECTOR)) {

@@ -57,6 +57,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private unsaved = new WeakSet<Item>()
   private writing = new Set<Slot>()
   private queued: { slot: Slot; write: () => void }[] = []
+  private holding = false
   private delegates = new Set<SlotsDelegate>()
   private elements: ElementObserver | null = null
   private unobserve: (() => void) | null = null
@@ -149,7 +150,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   apply(payload: Payload, options: ApplyOptions = {}): ApplyReport {
-    return this.building("apply", () => applyPayload(this, payload, options.items ?? "replace"))
+    return this.building("apply", () => this.holdingQueue(() => applyPayload(this, payload, options.items ?? "replace")))
   }
 
   scan(roots: Node | Node[], context?: ScanContext): ScanResult {
@@ -338,6 +339,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     slot.branch = branch
 
+    this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
+
     if (this.built && !this.built.branches.includes(slot)) {
       this.built.branches.push(slot)
     }
@@ -436,8 +439,6 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const adopted = adoptedInto(fragment, range.startContainer)
 
     const { focused } = this.keepingPermanent(slot, adopted, () => this.insert(range, adopted, { region: slot.region, slot, item: slot.item }))
-
-    this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
 
     return focused
   }
@@ -621,7 +622,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    this.queued.push({ slot, write })
+    this.queued.push({ slot, write: this.journal.deferred(write) })
 
     return true
   }
@@ -649,15 +650,40 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
   }
 
+  private holdingQueue<T>(work: () => T): T {
+    if (this.holding) {
+      return work()
+    }
+
+    this.holding = true
+
+    try {
+      return work()
+    } finally {
+      this.holding = false
+      this.flushQueued()
+    }
+  }
+
   private flushQueued(): void {
-    let position = this.queued.findIndex((entry) => !this.busy(entry.slot))
+    if (this.holding) {
+      return
+    }
 
-    while (position !== -1) {
-      const [{ write }] = this.queued.splice(position, 1)
+    this.holding = true
 
-      write()
+    try {
+      let position = this.queued.findIndex((entry) => !this.busy(entry.slot))
 
-      position = this.queued.findIndex((entry) => !this.busy(entry.slot))
+      while (position !== -1) {
+        const [{ write }] = this.queued.splice(position, 1)
+
+        write()
+
+        position = this.queued.findIndex((entry) => !this.busy(entry.slot))
+      }
+    } finally {
+      this.holding = false
     }
   }
 

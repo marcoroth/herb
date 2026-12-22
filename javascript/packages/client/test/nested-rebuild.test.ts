@@ -1,8 +1,10 @@
-import { describe, test, expect, beforeEach } from "vitest"
+import { describe, test, expect, beforeEach, vi } from "vitest"
 
 import { Slots } from "../src/slots/slots"
+import { State } from "../src/state/state"
 import { SLOT_EVENT } from "../src/shared/events"
-import type { Payload, SlotEventDetail } from "../src/types"
+import type { RuntimeDiagnostic } from "../src/shared/types"
+import type { Payload, RevertToken, Slot, SlotEventDetail } from "../src/types"
 
 const FILE = "app/views/posts/show.html.erb"
 
@@ -437,5 +439,143 @@ describe("a permanent element that updates its slot while it leaves", () => {
     expect(index.rangeOf(slot).toString()).toBe("two")
     expect(document.getElementById("post_body")).toBe(element)
     expect(document.querySelector("input")?.value).toBe("typed")
+  })
+})
+
+describe("a transaction that writes a slot while it is being written", () => {
+  function nested(work: (index: Slots, slot: Slot) => void): { index: Slots; slot: Slot } {
+    const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        work(index, slot)
+      },
+    })
+
+    index.update(slot, "outer")
+
+    return { index, slot }
+  }
+
+  test("can be reverted", () => {
+    let token: RevertToken | null = null
+
+    const { index, slot } = nested((index, slot) => {
+      token = index.transaction(() => index.update(slot, "inner")).token
+    })
+
+    expect(index.rangeOf(slot).toString()).toBe("inner")
+    expect(token).not.toBeNull()
+    expect(index.revert(token!)).toBe(true)
+    expect(index.rangeOf(slot).toString()).toBe("outer")
+  })
+
+  test("writes nothing when it is reverted before its write runs", () => {
+    const { index, slot } = nested((index, slot) => {
+      const { token } = index.transaction(() => index.update(slot, "inner"))
+
+      index.revert(token!)
+    })
+
+    expect(index.rangeOf(slot).toString()).toBe("outer")
+  })
+})
+
+describe("a listener that writes a slot thousands of times while it is being written", () => {
+  test("leaves the last write", () => {
+    const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+
+        for (let count = 1; count <= 5000; count += 1) {
+          index.update(slot, `write ${count}`)
+        }
+      },
+    })
+
+    index.update(slot, "outer")
+
+    expect(index.rangeOf(slot).toString()).toBe("write 5000")
+  })
+})
+
+describe("a focus handler that applies a newer payload", () => {
+  const CONTENT = `<b data-herb-slot="1:child"></b><div id="post_tags" data-herb-permanent=""><input></div>`
+  const PAGE =
+    `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->${CONTENT}<!--/herb-slot:0--></div>` +
+    `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->${CONTENT}<!--herb-branch:0:2-->${CONTENT}</template>`
+
+  function applying(handler: (index: Slots, slot: Slot) => void): string {
+    const index = mounted(PAGE)
+    const slot = index.slot(FILE, 0)!
+    const input = document.querySelector("input")!
+
+    input.focus()
+    input.addEventListener("focus", () => handler(index, slot), { once: true })
+    index.apply(payload({ 0: { branch: 1, slots: { 1: "older" } } }))
+
+    return index.rangeOf(slot).toString()
+  }
+
+  test("keeps its values", () => {
+    expect(applying((index) => index.apply(payload({ 0: { branch: 1, slots: { 1: "newer" } } })))).toBe("newer")
+  })
+
+  test("keeps the values of the same branch when it switches away and back", () => {
+    const text = applying((index, slot) => {
+      index.switchBranch(slot, 2, { 1: "away" })
+      index.switchBranch(slot, 1, { 1: "newer" })
+    })
+
+    expect(text).toBe("newer")
+  })
+})
+
+describe("a state that picks a branch without markup while a slot inside its conditional is being written", () => {
+  test("reports the missing branch", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><p><!--herb-slot:1-->zero<!--/herb-slot:1--></p><!--/herb-slot:0--></div>`,
+    )
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [FILE]: {
+            version: "aaaaaaaa",
+            declarations: [{ name: "missing", kind: "boolean", default: "false", value: false, scope: "region" }],
+            reads: {},
+            conditionals: { 0: { arms: [["missing", null, 2]], else: 0 } },
+          },
+        },
+      })}</template>`,
+    )
+
+    const codes: (string | undefined)[] = []
+    const state = new State(index, { refetch: "off" })
+
+    state.adopt()
+    connecting = () => state.setState({ missing: true })
+    vi.stubGlobal("HerbDevTools", { report: (diagnostic: RuntimeDiagnostic | RuntimeDiagnostic[]) => codes.push(...[diagnostic].flat().map(({ code }) => code)) })
+    index.update(index.slot(FILE, 1)!, `<x-connecting></x-connecting>`)
+    vi.unstubAllGlobals()
+
+    expect(codes).toEqual(["herb-no-parked-branch"])
+  })
+})
+
+describe("a listener told that a branch switched", () => {
+  test("sees the new branch when its statics have no branch marker", () => {
+    const index = mounted(`<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->zero<!--/herb-slot:0--></div>`)
+    const seen: (number | null)[] = []
+
+    index.subscribe({ branchSwitched: (slot) => seen.push(slot.branch) })
+    index.apply(payload({ 0: { branch: 1, statics: "one", slots: {} } }))
+
+    expect(seen).toEqual([1])
   })
 })

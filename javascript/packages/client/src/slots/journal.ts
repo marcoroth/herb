@@ -11,6 +11,8 @@ export class Journal {
   private delegate: JournalDelegate
   private kept = new Map<RevertToken, Inverse[]>()
   private recording: Inverse[] | null = null
+  private awaited = new WeakSet<Inverse[]>()
+  private reverted = new WeakSet<Inverse[]>()
   private nextToken = 1
 
   constructor(delegate: JournalDelegate) {
@@ -34,7 +36,7 @@ export class Journal {
       this.recording = null
     }
 
-    if (inverses.length === 0) {
+    if (inverses.length === 0 && !this.awaited.has(inverses)) {
       return { token: null, result }
     }
 
@@ -53,6 +55,32 @@ export class Journal {
     return { token, result }
   }
 
+  deferred(write: () => void): () => void {
+    const recording = this.recording
+
+    if (!recording) {
+      return write
+    }
+
+    this.awaited.add(recording)
+
+    return () => {
+      if (this.reverted.has(recording)) {
+        return
+      }
+
+      const previous = this.recording
+
+      this.recording = recording
+
+      try {
+        write()
+      } finally {
+        this.recording = previous
+      }
+    }
+  }
+
   revert(token: RevertToken): boolean {
     const inverses = this.kept.get(token)
 
@@ -61,6 +89,7 @@ export class Journal {
     }
 
     this.kept.delete(token)
+    this.reverted.add(inverses)
 
     for (let position = inverses.length - 1; position >= 0; position -= 1) {
       inverses[position]()
