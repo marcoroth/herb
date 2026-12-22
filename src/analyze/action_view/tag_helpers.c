@@ -19,6 +19,7 @@
 #include "../../include/visitor.h"
 
 #include "../../include/prism/prism_helpers.h"
+#include "../../include/prism/prism_walk.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -104,7 +105,7 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
   local_read_search_T search = { .scope = context->extracted_ruby, .from = from, .to = to };
   hb_array_pointer_init(&search.constants, 4, context->allocator);
 
-  pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
+  herb_prism_walk(context->extracted_ruby->root, search_local_variable_reads, &search);
 
   size_t locals_count = hb_array_size(&search.constants);
   pm_options_t* options = NULL;
@@ -2127,6 +2128,7 @@ void transform_tag_helper_blocks(const AST_NODE_T* node, analyze_ruby_context_T*
       transform_tag_helper_array(((AST_ERB_CASE_MATCH_NODE_T*) node)->conditions, context);
       break;
     case AST_ERB_WHEN_NODE: transform_tag_helper_array(((AST_ERB_WHEN_NODE_T*) node)->statements, context); break;
+    case AST_ERB_RENDER_NODE: transform_tag_helper_array(((AST_ERB_RENDER_NODE_T*) node)->body, context); break;
     case AST_ERB_WHILE_NODE: transform_tag_helper_array(((AST_ERB_WHILE_NODE_T*) node)->statements, context); break;
     case AST_ERB_UNTIL_NODE: transform_tag_helper_array(((AST_ERB_UNTIL_NODE_T*) node)->statements, context); break;
     case AST_ERB_FOR_NODE: transform_tag_helper_array(((AST_ERB_FOR_NODE_T*) node)->statements, context); break;

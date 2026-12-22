@@ -8,6 +8,7 @@ require "optparse"
 require_relative "../herb"
 require_relative "project"
 require_relative "configuration"
+require_relative "dependencies"
 require_relative "engine/slots/visitor"
 
 class Herb::CLI
@@ -190,7 +191,7 @@ class Herb::CLI
                   puts Herb.extract_html(file_content)
                   exit(0)
                 when "playground"
-                  Herb.ensure_installed("lz_string")
+                  Herb::Dependencies.ensure_installed("lz_string")
 
                   hash = LZString::UriSafe.compress(file_content)
                   local_url = "http://localhost:5173"
@@ -1134,14 +1135,14 @@ class Herb::CLI
 
   def scoped_style_visitor
     require_relative "engine/scoped_style/visitor"
-    Herb.ensure_installed("lightningcss")
+    Herb::Dependencies.ensure_installed("lightningcss")
 
     Herb::Engine::ScopedStyle::Visitor.new
   end
 
   def css_inliner_visitor
     require_relative "engine/css_inliner/visitor"
-    Herb.ensure_installed("css_inline")
+    Herb::Dependencies.ensure_installed("css_inline")
 
     Herb::Engine::CSSInliner::Visitor.new(stylesheets: inline_css)
   end

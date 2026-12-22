@@ -534,6 +534,22 @@ describe("html-no-duplicate-ids", () => {
     `)
   })
 
+  test("passes for a dynamic ID in a block opened after an emoji on the same line", () => {
+    expectNoOffenses(dedent`
+      <p>😀</p><% items.each do |item| %>
+        <div id="item-<%= item.id %>"></div>
+      <% end %>
+    `)
+  })
+
+  test("passes for a dynamic ID after emojis on the same line", () => {
+    expectNoOffenses(dedent`
+      <% items.each do |item| %>
+        <p>😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀</p><div id="item-<%= item %>"></div>
+      <% end %>
+    `)
+  })
+
   test("fails for a dynamic ID in a block that does not reference the block argument", () => {
     expectError('Duplicate ID `user-<%= user.id %>` found. IDs must be unique within a document.')
 
