@@ -1,0 +1,180 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0049_block with rescue and ensure in an assignment"
+input: "<% content = capture do %><%= render \"card\" %><% rescue %><%= render \"error\" %><% ensure %><%= cleanup %><% end %>"
+options: {prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(1:114))
+└── children: (1 item)
+    └── @ ERBBlockNode (location: (1:0)-(1:114))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " content = capture do " (location: (1:2)-(1:24))
+        ├── tag_closing: "%>" (location: (1:24)-(1:26))
+        ├── prism_node:
+        │   └── @ LocalVariableWriteNode (location: (1:3)-(1:111))
+        │       ├── name: :content
+        │       ├── depth: 0
+        │       ├── name_loc: (1:3)-(1:10)
+        │       ├── value:
+        │       │   └── @ CallNode (location: (1:13)-(1:111))
+        │       │       ├── receiver: ∅
+        │       │       ├── call_operator_loc: ∅
+        │       │       ├── name: :capture
+        │       │       ├── message_loc: (1:13)-(1:20)
+        │       │       ├── opening_loc: ∅
+        │       │       ├── arguments: ∅
+        │       │       ├── closing_loc: ∅
+        │       │       ├── equal_loc: ∅
+        │       │       ├── block:
+        │       │       │   └── @ BlockNode (location: (1:21)-(1:111))
+        │       │       │       ├── locals: []
+        │       │       │       ├── parameters: ∅
+        │       │       │       ├── body:
+        │       │       │       │   └── @ BeginNode (location: (1:21)-(1:111))
+        │       │       │       │       ├── begin_keyword_loc: ∅
+        │       │       │       │       ├── statements: ∅
+        │       │       │       │       ├── rescue_clause:
+        │       │       │       │       │   └── @ RescueNode (location: (1:49)-(1:55))
+        │       │       │       │       │       ├── keyword_loc: (1:49)-(1:55)
+        │       │       │       │       │       ├── exceptions: []
+        │       │       │       │       │       ├── operator_loc: ∅
+        │       │       │       │       │       ├── reference: ∅
+        │       │       │       │       │       ├── then_keyword_loc: ∅
+        │       │       │       │       │       ├── statements: ∅
+        │       │       │       │       │       ├── subsequent: ∅
+        │       │       │       │       │       ├── keyword: "rescue"
+        │       │       │       │       │       ├── operator: ∅
+        │       │       │       │       │       └── then_keyword: ∅
+        │       │       │       │       ├── else_clause: ∅
+        │       │       │       │       ├── ensure_clause:
+        │       │       │       │       │   └── @ EnsureNode (location: (1:82)-(1:111))
+        │       │       │       │       │       ├── ensure_keyword_loc: (1:82)-(1:88)
+        │       │       │       │       │       ├── statements: ∅
+        │       │       │       │       │       ├── end_keyword_loc: (1:108)-(1:111)
+        │       │       │       │       │       ├── ensure_keyword: "ensure"
+        │       │       │       │       │       └── end_keyword: "end"
+        │       │       │       │       ├── end_keyword_loc: (1:108)-(1:111)
+        │       │       │       │       ├── begin_keyword: ∅
+        │       │       │       │       └── end_keyword: "end"
+        │       │       │       ├── opening_loc: (1:21)-(1:23)
+        │       │       │       ├── closing_loc: (1:108)-(1:111)
+        │       │       │       ├── opening: "do"
+        │       │       │       └── closing: "end"
+        │       │       ├── call_operator: ∅
+        │       │       ├── message: "capture"
+        │       │       ├── opening: ∅
+        │       │       ├── closing: ∅
+        │       │       └── equal: ∅
+        │       ├── operator_loc: (1:11)-(1:12)
+        │       └── operator: "="
+        ├── body: (1 item)
+        │   └── @ ERBContentNode (location: (1:26)-(1:46))
+        │       ├── tag_opening: "<%=" (location: (1:26)-(1:29))
+        │       ├── content: " render "card" " (location: (1:29)-(1:44))
+        │       ├── tag_closing: "%>" (location: (1:44)-(1:46))
+        │       ├── parsed: true
+        │       ├── valid: true
+        │       └── prism_node:
+        │           └── @ CallNode (location: (1:30)-(1:43))
+        │               ├── receiver: ∅
+        │               ├── call_operator_loc: ∅
+        │               ├── name: :render
+        │               ├── message_loc: (1:30)-(1:36)
+        │               ├── opening_loc: ∅
+        │               ├── arguments:
+        │               │   └── @ ArgumentsNode (location: (1:37)-(1:43))
+        │               │       └── arguments: (1 item)
+        │               │           └── @ StringNode (location: (1:37)-(1:43))
+        │               │               ├── opening_loc: (1:37)-(1:38)
+        │               │               ├── content_loc: (1:38)-(1:42)
+        │               │               ├── closing_loc: (1:42)-(1:43)
+        │               │               ├── unescaped: "card"
+        │               │               ├── opening: "\""
+        │               │               ├── content: "card"
+        │               │               └── closing: "\""
+        │               ├── closing_loc: ∅
+        │               ├── equal_loc: ∅
+        │               ├── block: ∅
+        │               ├── call_operator: ∅
+        │               ├── message: "render"
+        │               ├── opening: ∅
+        │               ├── closing: ∅
+        │               └── equal: ∅
+        │
+        ├── block_arguments: []
+        ├── rescue_clause:
+        │   └── @ ERBRescueNode (location: (1:46)-(1:79))
+        │       ├── tag_opening: "<%" (location: (1:46)-(1:48))
+        │       ├── content: " rescue " (location: (1:48)-(1:56))
+        │       ├── tag_closing: "%>" (location: (1:56)-(1:58))
+        │       ├── statements: (1 item)
+        │       │   └── @ ERBContentNode (location: (1:58)-(1:79))
+        │       │       ├── tag_opening: "<%=" (location: (1:58)-(1:61))
+        │       │       ├── content: " render "error" " (location: (1:61)-(1:77))
+        │       │       ├── tag_closing: "%>" (location: (1:77)-(1:79))
+        │       │       ├── parsed: true
+        │       │       ├── valid: true
+        │       │       └── prism_node:
+        │       │           └── @ CallNode (location: (1:62)-(1:76))
+        │       │               ├── receiver: ∅
+        │       │               ├── call_operator_loc: ∅
+        │       │               ├── name: :render
+        │       │               ├── message_loc: (1:62)-(1:68)
+        │       │               ├── opening_loc: ∅
+        │       │               ├── arguments:
+        │       │               │   └── @ ArgumentsNode (location: (1:69)-(1:76))
+        │       │               │       └── arguments: (1 item)
+        │       │               │           └── @ StringNode (location: (1:69)-(1:76))
+        │       │               │               ├── opening_loc: (1:69)-(1:70)
+        │       │               │               ├── content_loc: (1:70)-(1:75)
+        │       │               │               ├── closing_loc: (1:75)-(1:76)
+        │       │               │               ├── unescaped: "error"
+        │       │               │               ├── opening: "\""
+        │       │               │               ├── content: "error"
+        │       │               │               └── closing: "\""
+        │       │               ├── closing_loc: ∅
+        │       │               ├── equal_loc: ∅
+        │       │               ├── block: ∅
+        │       │               ├── call_operator: ∅
+        │       │               ├── message: "render"
+        │       │               ├── opening: ∅
+        │       │               ├── closing: ∅
+        │       │               └── equal: ∅
+        │       │
+        │       └── subsequent: ∅
+        │
+        ├── else_clause: ∅
+        ├── ensure_clause:
+        │   └── @ ERBEnsureNode (location: (1:79)-(1:91))
+        │       ├── tag_opening: "<%" (location: (1:79)-(1:81))
+        │       ├── content: " ensure " (location: (1:81)-(1:89))
+        │       ├── tag_closing: "%>" (location: (1:89)-(1:91))
+        │       └── statements: (1 item)
+        │           └── @ ERBContentNode (location: (1:91)-(1:105))
+        │               ├── tag_opening: "<%=" (location: (1:91)-(1:94))
+        │               ├── content: " cleanup " (location: (1:94)-(1:103))
+        │               ├── tag_closing: "%>" (location: (1:103)-(1:105))
+        │               ├── parsed: true
+        │               ├── valid: true
+        │               └── prism_node:
+        │                   └── @ CallNode (location: (1:95)-(1:102))
+        │                       ├── receiver: ∅
+        │                       ├── call_operator_loc: ∅
+        │                       ├── name: :cleanup
+        │                       ├── message_loc: (1:95)-(1:102)
+        │                       ├── opening_loc: ∅
+        │                       ├── arguments: ∅
+        │                       ├── closing_loc: ∅
+        │                       ├── equal_loc: ∅
+        │                       ├── block: ∅
+        │                       ├── call_operator: ∅
+        │                       ├── message: "cleanup"
+        │                       ├── opening: ∅
+        │                       ├── closing: ∅
+        │                       └── equal: ∅
+        │
+        │
+        └── end_node:
+            └── @ ERBEndNode (location: (1:105)-(1:114))
+                ├── tag_opening: "<%" (location: (1:105)-(1:107))
+                ├── content: " end " (location: (1:107)-(1:112))
+                └── tag_closing: "%>" (location: (1:112)-(1:114))

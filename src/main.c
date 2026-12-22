@@ -133,8 +133,18 @@ int main(const int argc, char* argv[]) {
   }
 
   if (string_equals(argv[1], "ruby")) {
-    herb_extract_ruby_to_buffer(source, &output, &allocator);
+    bool extracted = herb_extract_ruby_to_buffer(source, &output, &allocator);
     clock_gettime(CLOCK_MONOTONIC, &end);
+
+    if (!extracted) {
+      fprintf(stderr, "Source is too large to extract Ruby from.\n");
+
+      hb_buffer_free(&output);
+      hb_allocator_destroy(&allocator);
+      hb_allocator_dealloc(&malloc_allocator, source);
+
+      return EXIT_FAILURE;
+    }
 
     puts(output.value);
     print_time_diff(start, end, "extracting Ruby");
@@ -147,8 +157,18 @@ int main(const int argc, char* argv[]) {
   }
 
   if (string_equals(argv[1], "html")) {
-    herb_extract_html_to_buffer(source, &output, &allocator);
+    bool extracted = herb_extract_html_to_buffer(source, &output, &allocator);
     clock_gettime(CLOCK_MONOTONIC, &end);
+
+    if (!extracted) {
+      fprintf(stderr, "Source is too large to extract HTML from.\n");
+
+      hb_buffer_free(&output);
+      hb_allocator_destroy(&allocator);
+      hb_allocator_dealloc(&malloc_allocator, source);
+
+      return EXIT_FAILURE;
+    }
 
     puts(output.value);
     print_time_diff(start, end, "extracting HTML");
@@ -164,6 +184,17 @@ int main(const int argc, char* argv[]) {
     printf("HTML+ERB File: \n%s\n", source);
 
     char* ruby_source = herb_extract(source, HERB_EXTRACT_LANGUAGE_RUBY, &allocator);
+
+    if (!ruby_source) {
+      fprintf(stderr, "Source is too large to extract Ruby from.\n");
+
+      hb_buffer_free(&output);
+      hb_allocator_destroy(&allocator);
+      hb_allocator_dealloc(&malloc_allocator, source);
+
+      return EXIT_FAILURE;
+    }
+
     printf("Extracted Ruby: \n%s\n", ruby_source);
 
     herb_parse_ruby_to_stdout(ruby_source);

@@ -500,6 +500,38 @@ static bool transform_conditional_open_tags_visitor(const AST_NODE_T* node, void
     case AST_ERB_BLOCK_NODE: {
       AST_ERB_BLOCK_NODE_T* block_node = (AST_ERB_BLOCK_NODE_T*) node;
       transform_conditional_open_tags_in_array(block_node->body, context);
+
+      if (block_node->rescue_clause) {
+        herb_visit_node((AST_NODE_T*) block_node->rescue_clause, transform_conditional_open_tags_visitor, data);
+      }
+
+      if (block_node->else_clause) {
+        herb_visit_node((AST_NODE_T*) block_node->else_clause, transform_conditional_open_tags_visitor, data);
+      }
+
+      if (block_node->ensure_clause) {
+        herb_visit_node((AST_NODE_T*) block_node->ensure_clause, transform_conditional_open_tags_visitor, data);
+      }
+
+      return false;
+    }
+
+    case AST_ERB_RENDER_NODE: {
+      AST_ERB_RENDER_NODE_T* render_node = (AST_ERB_RENDER_NODE_T*) node;
+      transform_conditional_open_tags_in_array(render_node->body, context);
+
+      if (render_node->rescue_clause) {
+        herb_visit_node((AST_NODE_T*) render_node->rescue_clause, transform_conditional_open_tags_visitor, data);
+      }
+
+      if (render_node->else_clause) {
+        herb_visit_node((AST_NODE_T*) render_node->else_clause, transform_conditional_open_tags_visitor, data);
+      }
+
+      if (render_node->ensure_clause) {
+        herb_visit_node((AST_NODE_T*) render_node->ensure_clause, transform_conditional_open_tags_visitor, data);
+      }
+
       return false;
     }
 

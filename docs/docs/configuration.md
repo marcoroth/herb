@@ -136,6 +136,16 @@ Both flags also lower the [`logLevel`](#linter-options) for that run, down to th
   Log level    hint | lowered from warning by --only
 ```
 
+Use `--no-cross-file` to lint each selected template independently. Herb skips building the project's partial index and render graph, so it won't report offenses that depend on other templates, such as a `render` call missing a required local declared in a partial.
+
+```bash
+herb-lint --no-cross-file app/views/posts/
+```
+
+In this mode, Herb honors `herb:disable` comments for rules that read other templates but skips checking whether those comments are still needed or their counts are current. Each of their counts suppresses up to that many offenses. The `--update-disable-counts`, `--upgrade` and `--disable-failing` options are incompatible with `--no-cross-file`.
+
+Without the flag, Herb still skips building the partial index and render graph when no enabled rule needs them.
+
 ## Linter Configuration
 
 Configure the linter behavior and rules:

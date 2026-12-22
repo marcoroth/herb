@@ -3,6 +3,7 @@
 
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_arena_debug.h"
+#include "../../src/include/util/source_length.h"
 
 #include "error_helpers.h"
 #include "extension.h"
@@ -94,6 +95,17 @@ static VALUE buffer_to_string_body(VALUE arg) {
   buffer_args_T* args = (buffer_args_T*) arg;
 
   return rb_utf8_str_new_cstr(args->buffer_value);
+}
+
+NORETURN(static void raise_source_too_large(size_t length));
+
+static void raise_source_too_large(size_t length) {
+  rb_raise(
+    rb_eArgError,
+    "Source is %zu bytes, but Herb can extract at most %zu bytes.",
+    length,
+    HERB_MAX_SOURCE_LENGTH
+  );
 }
 
 static VALUE buffer_cleanup(VALUE arg) {
@@ -220,12 +232,9 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
   rb_scan_args(argc, argv, "1:", &source, &options);
 
   char* string = (char*) check_string(source);
+  size_t length = string ? strlen(string) : 0;
 
-  hb_allocator_T allocator;
-  if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
-
-  hb_buffer_T output;
-  if (!hb_buffer_init(&output, strlen(string), &allocator)) { return Qnil; }
+  if (!herb_source_length_supported(length)) { raise_source_too_large(length); }
 
   herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
   hb_string_T opener_buffer[HERB_MAX_ERB_OPENERS];
@@ -257,7 +266,19 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
     if (!NIL_P(preserve_positions_value)) { extract_options.preserve_positions = RTEST(preserve_positions_value); }
   }
 
-  herb_extract_ruby_to_buffer_with_options(string, &output, &extract_options, &allocator);
+  hb_allocator_T allocator;
+  if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+
+  hb_buffer_T output;
+  if (!hb_buffer_init(&output, length, &allocator)) {
+    hb_allocator_destroy(&allocator);
+    return Qnil;
+  }
+
+  if (!herb_extract_ruby_to_buffer_with_options(string, &output, &extract_options, &allocator)) {
+    hb_allocator_destroy(&allocator);
+    raise_source_too_large(length);
+  }
 
   buffer_args_T args = { .buffer_value = output.value, .allocator = allocator };
 
@@ -266,14 +287,23 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
 
 static VALUE Herb_extract_html(VALUE self, VALUE source) {
   char* string = (char*) check_string(source);
+  size_t length = string ? strlen(string) : 0;
+
+  if (!herb_source_length_supported(length)) { raise_source_too_large(length); }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
 
   hb_buffer_T output;
-  if (!hb_buffer_init(&output, strlen(string), &allocator)) { return Qnil; }
+  if (!hb_buffer_init(&output, length, &allocator)) {
+    hb_allocator_destroy(&allocator);
+    return Qnil;
+  }
 
-  herb_extract_html_to_buffer(string, &output, &allocator);
+  if (!herb_extract_html_to_buffer(string, &output, &allocator)) {
+    hb_allocator_destroy(&allocator);
+    raise_source_too_large(length);
+  }
 
   buffer_args_T args = { .buffer_value = output.value, .allocator = allocator };
 
@@ -385,7 +415,7 @@ static VALUE Herb_leak_check(VALUE self, VALUE source) {
     if (!hb_allocator_init(&allocator, HB_ALLOCATOR_TRACKING)) { return Qnil; }
 
     hb_buffer_T output;
-    if (!hb_buffer_init(&output, strlen(string), &allocator)) { return Qnil; }
+    if (!hb_buffer_init(&output, string ? strlen(string) : 0, &allocator)) { return Qnil; }
 
     herb_extract_ruby_options_T extract_options = HERB_EXTRACT_RUBY_DEFAULT_OPTIONS;
     herb_extract_ruby_to_buffer_with_options(string, &output, &extract_options, &allocator);
@@ -402,7 +432,7 @@ static VALUE Herb_leak_check(VALUE self, VALUE source) {
     if (!hb_allocator_init(&allocator, HB_ALLOCATOR_TRACKING)) { return Qnil; }
 
     hb_buffer_T output;
-    if (!hb_buffer_init(&output, strlen(string), &allocator)) { return Qnil; }
+    if (!hb_buffer_init(&output, string ? strlen(string) : 0, &allocator)) { return Qnil; }
 
     herb_extract_html_to_buffer(string, &output, &allocator);
 

@@ -8,7 +8,9 @@
 #include "../../src/include/diff/herb_diff.h"
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_buffer.h"
+#include "../../src/include/util/source_length.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -16,6 +18,19 @@ static void throw_out_of_memory(JNIEnv* env) {
   jclass error_class = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
 
   if (error_class != NULL) { (*env)->ThrowNew(env, error_class, "Ran out of memory while parsing"); }
+}
+
+static void throw_source_too_large(JNIEnv* env, size_t length) {
+  char message[128];
+  snprintf(
+    message,
+    sizeof(message),
+    "Source is %zu bytes, but Herb can extract at most %zu bytes.",
+    length,
+    HERB_MAX_SOURCE_LENGTH
+  );
+
+  (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"), message);
 }
 
 JNIEXPORT jstring JNICALL
@@ -96,6 +111,15 @@ Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source) {
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobject options) {
   const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  if (src == NULL) { return NULL; }
+
+  size_t length = strlen(src);
+
+  if (!herb_source_length_supported(length)) {
+    throw_source_too_large(env, length);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+    return NULL;
+  }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
@@ -105,7 +129,7 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
 
   hb_buffer_T output;
 
-  if (!hb_buffer_init(&output, strlen(src), &allocator)) {
+  if (!hb_buffer_init(&output, length, &allocator)) {
     hb_allocator_destroy(&allocator);
     (*env)->ReleaseStringUTFChars(env, source, src);
     return NULL;
@@ -135,7 +159,15 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
     }
   }
 
-  herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator);
+  if (!herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator)) {
+    throw_source_too_large(env, length);
+
+    hb_buffer_free(&output);
+    hb_allocator_destroy(&allocator);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+
+    return NULL;
+  }
 
   jstring result = (*env)->NewStringUTF(env, output.value);
 
@@ -308,6 +340,15 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractHTML(JNIEnv* env, jclass clazz, jstring source) {
   const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  if (src == NULL) { return NULL; }
+
+  size_t length = strlen(src);
+
+  if (!herb_source_length_supported(length)) {
+    throw_source_too_large(env, length);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+    return NULL;
+  }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
@@ -317,13 +358,21 @@ Java_org_herb_Herb_extractHTML(JNIEnv* env, jclass clazz, jstring source) {
 
   hb_buffer_T output;
 
-  if (!hb_buffer_init(&output, strlen(src), &allocator)) {
+  if (!hb_buffer_init(&output, length, &allocator)) {
     hb_allocator_destroy(&allocator);
     (*env)->ReleaseStringUTFChars(env, source, src);
     return NULL;
   }
 
-  herb_extract_html_to_buffer(src, &output, &allocator);
+  if (!herb_extract_html_to_buffer(src, &output, &allocator)) {
+    throw_source_too_large(env, length);
+
+    hb_buffer_free(&output);
+    hb_allocator_destroy(&allocator);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+
+    return NULL;
+  }
 
   jstring result = (*env)->NewStringUTF(env, output.value);
 

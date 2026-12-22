@@ -3,8 +3,11 @@
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_array.h"
 #include "../../src/include/lib/hb_buffer.h"
+#include "../../src/include/util/source_length.h"
 
+#include <pthread.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 static void* (*tracked_alloc)(hb_allocator_T* self, size_t size);
@@ -428,6 +431,179 @@ TEST(test_herb_reports_ruby_parse_errors_of_a_herb_state_directive)
   hb_allocator_destroy(&allocator);
 END
 
+typedef struct {
+  const char* source;
+  char diagnostic_id[32];
+  char level[32];
+} deep_ruby_parse_T;
+
+static void* parse_deep_ruby(void* data) {
+  deep_ruby_parse_T* parse = data;
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.analyze = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  AST_DOCUMENT_NODE_T* document = herb_parse(parse->source, &options, &allocator);
+
+  if (hb_array_size(document->base.errors) > 0) {
+    RUBY_PARSE_ERROR_T* error = hb_array_pointer_get(document->base.errors, 0);
+
+    snprintf(parse->diagnostic_id, sizeof(parse->diagnostic_id), "%.*s", (int) error->diagnostic_id.length, error->diagnostic_id.data);
+    snprintf(parse->level, sizeof(parse->level), "%.*s", (int) error->level.length, error->level.data);
+  }
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+
+  return NULL;
+}
+
+static void parse_on_a_small_stack(deep_ruby_parse_T* parse) {
+  pthread_attr_t attributes;
+  pthread_attr_init(&attributes);
+  pthread_attr_setstacksize(&attributes, 512 * 1024);
+
+  pthread_t thread;
+  ck_assert_int_eq(pthread_create(&thread, &attributes, parse_deep_ruby, parse), 0);
+  ck_assert_int_eq(pthread_join(thread, NULL), 0);
+  pthread_attr_destroy(&attributes);
+}
+
+static void append_nested(hb_buffer_T* buffer, const char* opening, const char* inner, const char* closing, size_t depth) {
+  for (size_t index = 0; index < depth; index++) { hb_buffer_append(buffer, opening); }
+  hb_buffer_append(buffer, inner);
+  for (size_t index = 0; index < depth; index++) { hb_buffer_append(buffer, closing); }
+}
+
+TEST(test_herb_reports_deeply_nested_ruby_on_a_small_stack)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_buffer_T source;
+  hb_buffer_init(&source, 4096, &allocator);
+
+  hb_buffer_append(&source, "<%= ");
+  append_nested(&source, "(", "1", ")", 2000);
+  hb_buffer_append(&source, " %>");
+
+  deep_ruby_parse_T parse = { .source = hb_buffer_value(&source) };
+  parse_on_a_small_stack(&parse);
+
+  ck_assert_str_eq(parse.diagnostic_id, "stack_exhausted");
+  ck_assert_str_eq(parse.level, "stack");
+
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_reports_deeply_nested_regexp_groups_on_a_small_stack)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  hb_buffer_T source;
+  hb_buffer_init(&source, 8192, &allocator);
+
+  hb_buffer_append(&source, "<%= /");
+  append_nested(&source, "(", "a", ")", 4095);
+  hb_buffer_append(&source, "/ %>");
+
+  deep_ruby_parse_T parse = { .source = hb_buffer_value(&source) };
+  parse_on_a_small_stack(&parse);
+
+  ck_assert_str_eq(parse.diagnostic_id, "stack_exhausted");
+  ck_assert_str_eq(parse.level, "stack");
+
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_supports_sources_up_to_uint32_max_bytes)
+  ck_assert(herb_source_length_supported(0));
+  ck_assert(herb_source_length_supported(UINT32_MAX));
+  ck_assert(!herb_source_length_supported((size_t) UINT32_MAX + 1));
+END
+
+TEST(test_herb_lexes_an_oversized_source_to_an_error_token)
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+
+  hb_array_T* tokens = herb_lex_oversized_source((size_t) UINT32_MAX + 1, &allocator);
+
+  ck_assert_uint_eq(hb_array_size(tokens), 2);
+
+  token_T* error = hb_array_pointer_get(tokens, 0);
+  token_T* eof = hb_array_pointer_get(tokens, 1);
+  hb_string_T expected = hb_string("Source is 4294967296 bytes, but Herb can lex at most 4294967295 bytes.");
+
+  ck_assert_int_eq(error->type, TOKEN_ERROR);
+  ck_assert(hb_string_equals(error->value, expected));
+  ck_assert_int_eq(eof->type, TOKEN_EOF);
+
+  herb_free_tokens(&tokens, &allocator);
+
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+  ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error)
+  uint32_t error_count = 0;
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.error_count = &error_count;
+
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+
+  AST_DOCUMENT_NODE_T* document = herb_parse_oversized_source((size_t) UINT32_MAX + 1, &options, &allocator);
+
+  ck_assert_ptr_nonnull(document);
+  ck_assert_uint_eq(hb_array_size(document->children), 0);
+  ck_assert_uint_eq(hb_array_size(document->base.errors), 1);
+  ck_assert_uint_eq(error_count, 1);
+
+  SOURCE_TOO_LARGE_ERROR_T* error = hb_array_pointer_get(document->base.errors, 0);
+  hb_string_T expected = hb_string("Source is 4294967296 bytes, but Herb can parse at most 4294967295 bytes.");
+
+  ck_assert_int_eq(error->base.type, SOURCE_TOO_LARGE_ERROR);
+  ck_assert_uint_eq(error->length, (size_t) UINT32_MAX + 1);
+  ck_assert_uint_eq(error->max_length, UINT32_MAX);
+  ck_assert(hb_string_equals(error->base.message, expected));
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+  ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  hb_buffer_T source;
+  hb_buffer_init(&source, 1024, &allocator);
+  hb_buffer_append(&source, "<% if value");
+
+  for (size_t index = 0; index < 200000; index++) {
+    hb_buffer_append(&source, ".call");
+  }
+
+  hb_buffer_append(&source, " %><% end %>");
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(hb_buffer_value(&source), &options, &allocator);
+
+  ck_assert_int_eq(hb_array_size(document->children), 1);
+
+  AST_ERB_IF_NODE_T* if_node = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(if_node->base.type, AST_ERB_IF_NODE);
+  ck_assert_ptr_nonnull(if_node->end_node);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
 TEST(test_herb_returns_null_when_the_arena_runs_out_of_memory)
   const char* source = "<% if a %><div class=\"b <%= c %>\">d</div><% end %>\n"
                        "<%= javascript_tag do %>e <%= f %><% end %>\n"
@@ -508,6 +684,12 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive);
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive);
   tcase_add_test(herb, test_herb_reports_ruby_parse_errors_of_a_herb_state_directive);
+  tcase_add_test(herb, test_herb_reports_deeply_nested_ruby_on_a_small_stack);
+  tcase_add_test(herb, test_herb_reports_deeply_nested_regexp_groups_on_a_small_stack);
+  tcase_add_test(herb, test_herb_supports_sources_up_to_uint32_max_bytes);
+  tcase_add_test(herb, test_herb_lexes_an_oversized_source_to_an_error_token);
+  tcase_add_test(herb, test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error);
+  tcase_add_test(herb, test_herb_analyzes_a_deeply_nested_ruby_expression);
   tcase_add_test(herb, test_herb_returns_null_when_the_arena_runs_out_of_memory);
   tcase_add_test(herb, test_herb_parses_again_after_the_arena_ran_out_of_memory);
 

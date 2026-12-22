@@ -27,6 +27,7 @@
 #include "../include/location/position.h"
 #include "../include/parser/parser.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
@@ -44,9 +45,9 @@ static analyzed_ruby_T* herb_analyze_ruby(
 
   if (analyzed->valid) { return analyzed; }
 
-  pm_visit_node(analyzed->root, search_control_flow_nodes, analyzed);
+  herb_prism_walk(analyzed->root, search_control_flow_nodes, analyzed);
   search_unexpected_keyword_errors(analyzed);
-  pm_visit_node(analyzed->root, search_unclosed_control_flows, analyzed);
+  herb_prism_walk(analyzed->root, search_unclosed_control_flows, analyzed);
 
   return analyzed;
 }
@@ -1240,8 +1241,12 @@ static extracted_ruby_T* extracted_ruby_init(
   scope->options = pm_options_new();
   pm_options_partial_script_set(scope->options, true);
   herb_prism_options_set_ruby_version(scope->options, options);
-  scope->parser =
-    pm_parser_new(scope->arena, (const uint8_t*) scope->buffer.value, scope->buffer.length, scope->options);
+  scope->parser = herb_prism_parser_new_with_options(
+    scope->arena,
+    (const uint8_t*) scope->buffer.value,
+    scope->buffer.length,
+    scope->options
+  );
 
   scope->root = pm_parse(scope->parser);
 
@@ -1292,7 +1297,7 @@ void herb_analyze_parse_tree(
   herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
 
   analyze_scratch_T scratch = { .allocator = hb_allocator_with_malloc() };
-  source_offsets_init(&scratch.source_offsets, source, &scratch.allocator);
+  bool source_offsets_ready = source_offsets_init(&scratch.source_offsets, source, &scratch.allocator);
   scratch.extracted_ruby = extracted_ruby_init(source, erb_tokens, options, &scratch.allocator);
 
   hb_arena_cleanup_T cleanup;
@@ -1344,7 +1349,14 @@ void herb_analyze_parse_tree(
 
   herb_visit_node((AST_NODE_T*) document, detect_invalid_erb_structures, &invalid_context);
 
-  herb_analyze_parse_errors(document, source, scratch.extracted_ruby, options, allocator);
+  herb_analyze_parse_errors(
+    document,
+    source,
+    scratch.extracted_ruby,
+    source_offsets_ready ? &scratch.source_offsets : NULL,
+    options,
+    allocator
+  );
 
   herb_parser_match_html_tags_post_analyze(document, options, allocator);
 

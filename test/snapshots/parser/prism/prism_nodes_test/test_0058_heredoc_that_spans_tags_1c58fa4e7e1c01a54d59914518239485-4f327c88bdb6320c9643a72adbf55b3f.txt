@@ -1,0 +1,140 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0058_heredoc that spans tags"
+input: |2-
+<% foo(<<~TEXT) %><%= bar %>
+<%= "#{name}" %>
+<% TEXT
+%>
+options: {prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(4:2))
+└── children: (6 items)
+    ├── @ ERBContentNode (location: (1:0)-(1:18))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " foo(<<~TEXT) " (location: (1:2)-(1:16))
+    │   ├── tag_closing: "%>" (location: (1:16)-(1:18))
+    │   ├── parsed: true
+    │   ├── valid: false
+    │   └── prism_node:
+    │       └── @ CallNode (location: (1:3)-(1:15))
+    │           ├── receiver: ∅
+    │           ├── call_operator_loc: ∅
+    │           ├── name: :foo
+    │           ├── message_loc: (1:3)-(1:6)
+    │           ├── opening_loc: (1:6)-(1:7)
+    │           ├── arguments:
+    │           │   └── @ ArgumentsNode (location: (1:7)-(1:14))
+    │           │       └── arguments: (1 item)
+    │           │           └── @ InterpolatedStringNode (location: (1:7)-(1:14))
+    │           │               ├── opening_loc: (1:7)-(1:14)
+    │           │               ├── parts: (3 items)
+    │           │               │   ├── @ StringNode (location: (2:0)-(2:5))
+    │           │               │   │   ├── opening_loc: ∅
+    │           │               │   │   ├── content_loc: (2:0)-(2:5)
+    │           │               │   │   ├── closing_loc: ∅
+    │           │               │   │   ├── unescaped: "\""
+    │           │               │   │   ├── opening: ∅
+    │           │               │   │   ├── content: "<%= \""
+    │           │               │   │   └── closing: ∅
+    │           │               │   ├── @ EmbeddedStatementsNode (location: (2:5)-(2:12))
+    │           │               │   │   ├── opening_loc: (2:5)-(2:7)
+    │           │               │   │   ├── statements:
+    │           │               │   │   │   └── @ StatementsNode (location: (2:7)-(2:11))
+    │           │               │   │   │       └── body: (1 item)
+    │           │               │   │   │           └── @ CallNode (location: (2:7)-(2:11))
+    │           │               │   │   │               ├── receiver: ∅
+    │           │               │   │   │               ├── call_operator_loc: ∅
+    │           │               │   │   │               ├── name: :name
+    │           │               │   │   │               ├── message_loc: (2:7)-(2:11)
+    │           │               │   │   │               ├── opening_loc: ∅
+    │           │               │   │   │               ├── arguments: ∅
+    │           │               │   │   │               ├── closing_loc: ∅
+    │           │               │   │   │               ├── equal_loc: ∅
+    │           │               │   │   │               ├── block: ∅
+    │           │               │   │   │               ├── call_operator: ∅
+    │           │               │   │   │               ├── message: "name"
+    │           │               │   │   │               ├── opening: ∅
+    │           │               │   │   │               ├── closing: ∅
+    │           │               │   │   │               └── equal: ∅
+    │           │               │   │   ├── closing_loc: (2:11)-(2:12)
+    │           │               │   │   ├── opening: "\#{"
+    │           │               │   │   └── closing: "}"
+    │           │               │   └── @ StringNode (location: (2:12)-(2:17))
+    │           │               │       ├── opening_loc: ∅
+    │           │               │       ├── content_loc: (2:12)-(2:17)
+    │           │               │       ├── closing_loc: ∅
+    │           │               │       ├── unescaped: "\"  ;\n"
+    │           │               │       ├── opening: ∅
+    │           │               │       ├── content: "\" %>\n"
+    │           │               │       └── closing: ∅
+    │           │               ├── closing_loc: (2:17)-(2:25)
+    │           │               ├── opening: "<<~TEXT"
+    │           │               └── closing: "<% TEXT\n"
+    │           ├── closing_loc: (1:14)-(1:15)
+    │           ├── equal_loc: ∅
+    │           ├── block: ∅
+    │           ├── call_operator: ∅
+    │           ├── message: "foo"
+    │           ├── opening: "("
+    │           ├── closing: ")"
+    │           └── equal: ∅
+    │
+    ├── @ ERBContentNode (location: (1:18)-(1:28))
+    │   ├── tag_opening: "<%=" (location: (1:18)-(1:21))
+    │   ├── content: " bar " (location: (1:21)-(1:26))
+    │   ├── tag_closing: "%>" (location: (1:26)-(1:28))
+    │   ├── parsed: true
+    │   ├── valid: true
+    │   └── prism_node:
+    │       └── @ CallNode (location: (1:22)-(1:25))
+    │           ├── receiver: ∅
+    │           ├── call_operator_loc: ∅
+    │           ├── name: :bar
+    │           ├── message_loc: (1:22)-(1:25)
+    │           ├── opening_loc: ∅
+    │           ├── arguments: ∅
+    │           ├── closing_loc: ∅
+    │           ├── equal_loc: ∅
+    │           ├── block: ∅
+    │           ├── call_operator: ∅
+    │           ├── message: "bar"
+    │           ├── opening: ∅
+    │           ├── closing: ∅
+    │           └── equal: ∅
+    │
+    ├── @ HTMLTextNode (location: (1:28)-(2:0))
+    │   └── content: "\n"
+    │
+    ├── @ ERBContentNode (location: (2:0)-(2:16))
+    │   ├── tag_opening: "<%=" (location: (2:0)-(2:3))
+    │   ├── content: " "#{name}" " (location: (2:3)-(2:14))
+    │   ├── tag_closing: "%>" (location: (2:14)-(2:16))
+    │   ├── parsed: true
+    │   ├── valid: true
+    │   └── prism_node:
+    │       └── @ CallNode (location: (2:7)-(2:11))
+    │           ├── receiver: ∅
+    │           ├── call_operator_loc: ∅
+    │           ├── name: :name
+    │           ├── message_loc: (2:7)-(2:11)
+    │           ├── opening_loc: ∅
+    │           ├── arguments: ∅
+    │           ├── closing_loc: ∅
+    │           ├── equal_loc: ∅
+    │           ├── block: ∅
+    │           ├── call_operator: ∅
+    │           ├── message: "name"
+    │           ├── opening: ∅
+    │           ├── closing: ∅
+    │           └── equal: ∅
+    │
+    ├── @ HTMLTextNode (location: (2:16)-(3:0))
+    │   └── content: "\n"
+    │
+    └── @ ERBContentNode (location: (3:0)-(4:2))
+        ├── tag_opening: "<%" (location: (3:0)-(3:2))
+        ├── content: " TEXT
+        " (location: (3:2)-(4:0))
+        ├── tag_closing: "%>" (location: (4:0)-(4:2))
+        ├── parsed: true
+        └── valid: true
