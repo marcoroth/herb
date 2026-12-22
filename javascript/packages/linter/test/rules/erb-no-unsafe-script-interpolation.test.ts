@@ -453,5 +453,75 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <% end %>
       `)
     })
+
+    test("type text/html with a modifier if after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end if show? %>
+      `)
+    })
+
+    test("type text/html with a modifier unless after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end unless hide? %>
+      `)
+    })
+
+    test("type text/html with a method call after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end.html_safe %>
+      `)
+    })
+
+    test("javascript_tag with a modifier if after end is checked", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          const name = <%= @name %>;
+        <% end if show? %>
+      `)
+    })
+
+    test("type text/html in an options hash literal skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag({ type: "text/html" }) do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("type text/html after nil content skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag(nil, type: "text/html") do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("type text/html after an options hash literal does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag({ nonce: true }, type: "text/html") do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("type text/html after an options variable does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(options, type: "text/html") do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
   })
 })

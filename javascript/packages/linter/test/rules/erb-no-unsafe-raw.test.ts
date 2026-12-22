@@ -167,6 +167,45 @@ describe("ERBNoUnsafeRawRule", () => {
       `)
     })
 
+    test("raw in javascript_tag block is skipped (handled by erb-no-unsafe-script-interpolation)", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag do %>
+          const name = <%= raw @name.to_json %>;
+        <% end %>
+      `)
+    })
+
+    test("html_safe in javascript_tag block is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag nonce: true do %>
+          <% if admin? %>
+            const name = <%= @name.to_json.html_safe %>;
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("raw in javascript_tag block with type text/html is not allowed", () => {
+      expectError(RAW_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= raw @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("raw after javascript_tag block is not allowed", () => {
+      expectError(RAW_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          init();
+        <% end %>
+        <div><%= raw @name %></div>
+      `)
+    })
+
     test("raw in style tag is skipped", () => {
       expectNoOffenses(dedent`
         <style><%= raw(url) %></style>

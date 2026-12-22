@@ -102,6 +102,36 @@ export function javaScriptTagBlockContent(node: Nodes.ERBBlockNode): Node[] {
 }
 
 /**
+ * The `javascript_tag` call that a block's Prism node wraps. Ruby after the
+ * closing `end`, such as `end.html_safe` or `end if condition`, makes the
+ * outer node a different call or a conditional.
+ */
+function findJavaScriptTagCall(node: PrismNode | null | undefined): PrismNode | null {
+  if (!node) return null
+
+  if (isPrismNodeType(node, "IfNode") || isPrismNodeType(node, "UnlessNode")) {
+    return findJavaScriptTagCall(node.statements?.body[0])
+  }
+
+  if (!isPrismNodeType(node, "CallNode")) return null
+  if (node.receiver) return findJavaScriptTagCall(node.receiver)
+
+  return JAVASCRIPT_TAG_HELPER.has(node.name) ? node : null
+}
+
+/**
+ * The argument Action View reads the options of a `javascript_tag` block from.
+ * A Hash passed first replaces the second argument, so when the first argument
+ * could be a Hash without being a literal one, the options are unknown.
+ */
+function javaScriptTagOptions(call: PrismNode): PrismNode | null {
+  const [first, second]: PrismNode[] = call.arguments_?.arguments_ ?? []
+  const options = isPrismNodeType(first, "StringNode") || isPrismNodeType(first, "NilNode") ? second : first
+
+  return isPrismNodeType(options, "KeywordHashNode") || isPrismNodeType(options, "HashNode") ? options : null
+}
+
+/**
  * The static value of the top-level `type` option passed to a
  * `javascript_tag` call, in any of the `type: "..."`, `:type => "..."` or
  * `"type" => "..."` forms. Options nested in another hash, such as
@@ -110,34 +140,31 @@ export function javaScriptTagBlockContent(node: Nodes.ERBBlockNode): Node[] {
  * literal symbol or string after it could replace it, so the value is
  * unknown unless another `type` follows.
  */
-function javaScriptTagTypeOption(call: PrismNode | null): string | null {
-  if (!call || !isPrismNodeType(call, "CallNode")) return null
+function javaScriptTagTypeOption(node: PrismNode | null): string | null {
+  const call = findJavaScriptTagCall(node)
+  const options = call && javaScriptTagOptions(call)
+  if (!options) return null
 
-  const args: PrismNode[] = call.arguments_?.arguments_ ?? []
   let type: string | null = null
 
-  for (const argument of args) {
-    if (!isPrismNodeType(argument, "KeywordHashNode") && !isPrismNodeType(argument, "HashNode")) continue
-
-    for (const element of argument.elements) {
-      if (isPrismNodeType(element, "AssocSplatNode")) {
-        type = null
-        continue
-      }
-
-      if (!isPrismNodeType(element, "AssocNode")) continue
-
-      const key = element.key
-
-      if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) {
-        type = null
-        continue
-      }
-
-      if (key.unescaped?.value !== "type") continue
-
-      type = isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
+  for (const element of options.elements) {
+    if (isPrismNodeType(element, "AssocSplatNode")) {
+      type = null
+      continue
     }
+
+    if (!isPrismNodeType(element, "AssocNode")) continue
+
+    const key = element.key
+
+    if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) {
+      type = null
+      continue
+    }
+
+    if (key.unescaped?.value !== "type") continue
+
+    type = isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
   }
 
   return type
