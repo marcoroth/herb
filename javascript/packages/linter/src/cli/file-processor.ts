@@ -52,6 +52,7 @@ export interface ProcessingContext {
   config?: Config
   hasConfigFile?: boolean
   loadCustomRules?: boolean
+  crossFile?: boolean
   jobs?: number
   only?: string[]
   allRules?: boolean
@@ -103,6 +104,7 @@ const SUGGESTION_DISTANCE_THRESHOLD = 8
 
 export class FileProcessor {
   private linter: Linter | null = null
+  private linterInputs: { config?: Config, only?: string, allRules?: boolean } | null = null
   private customRulesLoaded: boolean = false
   private customRules: RuleClass[] | undefined = undefined
   private partials: PartialIndex | undefined = undefined
@@ -195,11 +197,7 @@ export class FileProcessor {
     if (correctable.length === 0) return
     if (!context?.showFixDiff && correctable.length > AUTOMATIC_FIX_DIFF_LIMIT) return
 
-    if (!this.linter) {
-      const customRules = await this.loadCustomRulesOnce(context, formatOption)
-
-      this.linter = Linter.from(Herb, context?.config, customRules, { only: context?.only, all: context?.allRules })
-    }
+    const linter = await this.linterFor(context, formatOption)
 
     const contents = new Map<string, string>()
 
@@ -219,10 +217,10 @@ export class FileProcessor {
       if (content === undefined) continue
 
       try {
-        const result = this.linter.autofix(content, {
+        const result = linter.autofix(content, {
           fileName: item.filename,
           ignoreDisableComments: context?.ignoreDisableComments,
-          
+          crossFile: context?.crossFile,
         }, [item.offense as LintOffense], { includeUnsafe: true })
 
         if (result.fixed.length > 0 && result.source !== content) {
@@ -244,7 +242,17 @@ export class FileProcessor {
     const jobs = context?.jobs ?? 1
     const shouldParallelize = jobs > 1 && files.length >= PARALLEL_FILE_THRESHOLD
 
-    await this.buildPartialIndexOnce(context)
+    this.projectPath = context?.projectPath || process.cwd()
+
+    const linter = await this.linterFor(context, formatOption)
+    const needs = context?.crossFile === false
+      ? { partials: false, partialCallers: false }
+      : this.crossFileIndexesFor(linter)
+
+    if (!needs.partials) this.partials = undefined
+    if (!needs.partialCallers) this.partialCallers = undefined
+
+    await this.buildIndexesOnce(this.projectPath, needs)
 
     if (shouldParallelize) {
       return this.collapseOncePerRunOffenses(await this.processFilesInParallel(files, jobs, formatOption, context))
@@ -305,20 +313,47 @@ export class FileProcessor {
     return result
   }
 
-  private async buildPartialIndexOnce(context?: ProcessingContext): Promise<void> {
-    if (this.partials) return
+  private async linterFor(context: ProcessingContext | undefined, formatOption: FormatOption): Promise<Linter> {
+    const inputs = { config: context?.config, only: context?.only?.join(","), allRules: context?.allRules }
+    const previous = this.linterInputs
+    const stale = !previous || previous.config !== inputs.config || previous.only !== inputs.only || previous.allRules !== inputs.allRules
 
-    const projectPath = context?.projectPath || process.cwd()
+    if (!this.linter || stale) {
+      const customRules = await this.loadCustomRulesOnce(context, formatOption)
 
-    this.projectPath = projectPath
-
-    try {
-      this.partials = await buildPartialIndex(Herb, projectPath)
-    } catch {
-      this.partials = undefined
+      this.linter = Linter.from(Herb, context?.config, customRules, { only: context?.only, all: context?.allRules })
+      this.linterInputs = inputs
     }
 
-    if (!this.partials) return
+    return this.linter
+  }
+
+  /**
+   * Which indexes this run needs. A custom rule that declares neither flag may
+   * still read an index, so it gets both, and the guard in `Linter` then raises
+   * if it reads one without declaring it.
+   */
+  private crossFileIndexesFor(linter: Linter): { partials: boolean, partialCallers: boolean } {
+    const customRules = new Set<RuleClass>(this.customRules ?? [])
+    const hasUndeclaredCustomRule = linter.rules.some(ruleClass => customRules.has(ruleClass) && !Linter.needsCrossFileIndexes(ruleClass))
+
+    if (hasUndeclaredCustomRule) return { partials: true, partialCallers: true }
+
+    return Linter.crossFileIndexesFor(linter.rules)
+  }
+
+  private async buildIndexesOnce(projectPath: string, needs: { partials: boolean, partialCallers: boolean }): Promise<void> {
+    if (!needs.partials) return
+
+    if (!this.partials) {
+      try {
+        this.partials = await buildPartialIndex(Herb, projectPath)
+      } catch {
+        this.partials = undefined
+      }
+    }
+
+    if (!this.partials || !needs.partialCallers || this.partialCallers) return
 
     try {
       this.partialCallers = await buildRenderGraph(Herb, projectPath, this.partials)
@@ -342,38 +377,28 @@ export class FileProcessor {
     const allOffenses: ProcessedFile[] = []
     const ruleOffenses = new Map<string, { count: number, files: Set<string> }>()
 
-    if (!this.linter) {
-      const customRules = await this.loadCustomRulesOnce(context, formatOption)
-
-      this.linter = Linter.from(Herb, context?.config, customRules, { only: context?.only, all: context?.allRules })
-    }
+    const linter = await this.linterFor(context, formatOption)
 
     for (const filename of files) {
       const filePath = context?.projectPath ? resolve(context.projectPath, filename) : resolve(filename)
       const content = readFileSync(filePath, "utf-8")
 
-      const lintResult = this.linter.lint(content, {
+      const lintContext = {
         fileName: filename,
         ignoreDisableComments: context?.ignoreDisableComments,
-        
+        crossFile: context?.crossFile,
         partials: this.partials,
         partialCallers: this.partialCallers,
         projectPath: this.projectPath
-      })
+      }
+      const lintResult = linter.lint(content, lintContext)
 
       if (ruleCount === 0) {
-        ruleCount = this.linter.getRuleCount()
+        ruleCount = linter.getRuleCount()
       }
 
       if (context?.fix && lintResult.offenses.length > 0) {
-        const autofixResult = this.linter.autofix(content, {
-          fileName: filename,
-          ignoreDisableComments: context?.ignoreDisableComments,
-          
-          partials: this.partials,
-          partialCallers: this.partialCallers,
-          projectPath: this.projectPath
-        }, lintResult.offenses, { includeUnsafe: context?.fixUnsafe })
+        const autofixResult = linter.autofix(content, lintContext, lintResult.offenses, { includeUnsafe: context?.fixUnsafe })
 
         if (autofixResult.fixed.length > 0) {
           writeFileSync(filePath, autofixResult.source, "utf-8")
@@ -528,7 +553,7 @@ export class FileProcessor {
         fix: context?.fix || false,
         fixUnsafe: context?.fixUnsafe || false,
         ignoreDisableComments: context?.ignoreDisableComments || false,
-        
+        crossFile: context?.crossFile,
         loadCustomRules: context?.loadCustomRules || false,
         only: context?.only,
         allRules: context?.allRules || false,

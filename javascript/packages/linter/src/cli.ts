@@ -227,7 +227,7 @@ export class CLI {
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
 
     this.outputs = outputs
     this.determineProjectPath(patterns)
@@ -297,6 +297,7 @@ export class CLI {
         const upgradeContext: ProcessingContext = {
           projectPath: this.projectPath,
           config: upgradeConfig,
+          crossFile,
           jobs: 1,
         }
 
@@ -384,6 +385,7 @@ export class CLI {
         projectPath: this.projectPath,
         configPath: configFile,
         loadCustomRules,
+        crossFile,
         config,
         jobs,
       }
@@ -612,6 +614,7 @@ export class CLI {
         config: processingConfig,
         hasConfigFile,
         loadCustomRules,
+        crossFile,
         jobs,
         only,
         allRules

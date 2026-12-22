@@ -306,6 +306,24 @@ Just like with `--only`, everything else still applies: which files get linted i
 
 Since the two flags pull in opposite directions, `--all-rules` and `--only` can't be combined.
 
+**Skipping Cross-File Analysis**
+
+By default, Herb builds a partial index and a render graph for the project, even when you lint a single template. Use `--no-cross-file` to skip that work and lint each selected file independently.
+
+```bash
+npx @herb-tools/linter --no-cross-file app/views/posts/_card.html.erb
+```
+
+For example, `html-no-nested-links` still reports a link inside another link in the same template. It skips the case where the outer link is in a template that renders the partial. A caller can also provide context that would prevent a diagnostic, so results may differ from a full run. Without a render graph, `html-tag-name-lowercase` leaves SVG names like `linearGradient` alone, because the enclosing `<svg>` may be in a caller.
+
+Since rules that read the partial index or render graph may be missing offenses, Herb skips the checks for unnecessary `herb:disable` comments and out-of-date counts for those rules. Each of their file-scoped counts still suppresses up to that many offenses, even if fewer are visible. Comments for the other rules are checked as usual.
+
+You can't combine `--no-cross-file` with `--update-disable-counts`, `--upgrade` or `--disable-failing`, since each of them writes a decision based on the offenses it finds.
+
+Without the flag, Herb still only builds the indexes when an enabled rule needs them, so `--only html-no-duplicate-ids` skips that work on its own.
+
+When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
+
 **Autofix:**
 
 Automatically fix auto-correctable offenses:
@@ -862,6 +880,10 @@ You can override the `defaultConfig` getter to customize these defaults, as show
 - `defaultConfig` - Optional, returns the default configuration for the rule
 - `isEnabled()` - Optional, dynamically determines if the rule should run
 - `autofix()` - Optional, implements automatic fixing for the rule
+- `static needsPartialIndex` - Optional, set to `true` when the rule reads `context.partials`
+- `static needsPartialCallerIndex` - Optional, set to `true` when the rule reads `context.partialCallers`
+
+The CLI only builds the partial index and render graph when an enabled rule declares that it needs them, or when an enabled custom rule declares neither flag. A rule that reads either one without declaring it raises an error as soon as it uses the index.
 
 Custom rules are loaded automatically by default. Use `--no-custom-rules` to disable them.
 
