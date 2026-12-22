@@ -75,6 +75,10 @@ function applySlots(slots: Slots, payload: Payload, container: SlotMap, values: 
         continue
       }
 
+      if (slots.afterWrite(slot, () => applySlots(slots, payload, container, { [key]: value }, report, mode))) {
+        continue
+      }
+
       if (withinPermanent(slot.anchor)) {
         continue
       }

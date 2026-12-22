@@ -124,7 +124,7 @@ describe("an element that writes its slot again while it connects", () => {
     index.update(slot, `<x-connecting></x-connecting><b data-herb-slot="1:child">second</b>`)
 
     expect(index.rangeOf(slot).toString()).toBe("third")
-    expect(written).toEqual(["third"])
+    expect(written).toEqual(["second", "third"])
     expect(slot.children).toHaveLength(1)
   })
 })
@@ -347,5 +347,95 @@ describe("two permanent elements, the first of which writes their slot while it 
 
     expect(index.rangeOf(slot).toString()).toBe("twobody")
     expect(document.getElementById("post_body")).toBe(body)
+  })
+})
+
+describe("an element that switches its conditional while it is removed", () => {
+  test("leaves only the branch it switched to", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><x-leaving></x-leaving>zero<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->one<!--herb-branch:0:2-->two</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+
+    leaving = () => index.switchBranch(slot, 2)
+    index.switchBranch(slot, 1)
+
+    expect(slot.branch).toBe(2)
+    expect(index.rangeOf(slot).toString()).toBe("two")
+  })
+})
+
+describe("an element that applies a payload hiding its conditional while it connects", () => {
+  test("leaves it empty", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->zero<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1--><x-connecting></x-connecting>one</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+
+    connecting = () => index.apply(payload({ 0: { branch: null } }))
+    index.switchBranch(slot, 1)
+
+    expect(slot.branch).toBeNull()
+    expect(index.rangeOf(slot).toString()).toBe("")
+  })
+})
+
+describe("an element that writes into its keyed slot while it connects", () => {
+  const PAGE =
+    `<div><!--herb-slot:0:keyed:post:1-->first<!--/herb-slot:0--></div>` +
+    `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item--><x-connecting></x-connecting>parked</template>`
+
+  test("leaves the key the slot was rebuilt for", () => {
+    const index = mounted(PAGE)
+    const slot = index.slot(FILE, 0)!
+
+    connecting = () => index.update(slot, "written")
+    index.rebuildKeyed(slot, "post:2")
+
+    expect(slot.key).toBe("post:2")
+    expect(slot.anchor.kind === "range" && slot.anchor.start.data).toBe("herb-slot:0:keyed:post:2")
+    expect(index.rangeOf(slot).toString()).toBe("written")
+  })
+
+  test("is built once when it applies the same payload every time it connects", () => {
+    const index = mounted(PAGE)
+    const slot = index.slot(FILE, 0)!
+    let connects = 0
+
+    const applying = () => {
+      connects += 1
+
+      if (connects < 5) {
+        connecting = applying
+      }
+
+      index.apply(payload({ 0: { key: "post:2", slots: {} } }))
+    }
+
+    connecting = applying
+    index.rebuildKeyed(slot, "post:2")
+
+    expect(connects).toBe(1)
+    expect(slot.key).toBe("post:2")
+  })
+})
+
+describe("a permanent element that updates its slot while it leaves", () => {
+  test("is kept by the update it made", () => {
+    const editor = `<x-leaving id="post_body" data-herb-permanent=""><input value="server"></x-leaving>`
+    const index = mounted(`<div><!--herb-slot:0-->${editor}<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+    const element = document.getElementById("post_body")
+    const input = document.querySelector("input")!
+
+    input.value = "typed"
+    leaving = () => index.update(slot, `two${editor}`)
+    index.update(slot, `one${editor}`)
+
+    expect(index.rangeOf(slot).toString()).toBe("two")
+    expect(document.getElementById("post_body")).toBe(element)
+    expect(document.querySelector("input")?.value).toBe("typed")
   })
 })

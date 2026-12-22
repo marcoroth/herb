@@ -32,7 +32,7 @@ import { applyPayload } from "./apply"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
-import { anchorNodeOf, anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
@@ -55,8 +55,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private wrote = false
   private leaving = new Set<Item>()
   private unsaved = new WeakSet<Item>()
-  private writes = new WeakMap<Slot, number>()
-  private placing = new WeakSet<Slot>()
+  private writing = new Set<Slot>()
+  private queued: { slot: Slot; write: () => void }[] = []
   private delegates = new Set<SlotsDelegate>()
   private elements: ElementObserver | null = null
   private unobserve: (() => void) | null = null
@@ -321,7 +321,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     this.capture(slot)
 
     if (branch === null) {
-      this.update(slot, "")
+      this.replaceContent(slot, "")
 
       slot.branch = null
 
@@ -334,15 +334,14 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    const { focused, current } = this.writeBranch(slot, markup, branch)
+    const focused = this.writeFragment(slot, markup)
 
-    if (!current()) {
-      this.recoverFocus(focused)
+    slot.branch = branch
 
-      return true
+    if (this.built && !this.built.branches.includes(slot)) {
+      this.built.branches.push(slot)
     }
 
-    this.built?.branches.push(slot)
     this.restoreFocus(slot, focused)
 
     return true
@@ -394,51 +393,17 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
-  private keepingPermanent<T>(slot: Slot, replacement: DocumentFragment, write: (current: () => boolean) => T): { result: T | null; focused: HTMLElement | null; current: () => boolean } {
-    const current = this.writing(slot)
-    const { focused, kept } = keepPermanent(slot.anchor, replacement, current)
-
-    if (!current()) {
-      return { result: null, focused: null, current }
-    }
-
+  private keepingPermanent<T>(slot: Slot, replacement: DocumentFragment, write: () => T): { result: T; focused: HTMLElement | null } {
+    const { focused, kept } = keepPermanent(slot.anchor, replacement)
     const retained = new Set(this.index.slotsWithin(kept))
 
     this.index.forgetChildren(slot, retained)
 
-    const result = write(current)
-
-    if (!current()) {
-      this.relinkSuperseded(retained, kept, focused)
-
-      return { result, focused: null, current }
-    }
+    const result = write()
 
     this.relink(retained, kept)
 
-    return { result, focused, current }
-  }
-
-  private relinkSuperseded(retained: Set<Slot>, kept: Element[], focused: HTMLElement | null): void {
-    const connected = kept.filter((element) => element.isConnected)
-
-    this.relink(new Set([...retained].filter((slot) => anchorNodeOf(slot).isConnected)), connected)
-
-    this.recoverFocus(focused)
-  }
-
-  private recoverFocus(focused: HTMLElement | null): void {
-    if (focused?.isConnected && (document.activeElement === null || document.activeElement === document.body)) {
-      focused.focus()
-    }
-  }
-
-  private writing(slot: Slot): () => boolean {
-    const count = (this.writes.get(slot) ?? 0) + 1
-
-    this.writes.set(slot, count)
-
-    return () => this.writes.get(slot) === count
+    return { result, focused }
   }
 
   private relink(retained: Set<Slot>, kept: Element[]): void {
@@ -457,43 +422,24 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.insert(range, adoptedInto(source, range.startContainer), context)
   }
 
-  private insert(range: Range, adopted: DocumentFragment, context: ScanContext, current: () => boolean = () => true): ScanResult {
+  private insert(range: Range, adopted: DocumentFragment, context: ScanContext): ScanResult {
     const added = [...adopted.childNodes]
 
     range.deleteContents()
     range.insertNode(adopted)
 
-    if (!current()) {
-      return { regions: [], slots: [] }
-    }
-
     return this.scan(added, context)
   }
 
-  private writeBranch(slot: Slot, fragment: DocumentFragment, branch: number): { focused: HTMLElement | null; current: () => boolean } {
+  private writeFragment(slot: Slot, fragment: DocumentFragment): HTMLElement | null {
     const range = this.rangeOf(slot)
     const adopted = adoptedInto(fragment, range.startContainer)
 
-    const { focused, current } = this.keepingPermanent(slot, adopted, (current) => {
-      slot.branch = null
-      this.placing.add(slot)
+    const { focused } = this.keepingPermanent(slot, adopted, () => this.insert(range, adopted, { region: slot.region, slot, item: slot.item }))
 
-      const result = this.insert(range, adopted, { region: slot.region, slot, item: slot.item }, current)
+    this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
 
-      this.placing.delete(slot)
-
-      if (current()) {
-        slot.branch = branch
-      }
-
-      return result
-    })
-
-    if (current()) {
-      this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
-    }
-
-    return { focused, current }
+    return focused
   }
 
   currentText(slot: Slot): string {
@@ -663,6 +609,59 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   update(slot: Slot, html: string): ScanResult {
+    if (this.afterWrite(slot, () => this.update(slot, html))) {
+      return { regions: [], slots: [] }
+    }
+
+    return this.exclusively(slot, () => this.replaceContent(slot, html))
+  }
+
+  afterWrite(slot: Slot, write: () => void): boolean {
+    if (!this.busy(slot)) {
+      return false
+    }
+
+    this.queued.push({ slot, write })
+
+    return true
+  }
+
+  private busy(slot: Slot): boolean {
+    for (const written of this.writing) {
+      for (let current: Slot | null = written; current; current = current.parent) {
+        if (current === slot) {
+          return true
+        }
+      }
+    }
+
+    return false
+  }
+
+  private exclusively<T>(slot: Slot, write: () => T): T {
+    this.writing.add(slot)
+
+    try {
+      return write()
+    } finally {
+      this.writing.delete(slot)
+      this.flushQueued()
+    }
+  }
+
+  private flushQueued(): void {
+    let position = this.queued.findIndex((entry) => !this.busy(entry.slot))
+
+    while (position !== -1) {
+      const [{ write }] = this.queued.splice(position, 1)
+
+      write()
+
+      position = this.queued.findIndex((entry) => !this.busy(entry.slot))
+    }
+  }
+
+  private replaceContent(slot: Slot, html: string): ScanResult {
     if (this.current(slot) === html) {
       return { regions: [], slots: [] }
     }
@@ -692,22 +691,13 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
       focused?.focus()
 
-      return result ?? { regions: [], slots: [] }
+      return result
     }
 
-    const { result, focused, current } = this.keepingPermanent(slot, replacement, (current) => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }, current))
-
-    if (!result || !current()) {
-      return result ?? { regions: [], slots: [] }
-    }
+    const { result, focused } = this.keepingPermanent(slot, replacement, () => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }))
 
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
-
-    if (current()) {
-      focused?.focus()
-    } else {
-      this.recoverFocus(focused)
-    }
+    focused?.focus()
 
     return result
   }
@@ -981,19 +971,31 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   switchBranch(slot: Slot, branch: number | null, dynamics: SlotValues = {}): boolean {
-    if (branch === slot.branch && !this.placing.has(slot)) {
+    if (this.afterWrite(slot, () => this.switchBranch(slot, branch, dynamics))) {
+      return true
+    }
+
+    if (branch === slot.branch) {
       return false
     }
 
-    return this.building("client", () => this.swapBranch(slot, branch, dynamics))
+    return this.building("client", () => this.exclusively(slot, () => this.swapBranch(slot, branch, dynamics)))
   }
 
   rebuildKeyed(slot: Slot, key: string, dynamics: SlotValues = {}): boolean {
-    if (slot.type !== "keyed" || slot.anchor.kind !== "range" || key === slot.key) {
+    if (slot.type !== "keyed" || slot.anchor.kind !== "range") {
       return false
     }
 
-    return this.building("client", () => this.swapKeyed(slot, key, dynamics))
+    if (this.afterWrite(slot, () => this.rebuildKeyed(slot, key, dynamics))) {
+      return true
+    }
+
+    if (key === slot.key) {
+      return false
+    }
+
+    return this.building("client", () => this.exclusively(slot, () => this.swapKeyed(slot, key, dynamics)))
   }
 
   private swapKeyed(slot: Slot, key: string, dynamics: SlotValues): boolean {
@@ -1029,28 +1031,18 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const range = this.rangeOf(slot)
     const adopted = adoptedInto(fragment, range.startContainer)
 
-    const { focused, current } = this.keepingPermanent(slot, adopted, (current) => {
+    const { focused } = this.keepingPermanent(slot, adopted, () => {
       slot.items.clear()
       slot.items.set(key, held)
-      slot.key = null
 
-      return this.insert(range, adopted, { region: slot.region, slot, item: held }, current)
+      return this.insert(range, adopted, { region: slot.region, slot, item: held })
     })
 
-    if (!current()) {
-      return true
-    }
-
-    held.start.data = keyedSlotMarker(slot.index, key)
+    slot.anchor.start.data = keyedSlotMarker(slot.index, key)
     slot.key = key
 
     this.announce(slot, "keyed", (delegate) => delegate.keyedRebuilt?.(slot, key, previous), { key, previousKey: previous })
-
-    if (current()) {
-      this.restoreFocus(slot, focused)
-    } else {
-      this.recoverFocus(focused)
-    }
+    this.restoreFocus(slot, focused)
 
     return true
   }
