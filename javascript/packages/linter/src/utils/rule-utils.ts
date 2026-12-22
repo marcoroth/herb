@@ -561,6 +561,24 @@ export function isKnownMathMLElement(tagName: string): boolean {
   return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
 }
 
+/**
+ * Splits a `role` value into its tokens on ASCII whitespace, keeping their case.
+ * @see https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#space-separated-tokens
+ */
+export function getRoleTokens(value: string | null | undefined): string[] {
+  if (!value) return []
+
+  return value.split(/[\t\n\f\r ]+/).filter(token => token.length > 0)
+}
+
+/**
+ * Lowercases ASCII letters only, the way browsers match `role` tokens.
+ * @see https://infra.spec.whatwg.org/#ascii-lowercase
+ */
+export function asciiLowercase(value: string): string {
+  return value.replace(/[A-Z]/g, letter => letter.toLowerCase())
+}
+
 export const VALID_ARIA_ROLES = new Set([
   "banner", "complementary", "contentinfo", "form", "main", "navigation", "region", "search",
   "application", "article", "blockquote", "caption", "cell", "code", "columnheader", "definition",
@@ -574,7 +592,16 @@ export const VALID_ARIA_ROLES = new Set([
   "status", "switch", "tab", "tablist", "tabpanel", "textbox", "timer", "toolbar", "tree",
   "treegrid", "treeitem",
   "log", "marquee",
-  "graphics-document", "graphics-object", "graphics-symbol"
+  "comment", "image", "mark", "sectionfooter", "sectionheader", "suggestion",
+  "graphics-document", "graphics-object", "graphics-symbol",
+  "doc-abstract", "doc-acknowledgments", "doc-afterword", "doc-appendix", "doc-backlink",
+  "doc-biblioentry", "doc-bibliography", "doc-biblioref", "doc-chapter", "doc-colophon",
+  "doc-conclusion", "doc-cover", "doc-credit", "doc-credits", "doc-dedication", "doc-endnote",
+  "doc-endnotes", "doc-epigraph", "doc-epilogue", "doc-errata", "doc-example", "doc-footnote",
+  "doc-foreword", "doc-glossary", "doc-glossref", "doc-index", "doc-introduction",
+  "doc-noteref", "doc-notice", "doc-pagebreak", "doc-pagefooter", "doc-pageheader",
+  "doc-pagelist", "doc-part", "doc-preface", "doc-prologue", "doc-pullquote", "doc-qna",
+  "doc-subtitle", "doc-tip", "doc-toc"
 ]);
 
 /**
