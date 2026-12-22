@@ -290,6 +290,10 @@ describe("a11y-no-aria-label-misuse", () => {
     expectNoOffenses('<small role="doc-pagebreak generic" aria-label="Page 7">7</small>')
   })
 
+  test("passes for small with an ARIA 1.3 role followed by role=generic and aria-label", () => {
+    expectNoOffenses('<small role="image generic" aria-label="Label">Fine print</small>')
+  })
+
   test("passes for pre with padded role=img and aria-label", () => {
     expectNoOffenses('<pre role=" img " aria-label="ASCII Fish">ASCII art</pre>')
   })

@@ -20,6 +20,39 @@ describe("html-aria-role-must-be-valid", () => {
     expectNoOffenses(`<div role="${role}"></div>`)
   })
 
+  it.each([
+    "comment", "image", "mark", "sectionfooter", "sectionheader", "suggestion",
+  ])("should not show an error for the ARIA 1.3 role %s", (role) => {
+    expectNoOffenses(`<div role="${role}"></div>`)
+  })
+
+  it.each([
+    "doc-abstract", "doc-biblioentry", "doc-chapter", "doc-endnote", "doc-noteref", "doc-pagebreak", "doc-toc",
+  ])("should not show an error for the DPub role %s", (role) => {
+    expectNoOffenses(`<div role="${role}"></div>`)
+  })
+
+  it("should not show an error for a fallback role list", () => {
+    expectNoOffenses('<div role="generic img"></div>')
+  })
+
+  it("should not show an error for a padded role", () => {
+    expectNoOffenses('<div role=" button "></div>')
+  })
+
+  it("should show an error for an unknown role in a fallback role list", () => {
+    expectWarning("The `role` attribute must be a valid ARIA role. Role `foo` is not recognized.")
+
+    assertOffenses('<div role="foo generic"></div>')
+  })
+
+  it("should show an error for every unknown role in a fallback role list", () => {
+    expectWarning("The `role` attribute must be a valid ARIA role. Role `buton` is not recognized.")
+    expectWarning("The `role` attribute must be a valid ARIA role. Role `lnk` is not recognized.")
+
+    assertOffenses('<div role="buton lnk"></div>')
+  })
+
   it("should show an error for an invalid attrbute", () => {
     expectWarning("The `role` attribute must be a valid ARIA role. Role `invalid-role` is not recognized.")
 

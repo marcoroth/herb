@@ -38,17 +38,13 @@ const ROLES_WHICH_CANNOT_BE_NAMED = [
   "tooltip",
 ]
 
-function isRecognizedRole(role: string): boolean {
-  return VALID_ARIA_ROLES.has(role) || ROLES_WHICH_CANNOT_BE_NAMED.includes(role) || role.startsWith("doc-")
-}
-
 function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | undefined {
   if (!roleAttribute) return undefined
   if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
 
   const tokens = getTokenList(getStaticAttributeValue(roleAttribute))
 
-  return tokens.find(isRecognizedRole) ?? tokens[0]
+  return tokens.find(token => VALID_ARIA_ROLES.has(token)) ?? tokens[0]
 }
 
 class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
