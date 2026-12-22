@@ -10,6 +10,7 @@ import {
   isSideEffectCall,
   isSlotBuilderRenderCall,
   isSlotSetterCall,
+  unwrapBlockAssignment,
   unwrapModifierStatement,
 } from "../utils/prism-rule-utils.js"
 import { ParserRule } from "../types.js"
@@ -28,7 +29,7 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
   private scopes: SlotScope[] = [{ boundNames: new Set(), builderNames: new Set() }]
 
   visitERBBlockNode(node: ERBBlockNode): void {
-    const call = node.prismNode
+    const { call, targetNames } = unwrapBlockAssignment(node.prismNode)
     const argumentNames = blockArgumentNames(node)
     const yieldsSlotBuilder = Boolean(call) && (isSlotBuilderRenderCall(call) || this.isSlotSetterOnBuilder(call))
 
@@ -42,6 +43,8 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
     super.visitERBBlockNode(node)
 
     this.scopes.pop()
+
+    this.reassign(targetNames)
   }
 
   visitERBNode(node: ERBNode): void {

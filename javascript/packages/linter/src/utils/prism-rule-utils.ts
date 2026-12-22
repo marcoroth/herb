@@ -247,6 +247,24 @@ export function headerAssignedLocalNames(node: PrismNode | null | undefined): st
   return []
 }
 
+/**
+ * Splits an assigned block opening, as in `card = capture do`, into the block call and the local names it assigns
+ * once the block returns.
+ */
+export function unwrapBlockAssignment(node: PrismNode | null | undefined): { call: PrismNode | null | undefined; targetNames: string[] } {
+  if (isPrismNodeType(node, "MultiWriteNode")) {
+    return { call: node.value, targetNames: [...(node.lefts ?? []), node.rest, ...(node.rights ?? [])].flatMap(collectAssignedLocalNames) }
+  }
+
+  const type: string = node?.constructor?.name ?? ""
+
+  if (type.endsWith("WriteNode") && node.value) {
+    return { call: node.value, targetNames: type.startsWith("LocalVariable") ? [node.name] : [] }
+  }
+
+  return { call: node, targetNames: [] }
+}
+
 export function isStaticPartialPath(node: PrismNode): boolean {
   if (isStringLiteral(node)) return true
 
