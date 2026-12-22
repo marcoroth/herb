@@ -298,6 +298,40 @@ describe("a11y-no-aria-label-misuse", () => {
     expectNoOffenses('<pre role=" img " aria-label="ASCII Fish">ASCII art</pre>')
   })
 
+  test("fails for small with role=doc-pagefooter and aria-label", () => {
+    expectWarning('The `aria-label` attribute on `<small>` is not allowed with ARIA role `doc-pagefooter` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-label` attribute.')
+    assertOffenses('<small role="doc-pagefooter" aria-label="Footer">Page 7</small>')
+  })
+
+  test("fails for div with role=doc-pageheader and aria-labelledby", () => {
+    expectWarning('The `aria-labelledby` attribute on `<div>` is not allowed with ARIA role `doc-pageheader` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-labelledby` attribute.')
+    assertOffenses('<div role="doc-pageheader" aria-labelledby="ref">Chapter 1</div>')
+  })
+
+  test("fails for small with only an unknown role and aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<small>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<small role="foo" aria-label="Label">Fine print</small>')
+  })
+
+  test("fails for div with only unknown roles and aria-labelledby", () => {
+    expectWarning('The `aria-labelledby` attribute on `<div>` requires a permitted ARIA `role`. Add a valid `role` attribute (e.g. `role="region"`, `role="group"`, or `role="img"`), or use an interactive element like `<button>` or `<a>` instead.')
+    assertOffenses('<div role="foo bar" aria-labelledby="ref">Content</div>')
+  })
+
+  test("fails for small with an uppercase role=GENERIC and aria-label", () => {
+    expectWarning('The `aria-label` attribute on `<small>` is not allowed with ARIA role `generic` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-label` attribute.')
+    assertOffenses('<small role="GENERIC" aria-label="Label">Fine print</small>')
+  })
+
+  test("fails for small with roles separated by a non-breaking space and aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<small>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<small role="img\u00a0generic" aria-label="Label">Fine print</small>')
+  })
+
+  test("passes for time with an uppercase role=IMG followed by role=generic and aria-label", () => {
+    expectNoOffenses('<time role="IMG generic" aria-label="Label">Noon</time>')
+  })
+
   test("passes for li inside ul with aria-label", () => {
     expectNoOffenses('<ul><li aria-label="First item">One</li></ul>')
   })

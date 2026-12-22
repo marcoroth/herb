@@ -1,7 +1,7 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, VALID_ARIA_ROLES } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, VALID_ARIA_ROLES, getRoleTokens } from "../utils/rule-utils.js"
 
-import { getTagLocalName, getStaticAttributeValue, hasStaticAttributeValue, getAttribute, getTokenList } from "@herb-tools/core"
+import { getTagLocalName, getStaticAttributeValue, hasStaticAttributeValue, getAttribute } from "@herb-tools/core"
 
 import type { ParseResult, ParserOptions, HTMLElementNode, HTMLAttributeNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -17,11 +17,14 @@ const NAME_PROHIBITED_ELEMENTS = [
 const LABEL_ATTRIBUTES = ["aria-label", "aria-labelledby"] as const
 
 // https://w3c.github.io/aria/#namefromprohibited
+// https://w3c.github.io/dpub-aria/#doc-pagefooter
 const ROLES_WHICH_CANNOT_BE_NAMED = [
   "caption",
   "code",
   "definition",
   "deletion",
+  "doc-pagefooter",
+  "doc-pageheader",
   "emphasis",
   "generic",
   "insertion",
@@ -42,9 +45,9 @@ function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | 
   if (!roleAttribute) return undefined
   if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
 
-  const tokens = getTokenList(getStaticAttributeValue(roleAttribute))
+  const tokens = getRoleTokens(getStaticAttributeValue(roleAttribute)).map(token => token.toLowerCase())
 
-  return tokens.find(token => VALID_ARIA_ROLES.has(token)) ?? tokens[0]
+  return tokens.find(token => VALID_ARIA_ROLES.has(token))
 }
 
 class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {

@@ -561,6 +561,16 @@ export function isKnownMathMLElement(tagName: string): boolean {
   return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
 }
 
+/**
+ * Splits a `role` value into its tokens on ASCII whitespace, keeping their case.
+ * @see https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#space-separated-tokens
+ */
+export function getRoleTokens(value: string | null | undefined): string[] {
+  if (!value) return []
+
+  return value.split(/[\t\n\f\r ]+/).filter(token => token.length > 0)
+}
+
 export const VALID_ARIA_ROLES = new Set([
   "banner", "complementary", "contentinfo", "form", "main", "navigation", "region", "search",
   "application", "article", "blockquote", "caption", "cell", "code", "columnheader", "definition",

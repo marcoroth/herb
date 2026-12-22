@@ -1,7 +1,5 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, VALID_ARIA_ROLES, StaticAttributeStaticValueParams } from "../utils/rule-utils.js"
-
-import { getTokenList } from "@herb-tools/core"
+import { AttributeVisitorMixin, VALID_ARIA_ROLES, StaticAttributeStaticValueParams, getRoleTokens } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
@@ -11,8 +9,8 @@ class AriaRoleMustBeValid extends AttributeVisitorMixin {
     if (attributeName !== "role") return
     if (!attributeValue) return
 
-    for (const role of getTokenList(attributeValue)) {
-      if (VALID_ARIA_ROLES.has(role)) continue
+    for (const role of getRoleTokens(attributeValue)) {
+      if (VALID_ARIA_ROLES.has(role.toLowerCase())) continue
 
       this.addOffense(
         `The \`role\` attribute must be a valid ARIA role. Role \`${role}\` is not recognized.`,

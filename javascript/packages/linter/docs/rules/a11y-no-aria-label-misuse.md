@@ -14,6 +14,8 @@ This rule will allow `aria-label` and `aria-labelledby` usage on `div` and `span
 
 [ARIA in HTML](https://www.w3.org/TR/html-aria/#docconformance) marks `abbr`, `bdi`, `bdo`, `cite`, `del`, `ins`, `kbd`, `mark`, `pre`, `q`, `rp`, `rt`, `s`, `samp`, `small`, `sub`, `sup`, `time`, `u`, and `var` as "Naming Prohibited" unless they have an explicit `role`. This rule treats them like `div` and `span`, so they need a `role` that can be named.
 
+When the `role` attribute lists several roles, the rule uses the first one that is a recognized ARIA role, matched without regard to case, the same way browsers pick the role. A `role` that holds no recognized role counts as missing. The `doc-pageheader` and `doc-pagefooter` roles from [Digital Publishing ARIA](https://w3c.github.io/dpub-aria/) cannot be named either.
+
 Elements whose role can be named, like `li`, `blockquote`, `address`, `dt`, `dd`, `dfn`, and `ruby`, are not restricted by this rule.
 
 ## Examples

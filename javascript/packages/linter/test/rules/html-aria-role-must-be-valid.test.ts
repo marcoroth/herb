@@ -53,6 +53,16 @@ describe("html-aria-role-must-be-valid", () => {
     assertOffenses('<div role="buton lnk"></div>')
   })
 
+  it("should not show an error for an uppercase role", () => {
+    expectNoOffenses('<div role="IMG"></div>')
+  })
+
+  it("should show an error for roles separated by a non-breaking space", () => {
+    expectWarning("The `role` attribute must be a valid ARIA role. Role `button\u00a0link` is not recognized.")
+
+    assertOffenses('<div role="button\u00a0link"></div>')
+  })
+
   it("should show an error for an invalid attrbute", () => {
     expectWarning("The `role` attribute must be a valid ARIA role. Role `invalid-role` is not recognized.")
 

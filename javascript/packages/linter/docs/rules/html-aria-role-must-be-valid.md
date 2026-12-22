@@ -16,7 +16,7 @@ ARIA `role` attributes are used to define the purpose of an element to assistive
 
 Validating against the official list of ARIA roles prevents silent accessibility failures.
 
-The rule accepts the roles from WAI-ARIA 1.2, the WAI-ARIA 1.3 draft, the Graphics ARIA module, and the Digital Publishing ARIA module (the `doc-*` roles). The `role` attribute can list several space-separated roles as fallbacks, and the rule reports every role in that list that is not recognized.
+The rule accepts the roles from WAI-ARIA 1.2, the WAI-ARIA 1.3 draft, the Graphics ARIA module, and the Digital Publishing ARIA module (the `doc-*` roles). The `role` attribute can list several space-separated roles as fallbacks, and the rule reports every role in that list that is not recognized. Roles are matched without regard to case, and only ASCII whitespace separates them.
 
 ## Examples
 
