@@ -8,6 +8,7 @@ import { findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
 import { ParseCache } from "./parse-cache.js"
+import { contextForRule } from "./cross-file-guard.js"
 import { domToAST, sourcePathsIn, domNodesIn } from "./browser/dom-to-ast.js"
 import { browserRules } from "./browser/rules.js"
 
@@ -444,6 +445,8 @@ export class Linter {
       return []
     }
 
+    context = contextForRule(ruleClass, context)
+
     let isEnabled = true
     let ruleOffenses: UnboundLintOffense[]
 
@@ -805,13 +808,13 @@ export class Linter {
       const deferredRule = new deferredRuleClass() as Rule
 
       if (this.isSourceRuleClass(deferredRuleClass)) {
-        const unboundOffenses = (deferredRule as SourceRule).check(source, context)
+        const unboundOffenses = (deferredRule as SourceRule).check(source, contextForRule(deferredRuleClass, context))
         const boundOffenses = this.bindSeverity(unboundOffenses, deferredRuleClass.ruleName)
         this.offenses.push(...boundOffenses)
       } else {
         const parserRule = deferredRule as ParserRule
         const deferredParseResult = this.parseCache.get(source, parserRule.parserOptions)
-        const unboundOffenses = parserRule.check(deferredParseResult, context)
+        const unboundOffenses = parserRule.check(deferredParseResult, contextForRule(deferredRuleClass, context))
         const boundOffenses = this.bindSeverity(unboundOffenses, deferredRuleClass.ruleName)
         this.offenses.push(...boundOffenses)
       }
@@ -1087,7 +1090,7 @@ export class Linter {
           }
         }
 
-        const fixedResult = rule.autofix(offense, parseResult, context)
+        const fixedResult = rule.autofix(offense, parseResult, contextForRule(ruleClass, context))
 
         if (fixedResult) {
           fixed.push(offense)
@@ -1145,7 +1148,7 @@ export class Linter {
           continue
         }
 
-        const correctedSource = rule.autofix(offense, currentSource, context)
+        const correctedSource = rule.autofix(offense, currentSource, contextForRule(ruleClass, context))
 
         if (correctedSource) {
           currentSource = correctedSource
