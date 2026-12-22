@@ -1250,7 +1250,9 @@ export class Linter {
         const stripped = original.replace(parsed.match, "").replace(/[ \t]+$/, "")
 
         if (stripped.trim().length === 0) {
-          if (index + 1 < segments.length) {
+          const joinsLineBreaks = segments[index - 1] === "\r" && segments[index + 2] === "" && segments[index + 3] === "\n"
+
+          if (index + 1 < segments.length && !joinsLineBreaks) {
             segments.splice(index, 2)
           } else if (index > 0) {
             segments.splice(index - 1, 2)

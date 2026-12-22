@@ -215,6 +215,17 @@ describe("file-scoped herb:disable autofix", () => {
     })
   })
 
+  test("updateCounters keeps the blank line after an unused entry that follows a lone carriage return", () => {
+    const source = "<p></p>\r<%# herb:disable html-tag-name-lowercase 4 %>\r\n\n<p></p>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r\n\n<p></p>",
+      inserted: 0,
+      rewritten: 0,
+      deleted: 1,
+    })
+  })
+
   test("updateCounters deletes an unused entry on the last line after a lone carriage return", () => {
     const source = "<p></p>\r\n<p></p>\r<%# herb:disable html-tag-name-lowercase 4 %>"
 
