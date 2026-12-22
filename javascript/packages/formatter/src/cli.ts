@@ -435,8 +435,11 @@ export class CLI {
               if (isLikelySpecificFile) {
                 continue
               } else {
-                console.log(`No files found matching pattern: ${pattern}`)
-                process.exit(0)
+                if (positionals.length > 1) {
+                  console.log(`No files found matching pattern: ${pattern}`)
+                }
+
+                continue
               }
             }
 
@@ -461,7 +464,7 @@ export class CLI {
 
         this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
       } else {
-        const files = this.rejectExcludedFiles(await config.findFilesForTool('formatter', process.cwd()), config)
+        const files = await this.findFilesInDirectory(process.cwd(), config)
 
         if (files.length === 0) {
           console.log(`No files found matching configured patterns`)
@@ -585,16 +588,45 @@ export class CLI {
   }
 
   /**
+   * Find the files to format in a directory.
+   */
+  private async findFilesInDirectory(directory: string, config: Config): Promise<string[]> {
+    const files = await config.findFilesForTool('formatter', directory)
+
+    if (directory !== resolve(config.projectPath)) {
+      // That search matches the exclude patterns against the directory, which can drop files the project doesn't exclude
+      files.push(...await glob(config.filesConfigForFormatter.include || [], {
+        cwd: directory,
+        absolute: true,
+        ignore: this.searchIgnorePatterns(directory, config)
+      }))
+    }
+
+    return this.rejectExcludedFiles([...new Set(files)], config).sort()
+  }
+
+  /**
+   * The patterns a search can leave out right away. Outside of the project root these are only the
+   * defaults, so that the `node_modules` or `vendor` of a nested package is still left out.
+   */
+  private searchIgnorePatterns(directory: string, config: Config): string[] {
+    const { filesConfigForFormatter } = directory === resolve(config.projectPath) ? config : Config.fromObject({})
+
+    return filesConfigForFormatter.exclude || []
+  }
+
+  /**
    * Drop the files the config excludes. The exclude patterns are relative to the project, so a search
    * that starts in another directory doesn't apply them correctly on its own.
    */
   private rejectExcludedFiles(files: string[], config: Config): string[] {
     // With --force the formatter can run while it is disabled, and then no path counts as enabled
-    if (!config.isFormatterEnabled) {
-      return files
-    }
+    const enabledConfig = config.isFormatterEnabled ? config : Config.fromObject(
+      { ...config.config, formatter: { ...config.config.formatter, enabled: true } },
+      { projectPath: config.projectPath }
+    )
 
-    return files.filter(file => config.isFormatterEnabledForPath(resolve(file)))
+    return files.filter(file => enabledConfig.isFormatterEnabledForPath(resolve(file)))
   }
 
   private hasStdinInput(): boolean {
@@ -633,22 +665,14 @@ export class CLI {
       // Not a file/directory, treat as glob pattern
     }
 
-    const filesConfig = config.getFilesConfigForTool('formatter')
-
     if (isDirectory) {
-      const files = await config.findFilesForTool('formatter', resolve(pattern))
-      return this.rejectExcludedFiles(files, config)
+      return this.findFilesInDirectory(resolve(pattern), config)
     } else if (isFile) {
-      const testFiles = await glob(pattern, {
-        cwd: process.cwd(),
-        ignore: filesConfig.exclude || []
-      })
-
-      if (this.rejectExcludedFiles(testFiles, config).length === 0) {
+      if (this.rejectExcludedFiles([pattern], config).length === 0) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)
-          process.exit(0)
+          return []
         } else {
           console.error(`⚠️  Forcing formatter on excluded file: ${pattern}`)
           console.error()
@@ -659,7 +683,7 @@ export class CLI {
       return [pattern]
     }
 
-    const files = this.rejectExcludedFiles(await glob(pattern, { ignore: filesConfig.exclude || [] }), config)
+    const files = this.rejectExcludedFiles(await glob(pattern, { ignore: this.searchIgnorePatterns(process.cwd(), config) }), config)
 
     if (files.length === 0) {
       try {

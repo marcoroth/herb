@@ -54,6 +54,63 @@ describe("CLI exclude patterns", () => {
     expect(await readFile(other, "utf-8")).not.toBe(UNFORMATTED)
   })
 
+  it.each([
+    ["an excluded file after another file", ["other.html.erb", "notice.html.erb"]],
+    ["an excluded file before another file", ["notice.html.erb", "other.html.erb"]],
+    ["a glob with only excluded files", ["other.html.erb", "notice*.erb"]],
+  ])("still checks the other files when given %s", async (_description, args) => {
+    const result = await execBinary(["--check", ...args], undefined, { cwd: mail })
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toContain("other.html.erb")
+    expect(result.stdout).not.toContain("notice.html.erb")
+  })
+
+  it.each([
+    ["a file", ["notice.html.erb"]],
+    ["a glob", ["notice*.erb"]],
+    ["a directory", ["."]],
+    ["no arguments", []],
+  ])("formats a file in a subdirectory when only the one in the project root is excluded, given %s", async (_description, args) => {
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  exclude:\n    - "notice.html.erb"\n')
+
+    const result = await execBinary(args, undefined, { cwd: mail, stdin: "ignore" })
+
+    expectExitCode(result, 0)
+    expect(await readFile(excluded, "utf-8")).not.toBe(UNFORMATTED)
+  })
+
+  it.each([
+    ["a glob", ["**/*.erb"]],
+    ["a directory", ["."]],
+    ["no arguments", []],
+  ])("leaves out the node_modules of a subdirectory, given %s", async (_description, args) => {
+    const dependency = join(mail, "node_modules", "package", "file.html.erb")
+
+    await mkdir(join(mail, "node_modules", "package"), { recursive: true })
+    await writeFile(dependency, UNFORMATTED)
+
+    const result = await execBinary(args, undefined, { cwd: mail, stdin: "ignore" })
+
+    expectExitCode(result, 0)
+    expect(await readFile(dependency, "utf-8")).toBe(UNFORMATTED)
+    expect(await readFile(other, "utf-8")).not.toBe(UNFORMATTED)
+  })
+
+  it.each([
+    ["a glob", ["*.erb"]],
+    ["a directory", ["."]],
+    ["no arguments", []],
+  ])("still skips the excluded file when a disabled formatter is forced, given %s", async (_description, args) => {
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: false\n  exclude:\n    - "**/notice.html.erb"\n')
+
+    const result = await execBinary(["--force", ...args], undefined, { cwd: mail, stdin: "ignore" })
+
+    expectExitCode(result, 0)
+    expect(await readFile(excluded, "utf-8")).toBe(UNFORMATTED)
+    expect(await readFile(other, "utf-8")).not.toBe(UNFORMATTED)
+  })
+
   it("formats an excluded file from a subdirectory with --force", async () => {
     const result = await execBinary(["--force", "notice.html.erb"], undefined, { cwd: mail })
 
