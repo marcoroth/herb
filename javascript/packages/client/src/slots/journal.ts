@@ -91,8 +91,18 @@ export class Journal {
     this.kept.delete(token)
     this.reverted.add(inverses)
 
-    for (let position = inverses.length - 1; position >= 0; position -= 1) {
-      inverses[position]()
+    const previous = this.recording
+
+    if (previous === inverses) {
+      this.recording = null
+    }
+
+    try {
+      for (const inverse of [...inverses].reverse()) {
+        inverse()
+      }
+    } finally {
+      this.recording = previous
     }
 
     return true

@@ -717,6 +717,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     } finally {
       this.holding = false
+
+      if (this.queued.some((entry) => !this.busy(entry.slot))) {
+        this.flushQueued()
+      }
     }
   }
 

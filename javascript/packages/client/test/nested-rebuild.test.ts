@@ -480,6 +480,57 @@ describe("a transaction that writes a slot while it is being written", () => {
 
     expect(index.rangeOf(slot).toString()).toBe("outer")
   })
+
+  test("can be reverted by a listener while its write runs", () => {
+    const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+    const reverted: boolean[] = []
+
+    let token: RevertToken | null = null
+    let writes = 0
+
+    index.subscribe({
+      valueWritten: () => {
+        writes += 1
+
+        if (writes === 1) {
+          token = index.transaction(() => index.update(slot, "inner")).token
+        } else if (writes === 2) {
+          reverted.push(index.revert(token!))
+        }
+      },
+    })
+
+    index.update(slot, "outer")
+
+    expect(reverted).toEqual([true])
+    expect(index.rangeOf(slot).toString()).toBe("outer")
+  })
+})
+
+describe("a subscriber that throws while queued writes run", () => {
+  test("does not hold back the writes queued after it", () => {
+    const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+
+    let writes = 0
+
+    index.subscribe({
+      valueWritten: () => {
+        writes += 1
+
+        if (writes === 1) {
+          index.update(slot, "throwing")
+          index.update(slot, "last")
+        } else if (writes === 2) {
+          throw new Error("subscriber failed")
+        }
+      },
+    })
+
+    expect(() => index.update(slot, "outer")).toThrow("subscriber failed")
+    expect(index.rangeOf(slot).toString()).toBe("last")
+  })
 })
 
 describe("a listener that writes a slot thousands of times while it is being written", () => {
@@ -565,6 +616,44 @@ describe("a state that picks a branch without markup while a slot inside its con
     vi.unstubAllGlobals()
 
     expect(codes).toEqual(["herb-no-parked-branch"])
+  })
+})
+
+describe("a state that goes off and on again while a slot inside its conditional is being written", () => {
+  test("keeps the branch it shows", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><p><!--herb-slot:1-->zero<!--/herb-slot:1--></p><!--/herb-slot:0--></div>`,
+    )
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [FILE]: {
+            version: "aaaaaaaa",
+            declarations: [{ name: "open", kind: "boolean", default: "true", value: true, scope: "region" }],
+            reads: {},
+            conditionals: { 0: { arms: [["open", null, 0]], else: null } },
+          },
+        },
+      })}</template>`,
+    )
+
+    const state = new State(index, { refetch: "off" })
+    const slot = index.slot(FILE, 0)!
+
+    state.adopt()
+
+    connecting = () => {
+      state.setState({ open: false })
+      state.setState({ open: true })
+    }
+
+    index.update(index.slot(FILE, 1)!, `<x-connecting></x-connecting>new`)
+
+    expect(slot.branch).toBe(0)
+    expect(index.rangeOf(slot).toString()).toBe("new")
   })
 })
 
