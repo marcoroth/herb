@@ -1228,7 +1228,7 @@ test/fixtures/parser-errors.html.erb:2:22
 exports[`CLI Output Formatting > displays most violated rules with multiple offenses 1`] = `
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
-[error] Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+[error] Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
 
 test/fixtures/multiple-rule-offenses.html.erb:5:3
 
@@ -1242,7 +1242,7 @@ test/fixtures/multiple-rule-offenses.html.erb:5:3
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/14] ⎯⎯⎯⎯
 
-[error] Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+[error] Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
 
 test/fixtures/multiple-rule-offenses.html.erb:10:1
 
@@ -1256,7 +1256,7 @@ test/fixtures/multiple-rule-offenses.html.erb:10:1
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/14] ⎯⎯⎯⎯
 
-[error] Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+[error] Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
 
 test/fixtures/multiple-rule-offenses.html.erb:10:4
 
@@ -2569,9 +2569,9 @@ exports[`CLI Output Formatting > non-failing offenses tip > points at --log-leve
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
 
 multiple-rule-offenses.html.erb:
-  5:3  ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ⚠ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ⚠ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -2639,9 +2639,9 @@ exports[`CLI Output Formatting > non-failing offenses tip > stays quiet when --l
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
 
 multiple-rule-offenses.html.erb:
-  5:3  ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ⚠ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ⚠ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -2677,9 +2677,9 @@ exports[`CLI Output Formatting > non-failing offenses tip > stays quiet when log
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
 
 multiple-rule-offenses.html.erb:
-  5:3  ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ⚠ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ⚠ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ⚠ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -2715,9 +2715,9 @@ exports[`CLI Output Formatting > non-failing offenses tip > stays quiet when onl
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
 
 multiple-rule-offenses.html.erb:
-  5:3  ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -2906,9 +2906,9 @@ exports[`CLI Output Formatting > summary offense buckets > groups every severity
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
 test/fixtures/multiple-rule-offenses.html.erb:
-  5:3  ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -2943,9 +2943,9 @@ exports[`CLI Output Formatting > summary offense buckets > groups every severity
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
 test/fixtures/multiple-rule-offenses.html.erb:
-  5:3  ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -2980,9 +2980,9 @@ exports[`CLI Output Formatting > summary offense buckets > groups every severity
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
 test/fixtures/multiple-rule-offenses.html.erb:
-  5:3  ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -3017,9 +3017,9 @@ exports[`CLI Output Formatting > summary offense buckets > moves a severity betw
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
 
 multiple-rule-offenses.html.erb:
-  5:3  ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
@@ -3055,9 +3055,9 @@ exports[`CLI Output Formatting > summary offense buckets > splits the buckets wh
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
 
 multiple-rule-offenses.html.erb:
-  5:3  ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:1 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
-  10:4 ✗ Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
   3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
   3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
   3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
