@@ -1319,6 +1319,16 @@ describe("herb:disable comment formatting", () => {
   })
 
   test.each([
+    ["several spaces", "   "],
+    ["a newline", "\n"],
+    ["a tab", "\t"],
+  ])("keeps a single space when %s separates two lifted herb:disable comments", (_name, whitespace) => {
+    const source = `<div>One<%# herb:disable a %>${whitespace}<%# herb:disable b %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(`<div>One Two</div> <%# herb:disable a %> <%# herb:disable b %>`)
+  })
+
+  test.each([
     ["after text", `<div>\n  a\u00A0<%# herb:disable a %>\n</div>`, `<div>\n  a\u00A0 <%# herb:disable a %>\n</div>`],
     ["on its own line", `<div>\n  \u00A0<%# herb:disable a %>\n  <p>y</p>\n</div>`, `<div>\n  \u00A0 <%# herb:disable a %>\n  <p>y</p>\n</div>`],
     ["after a block element", `<div>\n  <p>x</p>\u00A0<%# herb:disable a %>\n  <p>y</p>\n</div>`, `<div>\n  <p>x</p>\n  \u00A0 <%# herb:disable a %>\n  <p>y</p>\n</div>`],

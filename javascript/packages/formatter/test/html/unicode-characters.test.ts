@@ -281,7 +281,7 @@ describe("Unicode character handling", () => {
     ["the gap between ERB output tags", '<%= a %>\u00A0<%= b %>', '<%= a %>\u00A0<%= b %>'],
     ["an ERB block", '<% if a %>\n  \u00A0\n<% end %>', '<% if a %>\n  \u00A0\n<% end %>'],
     ["a full-width space body", '<span>\u3000</span>', '<span>\u3000</span>'],
-    ["the text after empty inline elements", '<span></span><span></span>\u00A0', '<span></span>\n<span></span>\n\u00A0'],
+    ["the text after empty inline elements", '<span></span><span></span>\u00A0', '<span></span><span></span>\n\u00A0'],
     ["a block element after empty inline elements", '<div><span></span><span></span>\u00A0</div>', '<div><span></span><span></span>\u00A0</div>'],
   ])("Text holding only a non-ASCII space should be preserved in %s", (_name, source, expected) => {
     const result = formatter.format(source)
@@ -290,12 +290,14 @@ describe("Unicode character handling", () => {
     expect(formatter.format(result)).toBe(expected)
   })
 
-  test("Empty inline elements before text should be preserved", () => {
-    const source = '<span></span><span></span> x'
+  test.each([
+    ["before text", '<span></span><span></span> x', '<span></span><span></span>\nx'],
+    ["between glued inline elements", '<b>x</b><span></span><b>y</b>!', '<b>x</b><span></span><b>y</b>!'],
+  ])("Empty inline elements should be preserved %s", (_name, source, expected) => {
     const result = formatter.format(source)
 
-    expect(result).toBe('<span></span>\n<span></span>\nx')
-    expect(formatter.format(result)).toBe('<span></span>\n<span></span>\nx')
+    expect(result).toBe(expected)
+    expect(formatter.format(result)).toBe(expected)
   })
 
   test("NBSP preserved while regular spaces get normalized", () => {

@@ -2018,7 +2018,23 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       element.body
     )
 
-    return childInline !== null ? childInline : ""
+    return childInline ?? this.tryRenderEmptyInlineElement(element) ?? ""
+  }
+
+  /**
+   * Render an element with an empty body as its opening and closing tag, or null when the body has content.
+   * `tryRenderInlineFull` rejects an empty body, so a run of adjacent inline elements renders it here to keep it in the run.
+   */
+  private tryRenderEmptyInlineElement(element: HTMLElementNode): string | null {
+    if (element.body.length > 0) return null
+
+    const tagName = getTagName(element)
+    const openTagChildren = getOpenTagChildren(element)
+    const attributes = filterNodes(openTagChildren, HTMLAttributeNode)
+
+    return this.renderInlineOpen(tagName, attributes, false, this.extractInlineNodes(openTagChildren), openTagChildren) +
+      this.openingTagSentinel(element.open_tag) +
+      `</${tagName}>`
   }
 
   /**

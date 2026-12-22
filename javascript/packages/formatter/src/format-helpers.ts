@@ -170,13 +170,14 @@ export function hasWhitespaceBetween(children: Node[], startIndex: number, endIn
  * Filter children to remove insignificant whitespace
  */
 export function filterSignificantChildren(body: Node[]): Node[] {
-  return body.filter(child => {
+  return body.filter((child, index) => {
     if (isNode(child, WhitespaceNode)) return false
 
     if (isNode(child, HTMLTextNode)) {
       if (child.content === " ") return true
+      if (!isAsciiWhitespaceOnly(child.content)) return true
 
-      return !isAsciiWhitespaceOnly(child.content)
+      return isNode(body[index - 1], HTMLTextNode) && isNode(body[index + 1], HTMLTextNode)
     }
 
     return true
