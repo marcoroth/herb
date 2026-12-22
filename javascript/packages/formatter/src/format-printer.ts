@@ -2023,16 +2023,20 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   /**
    * Render an element with an empty body as its opening and closing tag, or null when the body has content.
-   * An Action View helper element renders as its helper call, or null when the call spans several lines.
+   * An Action View helper element renders as its helper call and the `<% end %>` of its block, or null when either spans several lines.
    * `tryRenderInlineFull` rejects an empty body, so a run of adjacent inline elements renders it here to keep it in the run.
    */
   private tryRenderEmptyInlineElement(element: HTMLElementNode): string | null {
     if (element.body.length > 0) return null
 
     if (isNode(element.open_tag, ERBOpenTagNode)) {
-      const call = this.withInlineMode(() => this.capture(() => this.visit(element.open_tag))).join("\n")
+      const renderTag = (tag: Node | null) => tag ? this.withInlineMode(() => this.capture(() => this.visit(tag))).join("\n") : ""
+      const call = renderTag(element.open_tag)
+      const end = renderTag(element.close_tag)
 
-      return call.includes("\n") ? null : call + this.openingTagSentinel(element.open_tag)
+      if (call.includes("\n") || end.includes("\n")) return null
+
+      return call + this.openingTagSentinel(element.open_tag) + end
     }
 
     if (!isHTMLOpenTagNode(element.open_tag)) return null
