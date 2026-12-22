@@ -512,5 +512,29 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "block with control flow in ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% ensure %>
+          <% if a? %>
+            x
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "block with rescue after ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% ensure %>
+          cleanup
+        <% rescue %>
+          failed
+        <% end %>
+      HTML
+    end
   end
 end
