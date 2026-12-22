@@ -49,6 +49,9 @@ class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext>
    * it. That makes the safe direction to stay quiet whenever an `<svg>` is
    * possible, including when only some call sites supply one, rather than to
    * lowercase markup that is already correct.
+   *
+   * Without a render graph the callers are unknown, so `checkTagName` also
+   * leaves SVG's camelCase names such as `<linearGradient>` alone.
    */
   private get mayBeInsideSVG(): boolean {
     const verdict = this.isInsideElementAcrossCallers("svg")
@@ -63,8 +66,7 @@ class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext>
 
     if (isBuiltInComponent(tagName)) return
 
-    // A caller may supply the enclosing <svg> when linting a template in isolation.
-    if (this.context.crossFile === false && SVG_CAMEL_CASE_ELEMENTS.has(tagName)) return
+    if (SVG_CAMEL_CASE_ELEMENTS.has(tagName) && this.isInsideElementAcrossCallers("svg") === "unknown") return
 
     if (/^[A-Z]/.test(tagName) && /[a-z]/.test(tagName) && !isKnownHTMLElement(tagName.toLowerCase())) return
 
@@ -90,6 +92,7 @@ class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext>
 export class HTMLTagNameLowercaseRule extends ParserRule<TagNameAutofixContext> {
   static autocorrectable = true
   static ruleName = "html-tag-name-lowercase"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("0.4.0")
   static defaultEnabledIn = this.version("0.4.0")
 

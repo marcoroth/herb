@@ -145,6 +145,7 @@ class NestedFormVisitor extends ElementStackVisitor {
 
 export class HTMLNoNestedFormsRule extends ParserRule {
   static ruleName = "html-no-nested-forms"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("0.11.0")
   static defaultEnabledIn = this.version("0.11.0")
 

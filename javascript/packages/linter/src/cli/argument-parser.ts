@@ -95,8 +95,8 @@ export class ArgumentParser {
       --no-github                   disable GitHub Actions annotations (even in GitHub Actions environment)
       --no-custom-rules             disable loading custom rules from project (custom rules are loaded by default from .herb/rules/**/*.{mjs,js})
       --no-cross-file               lint each file independently, skipping the partial index and render graph
-                                    skips checks for unused suppressions and stale counts
-                                    cannot be combined with --update-disable-counts
+                                    skips unused-suppression and stale-count checks for cross-file rules
+                                    cannot be combined with --update-disable-counts, --upgrade or --disable-failing
       -j, --jobs <n>                number of parallel workers for linting files [default: auto, CPU cores up to 8]
                                     use "auto" to detect based on available CPU cores
       --theme                       syntax highlighting theme (${THEME_NAMES.join("|")}) or path to custom theme file [default: ${DEFAULT_THEME}]
@@ -207,9 +207,17 @@ export class ArgumentParser {
     const loadCustomRules = !values["no-custom-rules"]
     const crossFile = !values["no-cross-file"]
 
-    if (!crossFile && updateCounters) {
-      console.error("Error: --no-cross-file and --update-disable-counts can't be combined.")
-      process.exit(1)
+    if (!crossFile) {
+      const conflicting = [
+        updateCounters && "--update-disable-counts",
+        upgrade && "--upgrade",
+        disableFailing && "--disable-failing",
+      ].find(Boolean)
+
+      if (conflicting) {
+        console.error(`Error: --no-cross-file and ${conflicting} can't be combined.`)
+        process.exit(1)
+      }
     }
 
     const allRules = values["all-rules"] || false

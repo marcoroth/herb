@@ -131,6 +131,25 @@ export class Linter {
   }
 
   /**
+   * Whether a rule reads the partial index or the render graph, so a run
+   * without them would see only part of its offenses.
+   */
+  static needsCrossFileIndexes(ruleClass: RuleClass): boolean {
+    return ruleClass.needsPartialIndex === true || ruleClass.needsPartialCallerIndex === true
+  }
+
+  /**
+   * Which cross-file indexes the given rules need. The render graph is built
+   * from the partial index, so needing it implies needing both.
+   */
+  static crossFileIndexesFor(ruleClasses: RuleClass[]): { partials: boolean, partialCallers: boolean } {
+    const partialCallers = ruleClasses.some(ruleClass => ruleClass.needsPartialCallerIndex === true)
+    const partials = partialCallers || ruleClasses.some(ruleClass => ruleClass.needsPartialIndex === true)
+
+    return { partials, partialCallers }
+  }
+
+  /**
    * Filters rules based on default config, user config overrides, and version gating.
    *
    * Priority:
@@ -546,6 +565,8 @@ export class Linter {
    *   - Comment, N > 0 and E == 0: nothing to suppress; drift map triggers
    *     `herb-disable-comment-out-of-date` with the "remove the count" variant.
    *   - Comment, `all`: suppress every offense, never emit drift.
+   *   - Rule in `incompleteRuleNames`: the count is an upper bound, since a
+   *     caller or partial may hold the rest. Suppress up to E, never emit drift.
    *
    * Drift is recorded on `counterDriftByRule` for the file-scoped meta-rule
    * to consume after the main rule loop.
@@ -561,6 +582,7 @@ export class Linter {
     }
 
     const ignoreCounterComments = context.ignoreCounterComments || context.ignoreDisableComments
+    const incomplete = context.incompleteRuleNames?.has(ruleName) ?? false
     const actual = offenses.length
 
     if (entry.count === "all") {
@@ -571,17 +593,19 @@ export class Linter {
 
     const expected = entry.count
 
-    context.counterDriftByRule?.set(ruleName, {
-      ruleName,
-      expected,
-      actual,
-      line: entry.line,
-      column: entry.column,
-      raw: entry.raw,
-      countOffset: entry.countOffset,
-      countLength: entry.countLength,
-      measurable: true,
-    })
+    if (!incomplete) {
+      context.counterDriftByRule?.set(ruleName, {
+        ruleName,
+        expected,
+        actual,
+        line: entry.line,
+        column: entry.column,
+        raw: entry.raw,
+        countOffset: entry.countOffset,
+        countLength: entry.countLength,
+        measurable: true,
+      })
+    }
 
     if (ignoreCounterComments) {
       return { kept: offenses, suppressed: [] }
@@ -590,9 +614,7 @@ export class Linter {
     if (actual === 0) return { kept: [], suppressed: [] }
     if (expected === 0) return { kept: offenses, suppressed: [] }
 
-    // A count may also cover offenses that only a caller or partial can reveal.
-    // Without cross-file analysis, keep suppressing up to that count.
-    if (expected > actual && context.crossFile !== false) {
+    if (expected > actual && !incomplete) {
       return { kept: offenses, suppressed: [] }
     }
 
@@ -653,13 +675,13 @@ export class Linter {
     const lexResult = this.herb.lex(source)
     const hasParserErrors = parseResult.recursiveErrors().length > 0
     const sourceLines = source.split("\n")
+    const ignoredOffensesByLine = new Map<number, Set<string>>()
     const herbDisableCache = new Map<number, string[]>()
     const herbCounterCache = new Map<string, HerbCounterCacheEntry>()
-
-    // Both deferred checks need the full set of offenses to judge a suppression.
-    const verifyDisableComments = context?.crossFile !== false
-    const ignoredOffensesByLine = verifyDisableComments ? new Map<number, Set<string>>() : undefined
-    const counterDriftByRule = verifyDisableComments ? new Map<string, HerbCounterDrift>() : undefined
+    const counterDriftByRule = new Map<string, HerbCounterDrift>()
+    const incompleteRuleNames = context?.crossFile === false
+      ? new Set(this.rules.filter(ruleClass => Linter.needsCrossFileIndexes(ruleClass)).map(ruleClass => ruleClass.ruleName))
+      : undefined
 
     let counterSuppressedCount = 0
 
@@ -710,6 +732,7 @@ export class Linter {
       validRuleNames: this.getAvailableRules().map(ruleClass => ruleClass.ruleName),
       ignoredOffensesByLine,
       counterDriftByRule,
+      incompleteRuleNames,
       ignoreCounterComments: context?.ignoreCounterComments,
       indentWidth: context?.indentWidth ?? this.config?.formatter?.indentWidth,
       indentStyle: context?.indentStyle ?? this.config?.formatter?.indentStyle,
@@ -728,7 +751,7 @@ export class Linter {
       if (configuredRuleNames.has(ruleName)) continue
       if (!availableRuleNames.has(ruleName)) continue
 
-      counterDriftByRule?.set(ruleName, {
+      counterDriftByRule.set(ruleName, {
         ruleName,
         expected: entry.count,
         actual: 0,

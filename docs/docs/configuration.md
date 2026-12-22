@@ -142,7 +142,9 @@ Use `--no-cross-file` to lint each selected template independently. Herb skips b
 herb-lint --no-cross-file app/views/posts/
 ```
 
-In this mode, Herb honors `herb:disable` comments but skips checking whether they are still needed or their counts are current. Each count suppresses up to that many offenses. The `--update-disable-counts` option is incompatible with `--no-cross-file`.
+In this mode, Herb honors `herb:disable` comments for rules that read other templates but skips checking whether those comments are still needed or their counts are current. Each of their counts suppresses up to that many offenses. The `--update-disable-counts`, `--upgrade` and `--disable-failing` options are incompatible with `--no-cross-file`.
+
+Without the flag, Herb still skips building the partial index and render graph when no enabled rule needs them.
 
 ## Linter Configuration
 

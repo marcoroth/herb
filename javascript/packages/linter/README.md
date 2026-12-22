@@ -314,9 +314,13 @@ By default, Herb builds a partial index and a render graph for the project, even
 npx @herb-tools/linter --no-cross-file app/views/posts/_card.html.erb
 ```
 
-For example, `html-no-nested-links` still reports a link inside another link in the same template. It skips the case where the outer link is in a template that renders the partial. A caller can also provide context that would prevent a diagnostic, so results may differ from a full run. Herb preserves SVG names like `linearGradient` during `--fix` because the enclosing `<svg>` may be in a caller.
+For example, `html-no-nested-links` still reports a link inside another link in the same template. It skips the case where the outer link is in a template that renders the partial. A caller can also provide context that would prevent a diagnostic, so results may differ from a full run. Without a render graph, `html-tag-name-lowercase` leaves SVG names like `linearGradient` alone, because the enclosing `<svg>` may be in a caller.
 
-Since some offenses may be missing, Herb skips the checks for unnecessary `herb:disable` comments and out-of-date counts. Each file-scoped count still suppresses up to that many offenses, even if fewer are visible. You can't combine `--no-cross-file` with `--update-disable-counts`.
+Since rules that read the partial index or render graph may be missing offenses, Herb skips the checks for unnecessary `herb:disable` comments and out-of-date counts for those rules. Each of their file-scoped counts still suppresses up to that many offenses, even if fewer are visible. Comments for the other rules are checked as usual.
+
+You can't combine `--no-cross-file` with `--update-disable-counts`, `--upgrade` or `--disable-failing`, since each of them writes a decision based on the offenses it finds.
+
+Without the flag, Herb still only builds the indexes when an enabled rule needs them, so `--only html-no-duplicate-ids` skips that work on its own.
 
 When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
 
@@ -876,6 +880,10 @@ You can override the `defaultConfig` getter to customize these defaults, as show
 - `defaultConfig` - Optional, returns the default configuration for the rule
 - `isEnabled()` - Optional, dynamically determines if the rule should run
 - `autofix()` - Optional, implements automatic fixing for the rule
+- `static needsPartialIndex` - Optional, set to `true` when the rule reads `context.partials`
+- `static needsPartialCallerIndex` - Optional, set to `true` when the rule reads `context.partialCallers`
+
+The CLI only builds the partial index and render graph when an enabled rule declares that it needs them, so `context.partials` and `context.partialCallers` are `undefined` for a rule that doesn't.
 
 Custom rules are loaded automatically by default. Use `--no-custom-rules` to disable them.
 

@@ -164,6 +164,46 @@ describe("CLI call chain output", () => {
     expect(ignoring.offenses).toHaveLength(3)
   })
 
+  test("--no-cross-file still checks disable comments for rules that don't read other templates", () => {
+    const root = project({
+      "app/views/posts/index.html.erb": dedent`
+        <%# herb:disable html-no-duplicate-ids 2 %>
+        <p id="a"></p><p id="a"></p>
+        <p>Local</p> <%# herb:disable html-no-duplicate-ids %>
+        <p>Cross-file</p> <%# herb:disable html-no-nested-links %>
+      `,
+    })
+    const args = ["--json", "--only", "html-no-duplicate-ids,html-no-nested-links,herb-disable-comment-unnecessary,herb-disable-comment-out-of-date"]
+    const codes = (output: string) => JSON.parse(output).offenses.map((offense: { code: string, location: { start: { line: number } } }) => `${offense.location.start.line}:${offense.code}`).sort()
+
+    expect(codes(runLinterIn(root, ...args).output)).toEqual([
+      "1:herb-disable-comment-out-of-date",
+      "2:html-no-duplicate-ids",
+      "3:herb-disable-comment-unnecessary",
+      "4:herb-disable-comment-unnecessary",
+    ])
+
+    expect(codes(runLinterIn(root, ...args, "--no-cross-file").output)).toEqual([
+      "1:herb-disable-comment-out-of-date",
+      "2:html-no-duplicate-ids",
+      "3:herb-disable-comment-unnecessary",
+    ])
+  })
+
+  test.each(["--upgrade", "--disable-failing"])("--no-cross-file can't be combined with %s", (flag) => {
+    const config = 'version: "0.11.3"\n'
+    const root = project({
+      ".herb.yml": config,
+      "app/views/posts/index.html.erb": "<p>Page</p>\n",
+    })
+
+    const { output, exitCode } = runLinterIn(root, "--no-cross-file", flag)
+
+    expect(exitCode).toBe(1)
+    expect(output).toBe(`Error: --no-cross-file and ${flag} can't be combined.`)
+    expect(readFileSync(join(root, ".herb.yml"), "utf-8")).toBe(config)
+  })
+
   test("prints the call chain under a cross-file offense", () => {
     const root = project({
       "app/views/layouts/application.html.erb": LAYOUT,

@@ -135,6 +135,7 @@ class ActionViewNoStrictLocalsErrorVisitor extends BaseRuleVisitor {
 
 export class ActionViewNoStrictLocalsErrorRule extends ParserRule {
   static ruleName = "actionview-no-strict-locals-error"
+  static needsPartialIndex = true
   static introducedIn = this.version("0.11.0")
   static defaultEnabledIn = this.version("0.11.0")
 
