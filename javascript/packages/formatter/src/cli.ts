@@ -620,9 +620,14 @@ export class CLI {
    * that starts in another directory doesn't apply them correctly on its own.
    */
   private rejectExcludedFiles(files: string[], config: Config): string[] {
+    const exclude = config.filesConfigForFormatter.exclude || []
+
+    // A search leaves out everything in a directory that is excluded as `mail` or `mail/`, a path check needs `mail/**`
+    const directories = exclude.filter(pattern => !pattern.endsWith('*')).map(pattern => `${pattern.replace(/\/+$/, '')}/**`)
+
     // With --force the formatter can run while it is disabled, and then no path counts as enabled
-    const enabledConfig = config.isFormatterEnabled ? config : Config.fromObject(
-      { ...config.config, formatter: { ...config.config.formatter, enabled: true } },
+    const enabledConfig = Config.fromObject(
+      { ...config.config, formatter: { ...config.config.formatter, enabled: true, exclude: [...exclude, ...directories] } },
       { projectPath: config.projectPath }
     )
 
