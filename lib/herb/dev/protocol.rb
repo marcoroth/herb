@@ -39,13 +39,14 @@ module Herb
         }
       end
 
-      #: (project: String?, ?broken_files: Array[String]) -> Hash[Symbol, untyped]
-      def self.welcome(project:, broken_files: [])
-        {
-          type: "welcome",
-          project: project,
-          broken_files: broken_files,
-        }
+      #: (project: String?, ?broken_files: Array[Hash[Symbol, untyped]]?, ?instance: String?) -> Hash[Symbol, untyped]
+      def self.welcome(project:, broken_files: [], instance: nil)
+        message = { type: "welcome", project: project } #: Hash[Symbol, untyped]
+
+        message[:instance] = instance if instance
+        message[:broken_files] = broken_files unless broken_files.nil?
+
+        message
       end
 
       #: (file: String, version: String?, node_path: Array[Integer], scope: Symbol, ?debug_disabled: bool) -> Hash[Symbol, untyped]
