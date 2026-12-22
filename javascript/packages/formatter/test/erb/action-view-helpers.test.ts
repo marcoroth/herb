@@ -81,16 +81,27 @@ describe("@herb-tools/formatter - ActionView Helpers", () => {
     expect(result).toEqual(source)
   })
 
-  test("keeps the helper call of an empty helper element in a run of inline elements", () => {
-    const source = `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span(class: "badge") %><b>y</b> words words words words words words</div>`
+  test.each([
+    ["on one line", `<p><b>x</b><%= tag.span(class: "badge") %><b>y</b></p>`, `<p><b>x</b><%= tag.span(class: "badge") %><b>y</b></p>`],
+    [
+      "on a broken line",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span(class: "badge") %><b>y</b> words words words words words words</div>`,
+      dedent`
+        <div class="${"a".repeat(70)}">
+          <b>x</b><%= tag.span(class: "badge") %><b>y</b>
+          words words words words words words
+        </div>
+      `,
+    ],
+    [
+      "spanning several lines",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span(\n  class: "badge"\n) %><b>y</b> words</div>`,
+      `<div class="${"a".repeat(70)}">\n  <b>x</b>\n  <%= tag.span(\n  class: "badge"\n) %>\n  <b>y</b> words\n</div>`,
+    ],
+  ])("keeps an empty helper element glued in a run of inline elements %s", (_name, source, expected) => {
     const result = formatter.format(source)
 
-    expect(result).toEqual(dedent`
-      <div class="${"a".repeat(70)}">
-        <b>x</b>
-        <%= tag.span(class: "badge") %>
-        <b>y</b> words words words words words words
-      </div>
-    `)
+    expect(result).toEqual(expected)
+    expect(formatter.format(result)).toEqual(expected)
   })
 })
