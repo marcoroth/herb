@@ -65,7 +65,7 @@ export interface KeptPermanent {
   kept: Element[]
 }
 
-export function keepPermanent(anchor: SlotAnchor, fragment: DocumentFragment): KeptPermanent {
+export function keepPermanent(anchor: SlotAnchor, fragment: DocumentFragment, current: () => boolean = () => true): KeptPermanent {
   const incoming = fragment.querySelectorAll(PERMANENT_SELECTOR)
   const kept: Element[] = []
 
@@ -79,6 +79,10 @@ export function keepPermanent(anchor: SlotAnchor, fragment: DocumentFragment): K
   let focused: HTMLElement | null = null
 
   for (const placeholder of incoming) {
+    if (!current()) {
+      break
+    }
+
     const element = live.get(placeholder.id)
 
     if (!element || !fragment.contains(placeholder)) {

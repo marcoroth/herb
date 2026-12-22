@@ -214,3 +214,138 @@ describe("a listener that switches the conditional it was told about", () => {
     expect(built).toEqual([1])
   })
 })
+
+describe("an element that applies a payload to its slot while it connects", () => {
+  const CONTENT = `<x-connecting></x-connecting><b data-herb-slot="1:child"></b>`
+
+  test("shows the values for the branch being switched to", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><i>zero</i><!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->${CONTENT}</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+    const deferred: unknown[] = []
+
+    connecting = () => deferred.push(...index.apply(payload({ 0: { branch: 1, slots: { 1: "newer" } } })).deferred)
+    index.switchBranch(slot, 1, { 1: "older" })
+
+    expect(deferred).toEqual([])
+    expect(slot.branch).toBe(1)
+    expect(index.rangeOf(slot).toString()).toBe("newer")
+  })
+
+  test("shows the values for the key being rebuilt for", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:keyed:post:1--><b data-herb-slot="1:child">first</b><!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item-->${CONTENT}</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+    const deferred: unknown[] = []
+
+    connecting = () => deferred.push(...index.apply(payload({ 0: { key: "post:2", slots: { 1: "newer" } } })).deferred)
+    index.rebuildKeyed(slot, "post:2", { 1: "older" })
+
+    expect(deferred).toEqual([])
+    expect(slot.key).toBe("post:2")
+    expect(index.rangeOf(slot).toString()).toBe("newer")
+  })
+})
+
+describe("an element that hides its conditional while it connects", () => {
+  test("leaves it empty", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><i>zero</i><!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1--><x-connecting></x-connecting>one</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+
+    connecting = () => index.switchBranch(slot, null)
+    index.switchBranch(slot, 1)
+
+    expect(slot.branch).toBeNull()
+    expect(index.rangeOf(slot).toString()).toBe("")
+  })
+})
+
+describe("a listener that writes the slot it was told about", () => {
+  const KEPT = `<div id="post_tags" data-herb-permanent=""><input></div>`
+
+  function focused(html: string): { index: Slots; input: HTMLInputElement } {
+    const index = mounted(html)
+    const input = document.querySelector("input")!
+
+    input.focus()
+
+    return { index, input }
+  }
+
+  test("keeps focus in a permanent element when it switches the branch", () => {
+    const { index, input } = focused(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->${KEPT}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->one${KEPT}<!--herb-branch:0:2-->two${KEPT}</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+    const unsubscribe = index.subscribe({
+      branchSwitched: () => {
+        unsubscribe()
+        index.switchBranch(slot, 2)
+      },
+    })
+
+    index.switchBranch(slot, 1)
+
+    expect(slot.branch).toBe(2)
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus in a permanent element when it rebuilds the keyed slot", () => {
+    const { index, input } = focused(
+      `<div><!--herb-slot:0:keyed:post:1-->${KEPT}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item-->${KEPT}</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+    const unsubscribe = index.subscribe({
+      keyedRebuilt: () => {
+        unsubscribe()
+        index.rebuildKeyed(slot, "post:3")
+      },
+    })
+
+    index.rebuildKeyed(slot, "post:2")
+
+    expect(slot.key).toBe("post:3")
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus in a permanent element when it updates the value", () => {
+    const { index, input } = focused(`<div><!--herb-slot:0-->${KEPT}<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        index.update(slot, `two${KEPT}`)
+      },
+    })
+
+    index.update(slot, `one${KEPT}`)
+
+    expect(index.rangeOf(slot).toString()).toBe("two")
+    expect(document.activeElement).toBe(input)
+  })
+})
+
+describe("two permanent elements, the first of which writes their slot while it leaves", () => {
+  test("keeps the second one where that write put it", () => {
+    const leaves = `<x-leaving id="post_tags" data-herb-permanent=""></x-leaving>`
+    const stays = `<p id="post_body" data-herb-permanent="">body</p>`
+    const index = mounted(`<div><!--herb-slot:0-->${leaves}${stays}<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+    const body = document.getElementById("post_body")
+
+    leaving = () => index.update(slot, `two${stays}`)
+    index.update(slot, `one${leaves}${stays}`)
+
+    expect(index.rangeOf(slot).toString()).toBe("twobody")
+    expect(document.getElementById("post_body")).toBe(body)
+  })
+})
