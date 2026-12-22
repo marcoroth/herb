@@ -3,6 +3,7 @@ import {
   blockArgumentNames,
   blockLocalVariableNames,
   collectAssignedLocalNames,
+  headerAssignedLocalNames,
   isAssignmentNode,
   isControlFlowNode,
   isDirectCallOnLocal,
@@ -13,7 +14,7 @@ import {
 } from "../utils/prism-rule-utils.js"
 import { ParserRule } from "../types.js"
 
-import { isERBBlockNode, isERBOutputNode } from "@herb-tools/core"
+import { isERBBlockNode, isERBContentNode, isERBOutputNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ERBBlockNode, ERBContentNode, ERBNode, ParserOptions, PrismNode } from "@herb-tools/core"
@@ -29,9 +30,9 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
   visitERBBlockNode(node: ERBBlockNode): void {
     const call = node.prismNode
     const argumentNames = blockArgumentNames(node)
-    const yieldsSlotBuilder = Boolean(call) && (isSlotBuilderRenderCall(call) || isSlotSetterCall(call))
+    const yieldsSlotBuilder = Boolean(call) && (isSlotBuilderRenderCall(call) || this.isSlotSetterOnBuilder(call))
 
-    this.reassign(collectAssignedLocalNames(call))
+    this.reassign(headerAssignedLocalNames(call))
 
     this.scopes.push({
       boundNames: new Set([...argumentNames, ...blockLocalVariableNames(call)]),
@@ -44,9 +45,13 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
   }
 
   visitERBNode(node: ERBNode): void {
-    if (isERBBlockNode(node)) return
+    if (isERBBlockNode(node) || !("prismNode" in node)) return
 
-    if ("prismNode" in node) this.reassign(collectAssignedLocalNames(node.prismNode))
+    if (isERBContentNode(node)) {
+      this.reassign(collectAssignedLocalNames(node.prismNode))
+    } else {
+      this.reassign(headerAssignedLocalNames(node.prismNode))
+    }
   }
 
   private reassign(names: string[]): void {

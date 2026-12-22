@@ -219,6 +219,19 @@ describe("ERBNoSilentStatementRule", () => {
     `)
   })
 
+  test("should report for slot setters on a slot setter block argument outside a render block", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `header.with_title("Title")` to a controller, helper, or presenter.',
+      { line: 2, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= other.with_header do |header| %>
+        <% header.with_title("Title") %>
+      <% end %>
+    `)
+  })
+
   test.each(["helpers.render", "view_context.render"])("should not report for slot setters on a %s block argument", call => {
     expectNoOffenses(dedent`
       <%= ${call} CardComponent.new do |card| %>
@@ -276,6 +289,18 @@ describe("ERBNoSilentStatementRule", () => {
       <%= render CardComponent.new do |card| %>
         ${header}
           <% card.with_header { "Header" } %>
+        <% end %>
+      <% end %>
+    `)
+  })
+
+  test.each(["items.each do", "for item in items"])("should keep the render block argument before a later header reassigns it in %s", header => {
+    expectNoOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% ${header} %>
+          <% card.with_header { "Header" } %>
+          <% if card = other %>
+          <% end %>
         <% end %>
       <% end %>
     `)

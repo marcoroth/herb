@@ -232,6 +232,21 @@ export function collectAssignedLocalNames(node: PrismNode | null | undefined): s
   return collector.names
 }
 
+const CONDITION_HEADER_TYPES = ["IfNode", "UnlessNode", "WhileNode", "UntilNode", "CaseNode", "CaseMatchNode"] as const
+
+/**
+ * The local variable names a structural ERB tag writes in its own header, as in `if card = other`,
+ * `items(card = other).each do` or `for card in cards`. Bodies come from later tags, so they are left out.
+ */
+export function headerAssignedLocalNames(node: PrismNode | null | undefined): string[] {
+  if (!node) return []
+  if (isPrismNodeType(node, "CallNode")) return [node.receiver, node.arguments_].flatMap(collectAssignedLocalNames)
+  if (isPrismNodeType(node, "ForNode")) return [node.index, node.collection].flatMap(collectAssignedLocalNames)
+  if (CONDITION_HEADER_TYPES.some(type => isPrismNodeType(node, type))) return collectAssignedLocalNames(node.predicate)
+
+  return []
+}
+
 export function isStaticPartialPath(node: PrismNode): boolean {
   if (isStringLiteral(node)) return true
 
