@@ -226,6 +226,27 @@ describe("file-scoped herb:disable autofix", () => {
     })
   })
 
+  test("updateCounters rewrites every drifted count in one directive", () => {
+    const linter = buildLinter()
+    const source = dedent`
+      <%# herb:disable html-tag-name-lowercase 1, html-attribute-double-quotes 1 %>
+      <DIV class='a' id='b' title='c'></DIV>
+    `
+
+    const result = linter.updateCounters(source)
+
+    expect(result).toEqual({
+      source: dedent`
+        <%# herb:disable html-tag-name-lowercase 2, html-attribute-double-quotes 3 %>
+        <DIV class='a' id='b' title='c'></DIV>
+      `,
+      inserted: 0,
+      rewritten: 2,
+      deleted: 0,
+    })
+    expect(linter.lint(result.source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")).toEqual([])
+  })
+
   test("updateCounters deletes an unused entry on the last line after a lone carriage return", () => {
     const source = "<p></p>\r\n<p></p>\r<%# herb:disable html-tag-name-lowercase 4 %>"
 

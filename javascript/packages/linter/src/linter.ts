@@ -1208,7 +1208,7 @@ export class Linter {
     let rewritten = 0
     let deleted = 0
 
-    const rewriteOps: Array<{ line: number, ruleName: string, oldRaw: string, newRaw: string }> = []
+    const rewriteOps: Array<{ line: number, ruleName: string, pattern: RegExp, count: number }> = []
     const deleteOps: Array<{ line: number, ruleName: string, oldRaw: string }> = []
 
     for (const [ruleName, current] of existing) {
@@ -1227,14 +1227,17 @@ export class Linter {
       const newRaw = current.raw.replace(pattern, `$1${actual}`)
 
       if (newRaw !== current.raw) {
-        rewriteOps.push({ line: current.line, ruleName, oldRaw: current.raw, newRaw })
+        rewriteOps.push({ line: current.line, ruleName, pattern, count: actual })
         rewritten++
       }
     }
 
     for (const op of rewriteOps) {
       const index = (op.line - 1) * 2
-      segments[index] = segments[index].replace(op.oldRaw, op.newRaw)
+      const parsed = parseHerbDisableLine(segments[index])
+      if (!parsed) continue
+
+      segments[index] = segments[index].replace(parsed.match, parsed.match.replace(op.pattern, `$1${op.count}`))
     }
 
     for (const op of [...deleteOps].sort((a, b) => b.line - a.line)) {
