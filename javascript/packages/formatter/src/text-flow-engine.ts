@@ -1,4 +1,4 @@
-import { isNode, getTagName, isPureWhitespaceNode } from "@herb-tools/core"
+import { isNode, getTagName } from "@herb-tools/core"
 import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 
@@ -6,12 +6,15 @@ import {
   ASCII_WHITESPACE,
   buildLineWithWord,
   countAdjacentInlineElements,
+  isAsciiWhitespaceNode,
   isClosingPunctuation,
   isInlineElement,
   isLineBreakingElement,
   isOwnLineERBTag,
   isERBTagNode,
   needsSpaceBetween,
+  trimAsciiWhitespace,
+  trimTrailingAsciiWhitespace,
 } from "./format-helpers.js"
 
 import {
@@ -103,7 +106,7 @@ export class TextFlowEngine {
     for (let index = startIndex; index < children.length && processedCount < count; index++) {
       const child = children[index]
 
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+      if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
         continue
       }
 
@@ -112,7 +115,11 @@ export class TextFlowEngine {
       }
 
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
-        inlineContent += this.delegate.renderInlineElementAsString(child)
+        const rendered = this.delegate.renderInlineElementAsString(child)
+
+        if (!rendered) break
+
+        inlineContent += rendered
         inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
@@ -134,7 +141,7 @@ export class TextFlowEngine {
       for (let index = lastProcessedIndex + 1; index < children.length; index++) {
         const child = children[index]
 
-        if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+        if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
           continue
         }
 
@@ -151,7 +158,7 @@ export class TextFlowEngine {
         }
 
         if (isNode(child, HTMLTextNode)) {
-          const trimmed = child.content.trim()
+          const trimmed = trimAsciiWhitespace(child.content)
 
           if (trimmed && /^[.!?:;%]/.test(trimmed)) {
             const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
@@ -209,7 +216,7 @@ export class TextFlowEngine {
         continue
       }
 
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+      if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
         textFlowBuffer.push(child)
         index++
         continue
@@ -223,12 +230,15 @@ export class TextFlowEngine {
         const { processedIndices: newProcessedIndices, lastIndex } =
           this.renderAdjacentInlineElements(children, adjacentCount, index, processedIndices)
 
-        newProcessedIndices.forEach(i => processedIndices.add(i))
-        index = lastIndex + 1
-      } else {
-        textFlowBuffer.push(child)
-        index++
+        if (newProcessedIndices.size > 0) {
+          newProcessedIndices.forEach(i => processedIndices.add(i))
+          index = lastIndex + 1
+          continue
+        }
       }
+
+      textFlowBuffer.push(child)
+      index++
     }
 
     flushTextFlow()
@@ -258,7 +268,7 @@ export class TextFlowEngine {
         const text = unit.content.replace(ASCII_WHITESPACE, ' ')
         const hasLeadingSpace = text.startsWith(' ')
         const hasTrailingSpace = text.endsWith(' ')
-        const trimmedText = text.trim()
+        const trimmedText = trimAsciiWhitespace(text)
 
         if (trimmedText) {
           if (hasLeadingSpace && words.length > 0) {
@@ -310,7 +320,7 @@ export class TextFlowEngine {
 
     // Trim trailing space from last word before final flush
     if (words.length > 0) {
-      words[words.length - 1] = words[words.length - 1].trimEnd()
+      words[words.length - 1] = trimTrailingAsciiWhitespace(words[words.length - 1])
     }
 
     this.flushWords(words, endingNodes)
@@ -337,7 +347,7 @@ export class TextFlowEngine {
       const nextEffectiveLength = effectiveLength + spaceBefore + word.length
 
       if (currentLine && !isClosingPunctuation(word) && nextEffectiveLength > wrapWidth) {
-        const trimmedLine = currentLine.trim()
+        const trimmedLine = trimAsciiWhitespace(currentLine)
 
         if (trimmedLine) {
           lines.push(this.delegate.indent + trimmedLine)
@@ -356,7 +366,7 @@ export class TextFlowEngine {
     }
 
     if (currentLine) {
-      const trimmedLine = currentLine.trim()
+      const trimmedLine = trimAsciiWhitespace(currentLine)
 
       if (trimmedLine) {
         lines.push(this.delegate.indent + trimmedLine)
