@@ -591,21 +591,32 @@ export class CLI {
    * Find the files to format in a directory.
    */
   private async findFilesInDirectory(directory: string, config: Config): Promise<string[]> {
-    const files = await config.findFilesForTool('formatter', directory)
+    const projectPath = resolve(config.projectPath)
 
-    if (directory !== resolve(config.projectPath)) {
-      // That search matches the patterns against the directory instead of the project, so it can miss files
-      const candidates = await glob('**/*', {
-        cwd: directory,
-        absolute: true,
-        dot: true,
-        ignore: this.searchIgnorePatterns(directory, config)
-      })
-
-      files.push(...candidates.filter(file => config.isPathIncludedForTool(file, 'formatter')))
+    if (directory === projectPath) {
+      return this.rejectExcludedFiles(await config.findFilesForTool('formatter', directory), config).sort()
     }
 
-    return this.rejectExcludedFiles([...new Set(files)], config, directory).sort()
+    // The include patterns are relative to the project, so look for the file names they end with and check the whole path after
+    const { include = [] } = config.filesConfigForFormatter
+    const negated = include.filter(pattern => /^!(?!\()/.test(pattern))
+    const included = include.filter(pattern => !negated.includes(pattern))
+    const names = included.map(pattern => /\{[^}]*\//.test(pattern) ? '**/*' : `**/${posix.basename(pattern)}`)
+
+    const base = convertPathToPattern(this.projectRelativePath(directory, config))
+    const ignore = this.searchIgnorePatterns(directory, config).map(pattern => posix.join(base, pattern))
+
+    const candidates = await glob([...new Set(names)].map(name => posix.join(base, name)), {
+      cwd: projectPath,
+      absolute: true,
+      dot: true,
+      ignore: [...ignore, ...negated.map(pattern => pattern.slice(1))]
+    })
+
+    const includeConfig = Config.fromObject({ formatter: { include: included } }, { projectPath: config.projectPath })
+    const files = candidates.filter(file => includeConfig.isPathIncludedForTool(file, 'formatter'))
+
+    return this.rejectExcludedFiles(files, config, directory).sort()
   }
 
   /**

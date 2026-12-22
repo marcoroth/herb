@@ -187,6 +187,25 @@ describe("CLI exclude patterns", () => {
     expect(result.stdout).not.toContain("skipped.html.erb")
   })
 
+  it.each([
+    ["the current directory from a subdirectory", ["."], "mail"],
+    ["no arguments from a subdirectory", [], "mail"],
+    ["a directory from the project root", ["mail"], "."],
+    ["no arguments from the project root", [], "."],
+  ])("matches the include patterns against the project for %s", async (_description, args, cwd) => {
+    await mkdir(join(mail, "texts"))
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "texts/*.text.erb"\n    - "!**/generated.html.erb"\n')
+    await writeFile(join(mail, "texts", "nested.text.erb"), UNFORMATTED)
+    await writeFile(join(mail, "generated.html.erb"), UNFORMATTED)
+
+    const result = await execBinary(["--check", ...args], undefined, { cwd: join(project, cwd), stdin: "ignore" })
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toContain("other.html.erb")
+    expect(result.stdout).not.toContain("nested.text.erb")
+    expect(result.stdout).not.toContain("generated.html.erb")
+  })
+
   it("finds an included file in an excluded directory with an exclamation mark in its name", async () => {
     await mkdir(join(project, "mail!", "keep"), { recursive: true })
     await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "mail!/keep/**/*"\n  exclude:\n    - "mail!/**/*"\n')
