@@ -76,13 +76,13 @@ describe("slots inside a nested region", () => {
     expect(text("card")).toBe("Looking up Basel new")
   })
 
-  test("are not blanked when a captured branch is parked", () => {
+  test("are blanked when a captured branch is parked for other occurrences", () => {
     const slots = mounted(SHOWN)
 
     expect(slots.switchBranch(slots.slot(FILE, 2)!, 0)).toBe(true)
 
     expect(htmlOf(slots.parked(FILE, "2:1")!.cloneNode(true) as DocumentFragment)).toBe(
-      `<!--herb-branch:2:1--><p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${TAG}</p>`,
+      `<!--herb-branch:2:1--><p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${TAG.replace("new", "")}</p>`,
     )
   })
 
@@ -131,12 +131,40 @@ describe("slots inside a nested region", () => {
 
     const blanked = fragmentOf(anchored)
 
-    blankSlots(blanked)
+    blankSlots(blanked, true)
 
     expect(htmlOf(blanked)).toBe(
       `<b data-herb-slot="4:child"></b><!--herb-slot:3--><!--/herb-slot:3-->` +
       `<!--herb-region:${PARTIAL}:c80e7072:0--><i data-herb-slot="4:child">nested</i><!--herb-slot:3-->new<!--/herb-slot:3--><!--/herb-region:${PARTIAL}-->` +
       `<u data-herb-slot="5:child"></u>`,
+    )
+  })
+  test("are all blanked unless nested values are kept", () => {
+    const anchored =
+      `<b data-herb-slot="4:child">own</b>` +
+      `<!--herb-region:${PARTIAL}:c80e7072:0--><i data-herb-slot="4:child">nested</i><!--herb-slot:3-->new<!--/herb-slot:3--><!--/herb-region:${PARTIAL}-->`
+
+    const blanked = fragmentOf(anchored)
+
+    blankSlots(blanked)
+
+    expect(htmlOf(blanked)).toBe(
+      `<b data-herb-slot="4:child"></b>` +
+      `<!--herb-region:${PARTIAL}:c80e7072:0--><i data-herb-slot="4:child"></i><!--herb-slot:3--><!--/herb-slot:3--><!--/herb-region:${PARTIAL}-->`,
+    )
+  })
+
+  test("are not filled with the parent's values when a value inserts a nested region", () => {
+    const filled = fragmentOf(`<!--herb-slot:1--><!--/herb-slot:1--><b data-herb-slot="2:attribute:title" title="">own</b>`)
+
+    fillSlots(filled, {
+      1: `<!--herb-region:${PARTIAL}:c80e7072:0--><i data-herb-slot="2:attribute:title" title="partial">nested</i><!--/herb-region:${PARTIAL}-->`,
+      2: "parent",
+    })
+
+    expect(htmlOf(filled)).toBe(
+      `<!--herb-slot:1--><!--herb-region:${PARTIAL}:c80e7072:0--><i data-herb-slot="2:attribute:title" title="partial">nested</i><!--/herb-region:${PARTIAL}--><!--/herb-slot:1-->` +
+      `<b data-herb-slot="2:attribute:title" title="parent">own</b>`,
     )
   })
 })

@@ -1010,7 +1010,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     fragment.append(this.rangeOf(slot).cloneContents())
 
-    blankSlots(fragment)
+    blankSlots(fragment, true)
     blankSeeds(fragment)
     fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
 

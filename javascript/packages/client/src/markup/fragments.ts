@@ -74,9 +74,7 @@ function* ownAnchoredSlots(fragment: DocumentFragment, nested: Set<Node>): Gener
 }
 
 export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text = false, parts?: PartsResolver): void {
-  const nested = nestedInRegion(fragment)
-
-  for (const open of ownSlotOpeners(fragment, nested)) {
+  for (const open of ownSlotOpeners(fragment, nestedInRegion(fragment))) {
     const index = slotOpenIndex(open.data.trim())
 
     if (index === null) {
@@ -103,7 +101,7 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
     range.insertNode(range.createContextualFragment(markup(value, text)))
   }
 
-  for (const [element, entry] of ownAnchoredSlots(fragment, nested)) {
+  for (const [element, entry] of ownAnchoredSlots(fragment, nestedInRegion(fragment))) {
     const value = dynamics[entry.index]
 
     if (value === undefined) {
@@ -252,8 +250,8 @@ export function blankSeeds(fragment: DocumentFragment): void {
   }
 }
 
-export function blankSlots(fragment: DocumentFragment): void {
-  const nested = nestedInRegion(fragment)
+export function blankSlots(fragment: DocumentFragment, keepNested = false): void {
+  const nested = keepNested ? nestedInRegion(fragment) : new Set<Node>()
 
   for (const open of ownSlotOpeners(fragment, nested)) {
     if (!fragment.contains(open)) {
