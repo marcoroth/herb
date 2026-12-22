@@ -7,12 +7,13 @@ import type { ParseResult, ParserOptions, HTMLElementNode, HTMLAttributeNode } f
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const GENERIC_ELEMENTS = ["span", "div"]
-const NAME_RESTRICTED_ELEMENTS = ["h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "i", "p", "b", "code", "wbr"]
+const HEADING_ELEMENTS = ["h1", "h2", "h3", "h4", "h5", "h6"]
+const NAME_RESTRICTED_ELEMENTS = ["wbr"]
 
 // https://www.w3.org/TR/html-aria/#docconformance
 const NAME_PROHIBITED_ELEMENTS = [
-  "abbr", "bdi", "bdo", "cite", "del", "ins", "kbd", "mark", "pre", "q",
-  "rp", "rt", "s", "samp", "small", "sub", "sup", "time", "u", "var",
+  "abbr", "b", "bdi", "bdo", "cite", "code", "del", "em", "i", "ins", "kbd", "mark", "p", "pre",
+  "q", "rp", "rt", "s", "samp", "small", "strong", "sub", "sup", "time", "u", "var",
 ]
 const LABEL_ATTRIBUTES = ["aria-label", "aria-labelledby"] as const
 
@@ -77,9 +78,11 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
         continue
       }
 
-      if (!GENERIC_ELEMENTS.includes(tagName) && !isNameProhibited) continue
+      const isGeneric = GENERIC_ELEMENTS.includes(tagName)
 
-      if (role === undefined) {
+      if (!isGeneric && !isNameProhibited && !HEADING_ELEMENTS.includes(tagName)) continue
+
+      if (isGeneric && role === undefined) {
         this.addOffense(
           `The \`${attributeName}\` attribute on \`<${tagName}>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead.`,
           attribute.location,
@@ -88,7 +91,7 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
         continue
       }
 
-      if (role === null) continue
+      if (!role) continue
 
       if (ROLES_WHICH_CANNOT_BE_NAMED.includes(role)) {
         this.addOffense(

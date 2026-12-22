@@ -49,34 +49,28 @@ describe("a11y-no-aria-label-misuse", () => {
     expectNoOffenses('<div role="alert" aria-label="Warning">Warning message</div>')
   })
 
-  test("fails for h1 with aria-label", () => {
-    expectWarning('The `aria-label` attribute must not be used on the `<h1>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<h1 aria-label="Override">Page title</h1>')
+  test("passes for h1 with aria-label", () => {
+    expectNoOffenses('<h1 aria-label="Override">Page title</h1>')
   })
 
-  test("fails for h2 with aria-label", () => {
-    expectWarning('The `aria-label` attribute must not be used on the `<h2>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<h2 aria-label="Override">Section</h2>')
+  test("passes for h2 with aria-label", () => {
+    expectNoOffenses('<h2 aria-label="Override">Section</h2>')
   })
 
-  test("fails for h3 with aria-labelledby", () => {
-    expectWarning('The `aria-labelledby` attribute must not be used on the `<h3>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<h3 aria-labelledby="ref">Heading</h3>')
+  test("passes for h3 with aria-labelledby", () => {
+    expectNoOffenses('<h3 aria-labelledby="ref">Heading</h3>')
   })
 
-  test("fails for h4 with aria-label", () => {
-    expectWarning('The `aria-label` attribute must not be used on the `<h4>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<h4 aria-label="Override">Heading</h4>')
+  test("passes for h4 with aria-label", () => {
+    expectNoOffenses('<h4 aria-label="Override">Heading</h4>')
   })
 
-  test("fails for h5 with aria-label", () => {
-    expectWarning('The `aria-label` attribute must not be used on the `<h5>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<h5 aria-label="Override">Heading</h5>')
+  test("passes for h5 with aria-label", () => {
+    expectNoOffenses('<h5 aria-label="Override">Heading</h5>')
   })
 
-  test("fails for h6 with aria-label", () => {
-    expectWarning('The `aria-label` attribute must not be used on the `<h6>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<h6 aria-label="Override">Heading</h6>')
+  test("passes for h6 with aria-label", () => {
+    expectNoOffenses('<h6 aria-label="Override">Heading</h6>')
   })
 
   test("fails for strong with aria-label", () => {
@@ -410,9 +404,87 @@ describe("a11y-no-aria-label-misuse", () => {
     expectNoOffenses('<div role="<%= role %>" aria-label="Label">Content</div>')
   })
 
-  test("fails for hard-banned element even with dynamic role", () => {
+  test("passes for p with dynamic role and aria-label", () => {
+    expectNoOffenses('<p role="<%= role_name %>" aria-label="Description">Text</p>')
+  })
+
+  test("fails for wbr with dynamic role and aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<wbr>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<wbr role="<%= role_name %>" aria-label="Description">')
+  })
+
+  test("passes for h1 with dynamic role and aria-label", () => {
+    expectNoOffenses('<h1 role="<%= role_name %>" aria-label="Description">Text</h1>')
+  })
+
+  test("passes for p with role=button and aria-label", () => {
+    expectNoOffenses('<p role="button" aria-label="Label">Text</p>')
+  })
+
+  test("passes for strong with role=img and aria-label", () => {
+    expectNoOffenses('<strong role="img" aria-label="Label">Text</strong>')
+  })
+
+  test("passes for em with role=img and aria-label", () => {
+    expectNoOffenses('<em role="img" aria-label="Label">Text</em>')
+  })
+
+  test("passes for i with role=img and aria-label", () => {
+    expectNoOffenses('<i role="img" aria-label="Label">Text</i>')
+  })
+
+  test("passes for b with role=img and aria-label", () => {
+    expectNoOffenses('<b role="img" aria-label="Label">Text</b>')
+  })
+
+  test("passes for code with role=img and aria-label", () => {
+    expectNoOffenses('<code role="img" aria-label="Label">Text</code>')
+  })
+
+  test("fails for p with role=paragraph and aria-label", () => {
+    expectWarning('The `aria-label` attribute on `<p>` is not allowed with ARIA role `paragraph` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-label` attribute.')
+    assertOffenses('<p role="paragraph" aria-label="Label">Text</p>')
+  })
+
+  test("fails for code with role=generic and aria-labelledby", () => {
+    expectWarning('The `aria-labelledby` attribute on `<code>` is not allowed with ARIA role `generic` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-labelledby` attribute.')
+    assertOffenses('<code role="generic" aria-labelledby="ref">Text</code>')
+  })
+
+  test("fails for p with empty role and aria-label", () => {
     expectWarning('The `aria-label` attribute must not be used on the `<p>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<p role="<%= role_name %>" aria-label="Description">Text</p>')
+    assertOffenses('<p role="" aria-label="Label">Text</p>')
+  })
+
+  test("fails for i with only an unknown role and aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<i>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<i role="foo" aria-label="Label">Text</i>')
+  })
+
+  test("passes for h2 with role=tab and aria-label", () => {
+    expectNoOffenses('<h2 role="tab" aria-label="Label">Text</h2>')
+  })
+
+  test("passes for h2 with role=doc-subtitle and aria-label", () => {
+    expectNoOffenses('<h2 role="doc-subtitle" aria-label="Label">Text</h2>')
+  })
+
+  test("passes for h2 with role=heading and aria-label", () => {
+    expectNoOffenses('<h2 role="heading" aria-label="Label">Text</h2>')
+  })
+
+  test("passes for h2 with only an unknown role and aria-label", () => {
+    expectNoOffenses('<h2 role="foo" aria-label="Label">Text</h2>')
+  })
+
+  test("fails for h2 with role=none and aria-label", () => {
+    expectWarning('The `aria-label` attribute on `<h2>` is not allowed with ARIA role `none` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-label` attribute.')
+    assertOffenses('<h2 role="none" aria-label="Label">Text</h2>')
+  })
+
+  test("fails for h2 with role=presentation and aria-labelledby", () => {
+    expectWarning('The `aria-labelledby` attribute on `<h2>` is not allowed with ARIA role `presentation` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-labelledby` attribute.')
+    assertOffenses('<h2 role="presentation" aria-labelledby="ref">Text</h2>')
   })
 
   test("reports offense for both aria-label and aria-labelledby on same element", () => {
@@ -441,9 +513,17 @@ describe("a11y-no-aria-label-misuse", () => {
     expectNoOffenses('<span role="img" aria-label="Warning"></span>')
   })
 
-  test("fails for tag.h1 with aria-label", () => {
-    expectWarning('The `aria-label` attribute must not be used on the `<h1>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
-    assertOffenses('<%= tag.h1 aria_label: "Override" %>')
+  test("passes for tag.h1 with aria-label", () => {
+    expectNoOffenses('<%= tag.h1 aria_label: "Override" %>')
+  })
+
+  test("fails for tag.p with aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<p>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<%= tag.p aria_label: "Override" %>')
+  })
+
+  test("passes for tag.p with permitted role and aria-label", () => {
+    expectNoOffenses('<%= tag.p role: "button", aria_label: "Label" %>')
   })
 
   test("fails for tag.small with aria-label", () => {
