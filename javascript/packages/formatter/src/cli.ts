@@ -617,7 +617,14 @@ export class CLI {
     const { include = [], exclude = [] } = config.filesConfigForFormatter
 
     // An include pattern can opt files back in, so leave a directory it points into to `rejectExcludedFiles`
-    return exclude.filter(pattern => !include.some(includePattern => includePattern.startsWith(`${pattern.split('/')[0]}/`)))
+    return exclude.filter(pattern => {
+      const segments = pattern.replace(/\/+$/, '').split('/')
+      const wildcard = segments.findIndex(segment => /[*?[\]{}()!]/.test(segment))
+      const directory = segments.slice(0, wildcard === -1 ? segments.length : wildcard).join('/')
+
+      // A pattern that starts with a wildcard, such as `**/node_modules/**`, can't be overridden
+      return directory === '' || !include.some(includePattern => `${includePattern}/`.startsWith(`${directory}/`))
+    })
   }
 
   /**
