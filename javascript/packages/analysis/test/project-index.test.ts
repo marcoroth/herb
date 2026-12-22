@@ -333,6 +333,21 @@ describe("ProjectIndex", () => {
       expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
     })
 
+    test("refreshes the ancestor attributes when only those change in the layout", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body class="one"><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const attributes = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.ancestorAttributes)
+
+      expect(attributes()).toEqual([[{ class: "one" }]])
+
+      expect(index.handleChange(uriFor(layout), `<body class="two"><%= yield %></body>`)).toBe(true)
+      expect(attributes()).toEqual([[{ class: "two" }]])
+    })
+
     test("says nothing changed for a file it never indexed", async () => {
       const index = await analyzerFor()
 

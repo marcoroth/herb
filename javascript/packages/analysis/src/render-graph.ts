@@ -5,7 +5,12 @@ import type { PartialContext, PartialCallSite, TemplateRoots, SerializedRenderGr
 function sameYield(left: PartialCallSite, right?: PartialCallSite): boolean {
   if (!right) return false
 
-  return left.location?.line === right.location?.line && left.location?.column === right.location?.column && left.ancestors.join(">") === right.ancestors.join(">")
+  return (
+    left.location?.line === right.location?.line &&
+    left.location?.column === right.location?.column &&
+    left.ancestors.join(">") === right.ancestors.join(">") &&
+    JSON.stringify(left.ancestorAttributes) === JSON.stringify(right.ancestorAttributes)
+  )
 }
 
 const UNRESOLVED: PartialContext = Object.freeze({ chains: [], resolved: false })
