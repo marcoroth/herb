@@ -15,6 +15,7 @@
 #include <prism.h>
 #include <prism/internal/comments.h>
 #include <prism/internal/parser.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct {
@@ -39,6 +40,27 @@ static void collect_from_statements(pm_statements_node_t* statements, hb_array_T
     hb_array_pointer_append(list, statements->body.nodes[i]);
     collect_prism_nodes(statements->body.nodes[i], list);
   }
+}
+
+static int compare_prism_node_start(const void* left, const void* right) {
+  const pm_node_t* left_node = *(const pm_node_t* const*) left;
+  const pm_node_t* right_node = *(const pm_node_t* const*) right;
+
+  if (left_node->location.start != right_node->location.start) {
+    return left_node->location.start < right_node->location.start ? -1 : 1;
+  }
+
+  if (left_node->location.length != right_node->location.length) {
+    return left_node->location.length > right_node->location.length ? -1 : 1;
+  }
+
+  return 0;
+}
+
+static void sort_prism_nodes(hb_array_T* list) {
+  if (hb_array_size(list) < 2) { return; }
+
+  qsort(list->items, hb_array_size(list), list->item_size, compare_prism_node_start);
 }
 
 static pm_visit_result_t collect_nested_prism_nodes(const pm_node_t* node, void* data) {
@@ -514,6 +536,7 @@ void herb_annotate_prism_nodes(
 
   if (prism_nodes) {
     collect_prism_nodes(context->root, &node_list);
+    sort_prism_nodes(&node_list);
 
     if (!prism_nodes_deep) {
       hb_array_T content_ranges;
@@ -551,6 +574,7 @@ void herb_annotate_prism_nodes(
 
         if (context->structural_root && context->structural_root->type == PM_PROGRAM_NODE) {
           collect_prism_nodes(context->structural_root, &structural_node_list);
+          sort_prism_nodes(&structural_node_list);
         }
       }
 
