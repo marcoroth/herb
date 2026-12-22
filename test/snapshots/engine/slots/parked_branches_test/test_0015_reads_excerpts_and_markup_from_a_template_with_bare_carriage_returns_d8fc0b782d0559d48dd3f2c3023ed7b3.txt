@@ -1,0 +1,20 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0015_reads excerpts and markup from a template with bare carriage returns"
+input: "<%# herb:slots client %>\r<% if admin %>\r<div class=\"tools\">\r<p>Edit</p>\r</div>\r<% end %>\r"
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 2,
+    "tag": "<% if admin %>",
+    "head_line": 2,
+    "head": "<% if admin %>",
+    "picked_by": "server",
+    "markup": "\r<div class=\"tools\">\r<p>Edit</p>\r</div>\r",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<div class=\"tools\">\n<p>Edit</p>\n</div>"
+  }
+]

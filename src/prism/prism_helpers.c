@@ -5,6 +5,7 @@
 #include "../include/lib/hb_string.h"
 #include "../include/location/location.h"
 #include "../include/location/position.h"
+#include "../include/prism/prism_walk.h"
 
 #include <prism.h>
 #include <prism/internal/comments.h>
@@ -205,9 +206,7 @@ static pm_visit_result_t search_then_keyword_location(const pm_node_t* node, voi
     default: break;
   }
 
-  pm_visit_child_nodes(node, search_then_keyword_location, context);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 location_T* get_then_keyword_location(analyzed_ruby_T* analyzed, const char* source, hb_allocator_T* allocator) {
@@ -215,7 +214,7 @@ location_T* get_then_keyword_location(analyzed_ruby_T* analyzed, const char* sou
 
   then_keyword_search_context_T context = { .then_keyword_loc = { .start = 0, .length = 0 }, .found = false };
 
-  pm_visit_child_nodes(analyzed->root, search_then_keyword_location, &context);
+  herb_prism_walk_children(analyzed->root, search_then_keyword_location, &context);
 
   if (!context.found) { return NULL; }
 
@@ -248,7 +247,7 @@ static location_T* parse_wrapped_and_find_then_keyword(
 
   then_keyword_search_context_T context = { .then_keyword_loc = { .start = 0, .length = 0 }, .found = false };
 
-  pm_visit_child_nodes(root, search_then_keyword_location, &context);
+  herb_prism_walk_children(root, search_then_keyword_location, &context);
 
   location_T* location = NULL;
 

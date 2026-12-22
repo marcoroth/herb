@@ -43,6 +43,7 @@ module Herb
             if_node = synthesized_conditional(primary)
 
             @visitor.record_fragment(if_node, fallback.body || [], timing.merge(masking))
+            @visitor.record_component(if_node, @element, fallback)
 
             [if_node]
           end

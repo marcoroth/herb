@@ -37,6 +37,10 @@ class PrismNodesTest < Minitest::Spec
     end
   end
 
+  test "a long method chain doesn't overflow the stack" do
+    refute_empty prism_nodes("<% value = call#{".call" * 200_000} %>")
+  end
+
   test "reparsing finds the same nodes by node id" do
     assert_equal loaded(TEMPLATE), reparsed(TEMPLATE, ast_compatible: true)
   end

@@ -1,6 +1,6 @@
 import { IdentityPrinter } from "@herb-tools/printer"
 import { Visitor, Node, Token, ERBCommentNode, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, HTMLElementNode, WhitespaceNode, isNode, isPureWhitespaceNode } from "@herb-tools/core"
-import { isHerbDisableComment } from "./format-helpers.js"
+import { isAsciiWhitespaceNode, isHerbDisableComment } from "./format-helpers.js"
 import { getPreservedBodyTags, hasMultilinePreservedBody } from "./format-ignore.js"
 
 export interface CollectedHerbDisable {
@@ -46,6 +46,8 @@ export class HerbDisableCollector extends Visitor {
   }
 
   private processArray(array: Node[], parentNode: Node): void {
+    const collected: CollectedHerbDisable[] = []
+
     for (let index = array.length - 1; index >= 0; index--) {
       const child = array[index]
 
@@ -60,7 +62,7 @@ export class HerbDisableCollector extends Visitor {
 
       if (precedesPreservedBody && !shouldStayOnOpeningTag) continue
 
-      this.collected.push({
+      collected.push({
         node: child,
         anchor,
         parentNode,
@@ -70,6 +72,8 @@ export class HerbDisableCollector extends Visitor {
 
       array.splice(index, 1)
     }
+
+    this.collected.push(...collected.reverse())
   }
 
   /**
@@ -91,18 +95,30 @@ export class HerbDisableCollector extends Visitor {
     return false
   }
 
+  /**
+   * Find the node a lifted comment is placed after. Text made only of non-ASCII whitespace, such as a non-breaking space,
+   * is the anchor only when no other node or opening tag ends on the comment's line, so the comment keeps the line it suppresses.
+   */
   private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | Token | null {
     const herbDisableNode = array[herbDisableIndex]
+    let whitespaceAnchor: Node | null = null
 
     for (let index = herbDisableIndex - 1; index >= 0; index--) {
       const sibling = array[index]
 
-      if (isPureWhitespaceNode(sibling) || isNode(sibling, WhitespaceNode)) continue
+      if (isAsciiWhitespaceNode(sibling) || isNode(sibling, WhitespaceNode)) continue
       if (isHerbDisableComment(sibling)) continue
+
+      if (isPureWhitespaceNode(sibling)) {
+        whitespaceAnchor ??= sibling
+        continue
+      }
 
       if (sibling.location.end.line === herbDisableNode.location.start.line) {
         return sibling
       }
+
+      if (whitespaceAnchor) return whitespaceAnchor
 
       if (isNode(parentNode, HTMLElementNode)) {
         return sibling
@@ -124,6 +140,8 @@ export class HerbDisableCollector extends Visitor {
         return openTag
       }
     }
+
+    if (whitespaceAnchor) return whitespaceAnchor
 
     return null
   }

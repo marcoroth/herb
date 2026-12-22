@@ -1,21 +1,30 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, VALID_ARIA_ROLES, getRoleTokens, asciiLowercase } from "../utils/rule-utils.js"
 
-import { getTagLocalName, getStaticAttributeValue, hasAttribute, getAttribute } from "@herb-tools/core"
+import { getTagLocalName, getStaticAttributeValue, hasStaticAttributeValue, getAttribute } from "@herb-tools/core"
 
-import type { ParseResult, ParserOptions, HTMLElementNode } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, HTMLElementNode, HTMLAttributeNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const GENERIC_ELEMENTS = ["span", "div"]
-const NAME_RESTRICTED_ELEMENTS = ["h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "i", "p", "b", "code"]
+const NAME_RESTRICTED_ELEMENTS = ["h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "i", "p", "b", "code", "wbr"]
+
+// https://www.w3.org/TR/html-aria/#docconformance
+const NAME_PROHIBITED_ELEMENTS = [
+  "abbr", "bdi", "bdo", "cite", "del", "ins", "kbd", "mark", "pre", "q",
+  "rp", "rt", "s", "samp", "small", "sub", "sup", "time", "u", "var",
+]
 const LABEL_ATTRIBUTES = ["aria-label", "aria-labelledby"] as const
 
 // https://w3c.github.io/aria/#namefromprohibited
+// https://w3c.github.io/dpub-aria/#doc-pagefooter
 const ROLES_WHICH_CANNOT_BE_NAMED = [
   "caption",
   "code",
   "definition",
   "deletion",
+  "doc-pagefooter",
+  "doc-pageheader",
   "emphasis",
   "generic",
   "insertion",
@@ -32,6 +41,15 @@ const ROLES_WHICH_CANNOT_BE_NAMED = [
   "tooltip",
 ]
 
+function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | undefined {
+  if (!roleAttribute) return undefined
+  if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
+
+  const tokens = getRoleTokens(getStaticAttributeValue(roleAttribute)).map(asciiLowercase)
+
+  return tokens.find(token => VALID_ARIA_ROLES.has(token))
+}
+
 class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
     this.checkElement(node)
@@ -42,11 +60,15 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
     const tagName = getTagLocalName(node)
     if (!tagName) return
 
+    const role = getRoleToken(getAttribute(node, "role"))
+
     for (const attributeName of LABEL_ATTRIBUTES) {
       const attribute = getAttribute(node, attributeName)
       if (!attribute) continue
 
-      if (NAME_RESTRICTED_ELEMENTS.includes(tagName)) {
+      const isNameProhibited = NAME_PROHIBITED_ELEMENTS.includes(tagName)
+
+      if (NAME_RESTRICTED_ELEMENTS.includes(tagName) || (isNameProhibited && role === undefined)) {
         this.addOffense(
           `The \`${attributeName}\` attribute must not be used on the \`<${tagName}>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.`,
           attribute.location,
@@ -55,9 +77,9 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
         continue
       }
 
-      if (!GENERIC_ELEMENTS.includes(tagName)) continue
+      if (!GENERIC_ELEMENTS.includes(tagName) && !isNameProhibited) continue
 
-      if (!hasAttribute(node, "role")) {
+      if (role === undefined) {
         this.addOffense(
           `The \`${attributeName}\` attribute on \`<${tagName}>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead.`,
           attribute.location,
@@ -66,7 +88,6 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
         continue
       }
 
-      const role = getStaticAttributeValue(node, "role")
       if (role === null) continue
 
       if (ROLES_WHICH_CANNOT_BE_NAMED.includes(role)) {

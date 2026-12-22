@@ -21,6 +21,22 @@ describe("html-no-abstract-roles", () => {
     expectNoOffenses('<div>Hello</div>')
   })
 
+  test("passes for a fallback role list without abstract roles", () => {
+    expectNoOffenses('<div role="region navigation">Content</div>')
+  })
+
+  test("fails for an abstract role in a fallback role list", () => {
+    expectWarning('The `role` attribute must not use abstract ARIA role `section`. Abstract roles are not meant to be used directly.')
+
+    assertOffenses('<div role="section region">Content</div>')
+  })
+
+  test("fails for a padded abstract role", () => {
+    expectWarning('The `role` attribute must not use abstract ARIA role `command`. Abstract roles are not meant to be used directly.')
+
+    assertOffenses('<div role=" command ">Content</div>')
+  })
+
   test("fails for abstract role: command", () => {
     expectWarning('The `role` attribute must not use abstract ARIA role `command`. Abstract roles are not meant to be used directly.')
 

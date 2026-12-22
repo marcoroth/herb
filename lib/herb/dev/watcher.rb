@@ -3,6 +3,7 @@
 
 require_relative "../../herb"
 require_relative "../configuration"
+require_relative "../dependencies"
 require_relative "assets"
 
 module Herb
@@ -70,7 +71,7 @@ module Herb
 
       #: () -> void
       def run
-        Herb.ensure_installed("cruise")
+        Herb::Dependencies.ensure_installed("cruise")
 
         Cruise.watch(*@watch_paths, only: KINDS) do |raw|
           break if @stopped

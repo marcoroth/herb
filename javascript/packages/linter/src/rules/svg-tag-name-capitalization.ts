@@ -50,6 +50,7 @@ class SVGTagNameCapitalizationVisitor extends ElementStackVisitor<SVGTagNameCapi
 export class SVGTagNameCapitalizationRule extends ParserRule<SVGTagNameCapitalizationAutofixContext> {
   static autocorrectable = true
   static ruleName = "svg-tag-name-capitalization"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("0.4.2")
   static defaultEnabledIn = this.version("0.4.2")
 

@@ -31,7 +31,7 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
@@ -92,18 +92,30 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   adoptManifests(manifests: Record<string, TemplateManifest>, options: { replace?: boolean } = {}): number {
+    const decoded = Object.fromEntries(Object.entries(manifests).map(([identity, manifest]) => [identity, this.decodedParts(manifest)]))
+
     if (!options.replace) {
-      return this.manifests.hold(manifests)
+      return this.manifests.hold(decoded)
     }
 
     let held = 0
 
-    for (const [identity, manifest] of Object.entries(manifests)) {
+    for (const [identity, manifest] of Object.entries(decoded)) {
       this.manifests.push(identity, manifest)
       held += 1
     }
 
     return held
+  }
+
+  private decodedParts(manifest: TemplateManifest): TemplateManifest {
+    if (!manifest.parts) {
+      return manifest
+    }
+
+    const parts = Object.fromEntries(Object.entries(manifest.parts).map(([index, pieces]) => [index, pieces.map((piece) => decodedText(piece))]))
+
+    return { ...manifest, parts }
   }
 
   statesFor(file: string, version: string): StateManifest | null {
@@ -311,11 +323,13 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     this.journal.record(slot, () => {
       const before = this.current(slot)
       const previous = slot.branch
+      const provisional = slot.provisional
 
       return (live) => {
         this.update(live, before)
 
         live.branch = previous
+        live.provisional = provisional
       }
     })
 
@@ -325,6 +339,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       this.replaceContent(slot, "")
 
       slot.branch = null
+      slot.provisional = false
 
       return true
     }
@@ -334,6 +349,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     if (!markup) {
       return false
     }
+
+    slot.provisional = false
 
     const focused = this.writeFragment(slot, markup)
 
@@ -351,6 +368,22 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private branchMarkup(slot: Slot, branch: number, dynamics: SlotValues): DocumentFragment | null {
+    const markup = this.rememberedMarkup(slot, branch, dynamics)
+
+    if (markup) {
+      replaceProvisional(
+        markup,
+        slot.region,
+        (identity, key) => (this.statics.evaluated(identity, key) ? this.materialize(identity.file, key) : null),
+        (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index),
+        dynamics,
+      )
+    }
+
+    return markup
+  }
+
+  private rememberedMarkup(slot: Slot, branch: number, dynamics: SlotValues): DocumentFragment | null {
     const captured = slot.captured?.get(branch)
 
     if (captured) {
@@ -857,6 +890,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
+    const key = branchKey(slot.index, slot.branch)
     const contents = this.rangeOf(slot).cloneContents()
     const captured = slot.captured ?? new Map<number, DocumentFragment>()
 
@@ -871,7 +905,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     this.remember(slot, slot.branch, valuesIn(contents))
 
-    return this.statics.park(slot.region, branchKey(slot.index, slot.branch), this.statics.blanked(contents))
+    return this.statics.park(slot.region, key, this.statics.blanked(contents, slot.region, (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index)), slot.provisional)
   }
 
   private remember(slot: Slot, branch: number, values: SlotValues): void {
@@ -1096,7 +1130,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     fragment.append(this.rangeOf(slot).cloneContents())
 
-    blankSlots(fragment)
+    blankSlots(fragment, true)
     blankSeeds(fragment)
     fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
 

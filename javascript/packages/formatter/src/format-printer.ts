@@ -34,7 +34,6 @@ import {
   isERBCommentNode,
   isInlineRubyCommentNode,
   isHTMLOpenTagNode,
-  isPureWhitespaceNode,
   filterNodes,
   getHelper,
   continuesIntoNextNode,
@@ -43,8 +42,10 @@ import {
 } from "@herb-tools/core"
 
 import {
+  adjacentTextSeparator,
   areAllNestedElementsInline,
   filterSignificantChildren,
+  followsTextWithTrailingWhitespace,
   hasComplexERBControlFlow,
   hasMixedTextAndInlineContent,
   hasMultilineTextContent,
@@ -53,9 +54,13 @@ import {
   endsWithHeredocTerminator,
   isFrontmatter,
   isInlineElement,
+  isAsciiWhitespaceNode,
   isOwnLineERBTag,
   isERBBlockCommentDelimiter,
   NON_SQUIGGLY_HEREDOC,
+  LEADING_ASCII_WHITESPACE,
+  trimAsciiWhitespace,
+  trimTrailingAsciiWhitespace,
   LEADING_LINE_BREAK,
   LEADING_NEWLINE,
   WHITESPACE_ONLY,
@@ -341,8 +346,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.collectInlineFlowContext(branch, inheritedBefore, inheritedAfter)
     }
 
-    const firstIndex = list.findIndex(child => !isPureWhitespaceNode(child))
-    const lastIndex = list.reduce((found, child, index) => isPureWhitespaceNode(child) ? found : index, -1)
+    const firstIndex = list.findIndex(child => !isAsciiWhitespaceNode(child))
+    const lastIndex = list.reduce((found, child, index) => isAsciiWhitespaceNode(child) ? found : index, -1)
 
     list.forEach((child, index) => {
       const before = hasFlowContentBefore(list, index) || (firstIndex >= 0 && index <= firstIndex && inheritedBefore)
@@ -390,7 +395,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     )
 
     for (const { entry, line, insertAt } of placements) {
-      const before = this.lines[line].slice(0, insertAt).trimEnd()
+      const before = trimTrailingAsciiWhitespace(this.lines[line].slice(0, insertAt))
       const separator = before.endsWith(" ") ? "" : " "
 
       this.lines[line] = before + separator + entry.commentText + this.lines[line].slice(insertAt)
@@ -635,7 +640,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * @deprecated refactor to use @herb-tools/printer infrastructre (or rework printer use push and this.lines)
    */
   pushWithIndent(line: string) {
-    const indent = line.trim() === "" ? "" : this.indent
+    const indent = WHITESPACE_ONLY.test(line) ? "" : this.indent
 
     this.push(indent + line)
   }
@@ -773,7 +778,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const erbText = this.reconstructERBNode(node, true)
     const comments = this.collectedHerbDisable
       .filter(entry => entry.parentNode === node && this.isERBOpeningTagHerbDisable(entry))
-      .reverse()
       .map(entry => ` ${entry.commentText}`)
       .join("")
 
@@ -848,7 +852,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
         this.withIndent(() => {
           for (const child of node.body) {
-            if (!isPureWhitespaceNode(child)) {
+            if (!isAsciiWhitespaceNode(child)) {
               this.visit(child)
             }
           }
@@ -926,29 +930,28 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     const lines = this.withInlineMode(() => {
       return this.capture(() => {
-        nodesToRender.forEach(child => {
+        nodesToRender.forEach((child, index) => {
           if (isNode(child, HTMLTextNode)) {
-            if (hasTextFlow) {
-              const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+            const collapsedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+            const normalizedContent = followsTextWithTrailingWhitespace(nodesToRender, index)
+              ? collapsedContent.replace(LEADING_ASCII_WHITESPACE, "")
+              : collapsedContent
 
+            if (hasTextFlow) {
               if (normalizedContent && normalizedContent !== ' ') {
                 this.push(normalizedContent)
               } else if (normalizedContent === ' ') {
                 this.push(' ')
               }
+            } else if (shouldPreserveSpaces && normalizedContent) {
+              this.push(normalizedContent)
             } else {
-              const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+              const trimmedContent = trimAsciiWhitespace(normalizedContent)
 
-              if (shouldPreserveSpaces && normalizedContent) {
-                this.push(normalizedContent)
-              } else {
-                const trimmedContent = normalizedContent.trim()
-
-                if (trimmedContent) {
-                  this.push(trimmedContent)
-                } else if (normalizedContent === ' ') {
-                  this.push(' ')
-                }
+              if (trimmedContent) {
+                this.push(adjacentTextSeparator(nodesToRender, index) + trimmedContent)
+              } else if (normalizedContent === ' ') {
+                this.push(' ')
               }
             }
           } else if (isNode(child, WhitespaceNode)) {
@@ -1191,7 +1194,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       return
     }
 
-    const text = node.content.trim()
+    const text = trimAsciiWhitespace(node.content)
 
     if (!text) return
 
@@ -1914,8 +1917,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const first = body[0]
     const last = body[body.length - 1]
 
-    const gluedStart = !isPureWhitespaceNode(first) && !(isNode(first, HTMLTextNode) && startsWithWhitespace(first.content))
-    const gluedEnd = !isPureWhitespaceNode(last) && !(isNode(last, HTMLTextNode) && endsWithWhitespace(last.content))
+    const gluedStart = !isAsciiWhitespaceNode(first) && !(isNode(first, HTMLTextNode) && startsWithWhitespace(first.content))
+    const gluedEnd = !isAsciiWhitespaceNode(last) && !(isNode(last, HTMLTextNode) && endsWithWhitespace(last.content))
 
     return gluedStart || gluedEnd
   }
@@ -1956,14 +1959,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private appendChildToLastLine(child: Node, siblings?: Node[], index?: number): void {
     if (isNode(child, HTMLTextNode)) {
-      this.pushToLastLine(child.content.trim())
+      this.pushToLastLine(trimAsciiWhitespace(child.content))
     } else {
       let hasSpaceBefore = false
 
       if (siblings && index !== undefined && index > 0) {
         const prevSibling = siblings[index - 1]
 
-        if (isPureWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode)) {
+        if (isAsciiWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode)) {
           hasSpaceBefore = true
         }
 
@@ -2015,7 +2018,36 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       element.body
     )
 
-    return childInline !== null ? childInline : ""
+    return childInline ?? this.tryRenderEmptyInlineElement(element) ?? ""
+  }
+
+  /**
+   * Render an element with an empty body as its opening and closing tag, or null when the body has content.
+   * An Action View helper element renders as its helper call and the `<% end %>` of its block, or null when either spans several lines.
+   * `tryRenderInlineFull` rejects an empty body, so a run of adjacent inline elements renders it here to keep it in the run.
+   */
+  private tryRenderEmptyInlineElement(element: HTMLElementNode): string | null {
+    if (element.body.length > 0) return null
+
+    if (isNode(element.open_tag, ERBOpenTagNode)) {
+      const renderTag = (tag: Node | null) => tag ? this.withInlineMode(() => this.capture(() => this.visit(tag))).join("\n") : ""
+      const call = renderTag(element.open_tag)
+      const end = renderTag(element.close_tag)
+
+      if (call.includes("\n") || end.includes("\n")) return null
+
+      return call + this.openingTagSentinel(element.open_tag) + end
+    }
+
+    if (!isHTMLOpenTagNode(element.open_tag)) return null
+
+    const tagName = getTagName(element)
+    const openTagChildren = getOpenTagChildren(element)
+    const attributes = filterNodes(openTagChildren, HTMLAttributeNode)
+
+    return this.renderInlineOpen(tagName, attributes, false, this.extractInlineNodes(openTagChildren), openTagChildren) +
+      this.openingTagSentinel(element.open_tag) +
+      `</${tagName}>`
   }
 
   /**
@@ -2053,7 +2085,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.withPreservedInlineWhitespace(() => this.capture(() => this.visit(node)).join(""))
     )
 
-    return rendered.trim() ? rendered : null
+    return trimAsciiWhitespace(rendered) ? rendered : null
   }
 
   /**
@@ -2165,7 +2197,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
         const hasLeadingSpace = startsWithWhitespace(child.content)
         const hasTrailingSpace = endsWithWhitespace(child.content)
-        const trimmedContent = normalizedContent.trim()
+        const trimmedContent = trimAsciiWhitespace(normalizedContent)
 
         if (trimmedContent) {
           if (hasLeadingSpace && (result || shouldPreserveSpaces) && !result.endsWith(' ')) {
@@ -2182,7 +2214,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         }
       }
 
-      if (isPureWhitespaceNode(child) && !result.endsWith(' ')) {
+      if (isAsciiWhitespaceNode(child) && !result.endsWith(' ')) {
         if (result) {
           result += ' '
           hasInternalWhitespace = true
@@ -2206,7 +2238,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         }
 
         result += childInline
-      } else if (!isNode(child, HTMLTextNode) && !isPureWhitespaceNode(child)) {
+      } else if (!isNode(child, HTMLTextNode) && !isAsciiWhitespaceNode(child)) {
         const captured = this.withInlineMode(() => this.capture(() => this.visit(child)).join(""))
         result += captured
       }
@@ -2271,6 +2303,6 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
     }
 
-    return content.replace(ASCII_WHITESPACE, ' ').trim()
+    return trimAsciiWhitespace(content.replace(ASCII_WHITESPACE, ' '))
   }
 }

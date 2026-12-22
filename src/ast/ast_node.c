@@ -80,15 +80,19 @@ bool ast_node_is(const AST_NODE_T* node, const ast_node_type_T type) {
 }
 
 typedef struct {
-  position_T position;
+  size_t offset;
   AST_NODE_T* found_node;
-} find_erb_at_position_context_T;
+} find_erb_at_offset_context_T;
 
-static bool find_erb_at_position_visitor(const AST_NODE_T* node, void* data) {
-  find_erb_at_position_context_T* context = (find_erb_at_position_context_T*) data;
+static bool find_erb_at_offset_visitor(const AST_NODE_T* node, void* data) {
+  find_erb_at_offset_context_T* context = (find_erb_at_offset_context_T*) data;
 
   if (node->type == AST_ERB_CONTENT_NODE) {
-    if (position_is_within_range(context->position, node->location.start, node->location.end)) {
+    const AST_ERB_CONTENT_NODE_T* erb_node = (const AST_ERB_CONTENT_NODE_T*) node;
+    const token_T* first = erb_node->tag_opening;
+    const token_T* last = erb_node->tag_closing ? erb_node->tag_closing : erb_node->content;
+
+    if (first && last && context->offset >= first->range.from && context->offset <= last->range.to) {
       context->found_node = (AST_NODE_T*) node;
       return false;
     }
@@ -97,11 +101,10 @@ static bool find_erb_at_position_visitor(const AST_NODE_T* node, void* data) {
   return true;
 }
 
-AST_NODE_T* find_erb_content_at_offset(AST_DOCUMENT_NODE_T* document, const char* source, size_t offset) {
-  position_T position = position_from_source_with_offset(source, offset);
-  find_erb_at_position_context_T context = { .position = position, .found_node = NULL };
+AST_NODE_T* find_erb_content_at_offset(AST_DOCUMENT_NODE_T* document, size_t offset) {
+  find_erb_at_offset_context_T context = { .offset = offset, .found_node = NULL };
 
-  herb_visit_node((AST_NODE_T*) document, find_erb_at_position_visitor, &context);
+  herb_visit_node((AST_NODE_T*) document, find_erb_at_offset_visitor, &context);
 
   return context.found_node;
 }

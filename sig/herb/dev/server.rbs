@@ -7,6 +7,8 @@ module Herb
 
       HANDSHAKE_TIMEOUT: Integer
 
+      MAX_PENDING_FRAMES: Integer
+
       ROLES: Array[Symbol]
 
       ALLOWED_ORIGINS_VARIABLE: String
@@ -20,11 +22,15 @@ module Herb
 
         attr_accessor role(): untyped
 
-        def self.new: (?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped) -> instance
-                    | ({ ?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped }) -> instance
+        attr_accessor pending(): untyped
+
+        def self.new: (?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped) -> instance
+                    | ({ ?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped }) -> instance
       end
 
       attr_reader port: Integer
+
+      attr_reader instance: String
 
       attr_reader project_path: String?
 
@@ -46,8 +52,8 @@ module Herb
       # : () { (Symbol, Integer) -> void } -> void
       def on_client: () { (Symbol, Integer) -> void } -> void
 
-      # : () { () -> Array[Hash[Symbol, untyped]] } -> void
-      def on_welcome: () { () -> Array[Hash[Symbol, untyped]] } -> void
+      # : () { () -> Array[Hash[Symbol, untyped]]? } -> void
+      def on_welcome: () { () -> Array[Hash[Symbol, untyped]]? } -> void
 
       # : (Client) -> void
       def register: (Client) -> void
@@ -78,11 +84,14 @@ module Herb
       # : (untyped, String) -> void
       def refuse: (untyped, String) -> void
 
-      # : () -> Array[Hash[Symbol, untyped]]
-      def broken_entries: () -> Array[Hash[Symbol, untyped]]
+      # : () -> Array[Hash[Symbol, untyped]]?
+      def broken_entries: () -> Array[Hash[Symbol, untyped]]?
 
       # : (untyped) -> void
       def safely_close: (untyped) -> void
+
+      # : (Client) -> void
+      def deliver_pending: (Client) -> void
 
       # : (untyped) -> void
       def handle_connection: (untyped) -> void

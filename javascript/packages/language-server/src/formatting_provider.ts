@@ -25,6 +25,7 @@ export class FormattingProvider {
   private rewriterBaseDir?: string
   private rewriterBaseDirs: Record<string, string> = {}
   private failedRewriters: Map<string, string> = new Map()
+  private rewriterLoadGeneration = 0
 
   constructor(connection: Connection, documents: Documents, project: Project, userSettings: UserSettings, capabilities: Capabilities) {
     this.connection = connection
@@ -52,6 +53,8 @@ export class FormattingProvider {
   }
 
   private async loadConfiguredRewriters() {
+    const generation = ++this.rewriterLoadGeneration
+
     this.connection.console.log(`[Rewriter] Loading rewriters from config: ${JSON.stringify(this.config?.formatter?.rewriter || 'none')}`)
 
     this.failedRewriters.clear()
@@ -97,6 +100,7 @@ export class FormattingProvider {
 
       const preRewriters: ASTRewriter[] = []
       const postRewriters: StringRewriter[] = []
+      const failedRewriters = new Map<string, string>()
 
       for (const name of preNames) {
         const RewriterClass = rewriterMap.get(name)
@@ -121,7 +125,7 @@ export class FormattingProvider {
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error)
           warnings.push(`Failed to initialize pre-format rewriter "${name}": ${errorMessage}`)
-          this.failedRewriters.set(name, errorMessage)
+          failedRewriters.set(name, errorMessage)
         }
       }
 
@@ -148,12 +152,19 @@ export class FormattingProvider {
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error)
           warnings.push(`Failed to initialize post-format rewriter "${name}": ${errorMessage}`)
-          this.failedRewriters.set(name, errorMessage)
+          failedRewriters.set(name, errorMessage)
         }
+      }
+
+      if (generation !== this.rewriterLoadGeneration) {
+        this.connection.console.log(`[Rewriter] Discarding rewriters from a superseded load`)
+
+        return
       }
 
       this.preRewriters = preRewriters
       this.postRewriters = postRewriters
+      this.failedRewriters = failedRewriters
       this.rewriterBaseDir = baseDir
       this.rewriterBaseDirs = Object.fromEntries(rewriterBaseDirs)
 
@@ -183,6 +194,8 @@ export class FormattingProvider {
         }
       }
     } catch (error) {
+      if (generation !== this.rewriterLoadGeneration) return
+
       this.connection.console.error(`Failed to load rewriters: ${error}`)
       this.preRewriters = []
       this.postRewriters = []
