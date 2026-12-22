@@ -97,7 +97,7 @@ export class HerbDisableCollector extends Visitor {
 
   /**
    * Find the node a lifted comment is placed after. Text made only of non-ASCII whitespace, such as a non-breaking space,
-   * is the anchor only when nothing else ends on the comment's line, so the comment keeps the line it suppresses.
+   * is the anchor only when no other node or opening tag ends on the comment's line, so the comment keeps the line it suppresses.
    */
   private findAnchor(array: Node[], herbDisableIndex: number, parentNode: Node): Node | Token | null {
     const herbDisableNode = array[herbDisableIndex]
@@ -127,8 +127,6 @@ export class HerbDisableCollector extends Visitor {
       break
     }
 
-    if (whitespaceAnchor) return whitespaceAnchor
-
     // Anchored on the tag name rather than the open tag: once the attributes wrap,
     // the open tag ends on a later line than `<tag <%# herb:disable ... %>`.
     if (isNode(parentNode, HTMLOpenTagNode)) {
@@ -142,6 +140,8 @@ export class HerbDisableCollector extends Visitor {
         return openTag
       }
     }
+
+    if (whitespaceAnchor) return whitespaceAnchor
 
     return null
   }
