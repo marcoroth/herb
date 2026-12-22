@@ -540,7 +540,7 @@ describe("Outbox", () => {
 
 describe("a submit that names no occurrence", () => {
   const PARTIAL = "app/views/conversations/_thread.html.erb"
-  const PARTIAL_MANIFEST = { file: PARTIAL, identifier: PARTIAL, version: "cccccccc", names: { messages: 0 }, parts: {}, states: null }
+  const PARTIAL_MANIFEST = { file: PARTIAL, identifier: PARTIAL, version: "cccccccc", names: { messages: 0, notices: 3 }, parts: {}, states: null }
 
   function thread(occurrence: string): string {
     return (
@@ -549,8 +549,20 @@ describe("a submit that names no occurrence", () => {
       `<!--herb-item:0:message_${occurrence}--><li id="message_${occurrence}">${occurrence}</li><!--/herb-item:0-->` +
       `<!--/herb-slot:0--></ul>` +
       `<p><!--herb-slot:2-->before<!--/herb-slot:2--></p>` +
+      `<ol data-herb-name="notices"><!--herb-slot:3:collection-->` +
+      `<!--herb-item:3:notice_1--><li>notice</li><!--/herb-item:3-->` +
+      `<!--/herb-slot:3--></ol>` +
       `<!--/herb-region:${PARTIAL}-->`
     )
+  }
+
+  function crowded(occurrence: string): Payload {
+    return {
+      template: PARTIAL,
+      version: "cccccccc",
+      occurrence,
+      slots: { 0: { items: { message_9: {} } }, 3: { items: { notice_2: {} } } },
+    }
   }
 
   function mount(...occurrences: string[]): void {
@@ -618,6 +630,29 @@ describe("a submit that names no occurrence", () => {
     expect(outcome.key).toBe("message_9")
     expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
     expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "before"])
+  })
+
+  test("takes the key from the named collection when the confirm lists another one first", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve(crowded("conversation_7.4c1d2e.0")))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {} })
+
+    expect(outcome.status).toBe("confirmed")
+    expect(outcome.key).toBe("notice_2")
+    expect(document.querySelectorAll("ol li")).toHaveLength(2)
+    expect(document.querySelectorAll("ul li")).toHaveLength(1)
+  })
+
+  test("takes the key from the named collection when several copies hold it", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve(crowded("conversation_8.4c1d2e.0")))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {} })
+
+    expect(outcome.status).toBe("detached")
+    expect(outcome.key).toBe("notice_2")
+    expect(Array.from(document.querySelectorAll("ol")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
   })
 
   test("goes into the copy it names when it passes an occurrence", async () => {

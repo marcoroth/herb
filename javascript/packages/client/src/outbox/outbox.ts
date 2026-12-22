@@ -274,9 +274,12 @@ export class Outbox {
     }
 
     let confirmed = key
+    let narrowed = payload
 
     if (record.collection !== null) {
-      const real = (options.confirmKey ?? this.realKey.bind(this))(payload, key)
+      narrowed = this.narrow(payload, record.collection)
+
+      const real = options.confirmKey ? options.confirmKey(payload, key) : this.realKey(narrowed, key)
 
       if (real && real !== key) {
         if (!slot || this.slots.rekeyItem(slot, key, real)) {
@@ -285,12 +288,6 @@ export class Outbox {
           this.slots.removeItem(slot, key)
         }
       }
-    }
-
-    let narrowed = payload
-
-    if (record.collection !== null) {
-      narrowed = this.narrow(payload, record.collection)
     }
 
     let report!: ReturnType<Slots["apply"]>
