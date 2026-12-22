@@ -82,7 +82,7 @@ describe("SourceOffsets", () => {
       })
 
       test("matches a code point walk for every character position", () => {
-        const lineCount = source.split("\n").length
+        const lineCount = source.split(/\r\n|\r|\n/).length
 
         for (let line = 0; line <= lineCount + 1; line++) {
           for (let column = -1; column <= source.length + 1; column++) {
