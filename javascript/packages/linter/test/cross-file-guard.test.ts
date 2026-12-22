@@ -100,4 +100,10 @@ describe("cross-file index guard", () => {
 
     expect(seen).toEqual([undefined])
   })
+
+  test("hands no render graph to a declared rule without an index", () => {
+    lint(DeclaredReadsCallersRule, {})()
+
+    expect(seen).toEqual([undefined])
+  })
 })
