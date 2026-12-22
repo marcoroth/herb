@@ -204,6 +204,37 @@ describe("erb-no-trailing-whitespace", () => {
     })
   })
 
+  describe("lone carriage returns", () => {
+    test("reports the line counted after a lone carriage return", () => {
+      expectError("Extra whitespace detected at end of line.", [3, 1])
+
+      assertOffenses("a\rb\nc  \nd\n")
+    })
+
+    test("herb:disable suppresses trailing whitespace on its own line", async () => {
+      await Herb.load()
+
+      const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
+      const { offenses, ignored } = linter.lint("a\rb\n<%# herb:disable erb-no-trailing-whitespace %>  \nd\n")
+
+      expect(offenses).toEqual([])
+      expect(ignored).toBe(1)
+    })
+
+    test("herb:disable does not suppress trailing whitespace on the next line", async () => {
+      await Herb.load()
+
+      const text = "c".repeat(60)
+      const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
+      const { offenses, ignored } = linter.lint(`a\r<%# herb:disable erb-no-trailing-whitespace %>\n${text}  \nd\n`)
+
+      expect(offenses.map(offense => offense.location.toHash())).toEqual([
+        { start: { line: 3, column: 60 }, end: { line: 3, column: 62 } },
+      ])
+      expect(ignored).toBe(0)
+    })
+  })
+
   describe("spacing between elements", () => {
     test("does not flag space between HTML tag and ERB comment on same line", () => {
       expectNoOffenses("<DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>")

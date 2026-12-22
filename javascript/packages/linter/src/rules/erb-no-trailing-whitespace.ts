@@ -1,4 +1,4 @@
-import { Location, Visitor, isPositionEqual } from "@herb-tools/core"
+import { Location, SourceOffsets, Visitor, isPositionEqual } from "@herb-tools/core"
 import { ParserRule, Mutable, BaseAutofixContext } from "../types.js"
 
 import { isHTMLOpenTagNode, isHTMLTextNode, isLiteralNode, isWhitespaceNode, getTagLocalName } from "@herb-tools/core"
@@ -44,12 +44,6 @@ interface SkipZone {
   startColumn: number
   endLine: number
   endColumn: number
-}
-
-interface TrailingWhitespaceCandidate {
-  line: number
-  column: number
-  length: number
 }
 
 interface ERBNoTrailingWhitespaceAutofixContext extends BaseAutofixContext {
@@ -111,8 +105,7 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
 
   check(result: ParseResult, _context?: Partial<LintContext>): UnboundLintOffense<ERBNoTrailingWhitespaceAutofixContext>[] {
     const offenses: UnboundLintOffense<ERBNoTrailingWhitespaceAutofixContext>[] = []
-    const lines = result.source.split("\n")
-    const candidates = this.findTrailingWhitespaceCandidates(lines)
+    const candidates = this.findTrailingWhitespaceCandidates(result.source)
 
     if (candidates.length === 0) return offenses
 
@@ -120,30 +113,33 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
 
     for (const candidate of candidates) {
       if (!this.isInSkipZone(candidate, skipZones)) {
-        const location = Location.from(candidate.line, candidate.column, candidate.line, candidate.column + candidate.length)
-        const node = findNodeAtPosition(result.value, candidate.line, candidate.column, (n) => isHTMLTextNode(n) || isLiteralNode(n) || isWhitespaceNode(n)) as HTMLTextNode | LiteralNode | WhitespaceNode | null
+        const { line, column } = candidate.start
+        const node = findNodeAtPosition(result.value, line, column, (n) => isHTMLTextNode(n) || isLiteralNode(n) || isWhitespaceNode(n)) as HTMLTextNode | LiteralNode | WhitespaceNode | null
 
-        offenses.push(this.createOffense("Extra whitespace detected at end of line.", location, node ? { node } : undefined))
+        offenses.push(this.createOffense("Extra whitespace detected at end of line.", candidate, node ? { node } : undefined))
       }
     }
 
     return offenses
   }
 
-  private findTrailingWhitespaceCandidates(lines: string[]): TrailingWhitespaceCandidate[] {
-    const candidates: TrailingWhitespaceCandidate[] = []
+  private findTrailingWhitespaceCandidates(source: string): Location[] {
+    const offsets = SourceOffsets.for(source)
+    const candidates: Location[] = []
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
+    let lineStart = 0
+
+    for (const line of source.split("\n")) {
       const start = trailingWhitespaceStart(line)
 
       if (start < line.length) {
-        candidates.push({
-          line: i + 1,
-          column: start,
-          length: line.length - start
-        })
+        candidates.push(new Location(
+          offsets.positionFromStringIndex(lineStart + start),
+          offsets.positionFromStringIndex(lineStart + line.length),
+        ))
       }
+
+      lineStart += line.length + 1
     }
 
     return candidates
@@ -157,11 +153,13 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
     return collector.skipZones
   }
 
-  private isInSkipZone(candidate: TrailingWhitespaceCandidate, skipZones: SkipZone[]): boolean {
+  private isInSkipZone(candidate: Location, skipZones: SkipZone[]): boolean {
+    const { line, column } = candidate.start
+
     for (const zone of skipZones) {
-      if (candidate.line < zone.startLine || candidate.line > zone.endLine) continue
-      if (candidate.line === zone.endLine && candidate.column >= zone.endColumn) continue
-      if (candidate.line === zone.startLine && candidate.column < zone.startColumn) continue
+      if (line < zone.startLine || line > zone.endLine) continue
+      if (line === zone.endLine && column >= zone.endColumn) continue
+      if (line === zone.startLine && column < zone.startColumn) continue
 
       return true
     }
