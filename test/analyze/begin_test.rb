@@ -123,5 +123,17 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "begin with control flow in ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <% begin %>
+          content
+        <% ensure %>
+          <% if a? %>
+            x
+          <% end %>
+        <% end %>
+      HTML
+    end
   end
 end
