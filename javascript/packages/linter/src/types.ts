@@ -330,6 +330,8 @@ export interface LintContext {
   framework: Framework | undefined
   templateEngine: TemplateEngine | undefined
   environment: Environment | undefined
+  /** Explicitly false when linting without cross-file analysis. */
+  crossFile?: boolean
   partials: PartialIndex | undefined
   partialCallers: RenderGraph | undefined
   projectPath: string | undefined
@@ -356,6 +358,7 @@ export const DEFAULT_LINT_CONTEXT: LintContext = {
   framework: undefined,
   templateEngine: undefined,
   environment: undefined,
+  crossFile: undefined,
   partials: undefined,
   partialCallers: undefined,
   projectPath: undefined,

@@ -1,5 +1,5 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
-import { BaseRuleVisitor, ElementStackVisitor, findParent } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, ElementStackVisitor, findParent, SVG_CAMEL_CASE_ELEMENTS } from "../utils/rule-utils.js"
 import { getTagName, getOpenTag, isHTMLOpenTagNode, isHTMLElementNode, isKnownHTMLElement, isBuiltInComponent } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -62,6 +62,9 @@ class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext>
     if (!tagName) return
 
     if (isBuiltInComponent(tagName)) return
+
+    // A caller may supply the enclosing <svg> when linting a template in isolation.
+    if (this.context.crossFile === false && SVG_CAMEL_CASE_ELEMENTS.has(tagName)) return
 
     if (/^[A-Z]/.test(tagName) && /[a-z]/.test(tagName) && !isKnownHTMLElement(tagName.toLowerCase())) return
 

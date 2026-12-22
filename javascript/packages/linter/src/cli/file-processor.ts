@@ -52,6 +52,7 @@ export interface ProcessingContext {
   config?: Config
   hasConfigFile?: boolean
   loadCustomRules?: boolean
+  crossFile?: boolean
   jobs?: number
   only?: string[]
   allRules?: boolean
@@ -222,7 +223,7 @@ export class FileProcessor {
         const result = this.linter.autofix(content, {
           fileName: item.filename,
           ignoreDisableComments: context?.ignoreDisableComments,
-          
+          crossFile: context?.crossFile,
         }, [item.offense as LintOffense], { includeUnsafe: true })
 
         if (result.fixed.length > 0 && result.source !== content) {
@@ -244,7 +245,14 @@ export class FileProcessor {
     const jobs = context?.jobs ?? 1
     const shouldParallelize = jobs > 1 && files.length >= PARALLEL_FILE_THRESHOLD
 
-    await this.buildPartialIndexOnce(context)
+    this.projectPath = context?.projectPath || process.cwd()
+
+    if (context?.crossFile === false) {
+      this.partials = undefined
+      this.partialCallers = undefined
+    } else {
+      await this.buildPartialIndexOnce(this.projectPath)
+    }
 
     if (shouldParallelize) {
       return this.collapseOncePerRunOffenses(await this.processFilesInParallel(files, jobs, formatOption, context))
@@ -305,12 +313,8 @@ export class FileProcessor {
     return result
   }
 
-  private async buildPartialIndexOnce(context?: ProcessingContext): Promise<void> {
+  private async buildPartialIndexOnce(projectPath: string): Promise<void> {
     if (this.partials) return
-
-    const projectPath = context?.projectPath || process.cwd()
-
-    this.projectPath = projectPath
 
     try {
       this.partials = await buildPartialIndex(Herb, projectPath)
@@ -352,28 +356,22 @@ export class FileProcessor {
       const filePath = context?.projectPath ? resolve(context.projectPath, filename) : resolve(filename)
       const content = readFileSync(filePath, "utf-8")
 
-      const lintResult = this.linter.lint(content, {
+      const lintContext = {
         fileName: filename,
         ignoreDisableComments: context?.ignoreDisableComments,
-        
+        crossFile: context?.crossFile,
         partials: this.partials,
         partialCallers: this.partialCallers,
         projectPath: this.projectPath
-      })
+      }
+      const lintResult = this.linter.lint(content, lintContext)
 
       if (ruleCount === 0) {
         ruleCount = this.linter.getRuleCount()
       }
 
       if (context?.fix && lintResult.offenses.length > 0) {
-        const autofixResult = this.linter.autofix(content, {
-          fileName: filename,
-          ignoreDisableComments: context?.ignoreDisableComments,
-          
-          partials: this.partials,
-          partialCallers: this.partialCallers,
-          projectPath: this.projectPath
-        }, lintResult.offenses, { includeUnsafe: context?.fixUnsafe })
+        const autofixResult = this.linter.autofix(content, lintContext, lintResult.offenses, { includeUnsafe: context?.fixUnsafe })
 
         if (autofixResult.fixed.length > 0) {
           writeFileSync(filePath, autofixResult.source, "utf-8")
@@ -528,7 +526,7 @@ export class FileProcessor {
         fix: context?.fix || false,
         fixUnsafe: context?.fixUnsafe || false,
         ignoreDisableComments: context?.ignoreDisableComments || false,
-        
+        crossFile: context?.crossFile,
         loadCustomRules: context?.loadCustomRules || false,
         only: context?.only,
         allRules: context?.allRules || false,

@@ -550,7 +550,7 @@ export class Linter {
    * Drift is recorded on `counterDriftByRule` for the file-scoped meta-rule
    * to consume after the main rule loop.
    */
-  private applyCounterSuppression(offenses: LintOffense[], ruleName: string, herbCounterCache: Map<string, HerbCounterCacheEntry>, counterDriftByRule: Map<string, HerbCounterDrift>, ignoreCounterComments?: boolean): { kept: LintOffense[], suppressed: LintOffense[] } {
+  private applyCounterSuppression(offenses: LintOffense[], ruleName: string, herbCounterCache: Map<string, HerbCounterCacheEntry>, context: Partial<LintContext>): { kept: LintOffense[], suppressed: LintOffense[] } {
     if (this.nonExcludableRules.includes(ruleName)) {
       return { kept: offenses, suppressed: [] }
     }
@@ -560,6 +560,7 @@ export class Linter {
       return { kept: offenses, suppressed: [] }
     }
 
+    const ignoreCounterComments = context.ignoreCounterComments || context.ignoreDisableComments
     const actual = offenses.length
 
     if (entry.count === "all") {
@@ -570,7 +571,7 @@ export class Linter {
 
     const expected = entry.count
 
-    counterDriftByRule.set(ruleName, {
+    context.counterDriftByRule?.set(ruleName, {
       ruleName,
       expected,
       actual,
@@ -589,7 +590,9 @@ export class Linter {
     if (actual === 0) return { kept: [], suppressed: [] }
     if (expected === 0) return { kept: offenses, suppressed: [] }
 
-    if (expected > actual) {
+    // A count may also cover offenses that only a caller or partial can reveal.
+    // Without cross-file analysis, keep suppressing up to that count.
+    if (expected > actual && context.crossFile !== false) {
       return { kept: offenses, suppressed: [] }
     }
 
@@ -650,10 +653,13 @@ export class Linter {
     const lexResult = this.herb.lex(source)
     const hasParserErrors = parseResult.recursiveErrors().length > 0
     const sourceLines = source.split("\n")
-    const ignoredOffensesByLine = new Map<number, Set<string>>()
     const herbDisableCache = new Map<number, string[]>()
     const herbCounterCache = new Map<string, HerbCounterCacheEntry>()
-    const counterDriftByRule = new Map<string, HerbCounterDrift>()
+
+    // Both deferred checks need the full set of offenses to judge a suppression.
+    const verifyDisableComments = context?.crossFile !== false
+    const ignoredOffensesByLine = verifyDisableComments ? new Map<number, Set<string>>() : undefined
+    const counterDriftByRule = verifyDisableComments ? new Map<string, HerbCounterDrift>() : undefined
 
     let counterSuppressedCount = 0
 
@@ -722,7 +728,7 @@ export class Linter {
       if (configuredRuleNames.has(ruleName)) continue
       if (!availableRuleNames.has(ruleName)) continue
 
-      counterDriftByRule.set(ruleName, {
+      counterDriftByRule?.set(ruleName, {
         ruleName,
         expected: entry.count,
         actual: 0,
@@ -762,8 +768,7 @@ export class Linter {
         kept,
         ruleClass.ruleName,
         herbCounterCache,
-        counterDriftByRule,
-        context?.ignoreCounterComments || context?.ignoreDisableComments,
+        context,
       )
 
       counterSuppressedCount += suppressed.length

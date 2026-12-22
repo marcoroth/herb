@@ -1,11 +1,35 @@
-import { describe, test, expect, beforeAll } from "vitest"
+import { describe, test, expect, beforeAll, vi } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
+import * as analysis from "@herb-tools/analysis/node"
 
 import { FileProcessor } from "../src/cli/file-processor.js"
 
 describe("FileProcessor", () => {
   beforeAll(async () => {
     await Herb.load()
+  })
+
+  test("skips building both indexes when cross-file analysis is disabled", async () => {
+    const buildPartialIndex = vi.spyOn(analysis, "buildPartialIndex")
+    const buildRenderGraph = vi.spyOn(analysis, "buildRenderGraph")
+
+    try {
+      const processor = new FileProcessor()
+      const files = ["test/fixtures/multiple-rule-offenses.html.erb"]
+
+      await processor.processFiles(files, "json", { crossFile: false })
+
+      expect(buildPartialIndex).not.toHaveBeenCalled()
+      expect(buildRenderGraph).not.toHaveBeenCalled()
+
+      await processor.processFiles(files, "json")
+
+      expect(buildPartialIndex).toHaveBeenCalledOnce()
+      expect(buildRenderGraph).toHaveBeenCalledOnce()
+    } finally {
+      buildPartialIndex.mockRestore()
+      buildRenderGraph.mockRestore()
+    }
   })
 
   test("doesn't inline file content into offenses", async () => {

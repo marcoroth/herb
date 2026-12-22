@@ -306,6 +306,20 @@ Just like with `--only`, everything else still applies: which files get linted i
 
 Since the two flags pull in opposite directions, `--all-rules` and `--only` can't be combined.
 
+**Skipping Cross-File Analysis**
+
+By default, Herb builds a partial index and a render graph for the project, even when you lint a single template. Use `--no-cross-file` to skip that work and lint each selected file independently.
+
+```bash
+npx @herb-tools/linter --no-cross-file app/views/posts/_card.html.erb
+```
+
+For example, `html-no-nested-links` still reports a link inside another link in the same template. It skips the case where the outer link is in a template that renders the partial. A caller can also provide context that would prevent a diagnostic, so results may differ from a full run. Herb preserves SVG names like `linearGradient` during `--fix` because the enclosing `<svg>` may be in a caller.
+
+Since some offenses may be missing, Herb skips the checks for unnecessary `herb:disable` comments and out-of-date counts. Each file-scoped count still suppresses up to that many offenses, even if fewer are visible. You can't combine `--no-cross-file` with `--update-disable-counts`.
+
+When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
+
 **Autofix:**
 
 Automatically fix auto-correctable offenses:
