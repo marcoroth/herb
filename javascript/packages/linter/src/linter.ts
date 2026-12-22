@@ -1155,7 +1155,8 @@ export class Linter {
    * were inserted, rewritten, or deleted.
    */
   updateCounters(source: string, context?: Partial<LintContext>): { source: string, inserted: number, rewritten: number, deleted: number } {
-    const lines = source.split("\n")
+    const segments = source.split(/(\r\n|\r|\n)/)
+    const lines = segments.filter((_segment, index) => index % 2 === 0)
 
     interface ExistingEntry {
       line: number
@@ -1232,13 +1233,13 @@ export class Linter {
     }
 
     for (const op of rewriteOps) {
-      const idx = op.line - 1
-      lines[idx] = lines[idx].replace(op.oldRaw, op.newRaw)
+      const index = (op.line - 1) * 2
+      segments[index] = segments[index].replace(op.oldRaw, op.newRaw)
     }
 
     for (const op of [...deleteOps].sort((a, b) => b.line - a.line)) {
-      const index = op.line - 1
-      const original = lines[index]
+      const index = (op.line - 1) * 2
+      const original = segments[index]
       const parsed = parseHerbDisableLine(original)
       if (!parsed) continue
 
@@ -1249,9 +1250,15 @@ export class Linter {
         const stripped = original.replace(parsed.match, "").replace(/[ \t]+$/, "")
 
         if (stripped.trim().length === 0) {
-          lines.splice(index, 1)
+          if (index + 1 < segments.length) {
+            segments.splice(index, 2)
+          } else if (index > 0) {
+            segments.splice(index - 1, 2)
+          } else {
+            segments[index] = ""
+          }
         } else {
-          lines[index] = stripped
+          segments[index] = stripped
         }
       } else {
         const entry = parsed.fileScopedEntries.find(e => e.name === op.ruleName)
@@ -1274,10 +1281,10 @@ export class Linter {
         const newRulesString = kept.join(", ")
         const newRaw = parsed.match.replace(parsed.rulesString, newRulesString)
 
-        lines[index] = original.replace(parsed.match, newRaw)
+        segments[index] = original.replace(parsed.match, newRaw)
       }
     }
 
-    return { source: lines.join("\n"), inserted: 0, rewritten, deleted }
+    return { source: segments.join(""), inserted: 0, rewritten, deleted }
   }
 }

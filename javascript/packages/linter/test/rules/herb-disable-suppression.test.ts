@@ -189,6 +189,42 @@ describe("file-scoped herb:disable autofix", () => {
 
     expect(result.source.split("\n")[0]).toBe("<%# herb:disable html-tag-name-lowercase 2, html-attribute-double-quotes 1 %>")
   })
+
+  test("updateCounters rewrites every drifted count after a lone carriage return and keeps every line ending", () => {
+    const linter = buildLinter()
+    const source = "<%# herb:disable html-tag-name-lowercase 8 %>\r<%# herb:disable html-attribute-double-quotes 5 %>\r\n<DIV class='a'></DIV>\n"
+    const result = linter.updateCounters(source)
+
+    expect(result).toEqual({
+      source: "<%# herb:disable html-tag-name-lowercase 2 %>\r<%# herb:disable html-attribute-double-quotes 1 %>\r\n<DIV class='a'></DIV>\n",
+      inserted: 0,
+      rewritten: 2,
+      deleted: 0,
+    })
+    expect(linter.lint(result.source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")).toEqual([])
+  })
+
+  test("updateCounters deletes an unused entry after a lone carriage return and keeps every line ending", () => {
+    const source = "<p></p>\r<%# herb:disable html-attribute-double-quotes 3 %>\r\n<%# herb:disable html-tag-name-lowercase 1 %>\r<DIV></DIV>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r<%# herb:disable html-tag-name-lowercase 2 %>\r<DIV></DIV>",
+      inserted: 0,
+      rewritten: 1,
+      deleted: 1,
+    })
+  })
+
+  test("updateCounters deletes an unused entry on the last line after a lone carriage return", () => {
+    const source = "<p></p>\r\n<p></p>\r<%# herb:disable html-tag-name-lowercase 4 %>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r\n<p></p>",
+      inserted: 0,
+      rewritten: 0,
+      deleted: 1,
+    })
+  })
 })
 
 describe("file-scoped herb:disable entries for rules that are not enabled", () => {
