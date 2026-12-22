@@ -40,7 +40,7 @@ prism_build = $(prism_path)/build
 
 prism_flags = -I$(prism_include)
 prism_static_lib = $(prism_build)/libprism.a
-prism_vendor_header = vendor/prism/include/prism/ast.h
+prism_vendor_stamp = vendor/prism/.vendored-from
 prism_ldflags = $(prism_static_lib)
 
 # Enable strict warnings
@@ -141,13 +141,14 @@ templates: bundle_install
 	bundle exec rake templates
 
 .PHONY: prism
-prism: bundle_install $(prism_static_lib) $(prism_vendor_header)
+prism: bundle_install
+	$(MAKE) $(prism_static_lib)
+	@if [ "$$(cat $(prism_vendor_stamp) 2>/dev/null)" != "$(prism_path)" ]; then \
+		rake prism:vendor && echo "$(prism_path)" > $(prism_vendor_stamp); \
+	fi
 
 $(prism_static_lib):
 	cd $(prism_path) && ruby templates/template.rb && make static && cd -
-
-$(prism_vendor_header): $(prism_static_lib)
-	rake prism:vendor
 
 .PHONY: format
 format:

@@ -51,7 +51,8 @@
     },
     "typecheck": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "build"
       ]
     },
     "clean": {
