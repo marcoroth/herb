@@ -2022,10 +2022,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   }
 
   /**
-   * Render an element with an empty body as its opening and closing tag, or null when the body has content.
+   * Render an element with an empty body as its opening and closing tag, or null when the body has content or the open tag is an Action View helper call.
    * `tryRenderInlineFull` rejects an empty body, so a run of adjacent inline elements renders it here to keep it in the run.
    */
   private tryRenderEmptyInlineElement(element: HTMLElementNode): string | null {
+    if (!isHTMLOpenTagNode(element.open_tag)) return null
     if (element.body.length > 0) return null
 
     const tagName = getTagName(element)

@@ -80,4 +80,17 @@ describe("@herb-tools/formatter - ActionView Helpers", () => {
     const result = formatter.format(source)
     expect(result).toEqual(source)
   })
+
+  test("keeps the helper call of an empty helper element in a run of inline elements", () => {
+    const source = `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span(class: "badge") %><b>y</b> words words words words words words</div>`
+    const result = formatter.format(source)
+
+    expect(result).toEqual(dedent`
+      <div class="${"a".repeat(70)}">
+        <b>x</b>
+        <%= tag.span(class: "badge") %>
+        <b>y</b> words words words words words words
+      </div>
+    `)
+  })
 })
