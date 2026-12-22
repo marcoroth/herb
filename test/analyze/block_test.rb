@@ -524,5 +524,17 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "block with rescue after ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% ensure %>
+          cleanup
+        <% rescue %>
+          failed
+        <% end %>
+      HTML
+    end
   end
 end

@@ -135,5 +135,17 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "begin with else after ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <% begin %>
+          content
+        <% ensure %>
+          cleanup
+        <% else %>
+          other
+        <% end %>
+      HTML
+    end
   end
 end

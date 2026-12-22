@@ -615,7 +615,7 @@ static size_t process_begin_structure(
     hb_array_T* ensure_children = hb_array_pointer_new(8, allocator);
     index++;
 
-    index = process_block_children(node, array, index, ensure_children, context, CONTROL_TYPE_BEGIN);
+    index = process_block_children(node, array, index, ensure_children, context, CONTROL_TYPE_ENSURE);
 
     hb_array_T* ensure_errors = next_erb->base.errors;
     next_erb->base.errors = NULL;
@@ -731,7 +731,7 @@ static size_t process_block_structure(
     hb_array_T* ensure_children = hb_array_pointer_new(8, allocator);
     index++;
 
-    index = process_block_children(node, array, index, ensure_children, context, CONTROL_TYPE_BLOCK);
+    index = process_block_children(node, array, index, ensure_children, context, CONTROL_TYPE_ENSURE);
 
     hb_array_T* ensure_errors = next_erb->base.errors;
     next_erb->base.errors = NULL;
