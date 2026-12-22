@@ -1,5 +1,6 @@
 use crate::location::RequiredLocation;
 use crate::rules::aria_data::ABSTRACT_ARIA_ROLES;
+use crate::utils::aria_utils::{ascii_lowercase, get_role_tokens};
 use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value};
 
 use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLOpenTagNode};
@@ -15,18 +16,18 @@ impl NoAbstractRolesVisitor {
   fn check_children(&mut self, children: &[AnyNode]) {
     if let Some(role_attribute) = get_attribute_in(children, "role") {
       if let Some(role_value) = get_static_attribute_value(role_attribute) {
-        if !role_value.is_empty() {
-          let normalized_value = role_value.to_lowercase();
-
-          if ABSTRACT_ARIA_ROLES.contains(normalized_value.as_str()) {
-            self.add_offense(
-              format!(
-                "The `role` attribute must not use abstract ARIA role `{}`. Abstract roles are not meant to be used directly.",
-                role_value
-              ),
-              role_attribute.location.required(),
-            );
+        for role in get_role_tokens(&role_value) {
+          if !ABSTRACT_ARIA_ROLES.contains(ascii_lowercase(role).as_str()) {
+            continue;
           }
+
+          self.add_offense(
+            format!(
+              "The `role` attribute must not use abstract ARIA role `{}`. Abstract roles are not meant to be used directly.",
+              role
+            ),
+            role_attribute.location.required(),
+          );
         }
       }
     }

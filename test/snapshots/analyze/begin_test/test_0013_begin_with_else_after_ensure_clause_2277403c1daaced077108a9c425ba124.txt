@@ -1,0 +1,64 @@
+---
+source: "Analyze::BeginTest#test_0013_begin with else after ensure clause"
+input: |2-
+<% begin %>
+  content
+<% ensure %>
+  cleanup
+<% else %>
+  other
+<% end %>
+---
+@ DocumentNode (location: (1:0)-(8:0))
+├── errors: (1 error)
+│   └── @ RubyParseError (location: (5:3)-(5:7))
+│       ├── message: "unexpected_token_ignore: unexpected 'else', ignoring it"
+│       ├── error_message: "unexpected 'else', ignoring it"
+│       ├── diagnostic_id: "unexpected_token_ignore"
+│       └── level: "syntax"
+│
+└── children: (2 items)
+    ├── @ ERBBeginNode (location: (1:0)-(7:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " begin " (location: (1:2)-(1:9))
+    │   ├── tag_closing: "%>" (location: (1:9)-(1:11))
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:11)-(3:0))
+    │   │       └── content: "\n  content\n"
+    │   │
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause:
+    │   │   └── @ ERBEnsureNode (location: (3:0)-(3:12))
+    │   │       ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   │       ├── content: " ensure " (location: (3:2)-(3:10))
+    │   │       ├── tag_closing: "%>" (location: (3:10)-(3:12))
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (3:12)-(5:0))
+    │   │           │   └── content: "\n  cleanup\n"
+    │   │           │
+    │   │           ├── @ ERBContentNode (location: (5:0)-(5:10))
+    │   │           │   ├── errors: (1 error)
+    │   │           │   │   └── @ ERBControlFlowScopeError (location: (5:0)-(5:10))
+    │   │           │   │       ├── message: "`<% else %>` appears outside its control flow block. Keep ERB control flow statements together within the same HTML scope (tag, attribute, or content)."
+    │   │           │   │       └── keyword: "`<% else %>`"
+    │   │           │   │
+    │   │           │   ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   │           │   ├── content: " else " (location: (5:2)-(5:8))
+    │   │           │   ├── tag_closing: "%>" (location: (5:8)-(5:10))
+    │   │           │   ├── parsed: true
+    │   │           │   └── valid: false
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (5:10)-(7:0))
+    │   │               └── content: "\n  other\n"
+    │   │
+    │   │
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (7:0)-(7:9))
+    │           ├── tag_opening: "<%" (location: (7:0)-(7:2))
+    │           ├── content: " end " (location: (7:2)-(7:7))
+    │           └── tag_closing: "%>" (location: (7:7)-(7:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (7:9)-(8:0))
+        └── content: "\n"

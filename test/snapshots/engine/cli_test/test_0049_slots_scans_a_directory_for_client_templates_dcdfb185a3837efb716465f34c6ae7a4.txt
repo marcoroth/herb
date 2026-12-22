@@ -1,0 +1,18 @@
+---
+source: "Engine::CLITest#test_0049_slots scans a directory for client templates"
+input: "test_0049_slots scans a directory for client templates"
+---
+<project>/app/views/comments/_comment.html.erb
+
+  Line 2  picked on the server, every visitor receives every branch
+
+    <% if editable %>
+      <a href="/edit">Edit</a>
+
+  1 conditional picked on the server, 0 picked by `herb:state`.
+
+<project>/app/views/comments/_reply.html.erb
+
+  No branches park static markup.
+
+2 templates in client mode, 1 conditional picked on the server.

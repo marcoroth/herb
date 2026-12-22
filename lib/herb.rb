@@ -30,7 +30,6 @@ require_relative "herb/warnings"
 require_relative "herb/diagnostic"
 
 require_relative "herb/version"
-require_relative "herb/ensure_installed"
 require_relative "herb/visitor"
 
 begin

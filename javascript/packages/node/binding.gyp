@@ -80,6 +80,7 @@
         "./extension/libherb/parser/parser_helpers.c",
         "./extension/libherb/parser_options_defaults.c",
         "./extension/libherb/prism/prism_helpers.c",
+        "./extension/libherb/prism/prism_walk.c",
         "./extension/libherb/prism/ruby_parser.c",
         "./extension/libherb/util/html_util.c",
         "./extension/libherb/util/io.c",

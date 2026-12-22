@@ -150,6 +150,31 @@ elements:
     - i
     - p
     - strong
+    - wbr
+
+  # Elements that have no corresponding ARIA role, so naming them is prohibited.
+  # https://www.w3.org/TR/html-aria/#docconformance
+  name_prohibited:
+    - abbr
+    - bdi
+    - bdo
+    - cite
+    - del
+    - ins
+    - kbd
+    - mark
+    - pre
+    - q
+    - rp
+    - rt
+    - s
+    - samp
+    - small
+    - sub
+    - sup
+    - time
+    - u
+    - var
 
   # Elements that support the `disabled` attribute. This order is user-visible:
   # `a11y-disabled-attribute` lists it verbatim in its message.

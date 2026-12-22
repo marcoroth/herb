@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, StaticAttributeStaticValueParams } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, StaticAttributeStaticValueParams, getRoleTokens, asciiLowercase } from "../utils/rule-utils.js"
 import { VALID_ARIA_ROLES } from "./aria-data.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -9,12 +9,15 @@ class AriaRoleMustBeValid extends AttributeVisitorMixin {
   protected checkStaticAttributeStaticValue({ attributeName, attributeValue, attributeNode }: StaticAttributeStaticValueParams): void {
     if (attributeName !== "role") return
     if (!attributeValue) return
-    if (VALID_ARIA_ROLES.has(attributeValue)) return
 
-    this.addOffense(
-      `The \`role\` attribute must be a valid ARIA role. Role \`${attributeValue}\` is not recognized.`,
-      attributeNode.location,
-    )
+    for (const role of getRoleTokens(attributeValue)) {
+      if (VALID_ARIA_ROLES.has(asciiLowercase(role))) continue
+
+      this.addOffense(
+        `The \`role\` attribute must be a valid ARIA role. Role \`${role}\` is not recognized.`,
+        attributeNode.location,
+      )
+    }
   }
 }
 

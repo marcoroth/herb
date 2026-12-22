@@ -99,8 +99,6 @@ module Herb
 
       def process_file_for_render_calls: (untyped file) -> untyped
 
-      def ensure_parallel!: () -> untyped
-
       def collect_ruby_render_references: () -> untyped
 
       def build_render_graph: (untyped render_calls_by_file, untyped partial_files, untyped view_root) -> untyped

@@ -8,7 +8,7 @@ import { Config } from "@herb-tools/config"
 
 import { Linter } from "../linter.js"
 import { rules } from "../rules.js"
-import { loadCustomRules } from "../loader.js"
+import { loadCustomRules, customRuleDirectories, exitOnDeprecatedCustomRule } from "../loader.js"
 import { fixabilityFor } from "../fixability.js"
 import { partialIndexFrom, refreshPartialAfterFix } from "@herb-tools/analysis/node"
 import { renderGraphFrom } from "@herb-tools/analysis/node"
@@ -28,6 +28,7 @@ export interface WorkerInput {
   fix: boolean
   fixUnsafe: boolean
   ignoreDisableComments: boolean
+  crossFile?: boolean
   loadCustomRules: boolean
   backendMode?: "javascript" | "rust"
   only?: string[]
@@ -78,10 +79,10 @@ async function run() {
 
   if (data.loadCustomRules) {
     try {
-      const result = await loadCustomRules({ baseDir: data.projectPath, silent: true })
+      const result = await loadCustomRules({ baseDir: customRuleDirectories(data.projectPath, data.configPath), silent: true })
       customRules = result.rules
-    } catch {
-      // Silently ignore custom rule loading failures in workers
+    } catch (error) {
+      exitOnDeprecatedCustomRule(error)
     }
   }
 
@@ -133,22 +134,18 @@ async function run() {
     let content = readFileSync(filePath, "utf-8")
     const originalContent = content
 
-    const lintResult = linter.lint(content, {
+    const lintContext = {
       fileName: filename,
       ignoreDisableComments: data.ignoreDisableComments,
+      crossFile: data.crossFile,
       partials,
       partialCallers,
       projectPath: data.projectPath
-    })
+    }
+    const lintResult = linter.lint(content, lintContext)
 
     if (data.fix && lintResult.offenses.length > 0) {
-      const autofixResult = linter.autofix(content, {
-        fileName: filename,
-        ignoreDisableComments: data.ignoreDisableComments,
-        partials,
-        partialCallers,
-        projectPath: data.projectPath
-      }, lintResult.offenses, { includeUnsafe: data.fixUnsafe })
+      const autofixResult = linter.autofix(content, lintContext, lintResult.offenses, { includeUnsafe: data.fixUnsafe })
 
       if (autofixResult.fixed.length > 0) {
         writeFileSync(filePath, autofixResult.source, "utf-8")

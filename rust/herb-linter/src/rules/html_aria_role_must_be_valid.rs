@@ -1,5 +1,6 @@
 use crate::location::RequiredLocation;
 use crate::rules::aria_data::VALID_ARIA_ROLES;
+use crate::utils::aria_utils::{ascii_lowercase, get_role_tokens};
 use crate::utils::tag_utils::{get_attribute_in, get_static_attribute_value};
 
 use herb::nodes::{AnyNode, ERBOpenTagNode, HTMLOpenTagNode};
@@ -15,9 +16,13 @@ impl AriaRoleMustBeValidVisitor {
   fn check_children(&mut self, children: &[AnyNode]) {
     if let Some(role_attribute) = get_attribute_in(children, "role") {
       if let Some(role_value) = get_static_attribute_value(role_attribute) {
-        if !role_value.is_empty() && !VALID_ARIA_ROLES.contains(role_value.as_str()) {
+        for role in get_role_tokens(&role_value) {
+          if VALID_ARIA_ROLES.contains(ascii_lowercase(role).as_str()) {
+            continue;
+          }
+
           self.add_offense(
-            format!("The `role` attribute must be a valid ARIA role. Role `{}` is not recognized.", role_value),
+            format!("The `role` attribute must be a valid ARIA role. Role `{}` is not recognized.", role),
             role_attribute.location.required(),
           );
         }

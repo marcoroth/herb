@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, StaticAttributeStaticValueParams } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, StaticAttributeStaticValueParams, getRoleTokens, asciiLowercase } from "../utils/rule-utils.js"
 import { ABSTRACT_ARIA_ROLES } from "./aria-data.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -10,14 +10,14 @@ class NoAbstractRolesVisitor extends AttributeVisitorMixin {
     if (attributeName !== "role") return
     if (!attributeValue) return
 
-    const normalizedValue = attributeValue.toLowerCase()
+    for (const role of getRoleTokens(attributeValue)) {
+      if (!ABSTRACT_ARIA_ROLES.has(asciiLowercase(role))) continue
 
-    if (!ABSTRACT_ARIA_ROLES.has(normalizedValue)) return
-
-    this.addOffense(
-      `The \`role\` attribute must not use abstract ARIA role \`${attributeValue}\`. Abstract roles are not meant to be used directly.`,
-      attributeNode.location,
-    )
+      this.addOffense(
+        `The \`role\` attribute must not use abstract ARIA role \`${role}\`. Abstract roles are not meant to be used directly.`,
+        attributeNode.location,
+      )
+    }
   }
 }
 

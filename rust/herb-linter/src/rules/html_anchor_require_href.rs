@@ -37,7 +37,7 @@ impl AnchorRequireHrefVisitor {
 
       None => {
         self.add_offense(
-          "Add an `href` attribute to `<a>` to ensure it is focusable and accessible. Links should navigate somewhere. If you need a clickable element without navigation, use a `<button>` instead.",
+          "Add an `href` attribute to `<a>` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a `<button>` instead.",
           element_tag_name_location(node),
         );
 

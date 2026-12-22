@@ -497,6 +497,24 @@ export function isKnownMathMLElement(tagName: string): boolean {
 }
 
 /**
+ * Splits a `role` value into its tokens on ASCII whitespace, keeping their case.
+ * @see https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#space-separated-tokens
+ */
+export function getRoleTokens(value: string | null | undefined): string[] {
+  if (!value) return []
+
+  return value.split(/[\t\n\f\r ]+/).filter(token => token.length > 0)
+}
+
+/**
+ * Lowercases ASCII letters only, the way browsers match `role` tokens.
+ * @see https://infra.spec.whatwg.org/#ascii-lowercase
+ */
+export function asciiLowercase(value: string): string {
+  return value.replace(/[A-Z]/g, letter => letter.toLowerCase())
+}
+
+/**
  * Parameter types for AttributeVisitorMixin methods
  */
 export interface StaticAttributeStaticValueParams {

@@ -128,12 +128,16 @@ export class Server {
           this.connection.console.log(`[Project] Folders changed, dropped ${dropped.length} project(s)`)
 
           this.session.diagnostics.clearWhere(uri => dropped.some(root => isPathInside(pathFromUri(uri), root)))
+          this.session.syncConfigWatchers()
 
           await this.session.diagnostics.refreshAllDocuments()
         })
       }
 
       if (!this.session.capabilities.supportsWatchedFilesRegistration) return
+
+      this.session.configWatchers.start()
+      this.session.syncConfigWatchers()
 
       const patterns = Config.getDefaultFilePatterns().map(globPattern => ({
         globPattern

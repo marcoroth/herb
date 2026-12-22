@@ -1005,5 +1005,25 @@ module Herb
       # : (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
       def tree_inspect: (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
     end
+
+    class SourceTooLargeError < Error
+      include Colors
+
+      attr_reader length: Integer?
+
+      attr_reader max_length: Integer?
+
+      # : (String, Location?, String, Integer, Integer) -> void
+      def initialize: (String, Location?, String, Integer, Integer) -> void
+
+      # : () -> String
+      def inspect: () -> String
+
+      # : () -> serialized_source_too_large_error
+      def to_hash: () -> serialized_source_too_large_error
+
+      # : (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
+      def tree_inspect: (?indent: Integer, ?depth: Integer, ?depth_limit: Integer) -> String
+    end
   end
 end

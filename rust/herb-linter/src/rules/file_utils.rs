@@ -10,3 +10,13 @@ pub fn get_basename(file_path: &str) -> String {
     None => file_path.to_string(),
   }
 }
+
+/// A template under `app/components/` belongs to a component, not to a partial.
+pub fn is_component_template(file_name: Option<&str>) -> bool {
+  let file_name = match file_name {
+    Some(file_name) => file_name,
+    None => return false,
+  };
+
+  format!("/{}", file_name.replace('\\', "/")).contains("/app/components/")
+}

@@ -10,6 +10,7 @@ pub mod a11y_no_visually_hidden_interactive_elements;
 pub mod a11y_svg_has_accessible_text;
 pub mod action_view_utils;
 pub mod actionview_no_content_argument_with_block;
+pub mod actionview_no_current_attributes_in_partials;
 pub mod actionview_no_duplicate_yield;
 pub mod actionview_no_dynamic_partial_path;
 pub mod actionview_no_helper_shadowing;
@@ -256,6 +257,7 @@ pub fn all_rules() -> Vec<AnyRule> {
     parser_rule!(html_no_literal_nbsp::HTMLNoLiteralNBSPRule),
     parser_rule!(html_attribute_name_valid_characters::HTMLAttributeNameValidCharactersRule),
     parser_rule!(actionview_no_content_argument_with_block::ActionViewNoContentArgumentWithBlockRule),
+    parser_rule!(actionview_no_current_attributes_in_partials::ActionViewNoCurrentAttributesInPartialsRule),
     parser_rule!(actionview_no_duplicate_yield::ActionViewNoDuplicateYieldRule),
     parser_rule!(html_no_obsolete_tags::HTMLNoObsoleteTagsRule),
     parser_rule!(actionview_no_mistyped_locals::ActionViewNoMistypedLocalsRule),

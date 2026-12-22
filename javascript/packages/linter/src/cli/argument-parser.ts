@@ -42,6 +42,7 @@ export interface ParsedArguments {
   upgrade: boolean
   disableFailing: boolean
   loadCustomRules: boolean
+  crossFile: boolean
   compareBackends: boolean
   allRules: boolean
   backend?: "javascript" | "rust"
@@ -96,6 +97,9 @@ export class ArgumentParser {
       --github                      enable GitHub Actions annotations (combines with --format)
       --no-github                   disable GitHub Actions annotations (even in GitHub Actions environment)
       --no-custom-rules             disable loading custom rules from project (custom rules are loaded by default from .herb/rules/**/*.{mjs,js})
+      --no-cross-file               lint each file independently, skipping the partial index and render graph
+                                    skips unused-suppression and stale-count checks for cross-file rules
+                                    cannot be combined with --update-disable-counts, --upgrade or --disable-failing
       --compare-backends            compare the WASM and Rust backends and report where they disagree
       --backend <name>              force a linting backend (javascript|rust)
       --fail-on-backend-mismatch    exit with code 2 if the WASM and Rust backends disagree
@@ -144,6 +148,7 @@ export class ArgumentParser {
         "truncate-lines": { type: "boolean" },
         "show-fix-diff": { type: "boolean" },
         "no-custom-rules": { type: "boolean" },
+        "no-cross-file": { type: "boolean" },
         "compare-backends": { type: "boolean" },
         backend: { type: "string" },
         "fail-on-backend-mismatch": { type: "boolean" },
@@ -211,6 +216,20 @@ export class ArgumentParser {
     const upgrade = values.upgrade || false
     const disableFailing = values["disable-failing"] || false
     const loadCustomRules = !values["no-custom-rules"]
+    const crossFile = !values["no-cross-file"]
+
+    if (!crossFile) {
+      const conflicting = [
+        updateCounters && "--update-disable-counts",
+        upgrade && "--upgrade",
+        disableFailing && "--disable-failing",
+      ].find(Boolean)
+
+      if (conflicting) {
+        console.error(`Error: --no-cross-file and ${conflicting} can't be combined.`)
+        process.exit(1)
+      }
+    }
     const backendValue = values.backend as string | undefined
 
     if (backendValue !== undefined && backendValue !== "javascript" && backendValue !== "rust") {
@@ -258,7 +277,7 @@ export class ArgumentParser {
       jobs = parsed
     }
 
-    return { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff: values["show-fix-diff"] === true, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, failLevel, logLevel, jobs, only, allRules, compareBackends, backend, failOnBackendMismatch }
+    return { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff: values["show-fix-diff"] === true, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules, compareBackends, backend, failOnBackendMismatch }
   }
 
   private parseOutputs(tokens: NonNullable<ReturnType<typeof parseArgs>["tokens"]>): OutputTarget[] {

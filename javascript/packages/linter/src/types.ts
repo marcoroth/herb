@@ -136,6 +136,10 @@ export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = Ba
   static consumesParserErrors = false
   /** Indicates that the rule reports about the project rather than the file, so a CLI run collapses its offenses down to the first one. Defaults to false. */
   static reportsOncePerRun = false
+  /** Indicates that the rule reads `context.partials`, the project's partial index. The CLI only builds the index when an enabled rule sets this or `needsPartialCallerIndex`. Defaults to false. */
+  static needsPartialIndex = false
+  /** Indicates that the rule reads `context.partialCallers`, the render graph of which templates render this one. Building it requires the partial index too. Defaults to false. */
+  static needsPartialCallerIndex = false
 
   get ruleName(): string {
     return (this.constructor as typeof ParserRule).ruleName
@@ -214,6 +218,10 @@ export abstract class LexerRule<TAutofixContext extends BaseAutofixContext = Bas
   static unsafeAutocorrectable = false
   /** Indicates that `autofix` can only fix offenses that carry an `autofixContext`. Offenses without one are reported as not correctable. Defaults to false. */
   static autofixRequiresContext = false
+  /** Indicates that the rule reads `context.partials`, the project's partial index. The CLI only builds the index when an enabled rule sets this or `needsPartialCallerIndex`. Defaults to false. */
+  static needsPartialIndex = false
+  /** Indicates that the rule reads `context.partialCallers`, the render graph of which templates render this one. Building it requires the partial index too. Defaults to false. */
+  static needsPartialCallerIndex = false
 
   get ruleName(): string {
     return (this.constructor as typeof LexerRule).ruleName
@@ -268,6 +276,8 @@ export interface LexerRuleConstructor {
   unsafeAutocorrectable?: boolean
   autofixRequiresContext?: boolean
   reportsOncePerRun?: boolean
+  needsPartialIndex?: boolean
+  needsPartialCallerIndex?: boolean
 }
 
 /**
@@ -325,11 +335,15 @@ export interface LintContext {
   ignoreDisableComments: boolean | undefined
   ignoreCounterComments: boolean | undefined
   counterDriftByRule: Map<string, HerbCounterDrift> | undefined  
+  /** Rules whose offenses this run sees only in part, because they need an index that `crossFile: false` leaves out. Suppressions for them are honored but not checked. */
+  incompleteRuleNames: ReadonlySet<string> | undefined
   indentWidth: number | undefined
   indentStyle: "space" | "tab" | undefined
   framework: Framework | undefined
   templateEngine: TemplateEngine | undefined
   environment: Environment | undefined
+  /** Explicitly false when linting without cross-file analysis. */
+  crossFile?: boolean
   partials: PartialIndex | undefined
   partialCallers: RenderGraph | undefined
   projectPath: string | undefined
@@ -350,12 +364,14 @@ export const DEFAULT_LINT_CONTEXT: LintContext = {
   ignoredOffensesByLine: undefined,
   ignoreDisableComments: undefined,
   counterDriftByRule: undefined,
+  incompleteRuleNames: undefined,
   ignoreCounterComments: undefined,
   indentWidth: undefined,
   indentStyle: undefined,
   framework: undefined,
   templateEngine: undefined,
   environment: undefined,
+  crossFile: undefined,
   partials: undefined,
   partialCallers: undefined,
   projectPath: undefined,
@@ -379,6 +395,10 @@ export abstract class SourceRule<TAutofixContext extends BaseAutofixContext = Ba
   static unsafeAutocorrectable = false
   /** Indicates that `autofix` can only fix offenses that carry an `autofixContext`. Offenses without one are reported as not correctable. Defaults to false. */
   static autofixRequiresContext = false
+  /** Indicates that the rule reads `context.partials`, the project's partial index. The CLI only builds the index when an enabled rule sets this or `needsPartialCallerIndex`. Defaults to false. */
+  static needsPartialIndex = false
+  /** Indicates that the rule reads `context.partialCallers`, the render graph of which templates render this one. Building it requires the partial index too. Defaults to false. */
+  static needsPartialCallerIndex = false
 
   get ruleName(): string {
     return (this.constructor as typeof SourceRule).ruleName
@@ -433,6 +453,8 @@ export interface SourceRuleConstructor {
   unsafeAutocorrectable?: boolean
   autofixRequiresContext?: boolean
   reportsOncePerRun?: boolean
+  needsPartialIndex?: boolean
+  needsPartialCallerIndex?: boolean
 }
 
 /**
@@ -451,6 +473,8 @@ export type ParserRuleClass = (new () => ParserRule) & {
   reindentAfterAutofix?: boolean
   consumesParserErrors?: boolean
   reportsOncePerRun?: boolean
+  needsPartialIndex?: boolean
+  needsPartialCallerIndex?: boolean
 }
 
 export type LexerRuleClass = LexerRuleConstructor

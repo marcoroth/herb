@@ -3,6 +3,7 @@ use crate::location::RequiredLocation;
 use crate::offense::Offense;
 use crate::offense::UnboundOffense;
 use crate::rule::{LintContext, ParserRule, Rule};
+use crate::rules::html_data::SVG_CAMEL_CASE_ELEMENTS;
 use crate::utils::element_stack::ElementStack;
 use crate::utils::rendered_context::RenderedScope;
 use crate::utils::tag_utils::get_open_tag;
@@ -58,9 +59,17 @@ impl TagNameLowercaseVisitor {
     )
   }
 
+  fn svg_ancestry_unknown(&self) -> bool {
+    matches!(self.scope.is_inside_element_across_callers(&self.stack, &["svg"]), AncestorVerdict::Unknown)
+  }
+
   fn check_open_tag(&mut self, node: &HTMLOpenTagNode) {
     if let Some(tag_name) = get_tag_name_from_open_tag(node) {
       if is_component_tag_name(tag_name) {
+        return;
+      }
+
+      if SVG_CAMEL_CASE_ELEMENTS.contains(&tag_name) && self.svg_ancestry_unknown() {
         return;
       }
 
@@ -81,6 +90,10 @@ impl TagNameLowercaseVisitor {
       let tag_name = &token.value;
 
       if is_component_tag_name(tag_name) {
+        return;
+      }
+
+      if SVG_CAMEL_CASE_ELEMENTS.contains(&tag_name.as_str()) && self.svg_ancestry_unknown() {
         return;
       }
 
