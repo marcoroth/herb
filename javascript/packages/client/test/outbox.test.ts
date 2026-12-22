@@ -548,6 +548,7 @@ describe("a submit that names no occurrence", () => {
       `<ul data-herb-name="messages"><!--herb-slot:0:collection-->` +
       `<!--herb-item:0:message_${occurrence}--><li id="message_${occurrence}">${occurrence}</li><!--/herb-item:0-->` +
       `<!--/herb-slot:0--></ul>` +
+      `<p><!--herb-slot:2-->before<!--/herb-slot:2--></p>` +
       `<!--/herb-region:${PARTIAL}-->`
     )
   }
@@ -564,6 +565,16 @@ describe("a submit that names no occurrence", () => {
     state.adopt()
   }
 
+  let entries: { code: string }[]
+
+  beforeEach(() => {
+    entries = []
+
+    ;(window as unknown as { HerbDevTools?: unknown }).HerbDevTools = {
+      report: (input: unknown) => entries.push(input as { code: string }),
+    }
+  })
+
   afterEach(() => {
     delete (window as unknown as { HerbDevTools?: unknown }).HerbDevTools
   })
@@ -579,12 +590,6 @@ describe("a submit that names no occurrence", () => {
   })
 
   test("reports and leaves every copy alone when several copies hold the collection", async () => {
-    const entries: { code: string }[] = []
-
-    ;(window as unknown as { HerbDevTools?: unknown }).HerbDevTools = {
-      report: (input: unknown) => entries.push(input as { code: string }),
-    }
-
     mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
 
     const outbox = build(() => Promise.resolve(null))
@@ -593,6 +598,26 @@ describe("a submit that names no occurrence", () => {
     expect(outcome.status).toBe("detached")
     expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 1])
     expect(entries.map((entry) => entry.code)).toEqual(["herb-ambiguous-mutation-target"])
+  })
+
+  test("applies only the collection from the confirm when several copies hold it", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "cccccccc",
+        occurrence: "conversation_8.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } }, 2: "after" },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages" }, values: {} })
+
+    expect(outcome.status).toBe("detached")
+    expect(outcome.key).toBe("message_9")
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+    expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "before"])
   })
 
   test("goes into the copy it names when it passes an occurrence", async () => {

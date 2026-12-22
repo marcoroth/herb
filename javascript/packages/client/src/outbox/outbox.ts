@@ -31,8 +31,9 @@ export class Outbox {
 
   submit(options: SubmitOptions): Promise<MutationResult> {
     const key = options.key ?? `herb-pending-${(this.minted += 1)}`
-    const slot = this.collection(options.into)
-    const record: Sending = { options, key, slot: null }
+    const collections = this.collections(options.into)
+    const slot = collections.length === 1 ? collections[0] : null
+    const record: Sending = { options, key, slot: null, collection: collections[0]?.index ?? null }
 
     let inserted = false
 
@@ -274,11 +275,11 @@ export class Outbox {
 
     let confirmed = key
 
-    if (slot) {
+    if (record.collection !== null) {
       const real = (options.confirmKey ?? this.realKey.bind(this))(payload, key)
 
       if (real && real !== key) {
-        if (this.slots.rekeyItem(slot, key, real)) {
+        if (!slot || this.slots.rekeyItem(slot, key, real)) {
           confirmed = real
         } else {
           this.slots.removeItem(slot, key)
@@ -288,8 +289,8 @@ export class Outbox {
 
     let narrowed = payload
 
-    if (slot) {
-      narrowed = this.narrow(payload, slot)
+    if (record.collection !== null) {
+      narrowed = this.narrow(payload, record.collection)
     }
 
     let report!: ReturnType<Slots["apply"]>
@@ -347,17 +348,17 @@ export class Outbox {
     this.state.setState(declared, { scope })
   }
 
-  private collection(target: MutationTarget): Slot | null {
+  private collections(target: MutationTarget): Slot[] {
     const index = target.name ?? target.index
 
     if (index === undefined) {
-      return null
+      return []
     }
 
     if (target.occurrence !== undefined) {
       const slot = this.slots.slot(target.file, index, target.occurrence)
 
-      return slot?.type === "collection" ? slot : null
+      return slot?.type === "collection" ? [slot] : []
     }
 
     const collections = this.slots
@@ -374,11 +375,9 @@ export class Outbox {
         suggestion: "pass the region's `occurrence` in `into`, the value a form with `data-herb-into` sends",
         value: String(index),
       })
-
-      return null
     }
 
-    return collections[0] ?? null
+    return collections
   }
 
   private realKey(payload: Payload, temp: string): string | null {
@@ -407,14 +406,14 @@ export class Outbox {
     return null
   }
 
-  private narrow(payload: Payload, slot: Slot): Payload {
-    const value = payload.slots[slot.index]
+  private narrow(payload: Payload, index: number): Payload {
+    const value = payload.slots[index]
 
     if (value === undefined) {
       return payload
     }
 
-    return { ...payload, slots: { [slot.index]: value } }
+    return { ...payload, slots: { [index]: value } }
   }
 
   private request(options: SubmitOptions): MutationRequest {

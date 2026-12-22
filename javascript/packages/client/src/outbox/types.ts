@@ -49,5 +49,6 @@ export interface Sending {
   options: SubmitOptions
   key: string
   slot: Slot | null
+  collection: number | null
   inserted?: Promise<void>
 }
