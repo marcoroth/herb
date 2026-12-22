@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, ABSTRACT_ARIA_ROLES, StaticAttributeStaticValueParams, getRoleTokens } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, ABSTRACT_ARIA_ROLES, StaticAttributeStaticValueParams, getRoleTokens, asciiLowercase } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
@@ -10,7 +10,7 @@ class NoAbstractRolesVisitor extends AttributeVisitorMixin {
     if (!attributeValue) return
 
     for (const role of getRoleTokens(attributeValue)) {
-      if (!ABSTRACT_ARIA_ROLES.has(role.toLowerCase())) continue
+      if (!ABSTRACT_ARIA_ROLES.has(asciiLowercase(role))) continue
 
       this.addOffense(
         `The \`role\` attribute must not use abstract ARIA role \`${role}\`. Abstract roles are not meant to be used directly.`,

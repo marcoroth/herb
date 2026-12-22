@@ -57,6 +57,12 @@ describe("html-aria-role-must-be-valid", () => {
     expectNoOffenses('<div role="IMG"></div>')
   })
 
+  it("should show an error for a Kelvin sign in place of the k in role=link", () => {
+    expectWarning("The `role` attribute must be a valid ARIA role. Role `lin\u212a` is not recognized.")
+
+    assertOffenses('<div role="lin\u212a"></div>')
+  })
+
   it("should show an error for roles separated by a non-breaking space", () => {
     expectWarning("The `role` attribute must be a valid ARIA role. Role `button\u00a0link` is not recognized.")
 

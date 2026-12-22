@@ -571,6 +571,14 @@ export function getRoleTokens(value: string | null | undefined): string[] {
   return value.split(/[\t\n\f\r ]+/).filter(token => token.length > 0)
 }
 
+/**
+ * Lowercases ASCII letters only, the way browsers match `role` tokens.
+ * @see https://infra.spec.whatwg.org/#ascii-lowercase
+ */
+export function asciiLowercase(value: string): string {
+  return value.replace(/[A-Z]/g, letter => letter.toLowerCase())
+}
+
 export const VALID_ARIA_ROLES = new Set([
   "banner", "complementary", "contentinfo", "form", "main", "navigation", "region", "search",
   "application", "article", "blockquote", "caption", "cell", "code", "columnheader", "definition",

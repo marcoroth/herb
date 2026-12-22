@@ -328,6 +328,11 @@ describe("a11y-no-aria-label-misuse", () => {
     assertOffenses('<small role="img\u00a0generic" aria-label="Label">Fine print</small>')
   })
 
+  test("fails for small with a Kelvin sign in place of the k in role=link and aria-label", () => {
+    expectWarning('The `aria-label` attribute must not be used on the `<small>` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.')
+    assertOffenses('<small role="lin\u212a" aria-label="Label">Fine print</small>')
+  })
+
   test("passes for time with an uppercase role=IMG followed by role=generic and aria-label", () => {
     expectNoOffenses('<time role="IMG generic" aria-label="Label">Noon</time>')
   })
