@@ -594,45 +594,68 @@ export class CLI {
     const files = await config.findFilesForTool('formatter', directory)
 
     if (directory !== resolve(config.projectPath)) {
-      // That search matches the exclude patterns against the directory, which can drop files the project doesn't exclude
-      files.push(...await glob(config.filesConfigForFormatter.include || [], {
+      // That search matches the patterns against the directory instead of the project, so it can miss files
+      const candidates = await glob('**/*', {
         cwd: directory,
         absolute: true,
+        dot: true,
         ignore: this.searchIgnorePatterns(directory, config)
-      }))
+      })
+
+      files.push(...candidates.filter(file => config.isPathIncludedForTool(file, 'formatter')))
     }
 
-    return this.rejectExcludedFiles([...new Set(files)], config).sort()
+    return this.rejectExcludedFiles([...new Set(files)], config, directory).sort()
   }
 
   /**
-   * The patterns a search can leave out right away. Outside of the project root these are only the
-   * defaults, so that the `node_modules` or `vendor` of a nested package is still left out.
+   * The exclude patterns for a search that starts in a directory, relative to that directory. Outside of the
+   * project root these are the defaults, so that the `node_modules` or `vendor` of a nested package is left out.
+   */
+  private searchExcludePatterns(directory: string, config: Config): string[] {
+    const searchConfig = directory === resolve(config.projectPath) ? config : Config.fromObject({})
+
+    return searchConfig.filesConfigForFormatter.exclude || []
+  }
+
+  /**
+   * The patterns a search can leave out right away. An include pattern can opt files back in, so a
+   * directory it points into is left to `rejectExcludedFiles`.
    */
   private searchIgnorePatterns(directory: string, config: Config): string[] {
-    if (directory !== resolve(config.projectPath)) {
-      return Config.fromObject({}).filesConfigForFormatter.exclude || []
-    }
+    const { include = [] } = config.filesConfigForFormatter
+    const base = this.projectRelativePath(directory, config)
 
-    const { include = [], exclude = [] } = config.filesConfigForFormatter
-
-    // An include pattern can opt files back in, so leave a directory it points into to `rejectExcludedFiles`
-    return exclude.filter(pattern => {
-      const segments = pattern.replace(/\/+$/, '').split('/')
-      const wildcard = segments.findIndex(segment => /[*?[\]{}()!]/.test(segment))
-      const directory = segments.slice(0, wildcard === -1 ? segments.length : wildcard).join('/')
+    return this.searchExcludePatterns(directory, config).filter(pattern => {
+      const prefix = this.literalPrefix(pattern)
 
       // A pattern that starts with a wildcard, such as `**/node_modules/**`, can't be overridden
-      return directory === '' || !include.some(includePattern => `${includePattern}/`.startsWith(`${directory}/`))
+      return prefix === '' || !include.some(includePattern => `${includePattern}/`.startsWith(`${posix.join(base, prefix)}/`))
     })
+  }
+
+  /**
+   * The leading directories of a pattern that contain no wildcard, by the same rule the config uses.
+   */
+  private literalPrefix(pattern: string): string {
+    const segments = pattern.replace(/\/+$/, '').split('/')
+    const wildcard = segments.findIndex(segment => /[*?[\]{}]/.test(segment))
+
+    return segments.slice(0, wildcard === -1 ? segments.length : wildcard).join('/')
+  }
+
+  private projectRelativePath(directory: string, config: Config): string {
+    return relative(resolve(config.projectPath), directory).split(sep).join('/')
   }
 
   /**
    * Drop the files the config excludes. The exclude patterns are relative to the project, so a search
    * that starts in another directory doesn't apply them correctly on its own.
    */
-  private rejectExcludedFiles(files: string[], config: Config): string[] {
-    const exclude = config.filesConfigForFormatter.exclude || []
+  private rejectExcludedFiles(files: string[], config: Config, searchDirectory: string = resolve(config.projectPath)): string[] {
+    const base = convertPathToPattern(this.projectRelativePath(searchDirectory, config))
+    const searchExclude = this.searchExcludePatterns(searchDirectory, config).filter(pattern => this.literalPrefix(pattern) !== '')
+    const exclude = [...config.filesConfigForFormatter.exclude || [], ...searchExclude.map(pattern => posix.join(base, pattern))]
 
     // A search leaves out everything in a directory that matches `mail`, `mail/` or `mail*`, a path check needs `mail/**`
     const directories = exclude.map(pattern => `${pattern.replace(/\/+$/, '')}/**`)
@@ -700,7 +723,7 @@ export class CLI {
       return [pattern]
     }
 
-    const files = this.rejectExcludedFiles(await glob(pattern, { ignore: this.searchIgnorePatterns(process.cwd(), config) }), config)
+    const files = this.rejectExcludedFiles(await glob(pattern, { ignore: this.searchIgnorePatterns(process.cwd(), config) }), config, process.cwd())
 
     if (files.length === 0) {
       try {

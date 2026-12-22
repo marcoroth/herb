@@ -166,6 +166,40 @@ describe("CLI exclude patterns", () => {
     expect(await readFile(skipped, "utf-8")).toBe(UNFORMATTED)
   })
 
+  it.each([
+    ["the current directory from a subdirectory", ["."], "mail"],
+    ["no arguments from a subdirectory", [], "mail"],
+    ["a directory from the project root", ["mail"], "."],
+  ])("finds a file that only a project include pattern matches for %s", async (_description, args, cwd) => {
+    await mkdir(join(mail, "vendor", "keep"), { recursive: true })
+    await mkdir(join(mail, "vendor", "skip"), { recursive: true })
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "mail/vendor/keep/**/*"\n    - "mail/texts/*.text.erb"\n')
+    await mkdir(join(mail, "texts"))
+    await writeFile(join(mail, "texts", "included.text.erb"), UNFORMATTED)
+    await writeFile(join(mail, "vendor", "keep", "kept.text.erb"), UNFORMATTED)
+    await writeFile(join(mail, "vendor", "skip", "skipped.html.erb"), UNFORMATTED)
+
+    const result = await execBinary(["--check", ...args], undefined, { cwd: join(project, cwd), stdin: "ignore" })
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toContain("included.text.erb")
+    expect(result.stdout).toContain("kept.text.erb")
+    expect(result.stdout).not.toContain("skipped.html.erb")
+  })
+
+  it("finds an included file in an excluded directory with an exclamation mark in its name", async () => {
+    await mkdir(join(project, "mail!", "keep"), { recursive: true })
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "mail!/keep/**/*"\n  exclude:\n    - "mail!/**/*"\n')
+    await writeFile(join(project, "mail!", "keep", "kept.html.erb"), UNFORMATTED)
+    await writeFile(join(project, "mail!", "skipped.html.erb"), UNFORMATTED)
+
+    const result = await execBinary(["--check", "mail!/**/*.erb"], undefined, { cwd: project })
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toContain("kept.html.erb")
+    expect(result.stdout).not.toContain("skipped.html.erb")
+  })
+
   it("formats an excluded file from a subdirectory with --force", async () => {
     const result = await execBinary(["--force", "notice.html.erb"], undefined, { cwd: mail })
 
