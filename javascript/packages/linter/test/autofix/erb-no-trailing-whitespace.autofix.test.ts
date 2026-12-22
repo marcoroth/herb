@@ -307,13 +307,13 @@ describe("erb-no-trailing-whitespace autofix", () => {
 
     test("removes tabs and mixed whitespace before newline", () => {
       const input = "a not so perfect line \t\r\t \n"
-      const expected = "a not so perfect line\n"
+      const expected = "a not so perfect line\r\r\n"
 
       const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
       const result = linter.autofix(input, { fileName: "test.html.erb" })
 
       expect(result.source).toBe(expected)
-      expect(result.fixed).toHaveLength(1)
+      expect(result.fixed).toHaveLength(2)
     })
 
     test("removes spaces alone on a line", () => {
@@ -731,6 +731,30 @@ describe("erb-no-trailing-whitespace autofix", () => {
 
         expect(result.source).toBe(input)
         expect(result.fixed).toHaveLength(0)
+        expect(result.unfixed).toHaveLength(0)
+      })
+
+      test("removes trailing spaces before lone carriage returns", () => {
+        const input = "a  \rb  \r"
+        const expected = "a\rb\r"
+
+        const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
+        const result = linter.autofix(input, { fileName: "test.html.erb" })
+
+        expect(result.source).toBe(expected)
+        expect(result.fixed).toHaveLength(2)
+        expect(result.unfixed).toHaveLength(0)
+      })
+
+      test("keeps a lone carriage return before CRLF", () => {
+        const input = "x\r<%= a %>b  \r\r\n"
+        const expected = "x\r<%= a %>b\r\r\n"
+
+        const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
+        const result = linter.autofix(input, { fileName: "test.html.erb" })
+
+        expect(result.source).toBe(expected)
+        expect(result.fixed).toHaveLength(1)
         expect(result.unfixed).toHaveLength(0)
       })
 

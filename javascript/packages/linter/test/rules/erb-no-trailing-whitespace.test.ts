@@ -193,6 +193,7 @@ describe("erb-no-trailing-whitespace", () => {
 
     test("tabs and mixed whitespace before newline", () => {
       expectError("Extra whitespace detected at end of line.", [1, 21])
+      expectError("Extra whitespace detected at end of line.", [2, 0])
 
       assertOffenses("a not so perfect line \t\r\t \n")
     })
@@ -213,6 +214,17 @@ describe("erb-no-trailing-whitespace", () => {
 
     test("does not report a lone carriage return at the end of the file", () => {
       expectNoOffenses("a\r")
+    })
+
+    test("reports trailing spaces before a lone carriage return", () => {
+      expectError("Extra whitespace detected at end of line.", [1, 1])
+      expectError("Extra whitespace detected at end of line.", [2, 1])
+
+      assertOffenses("a  \rb  \r")
+    })
+
+    test("does not report a lone carriage return before CRLF", () => {
+      expectNoOffenses("a\r\r\nb\n")
     })
 
     test("herb:disable suppresses trailing whitespace on its own line", async () => {
