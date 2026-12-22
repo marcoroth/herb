@@ -883,7 +883,7 @@ You can override the `defaultConfig` getter to customize these defaults, as show
 - `static needsPartialIndex` - Optional, set to `true` when the rule reads `context.partials`
 - `static needsPartialCallerIndex` - Optional, set to `true` when the rule reads `context.partialCallers`
 
-The CLI only builds the partial index and render graph when an enabled rule declares that it needs them. A rule that reads either one without declaring it raises an error as soon as it uses the index.
+The CLI only builds the partial index and render graph when an enabled rule declares that it needs them, or when an enabled custom rule declares neither flag. A rule that reads either one without declaring it raises an error as soon as it uses the index.
 
 Custom rules are loaded automatically by default. Use `--no-custom-rules` to disable them.
 

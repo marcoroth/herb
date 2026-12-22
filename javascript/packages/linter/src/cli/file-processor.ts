@@ -104,6 +104,7 @@ const SUGGESTION_DISTANCE_THRESHOLD = 8
 
 export class FileProcessor {
   private linter: Linter | null = null
+  private linterInputs: { config?: Config, only?: string, allRules?: boolean } | null = null
   private customRulesLoaded: boolean = false
   private customRules: RuleClass[] | undefined = undefined
   private partials: PartialIndex | undefined = undefined
@@ -246,7 +247,7 @@ export class FileProcessor {
     const linter = await this.linterFor(context, formatOption)
     const needs = context?.crossFile === false
       ? { partials: false, partialCallers: false }
-      : Linter.crossFileIndexesFor(linter.rules)
+      : this.crossFileIndexesFor(linter)
 
     if (!needs.partials) this.partials = undefined
     if (!needs.partialCallers) this.partialCallers = undefined
@@ -313,13 +314,32 @@ export class FileProcessor {
   }
 
   private async linterFor(context: ProcessingContext | undefined, formatOption: FormatOption): Promise<Linter> {
-    if (!this.linter) {
+    const inputs = { config: context?.config, only: context?.only?.join(","), allRules: context?.allRules }
+    const previous = this.linterInputs
+    const stale = !previous || previous.config !== inputs.config || previous.only !== inputs.only || previous.allRules !== inputs.allRules
+
+    if (!this.linter || stale) {
       const customRules = await this.loadCustomRulesOnce(context, formatOption)
 
       this.linter = Linter.from(Herb, context?.config, customRules, { only: context?.only, all: context?.allRules })
+      this.linterInputs = inputs
     }
 
     return this.linter
+  }
+
+  /**
+   * Which indexes this run needs. A custom rule that declares neither flag may
+   * still read an index, so it gets both, and the guard in `Linter` then raises
+   * if it reads one without declaring it.
+   */
+  private crossFileIndexesFor(linter: Linter): { partials: boolean, partialCallers: boolean } {
+    const customRules = new Set<RuleClass>(this.customRules ?? [])
+    const hasUndeclaredCustomRule = linter.rules.some(ruleClass => customRules.has(ruleClass) && !Linter.needsCrossFileIndexes(ruleClass))
+
+    if (hasUndeclaredCustomRule) return { partials: true, partialCallers: true }
+
+    return Linter.crossFileIndexesFor(linter.rules)
   }
 
   private async buildIndexesOnce(projectPath: string, needs: { partials: boolean, partialCallers: boolean }): Promise<void> {
