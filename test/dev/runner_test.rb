@@ -429,18 +429,9 @@ module Dev
     test "picks another port when something else uses the default one" do
       default_port = Herb::Dev::Server::DEFAULT_PORT
 
-      begin
-        listener = TCPServer.new("0.0.0.0", default_port)
-      rescue Errno::EADDRINUSE
-        listener = nil
+      Herb::Dev::Server.stub(:port_available?, ->(port) { port != default_port }) do
+        assert_equal default_port + 1, Herb::Dev::Runner.new.send(:find_port)
       end
-
-      port = Herb::Dev::Runner.new.send(:find_port)
-
-      assert_operator port, :>, default_port
-      assert Herb::Dev::Server.port_available?(port)
-    ensure
-      listener&.close
     end
 
     test "aborts with install instructions when the cruise gem cannot be loaded in a bundle" do

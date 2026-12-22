@@ -198,7 +198,7 @@ module Herb
           File.open(path, File::RDONLY) do |file|
             !file.flock(File::LOCK_SH | File::LOCK_NB)
           end
-        rescue SystemCallError
+        rescue SystemCallError, NotImplementedError
           nil
         end
 
@@ -207,7 +207,7 @@ module Herb
           File.open(path, File::RDONLY) do |file|
             File.delete(path) if file.flock(File::LOCK_EX | File::LOCK_NB) && same_file?(path, file)
           end
-        rescue SystemCallError
+        rescue SystemCallError, NotImplementedError
           nil
         end
 

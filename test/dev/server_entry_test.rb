@@ -288,6 +288,36 @@ module Dev
       end
     end
 
+    test "a leftover lock file on a platform without file locks does not fail a scan or a stop" do
+      child = Process.spawn("sleep", "30")
+      listener = TCPServer.new("127.0.0.1", 0)
+      entry = Herb::Dev::ServerEntry.new(pid: child, port: listener.addr[1], project: "/tmp/project")
+      entry.save
+      child_lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.lock")
+      File.write(child_lock_path, "")
+      open_file = File.method(:open)
+
+      unsupported_open = lambda do |path, *args, **options, &block|
+        next open_file.call(path, *args, **options, &block) unless path == child_lock_path
+
+        open_file.call(path, *args, **options) do |file|
+          file.define_singleton_method(:flock) { |*| raise NotImplementedError }
+          block.call(file)
+        end
+      end
+
+      File.stub(:open, unsupported_open) do
+        assert_equal [child], Herb::Dev::ServerEntry.all.map(&:pid)
+        assert entry.stop!
+      end
+
+      refute File.exist?(File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.json"))
+    ensure
+      Process.wait(child) if child
+      entry&.remove
+      listener&.close
+    end
+
     test "a stale entry replaced while it is probed keeps the replacement" do
       Dir.mktmpdir do |root|
         stale_port = free_port
