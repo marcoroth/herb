@@ -147,5 +147,16 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "begin with stray closing brace in ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <% begin %>
+          content
+        <% ensure %>
+          <% } %>
+          cleanup
+        <% end %>
+      HTML
+    end
   end
 end

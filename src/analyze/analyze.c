@@ -617,6 +617,13 @@ static size_t process_begin_structure(
 
     index = process_block_children(node, array, index, ensure_children, context, CONTROL_TYPE_ENSURE);
 
+    control_type_t stop_type = CONTROL_TYPE_UNKNOWN;
+
+    while (peek_control_type(array, index, &stop_type, NULL) && stop_type == CONTROL_TYPE_BLOCK_CLOSE) {
+      hb_array_pointer_append(ensure_children, hb_array_pointer_get(array, index));
+      index = process_block_children(node, array, index + 1, ensure_children, context, CONTROL_TYPE_ENSURE);
+    }
+
     hb_array_T* ensure_errors = next_erb->base.errors;
     next_erb->base.errors = NULL;
 
