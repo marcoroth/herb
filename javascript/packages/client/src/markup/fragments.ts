@@ -136,6 +136,12 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
       continue
     }
 
+    if (entry.type === "raw_text" && !Array.isArray(value)) {
+      element.textContent = value
+
+      continue
+    }
+
     if (entry.type === DEFAULT_SLOT_TYPE && !Array.isArray(value)) {
       element.innerHTML = markup(value, text)
     }
@@ -288,7 +294,7 @@ export function blankSlots(fragment: DocumentFragment, keepNested = false): void
       continue
     }
 
-    if (entry.type === DEFAULT_SLOT_TYPE) {
+    if (entry.type === DEFAULT_SLOT_TYPE || entry.type === "raw_text") {
       element.replaceChildren()
     }
   }

@@ -581,3 +581,40 @@ describe("a parked branch rendering a partial at its top level", () => {
     expect(holder.innerHTML).toBe(`<!--herb-branch:2:1--><p id="card">card</p>${partial}<span>tail</span>`)
   })
 })
+
+describe("a provisional fallback holding a textarea", () => {
+  const LIVE =
+    `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+    `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><textarea id="card" data-herb-slot="3:raw_text"></textarea></template>`
+
+  test("gets the value passed to the switch when an evaluated fallback replaces it", () => {
+    document.body.innerHTML = LIVE
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text">Basel</textarea>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, { 3: "Zurich" })
+
+    expect(document.getElementById("card")!.textContent).toBe("Zurich")
+  })
+
+  test("is blanked when it is captured and parked for other occurrences", () => {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text">Basel</textarea><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+
+    const holder = document.createElement("div")
+
+    holder.append(slots.parked(FILE, "2:1")!.cloneNode(true))
+
+    expect(holder.innerHTML).toBe(`<!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text"></textarea>`)
+  })
+})
