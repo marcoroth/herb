@@ -322,6 +322,22 @@ describe("ERBNoSilentStatementRule", () => {
     `)
   })
 
+  test("should report after the render block argument is reassigned inside an assigned block", () => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
+      { line: 5, column: 2 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        <% saved = capture do %>
+          <% card = other %>
+        <% end %>
+        <% card.with_footer { "Footer" } %>
+      <% end %>
+    `)
+  })
+
   test("should keep the render block argument when a brace block assigns its own parameter", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `items.each { |card| card = build_card }` to a controller, helper, or presenter.',
