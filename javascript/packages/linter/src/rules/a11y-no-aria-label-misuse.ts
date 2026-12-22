@@ -1,9 +1,9 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { getTagLocalName, getStaticAttributeValue, hasAttribute, getAttribute } from "@herb-tools/core"
+import { getTagLocalName, getStaticAttributeValue, hasStaticAttributeValue, getAttribute, getTokenList } from "@herb-tools/core"
 
-import type { ParseResult, ParserOptions, HTMLElementNode } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, HTMLElementNode, HTMLAttributeNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const GENERIC_ELEMENTS = ["span", "div"]
@@ -38,6 +38,13 @@ const ROLES_WHICH_CANNOT_BE_NAMED = [
   "tooltip",
 ]
 
+function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | undefined {
+  if (!roleAttribute) return undefined
+  if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
+
+  return getTokenList(getStaticAttributeValue(roleAttribute))[0]
+}
+
 class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
     this.checkElement(node)
@@ -48,13 +55,15 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
     const tagName = getTagLocalName(node)
     if (!tagName) return
 
+    const role = getRoleToken(getAttribute(node, "role"))
+
     for (const attributeName of LABEL_ATTRIBUTES) {
       const attribute = getAttribute(node, attributeName)
       if (!attribute) continue
 
       const isNameProhibited = NAME_PROHIBITED_ELEMENTS.includes(tagName)
 
-      if (NAME_RESTRICTED_ELEMENTS.includes(tagName) || (isNameProhibited && !hasAttribute(node, "role"))) {
+      if (NAME_RESTRICTED_ELEMENTS.includes(tagName) || (isNameProhibited && role === undefined)) {
         this.addOffense(
           `The \`${attributeName}\` attribute must not be used on the \`<${tagName}>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.`,
           attribute.location,
@@ -65,7 +74,7 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
 
       if (!GENERIC_ELEMENTS.includes(tagName) && !isNameProhibited) continue
 
-      if (!hasAttribute(node, "role")) {
+      if (role === undefined) {
         this.addOffense(
           `The \`${attributeName}\` attribute on \`<${tagName}>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead.`,
           attribute.location,
@@ -74,7 +83,6 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
         continue
       }
 
-      const role = getStaticAttributeValue(node, "role")
       if (role === null) continue
 
       if (ROLES_WHICH_CANNOT_BE_NAMED.includes(role)) {
