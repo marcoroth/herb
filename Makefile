@@ -39,7 +39,9 @@ prism_include = $(prism_path)/include
 prism_build = $(prism_path)/build
 
 prism_flags = -I$(prism_include)
-prism_ldflags = $(prism_build)/libprism.a
+prism_static_lib = $(prism_build)/libprism.a
+prism_vendor_header = vendor/prism/include/prism/ast.h
+prism_ldflags = $(prism_static_lib)
 
 # Enable strict warnings
 warning_flags = -Wall -Wextra -Werror -pedantic
@@ -139,8 +141,12 @@ templates: bundle_install
 	bundle exec rake templates
 
 .PHONY: prism
-prism: bundle_install
+prism: bundle_install $(prism_static_lib) $(prism_vendor_header)
+
+$(prism_static_lib):
 	cd $(prism_path) && ruby templates/template.rb && make static && cd -
+
+$(prism_vendor_header): $(prism_static_lib)
 	rake prism:vendor
 
 .PHONY: format
