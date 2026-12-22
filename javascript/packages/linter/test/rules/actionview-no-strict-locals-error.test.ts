@@ -77,6 +77,16 @@ describe("actionview-no-strict-locals-error", () => {
     `, context)
   })
 
+  test("flags a render in a block whose result is assigned", () => {
+    expectError("The partial `users/card` requires the `user:` local to be passed. Rails raises an `ActionView::StrictLocalsError` when a required local is missing, so add it to this `render` call.")
+
+    assertOffenses(dedent`
+      <% content = capture do %>
+        <%= render "users/card", size: 2 %>
+      <% end %>
+    `, context)
+  })
+
   test("does not flag a render call that passes the required local", () => {
     expectNoOffenses(`<%= render "users/card", user: user %>`, context)
   })

@@ -61,6 +61,12 @@ module Dev
       assert_equal({ type: "welcome", project: "/app", broken_files: [] }, message)
     end
 
+    test "a welcome without a snapshot leaves the list out" do
+      message = Herb::Dev::Protocol.welcome(project: "/app", broken_files: nil, instance: "abc")
+
+      assert_equal({ type: "welcome", project: "/app", instance: "abc" }, message)
+    end
+
     test "removing one span inside an item nulls only that span's slot" do
       before_source = ITEM_TEMPLATE
       after_source = ITEM_TEMPLATE.sub("<span><%= item.author %></span>", "")

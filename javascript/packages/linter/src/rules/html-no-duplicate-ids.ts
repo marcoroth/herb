@@ -44,7 +44,7 @@ class IterationBlockCollector extends Visitor {
 
   visitERBIterationBlockNode(node: Nodes.ERBIterationBlockNode): void {
     const opening = node.block_opening?.location?.start
-    const offset = opening ? this.offsets.stringIndexFromPosition(opening) : null
+    const offset = opening ? this.offsets.stringIndexFromCharacterPosition(opening) : null
 
     if (offset !== null) this.parametersByOpening.set(offset, this.parameterNames(node))
 
@@ -294,8 +294,8 @@ class NoDuplicateIdsVisitor extends ControlFlowTrackingVisitor<BaseAutofixContex
       if (!isERBOutputNode(child) && !isRubyLiteralNode(child)) return false
       if (!child.location) return false
 
-      const start = offsets.stringIndexFromPosition(child.location.start)
-      const end = offsets.stringIndexFromPosition(child.location.end)
+      const start = offsets.stringIndexFromCharacterPosition(child.location.start)
+      const end = offsets.stringIndexFromCharacterPosition(child.location.end)
 
       if (start === null || end === null) return false
 

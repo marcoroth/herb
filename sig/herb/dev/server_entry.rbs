@@ -46,6 +46,14 @@ module Herb
       # : () -> bool
       def stop!: () -> bool
 
+      self.@servers_dir: String?
+
+      # : (String?) -> void
+      def self.servers_dir=: (String?) -> void
+
+      # : () -> String
+      def self.servers_dir: () -> String
+
       # : () -> Array[ServerEntry]
       def self.all: () -> Array[ServerEntry]
 
@@ -75,11 +83,11 @@ module Herb
 
       private
 
-      # : () -> String
-      def file_path: () -> String
+      # : (?String) -> String
+      def file_path: (?String) -> String
 
-      # : () -> String
-      def temp_file_path: () -> String
+      # : (String) -> String
+      def temp_file_path: (String) -> String
     end
   end
 end

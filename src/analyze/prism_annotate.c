@@ -9,11 +9,13 @@
 #include "../include/prism/herb_prism_node.h"
 #include "../include/prism/prism_context.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
 #include <prism/internal/comments.h>
 #include <prism/internal/parser.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct {
@@ -37,6 +39,50 @@ static void collect_from_statements(pm_statements_node_t* statements, hb_array_T
   for (size_t i = 0; i < statements->body.size; i++) {
     hb_array_pointer_append(list, statements->body.nodes[i]);
     collect_prism_nodes(statements->body.nodes[i], list);
+  }
+}
+
+static int compare_prism_node_start(const void* left, const void* right) {
+  const pm_node_t* left_node = *(const pm_node_t* const*) left;
+  const pm_node_t* right_node = *(const pm_node_t* const*) right;
+
+  if (left_node->location.start != right_node->location.start) {
+    return left_node->location.start < right_node->location.start ? -1 : 1;
+  }
+
+  if (left_node->location.length != right_node->location.length) {
+    return left_node->location.length > right_node->location.length ? -1 : 1;
+  }
+
+  return 0;
+}
+
+static void sort_prism_nodes(hb_array_T* list) {
+  if (hb_array_size(list) < 2) { return; }
+
+  qsort(list->items, hb_array_size(list), list->item_size, compare_prism_node_start);
+}
+
+static pm_visit_result_t collect_nested_prism_nodes(const pm_node_t* node, void* data) {
+  switch (PM_NODE_TYPE(node)) {
+    case PM_STATEMENTS_NODE: {
+      collect_from_statements((pm_statements_node_t*) node, (hb_array_T*) data);
+      return PM_VISIT_SKIP;
+    }
+
+    case PM_IF_NODE:
+    case PM_UNLESS_NODE:
+    case PM_WHILE_NODE:
+    case PM_UNTIL_NODE:
+    case PM_FOR_NODE:
+    case PM_CASE_NODE:
+    case PM_CASE_MATCH_NODE:
+    case PM_BEGIN_NODE: {
+      collect_prism_nodes((pm_node_t*) node, (hb_array_T*) data);
+      return PM_VISIT_SKIP;
+    }
+
+    default: return PM_VISIT_DESCEND;
   }
 }
 
@@ -141,31 +187,7 @@ static void collect_prism_nodes(pm_node_t* node, hb_array_T* list) {
       break;
     }
 
-    case PM_CALL_NODE: {
-      pm_call_node_t* call_node = (pm_call_node_t*) node;
-
-      if (call_node->block && PM_NODE_TYPE(call_node->block) == PM_BLOCK_NODE) {
-        pm_block_node_t* block = (pm_block_node_t*) call_node->block;
-
-        if (block->body && PM_NODE_TYPE(block->body) == PM_STATEMENTS_NODE) {
-          collect_from_statements((pm_statements_node_t*) block->body, list);
-        }
-      }
-
-      break;
-    }
-
-    case PM_LAMBDA_NODE: {
-      pm_lambda_node_t* lambda_node = (pm_lambda_node_t*) node;
-
-      if (lambda_node->body && PM_NODE_TYPE(lambda_node->body) == PM_STATEMENTS_NODE) {
-        collect_from_statements((pm_statements_node_t*) lambda_node->body, list);
-      }
-
-      break;
-    }
-
-    default: break;
+    default: herb_prism_walk_children(node, collect_nested_prism_nodes, list); break;
   }
 }
 
@@ -294,8 +316,12 @@ static bool collect_content_ranges_visitor(const AST_NODE_T* node, void* data) {
 
 static pm_node_t* parse_ruby_buffer(herb_prism_context_T* context) {
   context->arena = pm_arena_new();
-  context->parser =
-    pm_parser_new(context->arena, (const uint8_t*) context->ruby_buf.value, context->ruby_buf.length, context->pm_opts);
+  context->parser = herb_prism_parser_new_with_options(
+    context->arena,
+    (const uint8_t*) context->ruby_buf.value,
+    context->ruby_buf.length,
+    context->pm_opts
+  );
 
   return pm_parse(context->parser);
 }
@@ -442,8 +468,10 @@ void herb_annotate_prism_nodes(
     .erb_opener_count = options->erb_opener_count,
   };
 
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
+
   hb_array_T tag_ranges;
-  hb_array_init(&tag_ranges, sizeof(herb_extract_tag_range_T), 32, allocator);
+  hb_array_init(&tag_ranges, sizeof(herb_extract_tag_range_T), 32, &scratch_allocator);
 
   herb_extract_ruby_for_prism_program(source, &context->ruby_buf, &extract_options, &tag_ranges, allocator);
 
@@ -455,7 +483,7 @@ void herb_annotate_prism_nodes(
   }
 
   hb_array_T injected_newlines;
-  hb_array_init(&injected_newlines, sizeof(uint32_t), 8, allocator);
+  hb_array_init(&injected_newlines, sizeof(uint32_t), 8, &scratch_allocator);
   end_tags_with_newlines(context, &tag_ranges, &injected_newlines);
   hb_array_deinit(&tag_ranges);
 
@@ -466,7 +494,7 @@ void herb_annotate_prism_nodes(
   context->root = parse_ruby_buffer(context);
 
   if (context->root && hb_array_size(&injected_newlines) > 0
-      && restore_unused_newlines(context, &injected_newlines, allocator)) {
+      && restore_unused_newlines(context, &injected_newlines, &scratch_allocator)) {
     pm_parser_free(context->parser);
     pm_arena_free(context->arena);
 
@@ -501,17 +529,18 @@ void herb_annotate_prism_nodes(
   }
 
   hb_array_T node_list;
-  hb_array_pointer_init(&node_list, 32, allocator);
+  hb_array_pointer_init(&node_list, 32, &scratch_allocator);
 
   hb_array_T structural_node_list;
-  hb_array_pointer_init(&structural_node_list, 32, allocator);
+  hb_array_pointer_init(&structural_node_list, 32, &scratch_allocator);
 
   if (prism_nodes) {
     collect_prism_nodes(context->root, &node_list);
+    sort_prism_nodes(&node_list);
 
     if (!prism_nodes_deep) {
       hb_array_T content_ranges;
-      hb_array_init(&content_ranges, sizeof(content_range_T), 32, allocator);
+      hb_array_init(&content_ranges, sizeof(content_range_T), 32, &scratch_allocator);
       herb_visit_node((AST_NODE_T*) document, collect_content_ranges_visitor, &content_ranges);
 
       if (hb_buffer_init(&context->structural_buf, context->ruby_buf.length, allocator)) {
@@ -532,7 +561,7 @@ void herb_annotate_prism_nodes(
         pm_options_partial_script_set(context->structural_pm_opts, true);
         herb_prism_options_set_ruby_version(context->structural_pm_opts, options);
 
-        context->structural_parser = pm_parser_new(
+        context->structural_parser = herb_prism_parser_new_with_options(
           context->structural_arena,
           (const uint8_t*) context->structural_buf.value,
           context->structural_buf.length,
@@ -545,6 +574,7 @@ void herb_annotate_prism_nodes(
 
         if (context->structural_root && context->structural_root->type == PM_PROGRAM_NODE) {
           collect_prism_nodes(context->structural_root, &structural_node_list);
+          sort_prism_nodes(&structural_node_list);
         }
       }
 

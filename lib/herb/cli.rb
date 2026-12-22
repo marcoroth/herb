@@ -8,6 +8,7 @@ require "optparse"
 require_relative "../herb"
 require_relative "project"
 require_relative "configuration"
+require_relative "dependencies"
 require_relative "engine/slots/visitor"
 
 class Herb::CLI
@@ -99,6 +100,7 @@ class Herb::CLI
         bundle exec herb parse [file]               Parse a file.
         bundle exec herb compile [file]             Compile ERB template to Ruby code.
         bundle exec herb render [file]              Compile and render ERB template to final output.
+        bundle exec herb slots [path]               Show the branch markup `herb:slots client` sends to every visitor.
         bundle exec herb analyze [path]             Analyze a project by passing a directory to the root of the project.
         bundle exec herb report [file]              Generate a Markdown bug report for a file.
         bundle exec herb config [path]              Show configuration and file patterns for a project.
@@ -178,6 +180,8 @@ class Herb::CLI
                   compile_template
                 when "render"
                   render_template
+                when "slots"
+                  show_parked_branches
                 when "lex"
                   Herb.lex(file_content, arena_stats: arena_stats)
                 when "ruby"
@@ -187,7 +191,7 @@ class Herb::CLI
                   puts Herb.extract_html(file_content)
                   exit(0)
                 when "playground"
-                  Herb.ensure_installed("lz_string")
+                  Herb::Dependencies.ensure_installed("lz_string")
 
                   hash = LZString::UriSafe.compress(file_content)
                   local_url = "http://localhost:5173"
@@ -355,7 +359,7 @@ class Herb::CLI
         self.inline_css = Array(inline_css) + Array(stylesheet)
       end
 
-      parser.on("--slots [MODE]", "Emit slot markers for reactive rendering, server (default) or client (for compile/render commands)") do |mode|
+      parser.on("--slots [MODE]", "Emit slot markers for reactive rendering, server (default) or client (for compile/render/slots commands)") do |mode|
         self.slots = (mode || "server").to_sym
 
         unless Herb::Engine::Slots::Visitor::MODES.include?(slots)
@@ -1131,14 +1135,14 @@ class Herb::CLI
 
   def scoped_style_visitor
     require_relative "engine/scoped_style/visitor"
-    Herb.ensure_installed("lightningcss")
+    Herb::Dependencies.ensure_installed("lightningcss")
 
     Herb::Engine::ScopedStyle::Visitor.new
   end
 
   def css_inliner_visitor
     require_relative "engine/css_inliner/visitor"
-    Herb.ensure_installed("css_inline")
+    Herb::Dependencies.ensure_installed("css_inline")
 
     Herb::Engine::CSSInliner::Visitor.new(stylesheets: inline_css)
   end
@@ -1250,6 +1254,147 @@ class Herb::CLI
 
       exit(1)
     end
+  end
+
+  def show_parked_branches
+    require_relative "engine"
+
+    path = @file || "."
+    directory = path != "-" && File.directory?(path)
+
+    if path != "-" && !directory && !File.file?(path)
+      puts "Not a file or directory: '#{path}'."
+      exit(1)
+    end
+
+    templates = if directory
+                  root = File.expand_path(path)
+
+                  Herb::Configuration.new(root).find_files(root).map { |file| [file.delete_prefix("#{Dir.pwd}/"), read_template(file)] }
+                else
+                  [[path, path == "-" ? file_content : read_template(path)]]
+                end
+
+    templates = templates.filter_map { |file, source|
+      next [file, source, nil] if source.is_a?(StandardError)
+
+      begin
+        mode = slots || Herb::Engine::Slots::Visitor.directive_mode(source)
+      rescue ArgumentError => e
+        next [file, e, nil]
+      end
+
+      [file, source, mode] if !directory || mode == :client
+    }
+
+    failed = false
+    picked = 0
+
+    entries = templates.map do |file, source, mode|
+      raise source if source.is_a?(StandardError)
+
+      parked = mode == :client ? parked_branches_for(file, source) : []
+      picked += parked.select { |branch| branch.static? && branch.picked_on_server? }.map(&:slot_index).uniq.size
+
+      if json
+        { file: file, mode: mode, parked: parked.map { |branch| branch.to_entry(source) } }
+      else
+        parked_branches_text(file, source, mode, parked)
+      end
+    rescue Herb::Engine::CompilationError, StandardError => e
+      failed = true
+      next { file: file, mode: mode, error: e.message } if json
+
+      message = e.respond_to?(:formatted_errors) ? (e.formatted_errors(highlight: Herb::Colors.enabled?) || e.message) : e.message
+
+      "#{bold(file.to_s)}\n\n#{message}\n"
+    end
+
+    if json
+      puts((directory ? entries : entries.first).to_json)
+    elsif templates.empty?
+      puts "No templates declare `herb:slots client` in '#{path}'. Pass `--slots client` to preview them in client mode."
+    else
+      puts entries.map(&:chomp).join("\n\n")
+
+      if directory
+        puts
+        client = templates.count { |_, _, mode| mode == :client }
+
+        puts "#{client} #{client == 1 ? "template" : "templates"} in client mode, #{picked} #{picked == 1 ? "conditional" : "conditionals"} picked on the server."
+      end
+    end
+
+    exit(failed ? 1 : 0)
+  end
+
+  def read_template(file)
+    File.read(file)
+  rescue SystemCallError => e
+    e
+  end
+
+  def parked_branches_for(file, source)
+    visitor = Herb::Engine::Slots::Visitor.new(mode: :client)
+
+    Herb::Engine.new(source, filename: file, visitors: [visitor])
+
+    visitor.parked_branches
+  end
+
+  def parked_branches_text(file, source, mode, parked)
+    lines = [bold(file.to_s), ""]
+
+    if mode != :client
+      reason = mode == :server ? "`herb:slots server` parks no branches." : "No `herb:slots` directive."
+      lines << "  #{reason} Pass `--slots client` to preview client mode."
+
+      return lines.join("\n")
+    end
+
+    groups = parked.select(&:static?).group_by(&:slot_index).values
+
+    if groups.empty?
+      lines << "  No branches park static markup."
+
+      return lines.join("\n")
+    end
+
+    groups.each do |group|
+      first = group.fetch(0)
+
+      lines << "  #{bold("Line #{first.head_line}")}  #{parked_label(group)}"
+      lines << ""
+      lines << "    #{dimmed(first.head_in(source).to_s)}" if first.head&.start != first.tag&.start
+
+      group.each do |branch|
+        lines << "    #{branch.tag_in(source)}"
+        lines.concat(branch.display.lines.map { |line| "      #{line.chomp}" })
+      end
+
+      lines << ""
+    end
+
+    conditionals = groups.count { |group| group.fetch(0).conditional? }
+
+    if conditionals.positive?
+      server = groups.count { |group| group.fetch(0).picked_on_server? }
+      lines << "  #{server} #{server == 1 ? "conditional" : "conditionals"} picked on the server, #{conditionals - server} picked by `herb:state`."
+    end
+
+    lines.join("\n")
+  end
+
+  def parked_label(group)
+    branch = group.fetch(0)
+
+    return yellow("component content and fallback, every visitor receives both") if branch.type == :fragment && group.size > 1
+    return yellow("component content, every visitor receives it") if branch.type == :fragment
+    return yellow("fallback, every visitor receives it") if branch.type == :fallback
+    return dimmed("item markup, sent even when the collection renders no items") unless branch.conditional?
+    return green("picked by `herb:state` on the client") if branch.state
+
+    yellow("picked on the server, every visitor receives every branch")
   end
 
   def print_warnings(warnings)

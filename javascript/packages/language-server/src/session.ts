@@ -16,6 +16,8 @@ import { ChangeDebouncer } from "./change_debouncer"
 
 
 import { Projects } from "./projects"
+import { ConfigWatchers } from "./config_watchers"
+import { customDefinitionDirectories } from "./utils"
 
 import type { LinterWarning } from "./linter_service"
 
@@ -27,6 +29,7 @@ export class Session {
   userSettings: UserSettings
   workspaceFolders: WorkspaceFolders
   projects: Projects
+  configWatchers: ConfigWatchers
 
   diagnostics: DiagnosticsPublisher
   documents: Documents
@@ -69,6 +72,9 @@ export class Session {
       capabilities: this.capabilities,
       readFile,
     })
+
+    this.configWatchers = new ConfigWatchers(this.connection, this.capabilities, this.workspaceFolders)
+    this.projects.onDidChange(() => this.syncConfigWatchers())
 
     this.diagnostics = new DiagnosticsPublisher(this.connection, this.documents, this.parserService, this.configService, this.workspaceFolders, this.projects, warning => this.showWarning(warning))
     this.saveOrchestrator = new SaveOrchestrator(this.connection, this.projects)
@@ -169,6 +175,12 @@ export class Session {
     for (const project of this.projects.all()) {
       await project.refreshConfig()
     }
+
+    this.syncConfigWatchers()
+  }
+
+  syncConfigWatchers() {
+    this.configWatchers.sync(this.projects.all().flatMap(project => customDefinitionDirectories(project.root, project.config)))
   }
 }
 

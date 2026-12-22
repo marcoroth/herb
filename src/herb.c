@@ -7,13 +7,44 @@
 #include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
 #include "include/parser/parser.h"
+#include "include/prism/prism_helpers.h"
 #include "include/prism_version.h"
+#include "include/util/source_length.h"
 #include "include/version.h"
 #include "include/visitor.h"
 
 #include <prism.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+hb_array_T* herb_lex_oversized_source(size_t length, hb_allocator_T* allocator) {
+  hb_array_T* tokens = hb_array_pointer_new(2, allocator);
+
+  if (!tokens) { return NULL; }
+
+  lexer_T lexer = { 0 };
+  lexer_init(&lexer, "", allocator);
+
+  char buffer[128];
+  snprintf(
+    buffer,
+    sizeof(buffer),
+    "Source is %zu bytes, but Herb can lex at most %zu bytes.",
+    length,
+    HERB_MAX_SOURCE_LENGTH
+  );
+
+  size_t message_length = strlen(buffer);
+  char* message = hb_allocator_strndup(allocator, buffer, message_length);
+  token_T* error = token_init(hb_string_from_data(message, message_length), TOKEN_ERROR, &lexer);
+  error->owns_value = true;
+
+  hb_array_pointer_append(tokens, error);
+  hb_array_pointer_append(tokens, lexer_next_token(&lexer));
+
+  return tokens;
+}
 
 HERB_EXPORTED_FUNCTION hb_array_T* herb_lex_with_options(
   const char* source,
@@ -21,6 +52,9 @@ HERB_EXPORTED_FUNCTION hb_array_T* herb_lex_with_options(
   hb_allocator_T* allocator
 ) {
   if (!source) { source = ""; }
+
+  size_t length = strlen(source);
+  if (!herb_source_length_supported(length)) { return herb_lex_oversized_source(length, allocator); }
 
   lexer_T lexer = { 0 };
   lexer_init(&lexer, source, allocator);
@@ -53,12 +87,37 @@ static bool herb_count_node_errors(const AST_NODE_T* node, void* data) {
   return true;
 }
 
+AST_DOCUMENT_NODE_T* herb_parse_oversized_source(
+  size_t length,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  AST_DOCUMENT_NODE_T* document = herb_parse("", options, allocator);
+
+  if (!document) { return NULL; }
+
+  append_source_too_large_error(
+    length,
+    HERB_MAX_SOURCE_LENGTH,
+    document->base.location.start,
+    document->base.location.end,
+    allocator,
+    &document->base.errors,
+    options
+  );
+
+  return document;
+}
+
 HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
   const char* source,
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
   if (!source) { source = ""; }
+
+  size_t length = strlen(source);
+  if (!herb_source_length_supported(length)) { return herb_parse_oversized_source(length, options, allocator); }
 
   lexer_T lexer = { 0 };
   lexer_init(&lexer, source, allocator);
@@ -158,7 +217,7 @@ HERB_EXPORTED_FUNCTION herb_ruby_parse_result_T* herb_parse_ruby(const char* sou
   result->arena = pm_arena_new();
   result->options = pm_options_new();
   pm_options_line_set(result->options, 0);
-  result->parser = pm_parser_new(result->arena, (const uint8_t*) source, length, result->options);
+  result->parser = herb_prism_parser_new_with_options(result->arena, (const uint8_t*) source, length, result->options);
   result->root = pm_parse(result->parser);
 
   return result;

@@ -19,6 +19,7 @@
 #include "../../include/visitor.h"
 
 #include "../../include/prism/prism_helpers.h"
+#include "../../include/prism/prism_walk.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -104,7 +105,7 @@ static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* co
   local_read_search_T search = { .scope = context->extracted_ruby, .from = from, .to = to };
   hb_array_pointer_init(&search.constants, 4, context->allocator);
 
-  pm_visit_node(context->extracted_ruby->root, search_local_variable_reads, &search);
+  herb_prism_walk(context->extracted_ruby->root, search_local_variable_reads, &search);
 
   size_t locals_count = hb_array_size(&search.constants);
   pm_options_t* options = NULL;
@@ -225,8 +226,12 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   parse_context->arena = pm_arena_new();
   if (parse_context->options) {
-    parse_context->parser =
-      pm_parser_new(parse_context->arena, parse_context->prism_source, content_length, parse_context->options);
+    parse_context->parser = herb_prism_parser_new_with_options(
+      parse_context->arena,
+      parse_context->prism_source,
+      content_length,
+      parse_context->options
+    );
   } else {
     parse_context->parser = herb_prism_parser_new(
       parse_context->arena,
@@ -2038,7 +2043,8 @@ void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* conte
           }
         }
 
-        if (element->close_tag && element->close_tag->type == AST_ERB_END_NODE) {
+        if (element->close_tag && element->close_tag->type == AST_ERB_END_NODE
+            && ((AST_ERB_END_NODE_T*) element->close_tag)->tag_closing) {
           AST_ERB_END_NODE_T* close_erb = (AST_ERB_END_NODE_T*) element->close_tag;
           size_t trailing_start = close_erb->tag_closing->range.to;
           size_t source_length = strlen(context->source);
@@ -2122,6 +2128,7 @@ void transform_tag_helper_blocks(const AST_NODE_T* node, analyze_ruby_context_T*
       transform_tag_helper_array(((AST_ERB_CASE_MATCH_NODE_T*) node)->conditions, context);
       break;
     case AST_ERB_WHEN_NODE: transform_tag_helper_array(((AST_ERB_WHEN_NODE_T*) node)->statements, context); break;
+    case AST_ERB_RENDER_NODE: transform_tag_helper_array(((AST_ERB_RENDER_NODE_T*) node)->body, context); break;
     case AST_ERB_WHILE_NODE: transform_tag_helper_array(((AST_ERB_WHILE_NODE_T*) node)->statements, context); break;
     case AST_ERB_UNTIL_NODE: transform_tag_helper_array(((AST_ERB_UNTIL_NODE_T*) node)->statements, context); break;
     case AST_ERB_FOR_NODE: transform_tag_helper_array(((AST_ERB_FOR_NODE_T*) node)->statements, context); break;

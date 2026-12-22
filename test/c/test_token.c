@@ -140,6 +140,52 @@ TEST(test_token_split_across_newlines)
   token_free(tail, &allocator);
 END
 
+TEST(test_token_split_across_line_breaks_with_carriage_returns)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  token_T crlf = {
+    .value = hb_string(" case variable\r\n   when \"a\" "),
+    .range = (range_T) { .from = 2, .to = 30 },
+    .location = { .start = { .line = 1, .column = 2 }, .end = { .line = 2, .column = 12 } },
+    .type = TOKEN_ERB_CONTENT,
+    .owns_value = false,
+  };
+
+  token_T* head = NULL;
+  token_T* tail = NULL;
+
+  ck_assert(token_split(&crlf, 19, &allocator, &head, &tail));
+  ck_assert_int_eq(head->location.end.line, 2);
+  ck_assert_int_eq(head->location.end.column, 3);
+  ck_assert_int_eq(tail->location.start.line, 2);
+  ck_assert_int_eq(tail->location.start.column, 3);
+
+  token_free(head, &allocator);
+  token_free(tail, &allocator);
+
+  ck_assert(token_split(&crlf, 15, &allocator, &head, &tail));
+  ck_assert_int_eq(head->location.end.line, 1);
+  ck_assert_int_eq(head->location.end.column, 17);
+
+  token_free(head, &allocator);
+  token_free(tail, &allocator);
+
+  token_T lone = {
+    .value = hb_string(" case variable\r   when \"a\" "),
+    .range = (range_T) { .from = 2, .to = 29 },
+    .location = { .start = { .line = 1, .column = 2 }, .end = { .line = 2, .column = 12 } },
+    .type = TOKEN_ERB_CONTENT,
+    .owns_value = false,
+  };
+
+  ck_assert(token_split(&lone, 18, &allocator, &head, &tail));
+  ck_assert_int_eq(tail->location.start.line, 2);
+  ck_assert_int_eq(tail->location.start.column, 3);
+
+  token_free(head, &allocator);
+  token_free(tail, &allocator);
+END
+
 TEST(test_token_split_counts_columns_in_characters)
   hb_allocator_T allocator = hb_allocator_with_malloc();
 
@@ -285,6 +331,7 @@ TCase *token_tests(void) {
   tcase_add_test(token, test_token_to_string);
   tcase_add_test(token, test_token_split);
   tcase_add_test(token, test_token_split_across_newlines);
+  tcase_add_test(token, test_token_split_across_line_breaks_with_carriage_returns);
   tcase_add_test(token, test_token_split_counts_columns_in_characters);
   tcase_add_test(token, test_token_split_rejects_invalid_offsets);
   tcase_add_test(token, test_lexer_init_clears_the_token_pool);

@@ -468,7 +468,7 @@ static void report_non_canonical(
   } else if (!is_single_space(content, signature_end, content->length)) {
     start = content_position(content, signature_end);
     end = content_position(content, content->length);
-  } else if (!token_value_equals(erb_node->tag_closing, hb_string(CANONICAL_TAG_CLOSING))) {
+  } else if (erb_node->tag_closing && !token_value_equals(erb_node->tag_closing, hb_string(CANONICAL_TAG_CLOSING))) {
     start = erb_node->tag_closing->location.start;
     end = erb_node->tag_closing->location.end;
   } else {
@@ -507,7 +507,9 @@ static AST_NODE_T* create_herb_state_directive_node(
   hb_allocator_T* allocator,
   const parser_options_T* options
 ) {
-  hb_array_T* errors = hb_array_pointer_new(0, allocator);
+  hb_array_T* errors = erb_node->base.errors;
+  erb_node->base.errors = NULL;
+
   size_t after_key = skip_whitespace(content, key->key_end);
 
   if (after_key >= content->length || content->bytes[after_key] != '(') {
@@ -551,6 +553,8 @@ static AST_NODE_T* create_herb_state_directive_node(
         strlen(SYNTHETIC_PREFIX) + signature_length + strlen(SYNTHETIC_SUFFIX) + 1,
         allocator
       )) {
+    erb_node->base.errors = errors;
+
     return NULL;
   }
 
@@ -581,9 +585,10 @@ static AST_NODE_T* create_herb_state_directive_node(
     position_T error_end =
       content_position(content, synthetic_to_content_offset(&mapping, herb_prism_location_end(error->location)));
 
-    hb_array_pointer_append(
-      errors,
-      ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator)
+    hb_array_pointer_append_lazy(
+      &errors,
+      ruby_parse_error_from_prism_error_with_positions(error, error_start, error_end, allocator),
+      allocator
     );
   }
 
@@ -615,6 +620,9 @@ static AST_NODE_T* create_herb_directive_node(
   const directive_key_T* key,
   hb_allocator_T* allocator
 ) {
+  hb_array_T* errors = erb_node->base.errors;
+  erb_node->base.errors = NULL;
+
   size_t arguments_start = skip_whitespace(content, key->key_end);
   size_t arguments_end = trim_trailing_whitespace(content, arguments_start, content->length);
 
@@ -630,7 +638,7 @@ static AST_NODE_T* create_herb_directive_node(
     arguments,
     erb_node->base.location.start,
     erb_node->base.location.end,
-    hb_array_pointer_new(0, allocator),
+    errors,
     allocator
   );
 }

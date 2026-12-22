@@ -1,0 +1,25 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0007_records the item markup of a keyed element"
+input: |2-
+<%# herb:slots client %>
+<ul>
+  <% comment.replies.each do |reply| %>
+    <li herb-key="<%= reply.id %>"><button>Delete</button></li>
+  <% end %>
+</ul>
+---
+[
+  {
+    "slot": 0,
+    "type": "collection",
+    "branch": "item",
+    "line": 3,
+    "tag": "<% comment.replies.each do |reply| %>",
+    "head_line": 3,
+    "head": "<% comment.replies.each do |reply| %>",
+    "markup": "\n    <li herb-key=\"\" data-herb-slot=\"1:attribute:herb-key\"><button>Delete</button></li>\n  ",
+    "picked_on_server": false,
+    "static": true,
+    "display": "<li herb-key=\"\"><button>Delete</button></li>"
+  }
+]

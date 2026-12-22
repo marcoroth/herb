@@ -12,6 +12,20 @@ function referenceStringIndex(source: string, byteOffset: number): number {
   return new TextDecoder().decode(bytes.subarray(0, Math.min(byteOffset, bytes.length))).length
 }
 
+function referenceCharacterIndex(source: string, position: Position): number | null {
+  const lines = source.split("\n")
+
+  if (position.line < 1 || position.line > lines.length || position.column < 0) return null
+
+  const characters = Array.from(lines[position.line - 1])
+
+  if (position.column > characters.length) return null
+
+  const lineStart = lines.slice(0, position.line - 1).reduce((total, line) => total + line.length + 1, 0)
+
+  return lineStart + characters.slice(0, position.column).join("").length
+}
+
 function referenceByteOffset(source: string, stringIndex: number): number {
   return new TextEncoder().encode(source.slice(0, Math.max(0, stringIndex))).length
 }
@@ -22,6 +36,7 @@ const sources = {
   astral: "<span>🎉</span>\n<%= \"🎉 party\" %>\n",
   crlf: "<div>\r\n  <%= title %>\r\n</div>\r\n",
   lone: "a\ud800b\udc00c",
+  astralRuns: "😀😀a😀\n\ud83d😀b😀😀\n😀",
   empty: "",
 }
 
@@ -64,6 +79,18 @@ describe("SourceOffsets", () => {
         }
       })
 
+      test("matches a code point walk for every character position", () => {
+        const lineCount = source.split("\n").length
+
+        for (let line = 0; line <= lineCount + 1; line++) {
+          for (let column = -1; column <= source.length + 1; column++) {
+            const position = new Position(line, column)
+
+            expect(offsets.stringIndexFromCharacterPosition(position), `position ${line}:${column}`).toBe(referenceCharacterIndex(source, position))
+          }
+        }
+      })
+
       test("matches positionFromOffset for every string index", () => {
         for (let stringIndex = -1; stringIndex <= source.length + 1; stringIndex++) {
           expect(offsets.positionFromStringIndex(stringIndex).toHash(), `string index ${stringIndex}`).toEqual(positionFromOffset(source, stringIndex).toHash())
@@ -90,6 +117,15 @@ describe("SourceOffsets", () => {
     expect(offsets.stringIndexFromByteOffset(10)).toBe(8)
     expect(offsets.byteOffsetFromStringIndex(8)).toBe(10)
     expect(offsets.substringFromByteOffset(6, 4)).toBe("🎉")
+  })
+
+  test("counts astral characters once in character positions", () => {
+    const source = "<p>😀</p><%= item %>\n😀😀<%= other %>"
+    const offsets = new SourceOffsets(source)
+
+    expect(offsets.stringIndexFromCharacterPosition(new Position(1, 8))).toBe(source.indexOf("<%= item"))
+    expect(offsets.stringIndexFromCharacterPosition(new Position(2, 2))).toBe(source.indexOf("<%= other"))
+    expect(offsets.stringIndexFromPosition(new Position(1, 8))).toBe(source.indexOf("<%= item") - 1)
   })
 
   test("builds Locations across lines", () => {

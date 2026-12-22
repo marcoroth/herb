@@ -14,6 +14,8 @@ Abstract roles are used for the ontology only. They exist to help organize the h
 
 Authors **MUST NOT** use abstract roles in content. Instead, use one of the concrete roles that inherit from these abstract roles. For example, use `button` instead of `command`, or `navigation` instead of `landmark`.
 
+The rule checks every role in a space-separated `role` list, so an abstract role is reported even when a concrete fallback role follows it.
+
 The following abstract roles must not be used:
 
 - `command`
@@ -65,6 +67,10 @@ The following abstract roles must not be used:
 
 ```erb
 <div role="landmark">Navigation</div>
+```
+
+```erb
+<div role="section region">Content</div>
 ```
 
 ## References

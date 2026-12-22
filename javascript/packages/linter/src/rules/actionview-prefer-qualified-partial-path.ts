@@ -119,6 +119,7 @@ class ActionViewPreferQualifiedPartialPathVisitor extends BaseRuleVisitor<Prefer
 
 export class ActionViewPreferQualifiedPartialPathRule extends ParserRule<PreferQualifiedPartialPathAutofixContext> {
   static ruleName = "actionview-prefer-qualified-partial-path"
+  static needsPartialIndex = true
   static introducedIn = this.version("0.11.0")
   static defaultEnabledIn = this.version("0.11.0")
   static unsafeAutocorrectable = true
