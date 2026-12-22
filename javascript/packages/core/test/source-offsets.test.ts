@@ -13,7 +13,8 @@ function referenceStringIndex(source: string, byteOffset: number): number {
 }
 
 function referenceCharacterIndex(source: string, position: Position): number | null {
-  const lines = source.split("\n")
+  const segments = source.split(/(\r\n|\r|\n)/)
+  const lines = segments.filter((_segment, index) => index % 2 === 0).map((line, index) => line + (segments[index * 2 + 1] ?? "").slice(0, -1))
 
   if (position.line < 1 || position.line > lines.length || position.column < 0) return null
 
@@ -21,7 +22,7 @@ function referenceCharacterIndex(source: string, position: Position): number | n
 
   if (position.column > characters.length) return null
 
-  const lineStart = lines.slice(0, position.line - 1).reduce((total, line) => total + line.length + 1, 0)
+  const lineStart = segments.slice(0, (position.line - 1) * 2).join("").length
 
   return lineStart + characters.slice(0, position.column).join("").length
 }
