@@ -3,6 +3,8 @@
 require "tmpdir"
 require "fileutils"
 
+require "minitest/mock"
+
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev/runner"
 require_relative "../../lib/herb/dev/server"
@@ -439,6 +441,24 @@ module Dev
       assert Herb::Dev::Server.port_available?(port)
     ensure
       listener&.close
+    end
+
+    test "aborts with install instructions when the cruise gem cannot be loaded in a bundle" do
+      expected = <<~MESSAGE
+        The 'cruise' gem is required for the Herb Dev Server.
+
+        Install it:
+          gem install cruise
+
+        or add to your Gemfile:
+          bundle add cruise
+      MESSAGE
+
+      assert_output("", expected) do
+        Herb::Dependencies.stub(:ensure_installed, ->(*) { raise LoadError, "Herb needs the `cruise` gem." }) do
+          assert_raises(SystemExit) { Herb::Dev::Runner.new.send(:require_cruise) }
+        end
+      end
     end
 
     test "uses the port it was given" do

@@ -10,6 +10,7 @@ import { HTMLTagNameLowercaseRule } from "../src/rules/html-tag-name-lowercase.j
 import { HTMLAttributeDoubleQuotesRule } from "../src/rules/html-attribute-double-quotes.js"
 import { HTMLAttributeValuesRequireQuotesRule } from "../src/rules/html-attribute-values-require-quotes.js"
 import { ParserRule, SourceRule } from "../src/types.js"
+import type { RuleClass } from "../src/types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../src/types.js"
 import type { ParseResult } from "@herb-tools/core"
@@ -58,6 +59,24 @@ describe("@herb-tools/linter", () => {
 
       const allErrors = lintResult.offenses.every(offense => offense.severity === "error")
       expect(allErrors).toBe(true)
+    })
+
+    test("names the rule on offenses from a custom rule that leaves out rule and code", () => {
+      class NoHelloRule {
+        static ruleName = "no-hello"
+
+        check() {
+          return [{
+            message: "Text contains 'hello'",
+            location: { start: { line: 1, column: 0 }, end: { line: 1, column: 5 } }
+          }]
+        }
+      }
+
+      const linter = new Linter(Herb, [NoHelloRule as unknown as RuleClass])
+      const lintResult = linter.lint("hello", { framework: "ruby" })
+
+      expect(lintResult.offenses).toMatchObject([{ rule: "no-hello", code: "no-hello", severity: "error" }])
     })
 
     test("can run with no rules", () => {

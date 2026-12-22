@@ -123,5 +123,40 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "begin with control flow in ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <% begin %>
+          content
+        <% ensure %>
+          <% if a? %>
+            x
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "begin with else after ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <% begin %>
+          content
+        <% ensure %>
+          cleanup
+        <% else %>
+          other
+        <% end %>
+      HTML
+    end
+
+    test "begin with stray closing brace in ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <% begin %>
+          content
+        <% ensure %>
+          <% } %>
+          cleanup
+        <% end %>
+      HTML
+    end
   end
 end

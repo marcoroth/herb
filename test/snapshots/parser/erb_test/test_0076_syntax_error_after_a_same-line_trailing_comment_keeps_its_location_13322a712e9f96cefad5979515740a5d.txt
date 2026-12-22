@@ -13,7 +13,7 @@ input: "<%= a # comment %><%= b + %>"
     │
     └── @ ERBContentNode (location: (1:18)-(1:28))
         ├── errors: (1 error)
-        │   └── @ RubyParseError (location: (1:18)-(1:28))
+        │   └── @ RubyParseError (location: (1:24)-(1:25))
         │       ├── message: "expect_expression_after_operator: unexpected end-of-input; expected an expression after the operator"
         │       ├── error_message: "unexpected end-of-input; expected an expression after the operator"
         │       ├── diagnostic_id: "expect_expression_after_operator"

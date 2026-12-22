@@ -1,0 +1,207 @@
+---
+source: "Analyze::RenderBlockTest#test_0029_render block body reports multiple tags in a conditional open tag"
+input: |2-
+<%= render LayoutComponent.new do %>
+  <% if active? %>
+    <div class="active">
+    <p>
+  <% else %>
+    <div class="inactive">
+  <% end %>
+    content
+  </div>
+<% end %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(11:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(10:9))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render LayoutComponent.new do " (location: (1:3)-(1:34))
+    │   ├── tag_closing: "%>" (location: (1:34)-(1:36))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(10:9))
+    │   │       ├── partial: ∅
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: "LayoutComponent.new" (location: (1:11)-(1:30))
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: []
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: (5 items)
+    │   │   ├── @ HTMLTextNode (location: (1:36)-(2:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ ERBIfNode (location: (2:2)-(7:11))
+    │   │   │   ├── errors: (1 error)
+    │   │   │   │   └── @ ConditionalElementMultipleTagsError (location: (2:2)-(7:11))
+    │   │   │   │       ├── message: "Conditional element pattern detected at (4:4) but the conditional block contains multiple HTML tags. Each conditional element must wrap exactly one opening and one closing tag. Consider nesting the conditionals individually."
+    │   │   │   │       ├── line: 4
+    │   │   │   │       └── column: 4
+    │   │   │   │
+    │   │   │   ├── tag_opening: "<%" (location: (2:2)-(2:4))
+    │   │   │   ├── content: " if active? " (location: (2:4)-(2:16))
+    │   │   │   ├── tag_closing: "%>" (location: (2:16)-(2:18))
+    │   │   │   ├── then_keyword: ∅
+    │   │   │   ├── statements: (4 items)
+    │   │   │   │   ├── @ HTMLTextNode (location: (2:18)-(3:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   ├── @ HTMLOpenTagNode (location: (3:4)-(3:24))
+    │   │   │   │   │   ├── errors: (1 error)
+    │   │   │   │   │   │   └── @ MissingClosingTagError (location: (3:4)-(3:24))
+    │   │   │   │   │   │       ├── message: "Opening tag `<div>` at (3:5) doesn't have a matching closing tag `</div>` in the same scope."
+    │   │   │   │   │   │       └── opening_tag: "div" (location: (3:5)-(3:8))
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── tag_opening: "<" (location: (3:4)-(3:5))
+    │   │   │   │   │   ├── tag_name: "div" (location: (3:5)-(3:8))
+    │   │   │   │   │   ├── tag_closing: ">" (location: (3:23)-(3:24))
+    │   │   │   │   │   ├── children: (1 item)
+    │   │   │   │   │   │   └── @ HTMLAttributeNode (location: (3:9)-(3:23))
+    │   │   │   │   │   │       ├── name:
+    │   │   │   │   │   │       │   └── @ HTMLAttributeNameNode (location: (3:9)-(3:14))
+    │   │   │   │   │   │       │       └── children: (1 item)
+    │   │   │   │   │   │       │           └── @ LiteralNode (location: (3:9)-(3:14))
+    │   │   │   │   │   │       │               └── content: "class"
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       ├── equals: "=" (location: (3:14)-(3:15))
+    │   │   │   │   │   │       └── value:
+    │   │   │   │   │   │           └── @ HTMLAttributeValueNode (location: (3:15)-(3:23))
+    │   │   │   │   │   │               ├── open_quote: """ (location: (3:15)-(3:16))
+    │   │   │   │   │   │               ├── children: (1 item)
+    │   │   │   │   │   │               │   └── @ LiteralNode (location: (3:16)-(3:22))
+    │   │   │   │   │   │               │       └── content: "active"
+    │   │   │   │   │   │               │
+    │   │   │   │   │   │               ├── close_quote: """ (location: (3:22)-(3:23))
+    │   │   │   │   │   │               └── quoted: true
+    │   │   │   │   │   │
+    │   │   │   │   │   │
+    │   │   │   │   │   └── is_void: false
+    │   │   │   │   │
+    │   │   │   │   ├── @ HTMLTextNode (location: (3:24)-(4:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   └── @ HTMLElementNode (location: (4:4)-(5:2))
+    │   │   │   │       ├── errors: (1 error)
+    │   │   │   │       │   └── @ OmittedClosingTagError (location: (4:4)-(4:7))
+    │   │   │   │       │       ├── message: "Element `<p>` at (4:5) has its closing tag omitted. While valid HTML, consider adding an explicit `</p>` closing tag at (5:2) for clarity, or set `strict: false` to allow this."
+    │   │   │   │       │       ├── opening_tag: "p" (location: (4:5)-(4:6))
+    │   │   │   │       │       └── insertion_point: (5:2)
+    │   │   │   │       │
+    │   │   │   │       ├── open_tag:
+    │   │   │   │       │   └── @ HTMLOpenTagNode (location: (4:4)-(4:7))
+    │   │   │   │       │       ├── tag_opening: "<" (location: (4:4)-(4:5))
+    │   │   │   │       │       ├── tag_name: "p" (location: (4:5)-(4:6))
+    │   │   │   │       │       ├── tag_closing: ">" (location: (4:6)-(4:7))
+    │   │   │   │       │       ├── children: []
+    │   │   │   │       │       └── is_void: false
+    │   │   │   │       │
+    │   │   │   │       ├── tag_name: "p" (location: (4:5)-(4:6))
+    │   │   │   │       ├── body: (1 item)
+    │   │   │   │       │   └── @ HTMLTextNode (location: (4:7)-(5:2))
+    │   │   │   │       │       └── content: "\n  "
+    │   │   │   │       │
+    │   │   │   │       ├── close_tag:
+    │   │   │   │       │   └── @ HTMLOmittedCloseTagNode (location: (5:2)-(5:2))
+    │   │   │   │       │       └── tag_name: "p" (location: (4:5)-(4:6))
+    │   │   │   │       │
+    │   │   │   │       ├── is_void: false
+    │   │   │   │       └── element_source: "HTML"
+    │   │   │   │
+    │   │   │   ├── subsequent:
+    │   │   │   │   └── @ ERBElseNode (location: (5:2)-(7:2))
+    │   │   │   │       ├── tag_opening: "<%" (location: (5:2)-(5:4))
+    │   │   │   │       ├── content: " else " (location: (5:4)-(5:10))
+    │   │   │   │       ├── tag_closing: "%>" (location: (5:10)-(5:12))
+    │   │   │   │       └── statements: (3 items)
+    │   │   │   │           ├── @ HTMLTextNode (location: (5:12)-(6:4))
+    │   │   │   │           │   └── content: "\n    "
+    │   │   │   │           │
+    │   │   │   │           ├── @ HTMLOpenTagNode (location: (6:4)-(6:26))
+    │   │   │   │           │   ├── errors: (1 error)
+    │   │   │   │           │   │   └── @ MissingClosingTagError (location: (6:4)-(6:26))
+    │   │   │   │           │   │       ├── message: "Opening tag `<div>` at (6:5) doesn't have a matching closing tag `</div>` in the same scope."
+    │   │   │   │           │   │       └── opening_tag: "div" (location: (6:5)-(6:8))
+    │   │   │   │           │   │
+    │   │   │   │           │   ├── tag_opening: "<" (location: (6:4)-(6:5))
+    │   │   │   │           │   ├── tag_name: "div" (location: (6:5)-(6:8))
+    │   │   │   │           │   ├── tag_closing: ">" (location: (6:25)-(6:26))
+    │   │   │   │           │   ├── children: (1 item)
+    │   │   │   │           │   │   └── @ HTMLAttributeNode (location: (6:9)-(6:25))
+    │   │   │   │           │   │       ├── name:
+    │   │   │   │           │   │       │   └── @ HTMLAttributeNameNode (location: (6:9)-(6:14))
+    │   │   │   │           │   │       │       └── children: (1 item)
+    │   │   │   │           │   │       │           └── @ LiteralNode (location: (6:9)-(6:14))
+    │   │   │   │           │   │       │               └── content: "class"
+    │   │   │   │           │   │       │
+    │   │   │   │           │   │       │
+    │   │   │   │           │   │       ├── equals: "=" (location: (6:14)-(6:15))
+    │   │   │   │           │   │       └── value:
+    │   │   │   │           │   │           └── @ HTMLAttributeValueNode (location: (6:15)-(6:25))
+    │   │   │   │           │   │               ├── open_quote: """ (location: (6:15)-(6:16))
+    │   │   │   │           │   │               ├── children: (1 item)
+    │   │   │   │           │   │               │   └── @ LiteralNode (location: (6:16)-(6:24))
+    │   │   │   │           │   │               │       └── content: "inactive"
+    │   │   │   │           │   │               │
+    │   │   │   │           │   │               ├── close_quote: """ (location: (6:24)-(6:25))
+    │   │   │   │           │   │               └── quoted: true
+    │   │   │   │           │   │
+    │   │   │   │           │   │
+    │   │   │   │           │   └── is_void: false
+    │   │   │   │           │
+    │   │   │   │           └── @ HTMLTextNode (location: (6:26)-(7:2))
+    │   │   │   │               └── content: "\n  "
+    │   │   │   │
+    │   │   │   │
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (7:2)-(7:11))
+    │   │   │           ├── tag_opening: "<%" (location: (7:2)-(7:4))
+    │   │   │           ├── content: " end " (location: (7:4)-(7:9))
+    │   │   │           └── tag_closing: "%>" (location: (7:9)-(7:11))
+    │   │   │
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (7:11)-(9:2))
+    │   │   │   └── content: "\n    content\n  "
+    │   │   │
+    │   │   ├── @ HTMLCloseTagNode (location: (9:2)-(9:8))
+    │   │   │   ├── errors: (1 error)
+    │   │   │   │   └── @ MissingOpeningTagError (location: (9:2)-(9:8))
+    │   │   │   │       ├── message: "Found closing tag `</div>` at (9:4) without a matching opening tag in the same scope."
+    │   │   │   │       └── closing_tag: "div" (location: (9:4)-(9:7))
+    │   │   │   │
+    │   │   │   ├── tag_opening: "</" (location: (9:2)-(9:4))
+    │   │   │   ├── tag_name: "div" (location: (9:4)-(9:7))
+    │   │   │   ├── children: []
+    │   │   │   └── tag_closing: ">" (location: (9:7)-(9:8))
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (9:8)-(10:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (10:0)-(10:9))
+    │           ├── tag_opening: "<%" (location: (10:0)-(10:2))
+    │           ├── content: " end " (location: (10:2)-(10:7))
+    │           └── tag_closing: "%>" (location: (10:7)-(10:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (10:9)-(11:0))
+        └── content: "\n"

@@ -460,7 +460,7 @@ export class RuntimePanel {
 
   public report(input: RuntimeDiagnostic | RuntimeDiagnostic[]): RuntimeReportHandle {
     const candidates = Array.isArray(input) ? input : [input]
-    const keys: string[] = []
+    const added: PanelEntry[] = []
 
     this.cleared = false
 
@@ -479,15 +479,15 @@ export class RuntimePanel {
         continue
       }
 
-      keys.push(this.add(diagnostic))
+      added.push(this.add(diagnostic))
     }
 
     this.render()
 
     return {
       dismiss: () => {
-        for (const key of keys) {
-          this.remove(key)
+        for (const entry of added) {
+          this.remove(entry)
         }
 
         this.render()
@@ -923,7 +923,7 @@ export class RuntimePanel {
     }
   }
 
-  private add(diagnostic: NormalizedDiagnostic, payload = false): string {
+  private add(diagnostic: NormalizedDiagnostic, payload = false): PanelEntry {
     const key = diagnosticKey(diagnostic)
     const existing = this.entries.find(entry => entry.key === key)
 
@@ -935,26 +935,26 @@ export class RuntimePanel {
       existing.count += 1
       existing.diagnostic = mergeDiagnostics(existing.diagnostic, diagnostic)
 
-      return key
+      return existing
     }
 
-    this.entries.push({ key, diagnostic, count: 1, payload })
+    const entry = { key, diagnostic, count: 1, payload }
+
+    this.entries.push(entry)
 
     while (this.entries.length > MAX_RUNTIME_DIAGNOSTICS) {
       this.entries.shift()
     }
 
-    return key
+    return entry
   }
 
-  private remove(key: string) {
-    const index = this.entries.findIndex(entry => entry.key === key)
+  private remove(entry: PanelEntry) {
+    const index = this.entries.indexOf(entry)
 
     if (index === -1) {
       return
     }
-
-    const entry = this.entries[index]
 
     entry.count -= 1
 

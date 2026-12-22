@@ -1,7 +1,6 @@
 import { isNode, getTagName, isPureWhitespaceNode } from "@herb-tools/core"
-import { Node, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
+import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
-import type { ContentUnitWithNode } from "./format-helpers.js"
 
 import {
   ASCII_WHITESPACE,
@@ -38,6 +37,9 @@ export interface TextFlowDelegate extends TextFlowAnalyzerDelegate {
   pushWithIndent(line: string): void
   renderInlineElementAsString(element: HTMLElementNode): string
   visit(node: Node): void
+  markOutputEnd(target: Node | Token): void
+  collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] }
+  deferMarks(targets: (Node | Token)[]): void
 }
 
 /**
@@ -86,9 +88,17 @@ export class TextFlowEngine {
 
   private renderAdjacentInlineElements(children: Node[], count: number, startIndex = 0, alreadyProcessed?: Set<number>): { processedIndices: Set<number>; lastIndex: number } {
     let inlineContent = ""
+    let inlineNodes: Node[] = []
     let processedCount = 0
     let lastProcessedIndex = -1
     const processedIndices = new Set<number>()
+
+    const pushInlineContent = () => {
+      this.delegate.pushWithIndent(inlineContent)
+      inlineNodes.forEach(node => this.delegate.markOutputEnd(node))
+      inlineContent = ""
+      inlineNodes = []
+    }
 
     for (let index = startIndex; index < children.length && processedCount < count; index++) {
       const child = children[index]
@@ -103,16 +113,17 @@ export class TextFlowEngine {
 
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
         inlineContent += this.delegate.renderInlineElementAsString(child)
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
 
         if (inlineContent && isLineBreakingElement(child)) {
-          this.delegate.pushWithIndent(inlineContent)
-          inlineContent = ""
+          pushInlineContent()
         }
       } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
@@ -133,6 +144,7 @@ export class TextFlowEngine {
 
         if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
           inlineContent += this.delegate.renderERBAsString(child)
+          inlineNodes.push(child)
           processedIndices.add(index)
           lastProcessedIndex = index
           continue
@@ -146,15 +158,18 @@ export class TextFlowEngine {
             const result = tryMergePunctuationTextHelper(inlineContent, trimmed, wrapWidth, this.delegate.indent)
 
             inlineContent = result.mergedContent
+            inlineNodes.push(child)
             processedIndices.add(index)
             lastProcessedIndex = index
 
             if (result.shouldStop) {
               if (inlineContent) {
-                this.delegate.pushWithIndent(inlineContent)
+                pushInlineContent()
               }
 
               result.wrappedLines.forEach(line => this.delegate.push(line))
+
+              if (result.wrappedLines.length > 0) this.delegate.markOutputEnd(child)
 
               return { processedIndices, lastIndex: lastProcessedIndex }
             }
@@ -166,7 +181,7 @@ export class TextFlowEngine {
     }
 
     if (inlineContent) {
-      this.delegate.pushWithIndent(inlineContent)
+      pushInlineContent()
     }
 
     return {
@@ -220,16 +235,19 @@ export class TextFlowEngine {
   }
 
   private buildAndWrapTextFlow(children: Node[]): void {
-    const unitsWithNodes: ContentUnitWithNode[] = this.analyzer.buildContentUnits(children)
+    const { result: unitsWithNodes, targets } = this.delegate.collectMarks(() => this.analyzer.buildContentUnits(children))
+    const unclaimed = new Set(targets)
     const words: string[] = []
+    const endingNodes = new Map<number, (Node | Token)[]>()
 
-    for (const { unit, node } of unitsWithNodes) {
+    for (const { unit, node, mergedNodes } of unitsWithNodes) {
       if (unit.breaksFlow) {
-        this.flushWords(words)
+        this.flushWords(words, endingNodes)
 
         if (node) {
           if (isNode(node, HTMLElementNode) && isLineBreakingElement(node)) {
             this.delegate.pushWithIndent(this.delegate.renderInlineElementAsString(node))
+            this.delegate.markOutputEnd(node)
           } else {
             this.delegate.visit(node)
           }
@@ -276,30 +294,44 @@ export class TextFlowEngine {
           }
         }
       }
+
+      const unitNodes = [node, ...(mergedNodes ?? [])].filter(unitNode => unitNode !== null)
+
+      if (!unit.breaksFlow && unitNodes.length > 0 && words.length > 0) {
+        const lastIndex = words.length - 1
+        const rendered = [...unclaimed].filter(target => unitNodes.some(unitNode => unitNode.location.covers(target.location)))
+
+        rendered.forEach(target => unclaimed.delete(target))
+        endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), ...unitNodes, ...rendered])
+      }
     }
+
+    this.delegate.deferMarks([...unclaimed])
 
     // Trim trailing space from last word before final flush
     if (words.length > 0) {
       words[words.length - 1] = words[words.length - 1].trimEnd()
     }
 
-    this.flushWords(words)
+    this.flushWords(words, endingNodes)
   }
 
-  private flushWords(words: string[]): void {
+  private flushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     if (words.length > 0) {
-      this.wrapAndPushWords(words)
+      this.wrapAndPushWords(words, endingNodes)
       words.length = 0
+      endingNodes.clear()
     }
   }
 
-  private wrapAndPushWords(words: string[]): void {
+  private wrapAndPushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
     const lines: string[] = []
+    const nodesEndingOnLine: (Node | Token)[][] = []
     let currentLine = ""
     let effectiveLength = 0
 
-    for (const word of words) {
+    for (const [wordIndex, word] of words.entries()) {
       const nextLine = buildLineWithWord(currentLine, word)
       const spaceBefore = currentLine && needsSpaceBetween(currentLine, word) ? 1 : 0
       const nextEffectiveLength = effectiveLength + spaceBefore + word.length
@@ -319,6 +351,8 @@ export class TextFlowEngine {
         currentLine = nextLine
         effectiveLength = nextEffectiveLength
       }
+
+      nodesEndingOnLine[lines.length] = [...(nodesEndingOnLine[lines.length] ?? []), ...(endingNodes.get(wordIndex) ?? [])]
     }
 
     if (currentLine) {
@@ -329,6 +363,9 @@ export class TextFlowEngine {
       }
     }
 
-    lines.forEach(line => this.delegate.push(line))
+    lines.forEach((line, index) => {
+      this.delegate.push(line)
+      nodesEndingOnLine[index]?.forEach(node => this.delegate.markOutputEnd(node))
+    })
   }
 }

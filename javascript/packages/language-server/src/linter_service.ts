@@ -12,7 +12,7 @@ import { Capabilities } from "./capabilities"
 import { join } from "node:path"
 import { rules, ruleDocumentationUrl } from "@herb-tools/linter"
 import { loadCustomRules as loadCustomRulesFromFs } from "@herb-tools/linter/loader"
-import { isConfigDocument, lintToDiagnosticSeverity, lintToDiagnosticTags } from "./utils"
+import { customDefinitionDirectories, isConfigDocument, lintToDiagnosticSeverity, lintToDiagnosticTags } from "./utils"
 import { lspRangeFromLocation } from "@herb-tools/language-service"
 
 import type { RuleClass } from "@herb-tools/linter"
@@ -90,7 +90,7 @@ export class LinterService {
       return
     }
 
-    const baseDir = this.project.root
+    const baseDir = customDefinitionDirectories(this.project.root, this.config)
 
     try {
       const { rules: customRules, ruleInfo, warnings: duplicateWarnings } = await loadCustomRulesFromFs({ baseDir, silent: true })

@@ -3,6 +3,7 @@
 
 require_relative "../colors"
 require_relative "../configuration"
+require_relative "../dependencies"
 require_relative "../diagnostic"
 require_relative "../diagnostic/formatter"
 require_relative "classifier"
@@ -180,8 +181,8 @@ module Herb
 
       #: () -> void
       def require_cruise
-        Herb.ensure_installed("cruise")
-      rescue StandardError
+        Herb::Dependencies.ensure_installed("cruise")
+      rescue LoadError, StandardError
         abort <<~MESSAGE
           The 'cruise' gem is required for the Herb Dev Server.
 

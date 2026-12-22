@@ -264,6 +264,13 @@ static position_T token_position_after(position_T position, hb_string_T value, u
   uint32_t index = 0;
 
   while (index < offset && index < value.length) {
+    if (value.data[index] == '\r' && index + 1 < value.length && value.data[index + 1] == '\n') {
+      position.column++;
+      index++;
+
+      continue;
+    }
+
     if (is_newline(value.data[index])) {
       position.line++;
       position.column = 0;

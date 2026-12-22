@@ -30,6 +30,15 @@ describe("@herb-tools/browser", () => {
     expect(result.warnings).toHaveLength(0)
   })
 
+  test("parse() handles a long command call chain in an ERB tag", async () => {
+    const words = (count: number) => Array(count).fill("x").join(" ")
+
+    expect(Herb.parse(`<% ${words(200)} %>`).recursiveErrors()).toHaveLength(0)
+    expect(Herb.parse(`<%# ${words(500)} %>`).recursiveErrors()).toHaveLength(0)
+    expect(Herb.parse(`<% ${words(500)} %>`).recursiveErrors()[0].message).toBe("stack_exhausted: stack level too deep")
+    expect(Herb.parse("<div><%= user.name %></div>").recursiveErrors()).toHaveLength(0)
+  })
+
   test("extractRuby() extracts embedded Ruby code", async () => {
     const simpleHtml = '<div><%= "Hello World" %></div>'
     const ruby = Herb.extractRuby(simpleHtml)
