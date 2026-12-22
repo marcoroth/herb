@@ -799,7 +799,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     this.remember(slot, slot.branch, valuesIn(contents))
 
-    return this.statics.park(slot.region, key, this.statics.blanked(contents), slot.provisional)
+    return this.statics.park(slot.region, key, this.statics.blanked(contents, (index) => this.partsFor(slot.region, index)), slot.provisional)
   }
 
   private remember(slot: Slot, branch: number, values: SlotValues): void {

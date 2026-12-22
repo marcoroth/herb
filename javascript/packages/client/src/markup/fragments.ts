@@ -256,7 +256,7 @@ export function blankSeeds(fragment: DocumentFragment): void {
   }
 }
 
-export function blankSlots(fragment: DocumentFragment, keepNested = false): void {
+export function blankSlots(fragment: DocumentFragment, keepNested = false, parts?: PartsResolver): void {
   const nested = keepNested ? nestedInRegion(fragment) : new Set<Node>()
 
   for (const open of ownSlotOpeners(fragment, nested)) {
@@ -289,6 +289,16 @@ export function blankSlots(fragment: DocumentFragment, keepNested = false): void
         element.removeAttribute(entry.attribute)
       } else {
         element.setAttribute(entry.attribute, "")
+      }
+
+      continue
+    }
+
+    if (entry.type === "raw_text_interpolation") {
+      const blank = blankValue(entry, parts)
+
+      if (blank !== null) {
+        element.textContent = blank
       }
 
       continue

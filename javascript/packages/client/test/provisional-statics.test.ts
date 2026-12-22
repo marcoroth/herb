@@ -618,3 +618,24 @@ describe("a provisional fallback holding a textarea", () => {
     expect(holder.innerHTML).toBe(`<!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text"></textarea>`)
   })
 })
+
+describe("a captured branch holding an interpolated textarea", () => {
+  test("is parked with only the static text of its parts", () => {
+    const manifest = { file: FILE, identifier: FILE, version: VERSION, names: {}, parts: { 3: ["Hi ", ""] }, states: null }
+
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text_interpolation">Hi Zurich</textarea><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-manifests>${JSON.stringify({ [`${FILE}:${VERSION}`]: manifest })}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+
+    const holder = document.createElement("div")
+
+    holder.append(slots.parked(FILE, "2:1")!.cloneNode(true))
+
+    expect(holder.innerHTML).toBe(`<!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text_interpolation">Hi </textarea>`)
+  })
+})

@@ -138,15 +138,15 @@ export class Collections {
       return null
     }
 
-    return this.rowFragment(item)
+    return this.rowFragment(slot, item)
   }
 
-  private rowFragment(item: Item): DocumentFragment {
+  private rowFragment(slot: Slot, item: Item): DocumentFragment {
     const fragment = document.createRange().createContextualFragment("")
 
     fragment.append(outerRange(item).cloneContents())
 
-    blankSlots(fragment)
+    blankSlots(fragment, false, this.partsResolver(slot))
     blankSeeds(fragment)
 
     return fragment
@@ -156,7 +156,7 @@ export class Collections {
     const [item] = this.itemsInDocumentOrder(slot)
 
     if (item) {
-      this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(item))
+      this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(slot, item))
     }
   }
 
@@ -165,7 +165,7 @@ export class Collections {
       return
     }
 
-    this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(item))
+    this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(slot, item))
   }
 
   private buildItem(slot: Slot, key: string, template: DocumentFragment, anchor?: Node | null, values: SlotValues = {}, text = false): void {
