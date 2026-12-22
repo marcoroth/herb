@@ -31,7 +31,7 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
@@ -89,18 +89,30 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   adoptManifests(manifests: Record<string, TemplateManifest>, options: { replace?: boolean } = {}): number {
+    const decoded = Object.fromEntries(Object.entries(manifests).map(([identity, manifest]) => [identity, this.decodedParts(manifest)]))
+
     if (!options.replace) {
-      return this.manifests.hold(manifests)
+      return this.manifests.hold(decoded)
     }
 
     let held = 0
 
-    for (const [identity, manifest] of Object.entries(manifests)) {
+    for (const [identity, manifest] of Object.entries(decoded)) {
       this.manifests.push(identity, manifest)
       held += 1
     }
 
     return held
+  }
+
+  private decodedParts(manifest: TemplateManifest): TemplateManifest {
+    if (!manifest.parts) {
+      return manifest
+    }
+
+    const parts = Object.fromEntries(Object.entries(manifest.parts).map(([index, pieces]) => [index, pieces.map((piece) => decodedText(piece))]))
+
+    return { ...manifest, parts }
   }
 
   statesFor(file: string, version: string): StateManifest | null {
@@ -356,7 +368,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
         slot.region,
         (identity, key) => (this.statics.evaluated(identity, key) ? this.materialize(identity.file, key) : null),
         (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index),
-        (identity) => (identity.file === slot.region.file ? dynamics : {}),
+        dynamics,
       )
     }
 

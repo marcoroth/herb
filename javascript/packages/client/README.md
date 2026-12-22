@@ -388,7 +388,7 @@ A conditional that was false rendered nothing, so its markup was never on the pa
 </template>
 ```
 
-Naming its own region frees it from where it sits, so it can be parked once for the page, not once per rendering, and the parser moving it is of no consequence. Which branch is which comes out of the payload, because `herb-branch` is the same marker the rendered output carries. A branch runs to the next branch marker among the payload's own children, so a conditional nested inside a branch stays with the branch containing it.
+Naming its own region frees it from where it sits, so it can be parked once for the page, not once per rendering, and the parser moving it is of no consequence. Which branch is which comes out of the payload, because `herb-branch` is the same marker the rendered output carries. A branch runs to the next branch marker among the payload's own children that sits outside any slot or region marker pair, so a conditional nested inside a branch stays with the branch containing it, and so does a partial the branch renders.
 
 A `<Fragment>` fallback parked by an occurrence that skipped the `<Fragment>` carries only its static markup, and its marker ends in a `provisional` suffix (`<!--herb-branch:2:1:provisional-->`). The store keeps the first entry it receives for a key, except that an evaluated fallback replaces a provisional one. A provisional fallback never replaces an evaluated one. One the page showed and then switched away from stays provisional. Its slot keeps a private copy of it, with the values supplied to it, until an evaluated fallback for the same version of the template arrives. That fallback then takes its place and keeps every supplied value that is not empty.
 

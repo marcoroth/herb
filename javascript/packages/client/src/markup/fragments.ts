@@ -313,7 +313,7 @@ export function replaceProvisional(
   identity: StaticsIdentity,
   evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null,
   parts?: (identity: StaticsIdentity) => PartsResolver,
-  explicit?: (identity: StaticsIdentity) => SlotValues,
+  explicit: SlotValues = {},
 ): void {
   const regions = [identity]
 
@@ -359,7 +359,7 @@ export function replaceProvisional(
     }
 
     carrySupplied(range.extractContents(), replacement, parts?.(region))
-    fillSlots(replacement, explicit?.(region) ?? {}, false, parts?.(region))
+    fillSlots(replacement, regions.length === 1 ? explicit : {}, false, parts?.(region))
 
     if (!startsWithBranch(replacement, marker.index)) {
       replacement.prepend(document.createComment(branchMarker(marker.index, marker.branch)))
@@ -426,12 +426,10 @@ function blankValue(entry: AnchorEntry, parts?: PartsResolver): string | null {
 
   const pieces = parts?.(entry.index) ?? null
 
-  const blank = pieces ? interpolateParts(pieces, pieces.slice(1).map(() => "")) : null
-
-  return blank === null ? null : decoded(blank)
+  return pieces ? interpolateParts(pieces, pieces.slice(1).map(() => "")) : null
 }
 
-function decoded(markup: string): string {
+export function decodedText(markup: string): string {
   const holder = document.createElement("textarea")
 
   holder.innerHTML = markup
@@ -449,15 +447,20 @@ export function parkedBranches(element: HTMLTemplateElement): ParkedBranch[] {
   const branches: ParkedBranch[] = []
 
   let current: DocumentFragment | null = null
+  let depth = 0
 
   for (const node of [...element.content.childNodes]) {
     if (node.nodeType === Node.COMMENT_NODE) {
-      const branch = branchOf((node as Comment).data.trim())
+      const marker = parseMarker((node as Comment).data.trim())
 
-      if (branch) {
+      if (marker?.kind === "region-open" || marker?.kind === "slot-open") {
+        depth += 1
+      } else if (marker?.kind === "region-close" || marker?.kind === "slot-close") {
+        depth -= 1
+      } else if (marker?.kind === "branch" && depth <= 0) {
         current = document.createDocumentFragment()
 
-        branches.push({ key: branchKey(branch.index, branch.branch), fragment: current, provisional: branch.provisional === true })
+        branches.push({ key: branchKey(marker.index, marker.branch), fragment: current, provisional: marker.provisional === true })
       }
     }
 

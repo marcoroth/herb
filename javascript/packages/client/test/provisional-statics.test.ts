@@ -496,3 +496,88 @@ describe("a provisional fallback holding a partial with slots of the same index"
     ).toBe(`<p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${partial("old")}</p>`)
   })
 })
+
+describe("a provisional fallback holding a partial at its top level", () => {
+  const PARTIAL = "app/views/_tag.html.erb"
+  const TAG = `<!--herb-region:${PARTIAL}:${VERSION}:0--><!--herb-slot:2:conditional--><!--herb-branch:2:0--><b>tag</b><!--/herb-slot:2--><!--/herb-region:${PARTIAL}--><span>tail</span>`
+
+  test("is replaced up to its own end", () => {
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><i>idle</i><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><i>idle</i><!--herb-branch:2:1:provisional--><p id="card"><!--herb-slot:3--><!--/herb-slot:3--></p>${TAG}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1, { 3: "Zurich" })
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card"><!--herb-slot:3-->Basel<!--/herb-slot:3--></p>${TAG}`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.querySelector("div")!.innerHTML).toBe(
+      `<!--herb-slot:2:conditional--><!--herb-branch:2:1--><p id="card"><!--herb-slot:3-->Zurich<!--/herb-slot:3--></p>${TAG}<!--/herb-slot:2-->`,
+    )
+  })
+})
+
+describe("a provisional fallback in a nested rendering of the same template", () => {
+  test("keeps its own values when the outer branch is restored with values of its own", () => {
+    const inner = `<!--herb-region:${FILE}:${VERSION}:1--><!--herb-slot:2:conditional--><!--herb-branch:2:0--><i>idle</i><!--/herb-slot:2--><!--/herb-region:${FILE}-->`
+
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:1:conditional--><!--herb-branch:1:0--><section>${inner}</section><!--/herb-slot:1--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><i>idle</i><!--herb-branch:2:1:provisional--><p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--></p></template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+
+    const nested = [...slots.regions()].find((region) => region.occurrence === 1)!.slots.get(2)!
+
+    slots.switchBranch(nested, 1, { 3: "Zurich" })
+    slots.switchBranch(slots.slot(FILE, 1)!, null)
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--></p>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 1)!, 0, { 3: "outer" })
+
+    expect(document.getElementById("card")!.textContent).toBe("Looking up Zurich")
+  })
+})
+
+describe("a provisional fallback with an escaped entity in the static part of an interpolated attribute", () => {
+  test("leaves its blank value behind when its manifest is inline", () => {
+    const manifest = { file: FILE, identifier: FILE, version: VERSION, names: {}, parts: { 3: ["&amp;amp; ", ""] }, states: null }
+
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><p id="card">located</p><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><p id="card">located</p><!--herb-branch:2:1:provisional--><p id="card" title="&amp;amp; " data-herb-slot="3:attribute_interpolation:title">Looking up</p></template>` +
+      `<template data-herb-manifests>${JSON.stringify({ [`${FILE}:${VERSION}`]: manifest })}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card" title="&amp;amp; Artist" data-herb-slot="3:attribute_interpolation:title">Looking up</p>`).childNodes)
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 1)
+
+    expect(document.getElementById("card")!.getAttribute("title")).toBe("&amp; Artist")
+  })
+})
+
+describe("a parked branch rendering a partial at its top level", () => {
+  test("keeps the partial's own branch markers inside it", () => {
+    const statics = new Statics()
+    const partial = `<!--herb-region:app/views/_tag.html.erb:${VERSION}:0--><!--herb-slot:2:conditional--><!--herb-branch:2:0--><b>tag</b><!--/herb-slot:2--><!--/herb-region:app/views/_tag.html.erb-->`
+
+    statics.adopt(page(`<!--herb-branch:2:0--><i>idle</i><!--herb-branch:2:1--><p id="card">card</p>${partial}<span>tail</span>`))
+
+    const holder = document.createElement("div")
+
+    holder.append(statics.parked(FILE, "2:1")!.cloneNode(true))
+
+    expect(holder.innerHTML).toBe(`<!--herb-branch:2:1--><p id="card">card</p>${partial}<span>tail</span>`)
+  })
+})
