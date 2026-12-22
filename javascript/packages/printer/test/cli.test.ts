@@ -36,13 +36,19 @@ describe("herb-print exclude patterns", () => {
     expect(processed).toEqual(["other.html.erb"])
   })
 
-  test("skips an excluded file given from a subdirectory", () => {
-    const result = spawnSync("node", [binary, "notice.html.erb"], { cwd: mail, encoding: "utf-8" })
+  test.each([
+    ["an excluded file", "notice.html.erb"],
+    ["a file the default excludes leave out of the subdirectory", "node_modules/dependency/template.html.erb"],
+  ])("skips %s given from a subdirectory", (_description, file) => {
+    mkdirSync(join(mail, "node_modules", "dependency"), { recursive: true })
+    writeFileSync(join(mail, "node_modules", "dependency", "template.html.erb"), "<p>dependency</p>\n")
+
+    const result = spawnSync("node", [binary, file], { cwd: mail, encoding: "utf-8" })
 
     expect(result.status).toBe(0)
     expect(result.stderr).toBe(
       `✓ Using Herb config file at ${join(realpathSync(project), ".herb.yml")}\n` +
-      "⚠️  File notice.html.erb is excluded by configuration patterns.\n" +
+      `⚠️  File ${file} is excluded by configuration patterns.\n` +
       "   Use --force to print it anyway.\n\n"
     )
   })

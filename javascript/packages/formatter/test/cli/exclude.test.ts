@@ -218,6 +218,19 @@ describe("CLI exclude patterns", () => {
     expect(result.stdout).not.toContain("skipped.html.erb")
   })
 
+  it("skips a file the default excludes leave out of a subdirectory when given from it", async () => {
+    const dependency = join(mail, "node_modules", "dependency", "template.html.erb")
+
+    await mkdir(join(mail, "node_modules", "dependency"), { recursive: true })
+    await writeFile(dependency, UNFORMATTED)
+
+    const result = await execBinary(["node_modules/dependency/template.html.erb"], undefined, { cwd: mail })
+
+    expectExitCode(result, 0)
+    expect(result.stderr).toContain("is excluded by configuration patterns")
+    expect(await readFile(dependency, "utf-8")).toBe(UNFORMATTED)
+  })
+
   it("formats an excluded file from a subdirectory with --force", async () => {
     const result = await execBinary(["--force", "notice.html.erb"], undefined, { cwd: mail })
 

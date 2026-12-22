@@ -626,7 +626,7 @@ export class CLI {
     if (isDirectory) {
       return config.findFilesForTool('formatter', resolve(pattern))
     } else if (isFile) {
-      if (config.isPathExcludedForTool(pattern, 'formatter')) {
+      if (config.isPathExcludedForTool(pattern, 'formatter', process.cwd())) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)

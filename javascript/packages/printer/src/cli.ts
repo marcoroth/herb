@@ -202,7 +202,7 @@ export class CLI {
       } else {
         const inputPath = resolve(options.input!)
 
-        if (existsSync(inputPath) && config.isPathExcludedForTool(inputPath, 'linter')) {
+        if (existsSync(inputPath) && config.isPathExcludedForTool(inputPath, 'linter', process.cwd())) {
           if (!options.force) {
             console.error(`⚠️  File ${options.input} is excluded by configuration patterns.`)
             console.error(`   Use --force to print it anyway.\n`)

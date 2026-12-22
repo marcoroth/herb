@@ -22,7 +22,7 @@ import type { DiagnosticSeverity } from "@herb-tools/core"
 const DEFAULT_VERSION = packageJson.version
 const PARSED_DEFAULTS = parse(defaultsYaml) as Omit<HerbConfig, 'version'>
 
-const GLOB_CHARACTERS = /[*?[\]{}]/
+const GLOB_CHARACTERS = /[*?[\]{}()|]/
 const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
 const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
 const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
@@ -430,13 +430,14 @@ export class Config {
       ignore: Config.patternsWithin([...Config.prunablePatterns(excludePatterns, include), ...negated], scope)
     })
 
-    const isIncluded = scope ? picomatch(include, { ignore: negated }) : () => true
+    const isIncluded = scope ? picomatch(Config.withDirectoryPatterns(include)) : () => true
+    const isNegated = Config.excludedPathMatcher(Config.withDirectoryPatterns(negated))
     const isExcluded = Config.excludedPathMatcher(Config.withDirectoryPatterns(excludePatterns), include)
 
     return files.filter(file => {
       const relative = Config.toPosixPath(path.relative(anchor, file))
 
-      return isIncluded(relative) && !isExcluded(relative)
+      return isIncluded(relative) && !isNegated(relative) && !isExcluded(relative)
     }).sort()
   }
 
@@ -492,9 +493,22 @@ export class Config {
     const isNegated = (pattern: string) => /^!(?!\()/.test(pattern)
 
     return {
-      include: patterns.filter(pattern => !isNegated(pattern)),
-      negated: patterns.filter(isNegated).map(pattern => pattern.slice(1))
+      include: patterns.filter(pattern => !isNegated(pattern)).map(pattern => this.projectRelativePattern(pattern)),
+      negated: patterns.filter(isNegated).map(pattern => this.projectRelativePattern(pattern.slice(1)))
     }
+  }
+
+  /**
+   * Make an absolute pattern for a path in the project relative to the project, like the other patterns.
+   * @param pattern - The pattern
+   * @returns The pattern relative to the project, or the pattern as it is when it's relative or outside of the project
+   */
+  private projectRelativePattern(pattern: string): string {
+    if (!path.isAbsolute(pattern)) {
+      return pattern
+    }
+
+    return this.scopeWithinProject(pattern) || pattern
   }
 
   /**
@@ -573,18 +587,23 @@ export class Config {
    * @param scope - The subdirectory relative to the project
    * @returns The search pattern relative to the subdirectory, or undefined when the pattern can't match anything in it
    */
-  private static includePatternWithin(pattern: string, scope: string): string | undefined {
-    const [rewritten] = Config.patternsWithin([pattern], scope)
+  private static includePatternWithin(includePattern: string, scope: string): string | undefined {
+    const pattern = includePattern.replace(/\/+$/, "")
 
-    if (rewritten !== undefined) {
-      return rewritten
+    if (pattern.startsWith(`${scope}/`)) {
+      return pattern.slice(scope.length + 1)
     }
 
     const scopeSegments = scope.split("/")
+    const patternSegments = pattern.split("/")
     const prefix = Config.literalPrefixSegments(pattern)
 
     if (!prefix.every((segment, index) => index >= scopeSegments.length || scopeSegments[index] === segment)) {
       return undefined
+    }
+
+    if (prefix.length === patternSegments.length && prefix.length <= scopeSegments.length) {
+      return "**"
     }
 
     return /\{[^}]*\//.test(pattern) ? "**/*" : `**/${path.posix.basename(pattern)}`

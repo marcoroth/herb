@@ -1836,6 +1836,46 @@ describe("@herb-tools/config", () => {
         config.isPathExcludedForTool(join(testDir, "mail/node_modules/dep.html.erb"), "formatter", join(testDir, "mail")),
       ]).toEqual([true, false, true, false, true])
     })
+
+    test("findFilesForTool finds the same files from a subdirectory as from the project root", async () => {
+      createTestFile(testDir, "mail/welcome.text.erb")
+      createTestFile(testDir, "mail/mail/nested.text.erb")
+      createTestFile(testDir, "mail/mail/nested.xml.erb")
+      createTestFile(testDir, "mail/skipped/notice.html.erb")
+      createTestFile(testDir, "mail/notice.html.erb")
+
+      const includes = [
+        ["mail"],
+        ["mail/"],
+        ["@(mail|other)/**/*.text.erb"],
+        ["**/mail/*.text.erb"],
+        [join(testDir, "mail/*.text.erb")],
+        ["**/*.html.erb", "!mail/skipped"],
+        ["**/*.html.erb", `!${join(testDir, "mail/skipped")}`],
+      ]
+
+      for (const include of includes) {
+        const config = Config.fromObject({
+          formatter: { include }
+        } as HerbConfigOptions, { projectPath: testDir })
+
+        const fromRoot = (await config.findFilesForTool("formatter", testDir)).filter(file => file.startsWith(join(testDir, "mail")))
+        const fromSubdirectory = await config.findFilesForTool("formatter", join(testDir, "mail"))
+
+        expect({ include, files: fromSubdirectory }).toEqual({ include, files: fromRoot })
+      }
+    })
+
+    test("findFilesForTool leaves out the files in a directory a negated include names from inside it", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      createTestFile(testDir, "mail/nested/other.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { include: ["**/*.html.erb", "!mail"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect(await config.findFilesForTool("formatter", join(testDir, "mail"))).toEqual([])
+    })
   })
 
   describe("Default patterns", () => {
