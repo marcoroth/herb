@@ -405,14 +405,14 @@ export class Config {
   public async findFilesForTool(tool: 'linter' | 'formatter', cwd?: string): Promise<string[]> {
     const searchDirectory = path.resolve(cwd || this.projectPath)
     const scope = this.scopeWithinProject(searchDirectory)
-    const { include, negated } = this.includePatternsForTool(tool, scope !== undefined)
+    const anchor = this.searchAnchor(searchDirectory)
+    const { include, negated } = this.includePatternsForTool(tool, anchor)
 
     if (include.length === 0) {
       return []
     }
 
-    const anchor = scope === undefined ? searchDirectory : path.resolve(this.projectPath)
-    const excludePatterns = this.excludePatternsForSearch(tool, searchDirectory)
+    const excludePatterns = this.excludePatternsForSearch(tool, searchDirectory, anchor)
 
     const searchPatterns = scope
       ? [...new Set(include.flatMap(pattern => Config.includePatternWithin(pattern, scope) ?? []))]
@@ -443,16 +443,19 @@ export class Config {
 
   /**
    * Find the files a glob pattern matches that a tool doesn't exclude, see {@link isPathExcludedForTool}.
-   * Unlike {@link findFilesForTool}, the include patterns don't limit the result.
+   * Unlike {@link findFilesForTool}, the include patterns don't limit the result. The exclude patterns
+   * are matched like in {@link findFilesForTool}, against the project or a directory outside of it.
    * @param tool - The tool to find files for ('linter' or 'formatter')
    * @param pattern - The glob pattern, relative to `cwd`
    * @param cwd - The directory to match the pattern from (defaults to the working directory)
+   * @param options - Pass `includeOverrides: false` for a tool that borrows another tool's patterns, so its include patterns don't opt excluded files back in
    * @returns Promise resolving to the matching file paths, relative to `cwd`
    */
-  public async globFilesForTool(tool: 'linter' | 'formatter', pattern: string, cwd: string = process.cwd()): Promise<string[]> {
+  public async globFilesForTool(tool: 'linter' | 'formatter', pattern: string, cwd: string = process.cwd(), options: { includeOverrides?: boolean } = {}): Promise<string[]> {
     const searchDirectory = path.resolve(cwd)
-    const { include } = this.includePatternsForTool(tool)
-    const excludePatterns = this.excludePatternsForSearch(tool, searchDirectory)
+    const anchor = this.searchAnchor(searchDirectory)
+    const include = options.includeOverrides === false ? [] : this.includePatternsForTool(tool, anchor).include
+    const excludePatterns = this.excludePatternsForSearch(tool, searchDirectory, anchor)
     const scope = this.scopeWithinProject(searchDirectory)
 
     const { glob } = await import("tinyglobby")
@@ -464,7 +467,7 @@ export class Config {
 
     const isExcluded = Config.excludedPathMatcher(Config.withDirectoryPatterns(excludePatterns), include)
 
-    return files.filter(file => !isExcluded(this.normalizeFilePath(path.resolve(searchDirectory, file))))
+    return files.filter(file => !isExcluded(Config.toPosixPath(path.relative(anchor, path.resolve(searchDirectory, file)))))
   }
 
   /**
@@ -474,43 +477,64 @@ export class Config {
    * @param filePath - An absolute path, or a path relative to the working directory
    * @param tool - The tool to check ('linter' or 'formatter')
    * @param searchDirectory - The directory a search for the file started in, whose default excludes apply as well
+   * @param options - Pass `includeOverrides: false` for a tool that borrows another tool's patterns, so its include patterns don't opt excluded files back in
    * @returns true if the file is excluded
    */
-  public isPathExcludedForTool(filePath: string, tool: 'linter' | 'formatter', searchDirectory: string = this.projectPath): boolean {
-    const { include } = this.includePatternsForTool(tool)
-    const excludePatterns = Config.withDirectoryPatterns(this.excludePatternsForSearch(tool, path.resolve(searchDirectory)))
+  public isPathExcludedForTool(filePath: string, tool: 'linter' | 'formatter', searchDirectory: string = this.projectPath, options: { includeOverrides?: boolean } = {}): boolean {
+    const absolutePath = path.resolve(filePath)
+    const anchor = [this.projectPath, process.cwd()].find(directory => Config.toPosixPath(absolutePath).startsWith(`${Config.toPosixPath(directory)}/`))
+    const include = options.includeOverrides === false ? [] : this.includePatternsForTool(tool, anchor).include
+    const excludePatterns = Config.withDirectoryPatterns(this.excludePatternsForSearch(tool, path.resolve(searchDirectory), anchor))
 
-    return Config.isRelativePathExcluded(this.normalizeFilePath(path.resolve(filePath)), excludePatterns, include)
+    return Config.isRelativePathExcluded(this.normalizeFilePath(absolutePath), excludePatterns, include)
   }
 
   /**
    * Split a tool's include patterns into the ones that select files and the negated ones that leave files out.
    * @param tool - The tool to get the patterns for
-   * @param withinProject - Whether the patterns are matched against the project, which makes absolute patterns for paths in it relative
+   * @param anchor - The directory the patterns are matched against, see {@link relativePattern}
    * @returns The selecting patterns, and the negated patterns without their `!`
    */
-  private includePatternsForTool(tool: 'linter' | 'formatter', withinProject: boolean = true): { include: string[], negated: string[] } {
+  private includePatternsForTool(tool: 'linter' | 'formatter', anchor?: string): { include: string[], negated: string[] } {
     const patterns = this.getFilesConfigForTool(tool).include || []
     const isNegated = (pattern: string) => /^!(?!\()/.test(pattern)
-    const normalize = (pattern: string) => withinProject ? this.projectRelativePattern(pattern) : pattern
 
     return {
-      include: patterns.filter(pattern => !isNegated(pattern)).map(normalize),
-      negated: patterns.filter(isNegated).map(pattern => normalize(pattern.slice(1)))
+      include: patterns.filter(pattern => !isNegated(pattern)).map(pattern => Config.relativePattern(pattern, anchor)),
+      negated: patterns.filter(isNegated).map(pattern => Config.relativePattern(pattern.slice(1), anchor))
     }
   }
 
   /**
-   * Make an absolute pattern for a path in the project relative to the project, like the other patterns.
-   * @param pattern - The pattern
-   * @returns The pattern relative to the project, or the pattern as it is when it's relative or outside of the project
+   * The directory a search matches the patterns against: the project, or the search directory when it's outside of the project.
+   * @param searchDirectory - The absolute directory the search starts in
+   * @returns The absolute directory
    */
-  private projectRelativePattern(pattern: string): string {
-    if (!path.isAbsolute(pattern)) {
-      return pattern
+  private searchAnchor(searchDirectory: string): string {
+    return this.scopeWithinProject(searchDirectory) === undefined ? searchDirectory : path.resolve(this.projectPath)
+  }
+
+  /**
+   * Write a pattern relative to the directory it's matched against, like the paths it's matched with.
+   * A leading `./` is dropped, and an absolute pattern for a path in that directory becomes relative to it.
+   * @param pattern - The pattern
+   * @param anchor - The absolute directory the pattern is matched against, undefined to keep absolute patterns
+   * @returns The pattern relative to the directory, or absolute when it's outside of it
+   */
+  private static relativePattern(pattern: string, anchor: string | undefined): string {
+    const relativeToCurrent = pattern.replace(/^(?:\.\/)+/, "")
+
+    if (anchor === undefined || !path.isAbsolute(relativeToCurrent)) {
+      return relativeToCurrent
     }
 
-    return this.scopeWithinProject(pattern) || pattern
+    const relative = path.relative(anchor, relativeToCurrent)
+
+    if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+      return relativeToCurrent
+    }
+
+    return Config.toPosixPath(relative)
   }
 
   /**
@@ -518,17 +542,12 @@ export class Config {
    * project also leaves out what the default exclude patterns match relative to that directory.
    * @param tool - The tool to get the patterns for
    * @param searchDirectory - The absolute directory the search starts in
+   * @param anchor - The directory the patterns are matched against, see {@link relativePattern}
    * @returns The exclude patterns
    */
-  private excludePatternsForSearch(tool: 'linter' | 'formatter', searchDirectory: string): string[] {
-    const configuredPatterns = this.getFilesConfigForTool(tool).exclude || []
+  private excludePatternsForSearch(tool: 'linter' | 'formatter', searchDirectory: string, anchor: string | undefined): string[] {
+    const excludePatterns = (this.getFilesConfigForTool(tool).exclude || []).map(pattern => Config.relativePattern(pattern, anchor))
     const scope = this.scopeWithinProject(searchDirectory)
-
-    if (scope === undefined) {
-      return configuredPatterns
-    }
-
-    const excludePatterns = configuredPatterns.map(pattern => this.projectRelativePattern(pattern))
 
     if (!scope) {
       return excludePatterns

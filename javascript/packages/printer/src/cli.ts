@@ -131,7 +131,7 @@ export class CLI {
 
         let files: string[]
         if (options.input) {
-          files = await config.globFilesForTool('linter', options.input)
+          files = await config.globFilesForTool('linter', options.input, process.cwd(), { includeOverrides: false })
         } else {
           files = await config.findFilesForTool('linter', startPath)
         }
@@ -202,7 +202,7 @@ export class CLI {
       } else {
         const inputPath = resolve(options.input!)
 
-        if (existsSync(inputPath) && config.isPathExcludedForTool(inputPath, 'linter', process.cwd())) {
+        if (existsSync(inputPath) && config.isPathExcludedForTool(inputPath, 'linter', process.cwd(), { includeOverrides: false })) {
           if (!options.force) {
             console.error(`⚠️  File ${options.input} is excluded by configuration patterns.`)
             console.error(`   Use --force to print it anyway.\n`)

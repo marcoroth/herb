@@ -1848,6 +1848,7 @@ describe("@herb-tools/config", () => {
       const includes = [
         ["mail"],
         ["ma*"],
+        ["./**/*.text.erb"],
         ["mail/"],
         ["@(mail|other)/**/*.text.erb"],
         ["**/mail/*.text.erb"],
@@ -1905,6 +1906,40 @@ describe("@herb-tools/config", () => {
       } as HerbConfigOptions, { projectPath })
 
       expect(await config.findFilesForTool("formatter", testDir)).toEqual([text])
+    })
+
+    test("globFilesForTool and isPathExcludedForTool match like findFilesForTool from outside of the project", async () => {
+      const projectPath = join(testDir, "project")
+      createTestFile(projectPath, "mail/keep/kept.html.erb")
+      createTestFile(projectPath, "mail/skipped.html.erb")
+      const notice = createTestFile(projectPath, "notice.html.erb")
+
+      const config = Config.fromObject({
+        formatter: {
+          include: ["project/mail/keep/**/*"],
+          exclude: ["project/mail/**/*", notice]
+        }
+      } as HerbConfigOptions, { projectPath })
+
+      expect([
+        await config.globFilesForTool("formatter", "project/mail/**/*.html.erb", testDir),
+        config.isPathExcludedForTool(notice, "formatter", testDir),
+      ]).toEqual([["project/mail/keep/kept.html.erb"], true])
+    })
+
+    test("globFilesForTool and isPathExcludedForTool keep excluded files out without include overrides", async () => {
+      const kept = createTestFile(testDir, "vendor/keep/kept.html.erb")
+
+      const config = Config.fromObject({
+        files: { include: ["vendor/keep/**/*"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect([
+        await config.globFilesForTool("linter", "vendor/**/*.html.erb", testDir),
+        await config.globFilesForTool("linter", "vendor/**/*.html.erb", testDir, { includeOverrides: false }),
+        config.isPathExcludedForTool(kept, "linter"),
+        config.isPathExcludedForTool(kept, "linter", testDir, { includeOverrides: false }),
+      ]).toEqual([["vendor/keep/kept.html.erb"], [], false, true])
     })
 
     test("isPathExcludedForTool matches absolute exclude patterns and directories with glob characters literally", () => {

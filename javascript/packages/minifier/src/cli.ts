@@ -174,7 +174,7 @@ export class CLI {
     const config = await Config.loadForCLI(options.configFile || startPath, version)
 
     const files = options.input
-      ? await config.globFilesForTool("linter", options.input)
+      ? await config.globFilesForTool("linter", options.input, process.cwd(), { includeOverrides: false })
       : await config.findFilesForTool("linter", startPath)
 
     if (files.length === 0) {
