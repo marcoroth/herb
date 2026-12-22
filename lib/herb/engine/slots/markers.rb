@@ -7,6 +7,7 @@ module Herb
       class Markers
         DEFAULT_TYPE = :child #: Symbol
         ITEM_STATICS = "item" #: String
+        PROVISIONAL = "provisional" #: String
         SEED_VALUE_TYPES = "[true, false, ::Integer, ::String, ::Symbol, nil]" #: String
         PREFIX = "herb-" #: String
         COMMENT = %r{\A<!--/?#{PREFIX}} #: Regexp
@@ -74,6 +75,11 @@ module Herb
         #: (Integer, Integer | String) -> String
         def branch(slot_index, branch_index)
           "<!--#{PREFIX}branch:#{slot_index}:#{branch_index}-->"
+        end
+
+        #: (Integer, Integer | String) -> String
+        def provisional_branch(slot_index, branch_index)
+          "<!--#{PREFIX}branch:#{slot_index}:#{branch_index}:#{PROVISIONAL}-->"
         end
 
         #: (Integer, Integer | String) -> String

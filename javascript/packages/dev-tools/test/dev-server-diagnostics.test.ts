@@ -147,21 +147,31 @@ describe("diagnostics from a dev server error", () => {
 describe("templates the server says were already broken", () => {
   function collectingSink() {
     const reported: Array<[string, number]> = []
+    const calls: string[] = []
 
     return {
       reported,
+      calls,
       sink: {
         report: (file: string, diagnostics: unknown[]) => {
           reported.push([file, diagnostics.length])
+          calls.push(`report ${file}`)
         },
-        clear: () => {},
+        clear: (file: string) => {
+          calls.push(`clear ${file}`)
+        },
         clearAll: () => {},
       },
     }
   }
 
-  function welcome(broken?: BrokenFile[]): WelcomeMessage {
-    return { type: "welcome", project: "/app", ...(broken === undefined ? {} : { broken_files: broken }) } as WelcomeMessage
+  function welcome(broken?: BrokenFile[], instance?: string): WelcomeMessage {
+    return {
+      type: "welcome",
+      project: "/app",
+      ...(instance === undefined ? {} : { instance }),
+      ...(broken === undefined ? {} : { broken_files: broken }),
+    } as WelcomeMessage
   }
 
   test("reports one diagnostic for every template the welcome names", () => {
@@ -191,6 +201,81 @@ describe("templates the server says were already broken", () => {
     client["handleWelcome"](welcome())
 
     expect(reported).toEqual([])
+  })
+
+  test("a reconnect to the same server clears the templates its welcome no longer names", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+    const errors = errorMessage().errors
+
+    client["handleWelcome"](welcome([{ file: "a.html.erb", errors }, { file: "b.html.erb", errors }], "one"))
+    client["handleWelcome"](welcome([{ file: "a.html.erb", errors }], "one"))
+
+    expect(calls).toEqual(["report a.html.erb", "report b.html.erb", "clear b.html.erb", "report a.html.erb"])
+  })
+
+  test("a reconnect to the same server clears a template a schema reported", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+    const diagnostics = [{ template: "c.html.erb", message: "slot outside a region", severity: "error" as const }]
+
+    client["handleWelcome"](welcome([], "one"))
+    client["handleSchema"]({ type: "schema", file: "c.html.erb", diagnostics } as never)
+    client["handleWelcome"](welcome([], "one"))
+
+    expect(calls).toEqual(["report c.html.erb", "clear c.html.erb"])
+  })
+
+  test("a reconnect to the same server leaves reports the client did not make alone", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome([], "one"))
+    sink.report("herb-dev-server-capability-statics", [{}])
+    client["handleWelcome"](welcome([], "one"))
+
+    expect(calls).toEqual(["report herb-dev-server-capability-statics"])
+  })
+
+  test("a welcome from a restarted server keeps earlier reports", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome([], "one"))
+    client["handleWelcome"](welcome([], "two"))
+
+    expect(calls).toEqual([])
+  })
+
+  test("a second welcome from a restarted server keeps the earlier server's reports", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome([{ file: "a.html.erb", errors: errorMessage().errors }], "one"))
+    client["handleWelcome"](welcome([], "two"))
+    client["handleWelcome"](welcome([], "two"))
+
+    expect(calls).toEqual(["report a.html.erb"])
+  })
+
+  test("a welcome without an instance keeps earlier reports", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome([]))
+    client["handleWelcome"](welcome([]))
+
+    expect(calls).toEqual([])
+  })
+
+  test("a welcome without a snapshot keeps earlier reports", () => {
+    const { calls, sink } = collectingSink()
+    const client = new HerbClient({ diagnostics: () => sink })
+
+    client["handleWelcome"](welcome(undefined, "one"))
+    client["handleWelcome"](welcome(undefined, "one"))
+
+    expect(calls).toEqual([])
   })
 
   test("turns a parse failure into the same diagnostics a live error would", () => {

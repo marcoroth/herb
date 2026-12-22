@@ -219,7 +219,7 @@ describe("herb:disable comment formatting", () => {
     const result = formatter.format(source)
 
     expect(result).toBe(
-      `<DIV>Some content here.More content.</DIV> <%# herb:disable html-tag-name-lowercase %> <%# herb:disable another-rule %>`
+      `<DIV>Some content here. More content.</DIV> <%# herb:disable html-tag-name-lowercase %> <%# herb:disable another-rule %>`
     )
   })
 
@@ -1173,5 +1173,193 @@ describe("herb:disable comment formatting", () => {
         after
       </div>
     `)
+  })
+
+  test("keeps the authored space between text runs around a lifted herb:disable comment", () => {
+    const source = dedent`
+      <div> <%# herb:disable a %>
+        One sentence.
+        <%# herb:disable b %>
+        Two sentence.
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence. Two sentence.</div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps the authored space when only the text before a lifted herb:disable comment has one", () => {
+    const source = `<div>One sentence. <%# herb:disable a %>Two sentence.</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence. Two sentence.</div> <%# herb:disable a %>`
+    )
+  })
+
+  test("keeps text runs glued when no space surrounds a lifted herb:disable comment", () => {
+    const source = `<div>One sentence.<%# herb:disable a %>Two sentence.</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence.Two sentence.</div> <%# herb:disable a %>`
+    )
+  })
+
+  test("lifts herb:disable comments out of a body in source order", () => {
+    const source = dedent`
+      <div> <%# herb:disable a %>
+        One.
+        <%# herb:disable b %>
+        Two.
+        <%# herb:disable c %>
+        Three.
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One. Two. Three.</div> <%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>`
+    )
+  })
+
+  test("is idempotent for herb:disable comments lifted out of a text body", () => {
+    expectFormattedToMatch(
+      `<div>One sentence. Two sentence.</div> <%# herb:disable a %> <%# herb:disable b %>`,
+      { passes: 3 }
+    )
+  })
+
+  test("keeps a lifted herb:disable comment from doubling the space in an inline element", () => {
+    const source = dedent`
+      <span> <%# herb:disable a %>
+        One sentence.
+        <%# herb:disable b %>
+        Two sentence.
+      </span>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<span> One sentence. Two sentence. </span> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps a lifted herb:disable comment from doubling the space before an inline element", () => {
+    const source = dedent`
+      <div> <%# herb:disable a %>
+        One sentence.
+        <%# herb:disable b %>
+        <span>Two</span>
+      </div>
+    `
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One sentence. <span>Two</span></div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps a non-breaking space next to a lifted herb:disable comment", () => {
+    const source = `<div>One.\u00A0<%# herb:disable a %>Two.</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One.\u00A0Two.</div> <%# herb:disable a %>`
+    )
+  })
+
+  test("is idempotent for a herb:disable comment lifted out of an inline element", () => {
+    expectFormattedToMatch(
+      `<span> One sentence. Two sentence. </span> <%# herb:disable a %> <%# herb:disable b %>`,
+      { passes: 3 }
+    )
+  })
+
+  test("keeps the authored space across consecutive lifted herb:disable comments", () => {
+    const source = `<div>One <%# herb:disable a %> <%# herb:disable b %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One Two</div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps text runs glued across consecutive lifted herb:disable comments with no authored space", () => {
+    const source = `<div>One<%# herb:disable a %><%# herb:disable b %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>OneTwo</div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("keeps a single space across three lifted herb:disable comments", () => {
+    const source = `<div>One <%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One Two</div> <%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>`
+    )
+  })
+
+  test("keeps a single space when only whitespace separates three lifted herb:disable comments", () => {
+    const source = `<div>One<%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One Two</div> <%# herb:disable a %> <%# herb:disable b %> <%# herb:disable c %>`
+    )
+  })
+
+  test("keeps a non-breaking space between two lifted herb:disable comments", () => {
+    const source = `<div>One <%# herb:disable a %>\u00A0<%# herb:disable b %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(
+      `<div>One \u00A0Two</div> <%# herb:disable a %> <%# herb:disable b %>`
+    )
+  })
+
+  test("is idempotent for a non-breaking space between two lifted herb:disable comments", () => {
+    expectFormattedToMatch(
+      `<div>One \u00A0Two</div> <%# herb:disable a %> <%# herb:disable b %>`,
+      { passes: 3 }
+    )
+  })
+
+  test.each([
+    ["several spaces", "   "],
+    ["a newline", "\n"],
+    ["a tab", "\t"],
+  ])("keeps a single space when %s separates two lifted herb:disable comments", (_name, whitespace) => {
+    const source = `<div>One<%# herb:disable a %>${whitespace}<%# herb:disable b %>Two</div>`
+
+    expect(formatter.format(source)).toEqual(`<div>One Two</div> <%# herb:disable a %> <%# herb:disable b %>`)
+  })
+
+  test.each([
+    ["after text", `<div>\n  a\u00A0<%# herb:disable a %>\n</div>`, `<div>\n  a\u00A0 <%# herb:disable a %>\n</div>`],
+    ["on its own line", `<div>\n  \u00A0<%# herb:disable a %>\n  <p>y</p>\n</div>`, `<div>\n  \u00A0 <%# herb:disable a %>\n  <p>y</p>\n</div>`],
+    ["after an inline element", `<div>\n  <b>x</b>\u00A0<%# herb:disable a %>\n</div>`, `<div>\n  <b>x</b>\u00A0 <%# herb:disable a %>\n</div>`],
+    ["after an ERB output tag", `<div>\n  <%= a %>\u00A0<%# herb:disable a %>\n</div>`, `<div>\n  <%= a %>\u00A0 <%# herb:disable a %>\n</div>`],
+  ])("keeps a non-breaking space before a lifted herb:disable comment %s", (_name, source, expected) => {
+    expect(formatter.format(source)).toEqual(expected)
+    expectFormattedToMatch(expected, { passes: 3 })
+  })
+
+  test.each([
+    ["after a block element", `<div>\n  <DIV>x</DIV>\u00A0<%# herb:disable a %>\n  <p>y</p>\n</div>`, `<div>\n  <DIV>x</DIV> <%# herb:disable a %>\n  \u00A0\n  <p>y</p>\n</div>`],
+    ["after a block element and another comment", `<div>\n  <DIV>x</DIV><%# herb:disable a %>\u00A0<%# herb:disable all %>\n</div>`, `<div>\n  <DIV>x</DIV> <%# herb:disable a %> <%# herb:disable all %>\n  \u00A0\n</div>`],
+    ["after an opening tag", `<DIV class="a">\u00A0<%# herb:disable a %>\n  <p>y</p>\n</DIV>`, `<DIV class="a"> <%# herb:disable a %>\n  \u00A0\n  <p>y</p>\n</DIV>`],
+    ["after an opening tag and another comment", `<DIV class="a"><%# herb:disable a %>\u00A0<%# herb:disable all %>\n  <p>y</p>\n</DIV>`, `<DIV class="a"> <%# herb:disable a %> <%# herb:disable all %>\n  \u00A0\n  <p>y</p>\n</DIV>`],
+  ])("keeps a lifted herb:disable comment on the line it suppresses when a non-breaking space comes %s", (_name, source, expected) => {
+    expect(formatter.format(source)).toEqual(expected)
+    expectFormattedToMatch(expected, { passes: 3 })
+  })
+
+  test("keeps suppressions held back from a preserved body in source order", () => {
+    const source = `<p id="a"><%# herb:disable a %><%# herb:disable b %><span><%# herb:formatter ignore:content %>\nA\n   B\n</span></p>`
+
+    expect(formatter.format(source)).toEqual(
+      `<p id="a"> <%# herb:disable a %> <%# herb:disable b %><span><%# herb:formatter ignore:content %>\nA\n   B\n</span></p>`
+    )
+  })
+
+  test("is idempotent for suppressions held back from a preserved body", () => {
+    expectFormattedToMatch(
+      `<p id="a"> <%# herb:disable a %> <%# herb:disable b %><span><%# herb:formatter ignore:content %>\nA\n   B\n</span></p>`,
+      { passes: 3 }
+    )
   })
 })

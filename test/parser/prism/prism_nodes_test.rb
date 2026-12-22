@@ -158,6 +158,94 @@ module Parser
       test "yield inside block" do
         assert_parsed_snapshot("<% items.each do |item| %><%= yield item %><% end %>", prism_nodes: true)
       end
+
+      test "block in an assignment" do
+        assert_parsed_snapshot(%(<% content = capture do %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "block in a method argument" do
+        assert_parsed_snapshot(%(<% wrap(capture do %><%= render "card" %><% end) %>), prism_nodes: true)
+      end
+
+      test "if in an assignment" do
+        assert_parsed_snapshot(%(<% content = if card? %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "elsif with a block in its condition" do
+        assert_parsed_snapshot(%(<% if a %>1<% elsif items.any? { |item| item } %>2<% end %>), prism_nodes: true)
+      end
+
+      test "block used as a receiver" do
+        assert_parsed_snapshot(%(<% capture do %><%= render "card" %><% end.strip %>), prism_nodes: true)
+      end
+
+      test "block in a keyword argument" do
+        assert_parsed_snapshot(%(<% wrap(body: capture do %><%= render "card" %><% end) %>), prism_nodes: true)
+      end
+
+      test "block in an output tag argument" do
+        assert_parsed_snapshot(%(<%= wrap(capture do %><%= render "card" %><% end) %>), prism_nodes: true)
+      end
+
+      test "block in an instance variable assignment" do
+        assert_parsed_snapshot(%(<% @content = capture do %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "block in an or-assignment" do
+        assert_parsed_snapshot(%(<% @content ||= capture do %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "nested blocks in assignments" do
+        assert_parsed_snapshot(%(<% outer = capture do %><% inner = capture do %><%= render "card" %><% end %><% end %>), prism_nodes: true)
+      end
+
+      test "block with rescue and ensure in an assignment" do
+        assert_parsed_snapshot(%(<% content = capture do %><%= render "card" %><% rescue %><%= render "error" %><% ensure %><%= cleanup %><% end %>), prism_nodes: true)
+      end
+
+      test "lambda in an assignment" do
+        assert_parsed_snapshot(%(<% card = -> do %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "unless in an assignment" do
+        assert_parsed_snapshot(%(<% content = unless admin? %><%= render "card" %><% else %><%= render "other" %><% end %>), prism_nodes: true)
+      end
+
+      test "case in an assignment" do
+        assert_parsed_snapshot(%(<% content = case kind %><% when :card %><%= render "card" %><% else %><%= render "other" %><% end %>), prism_nodes: true)
+      end
+
+      test "pattern match in an assignment" do
+        assert_parsed_snapshot(%(<% content = case kind %><% in :card %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "while in an assignment" do
+        assert_parsed_snapshot(%(<% result = while next? %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "begin in an assignment" do
+        assert_parsed_snapshot(%(<% result = begin %><%= render "card" %><% rescue %><%= render "error" %><% end %>), prism_nodes: true)
+      end
+
+      test "block in an assignment with deep prism nodes" do
+        assert_parsed_snapshot(%(<% content = capture do %><%= render "card" %><% end %>), prism_nodes: true, prism_nodes_deep: true)
+      end
+
+      test "brace block inside a single tag" do
+        assert_parsed_snapshot(%(<%= items.map { |item| item.name }.join %><%= after %>), prism_nodes: true)
+      end
+
+      test "heredoc that spans tags" do
+        assert_parsed_snapshot(%(<% foo(<<~TEXT) %><%= bar %>\n<%= "\#{name}" %>\n<% TEXT\n%>), prism_nodes: true)
+      end
+
+      test "heredoc and a block in the same tag" do
+        assert_parsed_snapshot(%(<%\n  foo(<<~TEXT, items.map { |item| item }); bar\n    \#{name}\n  TEXT\n%><%= after %>), prism_nodes: true)
+      end
+
+      test "elsif with an ERB tag in its condition block" do
+        assert_parsed_snapshot(%(<% if a %>1<% elsif items.any? do |item| %><%= render "card" %><% end %>2<% end %>), prism_nodes: true)
+      end
     end
   end
 end

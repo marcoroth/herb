@@ -1,0 +1,161 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0059_heredoc and a block in the same tag"
+input: |2-
+<%
+  foo(<<~TEXT, items.map { |item| item }); bar
+    #{name}
+  TEXT
+%><%= after %>
+options: {prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(5:14))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(5:2))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: "
+    │     foo(<<~TEXT, items.map { |item| item }); bar
+    │       #{name}
+    │     TEXT
+    │   " (location: (1:2)-(5:0))
+    │   ├── tag_closing: "%>" (location: (5:0)-(5:2))
+    │   ├── parsed: true
+    │   ├── valid: true
+    │   └── prism_node:
+    │       └── @ CallNode (location: (2:2)-(2:41))
+    │           ├── receiver: ∅
+    │           ├── call_operator_loc: ∅
+    │           ├── name: :foo
+    │           ├── message_loc: (2:2)-(2:5)
+    │           ├── opening_loc: (2:5)-(2:6)
+    │           ├── arguments:
+    │           │   └── @ ArgumentsNode (location: (2:6)-(2:40))
+    │           │       └── arguments: (2 items)
+    │           │           ├── @ InterpolatedStringNode (location: (2:6)-(2:13))
+    │           │           │   ├── opening_loc: (2:6)-(2:13)
+    │           │           │   ├── parts: (2 items)
+    │           │           │   │   ├── @ EmbeddedStatementsNode (location: (3:4)-(3:11))
+    │           │           │   │   │   ├── opening_loc: (3:4)-(3:6)
+    │           │           │   │   │   ├── statements:
+    │           │           │   │   │   │   └── @ StatementsNode (location: (3:6)-(3:10))
+    │           │           │   │   │   │       └── body: (1 item)
+    │           │           │   │   │   │           └── @ CallNode (location: (3:6)-(3:10))
+    │           │           │   │   │   │               ├── receiver: ∅
+    │           │           │   │   │   │               ├── call_operator_loc: ∅
+    │           │           │   │   │   │               ├── name: :name
+    │           │           │   │   │   │               ├── message_loc: (3:6)-(3:10)
+    │           │           │   │   │   │               ├── opening_loc: ∅
+    │           │           │   │   │   │               ├── arguments: ∅
+    │           │           │   │   │   │               ├── closing_loc: ∅
+    │           │           │   │   │   │               ├── equal_loc: ∅
+    │           │           │   │   │   │               ├── block: ∅
+    │           │           │   │   │   │               ├── call_operator: ∅
+    │           │           │   │   │   │               ├── message: "name"
+    │           │           │   │   │   │               ├── opening: ∅
+    │           │           │   │   │   │               ├── closing: ∅
+    │           │           │   │   │   │               └── equal: ∅
+    │           │           │   │   │   ├── closing_loc: (3:10)-(3:11)
+    │           │           │   │   │   ├── opening: "\#{"
+    │           │           │   │   │   └── closing: "}"
+    │           │           │   │   └── @ StringNode (location: (3:11)-(4:0))
+    │           │           │   │       ├── opening_loc: ∅
+    │           │           │   │       ├── content_loc: (3:11)-(4:0)
+    │           │           │   │       ├── closing_loc: ∅
+    │           │           │   │       ├── unescaped: "\n"
+    │           │           │   │       ├── opening: ∅
+    │           │           │   │       ├── content: "\n"
+    │           │           │   │       └── closing: ∅
+    │           │           │   ├── closing_loc: (4:0)-(5:0)
+    │           │           │   ├── opening: "<<~TEXT"
+    │           │           │   └── closing: "  TEXT\n"
+    │           │           └── @ CallNode (location: (2:15)-(2:40))
+    │           │               ├── receiver:
+    │           │               │   └── @ CallNode (location: (2:15)-(2:20))
+    │           │               │       ├── receiver: ∅
+    │           │               │       ├── call_operator_loc: ∅
+    │           │               │       ├── name: :items
+    │           │               │       ├── message_loc: (2:15)-(2:20)
+    │           │               │       ├── opening_loc: ∅
+    │           │               │       ├── arguments: ∅
+    │           │               │       ├── closing_loc: ∅
+    │           │               │       ├── equal_loc: ∅
+    │           │               │       ├── block: ∅
+    │           │               │       ├── call_operator: ∅
+    │           │               │       ├── message: "items"
+    │           │               │       ├── opening: ∅
+    │           │               │       ├── closing: ∅
+    │           │               │       └── equal: ∅
+    │           │               ├── call_operator_loc: (2:20)-(2:21)
+    │           │               ├── name: :map
+    │           │               ├── message_loc: (2:21)-(2:24)
+    │           │               ├── opening_loc: ∅
+    │           │               ├── arguments: ∅
+    │           │               ├── closing_loc: ∅
+    │           │               ├── equal_loc: ∅
+    │           │               ├── block:
+    │           │               │   └── @ BlockNode (location: (2:25)-(2:40))
+    │           │               │       ├── locals: (1 item)
+    │           │               │       │   └── :item
+    │           │               │       ├── parameters:
+    │           │               │       │   └── @ BlockParametersNode (location: (2:27)-(2:33))
+    │           │               │       │       ├── parameters:
+    │           │               │       │       │   └── @ ParametersNode (location: (2:28)-(2:32))
+    │           │               │       │       │       ├── requireds: (1 item)
+    │           │               │       │       │       │   └── @ RequiredParameterNode (location: (2:28)-(2:32))
+    │           │               │       │       │       │       └── name: :item
+    │           │               │       │       │       ├── optionals: []
+    │           │               │       │       │       ├── rest: ∅
+    │           │               │       │       │       ├── posts: []
+    │           │               │       │       │       ├── keywords: []
+    │           │               │       │       │       ├── keyword_rest: ∅
+    │           │               │       │       │       └── block: ∅
+    │           │               │       │       ├── locals: []
+    │           │               │       │       ├── opening_loc: (2:27)-(2:28)
+    │           │               │       │       ├── closing_loc: (2:32)-(2:33)
+    │           │               │       │       ├── opening: "|"
+    │           │               │       │       └── closing: "|"
+    │           │               │       ├── body:
+    │           │               │       │   └── @ StatementsNode (location: (2:34)-(2:38))
+    │           │               │       │       └── body: (1 item)
+    │           │               │       │           └── @ LocalVariableReadNode (location: (2:34)-(2:38))
+    │           │               │       │               ├── name: :item
+    │           │               │       │               └── depth: 0
+    │           │               │       ├── opening_loc: (2:25)-(2:26)
+    │           │               │       ├── closing_loc: (2:39)-(2:40)
+    │           │               │       ├── opening: "{"
+    │           │               │       └── closing: "}"
+    │           │               ├── call_operator: "."
+    │           │               ├── message: "map"
+    │           │               ├── opening: ∅
+    │           │               ├── closing: ∅
+    │           │               └── equal: ∅
+    │           ├── closing_loc: (2:40)-(2:41)
+    │           ├── equal_loc: ∅
+    │           ├── block: ∅
+    │           ├── call_operator: ∅
+    │           ├── message: "foo"
+    │           ├── opening: "("
+    │           ├── closing: ")"
+    │           └── equal: ∅
+    │
+    └── @ ERBContentNode (location: (5:2)-(5:14))
+        ├── tag_opening: "<%=" (location: (5:2)-(5:5))
+        ├── content: " after " (location: (5:5)-(5:12))
+        ├── tag_closing: "%>" (location: (5:12)-(5:14))
+        ├── parsed: true
+        ├── valid: true
+        └── prism_node:
+            └── @ CallNode (location: (5:6)-(5:11))
+                ├── receiver: ∅
+                ├── call_operator_loc: ∅
+                ├── name: :after
+                ├── message_loc: (5:6)-(5:11)
+                ├── opening_loc: ∅
+                ├── arguments: ∅
+                ├── closing_loc: ∅
+                ├── equal_loc: ∅
+                ├── block: ∅
+                ├── call_operator: ∅
+                ├── message: "after"
+                ├── opening: ∅
+                ├── closing: ∅
+                └── equal: ∅

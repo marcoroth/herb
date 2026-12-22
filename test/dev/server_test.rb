@@ -158,6 +158,7 @@ module Dev
 
       refute_nil clear_index, "the connecting browser should receive the schema that clears the stale welcome error"
       assert_equal [{ "file" => "a.html.erb" }], welcome["broken_files"]
+      assert_equal server.instance, welcome["instance"]
       assert_operator clear_index, :>, welcome_index
     ensure
       socket&.release_welcome&.push(true)
@@ -167,15 +168,42 @@ module Dev
       broadcast_thread&.join(5)
     end
 
-    test "a server nobody told about broken templates welcomes with an empty list" do
-      assert_equal [], build_server.send(:broken_entries)
+    test "a server without a welcome hook sends no snapshot" do
+      assert_nil build_server.send(:broken_entries)
     end
 
     test "a welcome hook that raises still lets the client connect" do
       server = build_server
       server.on_welcome { raise "boom" }
 
-      assert_equal [], server.send(:broken_entries)
+      assert_nil server.send(:broken_entries)
+    end
+
+    test "every server run has its own instance" do
+      refute_equal build_server.instance, build_server.instance
+    end
+
+    test "a start that cannot bind keeps the running server's instance" do
+      server = Herb::Dev::Server.new(port: Herb::Dev::Server.find_available_port(65_000))
+      server.start
+      running = server.instance
+
+      assert_raises(Errno::EADDRINUSE) { server.start }
+      assert_equal running, server.instance
+    ensure
+      server&.stop
+    end
+
+    test "a server started again gets a new instance" do
+      server = build_server
+      server.start
+      first = server.instance
+      server.stop
+      server.start
+
+      refute_equal first, server.instance
+    ensure
+      server&.stop
     end
 
     test "a hello frame sets the client's role" do

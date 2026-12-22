@@ -1,4 +1,4 @@
-import { Position, PrismVisitor, SourceOffsets, Visitor, isPrismNodeType, isRubyKeyword, isRubyParameterNode, substringFromByteOffset } from "@herb-tools/core"
+import { PrismVisitor, SourceOffsets, Visitor, isPrismNodeType, isRubyKeyword, isRubyParameterNode, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
@@ -127,7 +127,7 @@ class CurrentReferenceCollector extends PrismVisitor {
 class StrictLocalsDefaultCollector extends Visitor {
   public readonly references: DefaultedReference[] = []
 
-  constructor(private readonly herb: HerbBackend, private readonly source: string, private readonly offsets: SourceOffsets) {
+  constructor(private readonly herb: HerbBackend, private readonly offsets: SourceOffsets) {
     super()
   }
 
@@ -144,7 +144,7 @@ class StrictLocalsDefaultCollector extends Visitor {
     if (!defaultValue || !name || !defaultValue.location) return
 
     const program = this.parseRuby(defaultValue.content)
-    const startIndex = this.stringIndexFromCharacterPosition(defaultValue.location.start)
+    const startIndex = this.offsets.stringIndexFromCharacterPosition(defaultValue.location.start)
 
     if (!program || startIndex === null) return
 
@@ -156,24 +156,6 @@ class StrictLocalsDefaultCollector extends Visitor {
     for (const reference of collector.references) {
       this.references.push({ ...reference, local: name, startOffset: defaultStartOffset + reference.startOffset })
     }
-  }
-
-  private stringIndexFromCharacterPosition(position: Position): number | null {
-    const lineStart = this.offsets.stringIndexFromPosition(Position.from(position.line, 0))
-
-    if (lineStart === null) return null
-
-    let index = lineStart
-
-    for (let character = 0; character < position.column; character++) {
-      const codePoint = this.source.codePointAt(index)
-
-      if (codePoint === undefined) return null
-
-      index += codePoint > 0xFFFF ? 2 : 1
-    }
-
-    return index
   }
 
   private parseRuby(source: string): PrismNode | null {
@@ -247,7 +229,7 @@ export class ActionViewNoCurrentAttributesInPartialsRule extends ParserRule {
 
     if (!context?.herb) return offenses
 
-    const defaults = new StrictLocalsDefaultCollector(context.herb, source, offsets)
+    const defaults = new StrictLocalsDefaultCollector(context.herb, offsets)
 
     defaults.visit(result.value)
 

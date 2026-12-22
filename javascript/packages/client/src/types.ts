@@ -108,6 +108,7 @@ export interface Slot {
   claimed: boolean
   shown: Map<number, SlotValues> | null
   captured: Map<number, DocumentFragment> | null
+  provisional: boolean
 }
 
 export interface Item extends Bounds {
