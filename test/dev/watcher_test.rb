@@ -278,6 +278,20 @@ module Dev
       end
     end
 
+    test "a directory named like a template reports the templates moved with it" do
+      with_watcher do |root, watcher, events|
+        directory = File.join(root, "app/pages.html.erb")
+        write(root, "app/pages.html.erb/card.html.erb", "card")
+
+        watcher.send(:handle, RawEvent.new("renamed", directory))
+        File.rename(directory, File.join(root, "pages.bak"))
+        watcher.send(:handle, RawEvent.new("renamed", directory))
+
+        assert_equal [[:added, "app/pages.html.erb/card.html.erb"], [:removed, "app/pages.html.erb/card.html.erb"]], summary(events)
+        assert_empty watcher.file_states
+      end
+    end
+
     test "a swapped directory reports what changed inside it" do
       with_watcher do |root, watcher, events|
         write(root, "app/views/a.html.erb", "old")

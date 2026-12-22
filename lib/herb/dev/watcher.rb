@@ -158,8 +158,8 @@ module Herb
         relative_path = relative_for(path)
 
         return handle_asset(path, relative_path) if @config.path_included?(relative_path, Assets::PATTERNS)
-        return handle_template(path, relative_path) if template?(relative_path)
 
+        handle_template(path, relative_path) if template?(relative_path)
         handle_directory(path) if @directories.include?(path) || (raw.kind == "renamed" && File.directory?(path))
       end
 
