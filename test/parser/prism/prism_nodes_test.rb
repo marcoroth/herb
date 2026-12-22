@@ -158,6 +158,22 @@ module Parser
       test "yield inside block" do
         assert_parsed_snapshot("<% items.each do |item| %><%= yield item %><% end %>", prism_nodes: true)
       end
+
+      test "block in an assignment" do
+        assert_parsed_snapshot(%(<% content = capture do %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "block in a method argument" do
+        assert_parsed_snapshot(%(<% wrap(capture do %><%= render "card" %><% end) %>), prism_nodes: true)
+      end
+
+      test "if in an assignment" do
+        assert_parsed_snapshot(%(<% content = if card? %><%= render "card" %><% end %>), prism_nodes: true)
+      end
+
+      test "elsif with a block in its condition" do
+        assert_parsed_snapshot(%(<% if a %>1<% elsif items.any? { |item| item } %>2<% end %>), prism_nodes: true)
+      end
     end
   end
 end
