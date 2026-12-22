@@ -5,6 +5,7 @@ require "fileutils"
 
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev/runner"
+require_relative "../../lib/herb/dev/server"
 require_relative "../../lib/herb/dev"
 
 module Dev
@@ -421,6 +422,23 @@ module Dev
       ].join("\n")
 
       assert_equal expected, output
+    end
+
+    test "picks another port when something else uses the default one" do
+      default_port = Herb::Dev::Server::DEFAULT_PORT
+
+      begin
+        listener = TCPServer.new("0.0.0.0", default_port)
+      rescue Errno::EADDRINUSE
+        listener = nil
+      end
+
+      port = Herb::Dev::Runner.new.send(:find_port)
+
+      assert_operator port, :>, default_port
+      assert Herb::Dev::Server.port_available?(port)
+    ensure
+      listener&.close
     end
 
     test "uses the port it was given" do

@@ -217,15 +217,7 @@ module Herb
       def find_port
         return @port if @port
 
-        port = Herb::Dev::Server::DEFAULT_PORT
-        port_owner = Herb::Dev::ServerEntry.find_by_port(port)
-
-        if port_owner
-          port = Herb::Dev::Server.find_available_port(port + 1)
-          abort "No available ports found" unless port
-        end
-
-        port
+        Herb::Dev::Server.find_available_port || abort("No available ports found")
       end
 
       #: (Herb::Configuration, String) -> void

@@ -82,10 +82,10 @@ module Herb
 
       #: () -> void
       def stop
-        entry = @mutex.synchronize { @entry.tap { @entry = nil } }
-        entry&.remove
-
         @mutex.synchronize do
+          @entry&.remove
+          @entry = nil
+
           @clients.each { |client| safely_close(client.socket) }
           @clients.clear
         end

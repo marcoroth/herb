@@ -127,6 +127,46 @@ module Dev
       assert_equal false, registered_while_closing
     end
 
+    test "stopping a server again after an interrupted stop removes its entry" do
+      entry_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
+      server = Herb::Dev::Server.new(port: Herb::Dev::Server.find_available_port(65_000), project_path: "/tmp/project")
+      server.start
+      entry = server.instance_variable_get(:@entry)
+
+      entry.stub(:remove, -> { raise Interrupt }) do
+        assert_raises(Interrupt) { server.stop }
+      end
+
+      assert File.exist?(entry_path)
+      server.stop
+      refute File.exist?(entry_path)
+    ensure
+      entry&.remove
+      server&.stop
+    end
+
+    test "two overlapping stops remove the entry once" do
+      server = Herb::Dev::Server.new(port: Herb::Dev::Server.find_available_port(65_000), project_path: "/tmp/project")
+      server.start
+      entry = server.instance_variable_get(:@entry)
+      remove = entry.method(:remove)
+      removals = Queue.new
+
+      slow_remove = lambda do
+        removals << true
+        sleep 0.1
+        remove.call
+      end
+
+      entry.stub(:remove, slow_remove) do
+        Array.new(2) { Thread.new { server.stop } }.each(&:join)
+      end
+
+      assert_equal 1, removals.size
+    ensure
+      server&.stop
+    end
+
     test "a started server holds the lock on its entry until it stops" do
       port = Herb::Dev::Server.find_available_port(65_000)
       lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock")
