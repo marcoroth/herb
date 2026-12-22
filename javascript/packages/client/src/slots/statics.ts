@@ -143,8 +143,8 @@ export class Statics {
     return copy
   }
 
-  blanked(fragment: DocumentFragment, parts?: PartsResolver): DocumentFragment {
-    blankSlots(fragment, false, parts)
+  blanked(fragment: DocumentFragment, identity?: StaticsIdentity, parts?: (identity: StaticsIdentity) => PartsResolver): DocumentFragment {
+    blankSlots(fragment, false, identity, parts)
 
     return fragment
   }

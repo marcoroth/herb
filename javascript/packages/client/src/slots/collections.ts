@@ -146,7 +146,7 @@ export class Collections {
 
     fragment.append(outerRange(item).cloneContents())
 
-    blankSlots(fragment, false, this.partsResolver(slot))
+    blankSlots(fragment, false, slot.region, (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index))
     blankSeeds(fragment)
 
     return fragment

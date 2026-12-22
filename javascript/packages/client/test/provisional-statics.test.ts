@@ -638,4 +638,31 @@ describe("a captured branch holding an interpolated textarea", () => {
 
     expect(holder.innerHTML).toBe(`<!--herb-branch:2:1--><textarea id="card" data-herb-slot="3:raw_text_interpolation">Hi </textarea>`)
   })
+  test("is parked with the static text of its own region's parts inside a nested partial", () => {
+    const partial = "app/views/_note.html.erb"
+    const manifests = {
+      [`${FILE}:${VERSION}`]: { file: FILE, identifier: FILE, version: VERSION, names: {}, parts: { 3: ["Outer ", ""] }, states: null },
+      [`${partial}:${VERSION}`]: { file: partial, identifier: partial, version: VERSION, names: {}, parts: { 3: ["Inner ", ""] }, states: null },
+    }
+
+    document.body.innerHTML =
+      `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:1-->` +
+      `<!--herb-region:${partial}:${VERSION}:0--><textarea id="card" data-herb-slot="3:raw_text_interpolation">Inner Zurich</textarea><!--/herb-region:${partial}-->` +
+      `<!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
+      `<template data-herb-manifests>${JSON.stringify(manifests)}</template>`
+
+    const slots = new Slots()
+
+    slots.scan(document.body)
+    slots.switchBranch(slots.slot(FILE, 2)!, 0)
+
+    const holder = document.createElement("div")
+
+    holder.append(slots.parked(FILE, "2:1")!.cloneNode(true))
+
+    expect(holder.innerHTML).toBe(
+      `<!--herb-branch:2:1--><!--herb-region:${partial}:${VERSION}:0--><textarea id="card" data-herb-slot="3:raw_text_interpolation">Inner </textarea><!--/herb-region:${partial}-->`,
+    )
+  })
 })
+

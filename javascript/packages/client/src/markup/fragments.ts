@@ -61,6 +61,35 @@ function nestedInRegion(fragment: DocumentFragment): Set<Node> {
   return nested
 }
 
+function enclosingRegions(fragment: DocumentFragment, identity: StaticsIdentity): Map<Node, StaticsIdentity> {
+  const regions = [identity]
+  const found = new Map<Node, StaticsIdentity>()
+
+  for (const marker of markers(fragment)) {
+    if (marker.nodeType === Node.COMMENT_NODE) {
+      const parsed = parseMarker((marker as Comment).data.trim())
+
+      if (parsed?.kind === "region-open") {
+        regions.push({ file: parsed.file, version: parsed.version })
+
+        continue
+      }
+
+      if (parsed?.kind === "region-close") {
+        if (regions.length > 1) {
+          regions.pop()
+        }
+
+        continue
+      }
+    }
+
+    found.set(marker, regions[regions.length - 1])
+  }
+
+  return found
+}
+
 function ownSlotOpeners(fragment: DocumentFragment, nested: Set<Node>): Comment[] {
   return slotOpeners(fragment).filter((open) => !nested.has(open))
 }
@@ -256,8 +285,14 @@ export function blankSeeds(fragment: DocumentFragment): void {
   }
 }
 
-export function blankSlots(fragment: DocumentFragment, keepNested = false, parts?: PartsResolver): void {
+export function blankSlots(
+  fragment: DocumentFragment,
+  keepNested = false,
+  identity?: StaticsIdentity,
+  parts?: (identity: StaticsIdentity) => PartsResolver,
+): void {
   const nested = keepNested ? nestedInRegion(fragment) : new Set<Node>()
+  const regions = identity && parts ? enclosingRegions(fragment, identity) : null
 
   for (const open of ownSlotOpeners(fragment, nested)) {
     if (!fragment.contains(open)) {
@@ -295,7 +330,8 @@ export function blankSlots(fragment: DocumentFragment, keepNested = false, parts
     }
 
     if (entry.type === "raw_text_interpolation") {
-      const blank = blankValue(entry, parts)
+      const region = regions?.get(element)
+      const blank = blankValue(entry, region && parts ? parts(region) : undefined)
 
       if (blank !== null) {
         element.textContent = blank
