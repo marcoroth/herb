@@ -60,7 +60,7 @@ module Herb
         end
 
         FileUtils.rm_f(lock_path)
-      rescue SystemCallError
+      rescue SystemCallError, NotImplementedError
         FileUtils.rm_f(lock_path)
       end
 
@@ -297,7 +297,7 @@ module Herb
 
         lock_file.close
         nil
-      rescue SystemCallError
+      rescue SystemCallError, NotImplementedError
         lock_file&.close
         raise
       end

@@ -262,6 +262,32 @@ module Dev
       entry&.remove
     end
 
+    test "a platform without file locks falls back to the process and port check" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        new_file = File.method(:new)
+        lock_files = []
+
+        unsupported_new = lambda do |*args, **options|
+          file = new_file.call(*args, **options)
+          file.define_singleton_method(:flock) { |*| raise NotImplementedError }
+          lock_files << file
+          file
+        end
+
+        File.stub(:new, unsupported_new) { entry.lock }
+        entry.save
+
+        assert_equal [true], lock_files.map(&:closed?)
+        refute File.exist?(lock_path)
+        assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+      ensure
+        entry&.remove
+        listener&.close
+      end
+    end
+
     test "a stale entry replaced while it is probed keeps the replacement" do
       Dir.mktmpdir do |root|
         stale_port = free_port
