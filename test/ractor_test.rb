@@ -79,18 +79,25 @@ class RactorTest < Minitest::Spec
     assert_equal "[Herb] The test visitor is experimental.\n", output
   end
 
-  test "a Ractor can't load the configuration before the main Ractor did" do
+  test "a Ractor compiles before the main Ractor loaded the configuration" do
     Herb.reset_configuration!
 
-    error = assert_raises(Ractor::RemoteError) do
-      Ractor.new do
-        Thread.current.report_on_exception = false
+    expected = Herb::Engine.new(TEMPLATES.first, escape: true).src
+    Herb.reset_configuration!
 
-        Herb.configuration
-      end.value
+    results = in_ractors(2) do
+      [Herb::Engine.new(RactorTest::TEMPLATES.first, escape: true).src, Ractor.shareable?(Herb.configuration)]
     end
 
-    assert_instance_of Ractor::IsolationError, error.cause
+    assert_equal [[expected, true]] * 2, results
+    assert_nil Herb.instance_variable_get(:@configuration)
+  end
+
+  test "a Ractor uses the configuration the main Ractor loaded" do
+    configuration = Herb.configuration.merge("engine" => { "debug" => true })
+    Herb.configuration = configuration
+
+    assert Ractor.new { Herb.configuration.engine_option("debug") }.value
   end
 
   test "a configuration is shareable, including one built with merge" do
