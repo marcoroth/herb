@@ -16,9 +16,15 @@ module Herb
       # the declaring template, so the partial gets the same occurrences on the page, in a stream, in a
       # frame and in a values response, and two templates with the same key never share a child region.
       #
+      # A `<Fallback>` a page parks is rendered inside a scope of its own too. The values program never
+      # renders it, so counting its partials with the page's would leave every later region of the same
+      # partial with a number no payload names.
+      #
       module RegionScope
         SCOPE = "@_herb_region_scope" #: String
         OUTER = "__herb_region_outer" #: String
+        FALLBACK = "fallback" #: String
+        FALLBACK_OUTER = "__herb_fallback_outer" #: String
         UNSAFE = /[^A-Za-z0-9_]/n #: Regexp
 
         #: (Array[untyped]) -> String?

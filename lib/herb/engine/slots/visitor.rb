@@ -749,6 +749,16 @@ module Herb
           "ensure; ::Herb::Engine::Slots::RegionScope.leave(self, #{OCCURRENCES.inspect}, #{RegionScope::OUTER}); end"
         end
 
+        #: () -> String
+        def fallback_enter_code
+          "#{RegionScope::FALLBACK_OUTER} = ::Herb::Engine::Slots::RegionScope.enter(self, #{OCCURRENCES.inspect}, #{RegionScope::FALLBACK.inspect}, #{RegionScope.namespace(identifier).inspect}); begin"
+        end
+
+        #: () -> String
+        def fallback_leave_code
+          "ensure; ::Herb::Engine::Slots::RegionScope.leave(self, #{OCCURRENCES.inspect}, #{RegionScope::FALLBACK_OUTER}); end"
+        end
+
         #: (Herb::Location?) -> Herb::RubyProgram::Resolved?
         def ruby_at(location)
           return nil unless location
@@ -2269,7 +2279,9 @@ module Herb
             ["(#{evaluated} || !#{rendered} && #{provisional})", [
               erb_code_node("if #{rendered}"),
               text_node(@markers.branch(index, 1)),
+              erb_code_node(fallback_enter_code),
               *marked,
+              erb_code_node(fallback_leave_code),
               erb_code_node("#{evaluated} = true"),
               erb_code_node("else"),
               raw_text_node("#{@markers.provisional_branch(index, 1)}#{Statics.new(@standing).markup(marked)}"),

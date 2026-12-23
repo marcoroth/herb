@@ -7,11 +7,14 @@
  * filled with whatever values it is given. The render mode it reports comes only from what the
  * template itself shipped, so a branch the client captured or a payload sent along never makes a
  * server-rendered template look client-rendered.
+ *
+ * Every copy it hands back renames the regions in the parked markup, because one parked fallback
+ * serves every rendering of its template and a region has to belong to one of them.
  */
 
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
 
-import { blankSlots, fillSlots, parkedBranches } from "../markup/fragments"
+import { blankSlots, fillSlots, parkedBranches, renameRegions } from "../markup/fragments"
 import { parseStaticsKey } from "../markup/markers"
 import { staticsElements } from "../markup/anchors"
 import { parseStaticsIdentity } from "../markup/markers"
@@ -27,6 +30,7 @@ interface Parked {
 
 export class Statics {
   private held = new Map<string, Parked>()
+  private copies = 0
 
   park(identity: StaticsIdentity, key: string, fragment: DocumentFragment, provisional = false): boolean {
     const { file, version } = identity
@@ -138,6 +142,7 @@ export class Statics {
 
     const copy = parked.cloneNode(true) as DocumentFragment
 
+    renameRegions(copy, String((this.copies += 1)))
     fillSlots(copy, dynamics, false, parts)
 
     return copy

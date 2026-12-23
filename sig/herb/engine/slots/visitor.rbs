@@ -384,6 +384,12 @@ module Herb
         # : () -> String
         def region_leave_code: () -> String
 
+        # : () -> String
+        def fallback_enter_code: () -> String
+
+        # : () -> String
+        def fallback_leave_code: () -> String
+
         # : (Herb::Location?) -> Herb::RubyProgram::Resolved?
         def ruby_at: (Herb::Location?) -> Herb::RubyProgram::Resolved?
 
