@@ -17,8 +17,6 @@ module Herb
 
       HOST_VARIABLE: String
 
-      LOCALHOST_HOSTS: Array[String]
-
       class Client < Struct[untyped]
         attr_accessor socket(): untyped
 
