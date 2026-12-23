@@ -655,6 +655,52 @@ describe("a submit that names no occurrence", () => {
     expect(Array.from(document.querySelectorAll("ol")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
   })
 
+  test("keeps the temporary key when the confirm leaves out the named collection", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "cccccccc",
+        occurrence: "conversation_7.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.key).toBe("temp")
+    expect([...region.slots.get(0)!.items.keys()]).toEqual(["message_conversation_7.4c1d2e.0", "message_9"])
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "temp"])
+  })
+
+  test("finds the named collection in the copy that responds when template versions number it differently", async () => {
+    const older = { ...PARTIAL_MANIFEST, version: "dddddddd", names: { notices: 0 } }
+
+    document.body.innerHTML =
+      `<!--herb-region:${PARTIAL}:dddddddd:conversation_7.4c1d2e.0-->` +
+      `<ol data-herb-name="notices"><!--herb-slot:0:collection-->` +
+      `<!--herb-item:0:notice_1--><li>notice</li><!--/herb-item:0-->` +
+      `<!--/herb-slot:0--></ol>` +
+      `<!--/herb-region:${PARTIAL}-->` +
+      thread("conversation_8.4c1d2e.0") +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:dddddddd`]: older, [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+
+    const outbox = build(() => Promise.resolve(crowded("conversation_8.4c1d2e.0")))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {} })
+
+    expect(outcome.key).toBe("notice_2")
+    expect(Array.from(document.querySelectorAll("ol")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+    expect(document.querySelectorAll("ul li")).toHaveLength(1)
+  })
+
   test("goes into the copy it names when it passes an occurrence", async () => {
     mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
 

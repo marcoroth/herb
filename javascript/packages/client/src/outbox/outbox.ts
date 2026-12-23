@@ -33,7 +33,7 @@ export class Outbox {
     const key = options.key ?? `herb-pending-${(this.minted += 1)}`
     const collections = this.collections(options.into)
     const slot = collections.length === 1 ? collections[0] : null
-    const record: Sending = { options, key, slot: null, collection: collections[0]?.index ?? null }
+    const record: Sending = { options, key, slot: null, targeted: collections.length > 0 }
 
     let inserted = false
 
@@ -276,10 +276,12 @@ export class Outbox {
     let confirmed = key
     let narrowed = payload
 
-    if (record.collection !== null) {
-      narrowed = this.narrow(payload, record.collection)
+    if (record.targeted) {
+      const index = slot ? slot.index : this.respondingIndex(options.into, payload)
 
-      const real = options.confirmKey ? options.confirmKey(payload, key) : this.realKey(narrowed, key)
+      narrowed = this.narrow(payload, index)
+
+      const real = options.confirmKey ? options.confirmKey(payload, key) : this.realKey(payload, index, key)
 
       if (real && real !== key) {
         if (!slot || this.slots.rekeyItem(slot, key, real)) {
@@ -377,36 +379,48 @@ export class Outbox {
     return collections
   }
 
-  private realKey(payload: Payload, temp: string): string | null {
-    for (const value of Object.values(payload.slots)) {
-      if (typeof value !== "object" || value === null || !("items" in value)) {
-        continue
-      }
+  private respondingIndex(target: MutationTarget, payload: Payload): number | null {
+    const index = target.name ?? target.index
 
-      const keys = Object.keys((value as Collected).items).filter((key) => key !== temp)
+    if (index === undefined || payload.template !== target.file) {
+      return null
+    }
 
-      if (keys.length === 1) {
-        return keys[0]
-      }
+    const slot = this.slots.slot(payload.template, index, payload.occurrence)
 
-      if (keys.length > 1) {
-        report({
-          template: payload.template,
-          message: `A confirm carried ${keys.length} rows, so the optimistic row cannot tell which one it became and keeps its temporary key.`,
-          code: "herb-ambiguous-confirm",
-          severity: "warning",
-          suggestion: `render only the created row in the confirm response, or pass \`confirmKey\` to \`submit\``,
-        })
-      }
+    return slot?.type === "collection" ? slot.index : null
+  }
+
+  private realKey(payload: Payload, index: number | null, temp: string): string | null {
+    const value = index === null ? undefined : payload.slots[index]
+
+    if (typeof value !== "object" || value === null || !("items" in value)) {
+      return null
+    }
+
+    const keys = Object.keys((value as Collected).items).filter((key) => key !== temp)
+
+    if (keys.length === 1) {
+      return keys[0]
+    }
+
+    if (keys.length > 1) {
+      report({
+        template: payload.template,
+        message: `A confirm carried ${keys.length} rows, so the optimistic row cannot tell which one it became and keeps its temporary key.`,
+        code: "herb-ambiguous-confirm",
+        severity: "warning",
+        suggestion: `render only the created row in the confirm response, or pass \`confirmKey\` to \`submit\``,
+      })
     }
 
     return null
   }
 
-  private narrow(payload: Payload, index: number): Payload {
-    const value = payload.slots[index]
+  private narrow(payload: Payload, index: number | null): Payload {
+    const value = index === null ? undefined : payload.slots[index]
 
-    if (value === undefined) {
+    if (index === null || value === undefined) {
       return payload
     }
 
