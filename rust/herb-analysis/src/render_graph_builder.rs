@@ -2,9 +2,15 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use herb::herb::{parse_with_options, ParserOptions};
-use herb::nodes::{AnyNode, ERBCaseNode, ERBIfNode, ERBRenderNode, ERBUnlessNode, ERBYieldNode, HTMLElementNode};
+use herb::nodes::{
+  AnyNode, ERBBlockNode, ERBCaseNode, ERBIfNode, ERBRenderNode, ERBUnlessNode, ERBYieldNode, HTMLConditionalElementNode, HTMLConditionalOpenTagNode,
+  HTMLElementNode, HTMLOpenTagNode,
+};
+use herb::union_types::ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode;
 use herb::visitor::Visitor;
+use herb::Token;
 
+use crate::detached_block::is_detached_block;
 use crate::partial_index::PartialIndex;
 use crate::partial_resolution::{candidate_rank, format_compatible, layout_candidates_for_roots, partial_path, template_name_for_roots, LAYOUTS_DIRECTORY};
 use crate::render_graph::{CallSiteLocation, PartialCallSite, RenderGraph, StaticAttributeMap, TemplateRoots};
@@ -12,6 +18,7 @@ use crate::render_graph::{CallSiteLocation, PartialCallSite, RenderGraph, Static
 const RENDER_MARKER: &str = "render";
 const YIELD_MARKER: &str = "yield";
 const DOCUMENT_ROOT_TAG: &str = "html";
+const OUTPUT_TAGS: [&str; 2] = ["<%=", "<%=="];
 const ANCESTOR_CONTEXT_ATTRIBUTES: [&str; 1] = ["class"];
 
 pub struct CollectedCallSites {
@@ -22,9 +29,31 @@ pub struct CollectedCallSites {
 }
 
 #[derive(Debug, Clone)]
-pub struct YieldSite {
+pub struct Placement {
   pub ancestors: Vec<String>,
   pub ancestor_attributes: Option<Vec<StaticAttributeMap>>,
+  pub opaque_at: Option<usize>,
+  pub detached: bool,
+}
+
+impl Placement {
+  fn call_site(&self, caller: &str, locals: Vec<String>, via: &str, location: Option<CallSiteLocation>) -> PartialCallSite {
+    PartialCallSite {
+      caller: caller.to_string(),
+      locals,
+      ancestors: self.ancestors.clone(),
+      ancestor_attributes: self.ancestor_attributes.clone(),
+      opaque_at: self.opaque_at,
+      detached: self.detached,
+      via: via.to_string(),
+      location,
+    }
+  }
+}
+
+#[derive(Debug, Clone)]
+pub struct YieldSite {
+  pub placement: Placement,
   pub location: Option<CallSiteLocation>,
 }
 
@@ -44,13 +73,15 @@ struct ScanState {
   document_root: bool,
   conditional_depth: usize,
   roots_resolved: bool,
+  opaque_at: Option<usize>,
+  detached: bool,
+  owns_open_tag: bool,
 }
 
 struct RenderSite {
   partial: Option<String>,
   locals: Vec<String>,
-  ancestors: Vec<String>,
-  ancestor_attributes: Option<Vec<StaticAttributeMap>>,
+  placement: Placement,
   location: Option<CallSiteLocation>,
 }
 
@@ -109,14 +140,10 @@ impl<'a> Builder<'a> {
 
       let target = declaration.file.clone();
 
-      call_sites.entry(target).or_default().push(PartialCallSite {
-        caller: file.to_string(),
-        locals: site.locals.clone(),
-        ancestors: site.ancestors.clone(),
-        ancestor_attributes: site.ancestor_attributes.clone(),
-        via: "render".to_string(),
-        location: site.location,
-      });
+      call_sites
+        .entry(target)
+        .or_default()
+        .push(site.placement.call_site(file, site.locals.clone(), "render", site.location));
     }
 
     let mut root_renders = Vec::new();
@@ -223,14 +250,7 @@ impl<'a> Builder<'a> {
           file.clone(),
           sites
             .iter()
-            .map(|site| PartialCallSite {
-              caller: layout.clone(),
-              locals: Vec::new(),
-              ancestors: site.ancestors.clone(),
-              ancestor_attributes: site.ancestor_attributes.clone(),
-              via: "layout".to_string(),
-              location: site.location,
-            })
+            .map(|site| site.placement.call_site(layout, Vec::new(), "layout", site.location))
             .collect(),
         );
 
@@ -281,8 +301,56 @@ struct Scanner {
 }
 
 impl Scanner {
-  fn ancestors(&self) -> Vec<String> {
-    self.state.stack.iter().map(|entry| entry.tag_name.clone()).collect()
+  fn placement(&self) -> Placement {
+    Placement {
+      ancestors: self.state.stack.iter().map(|entry| entry.tag_name.clone()).collect(),
+      ancestor_attributes: self.ancestor_attributes(),
+      opaque_at: self.state.opaque_at,
+      detached: self.state.detached,
+    }
+  }
+
+  fn at_root(&self) -> bool {
+    self.state.stack.is_empty() && !self.state.detached
+  }
+
+  fn collects_roots(&self) -> bool {
+    self.at_root() && self.state.opaque_at.is_none()
+  }
+
+  fn mark_opaque(&mut self) {
+    if self.at_root() {
+      self.state.roots_resolved = false;
+    }
+
+    self.state.opaque_at = Some(self.state.stack.len());
+  }
+
+  fn restoring_opaque(&mut self, walk: impl FnOnce(&mut Self)) {
+    let outer = self.state.opaque_at;
+
+    walk(self);
+
+    self.state.opaque_at = outer;
+  }
+
+  fn within_unknown_wrapper(&mut self, walk: impl FnOnce(&mut Self)) {
+    self.restoring_opaque(|scanner| {
+      scanner.mark_opaque();
+      walk(scanner);
+    });
+  }
+
+  fn within_detached_block(&mut self, walk: impl FnOnce(&mut Self)) {
+    let stack = std::mem::take(&mut self.state.stack);
+    let opaque_at = self.state.opaque_at.take();
+    let detached = std::mem::replace(&mut self.state.detached, true);
+
+    walk(self);
+
+    self.state.stack = stack;
+    self.state.opaque_at = opaque_at;
+    self.state.detached = detached;
   }
 
   fn ancestor_attributes(&self) -> Option<Vec<StaticAttributeMap>> {
@@ -297,14 +365,58 @@ impl Scanner {
 }
 
 impl Visitor for Scanner {
+  fn visit_all(&mut self, nodes: &[AnyNode]) {
+    for (index, node) in nodes.iter().enumerate() {
+      if opens_dynamic_tag(node, nodes.get(index + 1)) {
+        self.mark_opaque();
+      }
+
+      self.visit(node);
+    }
+  }
+
+  fn visit_html_open_tag_node(&mut self, node: &HTMLOpenTagNode) {
+    if !std::mem::take(&mut self.state.owns_open_tag) {
+      self.mark_opaque();
+    }
+
+    self.walk_html_open_tag_node(node);
+  }
+
+  fn visit_html_conditional_open_tag_node(&mut self, node: &HTMLConditionalOpenTagNode) {
+    self.restoring_opaque(|scanner| scanner.walk_html_conditional_open_tag_node(node));
+  }
+
+  fn visit_html_conditional_element_node(&mut self, node: &HTMLConditionalElementNode) {
+    self.within_unknown_wrapper(|scanner| scanner.walk_html_conditional_element_node(node));
+  }
+
+  fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
+    let output = is_output_tag(node.tag_opening.as_ref());
+    let content = node.content.as_ref().map(|token| token.value.as_str()).unwrap_or_default();
+
+    if is_detached_block(content, output) {
+      self.within_detached_block(|scanner| scanner.walk_erb_block_node(node));
+    } else if output {
+      self.within_unknown_wrapper(|scanner| scanner.walk_erb_block_node(node));
+    } else {
+      self.walk_erb_block_node(node);
+    }
+  }
+
   fn visit_html_element_node(&mut self, node: &HTMLElementNode) {
+    self.state.owns_open_tag = matches!(
+      node.open_tag,
+      Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(_))
+    );
+
     let Some(tag_name) = node.tag_name.as_ref().map(|token| token.value.clone()) else {
-      self.walk_html_element_node(node);
+      self.within_unknown_wrapper(|scanner| scanner.walk_html_element_node(node));
 
       return;
     };
 
-    if self.state.stack.is_empty() {
+    if self.collects_roots() {
       if self.state.conditional_depth > 0 {
         self.state.conditional_tags.push(tag_name.clone());
       } else {
@@ -320,14 +432,14 @@ impl Visitor for Scanner {
       tag_name,
       attributes: static_ancestor_attributes(node),
     });
-    self.walk_html_element_node(node);
+    self.restoring_opaque(|scanner| scanner.walk_html_element_node(node));
     self.state.stack.pop();
   }
 
   fn visit_erb_render_node(&mut self, node: &ERBRenderNode) {
     let partial = partial_name_rendered_by(node);
 
-    if self.state.stack.is_empty() {
+    if self.collects_roots() {
       match &partial {
         Some(rendered) => self.state.renders.push(rendered.clone()),
         None => self.state.roots_resolved = false,
@@ -337,15 +449,18 @@ impl Visitor for Scanner {
     self.state.sites.push(RenderSite {
       partial,
       locals: locals_passed_by(node),
-      ancestors: self.ancestors(),
-      ancestor_attributes: self.ancestor_attributes(),
+      placement: self.placement(),
       location: node.location.map(|location| CallSiteLocation {
         line: location.start.line as usize,
         column: location.start.column as usize,
       }),
     });
 
-    self.walk_erb_render_node(node);
+    if node.body.is_empty() {
+      self.walk_erb_render_node(node);
+    } else {
+      self.within_unknown_wrapper(|scanner| scanner.walk_erb_render_node(node));
+    }
   }
 
   fn visit_erb_yield_node(&mut self, node: &ERBYieldNode) {
@@ -353,8 +468,7 @@ impl Visitor for Scanner {
 
     if bare {
       self.state.yields.push(YieldSite {
-        ancestors: self.ancestors(),
-        ancestor_attributes: self.ancestor_attributes(),
+        placement: self.placement(),
         location: node.location.map(|location| CallSiteLocation {
           line: location.start.line as usize,
           column: location.start.column as usize,
@@ -382,6 +496,23 @@ impl Visitor for Scanner {
     self.walk_erb_case_node(node);
     self.state.conditional_depth -= 1;
   }
+}
+
+fn is_output_tag(tag_opening: Option<&Token>) -> bool {
+  tag_opening.is_some_and(|token| OUTPUT_TAGS.contains(&token.value.as_str()))
+}
+
+fn opens_dynamic_tag(node: &AnyNode, following: Option<&AnyNode>) -> bool {
+  let AnyNode::HTMLTextNode(text) = node else {
+    return false;
+  };
+
+  let tag_opening = match following {
+    Some(AnyNode::ERBContentNode(node)) => node.tag_opening.as_ref(),
+    _ => return false,
+  };
+
+  text.content.ends_with('<') && is_output_tag(tag_opening)
 }
 
 fn partial_name_rendered_by(node: &ERBRenderNode) -> Option<String> {
@@ -418,7 +549,7 @@ fn static_ancestor_attributes(element: &HTMLElementNode) -> StaticAttributeMap {
   };
 
   let children = match open_tag {
-    herb::union_types::ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(node) => &node.children,
+    ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::HTMLOpenTagNode(node) => &node.children,
     _ => return attributes,
   };
 

@@ -392,6 +392,34 @@ describe("content_for across files", () => {
     expect(offenses).toEqual([])
   })
 
+  test("stays quiet for a partial rendered inside a content_for block", async () => {
+    const offenses = await lintInProject({
+      "app/views/layouts/application.html.erb": `<html><head><%= yield :head %></head><body><%= yield %></body></html>`,
+      "app/views/posts/index.html.erb": `<% content_for :head do %>\n  <%= render "shared/meta" %>\n<% end %>\n<h1>Posts</h1>`,
+      "app/views/shared/_meta.html.erb": `<meta name="robots" content="noindex">`,
+    }, HTMLHeadOnlyElementsRule, "app/views/shared/_meta.html.erb")
+
+    expect(offenses).toEqual([])
+  })
+
+  test("doesn't nest a partial in the link around its content_for block", async () => {
+    const offenses = await lintInProject({
+      "app/views/posts/index.html.erb": `<a href="/"><% content_for :footer do %><%= render "shared/link" %><% end %>Home</a>`,
+      "app/views/shared/_link.html.erb": `<a href="/about">About</a>`,
+    }, HTMLNoNestedLinksRule, "app/views/shared/_link.html.erb")
+
+    expect(offenses).toEqual([])
+  })
+
+  test("reports a partial nested in a link inside the content_for block", async () => {
+    const offenses = await lintInProject({
+      "app/views/posts/index.html.erb": `<% content_for :footer do %><a href="/"><%= render "shared/link" %></a><% end %>`,
+      "app/views/shared/_link.html.erb": `<a href="/about">About</a>`,
+    }, HTMLNoNestedLinksRule, "app/views/shared/_link.html.erb")
+
+    expect(offenses).toEqual(["Nested `<a>` elements are not allowed. Every call site renders this file inside an `<a>` element."])
+  })
+
   test("still reports a head-only element outside the content_for block", async () => {
     const offenses = await lintInProject({
       "app/views/layouts/application.html.erb": `<html>\n  <head><%= yield :head %></head>\n  <body><main><%= yield %></main></body>\n</html>`,

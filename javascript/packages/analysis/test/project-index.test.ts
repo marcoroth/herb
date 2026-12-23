@@ -348,6 +348,36 @@ describe("ProjectIndex", () => {
       expect(attributes()).toEqual([[{ class: "two" }]])
     })
 
+    test("refreshes the known ancestors when a wrapper appears around the yield in the layout", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const placements = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(({ ancestors, opaqueAt, detached }) => ({ ancestors, opaqueAt, detached }))
+
+      expect(placements()).toEqual([{ ancestors: ["body"] }])
+
+      expect(index.handleChange(uriFor(layout), `<body><%= card do %><%= yield %><% end %></body>`)).toBe(true)
+      expect(placements()).toEqual([{ ancestors: ["body"], opaqueAt: 1 }])
+    })
+
+    test("refreshes the call site when the yield in the layout moves into a detached block", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const placements = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(({ ancestors, opaqueAt, detached }) => ({ ancestors, opaqueAt, detached }))
+
+      expect(placements()).toEqual([{ ancestors: ["body"] }])
+
+      expect(index.handleChange(uriFor(layout), `<body><% content_for :main do %><%= yield %><% end %></body>`)).toBe(true)
+      expect(placements()).toEqual([{ ancestors: [], detached: true }])
+    })
+
     test("says nothing changed for a file it never indexed", async () => {
       const index = await analyzerFor()
 

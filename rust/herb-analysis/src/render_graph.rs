@@ -37,6 +37,8 @@ pub struct PartialCallSite {
   pub locals: Vec<String>,
   pub ancestors: Vec<String>,
   pub ancestor_attributes: Option<Vec<StaticAttributeMap>>,
+  pub opaque_at: Option<usize>,
+  pub detached: bool,
   pub via: String,
   pub location: Option<CallSiteLocation>,
 }
@@ -48,6 +50,8 @@ impl PartialCallSite {
       locals,
       ancestors,
       ancestor_attributes: None,
+      opaque_at: None,
+      detached: false,
       via: "render".to_string(),
       location: None,
     }
@@ -115,6 +119,7 @@ impl InferredSignature {
 pub struct AncestorChain {
   pub tags: Vec<String>,
   pub attributes: Option<Vec<StaticAttributeMap>>,
+  pub opaque_at: Option<usize>,
   pub frames: Vec<CallFrame>,
   pub occurrences: usize,
 }
@@ -124,9 +129,14 @@ impl AncestorChain {
     Self {
       tags: Vec::new(),
       attributes: None,
+      opaque_at: None,
       frames: Vec::new(),
       occurrences: 1,
     }
+  }
+
+  pub fn known_ancestors(&self) -> &[String] {
+    &self.tags[self.opaque_at.unwrap_or(0)..]
   }
 }
 
@@ -358,7 +368,11 @@ impl RenderGraph {
     let mut resolved = true;
 
     for call_site in call_sites {
-      let parent = self.resolve_context(&call_site.caller, visiting);
+      let parent = if call_site.detached {
+        PartialContext::unresolved()
+      } else {
+        self.resolve_context(&call_site.caller, visiting)
+      };
 
       if !parent.resolved {
         resolved = false;
@@ -387,7 +401,8 @@ impl RenderGraph {
             .unwrap_or_else(|| call_site.ancestors.iter().map(|_| StaticAttributeMap::new()).collect()),
         );
 
-        let key = format!("{:?}|{:?}", tags, attributes);
+        let opaque_at = call_site.opaque_at.map(|index| prefix.tags.len() + index).or(prefix.opaque_at);
+        let key = format!("{:?}|{:?}|{:?}", tags, attributes, opaque_at);
 
         if let Some(index) = by_key.get(&key) {
           chains[*index].occurrences += prefix.occurrences;
@@ -410,6 +425,7 @@ impl RenderGraph {
         chains.push(AncestorChain {
           tags,
           attributes: if has_attributes { Some(attributes) } else { None },
+          opaque_at,
           frames,
           occurrences: prefix.occurrences,
         });

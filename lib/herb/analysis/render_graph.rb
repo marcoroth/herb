@@ -9,6 +9,7 @@ require_relative "render_graph/call_site_location"
 require_relative "render_graph/inferred_signature"
 require_relative "render_graph/partial_call_site"
 require_relative "render_graph/partial_context"
+require_relative "render_graph/placement"
 require_relative "render_graph/template_roots"
 
 module Herb
@@ -230,7 +231,7 @@ module Herb
         resolved = true
 
         call_sites.each do |call_site|
-          parent = resolve_context(call_site.caller, visiting)
+          parent = call_site.detached ? UNRESOLVED : resolve_context(call_site.caller, visiting)
           resolved = false unless parent.resolved
 
           frame = frame_for(call_site)
@@ -240,7 +241,8 @@ module Herb
             tags = prefix.tags + call_site.ancestors
             empty = {} #: Hash[String, String]
             attributes = (prefix.attributes || prefix.tags.map { empty }) + (call_site.ancestor_attributes || call_site.ancestors.map { empty })
-            key = [tags, attributes].inspect
+            opaque_at = call_site.opaque_at ? prefix.tags.size + call_site.opaque_at : prefix.opaque_at
+            key = [tags, attributes, opaque_at].inspect
             existing = by_key[key]
 
             if existing
@@ -257,7 +259,8 @@ module Herb
               tags,
               attributes.any? { |attribute| attribute.any? } ? attributes : nil,
               prefix.frames + [frame],
-              prefix.occurrences
+              prefix.occurrences,
+              opaque_at: opaque_at
             )
 
             by_key[key] = chain

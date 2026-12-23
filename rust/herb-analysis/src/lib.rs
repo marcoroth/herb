@@ -1,4 +1,5 @@
 pub mod analysis;
+mod detached_block;
 pub mod partial_declaration;
 pub mod partial_index;
 pub mod partial_resolution;

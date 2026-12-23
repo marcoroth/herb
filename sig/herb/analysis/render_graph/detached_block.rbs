@@ -1,0 +1,21 @@
+# Generated from lib/herb/analysis/render_graph/detached_block.rb with RBS::Inline
+
+module Herb
+  module Analysis
+    class RenderGraph
+      # Recognizes blocks whose contents render somewhere other than where the
+      # block is written, such as `content_for` or an assigned `capture`. The
+      # markup around the block says nothing about where its contents end up.
+      module DetachedBlock
+        HELPERS: Array[String]
+
+        CAPTURE_HELPER: String
+
+        HELPER_CALL_PATTERN: Regexp
+
+        # : (Herb::AST::ERBBlockNode, output: bool) -> bool
+        def self.match?: (Herb::AST::ERBBlockNode, output: bool) -> bool
+      end
+    end
+  end
+end

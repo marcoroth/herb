@@ -10,6 +10,8 @@ module Herb
 
         DOCUMENT_ROOT_TAG: String
 
+        OUTPUT_TAGS: Array[String]
+
         ANCESTOR_CONTEXT_ATTRIBUTES: Array[String]
 
         PARSER_OPTIONS: Hash[Symbol, bool]
@@ -32,33 +34,29 @@ module Herb
         end
 
         class YieldSite < Data
-          attr_reader ancestors(): untyped
-
-          attr_reader ancestor_attributes(): untyped
+          attr_reader placement(): untyped
 
           attr_reader location(): untyped
 
-          def self.new: (untyped ancestors, untyped ancestor_attributes, untyped location) -> instance
-                      | (ancestors: untyped, ancestor_attributes: untyped, location: untyped) -> instance
+          def self.new: (untyped placement, untyped location) -> instance
+                      | (placement: untyped, location: untyped) -> instance
 
-          def self.members: () -> [ :ancestors, :ancestor_attributes, :location ]
+          def self.members: () -> [ :placement, :location ]
 
-          def members: () -> [ :ancestors, :ancestor_attributes, :location ]
+          def members: () -> [ :placement, :location ]
         end
 
         class RenderSite < Data
           attr_reader node(): untyped
 
-          attr_reader ancestors(): untyped
+          attr_reader placement(): untyped
 
-          attr_reader ancestor_attributes(): untyped
+          def self.new: (untyped node, untyped placement) -> instance
+                      | (node: untyped, placement: untyped) -> instance
 
-          def self.new: (untyped node, untyped ancestors, untyped ancestor_attributes) -> instance
-                      | (node: untyped, ancestors: untyped, ancestor_attributes: untyped) -> instance
+          def self.members: () -> [ :node, :placement ]
 
-          def self.members: () -> [ :node, :ancestors, :ancestor_attributes ]
-
-          def members: () -> [ :node, :ancestors, :ancestor_attributes ]
+          def members: () -> [ :node, :placement ]
         end
 
         class CollectedCallSites < Data
@@ -96,13 +94,17 @@ module Herb
 
           attr_reader yields: Array[YieldSite]
 
-          attr_reader stack: Array[StackEntry]
-
           attr_reader tags: Array[String]
 
           attr_reader conditional_tags: Array[String]
 
           attr_reader renders: Array[String]
+
+          attr_accessor stack: Array[StackEntry]
+
+          attr_accessor opaque_at: Integer?
+
+          attr_accessor detached: bool
 
           attr_accessor document_root: bool
 
@@ -112,6 +114,15 @@ module Herb
 
           # : () -> void
           def initialize: () -> void
+
+          # : () -> bool
+          def at_root?: () -> bool
+
+          # : () -> void
+          def mark_opaque: () -> void
+
+          # : () -> Placement
+          def placement: () -> Placement
         end
 
         NOTHING_COLLECTED: CollectedCallSites
@@ -142,11 +153,23 @@ module Herb
         # : (Herb::AST::Node, ScanState) -> void
         def walk: (Herb::AST::Node, ScanState) -> void
 
+        # : (Herb::AST::Node, ScanState) -> void
+        def walk_children: (Herb::AST::Node, ScanState) -> void
+
+        # : (Herb::AST::Node, ScanState) -> void
+        def walk_detached: (Herb::AST::Node, ScanState) -> void
+
+        # : (Herb::AST::Node) -> bool
+        def unknown_wrapper?: (Herb::AST::Node) -> bool
+
+        # : (Herb::AST::Node, Herb::AST::Node?) -> bool
+        def opens_dynamic_tag?: (Herb::AST::Node, Herb::AST::Node?) -> bool
+
+        # : (Herb::AST::Node?) -> bool
+        def output_node?: (Herb::AST::Node?) -> bool
+
         # : (Herb::AST::Node, String?, ScanState) -> void
         def collect_root: (Herb::AST::Node, String?, ScanState) -> void
-
-        # : (ScanState) -> Array[Hash[String, String]]?
-        def ancestor_attributes_for: (ScanState) -> Array[Hash[String, String]]?
 
         # : (Herb::AST::Node) -> bool
         def bare_yield?: (Herb::AST::Node) -> bool

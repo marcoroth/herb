@@ -5,7 +5,8 @@ import { join, dirname } from "node:path"
 import { beforeAll, afterEach, describe, expect, test } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
-import { strictLocalsDeclaration } from "../src/render-graph-utils"
+import { RenderGraph } from "../src/render-graph"
+import { knownAncestors, strictLocalsDeclaration } from "../src/render-graph-utils"
 
 import { buildPartialIndex } from "../src/partial-index-builder"
 import { buildRenderGraph } from "../src/render-graph-builder"
@@ -195,6 +196,169 @@ describe("buildRenderGraph", () => {
 
     expect(callers.isComplete).toBe(true)
     expect(callers.inferSignature("app/views/posts/_card.html.erb").keywordRest).toBe(false)
+  })
+})
+
+describe("unknown wrappers", () => {
+  const ROW = "app/views/posts/_row.html.erb"
+
+  async function chainsFor(source: string) {
+    const { callers } = await indexFor({
+      "app/views/layouts/application.html.erb": `<html><body><%= yield %></body></html>`,
+      "app/views/posts/index.html.erb": source,
+      [ROW]: `<li></li>`,
+    })
+
+    const { chains, resolved } = callers.contextOf(ROW)
+
+    return { resolved, chains: chains.map(chain => ({ tags: chain.tags, known: knownAncestors(chain) })) }
+  }
+
+  const uncertain = { resolved: true, chains: [{ tags: ["html", "body", "ul"], known: [] }] }
+
+  test.each([
+    ["an output block helper", `<ul><%= sortable do %><%= render "posts/row" %><% end %></ul>`],
+    ["an output block helper with braces", `<ul><%= sortable { %><%= render "posts/row" %><% } %></ul>`],
+    ["a component block", `<ul><%= render ListComponent.new do %><%= render "posts/row" %><% end %></ul>`],
+    ["a render layout block", `<ul><%= render layout: "posts/wrap" do %><%= render "posts/row" %><% end %></ul>`],
+    ["a content_tag with a dynamic name", `<ul><%= content_tag @tag do %><%= render "posts/row" %><% end %></ul>`],
+    ["a tag with a dynamic name", `<ul><<%= @tag %>><%= render "posts/row" %></<%= @tag %>></ul>`],
+    ["a conditional element", `<ul><% if link? %><a href="/"><% end %><%= render "posts/row" %><% if link? %></a><% end %></ul>`],
+    ["branches opening different elements", `<ul><% if a? %><div><% else %><span><% end %><%= render "posts/row" %><% if a? %></div><% else %></span><% end %></ul>`],
+  ])("stops the known ancestors at %s", async (_name, source) => {
+    expect(await chainsFor(source)).toEqual(uncertain)
+  })
+
+  test.each([
+    ["an iteration block", `<ul><% @posts.each do |post| %><%= render "posts/row" %><% end %></ul>`],
+    ["a conditional", `<ul><% if any? %><%= render "posts/row" %><% end %></ul>`],
+    ["a closed wrapper", `<ul><%= sortable do %><b></b><% end %><%= render "posts/row" %></ul>`],
+    ["a preceding render", `<ul><%= render "posts/row" %></ul>`],
+  ])("keeps the known ancestors through %s", async (_name, source) => {
+    expect(await chainsFor(source)).toEqual({
+      resolved: true,
+      chains: [{ tags: ["html", "body", "ul"], known: ["html", "body", "ul"] }],
+    })
+  })
+
+  test("knows the element a conditional open tag opens either way", async () => {
+    expect(await chainsFor(`<% if a? %><ul class="a"><% else %><ul><% end %><%= render "posts/row" %></ul>`)).toEqual({
+      resolved: true,
+      chains: [{ tags: ["html", "body", "ul"], known: ["html", "body", "ul"] }],
+    })
+  })
+
+  test("knows the elements inside a wrapper again", async () => {
+    expect(await chainsFor(`<div><%= card do %><ul><%= render "posts/row" %></ul><% end %></div>`)).toEqual({
+      resolved: true,
+      chains: [{ tags: ["html", "body", "div", "ul"], known: ["ul"] }],
+    })
+  })
+
+  test("carries a wrapper through an intermediate partial", async () => {
+    const { callers } = await indexFor({
+      "app/views/layouts/application.html.erb": `<html><body><%= yield %></body></html>`,
+      "app/views/posts/index.html.erb": `<div><%= card do %><%= render "posts/list" %><% end %></div>`,
+      "app/views/posts/_list.html.erb": `<ul><%= render "posts/row" %></ul>`,
+      [ROW]: `<li></li>`,
+    })
+
+    const { chains } = callers.contextOf(ROW)
+
+    expect(chains.map(chain => [chain.tags, knownAncestors(chain)])).toEqual([[["html", "body", "div", "ul"], ["ul"]]])
+  })
+
+  test("carries a wrapper around a layout's yield", async () => {
+    const { callers } = await indexFor({
+      "app/views/layouts/application.html.erb": `<html><body><%= shell do %><%= yield %><% end %></body></html>`,
+      "app/views/posts/index.html.erb": `<ul></ul>`,
+    })
+
+    const { chains } = callers.contextOf("app/views/posts/index.html.erb")
+
+    expect(chains.map(chain => [chain.tags, knownAncestors(chain)])).toEqual([[["html", "body"], []]])
+  })
+
+  test("keeps a wrapped and a direct call site apart", async () => {
+    expect(await chainsFor(`<ul><%= render "posts/row" %><%= sortable do %><%= render "posts/row" %><% end %></ul>`)).toEqual({
+      resolved: true,
+      chains: [
+        { tags: ["html", "body", "ul"], known: ["html", "body", "ul"] },
+        { tags: ["html", "body", "ul"], known: [] },
+      ],
+    })
+  })
+
+  test("doesn't take elements inside a wrapper for the template's roots", async () => {
+    const { callers } = await indexFor({ [ROW]: `<%= card do %><li></li><% end %>` })
+
+    expect(callers.rootsOf(ROW)).toEqual({ tags: [], conditionalTags: [], renders: [], resolved: false })
+  })
+})
+
+describe("detached blocks", () => {
+  const META = "app/views/shared/_meta.html.erb"
+
+  async function contextFor(source: string) {
+    const { callers } = await indexFor({
+      "app/views/layouts/application.html.erb": `<html><head><%= yield :head %></head><body><%= yield %></body></html>`,
+      "app/views/posts/index.html.erb": source,
+      [META]: `<meta name="a">`,
+    })
+
+    return { callers, context: callers.contextOf(META) }
+  }
+
+  test.each([
+    ["content_for", `<div><% content_for :head do %><%= render "shared/meta" %><% end %></div>`],
+    ["content_for with parentheses", `<div><% content_for(:head) do %><%= render "shared/meta" %><% end %></div>`],
+    ["provide", `<div><% provide :head do %><%= render "shared/meta" %><% end %></div>`],
+    ["an assigned capture", `<div><% meta = capture do %><%= render "shared/meta" %><% end %></div>`],
+    ["a memoized capture", `<div><% @meta ||= capture do %><%= render "shared/meta" %><% end %></div>`],
+  ])("drops the ancestors around %s", async (_name, source) => {
+    const { context } = await contextFor(source)
+
+    expect(context.resolved).toBe(false)
+    expect(context.chains.map(chain => chain.tags)).toEqual([[]])
+  })
+
+  test("keeps the ancestors inside the block", async () => {
+    const { context } = await contextFor(`<div><% content_for :head do %><noscript><%= render "shared/meta" %></noscript><% end %></div>`)
+
+    expect(context.resolved).toBe(false)
+    expect(context.chains.map(chain => chain.tags)).toEqual([["noscript"]])
+  })
+
+  test("resumes with the surrounding ancestors after the block", async () => {
+    const { context } = await contextFor(`<div><% content_for :head do %><b></b><% end %><%= render "shared/meta" %></div>`)
+
+    expect(context.resolved).toBe(true)
+    expect(context.chains.map(chain => chain.tags)).toEqual([["html", "body", "div"]])
+  })
+
+  test.each([
+    ["a helper that only ends in the name", `<div><% my_content_for :head do %><%= render "shared/meta" %><% end %></div>`],
+    ["a call on a receiver", `<div><% capture.each do %><%= render "shared/meta" %><% end %></div>`],
+  ])("keeps the ancestors around %s", async (_name, source) => {
+    const { context } = await contextFor(source)
+
+    expect(context.chains.map(chain => chain.tags)).toEqual([["html", "body", "div"]])
+  })
+
+  test("doesn't take elements inside the block for the template's roots", async () => {
+    const { callers } = await indexFor({ [META]: `<% content_for :head do %><meta><% end %><p></p>` })
+
+    expect(callers.rootsOf(META)).toEqual({ tags: ["p"], conditionalTags: [], renders: [], resolved: true })
+  })
+
+  test("survives a round trip through JSON", async () => {
+    const { callers } = await contextFor(`<div><% content_for :head do %><%= card do %><%= render "shared/meta" %><% end %><% end %></div>`)
+    const restored = RenderGraph.from(JSON.parse(JSON.stringify(callers)))
+
+    expect(restored.callersOf(META)).toEqual(callers.callersOf(META))
+    expect(restored.callersOf(META).map(({ ancestors, opaqueAt, detached }) => ({ ancestors, opaqueAt, detached }))).toEqual([
+      { ancestors: [], opaqueAt: 0, detached: true },
+    ])
   })
 })
 

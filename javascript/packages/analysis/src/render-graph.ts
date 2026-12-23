@@ -9,6 +9,8 @@ function sameYield(left: PartialCallSite, right?: PartialCallSite): boolean {
     left.location?.line === right.location?.line &&
     left.location?.column === right.location?.column &&
     left.ancestors.join(">") === right.ancestors.join(">") &&
+    left.opaqueAt === right.opaqueAt &&
+    left.detached === right.detached &&
     JSON.stringify(left.ancestorAttributes) === JSON.stringify(right.ancestorAttributes)
   )
 }
@@ -102,11 +104,10 @@ export class RenderGraph {
 
       const kept = callSites.filter(callSite => !isYield(callSite))
 
-      const replacements: PartialCallSite[] = yields.map(({ ancestors, ancestorAttributes, location }) => ({
+      const replacements: PartialCallSite[] = yields.map(({ placement, location }) => ({
         caller: layout,
         locals: [],
-        ancestors,
-        ancestorAttributes,
+        ...placement,
         via: "layout",
         location,
       }))
@@ -226,7 +227,7 @@ export class RenderGraph {
     let resolved = true
 
     for (const callSite of callSites) {
-      const parent = this.resolveContext(callSite.caller, visiting)
+      const parent = callSite.detached ? UNRESOLVED : this.resolveContext(callSite.caller, visiting)
       if (!parent.resolved) resolved = false
 
       const frame = this.frameFor(callSite)
@@ -239,7 +240,8 @@ export class RenderGraph {
           ...(callSite.ancestorAttributes ?? callSite.ancestors.map(() => ({}))),
         ]
 
-        const key = JSON.stringify([tags, attributes])
+        const opaqueAt = callSite.opaqueAt === undefined ? prefix.opaqueAt : prefix.tags.length + callSite.opaqueAt
+        const key = JSON.stringify([tags, attributes, opaqueAt])
         const existing = byKey.get(key)
 
         if (existing) {
@@ -257,6 +259,7 @@ export class RenderGraph {
         const chain: AncestorChain = {
           tags,
           ...(attributes.some(attribute => Object.keys(attribute).length > 0) ? { attributes } : {}),
+          ...(opaqueAt === undefined ? {} : { opaqueAt }),
           frames: [...prefix.frames, frame],
           occurrences: prefix.occurrences,
         }

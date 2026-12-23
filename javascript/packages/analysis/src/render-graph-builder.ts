@@ -4,7 +4,8 @@ import { glob } from "tinyglobby"
 import { join } from "node:path"
 import { readFileSync } from "node:fs"
 
-import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
+import { getTagLocalName, isERBBlockNode, isERBCaseNode, isERBIfNode, isERBNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLConditionalElementNode, isHTMLConditionalOpenTagNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLTextNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
+import { isDetachedBlock } from "./detached-blocks"
 import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, compareForCaller, formatCompatible, LAYOUTS_DIRECTORY } from "./partial-resolution"
 import { renderArgument, renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
@@ -13,7 +14,7 @@ import { RenderGraph } from "./render-graph"
 
 import type { PartialIndex } from "./partial-index"
 import type { ERBRenderNode, ERBYieldNode, HerbBackend, Node } from "@herb-tools/core"
-import type { CallSiteLocation, PartialCallSite, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
+import type { CallSiteLocation, PartialCallSite, Placement, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
 
 import { NO_ROOTS } from "./render-graph-utils"
 import { TEMPLATE_GLOB_PATTERN } from "./partial-resolution"
@@ -39,8 +40,7 @@ export interface CollectedCallSites {
 
 interface RenderSite {
   node: ERBRenderNode
-  ancestors: string[]
-  ancestorAttributes?: StaticAttributeMap[]
+  placement: Placement
 }
 
 interface ScannedTemplate {
@@ -74,10 +74,21 @@ function callSiteLocation(node: Node): CallSiteLocation | undefined {
   return { line: start.line, column: start.column }
 }
 
+function isUnknownWrapper(node: Node): boolean {
+  if (isHTMLConditionalElementNode(node)) return true
+  if (isHTMLElementNode(node)) return getTagLocalName(node) === null
+  if (isERBRenderNode(node)) return node.body.length > 0
+
+  return isERBBlockNode(node) && isERBOutputNode(node)
+}
+
+function opensDynamicTag(node: Node, next: Node | null | undefined): boolean {
+  return isHTMLTextNode(node) && node.content.endsWith("<") && !!next && isERBNode(next) && isERBOutputNode(next)
+}
+
 function scanTemplate(node: Node): ScannedTemplate {
   const sites: RenderSite[] = []
   const yields: YieldSite[] = []
-  const stack: { tagName: string, attributes: StaticAttributeMap }[] = []
   const tags: string[] = []
   const conditionalTags: string[] = []
   const renders: string[] = []
@@ -85,15 +96,71 @@ function scanTemplate(node: Node): ScannedTemplate {
   let isDocumentRoot = false
   let conditionalDepth = 0
   let rootsResolved = true
+  let stack: { tagName: string, attributes: StaticAttributeMap }[] = []
+  let opaqueAt: number | undefined = undefined
+  let detached = false
+
+  const isAtRoot = () => stack.length === 0 && !detached
+
+  const markOpaque = () => {
+    if (isAtRoot()) rootsResolved = false
+
+    opaqueAt = stack.length
+  }
+
+  const placement = (): Placement => {
+    const attributes = stack.map(ancestor => ancestor.attributes)
+
+    return {
+      ancestors: stack.map(ancestor => ancestor.tagName),
+      ancestorAttributes: attributes.some(attribute => Object.keys(attribute).length > 0) ? attributes : undefined,
+      ...(opaqueAt === undefined ? {} : { opaqueAt }),
+      ...(detached ? { detached } : {}),
+    }
+  }
+
+  const walkChildren = (current: Node) => {
+    const children = current.childNodes()
+
+    children.forEach((child, index) => {
+      if (!child) return
+
+      const isStrayOpenTag = isHTMLOpenTagNode(child) && !isHTMLElementNode(current)
+
+      if (isStrayOpenTag || opensDynamicTag(child, children[index + 1])) markOpaque()
+
+      walk(child)
+    })
+  }
+
+  const walkDetached = (current: Node) => {
+    const outer = { stack, opaqueAt, detached }
+
+    stack = []
+    opaqueAt = undefined
+    detached = true
+
+    walkChildren(current)
+
+    stack = outer.stack
+    opaqueAt = outer.opaqueAt
+    detached = outer.detached
+  }
 
   const walk = (current: Node) => {
+    if (isERBBlockNode(current) && isDetachedBlock(current)) {
+      walkDetached(current)
+
+      return
+    }
+
     const element = isHTMLElementNode(current) ? current : null
     const tagName = element ? getTagLocalName(element) : null
     const conditional = isERBIfNode(current) || isERBUnlessNode(current) || isERBCaseNode(current)
 
     if (conditional) conditionalDepth += 1
 
-    if (stack.length === 0) {
+    if (isAtRoot() && opaqueAt === undefined) {
       if (tagName) {
         (conditionalDepth > 0 ? conditionalTags : tags).push(tagName)
       } else if (isERBRenderNode(current)) {
@@ -111,29 +178,25 @@ function scanTemplate(node: Node): ScannedTemplate {
       isDocumentRoot = true
     }
 
-    if (tagName) {
-      stack.push({ tagName, attributes: staticAncestorAttributes(element!) })
-    }
-
-    const ancestors = stack.map(ancestor => ancestor.tagName)
-    const attributes = stack.map(ancestor => ancestor.attributes)
-    const ancestorAttributes = attributes.some(attribute => Object.keys(attribute).length > 0) ? attributes : undefined
-
     if (isERBRenderNode(current)) {
-      sites.push({ node: current, ancestors, ancestorAttributes })
+      sites.push({ node: current, placement: placement() })
     }
 
     if (isBareYield(current)) {
-      yields.push({ ancestors, ancestorAttributes, location: callSiteLocation(current) })
+      yields.push({ placement: placement(), location: callSiteLocation(current) })
     }
 
-    for (const child of current.childNodes()) {
-      if (child) {
-        walk(child)
-      }
-    }
+    const outerOpaqueAt = opaqueAt
+    const isUnknown = isUnknownWrapper(current)
+
+    if (isUnknown) markOpaque()
+    if (tagName) stack.push({ tagName, attributes: staticAncestorAttributes(element!) })
+
+    walkChildren(current)
 
     if (tagName) stack.pop()
+    if (isUnknown || element || isHTMLConditionalOpenTagNode(current)) opaqueAt = outerOpaqueAt
+
     if (conditional) conditionalDepth -= 1
   }
 
@@ -195,7 +258,7 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
 
   const { sites, yields, isDocumentRoot, roots } = scanTemplate(herb.parse(source, PARSER_OPTIONS).value)
 
-  for (const { node, ancestors, ancestorAttributes } of sites) {
+  for (const { node, placement } of sites) {
     const name = partialNameRenderedBy(node)
 
     if (name === null) {
@@ -215,7 +278,7 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
     const existing = callSites.get(declaration.file) ?? []
     const objectLocal = objectLocalPassedBy(node, name)
 
-    existing.push({ caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), ancestors, ancestorAttributes, via: "render", location: callSiteLocation(node) })
+    existing.push({ caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), ...placement, via: "render", location: callSiteLocation(node) })
     callSites.set(declaration.file, existing)
   }
 
@@ -264,8 +327,8 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
 
       const existing = callSites.get(file) ?? []
 
-      for (const { ancestors, ancestorAttributes, location } of layoutYields.get(layout) ?? []) {
-        existing.push({ caller: layout, locals: [], ancestors, ancestorAttributes, via: "layout", location })
+      for (const { placement, location } of layoutYields.get(layout) ?? []) {
+        existing.push({ caller: layout, locals: [], ...placement, via: "layout", location })
       }
 
       if (existing.length > 0) {

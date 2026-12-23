@@ -77,6 +77,16 @@ graph.contextOf("app/views/users/_card.html.erb")
 
 `inferSignature()` derives a partial's locals from every call site that renders it, which is how a partial with no strict locals still gets a signature.
 
+`contextOf()` returns one chain of ancestor tags for every distinct place a file ends up in. A component or a custom block helper can wrap its contents in markup the graph can't see, so use `knownAncestors()` when the question is about the direct parent. It returns only the innermost ancestors with no such wrapper between them. Renders inside `content_for`, `provide`, or an assigned `capture` don't inherit the ancestors around the block, and leave the context unresolved.
+
+```typescript
+import { knownAncestors } from "@herb-tools/analysis"
+
+const { chains, resolved } = graph.contextOf("app/views/users/_card.html.erb")
+
+chains.map(chain => knownAncestors(chain).at(-1))
+```
+
 Serialize with `toJSON()` and restore with `renderGraphFrom()` to cache the graph across processes.
 
 ## Partial Index

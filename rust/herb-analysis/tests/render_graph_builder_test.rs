@@ -278,3 +278,269 @@ fn a_locale_only_layout_still_contributes_its_yields() {
 
   assert_eq!(call_site.caller, layout);
 }
+
+type Chains = Vec<(Vec<String>, Vec<String>)>;
+
+fn chains_for(name: &str, source: &str) -> (bool, Chains) {
+  let project = Project::new(name);
+  project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
+  project.write("app/views/posts/index.html.erb", source);
+  let row = project.write("app/views/posts/_row.html.erb", "<li></li>");
+  let context = project.graph(true).context_of(&row);
+
+  (
+    context.resolved,
+    context
+      .chains
+      .iter()
+      .map(|chain| (chain.tags.clone(), chain.known_ancestors().to_vec()))
+      .collect(),
+  )
+}
+
+fn chain(tags: &[&str], known: &[&str]) -> (Vec<String>, Vec<String>) {
+  let owned = |tags: &[&str]| tags.iter().map(|tag| tag.to_string()).collect();
+
+  (owned(tags), owned(known))
+}
+
+#[test]
+fn stops_the_known_ancestors_at_an_output_block_helper() {
+  let source = r#"<ul><%= sortable do %><%= render "posts/row" %><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_an_output_block_helper", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn stops_the_known_ancestors_at_an_output_block_helper_with_braces() {
+  let source = r#"<ul><%= sortable { %><%= render "posts/row" %><% } %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_an_output_block_helper_with_braces", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn stops_the_known_ancestors_at_a_component_block() {
+  let source = r#"<ul><%= render ListComponent.new do %><%= render "posts/row" %><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_a_component_block", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn stops_the_known_ancestors_at_a_render_layout_block() {
+  let source = r#"<ul><%= render layout: "posts/wrap" do %><%= render "posts/row" %><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_a_render_layout_block", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn stops_the_known_ancestors_at_a_content_tag_with_a_dynamic_name() {
+  let source = r#"<ul><%= content_tag @tag do %><%= render "posts/row" %><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_a_content_tag_with_a_dynamic_name", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn stops_the_known_ancestors_at_a_tag_with_a_dynamic_name() {
+  let source = r#"<ul><<%= @tag %>><%= render "posts/row" %></<%= @tag %>></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_a_tag_with_a_dynamic_name", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn stops_the_known_ancestors_at_a_conditional_element() {
+  let source = r#"<ul><% if link? %><a href="/"><% end %><%= render "posts/row" %><% if link? %></a><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_a_conditional_element", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn stops_the_known_ancestors_at_branches_opening_different_elements() {
+  let source = r#"<ul><% if a? %><div><% else %><span><% end %><%= render "posts/row" %><% if a? %></div><% else %></span><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_branches_opening_different_elements", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
+fn keeps_the_known_ancestors_through_an_iteration_block() {
+  let source = r#"<ul><% @posts.each do |post| %><%= render "posts/row" %><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_known_ancestors_through_an_iteration_block", source),
+    (true, vec![chain(&["html", "body", "ul"], &["html", "body", "ul"])])
+  );
+}
+
+#[test]
+fn keeps_the_known_ancestors_through_a_conditional() {
+  let source = r#"<ul><% if any? %><%= render "posts/row" %><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_known_ancestors_through_a_conditional", source),
+    (true, vec![chain(&["html", "body", "ul"], &["html", "body", "ul"])])
+  );
+}
+
+#[test]
+fn keeps_the_known_ancestors_through_a_closed_wrapper() {
+  let source = r#"<ul><%= sortable do %><b></b><% end %><%= render "posts/row" %></ul>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_known_ancestors_through_a_closed_wrapper", source),
+    (true, vec![chain(&["html", "body", "ul"], &["html", "body", "ul"])])
+  );
+}
+
+#[test]
+fn keeps_the_known_ancestors_through_a_conditional_open_tag() {
+  let source = r#"<% if a? %><ul class="a"><% else %><ul><% end %><%= render "posts/row" %></ul>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_known_ancestors_through_a_conditional_open_tag", source),
+    (true, vec![chain(&["html", "body", "ul"], &["html", "body", "ul"])])
+  );
+}
+
+#[test]
+fn drops_the_ancestors_around_content_for() {
+  let source = r#"<div><% content_for :head do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(chains_for("drops_the_ancestors_around_content_for", source), (false, vec![chain(&[], &[])]));
+}
+
+#[test]
+fn drops_the_ancestors_around_content_for_with_parentheses() {
+  let source = r#"<div><% content_for(:head) do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("drops_the_ancestors_around_content_for_with_parentheses", source),
+    (false, vec![chain(&[], &[])])
+  );
+}
+
+#[test]
+fn drops_the_ancestors_around_provide() {
+  let source = r#"<div><% provide :head do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(chains_for("drops_the_ancestors_around_provide", source), (false, vec![chain(&[], &[])]));
+}
+
+#[test]
+fn drops_the_ancestors_around_an_assigned_capture() {
+  let source = r#"<div><% row = capture do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("drops_the_ancestors_around_an_assigned_capture", source),
+    (false, vec![chain(&[], &[])])
+  );
+}
+
+#[test]
+fn drops_the_ancestors_around_a_memoized_capture() {
+  let source = r#"<div><% @row ||= capture do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("drops_the_ancestors_around_a_memoized_capture", source),
+    (false, vec![chain(&[], &[])])
+  );
+}
+
+#[test]
+fn keeps_the_ancestors_around_a_helper_that_only_ends_in_the_name() {
+  let source = r#"<div><% my_content_for :head do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_ancestors_around_a_helper_that_only_ends_in_the_name", source),
+    (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
+  );
+}
+
+#[test]
+fn keeps_the_ancestors_around_a_call_on_a_receiver() {
+  let source = r#"<div><% capture.each do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_ancestors_around_a_call_on_a_receiver", source),
+    (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
+  );
+}
+
+#[test]
+fn knows_the_elements_inside_a_wrapper_again() {
+  let source = r#"<div><%= card do %><ul><%= render "posts/row" %></ul><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("knows_the_elements_inside_a_wrapper_again", source),
+    (true, vec![chain(&["html", "body", "div", "ul"], &["ul"])])
+  );
+}
+
+#[test]
+fn keeps_the_ancestors_inside_a_detached_block() {
+  let source = r#"<div><% content_for :head do %><ul><%= render "posts/row" %></ul><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_ancestors_inside_a_detached_block", source),
+    (false, vec![chain(&["ul"], &["ul"])])
+  );
+}
+
+#[test]
+fn resumes_with_the_surrounding_ancestors_after_a_detached_block() {
+  let source = r#"<div><% content_for :head do %><b></b><% end %><%= render "posts/row" %></div>"#;
+
+  assert_eq!(
+    chains_for("resumes_with_the_surrounding_ancestors_after_a_detached_block", source),
+    (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
+  );
+}
+
+#[test]
+fn keeps_a_wrapped_and_a_direct_call_site_apart() {
+  let source = r#"<ul><%= render "posts/row" %><%= sortable do %><%= render "posts/row" %><% end %></ul>"#;
+
+  assert_eq!(
+    chains_for("keeps_a_wrapped_and_a_direct_call_site_apart", source),
+    (
+      true,
+      vec![chain(&["html", "body", "ul"], &["html", "body", "ul"]), chain(&["html", "body", "ul"], &[])]
+    )
+  );
+}
+
+#[test]
+fn ignores_elements_inside_unknown_wrappers_and_detached_blocks_when_collecting_roots() {
+  let project = Project::new("wrapped_roots");
+  let wrapped = project.write("app/views/posts/_wrapped.html.erb", "<%= card do %><li></li><% end %>");
+  let detached = project.write("app/views/posts/_detached.html.erb", "<% content_for :head do %><meta><% end %><p></p>");
+  let graph = project.graph(false);
+
+  assert_eq!((graph.roots_of(&wrapped).tags, graph.roots_of(&wrapped).resolved), (vec![], false));
+  assert_eq!(
+    (graph.roots_of(&detached).tags, graph.roots_of(&detached).resolved),
+    (vec!["p".to_string()], true)
+  );
+}
