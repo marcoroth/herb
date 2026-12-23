@@ -67,11 +67,20 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
       const attribute = getAttribute(node, attributeName)
       if (!attribute) continue
 
-      const isNameProhibited = NAME_PROHIBITED_ELEMENTS.includes(tagName)
-
-      if (NAME_RESTRICTED_ELEMENTS.includes(tagName) || (isNameProhibited && role === undefined)) {
+      if (NAME_RESTRICTED_ELEMENTS.includes(tagName)) {
         this.addOffense(
           `The \`${attributeName}\` attribute must not be used on the \`<${tagName}>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.`,
+          attribute.location,
+        )
+
+        continue
+      }
+
+      const isNameProhibited = NAME_PROHIBITED_ELEMENTS.includes(tagName)
+
+      if (isNameProhibited && role === undefined) {
+        this.addOffense(
+          `The \`${attributeName}\` attribute must not be used on the \`<${tagName}>\` element without a \`role\` that supports naming. Use visible text content instead, or add a \`role\` that can be named (e.g. \`role="note"\` or \`role="img"\`).`,
           attribute.location,
         )
 
