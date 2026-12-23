@@ -297,6 +297,10 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><% if a? %><div><% else %><span><% end %><%= render "posts/row" %><% if a? %></div><% else %></span><% end %></ul>')
   end
 
+  test "stops the known ancestors at an unclosed element" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><section><%= render "posts/row" %></ul>')
+  end
+
   test "keeps the known ancestors through an iteration block" do
     assert_equal [true, [[["html", "body", "ul"], ["html", "body", "ul"]]]], chains_for('<ul><% @posts.each do |post| %><%= render "posts/row" %><% end %></ul>')
   end

@@ -292,11 +292,12 @@ module Herb
         #: (Herb::AST::Node, ScanState) -> void
         def walk_children(current, state)
           children = current.child_nodes
+          own_open_tag = current.is_a?(AST::HTMLElementNode) ? current.open_tag : nil
 
           children.each_with_index do |child, index|
             next unless child
 
-            stray_open_tag = child.is_a?(AST::HTMLOpenTagNode) && !current.is_a?(AST::HTMLElementNode)
+            stray_open_tag = child.is_a?(AST::HTMLOpenTagNode) && !child.equal?(own_open_tag)
 
             state.mark_opaque if stray_open_tag || opens_dynamic_tag?(child, children[index + 1])
 

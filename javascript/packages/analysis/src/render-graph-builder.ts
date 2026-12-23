@@ -121,11 +121,12 @@ function scanTemplate(node: Node): ScannedTemplate {
 
   const walkChildren = (current: Node) => {
     const children = current.childNodes()
+    const ownOpenTag = isHTMLElementNode(current) ? current.open_tag : null
 
     children.forEach((child, index) => {
       if (!child) return
 
-      const isStrayOpenTag = isHTMLOpenTagNode(child) && !isHTMLElementNode(current)
+      const isStrayOpenTag = isHTMLOpenTagNode(child) && child !== ownOpenTag
 
       if (isStrayOpenTag || opensDynamicTag(child, children[index + 1])) markOpaque()
 

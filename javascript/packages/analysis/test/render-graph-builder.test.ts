@@ -225,6 +225,7 @@ describe("unknown wrappers", () => {
     ["a tag with a dynamic name", `<ul><<%= @tag %>><%= render "posts/row" %></<%= @tag %>></ul>`],
     ["a conditional element", `<ul><% if link? %><a href="/"><% end %><%= render "posts/row" %><% if link? %></a><% end %></ul>`],
     ["branches opening different elements", `<ul><% if a? %><div><% else %><span><% end %><%= render "posts/row" %><% if a? %></div><% else %></span><% end %></ul>`],
+    ["an unclosed element", `<ul><section><%= render "posts/row" %></ul>`],
   ])("stops the known ancestors at %s", async (_name, source) => {
     expect(await chainsFor(source)).toEqual(uncertain)
   })

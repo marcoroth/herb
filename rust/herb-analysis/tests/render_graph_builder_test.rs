@@ -385,6 +385,16 @@ fn stops_the_known_ancestors_at_branches_opening_different_elements() {
 }
 
 #[test]
+fn stops_the_known_ancestors_at_an_unclosed_element() {
+  let source = r#"<ul><section><%= render "posts/row" %></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_an_unclosed_element", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
 fn keeps_the_known_ancestors_through_an_iteration_block() {
   let source = r#"<ul><% @posts.each do |post| %><%= render "posts/row" %><% end %></ul>"#;
 
