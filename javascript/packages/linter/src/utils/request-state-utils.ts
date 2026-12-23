@@ -102,6 +102,22 @@ function literalKey(node: PrismNode): string | null {
   return node.unescaped?.value ?? null
 }
 
+export function namedCallOf(call: PrismNode | null): PrismNode | null {
+  if (!call?.messageLoc || !/^[a-z_]\w*[?!]?$/i.test(call.name)) return null
+
+  return call
+}
+
+export function readExpressionRangeOf(read: RequestStateRead): { startOffset: number; length: number } {
+  const { startOffset } = read.node.location
+  const endLocation = namedCallOf(read.call)?.messageLoc ?? read.node.closingLoc ?? read.node.messageLoc
+
+  return {
+    startOffset: read.baseOffset + startOffset,
+    length: endLocation.startOffset + endLocation.length - startOffset,
+  }
+}
+
 export function requestStateLookupFor(call: PrismNode | null): RequestStateLookup | null {
   if (!call || !LOOKUP_METHODS.has(call.name)) return null
 

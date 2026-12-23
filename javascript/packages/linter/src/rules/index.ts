@@ -13,6 +13,7 @@ export * from "./herb-disable-comment-base.js"
 export * from "./ujs-base.js"
 
 export * from "./actionview-no-content-argument-with-block.js"
+export * from "./actionview-no-controller-state-in-partials.js"
 export * from "./actionview-no-cookies-in-partials.js"
 export * from "./actionview-no-current-attributes-in-partials.js"
 export * from "./actionview-no-duplicate-yield.js"
