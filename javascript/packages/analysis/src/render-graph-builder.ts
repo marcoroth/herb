@@ -165,6 +165,14 @@ function localsPassedBy(node: ERBRenderNode): string[] {
   return locals
 }
 
+function objectLocalPassedBy(node: ERBRenderNode, name: string): string | null {
+  const keywords = node.keywords
+
+  if (!keywords?.object && !keywords?.collection) return null
+
+  return keywords.as_name?.value ?? name.split("/").pop() ?? null
+}
+
 function partialNameRenderedBy(node: ERBRenderNode): string | null {
   const call = node.prismNode
   if (!call) return null
@@ -206,8 +214,9 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
     }
 
     const existing = callSites.get(declaration.file) ?? []
+    const objectLocal = objectLocalPassedBy(node, name)
 
-    existing.push({ caller: file, locals: localsPassedBy(node), ancestors, ancestorAttributes, via: "render", location: callSiteLocation(node) })
+    existing.push({ caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), ancestors, ancestorAttributes, via: "render", location: callSiteLocation(node) })
     callSites.set(declaration.file, existing)
   }
 

@@ -65,25 +65,32 @@ function receivesLocal(result: ParseResult, name: string, context?: Partial<Lint
   const fileName = context?.fileName
 
   if (!fileName) return false
-  if (getBasename(fileName).split(".")[0] === `_${name}`) return true
 
   const callSites = context.partialCallers?.callersOf(projectRelativePath(fileName, context.projectPath)) ?? []
 
-  return callSites.some(callSite => callSite.locals.includes(name))
+  if (callSites.some(callSite => callSite.locals.includes(name) || callSite.objectLocal === name)) return true
+  if (getBasename(fileName).split(".")[0] !== `_${name}`) return false
+
+  return !callSites.some(callSite => callSite.via === "render")
+}
+
+function isExplicitCall(node: PrismNode): boolean {
+  return Boolean(node.receiver || node.openingLoc)
 }
 
 export function requestStateReadsOf(result: ParseResult, methodName: string, offsets: SourceOffsets, context?: Partial<LintContext>): RequestStateRead[] {
   const program = result.value.prismNode
 
   if (!program) return []
-  if (receivesLocal(result, methodName, context)) return []
 
-  const reads: RequestStateRead[] = readsIn(program, methodName).map(read => ({ ...read, defaultedLocal: null, baseOffset: 0 }))
+  const localReceived = receivesLocal(result, methodName, context)
+  const requestReadsIn = (node: PrismNode) => readsIn(node, methodName).filter(read => !localReceived || isExplicitCall(read.node))
+  const reads: RequestStateRead[] = requestReadsIn(program).map(read => ({ ...read, defaultedLocal: null, baseOffset: 0 }))
 
   if (!context?.herb) return reads
 
   for (const { local, program: defaultProgram, startOffset } of strictLocalsDefaultsOf(result.value, context.herb, offsets)) {
-    for (const read of readsIn(defaultProgram, methodName)) {
+    for (const read of requestReadsIn(defaultProgram)) {
       reads.push({ ...read, defaultedLocal: local, baseOffset: startOffset })
     }
   }

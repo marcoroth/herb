@@ -45,6 +45,19 @@ afterEach(() => {
 })
 
 describe("buildRenderGraph", () => {
+  test("collects the local that an object or collection render passes", async () => {
+    const { callers } = await indexFor({
+      "app/views/posts/_card.html.erb": `<h1></h1>`,
+      "app/views/posts/index.html.erb": [
+        `<%= render partial: "posts/card", object: @post %>`,
+        `<%= render partial: "posts/card", collection: @posts, as: :post %>`,
+        `<%= render "posts/card" %>`,
+      ].join("\n"),
+    })
+
+    expect(callers.callersOf("app/views/posts/_card.html.erb").map(callSite => callSite.objectLocal)).toEqual(["card", "post", undefined])
+  })
+
   test("collects the locals every call site passes", async () => {
     const { callers } = await indexFor({
       "app/views/posts/_card.html.erb": `<h1><%= title %></h1>`,
