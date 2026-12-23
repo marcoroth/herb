@@ -84,6 +84,22 @@ describe("actionview-no-request-in-partials", () => {
     `, { fileName: "_navigation.html.erb" })
   })
 
+  test.each([
+    [`request.fetch_header("HTTP_ACCEPT", "")`, "request.fetch_header"],
+    ["request.inspect", "request.inspect"],
+    ["self.request.host", "self.request.host"],
+  ])("flags request.path next to %s", (code, expression) => {
+    const reason = "since `request` is not the original request when the partial is rendered from a job or a broadcast."
+
+    expectError(`Avoid reading \`request.path\` in partials. Pass the value in as a local instead, ${reason}`, [1, 4])
+    expectError(`Avoid reading \`${expression}\` in partials. Pass the value in as a local instead, ${reason}`, [2, 4])
+
+    assertOffenses(dedent`
+      <%= request.path %>
+      <%= ${code} %>
+    `, { fileName: "_navigation.html.erb" })
+  })
+
   test("does not flag a strict local named request", () => {
     expectNoOffenses(dedent`
       <%# locals: (request:) %>

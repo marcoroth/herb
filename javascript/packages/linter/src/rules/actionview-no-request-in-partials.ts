@@ -2,7 +2,7 @@ import { SourceOffsets, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
-import { requestStateReadsOf } from "../utils/request-state-utils.js"
+import { RUBY_OBJECT_METHODS, requestStateReadsOf } from "../utils/request-state-utils.js"
 
 import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
 import type { RequestStateRead } from "../utils/request-state-utils.js"
@@ -11,27 +11,35 @@ import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.j
 const NONCE_METHOD = "content_security_policy_nonce"
 const HTTP_REQUEST_METHODS = new Set([
   "GET", "POST", "accept", "accept_charset", "accept_encoding", "accept_language", "accepts",
-  "auth_type", "authority", "authorization", "base_url", "body", "body_stream", "cache_control",
-  "client_ip", "content_charset", "content_length", "content_mime_type", "content_security_policy",
-  "content_security_policy_nonce", "content_type", "controller_class", "controller_instance",
-  "cookies", "delete?", "domain", "engine_script_name", "env", "filtered_parameters", "filtered_path",
-  "flash", "form_data?", "format", "formats", "forwarded_for", "forwarded_port", "fresh?", "from",
-  "fullpath", "get?", "get_header", "has_header?", "head?", "headers", "host", "host_authority",
-  "host_with_port", "hostname", "if_modified_since", "if_none_match", "ip", "key?", "link?", "local?",
-  "logger", "media_type", "method", "method_symbol", "negotiate_mime", "not_modified?",
-  "optional_port", "options?", "origin", "original_fullpath", "original_script_name", "original_url",
-  "parameters", "params", "patch?", "path", "path_info", "path_parameters", "permissions_policy",
-  "port", "port_string", "post?", "protocol", "put?", "query_parameters", "query_string",
-  "raw_host_with_port", "raw_post", "referer", "referrer", "remote_addr", "remote_host", "remote_ip",
-  "remote_user", "request_id", "request_method", "request_method_symbol", "request_parameters",
-  "route_uri_pattern", "routes", "scheme", "script_name", "server_name", "server_port",
-  "server_protocol", "server_software", "session", "session_options", "ssl?", "standard_port",
-  "standard_port?", "subdomain", "subdomains", "trace?", "unlink?", "url", "user_agent", "uuid",
-  "variant", "version", "x_csrf_token", "x_forwarded_for", "x_forwarded_host", "x_request_id", "xhr?",
+  "add_header", "auth_type", "authority", "authorization", "base_url", "body", "body_stream",
+  "cache_control", "cache_control_directives", "client_ip", "content_charset", "content_length",
+  "content_mime_type", "content_security_policy", "content_security_policy_nonce",
+  "content_security_policy_nonce_directives", "content_security_policy_nonce_generator",
+  "content_security_policy_report_only", "content_type", "controller_class",
+  "controller_class_for", "controller_instance", "cookie_jar", "cookies", "delete?",
+  "delete_header", "delete_param", "domain", "each_header", "engine_script_name", "env",
+  "etag_matches?", "fetch_header", "filtered_env", "filtered_parameters", "filtered_path",
+  "flash", "form_data?", "form_pairs", "format", "formats", "forwarded_authority",
+  "forwarded_for", "forwarded_port", "fresh?", "from", "fullpath", "gateway_interface", "get?",
+  "get_header", "has_content_type?", "has_header?", "have_cookie_jar?", "head?", "headers",
+  "host", "host_authority", "host_with_port", "hostname", "if_modified_since", "if_none_match",
+  "if_none_match_etags", "ip", "key?", "key_generator", "link?", "local?", "logger", "media_type",
+  "media_type_params", "method", "method_symbol", "negotiate", "negotiate_mime", "not_modified?",
+  "optional_port", "options?", "origin", "original_fullpath", "original_script_name",
+  "original_url", "parameters", "params", "parseable_data?", "patch?", "path", "path_info",
+  "path_parameters", "path_translated", "permissions_policy", "port", "port_string", "post?",
+  "pragma", "protocol", "put?", "query_parameters", "query_string", "raw_host_with_port",
+  "raw_post", "raw_request_method", "referer", "referrer", "remote_addr", "remote_host",
+  "remote_ident", "remote_ip", "remote_user", "request_id", "request_method",
+  "request_method_symbol", "request_parameters", "reset_csrf_token", "reset_session",
+  "route_uri_pattern", "routes", "scheme", "script_name", "send_early_hints", "server_authority",
+  "server_name", "server_port", "server_protocol", "server_software", "session",
+  "session_options", "set_header", "should_apply_vary_header?", "ssl?", "standard_port",
+  "standard_port?", "strict_freshness", "subdomain", "subdomains", "tld_length", "trace?",
+  "trusted_proxy?", "unlink?", "update_param", "url", "user_agent", "uuid", "variant", "version",
+  "x_csrf_token", "x_forwarded_for", "x_forwarded_host", "x_request_id", "xhr?",
   "xml_http_request?",
 ])
-
-const OBJECT_METHODS = new Set(["blank?", "is_a?", "nil?", "present?", "presence", "public_send", "respond_to?", "send", "then", "tap", "try", "try!"])
 
 const REASON = "since `request` is not the original request when the partial is rendered from a job or a broadcast"
 
@@ -45,7 +53,7 @@ function describesHTTPRequest(reads: RequestStateRead[]): boolean {
   return reads.every(({ call }) => {
     const named = namedCall(call)
 
-    return !named || HTTP_REQUEST_METHODS.has(named.name) || OBJECT_METHODS.has(named.name)
+    return !named || HTTP_REQUEST_METHODS.has(named.name) || RUBY_OBJECT_METHODS.has(named.name)
   })
 }
 

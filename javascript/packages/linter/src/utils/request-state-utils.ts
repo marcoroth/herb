@@ -6,6 +6,12 @@ import { strictLocalsDeclarationOf, strictLocalsDefaultsOf } from "./strict-loca
 import type { ParseResult, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
 
+export const RUBY_OBJECT_METHODS: ReadonlySet<string> = new Set([
+  "blank?", "class", "eql?", "equal?", "frozen?", "hash", "inspect", "instance_of?",
+  "instance_variable_get", "is_a?", "itself", "kind_of?", "nil?", "object_id", "presence",
+  "present?", "public_send", "respond_to?", "send", "tap", "then", "to_s", "try", "try!",
+])
+
 export interface RequestStateRead {
   node: PrismNode
   call: PrismNode | null
