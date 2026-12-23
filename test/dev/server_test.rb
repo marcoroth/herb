@@ -171,7 +171,7 @@ module Dev
       test "a server on #{host} stays in the registry without file locks" do
         begin
           port = Herb::Dev::Server.find_available_port(65_000, host: host)
-        rescue *Herb::Dev::Server::ADDRESS_ERRORS
+        rescue *Herb::Dev::ServerEntry::ADDRESS_ERRORS
           skip "#{host} unavailable"
         end
 

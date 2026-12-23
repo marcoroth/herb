@@ -7,6 +7,7 @@ require_relative "../dependencies"
 require_relative "../diagnostic"
 require_relative "../diagnostic/formatter"
 require_relative "classifier"
+require_relative "server_entry"
 
 module Herb
   module Dev
@@ -90,8 +91,8 @@ module Herb
         puts
         puts "Stopped."
         exit(0)
-      rescue *Herb::Dev::Server::ADDRESS_ERRORS => e
-        abort("Herb dev server not started. Cannot listen on '#{Herb::Dev::Server.resolve_host(@host)}': #{e.message}")
+      rescue *Herb::Dev::ServerEntry::ADDRESS_ERRORS => e
+        abort_unusable_host(e)
       ensure
         websocket&.stop
         terminal(SHOW_CURSOR)
@@ -124,6 +125,8 @@ module Herb
       #: () -> void
       def restart
         require_relative "server"
+
+        check_host
 
         Herb::Dev::ServerEntry.all.each(&:stop!)
         sleep 0.5
@@ -215,6 +218,18 @@ module Herb
         end
 
         exit(1)
+      end
+
+      #: () -> void
+      def check_host
+        Herb::Dev::Server.port_available?(0, host: @host)
+      rescue *Herb::Dev::ServerEntry::ADDRESS_ERRORS => e
+        abort_unusable_host(e)
+      end
+
+      #: (StandardError) -> void
+      def abort_unusable_host(error)
+        abort("Herb dev server not started. Cannot listen on '#{Herb::Dev::Server.resolve_host(@host)}': #{error.message}")
       end
 
       #: () -> Integer

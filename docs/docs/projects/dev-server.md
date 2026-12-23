@@ -23,6 +23,12 @@ HERB_DEV_HOST=0.0.0.0 herb dev
 
 The variable applies to both `herb dev` and a server started inside your application. For `herb dev` you can also pass `--host`, which takes precedence over the variable.
 
+The client still connects to `localhost`. When the server listens only on one specific address, such as `192.168.1.20`, add the `herb-dev-server-url` meta tag with that address to your layout:
+
+```html
+<meta name="herb-dev-server-url" content="ws://192.168.1.20:8592" />
+```
+
 A server inside a container has to listen on `0.0.0.0` before a published port can reach it. Publish the port on the loopback interface of the host, so other machines still cannot connect:
 
 ```bash

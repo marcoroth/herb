@@ -175,8 +175,10 @@ module Dev
 
     test "boots nothing when the system does not support the address family" do
       Dir.mktmpdir do |root|
-        Herb::Dev::Server.stub(:bind, ->(*) { raise Errno::EAFNOSUPPORT }) do
-          assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+        with_host_variable(nil) do
+          Herb::Dev::Server.stub(:bind, ->(*) { raise Errno::EAFNOSUPPORT }) do
+            assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+          end
         end
 
         assert_equal 1, logged.size
@@ -184,17 +186,21 @@ module Dev
       end
     end
 
-    test "boots nothing when the address disappears before the server starts" do
-      Dir.mktmpdir do |root|
-        Herb::Dev::Server.stub(:find_available_port, 65_000) do
-          Herb::Dev::Server.stub(:bind, ->(*) { raise Errno::EADDRNOTAVAIL }) do
-            assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+    [Errno::EADDRNOTAVAIL, Errno::EADDRINUSE].each do |error|
+      test "boots nothing when the server start raises #{error}" do
+        Dir.mktmpdir do |root|
+          with_host_variable(nil) do
+            Herb::Dev::Server.stub(:find_available_port, 65_000) do
+              Herb::Dev::Server.stub(:bind, ->(*) { raise error }) do
+                assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+              end
+            end
           end
-        end
 
-        assert_nil Herb::Dev.booted
-        assert_equal 1, logged.size
-        assert_match(/\AHerb dev server not started. Cannot listen on '127.0.0.1': /, logged.first)
+          assert_nil Herb::Dev.booted
+          assert_equal 1, logged.size
+          assert_match(/\AHerb dev server not started. Cannot listen on '127.0.0.1': /, logged.first)
+        end
       end
     end
 

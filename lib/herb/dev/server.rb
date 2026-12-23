@@ -26,7 +26,6 @@ module Herb
       DEFAULT_HOST = ServerEntry::DEFAULT_HOST #: String
       HOST_VARIABLE = "HERB_DEV_HOST" #: String
       LOCALHOST_HOSTS = [DEFAULT_HOST, "0.0.0.0", "::", "::1"].freeze #: Array[String]
-      ADDRESS_ERRORS = [SocketError, Errno::EADDRNOTAVAIL, Errno::EAFNOSUPPORT].freeze #: Array[singleton(StandardError)]
 
       Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 

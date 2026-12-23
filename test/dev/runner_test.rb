@@ -2,6 +2,7 @@
 
 require "tmpdir"
 require "fileutils"
+require "open3"
 
 require "minitest/mock"
 
@@ -482,6 +483,54 @@ module Dev
 
         assert_match(/\AHerb dev server not started. Cannot listen on '::1': /, error)
       end
+    end
+
+    test "a restart stops no server when it cannot listen on the host it was given" do
+      stopped = []
+      entry = Object.new
+      entry.define_singleton_method(:stop!) { stopped << true }
+
+      Herb::Dev::ServerEntry.stub(:all, [entry]) do
+        _output, error = capture_io do
+          assert_raises(SystemExit) { Herb::Dev::Runner.new(host: "192.0.2.1").restart }
+        end
+
+        assert_match(/\AHerb dev server not started. Cannot listen on '192.0.2.1': /, error)
+      end
+
+      assert_empty stopped
+    end
+
+    def run_without_gem(name)
+      script = <<~RUBY
+        require "herb"
+        require "herb/dev/runner"
+
+        Herb::Dependencies.singleton_class.prepend(Module.new do
+          def ensure_installed(name, ...)
+            raise LoadError, "missing \#{name}" if name == ARGV.first
+
+            super
+          end
+        end)
+
+        begin
+          Herb::Dev::Runner.new.run
+        rescue LoadError, SystemExit => e
+          print e.class
+        end
+      RUBY
+
+      output, = Open3.capture2(RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), "-e", script, name, err: File::NULL)
+      output
+    end
+
+    test "a missing cruise gem ends the run without another error" do
+      assert_equal "SystemExit", run_without_gem("cruise")
+    end
+
+    test "a missing websocket gem is the error that ends the run" do
+      assert_equal "LoadError", run_without_gem("websocket")
     end
 
     test "aborts with install instructions when the cruise gem cannot be loaded in a bundle" do

@@ -54,6 +54,12 @@ module Herb
       # : (String) -> void
       def check_existing_server: (String) -> void
 
+      # : () -> void
+      def check_host: () -> void
+
+      # : (StandardError) -> void
+      def abort_unusable_host: (StandardError) -> void
+
       # : () -> Integer
       def find_port: () -> Integer
 

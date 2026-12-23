@@ -138,7 +138,7 @@ module Herb
     #: [T] (^(String) -> void) { () -> T } -> T?
     def self.log_address_errors(logger)
       yield
-    rescue *Server::ADDRESS_ERRORS => e
+    rescue *ServerEntry::ADDRESS_ERRORS, Errno::EADDRINUSE => e
       logger.call("Herb dev server not started. Cannot listen on '#{Server.resolve_host}': #{e.message}")
 
       nil

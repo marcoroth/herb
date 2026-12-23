@@ -19,8 +19,6 @@ module Herb
 
       LOCALHOST_HOSTS: Array[String]
 
-      ADDRESS_ERRORS: Array[singleton(StandardError)]
-
       class Client < Struct[untyped]
         attr_accessor socket(): untyped
 
