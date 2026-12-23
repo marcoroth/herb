@@ -259,6 +259,37 @@ describe("file-scoped herb:disable autofix", () => {
     })
   })
 
+  test("updateCounters rewrites the count in the comment when the same text comes before it on the line", () => {
+    const source = dedent`
+      <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 8 %>
+      <DIV></DIV>
+    `
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: dedent`
+        <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 2 %>
+        <DIV></DIV>
+      `,
+      inserted: 0,
+      rewritten: 1,
+      deleted: 0,
+    })
+  })
+
+  test("autofix rewrites the count in the comment when the same text comes before it on the line", () => {
+    const source = dedent`
+      <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 8 %>
+      <DIV></DIV>
+    `
+
+    const drift = buildLinter().lint(source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")
+
+    expect(buildLinter().autofix(source, {}, drift).source).toBe(dedent`
+      <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 2 %>
+      <DIV></DIV>
+    `)
+  })
+
   test("updateCounters rewrites every drifted count in one directive", () => {
     const linter = buildLinter()
     const source = dedent`
