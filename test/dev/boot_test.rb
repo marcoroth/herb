@@ -186,7 +186,7 @@ module Dev
       end
     end
 
-    [Errno::EADDRNOTAVAIL, Errno::EADDRINUSE].each do |error|
+    [Errno::EADDRNOTAVAIL, Errno::EADDRINUSE, Errno::EINVAL].each do |error|
       test "boots nothing when the server start raises #{error}" do
         Dir.mktmpdir do |root|
           with_host_variable(nil) do

@@ -14,7 +14,7 @@ module Herb
       LOCK_ATTEMPTS = 50 #: Integer
       DEFAULT_HOST = "127.0.0.1" #: String
       WILDCARD_HOSTS = { "0.0.0.0" => DEFAULT_HOST, "::" => "::1" }.freeze #: Hash[String, String]
-      ADDRESS_ERRORS = [SocketError, Errno::EADDRNOTAVAIL, Errno::EAFNOSUPPORT].freeze #: Array[singleton(StandardError)]
+      ADDRESS_ERRORS = [SocketError, Errno::EADDRNOTAVAIL, Errno::EAFNOSUPPORT, Errno::EINVAL].freeze #: Array[singleton(StandardError)]
 
       attr_reader :pid #: Integer
       attr_reader :port #: Integer

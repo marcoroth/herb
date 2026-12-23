@@ -469,7 +469,7 @@ module Dev
           assert_raises(SystemExit) { Herb::Dev::Runner.new(path: root, host: "192.0.2.1").run }
         end
 
-        assert_match(/\AHerb dev server not started. Cannot listen on '192.0.2.1': /, error)
+        assert_match(/^Herb dev server not started. Cannot listen on '192.0.2.1': /, error)
       end
     end
 
@@ -481,7 +481,19 @@ module Dev
           end
         end
 
-        assert_match(/\AHerb dev server not started. Cannot listen on '::1': /, error)
+        assert_match(/^Herb dev server not started. Cannot listen on '::1': /, error)
+      end
+    end
+
+    test "aborts when a link-local address has no interface" do
+      Dir.mktmpdir do |root|
+        _output, error = capture_io do
+          Herb::Dev::Server.stub(:bind, ->(*) { raise Errno::EINVAL }) do
+            assert_raises(SystemExit) { Herb::Dev::Runner.new(path: root, host: "fe80::1").run }
+          end
+        end
+
+        assert_match(/^Herb dev server not started. Cannot listen on 'fe80::1': /, error)
       end
     end
 
@@ -495,7 +507,7 @@ module Dev
           assert_raises(SystemExit) { Herb::Dev::Runner.new(host: "192.0.2.1").restart }
         end
 
-        assert_match(/\AHerb dev server not started. Cannot listen on '192.0.2.1': /, error)
+        assert_match(/^Herb dev server not started. Cannot listen on '192.0.2.1': /, error)
       end
 
       assert_empty stopped
