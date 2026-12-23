@@ -14,7 +14,7 @@ It is also hard to work with when the string is safe. Editors, linters, and sear
 
 Most uses have a direct replacement. Call the method by name, let Rails build the URL with `url_for`, or move the decision into a helper that lists the possible cases.
 
-Calls that take a block, such as `builder.instance_eval { title "Products" }`, are not flagged, because the block is regular Ruby code. `eval` is only flagged when it is called without a receiver or on `self`, `Kernel`, `TOPLEVEL_BINDING` or a `binding`. On any other object, such as `redis.eval(script)`, the rule cannot tell whether it runs Ruby code.
+Calls to `instance_eval`, `class_eval` and `module_eval` that take a block, such as `builder.instance_eval { title "Products" }`, are not flagged, because the block is regular Ruby code. `eval` is only flagged when it is called without a receiver or on `self`, `Kernel`, `TOPLEVEL_BINDING` or a `binding`. On any other object, such as `redis.eval(script)`, the rule cannot tell whether it runs Ruby code.
 
 ## Examples
 
