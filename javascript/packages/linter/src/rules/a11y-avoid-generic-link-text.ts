@@ -1,5 +1,5 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { CHARACTER_REFERENCE_PATTERN, getAttribute, getNamedCharacterReference, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
+import { BaseRuleVisitor, decodeCharacterReferences } from "../utils/rule-utils.js"
+import { getAttribute, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -26,23 +26,6 @@ function isBannedText(text: string): boolean {
 
 function containsText(label: string, text: string): boolean {
   return ` ${stripText(label)} `.includes(` ${stripText(text)} `)
-}
-
-function decodeCodePoint(codePoint: number): string {
-  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-    return String.fromCodePoint(0xfffd)
-  }
-
-  return String.fromCodePoint(codePoint)
-}
-
-function decodeCharacterReferences(text: string): string {
-  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
-    if (hex) return decodeCodePoint(parseInt(hex, 16))
-    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
-
-    return (name && getNamedCharacterReference(name)?.characters) ?? reference
-  })
 }
 
 interface LinkText {
