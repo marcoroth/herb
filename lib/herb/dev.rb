@@ -84,13 +84,9 @@ module Herb
         return nil
       end
 
-      port = Server.find_available_port
+      port = available_port(logger)
 
-      unless port
-        logger.call("Herb dev server not started. No available ports found.")
-
-        return nil
-      end
+      return nil unless port
 
       configuration = Herb::Configuration.load(expanded)
       server = Server.new(port: port, project_path: expanded, kind: "embedded")
@@ -123,10 +119,25 @@ module Herb
 
       watching = watcher.watch_paths.map { |path| path == expanded ? path : path.delete_prefix("#{expanded}/") }.join(", ")
 
-      logger.call("Herb dev server watching #{watching} on ws://localhost:#{port}")
+      logger.call("Herb dev server watching #{watching} on #{server.url}")
 
       @booted
     end
+
+    #: (^(String) -> void) -> Integer?
+    def self.available_port(logger)
+      port = Server.find_available_port
+
+      logger.call("Herb dev server not started. No available ports found.") unless port
+
+      port
+    rescue SocketError, Errno::EADDRNOTAVAIL => e
+      logger.call("Herb dev server not started. Cannot listen on '#{Server.resolve_host}': #{e.message}")
+
+      nil
+    end
+
+    private_class_method :available_port
 
     #: () -> String?
     def self.missing_dependency

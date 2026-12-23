@@ -24,6 +24,26 @@ module Dev
       @logged || []
     end
 
+    def with_host_variable(value)
+      previous = ENV.fetch("HERB_DEV_HOST", nil)
+      ENV["HERB_DEV_HOST"] = value
+      yield
+    ensure
+      ENV["HERB_DEV_HOST"] = previous
+    end
+
+    def booted_address(host)
+      Dir.mktmpdir do |root|
+        with_host_variable(host) do
+          embedded = Herb::Dev.boot(root, environment: "development", logger: quiet)
+
+          embedded.server.instance_variable_get(:@server).local_address.ip_address
+        end
+      ensure
+        Herb::Dev.shutdown
+      end
+    end
+
     test "boots nothing outside development" do
       Dir.mktmpdir do |root|
         assert_nil Herb::Dev.boot(root, environment: "production", logger: quiet)
@@ -131,6 +151,25 @@ module Dev
         assert_predicate entry, :embedded?
       ensure
         Herb::Dev.shutdown
+      end
+    end
+
+    test "a booted server listens on the loopback interface by default" do
+      assert_equal "127.0.0.1", booted_address(nil)
+    end
+
+    test "a booted server listens on the host from the environment" do
+      assert_equal "0.0.0.0", booted_address("0.0.0.0")
+    end
+
+    test "boots nothing when it cannot listen on the host from the environment" do
+      Dir.mktmpdir do |root|
+        with_host_variable("192.0.2.1") do
+          assert_nil Herb::Dev.boot(root, environment: "development", logger: quiet)
+        end
+
+        assert_equal 1, logged.size
+        assert_match(/\AHerb dev server not started. Cannot listen on '192.0.2.1': /, logged.first)
       end
     end
 

@@ -24,9 +24,10 @@ module Herb
       HIDE_CURSOR = "\e[?25l" #: String
       SHOW_CURSOR = "\e[?25h" #: String
 
-      #: (?path: String, ?port: Integer?) -> void
-      def initialize(path: ".", port: nil)
+      #: (?path: String, ?host: String?, ?port: Integer?) -> void
+      def initialize(path: ".", host: nil, port: nil)
         @path = path
+        @host = host
         @port = port
       end
 
@@ -53,7 +54,7 @@ module Herb
         terminal(HIDE_CURSOR)
         print_header(config, expanded_path)
 
-        websocket = Herb::Dev::Server.new(port: port, project_path: expanded_path)
+        websocket = Herb::Dev::Server.new(host: @host, port: port, project_path: expanded_path)
         pipeline = Herb::Dev::Pipeline.new(server: websocket, configuration: config)
         pipeline.on_classified { |event, classification| paint(event, classification) }
 
@@ -76,7 +77,7 @@ module Herb
 
         websocket.start
 
-        puts "  #{fg("WebSocket:".ljust(11), 245)}#{fg("ws://localhost:#{websocket.port}", 250)}"
+        puts "  #{fg("WebSocket:".ljust(11), 245)}#{fg(websocket.url, 250)}"
         puts
         puts "  #{fg("Ready!", 42)} #{fg("Watching for changes...", 241)}"
         puts
@@ -89,6 +90,8 @@ module Herb
         puts
         puts "Stopped."
         exit(0)
+      rescue SocketError, Errno::EADDRNOTAVAIL => e
+        abort("Herb dev server not started. Cannot listen on '#{Herb::Dev::Server.resolve_host(@host)}': #{e.message}")
       ensure
         websocket&.stop
         terminal(SHOW_CURSOR)
@@ -218,7 +221,7 @@ module Herb
       def find_port
         return @port if @port
 
-        Herb::Dev::Server.find_available_port || abort("No available ports found")
+        Herb::Dev::Server.find_available_port(host: @host) || abort("No available ports found")
       end
 
       #: (Herb::Configuration, String) -> void

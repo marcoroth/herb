@@ -429,8 +429,46 @@ module Dev
     test "picks another port when something else uses the default one" do
       default_port = Herb::Dev::Server::DEFAULT_PORT
 
-      Herb::Dev::Server.stub(:port_available?, ->(port) { port != default_port }) do
+      Herb::Dev::Server.stub(:port_available?, ->(port, **) { port != default_port }) do
         assert_equal default_port + 1, Herb::Dev::Runner.new.send(:find_port)
+      end
+    end
+
+    test "looks for a port on the host it was given" do
+      hosts = []
+
+      Herb::Dev::Server.stub(:port_available?, ->(_port, host:) { hosts << host }) do
+        Herb::Dev::Runner.new(host: "0.0.0.0").send(:find_port)
+      end
+
+      assert_equal ["0.0.0.0"], hosts
+    end
+
+    test "starts the server on the host it was given" do
+      Dir.mktmpdir do |root|
+        hosts = []
+        stop = lambda do |host:, **|
+          hosts << host
+          raise Interrupt
+        end
+
+        Herb::Dev::Server.stub(:new, stop) do
+          capture_io do
+            assert_raises(SystemExit) { Herb::Dev::Runner.new(path: root, host: "0.0.0.0").run }
+          end
+        end
+
+        assert_equal ["0.0.0.0"], hosts
+      end
+    end
+
+    test "aborts when it cannot listen on the host it was given" do
+      Dir.mktmpdir do |root|
+        _output, error = capture_io do
+          assert_raises(SystemExit) { Herb::Dev::Runner.new(path: root, host: "192.0.2.1").run }
+        end
+
+        assert_match(/\AHerb dev server not started. Cannot listen on '192.0.2.1': /, error)
       end
     end
 

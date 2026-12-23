@@ -46,6 +46,9 @@ module Herb
     # : (String, ?watch_paths: Array[String]?, ?environment: String?, ?logger: ^(String) -> void) -> Embedded?
     def self.boot: (String, ?watch_paths: Array[String]?, ?environment: String?, ?logger: ^(String) -> void) -> Embedded?
 
+    # : (^(String) -> void) -> Integer?
+    def self.available_port: (^(String) -> void) -> Integer?
+
     # : () -> String?
     def self.missing_dependency: () -> String?
 

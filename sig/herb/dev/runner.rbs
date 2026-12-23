@@ -16,8 +16,8 @@ module Herb
 
       SHOW_CURSOR: String
 
-      # : (?path: String, ?port: Integer?) -> void
-      def initialize: (?path: String, ?port: Integer?) -> void
+      # : (?path: String, ?host: String?, ?port: Integer?) -> void
+      def initialize: (?path: String, ?host: String?, ?port: Integer?) -> void
 
       # : () -> void
       def run: () -> void
