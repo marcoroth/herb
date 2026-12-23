@@ -1,38 +1,15 @@
-import { SourceOffsets, isPrismNodeType, substringFromByteOffset } from "@herb-tools/core"
+import { SourceOffsets, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
-import { requestStateReadsOf } from "../utils/request-state-utils.js"
+import { requestStateLookupFor, requestStateReadsOf } from "../utils/request-state-utils.js"
 import { localVariableName } from "../utils/strict-locals-utils.js"
 
-import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
+import type { ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
-const LOOKUP_METHODS = new Set(["[]", "fetch", "dig"])
 const ROUTING_KEYS = new Set(["controller", "action"])
 const REASON = "since `params` does not hold the values of the original request when the partial is rendered from a job or a broadcast"
-
-interface ParamsLookup {
-  node: PrismNode
-  key: string
-}
-
-function literalKey(node: PrismNode): string | null {
-  if (!isPrismNodeType(node, "SymbolNode") && !isPrismNodeType(node, "StringNode")) return null
-
-  return node.unescaped?.value ?? null
-}
-
-function paramsLookupFor(call: PrismNode | null): ParamsLookup | null {
-  if (!call || !LOOKUP_METHODS.has(call.name)) return null
-
-  const lookupArguments = call.arguments_?.arguments_ ?? []
-  const keys = (call.name === "fetch" ? lookupArguments.slice(0, 1) : lookupArguments).map(literalKey)
-
-  if (keys.length === 0 || keys.includes(null)) return null
-
-  return { node: call, key: call.name === "dig" ? keys[keys.length - 1] : keys[0] }
-}
 
 export class ActionViewNoParamsInPartialsRule extends ParserRule {
   static ruleName = "actionview-no-params-in-partials"
@@ -68,7 +45,7 @@ export class ActionViewNoParamsInPartialsRule extends ParserRule {
     const offsets = new SourceOffsets(source)
 
     return requestStateReadsOf(result, "params", offsets, context).map(({ node, call, defaultedLocal, baseOffset }) => {
-      const lookup = paramsLookupFor(call)
+      const lookup = requestStateLookupFor(call)
       const { startOffset, length } = (lookup?.node ?? node).location
       const expression = substringFromByteOffset(source, baseOffset + startOffset, length)
       const message = defaultedLocal

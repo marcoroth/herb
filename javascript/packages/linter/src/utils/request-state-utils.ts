@@ -13,6 +13,13 @@ export const RUBY_OBJECT_METHODS: ReadonlySet<string> = new Set([
   "try", "try!",
 ])
 
+const LOOKUP_METHODS = new Set(["[]", "fetch", "dig"])
+
+export interface RequestStateLookup {
+  node: PrismNode
+  key: string
+}
+
 export interface RequestStateRead {
   node: PrismNode
   call: PrismNode | null
@@ -41,6 +48,30 @@ class RequestStateReadCollector extends PrismVisitor {
     this.visitChildNodes(node)
   }
 
+  visitIndexOrWriteNode(node: PrismNode): void {
+    this.collectIndexWrite(node)
+  }
+
+  visitIndexAndWriteNode(node: PrismNode): void {
+    this.collectIndexWrite(node)
+  }
+
+  visitIndexOperatorWriteNode(node: PrismNode): void {
+    this.collectIndexWrite(node)
+  }
+
+  visitIndexTargetNode(node: PrismNode): void {
+    this.collectIndexWrite(node)
+  }
+
+  private collectIndexWrite(node: PrismNode): void {
+    if (this.isRequestStateRead(node.receiver)) {
+      this.collect(node.receiver, node)
+    }
+
+    this.visitChildNodes(node)
+  }
+
   private collect(node: PrismNode, call: PrismNode | null): void {
     if (this.handledNodes.has(node)) return
 
@@ -56,6 +87,23 @@ class RequestStateReadCollector extends PrismVisitor {
 
     return !node.arguments_ && !node.block
   }
+}
+
+function literalKey(node: PrismNode): string | null {
+  if (!isPrismNodeType(node, "SymbolNode") && !isPrismNodeType(node, "StringNode")) return null
+
+  return node.unescaped?.value ?? null
+}
+
+export function requestStateLookupFor(call: PrismNode | null): RequestStateLookup | null {
+  if (!call || !LOOKUP_METHODS.has(call.name)) return null
+
+  const lookupArguments = call.arguments_?.arguments_ ?? []
+  const keys = (call.name === "fetch" ? lookupArguments.slice(0, 1) : lookupArguments).map(literalKey)
+
+  if (keys.length === 0 || keys.includes(null)) return null
+
+  return { node: call, key: call.name === "dig" ? keys[keys.length - 1] : keys[0] }
 }
 
 function readsIn(program: PrismNode, methodName: string): Pick<RequestStateRead, "node" | "call">[] {
