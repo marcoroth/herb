@@ -7,6 +7,8 @@ import { Config } from "@herb-tools/config"
 import { Linter } from "../src/linter.js"
 import { rules } from "../src/rules.js"
 
+import type { HerbConfigOptions, RuleConfig } from "@herb-tools/config"
+
 import { ActionViewNoSilentRenderRule } from "../src/rules/actionview-no-silent-render.js"
 import { HTMLNoUnescapedEntitiesRule } from "../src/rules/html-no-unescaped-entities.js"
 
@@ -98,6 +100,44 @@ describe("framework-scoped rules", () => {
     })
 
     expect(lint({ framework: "ruby" }, config)).toHaveLength(1)
+  })
+
+  function configFor(ruleConfig: RuleConfig, options: HerbConfigOptions = {}) {
+    return Config.fromObject({
+      ...options,
+      linter: { rules: { "actionview-no-silent-render": ruleConfig } }
+    })
+  }
+
+  test("runs on another framework when the rule is explicitly enabled", () => {
+    expect(lint(undefined, configFor({ enabled: true }))).toHaveLength(1)
+    expect(lint(undefined, configFor({ enabled: true }, { framework: "ruby" }))).toHaveLength(1)
+    expect(lint({ framework: "hanami" }, configFor({ enabled: true }))).toHaveLength(1)
+  })
+
+  test("an explicitly enabled rule still respects `only`", () => {
+    const config = configFor({ enabled: true, only: ["lib/generators/**/*"] }, { framework: "ruby" })
+
+    expect(lint({ fileName: "lib/generators/views/login.html.erb" }, config)).toHaveLength(1)
+    expect(lint({ fileName: "templates/login.html.erb" }, config)).toHaveLength(0)
+  })
+
+  test("an explicit `frameworks` wins over `enabled: true`", () => {
+    const config = configFor({ enabled: true, frameworks: ["actionview"] })
+
+    expect(lint({ framework: "ruby" }, config)).toHaveLength(0)
+    expect(lint({ framework: "actionview" }, config)).toHaveLength(1)
+  })
+
+  test("configuring a rule without `enabled: true` keeps it scoped to its frameworks", () => {
+    expect(lint({ framework: "ruby" }, configFor({ severity: "warning" }))).toHaveLength(0)
+    expect(lint({ framework: "ruby" }, configFor({ only: ["**/*"] }))).toHaveLength(0)
+  })
+
+  test("enabling every rule through `all` keeps rules scoped to their frameworks", () => {
+    const config = Config.fromObject({ linter: { rules: { all: { enabled: true } } } })
+
+    expect(lint({ framework: "ruby" }, config)).toHaveLength(0)
   })
 })
 

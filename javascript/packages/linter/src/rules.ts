@@ -12,6 +12,7 @@ import { A11yNoVisuallyHiddenInteractiveElementsRule } from "./rules/a11y-no-vis
 import { A11ySVGHasAccessibleTextRule } from "./rules/a11y-svg-has-accessible-text.js"
 
 import { ActionViewNoContentArgumentWithBlockRule } from "./rules/actionview-no-content-argument-with-block.js"
+import { ActionViewNoCookiesInPartialsRule } from "./rules/actionview-no-cookies-in-partials.js"
 import { ActionViewNoCurrentAttributesInPartialsRule } from "./rules/actionview-no-current-attributes-in-partials.js"
 import { ActionViewNoDuplicateYieldRule } from "./rules/actionview-no-duplicate-yield.js"
 import { ActionViewNoDynamicPartialPathRule } from "./rules/actionview-no-dynamic-partial-path.js"
@@ -20,8 +21,11 @@ import { ActionViewNoImplicitPartialRule } from "./rules/actionview-no-implicit-
 import { ActionViewNoImplicitPolymorphicURLRule } from "./rules/actionview-no-implicit-polymorphic-url.js"
 import { ActionViewNoLocalAssignsRule } from "./rules/actionview-no-local-assigns.js"
 import { ActionViewNoMistypedLocalsRule } from "./rules/actionview-no-mistyped-locals.js"
+import { ActionViewNoParamsInPartialsRule } from "./rules/actionview-no-params-in-partials.js"
 import { ActionViewNoRedundantLocalAssignsRule } from "./rules/actionview-no-redundant-local-assigns.js"
 import { ActionViewNoRenderOptionShadowingRule } from "./rules/actionview-no-render-option-shadowing.js"
+import { ActionViewNoRequestInPartialsRule } from "./rules/actionview-no-request-in-partials.js"
+import { ActionViewNoSessionInPartialsRule } from "./rules/actionview-no-session-in-partials.js"
 import { ActionViewNoSilentHelperRule } from "./rules/actionview-no-silent-helper.js"
 import { ActionViewNoSilentRenderRule } from "./rules/actionview-no-silent-render.js"
 import { ActionViewNoStrictLocalsErrorRule } from "./rules/actionview-no-strict-locals-error.js"
@@ -52,6 +56,7 @@ import { ERBNoEmptyControlFlowRule } from "./rules/erb-no-empty-control-flow.js"
 import { ERBNoEmptyTagsRule } from "./rules/erb-no-empty-tags.js"
 import { ERBNoExtraNewLineRule } from "./rules/erb-no-extra-newline.js"
 import { ERBNoExtraWhitespaceRule } from "./rules/erb-no-extra-whitespace-inside-tags.js"
+import { ERBNoGlobalVariablesRule } from "./rules/erb-no-global-variables.js"
 import { ERBNoInlineCaseConditionsRule } from "./rules/erb-no-inline-case-conditions.js"
 import { ERBNoInstanceVariablesInPartialsRule } from "./rules/erb-no-instance-variables-in-partials.js"
 import { ERBNoInterpolatedClassNamesRule } from "./rules/erb-no-interpolated-class-names.js"
@@ -199,6 +204,7 @@ export const rules: RuleClass[] = [
   A11ySVGHasAccessibleTextRule,
 
   ActionViewNoContentArgumentWithBlockRule,
+  ActionViewNoCookiesInPartialsRule,
   ActionViewNoCurrentAttributesInPartialsRule,
   ActionViewNoDuplicateYieldRule,
   ActionViewNoDynamicPartialPathRule,
@@ -207,8 +213,11 @@ export const rules: RuleClass[] = [
   ActionViewNoImplicitPolymorphicURLRule,
   ActionViewNoLocalAssignsRule,
   ActionViewNoMistypedLocalsRule,
+  ActionViewNoParamsInPartialsRule,
   ActionViewNoRedundantLocalAssignsRule,
   ActionViewNoRenderOptionShadowingRule,
+  ActionViewNoRequestInPartialsRule,
+  ActionViewNoSessionInPartialsRule,
   ActionViewNoSilentHelperRule,
   ActionViewNoSilentRenderRule,
   ActionViewNoStrictLocalsErrorRule,
@@ -239,6 +248,7 @@ export const rules: RuleClass[] = [
   ERBNoEmptyTagsRule,
   ERBNoExtraNewLineRule,
   ERBNoExtraWhitespaceRule,
+  ERBNoGlobalVariablesRule,
   ERBNoInlineCaseConditionsRule,
   ERBNoInstanceVariablesInPartialsRule,
   ERBNoInterpolatedClassNamesRule,

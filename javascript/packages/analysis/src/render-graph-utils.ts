@@ -17,6 +17,7 @@ export interface CallSiteLocation {
 export interface PartialCallSite {
   caller: string
   locals: string[]
+  objectLocal?: string
   ancestors: string[]
   ancestorAttributes?: StaticAttributeMap[]
   via?: CallSiteKind
