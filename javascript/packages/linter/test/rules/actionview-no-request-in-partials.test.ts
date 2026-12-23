@@ -53,6 +53,12 @@ describe("actionview-no-request-in-partials", () => {
     `, { fileName: "_navigation.html.erb" })
   })
 
+  test("includes empty parentheses", () => {
+    expectError(`Avoid reading \`request()\` in partials. Pass the values the partial needs in as locals, ${REASON}`, { line: 1, column: 10, endLine: 1, endColumn: 19 })
+
+    assertOffenses("<%= track(request()) %>", { fileName: "_navigation.html.erb" })
+  })
+
   test("flags the shorthand hash syntax", () => {
     expectError(`Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, { line: 1, column: 20, endLine: 1, endColumn: 27 })
 

@@ -82,6 +82,12 @@ describe("actionview-no-controller-state-in-partials", () => {
     `, { fileName: "_form.html.erb" })
   })
 
+  test("includes empty parentheses", () => {
+    expectWarning(readMessage("action_name()"), { line: 1, column: 4, endLine: 1, endColumn: 17 })
+
+    assertOffenses("<%= action_name() %>", { fileName: "_form.html.erb" })
+  })
+
   test("flags the shorthand hash syntax", () => {
     expectWarning(readMessage("controller_path", "controller_path"), { line: 1, column: 20, endLine: 1, endColumn: 35 })
 
