@@ -1,4 +1,4 @@
-import { BaseRuleVisitor, decodeCharacterReferences } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, decodeAttributeValue, decodeCharacterReferences } from "../utils/rule-utils.js"
 import { getAttribute, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
@@ -100,8 +100,8 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
 
     if (sourceLabel === null) return
 
-    const decodesAttributes = !isERBOpenTagNode(node.open_tag)
-    const label = decodesAttributes ? decodeCharacterReferences(sourceLabel ?? "") : sourceLabel ?? ""
+    const labelAttribute = getAttribute(node, "aria-label")
+    const label = labelAttribute && sourceLabel ? decodeAttributeValue(sourceLabel, labelAttribute) : ""
 
     if (label.trim()) {
       if (!containsText(label, linkText.text)) {
