@@ -429,6 +429,11 @@ describe("Minifier", () => {
       [`<div <%= tag.attributes role: foo %>></div>`, `<div role="<%=foo%>"></div>`],
       [`<div <%= tag.attributes class: "a #{b} c", id: "q" %>></div>`, `<div class="a <%=b%> c" id="q"></div>`],
       [`<div <%= tag.attributes data: { x: 1, y: "z#{q}" } %>></div>`, `<div data-x="1" data-y="z<%=q%>"></div>`],
+      [`<div <%= tag.attributes title: 'say "hi"' %>></div>`, `<div title="say &quot;hi&quot;"></div>`],
+      [`<div <%= tag.attributes title: "say \\"#{b}\\"" %>></div>`, `<div title="say &quot;<%=b%>&quot;"></div>`],
+      [`<div <%= tag.attributes class: 'a["b"]  c' %>></div>`, `<div class="a[&quot;b&quot;] c"></div>`],
+      [`<div <%= tag.attributes title: "it's" %>></div>`, `<div title="it's"></div>`],
+      [`<div title='say "hi"' <%= tag.attributes role: "a" %>></div>`, `<div title='say "hi"' role="a"></div>`],
       [`<div <%= tag.attributes(**foo) %>></div>`, `<div <%=tag.attributes({**foo})%>></div>`],
       [`<div <%= tag.attributes(role: "a", **foo) %> title="t"></div>`, `<div role="a" <%=tag.attributes({**foo})%> title="t"></div>`],
     ])("minifies %s", (template, expected) => {

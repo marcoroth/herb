@@ -82,6 +82,7 @@ export class MinifyPrinter extends IdentityPrinter {
   private attributeDepth = 0
   private attributeNameDepth = 0
   private attributeName: string | null = null
+  private attributeQuote: string | null = null
   private printingComment = false
   private lastRendered = ""
 
@@ -141,10 +142,12 @@ export class MinifyPrinter extends IdentityPrinter {
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
     if (this.attributeDepth > 0) {
+      const content = this.attributeQuote === '"' ? node.content.replaceAll('"', "&quot;") : node.content
+
       if (this.attributeName === "class") {
-        this.writeText(node.content)
+        this.writeText(content)
       } else {
-        this.emit(node.content)
+        this.emit(content)
       }
 
       return
@@ -249,7 +252,11 @@ export class MinifyPrinter extends IdentityPrinter {
   visitHTMLAttributeValueNode(node: Nodes.HTMLAttributeValueNode): void {
     this.attributeDepth++
 
-    if (node.quoted) this.emit(node.open_quote?.value ?? '"')
+    const previousQuote = this.attributeQuote
+
+    this.attributeQuote = node.quoted ? (node.open_quote?.value ?? '"') : null
+
+    if (this.attributeQuote) this.emit(this.attributeQuote)
 
     const previousPendingSpace = this.pendingSpace
     const previousHasRenderedContent = this.hasRenderedContent
@@ -264,6 +271,7 @@ export class MinifyPrinter extends IdentityPrinter {
 
     if (node.quoted) this.emit(node.close_quote?.value ?? '"')
 
+    this.attributeQuote = previousQuote
     this.attributeDepth--
   }
 
