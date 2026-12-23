@@ -51,11 +51,13 @@ describe("buildRenderGraph", () => {
       "app/views/posts/index.html.erb": [
         `<%= render partial: "posts/card", object: @post %>`,
         `<%= render partial: "posts/card", collection: @posts, as: :post %>`,
+        `<%= render partial: "posts/card", object: @post, as: "entry" %>`,
+        `<%= render partial: "posts/card", object: @post, as: name %>`,
         `<%= render "posts/card" %>`,
       ].join("\n"),
     })
 
-    expect(callers.callersOf("app/views/posts/_card.html.erb").map(callSite => callSite.objectLocal)).toEqual(["card", "post", undefined])
+    expect(callers.callersOf("app/views/posts/_card.html.erb").map(callSite => callSite.objectLocal)).toEqual(["card", "post", "entry", undefined, undefined])
   })
 
   test("collects the locals every call site passes", async () => {

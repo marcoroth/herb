@@ -228,6 +228,24 @@ describe("actionview-no-params-in-partials", () => {
     `, { fileName: "_search.html.erb" })
   })
 
+  test("flags a default that reads params before the local is set", () => {
+    expectError(`Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, ${REASON}`, [1, 20])
+
+    assertOffenses(dedent`
+      <%# locals: (query: params[:q], params: {}) %>
+
+      <%= query %> <%= params[:sort] %>
+    `, { fileName: "_search.html.erb" })
+  })
+
+  test("does not flag a default that reads an earlier local named params", () => {
+    expectNoOffenses(dedent`
+      <%# locals: (params:, query: params[:q]) %>
+
+      <%= query %>
+    `, { fileName: "_search.html.erb" })
+  })
+
   test("does not flag a local that an earlier default assigns", () => {
     expectNoOffenses(dedent`
       <%# locals: (seed: (params = { query: "local" }), query: params[:query]) %>

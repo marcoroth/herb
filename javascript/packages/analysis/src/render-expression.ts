@@ -15,7 +15,7 @@ export function renderPartialExpression(call: PrismNode): RenderPartialExpressio
 
   if (!first) return null
 
-  const named = namedPartialArgument(args)
+  const named = namedArgument(args, "partial")
 
   if (named) return { node: named, explicit: true }
 
@@ -24,14 +24,20 @@ export function renderPartialExpression(call: PrismNode): RenderPartialExpressio
   return { node: first, explicit: false }
 }
 
-function namedPartialArgument(args: PrismNode[]): PrismNode | null {
+export function renderArgument(call: PrismNode | null, name: string): PrismNode | null {
+  if (!isPrismNodeType(call, "CallNode")) return null
+
+  return namedArgument(call.arguments_?.arguments_ ?? [], name)
+}
+
+function namedArgument(args: PrismNode[], name: string): PrismNode | null {
   for (const argument of args) {
     if (!isPrismNodeType(argument, "KeywordHashNode")) continue
 
     for (const element of argument.elements ?? []) {
       if (!isPrismNodeType(element, "AssocNode")) continue
       if (!isPrismNodeType(element.key, "SymbolNode")) continue
-      if (element.key.unescaped?.value !== "partial") continue
+      if (element.key.unescaped?.value !== name) continue
 
       return element.value
     }

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs"
 import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
 import { outranksTemplate } from "./partial-index"
 import { layoutCandidatesFor, templateNameForFile, isPartialPath } from "./partial-resolution"
-import { renderPartialExpression } from "./render-expression"
+import { renderArgument, renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
 
 import { RenderGraph } from "./render-graph"
@@ -170,7 +170,13 @@ function objectLocalPassedBy(node: ERBRenderNode, name: string): string | null {
 
   if (!keywords?.object && !keywords?.collection) return null
 
-  return keywords.as_name?.value ?? name.split("/").pop() ?? null
+  if (!keywords.as_name) return name.split("/").pop() ?? null
+
+  const alias = renderArgument(node.prismNode, "as")
+
+  if (!isPrismNodeType(alias, "SymbolNode") && !isPrismNodeType(alias, "StringNode")) return null
+
+  return alias.unescaped?.value ?? null
 }
 
 function partialNameRenderedBy(node: ERBRenderNode): string | null {

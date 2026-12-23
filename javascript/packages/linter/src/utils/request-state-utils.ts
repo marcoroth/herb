@@ -84,13 +84,14 @@ export function requestStateReadsOf(result: ParseResult, methodName: string, off
   if (!program) return []
 
   const localReceived = receivesLocal(result, methodName, context)
-  const requestReadsIn = (node: PrismNode) => readsIn(node, methodName).filter(read => !localReceived || isExplicitCall(read.node))
-  const reads: RequestStateRead[] = requestReadsIn(program).map(read => ({ ...read, defaultedLocal: null, baseOffset: 0 }))
+  const reads: RequestStateRead[] = readsIn(program, methodName)
+    .filter(read => !localReceived || isExplicitCall(read.node))
+    .map(read => ({ ...read, defaultedLocal: null, baseOffset: 0 }))
 
   if (!context?.herb) return reads
 
   for (const { local, program: defaultProgram, startOffset } of strictLocalsDefaultsOf(result.value, context.herb, offsets)) {
-    for (const read of requestReadsIn(defaultProgram)) {
+    for (const read of readsIn(defaultProgram, methodName)) {
       reads.push({ ...read, defaultedLocal: local, baseOffset: startOffset })
     }
   }
