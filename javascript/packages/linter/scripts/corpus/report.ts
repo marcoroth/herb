@@ -29,9 +29,10 @@ const MARKER = "<!-- corpus-linter-report -->"
 const SAMPLE_SIZE = 25
 const MAX_SOURCE_LENGTH = 140
 const MAX_FAILURES = 10
+const MAX_ERROR_LENGTH = 200
 
 /** GitHub rejects comments above 65,536 characters. */
-const MAX_DETAILS_LENGTH = 55_000
+const MAX_REPORT_LENGTH = 65_000
 
 const number = new Intl.NumberFormat("en-US")
 
@@ -201,6 +202,7 @@ function main() {
       branch: { type: "string" },
       corpus: { type: "string" },
       commit: { type: "string", default: "main" },
+      head: { type: "string" },
       out: { type: "string" },
     },
   })
@@ -209,7 +211,7 @@ function main() {
   const base = readRun(values.base)
 
   if (!values.rules || !values.corpus || !values.out || !branch) {
-    console.error("usage: report.ts --rules <file> --branch <run> --corpus <directory> --out <file> [--base <run>] [--commit <sha>]")
+    console.error("usage: report.ts --rules <file> --branch <run> --corpus <directory> --out <file> [--base <run>] [--commit <corpus sha>] [--head <pull request sha>]")
     process.exit(1)
   }
 
@@ -220,14 +222,20 @@ function main() {
     process.exit(1)
   }
 
+  const failures = [...(base?.failures ?? []).map(failure => ({ ...failure, run: "base" })), ...branch.failures.map(failure => ({ ...failure, run: "branch" }))]
+  const failedApps = new Set(failures.map(failure => failure.app))
+  const measured = (run: CorpusRun | undefined) => (run?.offenses ?? []).filter(offense => !failedApps.has(appOf(offense)))
+  const branchOffenses = measured(branch)
+  const baseOffenses = measured(base)
+  const templateCount = Object.entries(branch.templates).reduce((sum, [app, count]) => failedApps.has(app) ? sum : sum + count, 0)
+
   const summary: string[] = []
-  const details: string[] = []
-  const omitted: string[] = []
+  const listsByRule = new Map<string, string[]>()
 
   for (const rule of [...rules.added, ...rules.changed]) {
     const isNew = rules.added.includes(rule)
-    const after = branch.offenses.filter(offense => offense.rule === rule)
-    const before = base?.offenses.filter(offense => offense.rule === rule) ?? []
+    const after = branchOffenses.filter(offense => offense.rule === rule)
+    const before = baseOffenses.filter(offense => offense.rule === rule)
     const comparison = compare(before, after)
     const { gained, lost, reworded, moved } = comparison
     const templates = new Set(after.map(offense => offense.file)).size
@@ -238,7 +246,7 @@ function main() {
 
     summary.push(`| \`${rule}\` | ${isNew ? "–" : number.format(before.length)} | ${number.format(after.length)} | ${change} | ${number.format(templates)} | ${number.format(apps)} |`)
 
-    const lists = [
+    listsByRule.set(rule, [
       ...list(plural(gained.length, isNew ? "offense" : "new offense"), gained.map(withMessage)),
       ...list(`${plural(lost.length, "offense")} no longer reported`, lost.map(withMessage)),
       ...list(`${plural(reworded.length, "offense")} reworded`, reworded.map(({ before, after }) => ({
@@ -249,45 +257,55 @@ function main() {
         ...withMessage(after),
         note: `${formatRange(before)} → ${formatRange(after)}`,
       }))),
+    ])
+  }
+
+  const render = (details: string[], omitted: string[]): string => {
+    const report = [
+      MARKER,
+      "### Corpus: Linter offenses",
+      "",
+      "| Rule | Before | After | Change | Templates | Apps |",
+      "| --- | ---: | ---: | ---: | ---: | ---: |",
+      ...summary,
+      "",
+      `Only the rules this pull request adds or changes were run, over ${plural(templateCount, "template")} from ${plural(branch.apps - failedApps.size, "app")} in [\`herb-corpus\`](https://github.com/marcoroth/herb-corpus).${values.head ? ` Measured at ${values.head}.` : ""}`,
+      "",
+      ...details,
     ]
 
-    if ([...details, ...lists].join("\n").length > MAX_DETAILS_LENGTH) {
-      omitted.push(`\`${rule}\``)
+    if (omitted.length > 0) {
+      report.push(`The offenses of ${omitted.map(rule => `\`${rule}\``).join(", ")} don't fit into this comment. The \`corpus-linter-runs\` artifact lists all of them.`, "")
+    }
+
+    if (failures.length > 0) {
+      report.push("> [!WARNING]", `> The linter failed on ${plural(failedApps.size, "app")}, so the offenses in ${failedApps.size === 1 ? "it" : "them"} are not part of this report:`)
+      report.push(...failures.slice(0, MAX_FAILURES).map(({ app, run, error }) => `> - \`${app}\` (${run}): <code>${escapeText(error.slice(0, MAX_ERROR_LENGTH))}</code>`))
+
+      if (failures.length > MAX_FAILURES) report.push(`> - and ${number.format(failures.length - MAX_FAILURES)} more`)
+
+      report.push("")
+    }
+
+    return report.join("\n")
+  }
+
+  const reserved = render([], [...listsByRule.keys()]).length
+  const details: string[] = []
+  const omitted: string[] = []
+
+  for (const [rule, lists] of listsByRule) {
+    if (reserved + [...details, ...lists, ""].join("\n").length > MAX_REPORT_LENGTH) {
+      omitted.push(rule)
     } else {
       details.push(...lists)
     }
   }
 
-  const failures = [...(base?.failures ?? []).map(failure => ({ ...failure, run: "base" })), ...branch.failures.map(failure => ({ ...failure, run: "branch" }))]
+  const report = render(details, omitted)
 
-  const report = [
-    MARKER,
-    "### Corpus: Linter offenses",
-    "",
-    "| Rule | Before | After | Change | Templates | Apps |",
-    "| --- | ---: | ---: | ---: | ---: | ---: |",
-    ...summary,
-    "",
-    `Only the rules this pull request adds or changes were run, over ${plural(branch.templates, "template")} from ${plural(branch.apps, "app")} in [\`herb-corpus\`](https://github.com/marcoroth/herb-corpus).`,
-    "",
-    ...details,
-  ]
-
-  if (omitted.length > 0) {
-    report.push(`The offenses of ${omitted.join(", ")} don't fit into this comment. The \`corpus-linter-runs\` artifact lists all of them.`, "")
-  }
-
-  if (failures.length > 0) {
-    report.push("> [!WARNING]", `> The linter failed on ${plural(failures.length, "run")}, so the counts are incomplete:`)
-    report.push(...failures.slice(0, MAX_FAILURES).map(({ app, run, error }) => `> - \`${app}\` (${run}): <code>${escapeText(error)}</code>`))
-
-    if (failures.length > MAX_FAILURES) report.push(`> - and ${number.format(failures.length - MAX_FAILURES)} more`)
-
-    report.push("")
-  }
-
-  writeFileSync(values.out, report.join("\n"))
-  console.log(report.join("\n"))
+  writeFileSync(values.out, report)
+  console.log(report)
 }
 
 main()

@@ -59,7 +59,7 @@ async function measureApp(app: string, corpus: string, linter: string, workspace
       throw new Error(report.message ?? "the linter did not finish")
     }
 
-    run.templates += report.summary?.filesChecked ?? 0
+    run.templates[app] = report.summary?.filesChecked ?? 0
 
     for (const { filename, code, location, severity, message } of report.offenses) {
       if (!run.rules.includes(code)) continue
@@ -95,7 +95,7 @@ async function main() {
   const workspace = realpathSync(mkdtempSync(join(tmpdir(), "herb-corpus-")))
 
   const apps = readdirSync(corpus, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)
-  const run: CorpusRun = { rules: values.only.split(","), apps: apps.length, templates: 0, failures: [], offenses: [] }
+  const run: CorpusRun = { rules: values.only.split(","), apps: apps.length, templates: {}, failures: [], offenses: [] }
   const queue = [...apps]
 
   try {
@@ -113,9 +113,11 @@ async function main() {
 
   writeFileSync(values.out, `${JSON.stringify(run, null, 2)}\n`)
 
-  console.log(`${run.offenses.length} offenses in ${run.templates} templates across ${run.apps} apps, ${run.failures.length} apps failed`)
+  const templates = Object.values(run.templates).reduce((sum, count) => sum + count, 0)
 
-  if (run.templates === 0) {
+  console.log(`${run.offenses.length} offenses in ${templates} templates across ${run.apps} apps, ${run.failures.length} apps failed`)
+
+  if (templates === 0) {
     console.error("The linter did not check any template")
     process.exit(1)
   }

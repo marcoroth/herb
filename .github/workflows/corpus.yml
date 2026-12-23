@@ -720,6 +720,8 @@ jobs:
 
       - name: Write the report
         if: steps.rules.outputs.all != ''
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |-
           npx tsx javascript/packages/linter/scripts/corpus/report.ts \
             --rules rules.json \
@@ -727,6 +729,7 @@ jobs:
             --branch corpus/runs/linter-branch.json \
             --corpus corpus/erb \
             --commit "$(git -C corpus rev-parse HEAD)" \
+            --head "$HEAD_SHA" \
             --out linter-comment.md
 
       - name: Comment on the pull request
@@ -741,7 +744,7 @@ jobs:
           fi
 
           existing=$(gh api --paginate "repos/${{ github.repository }}/issues/$NUMBER/comments" \
-            --jq '.[] | select(.body | contains("<!-- corpus-linter-report -->")) | .id' | head -n 1)
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id' | head -n 1)
 
           if [ ! -f linter-comment.md ]; then
             if [ -n "$existing" ]; then

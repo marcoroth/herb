@@ -21,7 +21,8 @@ export interface CorpusOffense {
 export interface CorpusRun {
   rules: string[]
   apps: number
-  templates: number
+  /** The number of checked templates per app. */
+  templates: Record<string, number>
   failures: { app: string, error: string }[]
   offenses: CorpusOffense[]
 }
