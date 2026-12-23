@@ -7,16 +7,15 @@ import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const REASON = "since every request and thread in the process shares the same global variable"
+const ERROR_VARIABLES = new Set(["$!", "$@"])
+const PROCESS_ID_VARIABLE = "$$"
+const METHOD_LOCAL_VARIABLES = new Set(["$~", "$_"])
 
 interface GlobalVariableReference {
   name: string
   write: boolean
   startOffset: number
   length: number
-}
-
-function isNamedGlobalVariable(name: string): boolean {
-  return /^\$[\p{L}_]/u.test(name) && name !== "$_"
 }
 
 class GlobalVariableCollector extends PrismVisitor {
@@ -52,7 +51,7 @@ class GlobalVariableCollector extends PrismVisitor {
   }
 
   private collect(node: PrismNode, location: { startOffset: number, length: number }, write: boolean): void {
-    if (!isNamedGlobalVariable(node.name)) return
+    if (METHOD_LOCAL_VARIABLES.has(node.name)) return
 
     this.references.push({ name: node.name, write, startOffset: location.startOffset, length: location.length })
   }
@@ -108,6 +107,14 @@ export class ERBNoGlobalVariablesRule extends ParserRule {
   private messageFor(name: string, write: boolean): string {
     if (write) {
       return `Avoid assigning the global variable \`${name}\` in templates. Use a local variable instead, ${REASON}.`
+    }
+
+    if (ERROR_VARIABLES.has(name)) {
+      return `Avoid reading \`${name}\` in templates. Handle the error in the controller or a helper instead, since its details can expose internals of the application to visitors.`
+    }
+
+    if (name === PROCESS_ID_VARIABLE) {
+      return `Avoid reading \`${name}\` in templates. Pass the value into the template or expose it through a helper instead, since it exposes the process ID of the server.`
     }
 
     return `Avoid reading the global variable \`${name}\` in templates. Pass the value into the template or expose it through a helper instead, ${REASON}.`

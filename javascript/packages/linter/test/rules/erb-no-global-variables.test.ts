@@ -71,14 +71,47 @@ describe("erb-no-global-variables", () => {
     `, { fileName: "_theme.html.erb" })
   })
 
-  test("does not flag Ruby's special variables", () => {
-    expectNoOffenses(dedent`
-      <%= $! %>
-      <%= $$ %>
-      <%= $~ %>
-      <%= $_ %>
-      <%= $1 if name =~ /(a)/ %>
+  test("flags the current error and its backtrace", () => {
+    const errorMessage = (name: string) => `Avoid reading \`${name}\` in templates. Handle the error in the controller or a helper instead, since its details can expose internals of the application to visitors.`
+
+    expectError(errorMessage("$!"), { line: 1, column: 46, endLine: 1, endColumn: 48 })
+    expectError(errorMessage("$@"), [2, 4])
+
+    assertOffenses(dedent`
+      <%= cluster.endpoint rescue "Error finding: #{$!}" %>
+      <%= $@ %>
+    `)
+  })
+
+  test("flags the process ID", () => {
+    expectError("Avoid reading `$$` in templates. Pass the value into the template or expose it through a helper instead, since it exposes the process ID of the server.", { line: 1, column: 4, endLine: 1, endColumn: 6 })
+
+    assertOffenses("<%= $$ %>")
+  })
+
+  test("flags other special variables", () => {
+    expectError(readMessage("$0"), [1, 4])
+    expectError(readMessage("$PROGRAM_NAME"), [2, 4])
+    expectError(writeMessage("$,"), [3, 3])
+
+    assertOffenses(dedent`
       <%= $0 %>
+      <%= $PROGRAM_NAME %>
+      <% $, = ", " %>
+    `)
+  })
+
+  test("does not flag the results of the last match or the last line read", () => {
+    expectNoOffenses(dedent`
+      <% if name =~ /(a)/ %>
+        <%= $1 %>
+        <%= $~ %>
+        <%= $& %>
+        <%= $\` %>
+        <%= $' %>
+        <%= $+ %>
+      <% end %>
+      <%= $_ %>
     `)
   })
 

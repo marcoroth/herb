@@ -12,7 +12,11 @@ A global variable can be set from anywhere in the application, so a template tha
 
 Passing the value into the template, or reading it through a helper, gives the dependency a name and one place to look for it. For a value that is only needed inside the template, a local variable is enough.
 
-The rule also checks the defaults in a strict locals declaration. Ruby's special variables that are written with punctuation or digits, such as `$!`, `$$` and `$1`, are not flagged, since Ruby sets those itself.
+Ruby's own global variables are flagged as well. `$!` and `$@` hold the current error and its backtrace, and printing them can expose internals of the application to visitors. `$$` exposes the process ID of the server.
+
+The variables that hold the result of the last regular expression match, such as `$1` and `$~`, are not flagged, and neither is `$_`. Ruby keeps those local to the current method, so they behave like local variables.
+
+The rule also checks the defaults in a strict locals declaration.
 
 ## Examples
 
@@ -39,6 +43,10 @@ The rule also checks the defaults in a strict locals declaration. Ruby's special
 
 ```erb
 <% $total = items.sum(&:price) %>
+```
+
+```erb
+<%= cluster.api_endpoint rescue "Error finding the endpoint: #{$!}" %>
 ```
 
 ## References
