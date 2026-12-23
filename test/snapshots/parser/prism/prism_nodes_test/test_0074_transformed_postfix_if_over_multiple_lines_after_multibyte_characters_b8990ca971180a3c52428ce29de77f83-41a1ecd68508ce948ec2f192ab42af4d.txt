@@ -46,7 +46,7 @@ options: {transform_conditionals: true, prism_nodes: true}
         │   └── @ ERBContentNode (location: (1:2)-(3:6))
         │       ├── tag_opening: "<%=" (location: (1:2)-(1:5))
         │       ├── content: " foo(1,
-        │         2) " (location: (1:5)-(1:18))
+        │         2) " (location: (1:5)-(2:5))
         │       ├── tag_closing: "%>" (location: (3:4)-(3:6))
         │       ├── parsed: false
         │       ├── valid: true

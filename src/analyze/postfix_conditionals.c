@@ -189,15 +189,14 @@ static bool append_body_statement(
   pm_node_t* conditional_node,
   AST_ERB_CONTENT_NODE_T* erb_node,
   static_output_node_type_T static_node_type,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
-  position_T content_start = erb_node->content->location.start;
-
   if (append_static_output_node(
         statements,
         conditional_statements(conditional_node),
-        erb_node->analyzed_ruby,
-        content_start,
+        erb_node,
+        source_offsets,
         static_node_type,
         allocator
       )) {
@@ -207,11 +206,8 @@ static bool append_body_statement(
   body_info_T info = extract_body_info(conditional_node, erb_node->analyzed_ruby, allocator);
   if (!info.source) { return false; }
 
-  position_T body_start = { .line = content_start.line,
-                            .column = content_start.column + (uint32_t) info.offset_in_content };
-
-  position_T body_end = { .line = content_start.line,
-                          .column = content_start.column + (uint32_t) (info.offset_in_content + info.length) };
+  position_T body_start = erb_content_position_at(erb_node, source_offsets, info.offset_in_content);
+  position_T body_end = erb_content_position_at(erb_node, source_offsets, info.offset_in_content + info.length);
 
   uint32_t body_offset = erb_node->content->range.from + (uint32_t) info.offset_in_content;
   range_T body_range = { .from = body_offset, .to = body_offset + (uint32_t) info.length };
@@ -246,6 +242,7 @@ static AST_NODE_T* transform_conditional(
   AST_ERB_CONTENT_NODE_T* erb_node,
   pm_node_t* conditional_node,
   static_output_node_type_T static_node_type,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
   char* condition_source =
@@ -269,11 +266,19 @@ static AST_NODE_T* transform_conditional(
   pm_if_node_t* nested_ternary = find_nested_ternary(conditional_node);
 
   AST_NODE_T* ternary_replacement =
-    nested_ternary ? transform_ternary_expression(erb_node, nested_ternary, static_node_type, allocator) : NULL;
+    nested_ternary ? transform_ternary_expression(erb_node, nested_ternary, static_node_type, source_offsets, allocator)
+                   : NULL;
 
   if (ternary_replacement) {
     hb_array_pointer_append(statements, ternary_replacement);
-  } else if (!append_body_statement(statements, conditional_node, erb_node, static_node_type, allocator)) {
+  } else if (!append_body_statement(
+               statements,
+               conditional_node,
+               erb_node,
+               static_node_type,
+               source_offsets,
+               allocator
+             )) {
     return NULL;
   }
 
@@ -363,7 +368,8 @@ static void transform_conditional_array(
     pm_node_t* conditional_node = find_postfix_conditional_statement(erb_node->analyzed_ruby);
     if (!conditional_node) { continue; }
 
-    AST_NODE_T* replacement = transform_conditional(erb_node, conditional_node, static_node_type, context->allocator);
+    AST_NODE_T* replacement =
+      transform_conditional(erb_node, conditional_node, static_node_type, context->source_offsets, context->allocator);
     if (replacement) {
       hb_array_pointer_set(array, i, replacement);
       ast_node_free(child, context->allocator);

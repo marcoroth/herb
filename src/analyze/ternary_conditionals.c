@@ -101,29 +101,18 @@ static bool append_branch_statement(
   pm_statements_node_t* branch,
   AST_ERB_CONTENT_NODE_T* erb_node,
   static_output_node_type_T static_node_type,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
-  position_T content_start = erb_node->content->location.start;
-
-  if (append_static_output_node(
-        statements,
-        branch,
-        erb_node->analyzed_ruby,
-        content_start,
-        static_node_type,
-        allocator
-      )) {
+  if (append_static_output_node(statements, branch, erb_node, source_offsets, static_node_type, allocator)) {
     return true;
   }
 
   body_info_T info = extract_statements_body_info(branch, erb_node->analyzed_ruby, allocator);
   if (!info.source) { return false; }
 
-  position_T branch_start = { .line = content_start.line,
-                              .column = content_start.column + (uint32_t) info.offset_in_content };
-
-  position_T branch_end = { .line = content_start.line,
-                            .column = content_start.column + (uint32_t) (info.offset_in_content + info.length) };
+  position_T branch_start = erb_content_position_at(erb_node, source_offsets, info.offset_in_content);
+  position_T branch_end = erb_content_position_at(erb_node, source_offsets, info.offset_in_content + info.length);
 
   uint32_t branch_offset = erb_node->content->range.from + (uint32_t) info.offset_in_content;
   range_T branch_range = { .from = branch_offset, .to = branch_offset + (uint32_t) info.length };
@@ -164,6 +153,7 @@ AST_NODE_T* transform_ternary_expression(
   AST_ERB_CONTENT_NODE_T* erb_node,
   pm_if_node_t* if_node,
   static_output_node_type_T static_node_type,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
   pm_else_node_t* else_node = (pm_else_node_t*) if_node->subsequent;
@@ -191,11 +181,25 @@ AST_NODE_T* transform_ternary_expression(
   hb_array_T* true_statements = hb_array_pointer_new(1, allocator);
   hb_array_T* false_statements = hb_array_pointer_new(1, allocator);
 
-  if (!append_branch_statement(true_statements, if_node->statements, erb_node, static_node_type, allocator)) {
+  if (!append_branch_statement(
+        true_statements,
+        if_node->statements,
+        erb_node,
+        static_node_type,
+        source_offsets,
+        allocator
+      )) {
     return NULL;
   }
 
-  if (!append_branch_statement(false_statements, else_node->statements, erb_node, static_node_type, allocator)) {
+  if (!append_branch_statement(
+        false_statements,
+        else_node->statements,
+        erb_node,
+        static_node_type,
+        source_offsets,
+        allocator
+      )) {
     return NULL;
   }
 
@@ -282,8 +286,13 @@ static void transform_ternary_array(
     pm_node_t* ternary_node = find_ternary_statement(erb_node->analyzed_ruby);
     if (!ternary_node) { continue; }
 
-    AST_NODE_T* replacement =
-      transform_ternary_expression(erb_node, (pm_if_node_t*) ternary_node, static_node_type, context->allocator);
+    AST_NODE_T* replacement = transform_ternary_expression(
+      erb_node,
+      (pm_if_node_t*) ternary_node,
+      static_node_type,
+      context->source_offsets,
+      context->allocator
+    );
     if (replacement) {
       hb_array_pointer_set(array, i, replacement);
       ast_node_free(child, context->allocator);

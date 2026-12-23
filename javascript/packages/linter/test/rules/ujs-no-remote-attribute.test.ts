@@ -145,6 +145,22 @@ describe("ujs-no-remote-attribute", () => {
         <% end %>
       `)
     })
+
+    test("fails on the line of the option for a ternary over multiple lines", () => {
+      expectWarning(OPTION_MESSAGE, { line: 3, column: 23 })
+
+      assertOffenses(dedent`
+        <%= x ?
+          "a" :
+          link_to("D", x_path, remote: true) %>
+      `)
+    })
+
+    test("fails on the column of the option after multibyte characters in a ternary", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 43 })
+
+      assertOffenses(`<%= x == "éé" ? "a" : link_to("D", x_path, remote: true) %>`)
+    })
   })
 
   describe("with the raw linter", () => {

@@ -198,5 +198,21 @@ module Analyze
         <%= '<b>' if selected %>
       HTML
     end
+
+    test "body and condition over multiple lines" do
+      assert_parsed_snapshot("<%= foo(1,\n  2) if\n  x %>", transform_conditionals: true)
+    end
+
+    test "multibyte characters in the body" do
+      assert_parsed_snapshot(%(<p>é</p><%= "é" + a if b %>), transform_conditionals: true)
+    end
+
+    test "string literal on its own line" do
+      assert_parsed_snapshot("<%=\n  'é' if x %>", transform_conditionals: true)
+    end
+
+    test "tag helper on its own line" do
+      assert_parsed_snapshot("<%=\n  link_to 'é', x_path, class: 'a' if x %>", action_view_helpers: true)
+    end
   end
 end
