@@ -74,6 +74,54 @@ describe("actionview-no-session-in-partials", () => {
     `, { fileName: "_theme.html.erb" })
   })
 
+  test("flags changes to a value inside of the session", () => {
+    for (const [line, key] of ["a", "cart", "settings", "tags"].entries()) {
+      expectError(`Avoid changing \`session[:${key}]\` in partials. ${WRITE_ADVICE}`, [line + 1, 3])
+    }
+
+    expectError(`Avoid changing \`session\` in partials. ${WRITE_ADVICE}`, [5, 3])
+
+    assertOffenses(dedent`
+      <% session[:a][:b] = 1 %>
+      <% session[:cart] << item %>
+      <% session[:settings].clear %>
+      <% session[:tags][:list] ||= [] %>
+      <% session.options[:renew] = true %>
+    `, { fileName: "_cart.html.erb" })
+  })
+
+  test("treats a change to a derived value as a read", () => {
+    expectError(`Avoid reading \`session[:cart]\` in partials. Pass \`cart\` in as a local instead, ${READ_REASON}`, [1, 3])
+
+    assertOffenses("<% session[:cart].map { |item| item }.clear %>", { fileName: "_cart.html.erb" })
+  })
+
+  test("flags a lookup next to a general Ruby method", () => {
+    expectError(`Avoid reading \`session[:theme]\` in partials. Pass \`theme\` in as a local instead, ${READ_REASON}`, [1, 4])
+    expectError(`Avoid reading \`session\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [2, 4])
+
+    assertOffenses(dedent`
+      <%= session[:theme] %>
+      <%= session.inspect %>
+    `, { fileName: "_debug.html.erb" })
+  })
+
+  test("flags self.session when a local is named session", () => {
+    expectError(`Avoid reading \`self.session[:theme]\` in partials. Pass \`theme\` in as a local instead, ${READ_REASON}`, [3, 4])
+
+    assertOffenses(dedent`
+      <%# locals: (session:) %>
+
+      <%= self.session[:theme] %>
+      <%= session.title %>
+    `, { fileName: "_talk.html.erb" })
+  })
+
+  test("does not flag methods the session does not have", () => {
+    expectNoOffenses("<%= session.any? %>", { fileName: "_talk.html.erb" })
+    expectNoOffenses("<% session.replace(other) %>", { fileName: "_talk.html.erb" })
+  })
+
   test("does not flag strict locals, local variables and block arguments named session", () => {
     expectNoOffenses(dedent`
       <%# locals: (session:) %>

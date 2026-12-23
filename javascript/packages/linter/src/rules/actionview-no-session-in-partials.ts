@@ -9,8 +9,8 @@ import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.j
 
 const SESSION: RequestStore = {
   name: "session",
-  readMethods: new Set(["[]", "fetch", "dig", "key?", "has_key?", "include?", "id", "keys", "values", "each", "to_hash", "to_h", "empty?", "any?", "exists?", "loaded?", "enabled?", "options"]),
-  writeMethods: new Set(["[]=", "store", "delete", "clear", "destroy", "update", "merge!", "replace"]),
+  readMethods: new Set(["[]", "fetch", "dig", "key?", "has_key?", "include?", "id", "id_was", "keys", "values", "each", "to_hash", "to_h", "empty?", "exists?", "loaded?", "enabled?", "options"]),
+  writeMethods: new Set(["[]=", "store", "delete", "clear", "destroy", "update", "merge!"]),
 }
 
 export class ActionViewNoSessionInPartialsRule extends ParserRule {

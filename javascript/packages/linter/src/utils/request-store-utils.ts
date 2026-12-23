@@ -1,5 +1,5 @@
 import { SourceOffsets, isPrismNodeType, substringFromByteOffset } from "@herb-tools/core"
-import { requestStateLookupFor, requestStateReadsOf } from "./request-state-utils.js"
+import { LOOKUP_METHODS, RUBY_OBJECT_METHODS, requestStateLookupFor, requestStateReadsOf } from "./request-state-utils.js"
 import { localVariableName } from "./strict-locals-utils.js"
 
 import type { Location, ParseResult, PrismNode } from "@herb-tools/core"
@@ -7,7 +7,9 @@ import type { LintContext } from "../types.js"
 import type { RequestStateRead } from "./request-state-utils.js"
 
 const INDEX_WRITE_NODES = ["IndexOrWriteNode", "IndexAndWriteNode", "IndexOperatorWriteNode", "IndexTargetNode"] as const
-const OBJECT_METHODS = new Set(["blank?", "is_a?", "nil?", "present?", "presence", "respond_to?", "try", "try!"])
+const VALUE_WRITE_METHODS = new Set([
+  "<<", "append", "clear", "concat", "delete", "merge!", "prepend", "push", "replace", "store", "unshift", "update",
+])
 
 export interface RequestStore {
   name: string
@@ -26,11 +28,22 @@ function isIndexWrite(call: PrismNode | null): boolean {
   return call.name === "[]=" || INDEX_WRITE_NODES.some(type => isPrismNodeType(call, type))
 }
 
+function changesStore(chain: PrismNode[], store: RequestStore): boolean {
+  for (const [index, call] of chain.entries()) {
+    const writeMethods = index === 0 ? store.writeMethods : VALUE_WRITE_METHODS
+
+    if (isIndexWrite(call) || writeMethods.has(call.name)) return true
+    if (!LOOKUP_METHODS.has(call.name) && call.name !== "options") return false
+  }
+
+  return false
+}
+
 function describesStore(reads: RequestStateRead[], store: RequestStore): boolean {
   return reads.every(({ call }) => {
     if (!call?.name || !/^[a-z_]/i.test(call.name)) return true
 
-    return store.readMethods.has(call.name) || store.writeMethods.has(call.name) || OBJECT_METHODS.has(call.name)
+    return store.readMethods.has(call.name) || store.writeMethods.has(call.name) || RUBY_OBJECT_METHODS.has(call.name)
   })
 }
 
@@ -65,10 +78,10 @@ export function requestStoreOffensesIn(result: ParseResult, store: RequestStore,
 
   if (!describesStore(reads, store)) return []
 
-  return reads.map(({ node, call, defaultedLocal, baseOffset }) => {
+  return reads.map(({ node, call, chain, defaultedLocal, baseOffset }) => {
     const lookup = requestStateLookupFor(call)
     const indexWrite = isIndexWrite(call)
-    const write = indexWrite || (call !== null && store.writeMethods.has(call.name))
+    const write = changesStore(chain, store)
 
     let endOffset = endOffsetOf(node.location)
 
