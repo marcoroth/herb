@@ -22,7 +22,7 @@ options: {action_view_helpers: true}
     │   │           │   │               └── content: "class"
     │   │           │   │
     │   │           │   │
-    │   │           │   ├── equals: "=" (location: (1:35)-(1:57))
+    │   │           │   ├── equals: ": " (location: (1:40)-(1:42))
     │   │           │   └── value:
     │   │           │       └── @ HTMLAttributeValueNode (location: (1:35)-(1:57))
     │   │           │           ├── open_quote: """ (location: (1:35)-(1:35))

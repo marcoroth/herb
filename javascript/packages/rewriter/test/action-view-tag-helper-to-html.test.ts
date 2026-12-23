@@ -153,6 +153,17 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       expect(transform(input)).toBe(expected)
     })
 
+    test.each([
+      ['<%= tag.div class: "card #{kind}" %>', '<div class="card <%= kind %>"></div>'],
+      ['<%= tag.div :class => "card #{kind}" %>', '<div class="card <%= kind %>"></div>'],
+      ['<%= tag.div class: "card" " wide" %>', '<div class="card wide"></div>'],
+      ['<%= tag.div :class => "card" " wide" %>', '<div class="card wide"></div>'],
+      ['<div <%= tag.attributes(class: "card #{kind}") %>></div>', '<div class="card <%= kind %>"></div>'],
+      ['<div <%= tag.attributes(:class => "card" " wide") %>></div>', '<div class="card wide"></div>'],
+    ])("writes `=` as the separator for %j", (input, expected) => {
+      expect(transform(input)).toBe(expected)
+    })
+
     test("tag.div with data attribute ruby literal value", () => {
       const input = dedent`
         <%= tag.div data: { controller: "content", user_id: 123 } do %>
