@@ -8,6 +8,7 @@ require_relative "../../analysis/template_dependencies"
 require_relative "dependencies/channel"
 
 require "json"
+require "monitor"
 
 module Herb
   class Engine
@@ -31,30 +32,31 @@ module Herb
       # the branches read belongs to the slots in them, which carry their own state.
       #
       class Dependencies
+        MAX_ENVELOPES = 512 #: Integer
+
         #: (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
         def initialize(project_path, compile: nil)
           @compile = compile
           @project_path = Pathname.new(project_path)
           @dependencies = Herb::Analysis::TemplateDependencies.new(project_path)
-          @templates = {} #: Hash[String, Hash[Symbol, untyped]]
+          @compiled = nil #: Hash[String, Hash[Symbol, untyped]]?
+          @identifiers = {} #: Hash[String, String?]
+          @templates = {} #: Hash[[String, Array[String]?], Hash[Symbol, untyped]]
+          @across = {} #: Hash[String, Hash[String, Array[Hash[Symbol, untyped]]]]
+          @envelopes = {} #: Hash[[String, Hash[String, String]], String]
+          @empty_params = {} #: Hash[String, String]
+          @empty_params.freeze
+          @envelopes_mutex = Mutex.new #: Mutex
+          @mutex = Monitor.new #: Monitor
         end
 
         #: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
         def across(entry_point)
           path = absolute(entry_point)
-          index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
 
-          state_names(@dependencies.analyze(path)).each do |name|
-            flow = @dependencies.state_flow(path, name)
-
-            next unless flow
-
-            reached = reached_slots(flow)
-
-            index[name] = reached if reached.any?
+          @mutex.synchronize do
+            with_ephemeral_caches { across_for(path) }
           end
-
-          index
         end
 
         #: (String, Array[String]) -> Array[Hash[Symbol, untyped]]
@@ -66,20 +68,36 @@ module Herb
 
         #: (String, ?params: Hash[String, String]) -> Hash[String, untyped]
         def payload(entry_point, params: {})
-          reached = across(entry_point)
-          state = reached.transform_values { |slots|
-            slots.select { |slot| slot[:mode] == :identity }.map { |slot| { "file" => identifier_for(slot[:file]), "version" => slot[:version], "index" => slot[:index] } }
-          }
+          path = absolute(entry_point)
+          snapshot = snapshot_params(params)
 
-          {
-            "state" => state,
-            "params" => request_names(entry_point, state.keys, params),
-          }
+          @mutex.synchronize do
+            with_ephemeral_caches { payload_for(path, snapshot) }
+          end
         end
 
         #: (String, ?params: Hash[String, String]) -> String
         def envelope(entry_point, params: {})
-          JSON.generate(payload(entry_point, params: params), script_safe: true)
+          path = absolute(entry_point)
+          snapshot = snapshot_params(params)
+          key = [path, snapshot].freeze
+
+          cached = @envelopes_mutex.synchronize { @envelopes[key] }
+
+          return cached if cached
+
+          @mutex.synchronize do
+            @envelopes_mutex.synchronize { @envelopes[key] } || begin
+              built = with_ephemeral_caches do
+                JSON.generate(payload_for(path, snapshot), script_safe: true).freeze
+              end
+
+              @envelopes_mutex.synchronize do
+                @envelopes.shift if @envelopes.size >= MAX_ENVELOPES && !@envelopes.key?(key)
+                @envelopes[key] = built
+              end
+            end
+          end
         end
 
         #: (String, ?params: Hash[String, String]) -> String
@@ -96,15 +114,84 @@ module Herb
 
         #: (String) -> Hash[Integer, Hash[Symbol, untyped]]
         def slots_for(file_path)
-          template(absolute(file_path))[:slots]
+          path = absolute(file_path)
+
+          @mutex.synchronize do
+            with_ephemeral_caches { template(path)[:slots] }
+          end
         end
 
         #: (String) -> String
         def version_for(file_path)
-          template(absolute(file_path))[:version]
+          path = absolute(file_path)
+
+          @mutex.synchronize do
+            with_ephemeral_caches { template(path)[:version] }
+          end
         end
 
         private
+
+        #: [T] () { () -> T } -> T
+        def with_ephemeral_caches(&)
+          return yield if @compiled
+
+          begin
+            @compiled = {} #: Hash[String, Hash[Symbol, untyped]]
+            @dependencies.with_parsed_ast_cache(&)
+          ensure
+            @compiled = nil
+          end
+        end
+
+        #: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
+        def across_for(path)
+          @across[path] ||= begin
+            index = {} #: Hash[String, Array[Hash[Symbol, untyped]]]
+
+            state_names(@dependencies.analyze(path)).each do |name|
+              flow = @dependencies.state_flow(path, name)
+
+              next unless flow
+
+              reached = reached_slots(flow)
+
+              index[name] = reached.each(&:freeze).freeze if reached.any?
+            end
+
+            index.freeze
+          end
+        end
+
+        #: (String, Hash[String, String]) -> Hash[String, untyped]
+        def payload_for(path, params)
+          reached = across_for(path)
+          state = reached.transform_values { |slots|
+            slots.select { |slot| slot[:mode] == :identity }.map { |slot| { "file" => identifier_for(slot[:file]), "version" => slot[:version], "index" => slot[:index] } }
+          }
+
+          {
+            "state" => state,
+            "params" => request_names(path, state.keys, params),
+          }
+        end
+
+        #: (String) -> Hash[Symbol, untyped]
+        def compile_template(path)
+          return @compiled[path] if @compiled&.key?(path)
+
+          source = File.read(path)
+          visitor = visitor_for(source, path)
+          document = if visitor.respond_to?(:slots)
+                       visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
+                     end
+
+          @identifiers[path] = visitor.respond_to?(:slots) && visitor.respond_to?(:identifier) ? visitor.identifier : nil
+          compiled = { visitor: visitor, document: document }
+          @compiled[path] = compiled if @compiled
+
+          compiled
+        end
 
         #: (String, ?Array[String]?) -> Hash[Symbol, untyped]
         def template(path, names = nil)
@@ -113,22 +200,22 @@ module Herb
 
         #: (String, Array[String]?) -> Hash[Symbol, untyped]
         def build(path, names)
-          source = File.read(path)
-          analysis = @dependencies.analyze(path)
-          visitor = visitor_for(source, path)
+          compiled = compile_template(path)
+          visitor = compiled[:visitor]
 
           return { version: nil, identifier: nil, slots: {} } unless visitor.respond_to?(:slots)
 
+          analysis = @dependencies.analyze(path)
           slots = visitor.slots
           wanted = names || state_names(analysis)
-          reached = reached_paths(visitor, source, wanted)
+          reached = reached_paths(compiled[:document], wanted)
           settable = (analysis.instance_variables + analysis.locals_declared + (names || [])).to_set - analysis.constants.to_set
           index = {} #: Hash[Integer, Hash[Symbol, untyped]]
 
           slots.each do |slot|
             covered = [slot.node_path, *slot.merged_paths]
-            state = reached.filter_map { |name, paths| name if covered.any? { |path| paths.key?(path) } }.sort
-            expressions = reached.values.flat_map { |paths| covered.filter_map { |path| paths[path] } }.flatten.uniq
+            state = reached.filter_map { |name, paths| name if covered.any? { |node_path| paths.key?(node_path) } }.sort
+            expressions = reached.values.flat_map { |paths| covered.filter_map { |node_path| paths[node_path] } }.flatten.uniq
 
             index[slot.index] = { state: state, mode: mode_for(slot, state, expressions, settable) }
           end
@@ -192,7 +279,10 @@ module Herb
 
         #: (String) -> String
         def identifier_for(path)
-          template(absolute(path))[:identifier] || relative_to_project(path)
+          full_path = absolute(path)
+          compile_template(full_path) unless @identifiers.key?(full_path)
+
+          @identifiers[full_path] || relative_to_project(path)
         end
 
         #: (String) -> String
@@ -204,11 +294,21 @@ module Herb
           path
         end
 
+        #: (Hash[String, String]) -> Hash[String, String]
+        def snapshot_params(params)
+          return @empty_params if params.empty?
+
+          keys_frozen = params.transform_keys { |key| key.frozen? ? key : key.dup.freeze }
+
+          keys_frozen.transform_values { |value| value.frozen? ? value : value.dup.freeze }.freeze
+        end
+
         #: (String) -> String
         def absolute(file_path)
-          return file_path if Pathname.new(file_path).absolute?
+          pathname = Pathname.new(file_path)
+          path = (pathname.absolute? ? pathname : @project_path.join(pathname)).cleanpath.to_s
 
-          @project_path.join(file_path).to_s
+          path.frozen? ? path : path.dup.freeze
         end
 
         #: (String, String) -> untyped
@@ -222,10 +322,8 @@ module Herb
           visitor
         end
 
-        #: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
-        def reached_paths(visitor, source, names)
-          ast = visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
-
+        #: (untyped, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        def reached_paths(ast, names)
           reached = {} #: Hash[String, Hash[Array[Integer], Array[String?]]]
 
           names.each do |name|
