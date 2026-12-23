@@ -24,7 +24,7 @@ module Herb
     #     watcher.spawn  # returns a Thread, for an embedded host
     #
     class Watcher
-      KINDS = ["created", "modified", "removed"].freeze #: Array[String]
+      KINDS = ["created", "modified", "renamed", "removed"].freeze #: Array[String]
 
       Event = Data.define(
         :kind,          #: Symbol
@@ -44,6 +44,7 @@ module Herb
         @on_event = on_event
         @watch_paths = resolve_watch_paths(watch_paths) #: Array[String]
         @file_states = {} #: Hash[String, String]
+        @directories = Set.new #: Set[String]
         @assets = Assets.new
         @include_patterns = config.file_include_patterns
         @exclude_patterns = config.file_exclude_patterns
@@ -54,7 +55,7 @@ module Herb
       #: (?String) -> Integer
       def index(path = @root)
         @config.find_files(path).each do |file_path|
-          @file_states[file_path] = File.read(file_path)
+          track(file_path, File.read(file_path))
         rescue StandardError
           nil
         end
@@ -135,18 +136,51 @@ module Herb
         path.delete_prefix("#{@root}/")
       end
 
+      #: (String, String) -> void
+      def track(path, source)
+        @file_states[path] = source
+
+        directory = File.dirname(path)
+        directory = File.dirname(directory) while directory.start_with?("#{@root}/") && @directories.add?(directory)
+      end
+
+      #: (String) -> bool
+      def template?(relative_path)
+        @config.path_included?(relative_path, @include_patterns) &&
+          !@config.path_excluded?(relative_path, @exclude_patterns, @include_patterns)
+      end
+
       #: (Cruise::Event) -> void
       def handle(raw)
         path = raw.path
+
+        return unless path.start_with?("#{@root}/")
+
         relative_path = relative_for(path)
 
         return handle_asset(path, relative_path) if @config.path_included?(relative_path, Assets::PATTERNS)
-        return if @config.path_excluded?(relative_path, @exclude_patterns, @include_patterns)
-        return unless @config.path_included?(relative_path, @include_patterns)
 
-        event = normalize(raw.kind, path, relative_path)
+        handle_template(path, relative_path) if template?(relative_path)
+        handle_directory(path) if @directories.include?(path) || (raw.kind == "renamed" && File.directory?(path))
+      end
+
+      #: (String, String) -> void
+      def handle_template(path, relative_path)
+        event = normalize(path, relative_path)
 
         @on_event.call(event) if event
+      end
+
+      #: (String) -> void
+      def handle_directory(directory)
+        paths = @file_states.keys.select { |path| path.start_with?("#{directory}/") }
+        paths |= Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).map { |entry| File.join(directory, entry) } unless File.symlink?(directory)
+
+        paths.each do |path|
+          relative_path = relative_for(path)
+
+          handle_template(path, relative_path) if template?(relative_path)
+        end
       end
 
       #: (String, String) -> void
@@ -156,19 +190,18 @@ module Herb
         @on_event.call(Event.new(kind: Assets.kind_for(path), path: path, relative_path: relative_path, previous: nil, current: nil))
       end
 
-      #: (String, String, String) -> Event?
-      def normalize(kind, path, relative_path)
-        if kind == "removed"
-          previous = @file_states.delete(path)
+      #: (String, String) -> Event?
+      def normalize(path, relative_path)
+        previous = @file_states[path]
+
+        unless File.file?(path)
+          return nil unless @file_states.delete(path)
 
           return Event.new(kind: :removed, path: path, relative_path: relative_path, previous: previous, current: nil)
         end
 
-        return nil unless File.exist?(path)
-
         current = File.read(path)
-        previous = @file_states[path]
-        @file_states[path] = current
+        track(path, current)
 
         return Event.new(kind: :added, path: path, relative_path: relative_path, previous: nil, current: current) if previous.nil?
         return nil if previous == current

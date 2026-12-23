@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs"
 
 import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
 import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, compareForCaller, formatCompatible, LAYOUTS_DIRECTORY } from "./partial-resolution"
-import { renderPartialExpression } from "./render-expression"
+import { renderArgument, renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
 
 import { RenderGraph } from "./render-graph"
@@ -158,6 +158,20 @@ function localsPassedBy(node: ERBRenderNode): string[] {
   return locals
 }
 
+function objectLocalPassedBy(node: ERBRenderNode, name: string): string | null {
+  const keywords = node.keywords
+
+  if (!keywords?.object && !keywords?.collection) return null
+
+  if (!keywords.as_name) return name.split("/").pop() ?? null
+
+  const alias = renderArgument(node.prismNode, "as")
+
+  if (!isPrismNodeType(alias, "SymbolNode") && !isPrismNodeType(alias, "StringNode")) return null
+
+  return alias.unescaped?.value ?? null
+}
+
 function partialNameRenderedBy(node: ERBRenderNode): string | null {
   const call = node.prismNode
   if (!call) return null
@@ -199,8 +213,9 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
     }
 
     const existing = callSites.get(declaration.file) ?? []
+    const objectLocal = objectLocalPassedBy(node, name)
 
-    existing.push({ caller: file, locals: localsPassedBy(node), ancestors, ancestorAttributes, via: "render", location: callSiteLocation(node) })
+    existing.push({ caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), ancestors, ancestorAttributes, via: "render", location: callSiteLocation(node) })
     callSites.set(declaration.file, existing)
   }
 
