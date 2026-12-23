@@ -723,6 +723,62 @@ describe("a submit that names no occurrence", () => {
     expect(outcome.key).toBe("temp")
   })
 
+  test("takes the key from the only collection when the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "bbbbbbbb",
+        occurrence: "conversation_7.4c1d2e.0",
+        slots: { 1: "after", 5: { items: { notice_2: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("notice_2")
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+  })
+
+  test("applies the whole response when it addresses another copy and no optimistic row could be added", async () => {
+    document.body.innerHTML =
+      thread("conversation_7.4c1d2e.0").replace(`<!--herb-item:3:notice_1--><li>notice</li><!--/herb-item:3-->`, "") +
+      thread("conversation_8.4c1d2e.0") +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+
+    const [origin, addressed] = slots.regionsFor(PARTIAL)
+
+    const outbox = build(() =>
+      Promise.resolve({
+        ...crowded("conversation_8.4c1d2e.0"),
+        slots: { 2: "after", 3: { items: { notice_2: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({
+      url: "/messages",
+      body: {},
+      into: { file: PARTIAL, name: "notices", occurrence: "conversation_7.4c1d2e.0" },
+      values: {},
+      key: "temp",
+    })
+
+    expect(outcome.status).toBe("detached")
+    expect(outcome.key).toBe("temp")
+    expect([...origin.slots.get(3)!.items.keys()]).toEqual([])
+    expect([...addressed.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+    expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "after"])
+  })
+
   test("applies the whole response and keeps the temporary key when it addresses another region", async () => {
     mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
 

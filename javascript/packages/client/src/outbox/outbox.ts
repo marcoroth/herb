@@ -9,7 +9,7 @@ import { hostOf } from "../markup/anchors"
 import type { Slots } from "../slots/slots"
 import type { State } from "../state/state"
 import type { StateValues } from "../state/types"
-import type { Collected, Item, Payload, Placement, Region, Slot } from "../types"
+import type { Collected, Item, Payload, PayloadValue, Placement, Region, Slot } from "../types"
 import type { HeaderMap, MutationFields, MutationRequest, MutationResult, MutationStatus, MutationTarget, MutationTransport, OutboxOptions, Sending, SubmitOptions } from "./types"
 
 export class Outbox {
@@ -379,22 +379,24 @@ export class Outbox {
     return collections
   }
 
-  private respondingIndex({ slot, options }: Sending, payload: Payload): number | null {
+  private respondingIndex(record: Sending, payload: Payload): number | null {
     const region = this.slots.region(payload.template, payload.occurrence)
 
-    if (!region || region.version !== payload.version) {
+    if (!region || !this.sentTo(record, region)) {
       return null
     }
 
-    if (slot) {
-      const origin = this.slots.regionOf(slot)
-
-      return origin.file === region.file && origin.occurrence === region.occurrence ? slot.index : null
+    if (region.version !== payload.version) {
+      return this.onlyCollection(payload)
     }
 
-    const index = options.into.name ?? options.into.index
+    if (record.slot) {
+      return record.slot.index
+    }
 
-    if (index === undefined || region.file !== options.into.file) {
+    const index = record.options.into.name ?? record.options.into.index
+
+    if (index === undefined) {
       return null
     }
 
@@ -403,14 +405,26 @@ export class Outbox {
     return collection?.type === "collection" ? collection.index : null
   }
 
+  private sentTo({ slot, options }: Sending, region: Region): boolean {
+    const { file, occurrence } = slot ? this.slots.regionOf(slot) : options.into
+
+    return region.file === file && (occurrence === undefined || region.occurrence === occurrence)
+  }
+
+  private onlyCollection(payload: Payload): number | null {
+    const indexes = Object.keys(payload.slots).filter((index) => isCollected(payload.slots[index]))
+
+    return indexes.length === 1 ? Number(indexes[0]) : null
+  }
+
   private realKey(payload: Payload, index: number | null, temp: string): string | null {
     const value = index === null ? undefined : payload.slots[index]
 
-    if (typeof value !== "object" || value === null || !("items" in value)) {
+    if (!isCollected(value)) {
       return null
     }
 
-    const keys = Object.keys((value as Collected).items).filter((key) => key !== temp)
+    const keys = Object.keys(value.items).filter((key) => key !== temp)
 
     if (keys.length === 1) {
       return keys[0]
@@ -462,6 +476,10 @@ export class Outbox {
   private transport(): MutationTransport {
     return this.options.transport ?? defaultTransport(this.options.format ?? "slots")
   }
+}
+
+function isCollected(value: PayloadValue | undefined): value is Collected {
+  return typeof value === "object" && value !== null && "items" in value
 }
 
 function defaultTransport(format: string): MutationTransport {
