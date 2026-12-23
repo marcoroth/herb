@@ -106,6 +106,7 @@ describe("actionview-no-session-in-partials", () => {
     "session[:cart].dup.first.clear",
     "session[:cart].dup[0].clear",
     "session[:cart][0, 1][0].clear",
+    "session[:cart][0, *length].clear",
     "session.to_h[\"cart\"].clear",
     "session.values.first.clear",
   ])("flags %s as a change", (code) => {

@@ -42,7 +42,9 @@ function copiesContainer(call: PrismNode): boolean {
   if (CONTAINER_COPYING_METHODS.has(call.name)) return true
   if (call.name !== "[]") return false
 
-  const lookupArguments = call.arguments_?.arguments_ ?? []
+  const lookupArguments: PrismNode[] = call.arguments_?.arguments_ ?? []
+
+  if (lookupArguments.some(argument => isPrismNodeType(argument, "SplatNode"))) return false
 
   return lookupArguments.length > 1 || isPrismNodeType(lookupArguments[0], "RangeNode")
 }
