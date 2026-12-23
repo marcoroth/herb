@@ -241,7 +241,8 @@ module Herb
             tags = prefix.tags + call_site.ancestors
             empty = {} #: Hash[String, String]
             attributes = (prefix.attributes || prefix.tags.map { empty }) + (call_site.ancestor_attributes || call_site.ancestors.map { empty })
-            opaque_at = call_site.opaque_at ? prefix.tags.size + call_site.opaque_at : prefix.opaque_at
+            site_opaque_at = call_site.opaque_at #: Integer?
+            opaque_at = site_opaque_at ? prefix.tags.size + site_opaque_at : prefix.opaque_at
             key = [tags, attributes, opaque_at].inspect
             existing = by_key[key]
 

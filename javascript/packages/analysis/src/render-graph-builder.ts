@@ -74,10 +74,14 @@ function callSiteLocation(node: Node): CallSiteLocation | undefined {
   return { line: start.line, column: start.column }
 }
 
+function hasBlockContents(node: ERBRenderNode): boolean {
+  return node.body.length > 0 || !!node.rescue_clause || !!node.else_clause || !!node.ensure_clause
+}
+
 function isUnknownWrapper(node: Node): boolean {
   if (isHTMLConditionalElementNode(node)) return true
   if (isHTMLElementNode(node)) return getTagLocalName(node) === null
-  if (isERBRenderNode(node)) return node.body.length > 0
+  if (isERBRenderNode(node)) return hasBlockContents(node)
 
   return isERBBlockNode(node) && isERBOutputNode(node)
 }
@@ -179,7 +183,7 @@ function scanTemplate(node: Node): ScannedTemplate {
       }
     }
 
-    if (tagName === "html") {
+    if (tagName === "html" && !detached) {
       isDocumentRoot = true
     }
 

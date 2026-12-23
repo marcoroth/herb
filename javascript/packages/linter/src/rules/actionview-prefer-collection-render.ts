@@ -70,7 +70,9 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
 
     const partial = keywords.partial?.value
     if (!partial) return null
-    const expression = render.prismNode && renderPartialExpression(render.prismNode)
+    if (!isPrismNodeType(render.prismNode, "CallNode")) return null
+
+    const expression = renderPartialExpression(render.prismNode)
     if (!expression || !isStaticPartialPath(expression.node)) return null
     if (isPrismNodeType(expression.node, "IfNode")) return null
     if (this.hasKeywordSplat(render)) return null

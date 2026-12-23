@@ -57,6 +57,17 @@ class ProjectIndexTest < Minitest::Spec
     assert_equal :always, project.graph.context_of(row).ancestor_verdict([], "form")
   end
 
+  test "refreshes the root tags of a changed template" do
+    row = write("_row.html.erb", "<tr></tr>")
+    project = indexed
+
+    assert_equal ["tr"], project.graph.roots_of(row).tags
+
+    project.handle_change(row, "<% content_for :aside do %><tr></tr><% end %><section></section>")
+
+    assert_equal ["section"], project.graph.roots_of(row).tags
+  end
+
   test "lands in the same state as a full reindex after a change" do
     entry = write("index.html.erb", '<table><%= render "posts/row", post: post %></table>')
     write("_row.html.erb", "<tr></tr>")

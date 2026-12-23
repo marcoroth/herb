@@ -165,11 +165,14 @@ module Herb
         # : (Herb::AST::Node) -> bool
         def unknown_wrapper?: (Herb::AST::Node) -> bool
 
+        # : (Herb::AST::ERBRenderNode) -> bool
+        def block_contents?: (Herb::AST::ERBRenderNode) -> bool
+
         # : (Herb::AST::Node, Herb::AST::Node?) -> bool
         def opens_dynamic_tag?: (Herb::AST::Node, Herb::AST::Node?) -> bool
 
-        # : (Herb::AST::Node?) -> bool
-        def output_node?: (Herb::AST::Node?) -> bool
+        # : (untyped) -> bool
+        def output_node?: (untyped) -> bool
 
         # : (Herb::AST::Node, String?, ScanState) -> void
         def collect_root: (Herb::AST::Node, String?, ScanState) -> void

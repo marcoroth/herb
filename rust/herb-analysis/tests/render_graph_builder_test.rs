@@ -642,3 +642,65 @@ fn does_not_guess_a_partial_from_the_name_of_a_variable() {
     (vec![], vec![], 1)
   );
 }
+
+#[test]
+fn resolves_a_partial_name_split_across_lines() {
+  let source = "<ul><%= render \"posts/\\\nrow\" %></ul>";
+
+  assert_eq!(
+    placements_for("resolves_a_partial_name_split_across_lines", source),
+    (vec![placed(&["ul"], false)], vec![], 0)
+  );
+}
+
+#[test]
+fn does_not_guess_a_partial_from_an_expression_split_across_lines() {
+  let source = "<ul><%= render partial: row_for(\n  post\n) %></ul>";
+
+  assert_eq!(
+    placements_for("does_not_guess_a_partial_from_an_expression_split_across_lines", source),
+    (vec![], vec![], 1)
+  );
+}
+
+#[test]
+fn treats_a_render_block_with_only_rescue_contents_as_an_unknown_wrapper() {
+  let source = r#"<div><%= render layout: "posts/box" do %><% rescue %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("treats_a_render_block_with_only_rescue_contents_as_an_unknown_wrapper", source),
+    (true, vec![chain(&["html", "body", "div"], &[])])
+  );
+}
+
+#[test]
+fn treats_a_render_block_with_only_else_contents_as_an_unknown_wrapper() {
+  let source = r#"<div><%= render layout: "posts/box" do %><% else %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("treats_a_render_block_with_only_else_contents_as_an_unknown_wrapper", source),
+    (true, vec![chain(&["html", "body", "div"], &[])])
+  );
+}
+
+#[test]
+fn treats_a_render_block_with_only_ensure_contents_as_an_unknown_wrapper() {
+  let source = r#"<div><%= render layout: "posts/box" do %><% ensure %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("treats_a_render_block_with_only_ensure_contents_as_an_unknown_wrapper", source),
+    (true, vec![chain(&["html", "body", "div"], &[])])
+  );
+}
+
+#[test]
+fn does_not_take_a_partial_for_a_document_when_its_html_element_is_in_a_detached_block() {
+  let project = Project::new("detached_document_root");
+  project.write("app/views/posts/index.html.erb", r#"<ul><%= render "posts/row" %></ul>"#);
+  let row = project.write("app/views/posts/_row.html.erb", "<% content_for :frame do %><html></html><% end %><li></li>");
+  let graph = project.graph(false);
+
+  let chains: Vec<Vec<String>> = graph.context_of(&row).chains.iter().map(|chain| chain.tags.clone()).collect();
+
+  assert_eq!(chains, vec![vec!["ul".to_string()]]);
+}

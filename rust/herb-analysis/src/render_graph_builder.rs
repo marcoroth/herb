@@ -373,10 +373,10 @@ impl Scanner {
       }),
     });
 
-    if node.body.is_empty() {
-      self.walk_erb_render_node(node);
-    } else {
+    if has_block_contents(node) {
       self.within_unknown_wrapper(|scanner| scanner.walk_erb_render_node(node));
+    } else {
+      self.walk_erb_render_node(node);
     }
   }
 
@@ -451,7 +451,7 @@ impl Visitor for Scanner {
       }
     }
 
-    if tag_name == DOCUMENT_ROOT_TAG {
+    if tag_name == DOCUMENT_ROOT_TAG && !self.state.detached {
       self.state.document_root = true;
     }
 
@@ -506,6 +506,10 @@ impl Visitor for Scanner {
   }
 }
 
+fn has_block_contents(node: &ERBRenderNode) -> bool {
+  !node.body.is_empty() || node.rescue_clause.is_some() || node.else_clause.is_some() || node.ensure_clause.is_some()
+}
+
 fn is_output_tag(tag_opening: Option<&Token>) -> bool {
   tag_opening.is_some_and(|token| OUTPUT_TAGS.contains(&token.value.as_str()))
 }
@@ -538,7 +542,11 @@ fn is_literal(token: &Token) -> bool {
   token.location.is_some_and(|location| {
     let (start, end) = (location.start, location.end);
 
-    start.line == end.line && (end.column as usize).saturating_sub(start.column as usize) > token.value.chars().count()
+    if start.line != end.line {
+      return !token.value.contains('\n');
+    }
+
+    (end.column as usize).saturating_sub(start.column as usize) > token.value.chars().count()
   })
 }
 

@@ -413,6 +413,46 @@ describe("detached blocks", () => {
   })
 })
 
+describe("render call edge cases", () => {
+  const ENTRY = "app/views/posts/index.html.erb"
+  const PARTIAL = "app/views/posts/_row.html.erb"
+
+  async function graphFor(files: Record<string, string>) {
+    const root = project({ [PARTIAL]: "<li></li>", ...files })
+
+    return buildRenderGraph(Herb, root, await buildPartialIndex(Herb, root))
+  }
+
+  test.each(["rescue", "else", "ensure"])("treats a render block with only %s contents as an unknown wrapper", async (clause) => {
+    const graph = await graphFor({ [ENTRY]: `<div><%= render layout: "posts/box" do %><% ${clause} %><%= render "posts/row" %><% end %></div>` })
+
+    expect(graph.callersOf(PARTIAL).map(({ ancestors, opaqueAt }) => ({ ancestors, opaqueAt }))).toEqual([{ ancestors: ["div"], opaqueAt: 1 }])
+  })
+
+  test("resolves a partial name split across lines", async () => {
+    const graph = await graphFor({ [ENTRY]: `<ul><%= render "posts/\\\nrow" %></ul>` })
+
+    expect(graph.callersOf(PARTIAL).map(site => site.ancestors)).toEqual([["ul"]])
+    expect(graph.unresolvedRenderCount).toBe(0)
+  })
+
+  test("doesn't guess a partial from an expression split across lines", async () => {
+    const graph = await graphFor({ [ENTRY]: `<ul><%= render partial: row_for(\n  post\n) %></ul>` })
+
+    expect(graph.callersOf(PARTIAL)).toEqual([])
+    expect(graph.unresolvedRenderCount).toBe(1)
+  })
+
+  test("doesn't take a partial for a document when its html element is in a detached block", async () => {
+    const graph = await graphFor({
+      [PARTIAL]: `<% content_for :frame do %><html></html><% end %><li></li>`,
+      [ENTRY]: `<ul><%= render "posts/row" %></ul>`,
+    })
+
+    expect(graph.contextOf(PARTIAL).chains.map(chain => chain.tags)).toEqual([["ul"]])
+  })
+})
+
 describe("strictLocalsDeclaration", () => {
   test("names every local as optional", () => {
     expect(strictLocalsDeclaration({ locals: [{ name: "title", required: false }, { name: "body", required: false }], callSiteCount: 2, keywordRest: false })).toBe(

@@ -79,6 +79,20 @@ fn re_analyzes_only_the_changed_template() {
 }
 
 #[test]
+fn refreshes_the_root_tags_of_a_changed_template() {
+  let project = Project::new("roots");
+  let row = project.write("app/views/posts/_row.html.erb", "<tr></tr>");
+
+  let mut indexed = project.indexed();
+
+  assert_eq!(indexed.graph().expect("graph").roots_of(&row).tags, vec!["tr".to_string()]);
+
+  indexed.handle_change(&row, Some("<% content_for :aside do %><tr></tr><% end %><section></section>"));
+
+  assert_eq!(indexed.graph().expect("graph").roots_of(&row).tags, vec!["section".to_string()]);
+}
+
+#[test]
 fn accepts_source_for_a_template_that_has_not_been_written_to_disk() {
   let project = Project::new("buffer");
   let entry = project.write("app/views/posts/index.html.erb", r#"<html><table><%= render "posts/row" %></table></html>"#);

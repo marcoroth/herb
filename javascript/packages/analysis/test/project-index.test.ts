@@ -378,6 +378,17 @@ describe("ProjectIndex", () => {
       expect(placements()).toEqual([{ ancestors: [], detached: true }])
     })
 
+    test("refreshes the root tags of a changed template", async () => {
+      const index = await analyzerFor()
+      const card = "app/views/posts/_card.html.erb"
+
+      expect(index.callers?.rootsOf(card).tags).toEqual(["article"])
+
+      index.handleChange(uriFor(card), `<% content_for :aside do %><article></article><% end %><section></section>`)
+
+      expect(index.callers?.rootsOf(card).tags).toEqual(["section"])
+    })
+
     test("says nothing changed for a file it never indexed", async () => {
       const index = await analyzerFor()
 

@@ -356,6 +356,16 @@ describe("actionview-prefer-collection-render", () => {
     `)
   })
 
+  it("does not flag a render with a block and a trailing condition", () => {
+    expectNoOffenses(dedent`
+      <% @users.each do |user| %>
+        <%= render "user", user: user do %>
+          Details
+        <% end if user.active? %>
+      <% end %>
+    `)
+  })
+
   it("does not flag a silent render", () => {
     expectNoOffenses(dedent`
       <% @users.each do |user| %>

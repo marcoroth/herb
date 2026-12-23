@@ -116,7 +116,10 @@ module Herb
             call_sites[declaration.file] << PartialCallSite.new(
               caller: file,
               locals: locals_passed_by(site.node),
-              **site.placement.to_h,
+              ancestors: site.placement.ancestors,
+              ancestor_attributes: site.placement.ancestor_attributes,
+              opaque_at: site.placement.opaque_at,
+              detached: site.placement.detached,
               via: "render",
               location: call_site_location(site.node)
             )
@@ -213,7 +216,10 @@ module Herb
                 (call_sites[file] ||= []) << PartialCallSite.new(
                   caller: layout,
                   locals: [],
-                  **site.placement.to_h,
+                  ancestors: site.placement.ancestors,
+                  ancestor_attributes: site.placement.ancestor_attributes,
+                  opaque_at: site.placement.opaque_at,
+                  detached: site.placement.detached,
                   via: "layout",
                   location: site.location
                 )
@@ -276,7 +282,7 @@ module Herb
 
           collect_root(current, tag_name, state) if state.at_root? && state.opaque_at.nil?
 
-          state.document_root = true if tag_name == DOCUMENT_ROOT_TAG
+          state.document_root = true if tag_name == DOCUMENT_ROOT_TAG && !state.detached
 
           state.sites << RenderSite.new(node: current, placement: state.placement) if current.is_a?(AST::ERBRenderNode)
           state.yields << YieldSite.new(placement: state.placement, location: call_site_location(current)) if bare_yield?(current)
@@ -328,18 +334,23 @@ module Herb
           case node
           when AST::HTMLConditionalElementNode then true
           when AST::HTMLElementNode then node.tag_name.nil?
-          when AST::ERBRenderNode then node.body.any?
+          when AST::ERBRenderNode then block_contents?(node)
           when AST::ERBBlockNode then output_node?(node)
           else false
           end
         end
 
-        #: (Herb::AST::Node, Herb::AST::Node?) -> bool
-        def opens_dynamic_tag?(node, following)
-          node.is_a?(AST::HTMLTextNode) && node.content.end_with?("<") && output_node?(following)
+        #: (Herb::AST::ERBRenderNode) -> bool
+        def block_contents?(node)
+          node.body.any? || !node.rescue_clause.nil? || !node.else_clause.nil? || !node.ensure_clause.nil?
         end
 
-        #: (Herb::AST::Node?) -> bool
+        #: (Herb::AST::Node, Herb::AST::Node?) -> bool
+        def opens_dynamic_tag?(node, following)
+          node.is_a?(AST::HTMLTextNode) && node.content.to_s.end_with?("<") && output_node?(following)
+        end
+
+        #: (untyped) -> bool
         def output_node?(node)
           node.respond_to?(:tag_opening) && OUTPUT_TAGS.include?(node.tag_opening&.value)
         end
@@ -438,7 +449,9 @@ module Herb
           start = token.location.start
           stop = token.location.end
 
-          start.line == stop.line && stop.column - start.column > token.value.length
+          return !token.value.include?("\n") unless start.line == stop.line
+
+          stop.column - start.column > token.value.length
         end
 
         #: (Herb::AST::ERBRenderNode) -> Array[String]

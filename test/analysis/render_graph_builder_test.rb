@@ -410,6 +410,27 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal [[], [], 1], placements_for("<ul><%= render partial: row %></ul>")
   end
 
+  test "resolves a partial name split across lines" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for("<ul><%= render \"posts/\\\nrow\" %></ul>")
+  end
+
+  test "doesn't guess a partial from an expression split across lines" do
+    assert_equal [[], [], 1], placements_for("<ul><%= render partial: row_for(\n  post\n) %></ul>")
+  end
+
+  ["rescue", "else", "ensure"].each do |clause|
+    test "treats a render block with only #{clause} contents as an unknown wrapper" do
+      assert_equal [true, [[["html", "body", "div"], []]]], chains_for("<div><%= render layout: \"posts/box\" do %><% #{clause} %><%= render \"posts/row\" %><% end %></div>")
+    end
+  end
+
+  test "doesn't take a partial for a document when its html element is in a detached block" do
+    write("index.html.erb", '<ul><%= render "posts/row" %></ul>')
+    row = write("_row.html.erb", "<% content_for :frame do %><html></html><% end %><li></li>")
+
+    assert_equal([["ul"]], graph_for.context_of(row).chains.map(&:tags))
+  end
+
   def placements_for(source)
     write("index.html.erb", source)
     row = write("_row.html.erb", "<li></li>")
