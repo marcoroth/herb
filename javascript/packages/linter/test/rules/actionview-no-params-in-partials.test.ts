@@ -52,6 +52,36 @@ describe("actionview-no-params-in-partials", () => {
     `, { fileName: "_search.html.erb" })
   })
 
+  test("flags fetch with a default that is not a string", () => {
+    expectError(`Avoid reading \`params.fetch(:page, 1)\` in partials. Pass \`page\` in as a local instead, ${REASON}`, { line: 1, column: 4, endLine: 1, endColumn: 26 })
+    expectError(`Avoid reading \`params.fetch(:email, user.email)\` in partials. Pass \`email\` in as a local instead, ${REASON}`, [2, 4])
+    expectError(`Avoid reading \`params.fetch(:page) { 1 }\` in partials. Pass \`page\` in as a local instead, ${REASON}`, [3, 4])
+
+    assertOffenses(dedent`
+      <%= params.fetch(:page, 1) %>
+      <%= params.fetch(:email, user.email) %>
+      <%= params.fetch(:page) { 1 } %>
+    `, { fileName: "_pagination.html.erb" })
+  })
+
+  test("gives generic advice for fetch with a dynamic key", () => {
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [1, 4])
+
+    assertOffenses(dedent`
+      <%= params.fetch(name, "query") %>
+    `, { fileName: "_search.html.erb" })
+  })
+
+  test("flags params called on self", () => {
+    expectError(`Avoid reading \`self.params[:query]\` in partials. Pass \`query\` in as a local instead, ${REASON}`, { line: 1, column: 4, endLine: 1, endColumn: 23 })
+    expectError(`Avoid reading \`self.params\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [2, 4])
+
+    assertOffenses(dedent`
+      <%= self.params[:query] %>
+      <%= self.params %>
+    `, { fileName: "_search.html.erb" })
+  })
+
   test("names the innermost key for dig", () => {
     expectError(`Avoid reading \`params.dig(:filter, :status)\` in partials. Pass \`status\` in as a local instead, ${REASON}`, [1, 4])
 

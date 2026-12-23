@@ -45,7 +45,9 @@ class RequestStateReadCollector extends PrismVisitor {
     if (!isPrismNodeType(node, "CallNode")) return false
     if (node.name !== this.methodName) return false
 
-    return !node.receiver && !node.arguments_ && !node.block
+    if (node.receiver && !isPrismNodeType(node.receiver, "SelfNode")) return false
+
+    return !node.arguments_ && !node.block
   }
 }
 

@@ -24,9 +24,10 @@ function literalKey(node: PrismNode): string | null {
 }
 
 function paramsLookupFor(call: PrismNode | null): ParamsLookup | null {
-  if (!call || !LOOKUP_METHODS.has(call.name) || call.block) return null
+  if (!call || !LOOKUP_METHODS.has(call.name)) return null
 
-  const keys = (call.arguments_?.arguments_ ?? []).map(literalKey)
+  const lookupArguments = call.arguments_?.arguments_ ?? []
+  const keys = (call.name === "fetch" ? lookupArguments.slice(0, 1) : lookupArguments).map(literalKey)
 
   if (keys.length === 0 || keys.includes(null)) return null
 
