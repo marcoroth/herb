@@ -188,4 +188,8 @@ describe("a11y-no-heading-label-override", () => {
     expectOverride('<h1 aria-label="Other title"><%= link_to "Home", root_path %></h1>')
     expectOverride('<h1 aria-label="Other title"><%= image_tag "logo.svg", alt: "Acme" %></h1>')
   })
+
+  test("passes when only a conditionally wrapped element without content is present", () => {
+    expectNoOffenses('<h1 aria-label="Acme"><% if link %><a href="/"><% end %><svg></svg><% if link %></a><% end %></h1>')
+  })
 })

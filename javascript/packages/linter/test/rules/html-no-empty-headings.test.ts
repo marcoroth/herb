@@ -193,4 +193,103 @@ describe("html-no-empty-headings", () => {
 
     assertOffenses('<h1><%# this is a comment %></h1>')
   })
+
+  test("passes for heading with an image that has alt text", () => {
+    expectNoOffenses('<h1><img src="logo.svg" alt="Acme"></h1>')
+    expectNoOffenses('<h1><a href="/"><img src="logo.svg" alt="<%= name %>"></a></h1>')
+  })
+
+  test("fails for heading with an image that has blank alt text", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1><img src="logo.svg" alt=""></h1>')
+  })
+
+  test("fails for heading with an image without alt text", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1><img src="logo.svg"></h1>')
+  })
+
+  test("fails for heading with a hidden image that has alt text", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1><img src="logo.svg" alt="Acme" aria-hidden="true"></h1>')
+  })
+
+  test("passes for heading with an aria-label", () => {
+    expectNoOffenses('<h1 aria-label="Acme"><svg></svg></h1>')
+    expectNoOffenses('<h1 aria-label="<%= name %>"></h1>')
+    expectNoOffenses('<div role="heading" aria-level="1" aria-label="Acme"></div>')
+  })
+
+  test("passes for heading with aria-labelledby", () => {
+    expectNoOffenses('<h1 aria-labelledby="name"><svg></svg></h1>')
+  })
+
+  test("fails for heading with a blank aria-label", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1 aria-label=" "><svg></svg></h1>')
+  })
+
+  test("fails for heading with a blank aria-labelledby", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1 aria-labelledby=""><svg></svg></h1>')
+  })
+
+  test("passes for heading with a labelled child element", () => {
+    expectNoOffenses('<h1><a href="/" aria-label="Home"><svg></svg></a></h1>')
+    expectNoOffenses('<h1><svg role="img" aria-labelledby="name"></svg></h1>')
+  })
+
+  test("passes for heading with text in case branches", () => {
+    expectNoOffenses('<h1><% case kind %><% when 1 %>One<% end %></h1>')
+    expectNoOffenses('<h1><% case kind %><% when 1 %><% else %>Other<% end %></h1>')
+    expectNoOffenses('<h1><% case kind %><% in 1 %>One<% end %></h1>')
+  })
+
+  test("passes for heading with text in an unless else branch", () => {
+    expectNoOffenses('<h1><% unless hidden %><% else %>Text<% end %></h1>')
+  })
+
+  test("passes for heading with text in rescue and ensure branches", () => {
+    expectNoOffenses('<h1><% begin %><% rescue %>Text<% end %></h1>')
+    expectNoOffenses('<h1><% begin %><% ensure %>Text<% end %></h1>')
+  })
+
+  test("fails for heading with case branches that have no output", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1><% case kind %><% when 1 %><% one %><% else %><% other %><% end %></h1>')
+  })
+
+  test("passes for heading with a labelled conditionally wrapped element", () => {
+    expectNoOffenses('<h1><% if link %><a href="/" aria-label="Home"><% end %><svg></svg><% if link %></a><% end %></h1>')
+  })
+
+  test("fails for heading with an empty conditionally wrapped element", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1><% if link %><a href="/"><% end %><svg></svg><% if link %></a><% end %></h1>')
+  })
+
+  test("fails for heading with an empty element that has conditional open tags", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1><% if link %><a href="/"><% else %><a class="plain"><% end %><svg></svg></a></h1>')
+  })
+
+  test("fails for heading with only hidden content", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1><span hidden>Text</span></h1>')
+  })
+
+  test("fails for heading with only a non-breaking space", () => {
+    expectWarning("Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.")
+
+    assertOffenses('<h1>&nbsp;</h1>')
+  })
 })

@@ -4,7 +4,9 @@
 
 ## Description
 
-Disallow headings (`h1`, `h2`, etc.) with no accessible text content.
+Disallow headings (`h1`, `h2`, etc.) with no accessible content.
+
+Text, ERB output, images with `alt` text and elements with a non-blank `aria-label` or `aria-labelledby` count as accessible content. A heading that has a non-blank `aria-label` or `aria-labelledby` itself is not empty either. Content inside elements that are hidden with `hidden` or `aria-hidden="true"` doesn't count.
 
 ## Rationale
 
@@ -18,6 +20,10 @@ Headings relay the structure of a webpage and provide a meaningful, hierarchical
 <h1>Heading Content</h1>
 
 <h1><span>Text</span></h1>
+
+<h1><img src="logo.svg" alt="Acme"></h1>
+
+<h1 aria-label="Acme"><svg></svg></h1>
 
 <div role="heading" aria-level="1">Heading Content</div>
 
@@ -44,6 +50,8 @@ Headings relay the structure of a webpage and provide a meaningful, hierarchical
 <div role="heading" aria-level="1"></div>
 
 <h1><span aria-hidden="true">Inaccessible text</span></h1>
+
+<h1><img src="logo.svg" alt=""></h1>
 ```
 
 ## References

@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isRubyLiteralNode } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
@@ -653,6 +653,101 @@ export function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | 
   const tokens = getRoleTokens(value).map(asciiLowercase)
 
   return tokens.find(token => VALID_ARIA_ROLES.has(token))
+}
+
+/**
+ * Attributes that give an element its accessible name.
+ */
+export const LABEL_ATTRIBUTES = ["aria-label", "aria-labelledby"] as const
+
+const NON_RENDERED_ELEMENTS = new Set(["script", "style", "template"])
+
+/**
+ * Returns the static value of an attribute with its character references decoded.
+ */
+export function getDecodedAttributeValue(attribute: HTMLAttributeNode): string {
+  return decodeAttributeValue(getStaticAttributeValue(attribute) ?? "", attribute)
+}
+
+/**
+ * Whether an attribute has a value that is dynamic or contains more than whitespace.
+ */
+export function hasNonBlankValue(attribute: HTMLAttributeNode | null): boolean {
+  if (!attribute?.value) return false
+  if (!hasStaticAttributeValue(attribute)) return true
+
+  return getDecodedAttributeValue(attribute).trim() !== ""
+}
+
+/**
+ * Whether an element and its content are kept out of the accessibility tree.
+ */
+export function isHiddenFromAccessibilityTree(node: HTMLElementNode): boolean {
+  if (NON_RENDERED_ELEMENTS.has(getTagLocalName(node))) return true
+  if (getAttribute(node, "hidden")) return true
+
+  return getStaticAttributeValue(node, "aria-hidden")?.trim().toLowerCase() === "true"
+}
+
+class AccessibleContentVisitor extends Visitor {
+  hasAccessibleContent = false
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    if (isHiddenFromAccessibilityTree(node)) return
+
+    const isNamedImage = getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt"))
+
+    if (isNamedImage || LABEL_ATTRIBUTES.some(name => hasNonBlankValue(getAttribute(node, name)))) {
+      this.hasAccessibleContent = true
+      return
+    }
+
+    this.visitAll(node.body)
+  }
+
+  visitHTMLTextNode(node: Nodes.HTMLTextNode): void {
+    this.checkText(decodeCharacterReferences(node.content))
+  }
+
+  visitLiteralNode(node: Nodes.LiteralNode): void {
+    this.checkText(node.content)
+  }
+
+  visitRubyLiteralNode(_node: Nodes.RubyLiteralNode): void {
+    this.hasAccessibleContent = true
+  }
+
+  visitERBNode(node: Nodes.ERBNode): void {
+    if (isERBOutputNode(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    if (LABEL_ATTRIBUTES.some(name => name === getAttributeName(node)) && hasNonBlankValue(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLCommentNode(_node: Nodes.HTMLCommentNode): void {}
+
+  private checkText(content: string): void {
+    if (content.trim() !== "") {
+      this.hasAccessibleContent = true
+    }
+  }
+}
+
+/**
+ * Whether any of the nodes provides content for assistive technologies: text, ERB output,
+ * an image with `alt` text, or a labelled element, in any control flow branch.
+ */
+export function hasAccessibleContent(nodes: Node[]): boolean {
+  const visitor = new AccessibleContentVisitor()
+
+  visitor.visitAll(nodes)
+
+  return visitor.hasAccessibleContent
 }
 
 /**
