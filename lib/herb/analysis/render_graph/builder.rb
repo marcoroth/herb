@@ -258,11 +258,16 @@ module Herb
         #: (Herb::AST::Node, ScanState) -> void
         def walk(current, state)
           if current.is_a?(AST::ERBBlockNode) && DetachedBlock.match?(current, output: output_node?(current))
-            walk_detached(current, state)
-
-            return
+            within_detached_block(state) { walk_children(current, state) }
+          elsif current.is_a?(AST::ERBRenderNode) && !output_node?(current)
+            within_detached_block(state) { walk_node(current, state) }
+          else
+            walk_node(current, state)
           end
+        end
 
+        #: (Herb::AST::Node, ScanState) -> void
+        def walk_node(current, state)
           element = current.is_a?(AST::HTMLElementNode) ? current : nil
           tag_name = element&.tag_name&.value
           conditional = conditional_node?(current)
@@ -305,15 +310,15 @@ module Herb
           end
         end
 
-        #: (Herb::AST::Node, ScanState) -> void
-        def walk_detached(current, state)
+        #: (ScanState) { () -> void } -> void
+        def within_detached_block(state)
           outer = [state.stack, state.opaque_at, state.detached]
 
           state.stack = []
           state.opaque_at = nil
           state.detached = true
 
-          walk_children(current, state)
+          yield
 
           state.stack, state.opaque_at, state.detached = outer
         end
@@ -421,9 +426,19 @@ module Herb
 
         #: (Herb::AST::ERBRenderNode) -> String?
         def partial_name_rendered_by(node)
-          return nil unless node.static_partial?
+          return nil unless node.static_partial? && literal?(node.keywords&.partial)
 
           node.partial_path
+        end
+
+        #: (Herb::Token?) -> bool
+        def literal?(token)
+          return false unless token
+
+          start = token.location.start
+          stop = token.location.end
+
+          start.line == stop.line && stop.column - start.column > token.value.length
         end
 
         #: (Herb::AST::ERBRenderNode) -> Array[String]

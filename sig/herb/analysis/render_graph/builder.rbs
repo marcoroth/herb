@@ -154,10 +154,13 @@ module Herb
         def walk: (Herb::AST::Node, ScanState) -> void
 
         # : (Herb::AST::Node, ScanState) -> void
-        def walk_children: (Herb::AST::Node, ScanState) -> void
+        def walk_node: (Herb::AST::Node, ScanState) -> void
 
         # : (Herb::AST::Node, ScanState) -> void
-        def walk_detached: (Herb::AST::Node, ScanState) -> void
+        def walk_children: (Herb::AST::Node, ScanState) -> void
+
+        # : (ScanState) { () -> void } -> void
+        def within_detached_block: (ScanState) { () -> void } -> void
 
         # : (Herb::AST::Node) -> bool
         def unknown_wrapper?: (Herb::AST::Node) -> bool
@@ -191,6 +194,9 @@ module Herb
 
         # : (Herb::AST::ERBRenderNode) -> String?
         def partial_name_rendered_by: (Herb::AST::ERBRenderNode) -> String?
+
+        # : (Herb::Token?) -> bool
+        def literal?: (Herb::Token?) -> bool
 
         # : (Herb::AST::ERBRenderNode) -> Array[String]
         def locals_passed_by: (Herb::AST::ERBRenderNode) -> Array[String]

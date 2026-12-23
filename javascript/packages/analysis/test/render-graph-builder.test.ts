@@ -199,6 +199,54 @@ describe("buildRenderGraph", () => {
   })
 })
 
+describe("render call names", () => {
+  const ROW = "app/views/posts/_row.html.erb"
+  const CARD = "app/views/posts/_card.html.erb"
+
+  async function placementsFor(source: string) {
+    const { callers } = await indexFor({
+      "app/views/posts/index.html.erb": source,
+      [ROW]: `<li></li>`,
+      [CARD]: `<b></b>`,
+    })
+
+    const placements = (file: string) => callers.callersOf(file).map(({ ancestors, detached }) => ({ ancestors, detached: detached ?? false }))
+
+    return { row: placements(ROW), card: placements(CARD), unresolved: callers.unresolvedRenderCount }
+  }
+
+  test("a positional name wins over a local called partial", async () => {
+    expect(await placementsFor(`<ul><%= render "posts/row", partial: "posts/card" %></ul>`)).toEqual({
+      row: [{ ancestors: ["ul"], detached: false }],
+      card: [],
+      unresolved: 0,
+    })
+  })
+
+  test.each([
+    ["if", `<ul><%= render "posts/row" do %>x<% end if a? %></ul>`],
+    ["unless", `<ul><%= render partial: "posts/row" do %>x<% end unless a? %></ul>`],
+  ])("resolves a render with a block and a trailing %s", async (_name, source) => {
+    expect(await placementsFor(source)).toEqual({
+      row: [{ ancestors: ["ul"], detached: false }],
+      card: [],
+      unresolved: 0,
+    })
+  })
+
+  test("records a render without output as detached", async () => {
+    expect(await placementsFor(`<ul><% render "posts/row" %></ul>`)).toEqual({
+      row: [{ ancestors: [], detached: true }],
+      card: [],
+      unresolved: 0,
+    })
+  })
+
+  test("doesn't guess a partial from the name of a variable", async () => {
+    expect(await placementsFor(`<ul><%= render partial: row %></ul>`)).toEqual({ row: [], card: [], unresolved: 1 })
+  })
+})
+
 describe("unknown wrappers", () => {
   const ROW = "app/views/posts/_row.html.erb"
 

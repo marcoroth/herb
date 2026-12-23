@@ -353,6 +353,33 @@ impl Scanner {
     self.state.detached = detached;
   }
 
+  fn collect_render(&mut self, node: &ERBRenderNode) {
+    let partial = partial_name_rendered_by(node);
+
+    if self.collects_roots() {
+      match &partial {
+        Some(rendered) => self.state.renders.push(rendered.clone()),
+        None => self.state.roots_resolved = false,
+      }
+    }
+
+    self.state.sites.push(RenderSite {
+      partial,
+      locals: locals_passed_by(node),
+      placement: self.placement(),
+      location: node.location.map(|location| CallSiteLocation {
+        line: location.start.line as usize,
+        column: location.start.column as usize,
+      }),
+    });
+
+    if node.body.is_empty() {
+      self.walk_erb_render_node(node);
+    } else {
+      self.within_unknown_wrapper(|scanner| scanner.walk_erb_render_node(node));
+    }
+  }
+
   fn ancestor_attributes(&self) -> Option<Vec<StaticAttributeMap>> {
     let attributes: Vec<StaticAttributeMap> = self.state.stack.iter().map(|entry| entry.attributes.clone()).collect();
 
@@ -437,29 +464,10 @@ impl Visitor for Scanner {
   }
 
   fn visit_erb_render_node(&mut self, node: &ERBRenderNode) {
-    let partial = partial_name_rendered_by(node);
-
-    if self.collects_roots() {
-      match &partial {
-        Some(rendered) => self.state.renders.push(rendered.clone()),
-        None => self.state.roots_resolved = false,
-      }
-    }
-
-    self.state.sites.push(RenderSite {
-      partial,
-      locals: locals_passed_by(node),
-      placement: self.placement(),
-      location: node.location.map(|location| CallSiteLocation {
-        line: location.start.line as usize,
-        column: location.start.column as usize,
-      }),
-    });
-
-    if node.body.is_empty() {
-      self.walk_erb_render_node(node);
+    if is_output_tag(node.tag_opening.as_ref()) {
+      self.collect_render(node);
     } else {
-      self.within_unknown_wrapper(|scanner| scanner.walk_erb_render_node(node));
+      self.within_detached_block(|scanner| scanner.collect_render(node));
     }
   }
 
@@ -519,11 +527,19 @@ fn partial_name_rendered_by(node: &ERBRenderNode) -> Option<String> {
   let keywords = node.keywords.as_ref()?;
   let partial = keywords.partial.as_ref()?;
 
-  if partial.value.is_empty() || crate::template_dependencies::is_interpolated_partial(&partial.value) {
+  if partial.value.is_empty() || crate::template_dependencies::is_interpolated_partial(&partial.value) || !is_literal(partial) {
     return None;
   }
 
   Some(partial.value.clone())
+}
+
+fn is_literal(token: &Token) -> bool {
+  token.location.is_some_and(|location| {
+    let (start, end) = (location.start, location.end);
+
+    start.line == end.line && (end.column as usize).saturating_sub(start.column as usize) > token.value.chars().count()
+  })
 }
 
 fn locals_passed_by(node: &ERBRenderNode) -> Vec<String> {

@@ -381,4 +381,35 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal graph.callers_of(row), restored.callers_of(row)
     assert_equal([[0, true]], restored.callers_of(row).map { |site| [site.opaque_at, site.detached] })
   end
+
+  test "a positional name wins over a local called partial" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for('<ul><%= render "posts/row", partial: "posts/card" %></ul>')
+  end
+
+  test "resolves a render with a block and a trailing if" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for('<ul><%= render "posts/row" do %>x<% end if a? %></ul>')
+  end
+
+  test "resolves a render with a block and a trailing unless" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for('<ul><%= render partial: "posts/row" do %>x<% end unless a? %></ul>')
+  end
+
+  test "records a render without output as detached" do
+    assert_equal [[[[], true]], [], 0], placements_for('<ul><% render "posts/row" %></ul>')
+  end
+
+  test "doesn't guess a partial from the name of a variable" do
+    assert_equal [[], [], 1], placements_for("<ul><%= render partial: row %></ul>")
+  end
+
+  def placements_for(source)
+    write("index.html.erb", source)
+    row = write("_row.html.erb", "<li></li>")
+    card = write("_card.html.erb", "<b></b>")
+    graph = graph_for
+
+    placements = [row, card].map { |file| graph.callers_of(file).map { |site| [site.ancestors, site.detached] } }
+
+    [*placements, graph.unresolved_render_count]
+  end
 end

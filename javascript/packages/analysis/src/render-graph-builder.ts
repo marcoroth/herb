@@ -134,14 +134,14 @@ function scanTemplate(node: Node): ScannedTemplate {
     })
   }
 
-  const walkDetached = (current: Node) => {
+  const withinDetachedBlock = (walkContents: () => void) => {
     const outer = { stack, opaqueAt, detached }
 
     stack = []
     opaqueAt = undefined
     detached = true
 
-    walkChildren(current)
+    walkContents()
 
     stack = outer.stack
     opaqueAt = outer.opaqueAt
@@ -150,11 +150,15 @@ function scanTemplate(node: Node): ScannedTemplate {
 
   const walk = (current: Node) => {
     if (isERBBlockNode(current) && isDetachedBlock(current)) {
-      walkDetached(current)
-
-      return
+      withinDetachedBlock(() => walkChildren(current))
+    } else if (isERBRenderNode(current) && !isERBOutputNode(current)) {
+      withinDetachedBlock(() => walkNode(current))
+    } else {
+      walkNode(current)
     }
+  }
 
+  const walkNode = (current: Node) => {
     const element = isHTMLElementNode(current) ? current : null
     const tagName = element ? getTagLocalName(element) : null
     const conditional = isERBIfNode(current) || isERBUnlessNode(current) || isERBCaseNode(current)
@@ -239,8 +243,6 @@ function objectLocalPassedBy(node: ERBRenderNode, name: string): string | null {
 function partialNameRenderedBy(node: ERBRenderNode): string | null {
   const call = node.prismNode
   if (!call) return null
-
-  if (!isERBOutputNode(node)) return null
 
   const expression = renderPartialExpression(call)
   if (!expression) return null

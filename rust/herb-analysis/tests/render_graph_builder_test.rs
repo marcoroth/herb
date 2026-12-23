@@ -554,3 +554,71 @@ fn ignores_elements_inside_unknown_wrappers_and_detached_blocks_when_collecting_
     (vec!["p".to_string()], true)
   );
 }
+
+type Placed = Vec<(Vec<String>, bool)>;
+
+fn placements_for(name: &str, source: &str) -> (Placed, Placed, usize) {
+  let project = Project::new(name);
+  project.write("app/views/posts/index.html.erb", source);
+  let row = project.write("app/views/posts/_row.html.erb", "<li></li>");
+  let card = project.write("app/views/posts/_card.html.erb", "<b></b>");
+  let graph = project.graph(true);
+
+  let placements = |file: &str| graph.callers_of(file).iter().map(|site| (site.ancestors.clone(), site.detached)).collect();
+
+  (placements(&row), placements(&card), graph.unresolved_render_count())
+}
+
+fn placed(ancestors: &[&str], detached: bool) -> (Vec<String>, bool) {
+  (ancestors.iter().map(|tag| tag.to_string()).collect(), detached)
+}
+
+#[test]
+fn a_positional_name_wins_over_a_local_called_partial() {
+  let source = r#"<ul><%= render "posts/row", partial: "posts/card" %></ul>"#;
+
+  assert_eq!(
+    placements_for("a_positional_name_wins_over_a_local_called_partial", source),
+    (vec![placed(&["ul"], false)], vec![], 0)
+  );
+}
+
+#[test]
+fn resolves_a_render_with_a_block_and_a_trailing_if() {
+  let source = r#"<ul><%= render "posts/row" do %>x<% end if a? %></ul>"#;
+
+  assert_eq!(
+    placements_for("resolves_a_render_with_a_block_and_a_trailing_if", source),
+    (vec![placed(&["ul"], false)], vec![], 0)
+  );
+}
+
+#[test]
+fn resolves_a_render_with_a_block_and_a_trailing_unless() {
+  let source = r#"<ul><%= render partial: "posts/row" do %>x<% end unless a? %></ul>"#;
+
+  assert_eq!(
+    placements_for("resolves_a_render_with_a_block_and_a_trailing_unless", source),
+    (vec![placed(&["ul"], false)], vec![], 0)
+  );
+}
+
+#[test]
+fn records_a_render_without_output_as_detached() {
+  let source = r#"<ul><% render "posts/row" %></ul>"#;
+
+  assert_eq!(
+    placements_for("records_a_render_without_output_as_detached", source),
+    (vec![placed(&[], true)], vec![], 0)
+  );
+}
+
+#[test]
+fn does_not_guess_a_partial_from_the_name_of_a_variable() {
+  let source = r#"<ul><%= render partial: row %></ul>"#;
+
+  assert_eq!(
+    placements_for("does_not_guess_a_partial_from_the_name_of_a_variable", source),
+    (vec![], vec![], 1)
+  );
+}
