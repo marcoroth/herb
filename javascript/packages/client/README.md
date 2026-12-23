@@ -418,7 +418,7 @@ slots.capture(slot)
 
 It registers exactly what a parked branch would have been, with the values emptied out of it, and defers to the server's copy where there is one. Call it before an update that replaces a branch and no branch is ever lost.
 
-Statics are merged as they arrive, not read as one whole set, so a later rendering can park a branch an earlier one did not. Each version of a template keeps its own, because statics compiled from one version say nothing about the next, and a page can show both after a hot reload or a deploy. A rendering is only built from what its own version parked. Asked by file alone, the index answers for the version that parked last. `prune` drops an older version once nothing on the page, or in a branch that is switched away, uses it.
+Statics are merged as they arrive, not read as one whole set, so a later rendering can park a branch an earlier one did not. Each version of a template keeps its own, because statics compiled from one version say nothing about the next, and a page can show both after a hot reload or a deploy. A rendering is only built from what its own version parked. Asked by file alone, the index answers for the version the server delivered last. `prune` drops an older version once nothing on the page, or in a branch that is switched away, uses it.
 
 The compiler decides what to park while rendering, and a branch that rendered is on the page already, so it parks the ones that did not. A template whose every branch ran parks nothing at all. That means a slot can report `client` while one of its branches is still a question for the server, which is what `materialize` returning `null` says.
 

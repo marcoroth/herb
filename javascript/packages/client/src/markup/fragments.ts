@@ -79,6 +79,16 @@ export function regionsIn(fragment: DocumentFragment): StaticsIdentity[] {
   return found
 }
 
+export function regionsInValue(value: SlotValue | null): StaticsIdentity[] {
+  return [value ?? []].flat().flatMap((part) =>
+    [...part.matchAll(/<!--(.*?)-->/gs)].flatMap(([, data]) => {
+      const parsed = parseMarker(data.trim())
+
+      return parsed?.kind === "region-open" ? [{ file: parsed.file, version: parsed.version }] : []
+    }),
+  )
+}
+
 function enclosingRegions(fragment: DocumentFragment, identity: StaticsIdentity): Map<Node, StaticsIdentity> {
   const regions = [identity]
   const found = new Map<Node, StaticsIdentity>()

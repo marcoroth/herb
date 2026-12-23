@@ -31,7 +31,7 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, regionsIn, replaceProvisional, decodedText } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, regionsIn, regionsInValue, replaceProvisional, decodedText } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
@@ -202,6 +202,28 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return roots
   }
 
+  private rememberedRegions(): StaticsIdentity[] {
+    const found: StaticsIdentity[] = []
+
+    const walk = (slots: SlotMap): void => {
+      for (const slot of slots.values()) {
+        for (const values of slot.shown?.values() ?? []) {
+          found.push(...Object.values(values).flatMap((value) => regionsInValue(value)))
+        }
+
+        for (const item of slot.items.values()) {
+          walk(item.slots)
+        }
+      }
+    }
+
+    for (const region of this.regions()) {
+      walk(region.slots)
+    }
+
+    return found
+  }
+
   private capturedIn(slot: Slot, roots: DocumentFragment[]): void {
     for (const fragment of slot.captured?.values() ?? []) {
       roots.push(fragment)
@@ -262,7 +284,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
 
     const latest = this.statics.current().flatMap((identity) => this.statics.fragments(identity))
-    const used: StaticsIdentity[] = [...this.regions(), ...[...latest, ...this.capturedRoots()].flatMap((root) => regionsIn(root))]
+    const roots = [...latest, ...this.capturedRoots()]
+    const used: StaticsIdentity[] = [...this.regions(), ...this.rememberedRegions(), ...roots.flatMap((root) => regionsIn(root))]
 
     for (const region of used) {
       const kept = unused.find((identity) => identity.file === region.file && identity.version === region.version)
@@ -858,10 +881,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.statics.mode(file, slot, version)
   }
 
-  materialize(file: string, key: string, dynamics: SlotValues = {}, version?: string): DocumentFragment | null {
-    const parts = (index: number) => (version === undefined ? this.manifests.partsForFile(file, index) : this.manifests.partsOf(file, version, index))
+  materialize(file: string, key: string, dynamics: SlotValues = {}, version = this.statics.version(file)): DocumentFragment | null {
+    if (version === null) {
+      return null
+    }
 
-    return this.statics.materialize(file, key, dynamics, parts, version)
+    return this.statics.materialize(file, key, dynamics, (index) => this.manifests.partsOf(file, version, index), version)
   }
 
   holdBranch(slot: Slot, branch: number | null): Promise<void> | null {

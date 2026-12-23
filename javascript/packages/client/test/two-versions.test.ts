@@ -189,4 +189,45 @@ describe("two versions of a template on one page", () => {
 
     expect(slots.materialize(PARTIAL, "0:1", {}, OLD)?.textContent).toBe("old card")
   })
+
+  test("capturing a branch of the older version keeps answering for the version that arrived last", () => {
+    const slots = new Slots()
+
+    add(slots, rendering(OLD, "old").replace("<!--/herb-slot:0-->", "<!--herb-branch:0:0--><i>shown</i><!--/herb-slot:0-->") + parked(OLD, `<!--herb-branch:0:1--><b>old</b>`))
+    slots.holdStatics({ file: FILE, version: NEW }, { "0:1": "<b>new</b>" })
+    slots.capture(slotOf(slots, OLD))
+
+    expect(slots.parked(FILE, "0:1")?.textContent).toBe("new")
+  })
+
+  test("a branch asked for by file alone is filled with the parts of the version it came from", () => {
+    const slots = new Slots()
+    const branch = `<a href="" data-herb-slot="1:attribute_interpolation:href">x</a>`
+    const manifest = (version: string) => ({ file: FILE, identifier: FILE, version, names: {}, parts: { 1: [`/${version}/`, ""] }, states: null })
+
+    slots.adoptManifests({ [`${FILE}:${OLD}`]: manifest(OLD), [`${FILE}:${NEW}`]: manifest(NEW) })
+    slots.holdStatics({ file: FILE, version: NEW }, { "0:1": branch })
+    slots.holdStatics({ file: FILE, version: OLD }, { "0:1": branch })
+
+    expect(slots.materialize(FILE, "0:1", { 1: ["5"] })!.querySelector("a")!.getAttribute("href")).toBe(`/${OLD}/5`)
+  })
+
+  test("an older version is kept while only a remembered value of a switched away branch holds its rendering", () => {
+    const slots = new Slots()
+
+    add(
+      slots,
+      `<!--herb-region:${FILE}:${NEW}:0--><div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><!--herb-slot:1:output-->${rendering(OLD, "old", PARTIAL)}<!--/herb-slot:1--><!--herb-slot:2:output-->stale<!--/herb-slot:2--><!--/herb-slot:0--></div><!--/herb-region:${FILE}-->` +
+        parked(OLD, `<!--herb-branch:0:1--><b>old</b>`, PARTIAL),
+    )
+    slots.holdStatics({ file: PARTIAL, version: NEW }, { "0:1": "<b>new</b>" })
+
+    slots.switchBranch(slotOf(slots, NEW), null)
+    slots.invalidateStale(slots.region(FILE)!, new Set([2]))
+    slots.prune()
+    slots.switchBranch(slotOf(slots, NEW), 0)
+
+    expect(slots.switchBranch(slotOf(slots, OLD, PARTIAL), 1)).toBe(true)
+    expect(text("old")).toBe("old")
+  })
 })

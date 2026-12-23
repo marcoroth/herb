@@ -5,7 +5,7 @@
  * of a row a collection has none of, keyed by the slot they belong to. The store holds one set per
  * template and version, because a page can show two versions of a template at once, and hands back
  * a copy filled with whatever values it is given. Asked without a version, it answers for the one
- * that parked last. The render mode it reports comes only from what the template itself shipped, so
+ * the server delivered last, which a branch the client captured from another version never changes. The render mode it reports comes only from what the template itself shipped, so
  * a branch the client captured or a payload sent along never makes a server-rendered template look
  * client-rendered.
  */
@@ -27,9 +27,10 @@ interface Parked {
 
 export class Statics {
   private held = new Map<string, Map<string, Parked>>()
+  private delivered = new Map<string, string>()
 
   park(identity: StaticsIdentity, key: string, fragment: DocumentFragment, provisional = false): boolean {
-    const parked = this.latest(identity)
+    const parked = this.hold(identity)
 
     if (parked.fragments.has(key) && (provisional || !parked.provisional.has(key))) {
       return false
@@ -47,8 +48,9 @@ export class Statics {
   }
 
   push(identity: StaticsIdentity, key: string, fragment: DocumentFragment): void {
-    const parked = this.latest(identity)
+    const parked = this.hold(identity)
 
+    this.delivered.set(identity.file, identity.version)
     parked.fragments.set(key, fragment)
     parked.provisional.delete(key)
   }
@@ -63,6 +65,7 @@ export class Statics {
 
       for (const { key, fragment, provisional } of parkedBranches(element)) {
         this.park(identity, key, fragment, provisional)
+        this.delivered.set(identity.file, identity.version)
         this.of(identity.file, identity.version)?.sent.add(key)
       }
 
@@ -136,12 +139,16 @@ export class Statics {
     return [...(this.of(identity.file, identity.version)?.fragments.values() ?? [])]
   }
 
+  version(file: string): string | null {
+    return this.delivered.get(file) ?? [...(this.held.get(file)?.keys() ?? [])].pop() ?? null
+  }
+
   current(): StaticsIdentity[] {
-    return [...this.held].flatMap(([file, versions]) => [...versions.keys()].slice(-1).map((version) => ({ file, version })))
+    return this.identities().filter(({ file, version }) => version === this.version(file))
   }
 
   superseded(): StaticsIdentity[] {
-    return [...this.held].flatMap(([file, versions]) => [...versions.keys()].slice(0, -1).map((version) => ({ file, version })))
+    return this.identities().filter(({ file, version }) => version !== this.version(file))
   }
 
   drop(identity: StaticsIdentity): void {
@@ -150,19 +157,18 @@ export class Statics {
 
   clear(): void {
     this.held = new Map()
+    this.delivered = new Map()
   }
 
-  private of(file: string, version?: string): Parked | null {
-    const versions = this.held.get(file)
-
-    if (!versions) {
-      return null
-    }
-
-    return (version === undefined ? [...versions.values()].pop() : versions.get(version)) ?? null
+  private identities(): StaticsIdentity[] {
+    return [...this.held].flatMap(([file, versions]) => [...versions.keys()].map((version) => ({ file, version })))
   }
 
-  private latest(identity: StaticsIdentity): Parked {
+  private of(file: string, version = this.version(file)): Parked | null {
+    return version === null ? null : (this.held.get(file)?.get(version) ?? null)
+  }
+
+  private hold(identity: StaticsIdentity): Parked {
     const versions = this.held.get(identity.file) ?? new Map<string, Parked>()
     const parked = versions.get(identity.version) ?? { fragments: new Map(), provisional: new Set(), sent: new Set() }
 
