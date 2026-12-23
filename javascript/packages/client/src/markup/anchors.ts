@@ -1,7 +1,7 @@
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
 import { CONTENT_SLOT_TYPES, DEFAULT_SLOT_TYPE } from "./markers"
 
-import { isMarker, slotCloseMarker, slotOpenIndex } from "./markers"
+import { isMarker, parseMarker, slotCloseMarker, slotOpenIndex } from "./markers"
 
 import type { AnchorEntry, Bounds, Marker, Region, RegionRange, SlotAnchor, SlotType } from "../types"
 
@@ -118,10 +118,20 @@ export function closingFor(open: Comment, index: number): Comment | null {
   const expected = slotCloseMarker(index)
 
   let node: Node | null = open.nextSibling
+  let depth = 0
 
   while (node) {
-    if (node.nodeType === Node.COMMENT_NODE && (node as Comment).data.trim() === expected) {
-      return node as Comment
+    if (node.nodeType === Node.COMMENT_NODE) {
+      const data = (node as Comment).data.trim()
+      const kind = parseMarker(data)?.kind
+
+      if (kind === "region-open") {
+        depth += 1
+      } else if (kind === "region-close") {
+        depth -= 1
+      } else if (depth <= 0 && data === expected) {
+        return node as Comment
+      }
     }
 
     node = node.nextSibling

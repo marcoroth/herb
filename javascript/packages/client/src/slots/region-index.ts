@@ -473,6 +473,7 @@ export class RegionIndex {
       claimed: false,
       shown: null,
       captured: null,
+      provisional: false,
     }
 
     state.openSlots.push({ index: slot.index, slot })
@@ -549,6 +550,7 @@ export class RegionIndex {
 
     if (slot) {
       slot.branch = branch
+      slot.provisional = marker.provisional === true
     }
   }
 
@@ -628,6 +630,7 @@ export class RegionIndex {
         claimed: false,
         shown: null,
         captured: null,
+        provisional: false,
       }
 
       this.attach(region, slot, result, enclosing, item)
