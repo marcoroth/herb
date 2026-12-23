@@ -20,6 +20,7 @@ import { ActionViewNoImplicitPartialRule } from "./rules/actionview-no-implicit-
 import { ActionViewNoImplicitPolymorphicURLRule } from "./rules/actionview-no-implicit-polymorphic-url.js"
 import { ActionViewNoLocalAssignsRule } from "./rules/actionview-no-local-assigns.js"
 import { ActionViewNoMistypedLocalsRule } from "./rules/actionview-no-mistyped-locals.js"
+import { ActionViewNoParamsInPartialsRule } from "./rules/actionview-no-params-in-partials.js"
 import { ActionViewNoRedundantLocalAssignsRule } from "./rules/actionview-no-redundant-local-assigns.js"
 import { ActionViewNoRenderOptionShadowingRule } from "./rules/actionview-no-render-option-shadowing.js"
 import { ActionViewNoSilentHelperRule } from "./rules/actionview-no-silent-helper.js"
@@ -206,6 +207,7 @@ export const rules: RuleClass[] = [
   ActionViewNoImplicitPolymorphicURLRule,
   ActionViewNoLocalAssignsRule,
   ActionViewNoMistypedLocalsRule,
+  ActionViewNoParamsInPartialsRule,
   ActionViewNoRedundantLocalAssignsRule,
   ActionViewNoRenderOptionShadowingRule,
   ActionViewNoSilentHelperRule,

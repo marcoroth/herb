@@ -1,0 +1,90 @@
+import { PrismVisitor, SourceOffsets, isPrismNodeType } from "@herb-tools/core"
+import { projectRelativePath } from "@herb-tools/analysis"
+import { getBasename } from "./file-utils.js"
+import { strictLocalsDeclarationOf, strictLocalsDefaultsOf } from "./strict-locals-utils.js"
+
+import type { ParseResult, PrismNode } from "@herb-tools/core"
+import type { LintContext } from "../types.js"
+
+export interface RequestStateRead {
+  node: PrismNode
+  call: PrismNode | null
+  defaultedLocal: string | null
+  baseOffset: number
+}
+
+class RequestStateReadCollector extends PrismVisitor {
+  readonly reads: Pick<RequestStateRead, "node" | "call">[] = []
+
+  private readonly handledNodes = new Set<PrismNode>()
+
+  constructor(private readonly methodName: string) {
+    super()
+  }
+
+  visitCallNode(node: PrismNode): void {
+    if (this.isRequestStateRead(node.receiver)) {
+      this.collect(node.receiver, node)
+    }
+
+    if (this.isRequestStateRead(node)) {
+      this.collect(node, null)
+    }
+
+    this.visitChildNodes(node)
+  }
+
+  private collect(node: PrismNode, call: PrismNode | null): void {
+    if (this.handledNodes.has(node)) return
+
+    this.handledNodes.add(node)
+    this.reads.push({ node, call })
+  }
+
+  private isRequestStateRead(node: PrismNode | null | undefined): node is PrismNode {
+    if (!isPrismNodeType(node, "CallNode")) return false
+    if (node.name !== this.methodName) return false
+
+    return !node.receiver && !node.arguments_ && !node.block
+  }
+}
+
+function readsIn(program: PrismNode, methodName: string): Pick<RequestStateRead, "node" | "call">[] {
+  const collector = new RequestStateReadCollector(methodName)
+
+  collector.visit(program)
+
+  return collector.reads
+}
+
+function receivesLocal(result: ParseResult, name: string, context?: Partial<LintContext>): boolean {
+  if (strictLocalsDeclarationOf(result.value).locals.has(name)) return true
+
+  const fileName = context?.fileName
+
+  if (!fileName) return false
+  if (getBasename(fileName).split(".")[0] === `_${name}`) return true
+
+  const callSites = context.partialCallers?.callersOf(projectRelativePath(fileName, context.projectPath)) ?? []
+
+  return callSites.some(callSite => callSite.locals.includes(name))
+}
+
+export function requestStateReadsOf(result: ParseResult, methodName: string, offsets: SourceOffsets, context?: Partial<LintContext>): RequestStateRead[] {
+  const program = result.value.prismNode
+
+  if (!program) return []
+  if (receivesLocal(result, methodName, context)) return []
+
+  const reads: RequestStateRead[] = readsIn(program, methodName).map(read => ({ ...read, defaultedLocal: null, baseOffset: 0 }))
+
+  if (!context?.herb) return reads
+
+  for (const { local, program: defaultProgram, startOffset } of strictLocalsDefaultsOf(result.value, context.herb, offsets)) {
+    for (const read of readsIn(defaultProgram, methodName)) {
+      reads.push({ ...read, defaultedLocal: local, baseOffset: startOffset })
+    }
+  }
+
+  return reads
+}
