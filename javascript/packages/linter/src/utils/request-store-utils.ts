@@ -21,6 +21,7 @@ export interface RequestStore {
   readMethods: ReadonlySet<string>
   writeMethods: ReadonlySet<string>
   accessors?: ReadonlySet<string>
+  keepsValueChanges?: boolean
 }
 
 export interface RequestStoreOffense {
@@ -40,6 +41,7 @@ function changesStore(calls: PrismNode[], store: RequestStore): boolean {
   for (const [index, call] of storeCalls.entries()) {
     const writeMethods = index === 0 ? store.writeMethods : VALUE_WRITE_METHODS
 
+    if (index > 0 && !store.keepsValueChanges) return false
     if (isIndexWrite(call) || writeMethods.has(call.name)) return true
     if (!LOOKUP_METHODS.has(call.name) && call.name !== "options") return false
   }

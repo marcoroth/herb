@@ -74,6 +74,26 @@ describe("actionview-no-cookies-in-partials", () => {
     `, { fileName: "_consent.html.erb" })
   })
 
+  test.each(["count", "first", "to_a", "map { |name, value| name }"])("flags a lookup next to cookies.%s", (method) => {
+    expectError(`Avoid reading \`cookies[:consent]\` in partials. Pass \`consent\` in as a local instead, ${READ_REASON}`, [1, 4])
+    expectError(`Avoid reading \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [2, 4])
+
+    assertOffenses(dedent`
+      <%= cookies[:consent] %>
+      <%= cookies.${method} %>
+    `, { fileName: "_consent.html.erb" })
+  })
+
+  test("treats a change to the value of a cookie as a read", () => {
+    expectError(`Avoid reading \`cookies.signed[:preferences]\` in partials. Pass \`preferences\` in as a local instead, ${READ_REASON}`, [1, 3])
+    expectError(`Avoid reading \`cookies[:theme]\` in partials. Pass \`theme\` in as a local instead, ${READ_REASON}`, [2, 3])
+
+    assertOffenses(dedent`
+      <% cookies.signed[:preferences].delete("theme") %>
+      <% cookies[:theme] << "dark" %>
+    `, { fileName: "_consent.html.erb" })
+  })
+
   test("does not flag methods the cookie jar does not have", () => {
     expectNoOffenses("<%= cookies.size %>", { fileName: "_recipe.html.erb" })
     expectNoOffenses("<%= cookies.permanent.size %>", { fileName: "_recipe.html.erb" })
