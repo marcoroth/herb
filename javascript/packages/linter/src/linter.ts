@@ -336,6 +336,10 @@ export class Linter {
    * unset `framework` means `ruby`, a rule scoped to `actionview` stays quiet
    * until a project sets `framework: actionview` in its `.herb.yml`.
    *
+   * Setting `enabled: true` on the rule itself opts it in on any framework, unless
+   * the rule's configuration also sets `frameworks`. Enabling every rule through
+   * `all` doesn't, since that doesn't name the rule.
+   *
    * `--only` and `--all-rules` skip this the same way they skip the path
    * filters, since asking for a rule by name is answer enough about whether it
    * should run.
@@ -345,8 +349,11 @@ export class Linter {
    * @returns true when the rule applies to the framework
    */
   protected appliesToFramework(rule: Rule, framework: Framework | undefined): boolean {
-    const userFrameworks = this.config?.linter?.rules?.[rule.ruleName]?.frameworks
-    const frameworks = userFrameworks ?? rule.defaultConfig?.frameworks
+    const userRuleConfig = this.config?.linter?.rules?.[rule.ruleName]
+
+    if (userRuleConfig?.enabled === true && !userRuleConfig.frameworks) return true
+
+    const frameworks = userRuleConfig?.frameworks ?? rule.defaultConfig?.frameworks
 
     if (!frameworks) return true
 
