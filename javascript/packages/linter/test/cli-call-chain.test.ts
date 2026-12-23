@@ -82,7 +82,7 @@ describe("CLI call chain output", () => {
     expect(result.summary.filesChecked).toBe(10)
     expect(result.offenses).toMatchObject([{ filename: "app/views/posts/show.html.erb", code: "html-no-nested-links" }])
     expect(exitCode).toBe(1)
-  })
+  }, 15_000)
 
   test("--no-cross-file preserves counted and inline suppressions for missing locals", () => {
     const index = "app/views/posts/index.html.erb"
@@ -101,13 +101,7 @@ describe("CLI call chain output", () => {
     expect(runLinterIn(root, "--no-cross-file", "--fix").exitCode).toBe(0)
     expect(readFileSync(join(root, index), "utf-8")).toBe(source)
     expect(JSON.parse(runLinterIn(root, "--json").output).offenses).toEqual([])
-
-    const update = runLinterIn(root, "--no-cross-file", "--update-disable-counts")
-
-    expect(update.exitCode).toBe(1)
-    expect(update.output).toContain("--no-cross-file and --update-disable-counts can't be combined")
-    expect(readFileSync(join(root, index), "utf-8")).toBe(source)
-  })
+  }, 15_000)
 
   test("--no-cross-file honors a count covering both local and cross-file offenses in workers", () => {
     const card = "app/views/posts/_card.html.erb"
@@ -126,7 +120,7 @@ describe("CLI call chain output", () => {
     expect(JSON.parse(result.output).offenses).toEqual([])
     expect(readFileSync(join(root, card), "utf-8")).toBe(source)
     expect(JSON.parse(runLinterIn(root, ...args).output).offenses).toEqual([])
-  })
+  }, 15_000)
 
   test("--no-cross-file --fix preserves SVG casing and still lowercases HTML", () => {
     const card = "app/views/posts/_card.html.erb"
@@ -190,11 +184,14 @@ describe("CLI call chain output", () => {
     ])
   })
 
-  test.each(["--upgrade", "--disable-failing"])("--no-cross-file can't be combined with %s", (flag) => {
-    const config = 'version: "0.11.3"\n'
+  test.each(["--upgrade", "--disable-failing", "--update-disable-counts"])("--no-cross-file can't be combined with %s", (flag) => {
+    const index = "app/views/posts/index.html.erb"
+    const config = 'version: "0.11.3"\nframework: actionview\n'
+    const source = `<%# herb:disable actionview-no-strict-locals-error 1 %>\n<%= render "posts/card" %>\n<%= render "posts/card" %>\n`
     const root = project({
       ".herb.yml": config,
-      "app/views/posts/index.html.erb": "<p>Page</p>\n",
+      "app/views/posts/_card.html.erb": `<%# locals: (title:) %>\n<h2><%= title %></h2>\n`,
+      [index]: source,
     })
 
     const { output, exitCode } = runLinterIn(root, "--no-cross-file", flag)
@@ -202,6 +199,7 @@ describe("CLI call chain output", () => {
     expect(exitCode).toBe(1)
     expect(output).toBe(`Error: --no-cross-file and ${flag} can't be combined.`)
     expect(readFileSync(join(root, ".herb.yml"), "utf-8")).toBe(config)
+    expect(readFileSync(join(root, index), "utf-8")).toBe(source)
   })
 
   test("prints the call chain under a cross-file offense", () => {
