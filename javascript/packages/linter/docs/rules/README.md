@@ -21,6 +21,7 @@ This page contains documentation for all Herb Linter rules.
 #### Action View
 
 - [`actionview-no-content-argument-with-block`](./actionview-no-content-argument-with-block.md) - Disallow passing a content argument to a helper that is given a block
+- [`actionview-no-controller-state-in-partials`](./actionview-no-controller-state-in-partials.md) - Disallow reading the current controller or action in partials
 - [`actionview-no-cookies-in-partials`](./actionview-no-cookies-in-partials.md) - Disallow reading or changing `cookies` in partials
 - [`actionview-no-current-attributes-in-partials`](./actionview-no-current-attributes-in-partials.md) - Disallow `Current` attributes in partials
 - [`actionview-no-duplicate-yield`](./actionview-no-duplicate-yield.md) - Disallow more than one bare `yield` in a template
@@ -66,6 +67,7 @@ This page contains documentation for all Herb Linter rules.
 - [`erb-no-duplicate-branch-elements`](./erb-no-duplicate-branch-elements.md) - Disallow duplicate elements across conditional branches
 - [`erb-no-empty-control-flow`](./erb-no-empty-control-flow.md) - Disallow empty ERB control flow blocks
 - [`erb-no-empty-tags`](./erb-no-empty-tags.md) - Disallow empty ERB tags
+- [`erb-no-eval`](./erb-no-eval.md) - Disallow running strings as Ruby code with `eval` in ERB templates
 - [`erb-no-extra-newline`](./erb-no-extra-newline.md) - Disallow extra newlines.
 - [`erb-no-extra-whitespace-inside-tags`](./erb-no-extra-whitespace-inside-tags.md) - Disallow multiple consecutive spaces inside ERB tags
 - [`erb-no-global-variables`](./erb-no-global-variables.md) - Disallow Ruby global variables in templates

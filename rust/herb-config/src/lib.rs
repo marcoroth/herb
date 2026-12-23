@@ -19,7 +19,7 @@ pub use config_schema::{
 };
 
 pub use defaults::DEFAULT_VERSION;
-pub use glob::is_path_matching;
+pub use glob::{is_path_excluded, is_path_matching};
 pub use merge::deep_merge;
 #[cfg(feature = "yerba")]
 pub use mutation::{add_yaml_spacing, apply_mutation_to_yaml_string, create_config_yaml_string, mutate_config_file};

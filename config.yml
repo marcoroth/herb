@@ -1334,6 +1334,9 @@ nodes:
         #   type: array
         #   kind: prism_node
 
+        - name: "prism_node"
+          type: "prism_node"
+
         - name: "statements"
           type: "array"
           kind: "Node"
@@ -1499,6 +1502,9 @@ nodes:
 
         # - name: reference
         #   type: prism_node
+
+        - name: "prism_node"
+          type: "prism_node"
 
         - name: "statements"
           type: "array"
@@ -1774,6 +1780,9 @@ nodes:
 
         - name: "then_keyword"
           type: "location"
+
+        - name: "prism_node"
+          type: "prism_node"
 
         - name: "statements"
           type: "array"

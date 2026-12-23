@@ -51,7 +51,7 @@ export class SourceOffsets {
     for (let index = 0; index < length; index++) {
       const code = source.charCodeAt(index)
 
-      if (code === 10) this.lineStarts.push(index + 1)
+      if (code === 10 || (code === 13 && source.charCodeAt(index + 1) !== 10)) this.lineStarts.push(index + 1)
 
       byteLength += SourceOffsets.byteWidth(source, index, code)
 
