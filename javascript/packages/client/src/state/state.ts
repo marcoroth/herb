@@ -1255,7 +1255,13 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
     if (host?.querySelector(TRANSITION_SELECTOR)) {
       void transitionMutation(() => {
-        if (!this.slots.switchBranch(slot, target) && slot.branch !== target && this.options.refetch !== "off") {
+        const current = resolve()
+
+        if (slot.branch === current) {
+          return
+        }
+
+        if (!this.slots.switchBranch(slot, current) && slot.branch !== current && this.options.refetch !== "off") {
           void this.refetch.request(this.options.refetchDebounce).then((outcome) => this.fragments.settle(outcome))
         }
       }, host)

@@ -32,7 +32,7 @@ import { applyPayload } from "./apply"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
-import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { anchoredSlots, connected, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
@@ -703,24 +703,32 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return
     }
 
+    const errors: unknown[] = []
+
     this.holding = true
 
     try {
       let position = this.queued.findIndex((entry) => !this.busy(entry.slot))
 
       while (position !== -1) {
-        const [{ write }] = this.queued.splice(position, 1)
+        const [{ slot, write }] = this.queued.splice(position, 1)
 
-        write()
+        try {
+          if (connected(slot.anchor)) {
+            write()
+          }
+        } catch (error) {
+          errors.push(error)
+        }
 
         position = this.queued.findIndex((entry) => !this.busy(entry.slot))
       }
     } finally {
       this.holding = false
+    }
 
-      if (this.queued.some((entry) => !this.busy(entry.slot))) {
-        this.flushQueued()
-      }
+    if (errors.length > 0) {
+      throw errors[0]
     }
   }
 

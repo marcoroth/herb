@@ -531,6 +531,47 @@ describe("a subscriber that throws while queued writes run", () => {
     expect(() => index.update(slot, "outer")).toThrow("subscriber failed")
     expect(index.rangeOf(slot).toString()).toBe("last")
   })
+
+  test("reports the first error when thousands of them throw", () => {
+    const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 0)!
+
+    let writes = 0
+
+    index.subscribe({
+      valueWritten: () => {
+        writes += 1
+
+        if (writes > 1) {
+          throw new Error(`write ${writes} failed`)
+        }
+
+        for (let count = 1; count <= 20000; count += 1) {
+          index.update(slot, `write ${count}`)
+        }
+      },
+    })
+
+    expect(() => index.update(slot, "outer")).toThrow("write 2 failed")
+    expect(index.rangeOf(slot).toString()).toBe("write 20000")
+  })
+})
+
+describe("a queued write to a slot that an earlier queued write removed", () => {
+  test("is dropped and leaves the new content", () => {
+    const index = mounted(`<div><!--herb-slot:0--><!--herb-slot:1-->first<!--/herb-slot:1--><!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const child = index.slot(FILE, 1)!
+
+    connecting = () => {
+      index.update(parent, `<!--herb-slot:1-->new<!--/herb-slot:1-->`)
+      index.update(child, "late")
+    }
+
+    index.update(child, `<x-connecting></x-connecting>`)
+
+    expect(index.rangeOf(parent).toString()).toBe("new")
+  })
 })
 
 describe("a listener that writes a slot thousands of times while it is being written", () => {
@@ -654,6 +695,53 @@ describe("a state that goes off and on again while a slot inside its conditional
 
     expect(slot.branch).toBe(0)
     expect(index.rangeOf(slot).toString()).toBe("new")
+  })
+})
+
+describe("a state that goes off and on again before its view transition runs", () => {
+  test("keeps the branch it shows", async () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->shown<!--/herb-slot:0--><i data-herb-transition></i></div>`,
+    )
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [FILE]: {
+            version: "aaaaaaaa",
+            declarations: [{ name: "open", kind: "boolean", default: "true", value: true, scope: "region" }],
+            reads: {},
+            conditionals: { 0: { arms: [["open", null, 0]], else: null } },
+          },
+        },
+      })}</template>`,
+    )
+
+    const updates: Promise<void>[] = []
+    const transition = vi.spyOn(document, "startViewTransition").mockImplementation((update) => {
+      const finished = Promise.resolve().then(() => (update as () => void)())
+
+      updates.push(finished)
+
+      return { finished, ready: finished, updateCallbackDone: finished, skipTransition: () => {} } as unknown as ViewTransition
+    })
+
+    const state = new State(index, { refetch: "off" })
+    const slot = index.slot(FILE, 0)!
+
+    state.adopt()
+    state.setState({ open: false })
+    state.setState({ open: true })
+
+    await Promise.all(updates)
+
+    transition.mockRestore()
+
+    expect(updates).toHaveLength(1)
+    expect(slot.branch).toBe(0)
+    expect(index.rangeOf(slot).toString()).toBe("shown")
   })
 })
 
