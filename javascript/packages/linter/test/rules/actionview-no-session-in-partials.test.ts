@@ -98,18 +98,48 @@ describe("actionview-no-session-in-partials", () => {
     "session[:cart].sort!",
     "session[:cart].itself.clear",
     "session.itself[:cart].uniq!",
+    "session[:cart].chomp!",
+    "session[:cart].deep_symbolize_keys!",
+    "session[:cart].first.clear",
+    "session[:cart].last[:quantity] = 1",
+    "session[:cart].find { |item| item }.clear",
+    "session[:cart].dup.first.clear",
+    "session[:cart].dup[0].clear",
+    "session[:cart][0, 1][0].clear",
+    "session[:cart][0, *length].clear",
+    "session.to_h[\"cart\"].clear",
+    "session.values.first.clear",
   ])("flags %s as a change", (code) => {
-    const expression = code.startsWith("session[:cart]") ? "session[:cart]" : "session"
+    const expression = code.match(/^session(\.itself)?\[:cart\]/)?.[0] ?? "session"
 
     expectError(`Avoid changing \`${expression}\` in partials. ${WRITE_ADVICE}`, [1, 3])
 
     assertOffenses(`<% ${code} %>`, { fileName: "_cart.html.erb" })
   })
 
-  test("treats a change to a derived value as a read", () => {
+  test.each([
+    "session[:cart].map { |item| item }.clear",
+    "session[:cart].dup.clear",
+    "session[:cart].first(2).clear",
+    "session[:cart].dup[0, 1].clear",
+    "session[:cart][0, 1].clear",
+    "session[:cart][0..1].clear",
+    "session[:cart][1..].clear",
+    "session[:cart].try!(:size)",
+  ])("treats %s as a read", (code) => {
     expectError(`Avoid reading \`session[:cart]\` in partials. Pass \`cart\` in as a local instead, ${READ_REASON}`, [1, 3])
 
-    assertOffenses("<% session[:cart].map { |item| item }.clear %>", { fileName: "_cart.html.erb" })
+    assertOffenses(`<% ${code} %>`, { fileName: "_cart.html.erb" })
+  })
+
+  test.each([
+    "session.to_h.clear",
+    "session.to_h[\"cart\"] = []",
+    "session.values.clear",
+  ])("treats %s as a read of the whole session", (code) => {
+    expectError(`Avoid reading \`session\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [1, 3])
+
+    assertOffenses(`<% ${code} %>`, { fileName: "_cart.html.erb" })
   })
 
   test("flags a lookup next to a general Ruby method", () => {

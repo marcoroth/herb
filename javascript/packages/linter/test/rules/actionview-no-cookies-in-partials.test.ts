@@ -74,7 +74,7 @@ describe("actionview-no-cookies-in-partials", () => {
     `, { fileName: "_consent.html.erb" })
   })
 
-  test.each(["count", "first", "to_a", "map { |name, value| name }"])("flags a lookup next to cookies.%s", (method) => {
+  test.each(["count", "first", "to_a", "max", "tally", "find_index(1)", "map { |name, value| name }"])("flags a lookup next to cookies.%s", (method) => {
     expectError(`Avoid reading \`cookies[:consent]\` in partials. Pass \`consent\` in as a local instead, ${READ_REASON}`, [1, 4])
     expectError(`Avoid reading \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [2, 4])
 
@@ -92,6 +92,14 @@ describe("actionview-no-cookies-in-partials", () => {
       <% cookies.signed[:preferences].delete("theme") %>
       <% cookies[:theme] << "dark" %>
     `, { fileName: "_consent.html.erb" })
+  })
+
+  test.each(["itself", "tap { |jar| jar }"])("flags an assignment after cookies.%s", (method) => {
+    const expression = `cookies.${method}.signed[:shown]`
+
+    expectError(`Avoid changing \`${expression}\` in partials. ${WRITE_ADVICE}`, [1, 3])
+
+    assertOffenses(`<% ${expression} = true %>`, { fileName: "_consent.html.erb" })
   })
 
   test("does not flag methods the cookie jar does not have", () => {
