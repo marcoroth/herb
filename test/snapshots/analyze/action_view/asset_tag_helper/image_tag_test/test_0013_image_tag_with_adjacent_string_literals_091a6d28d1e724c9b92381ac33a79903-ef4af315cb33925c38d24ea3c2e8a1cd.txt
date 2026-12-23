@@ -1,0 +1,85 @@
+---
+source: "Analyze::ActionView::AssetTagHelper::ImageTagTest#test_0013_image_tag with adjacent string literals"
+input: |2-
+<%= image_tag "icon" ".png", size: "16" "x16" %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:48))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:48))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " image_tag "icon" ".png", size: "16" "x16" " (location: (1:3)-(1:46))
+    │   │       ├── tag_closing: "%>" (location: (1:46)-(1:48))
+    │   │       ├── tag_name: "img" (location: (1:4)-(1:13))
+    │   │       └── children: (3 items)
+    │   │           ├── @ HTMLAttributeNode (location: (1:29)-(1:29))
+    │   │           │   ├── name:
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:29)-(1:29))
+    │   │           │   │       └── children: (1 item)
+    │   │           │   │           └── @ LiteralNode (location: (1:29)-(1:29))
+    │   │           │   │               └── content: "width"
+    │   │           │   │
+    │   │           │   │
+    │   │           │   ├── equals: "=" (location: (1:29)-(1:29))
+    │   │           │   └── value:
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:29)-(1:29))
+    │   │           │           ├── open_quote: """ (location: (1:29)-(1:29))
+    │   │           │           ├── children: (1 item)
+    │   │           │           │   └── @ LiteralNode (location: (1:29)-(1:29))
+    │   │           │           │       └── content: "16"
+    │   │           │           │
+    │   │           │           ├── close_quote: """ (location: (1:29)-(1:29))
+    │   │           │           └── quoted: true
+    │   │           │
+    │   │           │
+    │   │           ├── @ HTMLAttributeNode (location: (1:29)-(1:29))
+    │   │           │   ├── name:
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:29)-(1:29))
+    │   │           │   │       └── children: (1 item)
+    │   │           │   │           └── @ LiteralNode (location: (1:29)-(1:29))
+    │   │           │   │               └── content: "height"
+    │   │           │   │
+    │   │           │   │
+    │   │           │   ├── equals: "=" (location: (1:29)-(1:29))
+    │   │           │   └── value:
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:29)-(1:29))
+    │   │           │           ├── open_quote: """ (location: (1:29)-(1:29))
+    │   │           │           ├── children: (1 item)
+    │   │           │           │   └── @ LiteralNode (location: (1:29)-(1:29))
+    │   │           │           │       └── content: "16"
+    │   │           │           │
+    │   │           │           ├── close_quote: """ (location: (1:29)-(1:29))
+    │   │           │           └── quoted: true
+    │   │           │
+    │   │           │
+    │   │           └── @ HTMLAttributeNode (location: (1:14)-(1:27))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:14)-(1:27))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:14)-(1:27))
+    │   │               │               └── content: "src"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ":" (location: (1:14)-(1:27))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:14)-(1:27))
+    │   │                       ├── open_quote: ∅
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ RubyLiteralNode (location: (1:14)-(1:27))
+    │   │                       │       └── content: "image_path(\"icon.png\")"
+    │   │                       │
+    │   │                       ├── close_quote: ∅
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "img" (location: (1:4)-(1:13))
+    │   ├── body: []
+    │   ├── close_tag: ∅
+    │   ├── is_void: true
+    │   └── element_source: "ActionView::Helpers::AssetTagHelper#image_tag"
+    │
+    └── @ HTMLTextNode (location: (1:48)-(2:0))
+        └── content: "\n"

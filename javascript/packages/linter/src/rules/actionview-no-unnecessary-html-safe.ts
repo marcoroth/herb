@@ -1,9 +1,10 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { unwrapParentheses } from "../utils/prism-rule-utils.js"
 
-import { ERBStringToDirectOutputRewriter, isSafeToInline } from "@herb-tools/rewriter"
+import { isSafeToInline } from "@herb-tools/rewriter"
 
-import { isERBOutputNode, isPrismNodeType, createLiteral, findParentArray, locationFromByteOffset, substringFromByteOffset } from "@herb-tools/core"
+import { isERBOutputNode, isPrismNodeType, createLiteral, findParentArray, locationFromByteOffset, staticStringValue, substringFromByteOffset } from "@herb-tools/core"
 
 import type { ParseResult, ERBContentNode, HTMLAttributeValueNode, ParserOptions, PrismNode, Node } from "@herb-tools/core"
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -13,18 +14,18 @@ interface UnnecessaryHTMLSafeAutofixContext extends BaseAutofixContext {
   content: string
 }
 
-function stringLiteralReceiver(prismNode: PrismNode): PrismNode | null {
+function stringLiteralReceiver(prismNode: PrismNode): { receiver: PrismNode, content: string } | null {
   if (!isPrismNodeType(prismNode, "CallNode")) return null
   if (prismNode.name !== "html_safe") return null
   if (prismNode.block) return null
   if (prismNode.arguments_) return null
 
-  const receiver = prismNode.receiver
+  const receiver = unwrapParentheses(prismNode.receiver)
+  const content = staticStringValue(receiver)
 
-  if (!receiver) return null
-  if (!isPrismNodeType(receiver, "StringNode")) return null
+  if (content === null) return null
 
-  return receiver
+  return { receiver, content }
 }
 
 class ActionViewNoUnnecessaryHTMLSafeVisitor extends BaseRuleVisitor<UnnecessaryHTMLSafeAutofixContext> {
@@ -55,12 +56,13 @@ class ActionViewNoUnnecessaryHTMLSafeVisitor extends BaseRuleVisitor<Unnecessary
     const source = node.source
     if (!source) return
 
-    const receiver = stringLiteralReceiver(prismNode)
-    if (!receiver) return
+    const literalCall = stringLiteralReceiver(prismNode)
+    if (!literalCall) return
+
+    const { receiver, content } = literalCall
 
     const { startOffset, length } = prismNode.location
     const literal = substringFromByteOffset(source, receiver.location.startOffset, receiver.location.length)
-    const content = ERBStringToDirectOutputRewriter.extractStringContent(receiver, source)
 
     const inlinable =
       isSafeToInline([{ type: "text", content }], { attributeValue: this.attributeValue, escaped: false }) &&

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0119_tag.div with a dynamic attribute key overriding an earlier attribute"
+input: "{source: \"<%= tag.div(class: \\\"a\\\", key => \\\"b\\\") %>\", locals: {key: :class}, options: {action_view_helpers: true}}"
+---
+<div class="b"></div>

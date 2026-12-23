@@ -36,6 +36,29 @@ export function isPrismNodeType<T extends keyof PrismNodeInstanceMap>(node: Pris
 }
 
 /**
+ * Returns the value of a string that is fully known at parse time, or `null` when any part is dynamic.
+ *
+ * Adjacent literals like `"a" "b"` parse to an `InterpolatedStringNode` that holds only
+ * `StringNode` parts, so they count as static too.
+ */
+export function staticStringValue(node: PrismNode | null | undefined): string | null {
+  if (isPrismNodeType(node, "StringNode")) return node.unescaped?.value ?? null
+  if (!isPrismNodeType(node, "InterpolatedStringNode")) return null
+
+  let value = ""
+
+  for (const part of node.parts ?? []) {
+    const partValue = staticStringValue(part)
+
+    if (partValue === null) return null
+
+    value += partValue
+  }
+
+  return value
+}
+
+/**
  * Deserialize a Prism parse result from the raw bytes produced by pm_serialize().
  *
  * @param bytes - The serialized bytes (from prism_serialized field on ERB nodes)

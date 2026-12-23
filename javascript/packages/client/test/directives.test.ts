@@ -32,6 +32,16 @@ describe("classifyDefault", () => {
     }
   })
 
+  test("classifies adjacent string literals", () => {
+    for (const source of ['"a" "b"', `"a" 'b'`, '"a""b"', '"a" \\\n  "b"', '"" ""']) {
+      expect(classifyDefault(source)).toBe("string")
+    }
+
+    for (const source of ['"a" "b#{c}"', '"a" b', '"a" + "b"']) {
+      expect(classifyDefault(source)).toBe("seeded")
+    }
+  })
+
   test("classifies quoted and character strings", () => {
     for (const source of ['"x"', "'x'", "?a", "?\\n"]) {
       expect(classifyDefault(source)).toBe("string")

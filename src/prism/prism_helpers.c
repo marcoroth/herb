@@ -52,6 +52,61 @@ bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start) {
   return found;
 }
 
+static bool static_string_length(const pm_node_t* node, size_t* length) {
+  if (node->type == PM_STRING_NODE) {
+    *length += pm_string_length(&((const pm_string_node_t*) node)->unescaped);
+    return true;
+  }
+
+  if (node->type != PM_INTERPOLATED_STRING_NODE) { return false; }
+
+  const pm_node_list_t* parts = &((const pm_interpolated_string_node_t*) node)->parts;
+
+  for (size_t index = 0; index < parts->size; index++) {
+    if (!static_string_length(parts->nodes[index], length)) { return false; }
+  }
+
+  return true;
+}
+
+static char* append_static_string(const pm_node_t* node, char* cursor) {
+  if (node->type == PM_STRING_NODE) {
+    const pm_string_t* unescaped = &((const pm_string_node_t*) node)->unescaped;
+    size_t length = pm_string_length(unescaped);
+
+    memcpy(cursor, pm_string_source(unescaped), length);
+    return cursor + length;
+  }
+
+  const pm_node_list_t* parts = &((const pm_interpolated_string_node_t*) node)->parts;
+
+  for (size_t index = 0; index < parts->size; index++) {
+    cursor = append_static_string(parts->nodes[index], cursor);
+  }
+
+  return cursor;
+}
+
+bool herb_prism_is_static_string(const pm_node_t* node) {
+  size_t length = 0;
+
+  return node != NULL && static_string_length(node, &length);
+}
+
+char* herb_prism_static_string_value(const pm_node_t* node, hb_allocator_T* allocator) {
+  size_t length = 0;
+
+  if (node == NULL || !static_string_length(node, &length)) { return NULL; }
+
+  char* value = hb_allocator_alloc(allocator, length + 1);
+  if (!value) { return NULL; }
+
+  char* end = append_static_string(node, value);
+  *end = '\0';
+
+  return value;
+}
+
 void herb_prism_options_set_ruby_version(pm_options_t* options, const parser_options_T* parser_options) {
   if (options == NULL || parser_options == NULL || parser_options->ruby_version[0] == '\0') { return; }
 

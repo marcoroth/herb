@@ -323,7 +323,7 @@ module Herb
         return unless statements.length == 1
 
         case (statement = statements.first)
-        when Prism::StringNode then statement.unescaped
+        when Prism::StringNode, Prism::InterpolatedStringNode then PrismStrings.static_value(statement)
         when Prism::IntegerNode, Prism::FloatNode then statement.value.to_s
         end
       end

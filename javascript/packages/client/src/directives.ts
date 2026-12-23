@@ -143,6 +143,9 @@ function parseStateSignature(signature: string, signatureOffset: number): StateS
   return { signature, signatureOffset, declarations, malformed: null }
 }
 
+const STRING_LITERAL = String.raw`(?:"(?:[^"\\#]|\\.|#(?!\{))*"|'(?:[^'\\]|\\.)*')`
+const ADJACENT_STRING_LITERALS = new RegExp(String.raw`^${STRING_LITERAL}(?:(?:[ \t]|\\\r?\n)*${STRING_LITERAL})*$`, "s")
+
 export function classifyDefault(source: string): StateDefaultKind {
   if (source === "") {
     return "missing"
@@ -164,11 +167,7 @@ export function classifyDefault(source: string): StateDefaultKind {
     return "integer"
   }
 
-  if (/^"(?:[^"\\#]|\\.|#(?!\{))*"$/s.test(source)) {
-    return "string"
-  }
-
-  if (/^'(?:[^'\\]|\\.)*'$/s.test(source)) {
+  if (ADJACENT_STRING_LITERALS.test(source)) {
     return "string"
   }
 

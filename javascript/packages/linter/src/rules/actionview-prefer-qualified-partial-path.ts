@@ -2,7 +2,7 @@ import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import { renderPartialExpression } from "@herb-tools/analysis"
 
-import { isERBOutputNode, isPrismNodeType, locationFromByteOffset, substringFromByteOffset } from "@herb-tools/core"
+import { isERBOutputNode, locationFromByteOffset, staticStringValue, substringFromByteOffset } from "@herb-tools/core"
 import { partialNameForRoots } from "@herb-tools/analysis"
 
 import type { ERBRenderNode, ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
@@ -52,9 +52,8 @@ class ActionViewPreferQualifiedPartialPathVisitor extends BaseRuleVisitor<Prefer
     const expression = renderPartialExpression(call)
 
     if (!expression) return
-    if (!isPrismNodeType(expression.node, "StringNode")) return
 
-    const name = expression.node.unescaped?.value
+    const name = staticStringValue(expression.node)
 
     if (!name) return
     if (name.includes("/")) return
@@ -78,6 +77,8 @@ class ActionViewPreferQualifiedPartialPathVisitor extends BaseRuleVisitor<Prefer
 
   private autofixContextFor(node: ERBRenderNode, string: PrismNode, source: string, name: string, resolved: ResolvedPartial | null): PreferQualifiedPartialPathAutofixContext | undefined {
     if (!resolved?.colocated) return undefined
+
+    if (!string.contentLoc) return undefined
 
     const opening = quotedText(source, string.openingLoc)
     const closing = quotedText(source, string.closingLoc)

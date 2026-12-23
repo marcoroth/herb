@@ -103,62 +103,10 @@ static pm_block_node_t* find_block_on_render_call(pm_call_node_t* render_call) {
   return NULL;
 }
 
-static bool literal_string_length(pm_node_t* node, size_t* length) {
-  if (node->type == PM_STRING_NODE) {
-    *length += pm_string_length(&((pm_string_node_t*) node)->unescaped);
-    return true;
-  }
-
-  if (node->type != PM_INTERPOLATED_STRING_NODE) { return false; }
-
-  pm_node_list_t* parts = &((pm_interpolated_string_node_t*) node)->parts;
-
-  for (size_t index = 0; index < parts->size; index++) {
-    if (!literal_string_length(parts->nodes[index], length)) { return false; }
-  }
-
-  return true;
-}
-
-static char* append_literal_string(pm_node_t* node, char* cursor) {
-  if (node->type == PM_STRING_NODE) {
-    pm_string_t* unescaped = &((pm_string_node_t*) node)->unescaped;
-    size_t length = pm_string_length(unescaped);
-
-    memcpy(cursor, pm_string_source(unescaped), length);
-    return cursor + length;
-  }
-
-  pm_node_list_t* parts = &((pm_interpolated_string_node_t*) node)->parts;
-
-  for (size_t index = 0; index < parts->size; index++) {
-    cursor = append_literal_string(parts->nodes[index], cursor);
-  }
-
-  return cursor;
-}
-
 static char* extract_string_value(pm_node_t* node, hb_allocator_T* allocator) {
   if (!node) { return NULL; }
 
-  if (node->type == PM_INTERPOLATED_STRING_NODE) {
-    size_t length = 0;
-    if (!literal_string_length(node, &length)) { return NULL; }
-
-    char* value = hb_allocator_alloc(allocator, length + 1);
-    if (!value) { return NULL; }
-
-    char* end = append_literal_string(node, value);
-    *end = '\0';
-
-    return value;
-  }
-
-  if (node->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) node;
-    size_t length = pm_string_length(&string_node->unescaped);
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-  }
+  if (herb_prism_is_static_string(node)) { return herb_prism_static_string_value(node, allocator); }
 
   if (node->type == PM_SYMBOL_NODE) {
     pm_symbol_node_t* symbol_node = (pm_symbol_node_t*) node;

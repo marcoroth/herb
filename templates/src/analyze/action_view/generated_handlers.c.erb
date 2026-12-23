@@ -1,6 +1,7 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
 #include "../../include/lib/hb_allocator.h"
 #include "../../include/lib/hb_string.h"
+#include "../../include/prism/prism_helpers.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -60,11 +61,9 @@ static char* extract_<%= helper.safe_name %>_tag_name(pm_call_node_t* call_node,
 
   pm_node_t* first_argument = arguments->arguments.nodes[0];
 
-  if (first_argument->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) first_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-  } else if (first_argument->type == PM_SYMBOL_NODE) {
+  if (herb_prism_is_static_string(first_argument)) { return herb_prism_static_string_value(first_argument, allocator); }
+
+  if (first_argument->type == PM_SYMBOL_NODE) {
     pm_symbol_node_t* symbol_node = (pm_symbol_node_t*) first_argument;
     size_t length = pm_string_length(&symbol_node->unescaped);
     return hb_allocator_strndup(allocator, (const char*) pm_string_source(&symbol_node->unescaped), length);
@@ -126,11 +125,7 @@ static char* extract_<%= helper.safe_name %>_content(pm_call_node_t* call_node, 
   if (first_argument->type == PM_KEYWORD_HASH_NODE) { return NULL; }
   <%- end -%>
 
-  if (first_argument->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) first_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-  }
+  if (herb_prism_is_static_string(first_argument)) { return herb_prism_static_string_value(first_argument, allocator); }
 
   const uint8_t* source = pm_parser_start(parser);
   size_t source_length = first_argument->location.length;
@@ -167,11 +162,7 @@ static char* extract_<%= helper.safe_name %>_content(pm_call_node_t* call_node, 
       if (argument->type != PM_KEYWORD_HASH_NODE) {
       <%- end -%>
 
-        if (argument->type == PM_STRING_NODE) {
-          pm_string_node_t* string_node = (pm_string_node_t*) argument;
-          size_t length = pm_string_length(&string_node->unescaped);
-          return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-        }
+        if (herb_prism_is_static_string(argument)) { return herb_prism_static_string_value(argument, allocator); }
 
         const uint8_t* source = pm_parser_start(parser);
         size_t source_length = argument->location.length;

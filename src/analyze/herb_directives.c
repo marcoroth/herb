@@ -141,6 +141,7 @@ hb_string_T herb_directive_kind_for_prism_node(const pm_node_t* node) {
 
   if (mapped) { return hb_string(mapped); }
 
+  if (herb_prism_is_static_string(node)) { return hb_string("string"); }
   if (node->type == PM_LOCAL_VARIABLE_READ_NODE) { return hb_string("bare"); }
 
   if (node->type == PM_CALL_NODE) {

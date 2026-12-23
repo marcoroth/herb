@@ -1218,7 +1218,7 @@ static bool prism_node_static_output(const uint8_t* source, const pm_node_t* nod
     default: return false;
   }
 
-  return is_escape_neutral(*output);
+  return true;
 }
 
 static AST_NODE_T* create_static_output_node(
@@ -1262,9 +1262,23 @@ bool append_static_output_node(
   if (herb_prism_location_end(literal->location) > source_length) { return false; }
 
   hb_string_T content;
+  char* joined = NULL;
 
-  if (!prism_node_static_output(parser_start, literal, &content)) { return false; }
-  if (content.length == 0) { return true; }
+  if (literal->type == PM_INTERPOLATED_STRING_NODE) {
+    joined = herb_prism_static_string_value(literal, allocator);
+    if (!joined) { return false; }
+
+    content = hb_string_from_c_string(joined);
+  } else if (!prism_node_static_output(parser_start, literal, &content)) {
+    return false;
+  }
+
+  if (!is_escape_neutral(content) || content.length == 0) {
+    bool handled = content.length == 0;
+    if (joined) { hb_allocator_dealloc(allocator, joined); }
+
+    return handled;
+  }
 
   size_t offset = literal->location.start;
   size_t length = literal->location.length;
@@ -1274,6 +1288,7 @@ bool append_static_output_node(
                               .column = content_start.column + (uint32_t) (offset + length) };
 
   AST_NODE_T* node = create_static_output_node(content, node_type, start_position, end_position, allocator);
+  if (joined) { hb_allocator_dealloc(allocator, joined); }
 
   if (!node) { return false; }
 

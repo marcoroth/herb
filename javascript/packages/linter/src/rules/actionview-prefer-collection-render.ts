@@ -2,7 +2,7 @@ import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { isStaticPartialPath } from "../utils/prism-rule-utils.js"
 import { renderPartialExpression } from "@herb-tools/analysis"
-import { isERBCommentNode, isERBOutputNode, isNode, isPrismNodeType, HTMLTextNode } from "@herb-tools/core"
+import { isERBCommentNode, isERBOutputNode, isNode, isPrismNodeType, staticStringValue, HTMLTextNode } from "@herb-tools/core"
 
 import type { ERBIterationBlockNode, ERBRenderNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
@@ -125,8 +125,8 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
         if (!isPrismNodeType(element, "AssocNode")) continue
         if (!isPrismNodeType(element.key, "SymbolNode") || element.key.unescaped?.value !== "as") continue
         const value = element.value
-        if (!isPrismNodeType(value, "SymbolNode") && !isPrismNodeType(value, "StringNode")) return null
-        return value.unescaped?.value === name ? name : null
+        const alias = isPrismNodeType(value, "SymbolNode") ? value.unescaped?.value : staticStringValue(value)
+        return alias === name ? name : null
       }
     }
 

@@ -413,6 +413,20 @@ fn check_accepts_a_conditional_that_names_the_same_partial_twice() {
 }
 
 #[test]
+fn check_accepts_a_conditional_with_adjacent_string_literals() {
+  let project = Project::new("check_adjacent_conditional");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/\" \"a\" : \"posts/b\" %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("Conditional render calls"), "{output}");
+  assert!(!output.contains("Unused partials"), "{output}");
+}
+
+#[test]
 fn check_reports_a_conditional_with_a_nonliteral_branch() {
   let project = Project::new("check_nonliteral_conditional");
   project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/a\" : missing_name %>");

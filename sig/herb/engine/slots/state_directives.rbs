@@ -162,6 +162,9 @@ module Herb
         # : (String) -> untyped
         def self.literal_value: (String) -> untyped
 
+        # : (untyped) -> Symbol?
+        def self.literal_kind: (untyped) -> Symbol?
+
         # : (String) -> bool
         def self.literal?: (String) -> bool
 

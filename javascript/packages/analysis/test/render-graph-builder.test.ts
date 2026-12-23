@@ -74,6 +74,15 @@ describe("buildRenderGraph", () => {
     expect(inferred.keywordRest).toBe(false)
   })
 
+  test("resolves a partial named with adjacent string literals", async () => {
+    const { callers } = await indexFor({
+      "app/views/posts/_card.html.erb": `<h1></h1>`,
+      "app/views/posts/index.html.erb": `<%= render partial: "posts/" "card", object: @post, as: "en" "try" %>`,
+    })
+
+    expect(callers.callersOf("app/views/posts/_card.html.erb").map(callSite => callSite.objectLocal)).toEqual(["entry"])
+  })
+
   test("resolves a partial named relative to the rendering template", async () => {
     const { callers } = await indexFor({
       "app/views/posts/_card.html.erb": `<h1><%= title %></h1>`,

@@ -33,6 +33,16 @@ describe("actionview-prefer-qualified-partial-path", () => {
     assertOffenses(`<%= render partial: "card" %>`)
   })
 
+  test("flags an unqualified name built from adjacent string literals", () => {
+    expectInfo(GENERIC)
+
+    assertOffenses(`<%= render "ca" "rd" %>`)
+  })
+
+  test("passes for a qualified name built from adjacent string literals", () => {
+    expectNoOffenses(`<%= render "posts/" "card" %>`)
+  })
+
   test("reports the offense on the path", () => {
     expectInfo(GENERIC, [1, 11])
 

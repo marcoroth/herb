@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0120_tag.div with a dynamic attribute key after a splat and a later false attribute"
+input: "{source: \"<%= tag.div(**attrs, key => \\\"b\\\", hidden: false) %>\", locals: {attrs: {hidden: true}, key: :title}, options: {action_view_helpers: true}}"
+---
+<div title="b"></div>

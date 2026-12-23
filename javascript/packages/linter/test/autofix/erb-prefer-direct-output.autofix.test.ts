@@ -339,4 +339,26 @@ describe("erb-prefer-direct-output autofix", () => {
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(3)
   })
+
+  test("keeps every part of adjacent strings", () => {
+    const input = dedent`
+      <%= "hello " "world" %>
+      <%= "hello " "world #{name}" %>
+      <%= "a #{x} " "b" %>
+      <%= "a #@x" %>
+    `
+
+    const expected = dedent`
+      hello world
+      hello world <%= name %>
+      a <%= x %> b
+      a <%= @x %>
+    `
+
+    const linter = new Linter(Herb, [ERBPreferDirectOutputRule])
+    const result = linter.autofix(input)
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(4)
+  })
 })

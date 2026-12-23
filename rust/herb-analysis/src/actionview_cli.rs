@@ -234,9 +234,20 @@ fn parse_conditional(expression: &str) -> Option<ruby_prism::ParseResult<'_>> {
   Some(result)
 }
 
-fn literal_branches(node: &ruby_prism::Node) -> Option<Vec<String>> {
+fn static_string(node: &ruby_prism::Node) -> Option<Vec<u8>> {
   if let Some(string) = node.as_string_node() {
-    let value = String::from_utf8(string.unescaped().to_vec()).ok()?;
+    return Some(string.unescaped().to_vec());
+  }
+
+  let parts = node.as_interpolated_string_node()?.parts();
+  let values: Option<Vec<Vec<u8>>> = parts.iter().map(|part| static_string(&part)).collect();
+
+  values.map(|values| values.concat())
+}
+
+fn literal_branches(node: &ruby_prism::Node) -> Option<Vec<String>> {
+  if let Some(bytes) = static_string(node) {
+    let value = String::from_utf8(bytes).ok()?;
 
     return if value.is_empty() { None } else { Some(vec![value]) };
   }

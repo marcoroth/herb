@@ -1317,8 +1317,10 @@ module Herb
       #: (untyped) -> Array[String]?
       def literal_branches(node)
         case node
-        when Prism::StringNode
-          node.unescaped.empty? ? nil : [node.unescaped]
+        when Prism::StringNode, Prism::InterpolatedStringNode
+          value = PrismStrings.static_value(node)
+
+          value.nil? || value.empty? ? nil : [value]
         when Prism::ParenthesesNode
           single_literal_branch(node.body)
         when Prism::StatementsNode

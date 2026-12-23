@@ -397,6 +397,13 @@ describe("HerbStateValidReadsRule", () => {
     `)
   })
 
+  test("passes for a comparand and a default of adjacent string literals", () => {
+    expectNoOffenses(dedent`
+      <%# herb:state (sort: "na" "me") %>
+      <% if sort == "na" "me" %>a<% else %>b<% end %>
+    `)
+  })
+
   test("flags a when comparand that is not a literal", () => {
     expectError('`when other_sort` on the state `sort` has a comparand that is not a literal. The client resolves a `when` by lookup. List literals instead, like `when "name"`.')
 

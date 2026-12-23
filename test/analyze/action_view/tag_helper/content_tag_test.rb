@@ -306,5 +306,11 @@ module Analyze::ActionView::TagHelper
         <%= content_tag(:br) { "content" } %>
       HTML
     end
+
+    test "content_tag with adjacent string literals" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag "di" "v", "Hello " "World" %>
+      HTML
+    end
   end
 end

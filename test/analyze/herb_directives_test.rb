@@ -396,5 +396,11 @@ module Analyze
     test "unknown directive without the ERB comment closing" do
       assert_parsed_snapshot("<%# herb:blahblah ", herb_directives: true)
     end
+
+    test "state directive with adjacent string literals as default" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <%# herb:state (label: "a" "b") %>
+      HTML
+    end
   end
 end

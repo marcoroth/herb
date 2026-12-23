@@ -359,5 +359,17 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "Home", "/", **attrs %>
       HTML
     end
+
+    test "link_to with adjacent string literals" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Click " "me", "/path" "/to" %>
+      HTML
+    end
+
+    test "link_to with adjacent string literals and an inline block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to("/path" "/to") { "Click " "me" } %>
+      HTML
+    end
   end
 end

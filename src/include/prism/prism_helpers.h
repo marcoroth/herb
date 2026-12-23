@@ -51,6 +51,9 @@ pm_parser_t* herb_prism_parser_new(
 
 bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start);
 
+bool herb_prism_is_static_string(const pm_node_t* node);
+char* herb_prism_static_string_value(const pm_node_t* node, hb_allocator_T* allocator);
+
 hb_string_T pm_error_level_to_string(pm_error_level_t level);
 
 RUBY_PARSE_ERROR_T* ruby_parse_error_from_prism_error(

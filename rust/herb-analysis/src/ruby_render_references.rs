@@ -120,11 +120,9 @@ fn assigns_partial(node: &PrismNode) -> bool {
 }
 
 fn collect_argument(node: &PrismNode, references: &mut RubyRenderReferences) {
-  if node.is(STRING_NODE) {
-    if let Some(value) = &node.unescaped {
-      if is_partial_name(value) {
-        references.names.insert(value.clone());
-      }
+  if let Some(value) = static_string(node) {
+    if is_partial_name(&value) {
+      references.names.insert(value);
     }
 
     return;
@@ -143,14 +141,40 @@ fn collect_argument(node: &PrismNode, references: &mut RubyRenderReferences) {
   }
 }
 
-fn interpolated_prefix(node: &PrismNode) -> Option<String> {
-  let first = node.children.first()?;
+fn static_string(node: &PrismNode) -> Option<String> {
+  if node.is(STRING_NODE) {
+    return node.unescaped.clone();
+  }
 
-  if !first.is(STRING_NODE) {
+  if !node.is(INTERPOLATED_STRING_NODE) {
     return None;
   }
 
-  let value = first.unescaped.as_ref()?;
+  node.children.iter().map(static_string).collect()
+}
+
+fn append_leading_text(node: &PrismNode, text: &mut String) -> bool {
+  if let Some(value) = static_string(node) {
+    text.push_str(&value);
+
+    return true;
+  }
+
+  if node.is(INTERPOLATED_STRING_NODE) {
+    for child in &node.children {
+      if !append_leading_text(child, text) {
+        break;
+      }
+    }
+  }
+
+  false
+}
+
+fn interpolated_prefix(node: &PrismNode) -> Option<String> {
+  let mut value = String::new();
+  append_leading_text(node, &mut value);
+
   let prefix = value.rsplit_once('/').map(|(head, _)| head)?;
 
   if prefix.is_empty() {

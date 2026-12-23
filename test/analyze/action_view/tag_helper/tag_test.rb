@@ -804,5 +804,74 @@ module Analyze::ActionView::TagHelper
         <%= tag.div(**attrs, class: "card") %>
       HTML
     end
+
+    test "tag.div with adjacent string literals as attribute value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div class: "a " "b" %>
+      HTML
+    end
+
+    test "tag.div with an interpolated string next to a string literal" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div class: "a " "b-\#{kind}" " c" %>
+      HTML
+    end
+
+    test "tag.div with string literals continued over several lines" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div class: "card " \\
+                      "card-\#{kind}" do %>
+          Content
+        <% end %>
+      HTML
+    end
+
+    test "tag.div with an embedded variable in a string" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div class: "a-\#@kind" %>
+      HTML
+    end
+
+    test "tag.div with an empty interpolation in a string" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div class: "a\#{}b" %>
+      HTML
+    end
+
+    test "tag.div with adjacent string literals in a class array" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div class: ["a" "b", "c"] %>
+      HTML
+    end
+
+    test "tag.div with adjacent string literals as content" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div "Hello " "World" %>
+      HTML
+    end
+
+    test "tag.div with adjacent string literals as attribute key" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div "data-" "kind" => "a" %>
+      HTML
+    end
+
+    test "tag.div with adjacent string literals as data key" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div data: { "user_" "id" => "a" } %>
+      HTML
+    end
+
+    test "tag.div with a dynamic attribute key" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div "data-\#{kind}" => "a", id: "b" %>
+      HTML
+    end
+
+    test "tag.div with a dynamic data key" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div data: { kind => "a", id: "b" } %>
+      HTML
+    end
   end
 end

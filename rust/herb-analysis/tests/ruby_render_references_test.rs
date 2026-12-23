@@ -73,6 +73,22 @@ fn records_a_prefix_for_an_interpolated_render() {
 }
 
 #[test]
+fn records_the_name_built_from_adjacent_string_literals() {
+  let references = from_source("render \"posts/\" \"card\"");
+
+  assert!(references.names.contains("posts/card"));
+  assert!(references.prefixes.is_empty());
+}
+
+#[test]
+fn records_a_prefix_for_an_interpolated_string_next_to_a_literal() {
+  let references = from_source("render \"wid\" \"gets/#{kind}\"");
+
+  assert!(references.covers("widgets/alpha"));
+  assert!(!references.covers("posts/alpha"));
+}
+
+#[test]
 fn does_not_cover_an_unrelated_partial() {
   let references = from_source("render \"posts/card\"");
 

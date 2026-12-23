@@ -1,4 +1,4 @@
-import { PrismVisitor, isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
+import { PrismVisitor, isPrismNodeType, isRubyParameterNode, staticStringValue } from "@herb-tools/core"
 import type { Node, PrismNode } from "@herb-tools/core"
 
 export const BINDING_DEBUGGER_METHODS = new Set(["pry", "irb"])
@@ -268,21 +268,24 @@ export function unwrapBlockAssignment(node: PrismNode | null | undefined): { cal
   return { call: node, targetNames: [] }
 }
 
+export function unwrapParentheses(node: PrismNode | null | undefined): PrismNode | null {
+  let current = node ?? null
+
+  while (isPrismNodeType(current, "ParenthesesNode")) {
+    current = onlyStatement(current.body)
+  }
+
+  return current
+}
+
 export function isStaticPartialPath(node: PrismNode): boolean {
-  if (isStringLiteral(node)) return true
+  if (staticStringValue(node) !== null) return true
 
   if (isPrismNodeType(node, "IfNode")) {
     return branchesOf(node).every(branch => branch !== null && isStaticPartialPath(branch))
   }
 
   return false
-}
-
-function isStringLiteral(node: PrismNode): boolean {
-  if (isPrismNodeType(node, "StringNode")) return true
-  if (!isPrismNodeType(node, "InterpolatedStringNode")) return false
-
-  return node.parts.every((part: PrismNode) => isStringLiteral(part))
 }
 
 function branchesOf(node: PrismNode): (PrismNode | null)[] {
