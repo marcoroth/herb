@@ -1,7 +1,7 @@
 import dedent from "dedent"
 
 import { readFileSync, writeFileSync, statSync, fstatSync, existsSync } from "fs"
-import { convertPathToPattern, glob } from "tinyglobby"
+import { convertPathToPattern } from "tinyglobby"
 import { isAbsolute, posix, resolve, relative, sep } from "path"
 import { parseArgs } from "util"
 import { name, version, dependencies } from "../package.json"
@@ -435,8 +435,11 @@ export class CLI {
               if (isLikelySpecificFile) {
                 continue
               } else {
-                console.log(`No files found matching pattern: ${pattern}`)
-                process.exit(0)
+                if (positionals.length > 1) {
+                  console.log(`No files found matching pattern: ${pattern}`)
+                }
+
+                continue
               }
             }
 
@@ -620,22 +623,14 @@ export class CLI {
       // Not a file/directory, treat as glob pattern
     }
 
-    const filesConfig = config.getFilesConfigForTool('formatter')
-
     if (isDirectory) {
-      const files = await config.findFilesForTool('formatter', resolve(pattern))
-      return files
+      return config.findFilesForTool('formatter', resolve(pattern))
     } else if (isFile) {
-      const testFiles = await glob(pattern, {
-        cwd: process.cwd(),
-        ignore: filesConfig.exclude || []
-      })
-
-      if (testFiles.length === 0) {
+      if (config.isPathExcludedForTool(pattern, 'formatter', process.cwd())) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)
-          process.exit(0)
+          return []
         } else {
           console.error(`⚠️  Forcing formatter on excluded file: ${pattern}`)
           console.error()
@@ -646,7 +641,7 @@ export class CLI {
       return [pattern]
     }
 
-    const files = await glob(pattern, { ignore: filesConfig.exclude || [] })
+    const files = await config.globFilesForTool('formatter', pattern)
 
     if (files.length === 0) {
       try {
