@@ -4,6 +4,7 @@ import { strictLocalsDeclarationOf, strictLocalsDefaultsOf } from "./strict-loca
 
 import type { ParseResult, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
+import type { StrictLocalsDeclarationCollector } from "./strict-locals-utils.js"
 
 const LOOKUP_METHODS = new Set(["[]", "fetch", "dig"])
 
@@ -120,7 +121,9 @@ function readsIn(program: PrismNode, methodName: string): CollectedRead[] {
   return collector.reads
 }
 
-function isImplicitLocal(name: string, fileName: string | undefined): boolean {
+function declaresLocal(declaration: StrictLocalsDeclarationCollector, name: string, fileName: string | undefined): boolean {
+  if (declaration.hasDeclaration) return declaration.locals.has(name) || declaration.keywordRestName === name
+
   return fileName !== undefined && getBasename(fileName).split(".")[0] === `_${name}`
 }
 
@@ -138,7 +141,7 @@ export function requestStateReadsOf(result: ParseResult, methodName: string, off
   if (!program) return []
 
   const declaration = strictLocalsDeclarationOf(result.value)
-  const isLocal = declaration.locals.has(methodName) || isImplicitLocal(methodName, context?.fileName)
+  const isLocal = declaresLocal(declaration, methodName, context?.fileName)
   const acceptsOtherLocals = !declaration.hasDeclaration || declaration.hasKeywordRest
 
   const reads: RequestStateRead[] = readsIn(program, methodName)

@@ -18,7 +18,7 @@ The rule also checks the defaults in a strict locals declaration, since Rails ev
 
 ### Locals named `session`
 
-The rule treats `session` as the one from Rails unless the partial itself shows that it is something else. A strict local, a local variable, or a block argument named `session` is not flagged, and neither is the local that Rails sets for a partial named `_session.html.erb`.
+The rule treats `session` as the one from Rails unless the partial itself shows that it is something else. A strict local, a local variable, or a block argument named `session` is not flagged, and neither is the local that Rails sets for a partial named `_session.html.erb` that has no strict locals declaration.
 
 A local that is only passed by the caller is flagged, because nothing in the partial tells it apart from the Rails `session`. Declare it as a strict local with `<%# locals: (session:) %>`.
 

@@ -18,7 +18,7 @@ Partials in Action Mailer view directories (`app/views/*_mailer/`) are excluded 
 
 ### Locals named `params`
 
-The rule treats `params` as the one from Rails unless the partial itself shows that it is something else. A strict local, a local variable, or a block argument named `params` is not flagged, and neither is the local that Rails sets for a partial named `_params.html.erb`.
+The rule treats `params` as the one from Rails unless the partial itself shows that it is something else. A strict local, a local variable, or a block argument named `params` is not flagged, and neither is the local that Rails sets for a partial named `_params.html.erb` that has no strict locals declaration.
 
 A local that is only passed by the caller is flagged, because nothing in the partial tells it apart from the Rails `params`. Declare it as a strict local with `<%# locals: (params:) %>`.
 

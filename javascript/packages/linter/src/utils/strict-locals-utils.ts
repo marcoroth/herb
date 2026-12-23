@@ -37,6 +37,7 @@ export interface LocalAssignsLookup {
 export class StrictLocalsDeclarationCollector extends Visitor {
   hasDeclaration = false
   hasKeywordRest = false
+  keywordRestName: string | null = null
 
   readonly locals = new Map<string, RubyParameterNode>()
 
@@ -48,6 +49,7 @@ export class StrictLocalsDeclarationCollector extends Visitor {
 
       if (local.kind === KEYWORD_REST_KIND) {
         this.hasKeywordRest = true
+        this.keywordRestName = local.name?.value ?? null
         continue
       }
 

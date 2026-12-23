@@ -85,6 +85,34 @@ describe("actionview-no-request-in-partials", () => {
     `, { fileName: "_pull_request.html.erb" })
   })
 
+  test("does not flag request when it collects the remaining locals", () => {
+    expectNoOffenses(dedent`
+      <%# locals: (title:, **request) %>
+
+      <%= title %> <%= request.keys %>
+    `, { fileName: "_card.html.erb" })
+  })
+
+  test("flags self.request when request collects the remaining locals", () => {
+    expectError(`Avoid reading \`self.request.host\` in partials. Pass the value in as a local instead, ${REASON}`, [3, 4])
+
+    assertOffenses(dedent`
+      <%# locals: (**request) %>
+
+      <%= self.request.host %>
+    `, { fileName: "_card.html.erb" })
+  })
+
+  test("flags a partial named request when its strict locals leave request out", () => {
+    expectError(`Avoid reading \`request.host\` in partials. Pass the value in as a local instead, ${REASON}`, [3, 4])
+
+    assertOffenses(dedent`
+      <%# locals: () %>
+
+      <%= request.host %>
+    `, { fileName: "app/views/requests/_request.html.erb" })
+  })
+
   test("does not flag the implicit local of a partial named request", () => {
     expectNoOffenses("<%= dom_id(request) %>", { fileName: "app/views/requests/_request.html.erb" })
   })
