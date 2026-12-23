@@ -804,5 +804,13 @@ module Analyze::ActionView::TagHelper
         <%= tag.div(**attrs, class: "card") %>
       HTML
     end
+
+    test "tag.div with an underscored shorthand key" do
+      assert_parsed_snapshot("<%= tag.div(data_id:) %>", action_view_helpers: true)
+    end
+
+    test "tag.div with integer attributes" do
+      assert_parsed_snapshot("<%= tag.div(tabindex: -1, data: { limit: 1_000, mask: 0x1f, id: 123_456_789_012_345_678_901 }) %>", action_view_helpers: true)
+    end
   end
 end

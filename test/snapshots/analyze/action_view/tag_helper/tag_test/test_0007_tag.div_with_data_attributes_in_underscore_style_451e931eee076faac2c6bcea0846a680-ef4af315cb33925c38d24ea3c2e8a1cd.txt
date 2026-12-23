@@ -21,7 +21,7 @@ options: {action_view_helpers: true}
     │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:12)-(1:32))
     │   │           │   │       └── children: (1 item)
     │   │           │   │           └── @ LiteralNode (location: (1:12)-(1:32))
-    │   │           │   │               └── content: "data-controller-name"
+    │   │           │   │               └── content: "data_controller_name"
     │   │           │   │
     │   │           │   │
     │   │           │   ├── equals: ": " (location: (1:32)-(1:34))
@@ -41,7 +41,7 @@ options: {action_view_helpers: true}
     │   │               │   └── @ HTMLAttributeNameNode (location: (1:45)-(1:57))
     │   │               │       └── children: (1 item)
     │   │               │           └── @ LiteralNode (location: (1:45)-(1:57))
-    │   │               │               └── content: "data-user-id"
+    │   │               │               └── content: "data_user_id"
     │   │               │
     │   │               │
     │   │               ├── equals: ": " (location: (1:57)-(1:59))

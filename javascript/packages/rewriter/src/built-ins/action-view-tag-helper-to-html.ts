@@ -1,5 +1,5 @@
-import { Visitor, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeValueNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
-import { isHTMLAttributeNode, isERBOpenTagNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, Token } from "@herb-tools/core"
+import { Visitor, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, LiteralNode, WhitespaceNode, ERBContentNode, ERBOpenTagNode } from "@herb-tools/core"
+import { isHTMLAttributeNode, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, Token } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
 import { asMutable } from "../mutable.js"
@@ -9,6 +9,41 @@ import type { Node } from "@herb-tools/core"
 
 function createWhitespaceNode(): WhitespaceNode {
   return WhitespaceNode.build({ value: Token.from("TOKEN_WHITESPACE", " ") })
+}
+
+const NESTED_ATTRIBUTE_VALUE_PREFIX = "::Herb::Engine.nested_attribute_value("
+
+const ESCAPE_OPTION_SOURCES = ["ActionView::Helpers::TagHelper#tag", "Turbo::FramesHelper#turbo_frame_tag"]
+const DISABLED_ESCAPE_OPTION = /\bescape:\s*(?:false|nil)\b/
+
+function isHelperAttribute(node: HTMLAttributeNode): boolean {
+  if (!node.equals || !node.value) return false
+  if (node.equals.value.trim() !== "=") return true
+
+  return node.value.children.some(child => isRubyLiteralNode(child))
+}
+
+function isNilAttribute(node: HTMLAttributeNode): boolean {
+  if (!node.value || node.value.open_quote || node.value.children.length !== 1) return false
+
+  const [child] = node.value.children
+  if (!isRubyLiteralNode(child)) return false
+
+  const content = child.content.trim()
+
+  return content === "nil" || content === `${NESTED_ATTRIBUTE_VALUE_PREFIX}nil)`
+}
+
+function escapesAttributeValues(node: HTMLElementNode, openTag: ERBOpenTagNode): boolean {
+  if (!ESCAPE_OPTION_SOURCES.includes(node.element_source)) return true
+
+  return !DISABLED_ESCAPE_OPTION.test(openTag.content?.value ?? "")
+}
+
+function escapeAttributeValue(content: string, escape: boolean): string {
+  const escaped = escape ? content.replace(/&/g, "&amp;").replace(/</g, "&lt;") : content
+
+  return escaped.replace(/"/g, "&quot;")
 }
 
 class ActionViewTagHelperToHTMLVisitor extends Visitor {
@@ -28,6 +63,18 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
       const child = node.children[index]
 
       if (isHTMLAttributeNode(child)) {
+        if (isNilAttribute(child)) {
+          if (isWhitespaceNode(newChildren.at(-1))) {
+            newChildren.pop()
+          }
+
+          continue
+        }
+
+        if (isHelperAttribute(child)) {
+          this.escapeAttribute(child, true)
+        }
+
         if (child.equals && child.equals.value !== "=") {
           asMutable(child).equals = Token.from("TOKEN_EQUALS", "=")
         }
@@ -36,7 +83,7 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
           this.transformAttributeValue(child.value)
         }
 
-        const previous = index > 0 ? node.children[index - 1] : null
+        const previous = newChildren.at(-1)
 
         if (!previous || !isWhitespaceNode(previous)) {
           newChildren.push(createWhitespaceNode())
@@ -72,6 +119,7 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
     }
 
     const htmlChildren: Node[] = []
+    const escape = escapesAttributeValues(node, openTag)
 
     for (const child of openTag.children) {
       if (isRubyHTMLAttributesSplatNode(child)) {
@@ -87,9 +135,13 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
         continue
       }
 
+      if (isHTMLAttributeNode(child) && isNilAttribute(child)) continue
+
       htmlChildren.push(createWhitespaceNode())
 
       if (isHTMLAttributeNode(child)) {
+        this.escapeAttribute(child, escape)
+
         if (child.equals && child.equals.value !== "=") {
           asMutable(child).equals = Token.from("TOKEN_EQUALS", "=")
         }
@@ -149,6 +201,16 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
         return child
       })
     }
+  }
+
+  private escapeAttribute(node: HTMLAttributeNode, escape: boolean): void {
+    if (!node.value) return
+
+    asMutable(node.value).children = node.value.children.map(child => {
+      if (!isLiteralNode(child)) return child
+
+      return LiteralNode.build({ location: child.location, content: escapeAttributeValue(child.content, escape) })
+    })
   }
 
   private transformAttributeValue(value: HTMLAttributeValueNode): void {

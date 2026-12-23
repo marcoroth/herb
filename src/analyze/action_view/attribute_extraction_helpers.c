@@ -9,6 +9,7 @@
 #include "../../include/util/util.h"
 
 #include <prism.h>
+#include <prism/internal/integer.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,6 +31,22 @@ static char* extract_string_from_prism_node(pm_node_t* node, hb_allocator_T* all
   }
 
   return hb_allocator_strndup(allocator, (const char*) source, length);
+}
+
+static char* extract_decimal_from_integer_node(pm_integer_node_t* node, hb_allocator_T* allocator) {
+  pm_buffer_t* buffer = pm_buffer_new();
+  if (!buffer) { return NULL; }
+
+  pm_integer_string(buffer, &node->value);
+
+  hb_string_T value = hb_string_from_data(pm_buffer_value(buffer), pm_buffer_length(buffer));
+  if (hb_string_equals(value, hb_string("-0"))) { value = hb_string("0"); }
+
+  char* decimal = hb_allocator_strndup(allocator, value.data, value.length);
+
+  pm_buffer_free(buffer);
+
+  return decimal;
 }
 
 static void compute_position_pair(
@@ -285,8 +302,7 @@ static AST_NODE_T* create_attribute_from_value(
 
     return (AST_NODE_T*) create_html_attribute_node_precise(name_string, "false", positions, allocator);
   } else if (value_node->type == PM_INTEGER_NODE) {
-    char* value_string =
-      hb_allocator_strndup(allocator, (const char*) (source + value_node->location.start), value_node->location.length);
+    char* value_string = extract_decimal_from_integer_node((pm_integer_node_t*) value_node, allocator);
     if (!value_string) { return NULL; }
 
     AST_HTML_ATTRIBUTE_NODE_T* attribute =
@@ -443,12 +459,9 @@ AST_NODE_T* extract_html_attribute_from_assoc(
     position_T name_start, name_end;
     compute_position_pair(&name_loc, source, source_offsets, erb_content_offset, &name_start, &name_end);
 
-    char* dashed_name = convert_underscores_to_dashes(name_string);
-    const char* attribute_name = dashed_name ? dashed_name : name_string;
-
     AST_NODE_T* attribute;
 
-    if (is_boolean_attribute(hb_string((char*) attribute_name))) {
+    if (is_boolean_attribute(hb_string(name_string))) {
       attribute_positions_T positions = {
         .name_start = name_start,
         .name_end = name_end,
@@ -463,13 +476,12 @@ AST_NODE_T* extract_html_attribute_from_assoc(
         .quoted = false,
       };
 
-      attribute = create_conditional_boolean_attribute(attribute_name, name_string, &positions, allocator);
+      attribute = create_conditional_boolean_attribute(name_string, name_string, &positions, allocator);
     } else {
       attribute = (AST_NODE_T*)
-        create_html_attribute_with_ruby_literal(attribute_name, name_string, name_start, name_start, allocator);
+        create_html_attribute_with_ruby_literal(name_string, name_string, name_start, name_start, allocator);
     }
 
-    if (dashed_name) { free(dashed_name); }
     hb_allocator_dealloc(allocator, name_string);
 
     return attribute;
@@ -493,17 +505,9 @@ AST_NODE_T* extract_html_attribute_from_assoc(
   attribute_positions_T positions;
   fill_attribute_positions(assoc, source, source_offsets, erb_content_offset, &positions);
 
-  char* dashed_name = convert_underscores_to_dashes(name_string);
-  AST_NODE_T* attribute_node = create_attribute_from_value(
-    dashed_name ? dashed_name : name_string,
-    assoc->value,
-    source,
-    &positions,
-    allocator,
-    false
-  );
+  AST_NODE_T* attribute_node =
+    create_attribute_from_value(name_string, assoc->value, source, &positions, allocator, false);
 
-  if (dashed_name) { free(dashed_name); }
   hb_allocator_dealloc(allocator, name_string);
 
   return attribute_node;

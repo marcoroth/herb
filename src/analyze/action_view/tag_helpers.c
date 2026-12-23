@@ -607,7 +607,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     discard_attribute_by_name(attributes, "extname", allocator);
     discard_attribute_by_name(attributes, "host", allocator);
     discard_attribute_by_name(attributes, "protocol", allocator);
-    discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+    discard_attribute_by_name(attributes, "skip_pipeline", allocator);
   }
 
   if (attributes && handler->name && strcmp(handler->name, "stylesheet_link_tag") == 0) {
@@ -621,7 +621,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     discard_attribute_by_name(attributes, "extname", allocator);
     discard_attribute_by_name(attributes, "host", allocator);
     discard_attribute_by_name(attributes, "protocol", allocator);
-    discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+    discard_attribute_by_name(attributes, "skip_pipeline", allocator);
   }
 
   if (attributes && handler->name && strcmp(handler->name, "image_tag") == 0) {
@@ -631,7 +631,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       IMAGE_TAG_PATH_OPTIONS,
       allocator
     );
-    discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+    discard_attribute_by_name(attributes, "skip_pipeline", allocator);
 
     AST_NODE_T* size_node = remove_attribute_by_name(attributes, "size");
 
@@ -1153,7 +1153,7 @@ static hb_array_T* build_asset_tag_attributes(
   discard_attribute_by_name(attributes, "extname", allocator);
   discard_attribute_by_name(attributes, "host", allocator);
   discard_attribute_by_name(attributes, "protocol", allocator);
-  discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+  discard_attribute_by_name(attributes, "skip_pipeline", allocator);
 
   return attributes;
 }
