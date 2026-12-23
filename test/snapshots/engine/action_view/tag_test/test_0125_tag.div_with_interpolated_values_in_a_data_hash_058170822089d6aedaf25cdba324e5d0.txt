@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0125_tag.div with interpolated values in a data hash"
+input: "{source: \"<%= tag.div(data: { x: \\\"a\\\" \\\"b\\\#{kind}\\\", y: \\\"a\\\#@kind\\\", z: \\\"a\\\#{}\\\" }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {kind: \"c\", \"@kind\": \"d\"}}}"
+---
+_buf = ::String.new; _buf << '<div data-x="ab'.freeze; _buf << ::Herb::Engine.attr((kind)); _buf << '" data-y="a'.freeze; _buf << ::Herb::Engine.attr((@kind)); _buf << '" data-z="a"></div>'.freeze;
+_buf.to_s

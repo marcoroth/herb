@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0121_tag.div with only interpolated adjacent strings"
+input: "{source: \"<%= tag.div(title: \\\"\\\#{first}\\\" \\\"\\\#{second}\\\") %>\", locals: {first: \"a\", second: \"b\"}, options: {action_view_helpers: true}}"
+---
+<div title="ab"></div>

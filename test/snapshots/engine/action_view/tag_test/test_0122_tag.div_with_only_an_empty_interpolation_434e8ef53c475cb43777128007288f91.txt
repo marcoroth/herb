@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0122_tag.div with only an empty interpolation"
+input: "{source: \"<%= tag.div(title: \\\"\\\#{}\\\") %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title=""></div>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0124_tag.div with an embedded instance variable"
+input: "{source: \"<%= tag.div(title: \\\"a\\\#@kind\\\") %>\", locals: {\"@kind\": \"b\"}, options: {action_view_helpers: true}}"
+---
+<div title="ab"></div>

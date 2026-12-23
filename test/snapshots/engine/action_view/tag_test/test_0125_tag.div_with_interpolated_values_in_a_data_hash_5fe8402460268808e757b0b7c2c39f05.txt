@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0125_tag.div with interpolated values in a data hash"
+input: "{source: \"<%= tag.div(data: { x: \\\"a\\\" \\\"b\\\#{kind}\\\", y: \\\"a\\\#@kind\\\", z: \\\"a\\\#{}\\\" }) %>\", locals: {kind: \"c\", \"@kind\": \"d\"}, options: {action_view_helpers: true}}"
+---
+<div data-x="abc" data-y="ad" data-z="a"></div>

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0127_link_to with an interpolated string between string literals"
+input: "{source: \"<%= link_to(\\\"Home\\\", \\\"/\\\", title: \\\"a\\\" \\\"\\\#{kind}\\\" \\\"c\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {kind: \"b\"}}}"
+---
+_buf = ::String.new; _buf << '<a title="a'.freeze; _buf << ::Herb::Engine.attr((kind)); _buf << 'c" href="/">Home</a>'.freeze;
+_buf.to_s
