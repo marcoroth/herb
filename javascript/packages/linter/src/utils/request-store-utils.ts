@@ -8,12 +8,11 @@ import type { RequestStateRead } from "./request-state-utils.js"
 
 const INDEX_WRITE_NODES = ["IndexOrWriteNode", "IndexAndWriteNode", "IndexOperatorWriteNode", "IndexTargetNode"] as const
 const RECEIVER_RETURNING_METHODS = new Set(["itself", "tap"])
+const CONTAINER_COPYING_METHODS = new Set(["clone", "dup", "entries", "to_a", "to_h", "to_hash", "values", "values_at"])
+const ELEMENT_METHODS = new Set(["detect", "find", "first", "last", "sample"])
 const VALUE_WRITE_METHODS = new Set([
-  "<<", "append", "capitalize!", "clear", "collect!", "compact!", "concat", "deep_merge!", "delete",
-  "delete_at", "delete_if", "downcase!", "except!", "fill", "filter!", "flatten!", "gsub!", "insert",
-  "keep_if", "map!", "merge!", "pop", "prepend", "push", "reject!", "replace", "reverse!",
-  "rotate!", "select!", "shift", "shuffle!", "slice!", "sort!", "sort_by!", "squish!", "store",
-  "strip!", "sub!", "transform_keys!", "transform_values!", "uniq!", "unshift", "upcase!", "update",
+  "<<", "append", "clear", "concat", "delete", "delete_at", "delete_if", "fill", "insert", "keep_if",
+  "pop", "prepend", "push", "replace", "shift", "store", "unshift", "update",
 ])
 
 export interface RequestStore {
@@ -35,24 +34,41 @@ function isIndexWrite(call: PrismNode | null): boolean {
   return call.name === "[]=" || INDEX_WRITE_NODES.some(type => isPrismNodeType(call, type))
 }
 
+function changesValue(call: PrismNode): boolean {
+  return VALUE_WRITE_METHODS.has(call.name) || (/[a-z]!$/.test(call.name ?? "") && call.name !== "try!")
+}
+
+function selectsElement(call: PrismNode): boolean {
+  if (LOOKUP_METHODS.has(call.name) || call.name === "at") return true
+
+  return ELEMENT_METHODS.has(call.name) && !call.arguments_
+}
+
 function changesStore(calls: PrismNode[], store: RequestStore): boolean {
-  const storeCalls = calls.filter(call => !RECEIVER_RETURNING_METHODS.has(call.name))
+  let copied = false
 
-  for (const [index, call] of storeCalls.entries()) {
-    const writeMethods = index === 0 ? store.writeMethods : VALUE_WRITE_METHODS
-
+  for (const [index, call] of calls.entries()) {
     if (index > 0 && !store.keepsValueChanges) return false
-    if (isIndexWrite(call) || writeMethods.has(call.name)) return true
-    if (!LOOKUP_METHODS.has(call.name) && call.name !== "options") return false
+    if (isIndexWrite(call)) return !copied
+    if (index === 0 ? store.writeMethods.has(call.name) : changesValue(call)) return !copied
+
+    if (CONTAINER_COPYING_METHODS.has(call.name)) {
+      copied = true
+    } else if (selectsElement(call)) {
+      copied = false
+    } else if (call.name !== "options") {
+      return false
+    }
   }
 
   return false
 }
 
 function storeCallsOf(chain: PrismNode[], store: RequestStore): PrismNode[] {
-  const index = chain.findIndex(call => !store.accessors?.has(call.name))
+  const calls = chain.filter(call => !RECEIVER_RETURNING_METHODS.has(call.name))
+  const index = calls.findIndex(call => !store.accessors?.has(call.name))
 
-  return index === -1 ? [] : chain.slice(index)
+  return index === -1 ? [] : calls.slice(index)
 }
 
 function describesStore(reads: RequestStateRead[], store: RequestStore): boolean {
