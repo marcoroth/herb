@@ -209,7 +209,7 @@ export class CodeActionProvider {
   }
 
   private createDisableCommentEdit(uri: string, line: number, ruleName: string, documentText: string): WorkspaceEdit | null {
-    const lines = documentText.split("\n")
+    const lines = documentText.split(/\r\n|\r|\n/)
 
     if (line >= lines.length) return null
 

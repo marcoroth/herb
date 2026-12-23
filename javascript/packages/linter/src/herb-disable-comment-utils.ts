@@ -262,7 +262,7 @@ export function parseHerbDisableLine(line: string): HerbDisableComment | null {
 
   const rulesString = afterPrefix.trimEnd()
 
-  const herbDisablePrefix = line.indexOf(HERB_DISABLE_PREFIX)
+  const herbDisablePrefix = line.indexOf(HERB_DISABLE_PREFIX, startIndex)
   const searchStart = herbDisablePrefix + HERB_DISABLE_PREFIX.length
   const rulesStringOffset = line.indexOf(rulesString, searchStart)
 

@@ -246,6 +246,14 @@ describe("@herb-tools/linter", () => {
       expect(lintResult.ignored).toBe(2)
     })
 
+    test("disables a rule only on the commented line after a lone carriage return", () => {
+      const linter = new Linter(Herb, [HTMLTagNameLowercaseRule])
+      const lintResult = linter.lint("<DIV></DIV>\r<DIV></DIV> <%# herb:disable html-tag-name-lowercase %>\n")
+
+      expect(lintResult.offenses.map(offense => offense.location.start.line)).toEqual([1, 1])
+      expect(lintResult.ignored).toBe(2)
+    })
+
     test("can disable multiple rules with a comment", () => {
       const html = dedent`
         <DIV id='1' class=<%= "hello" %>>test</DIV><%# herb:disable html-tag-name-lowercase, html-attribute-double-quotes %>
