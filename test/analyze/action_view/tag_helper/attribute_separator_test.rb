@@ -19,13 +19,13 @@ module Analyze::ActionView::TagHelper
     end
 
     test "tag.div with an adjacent-string attribute value" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= tag.div role: "a" "b" %>
       HTML
     end
 
     test "tag.div with an adjacent-string attribute value and a hash rocket" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= tag.div :role => "a" "b" %>
       HTML
     end
@@ -49,13 +49,13 @@ module Analyze::ActionView::TagHelper
     end
 
     test "tag.attributes with an adjacent-string attribute value" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <div <%= tag.attributes(role: "a" "b") %>></div>
       HTML
     end
 
     test "tag.attributes with an adjacent-string attribute value and a hash rocket" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <div <%= tag.attributes(:role => "a" "b") %>></div>
       HTML
     end
