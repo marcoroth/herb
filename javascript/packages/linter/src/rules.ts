@@ -23,6 +23,7 @@ import { ActionViewNoMistypedLocalsRule } from "./rules/actionview-no-mistyped-l
 import { ActionViewNoParamsInPartialsRule } from "./rules/actionview-no-params-in-partials.js"
 import { ActionViewNoRedundantLocalAssignsRule } from "./rules/actionview-no-redundant-local-assigns.js"
 import { ActionViewNoRenderOptionShadowingRule } from "./rules/actionview-no-render-option-shadowing.js"
+import { ActionViewNoRequestInPartialsRule } from "./rules/actionview-no-request-in-partials.js"
 import { ActionViewNoSilentHelperRule } from "./rules/actionview-no-silent-helper.js"
 import { ActionViewNoSilentRenderRule } from "./rules/actionview-no-silent-render.js"
 import { ActionViewNoStrictLocalsErrorRule } from "./rules/actionview-no-strict-locals-error.js"
@@ -210,6 +211,7 @@ export const rules: RuleClass[] = [
   ActionViewNoParamsInPartialsRule,
   ActionViewNoRedundantLocalAssignsRule,
   ActionViewNoRenderOptionShadowingRule,
+  ActionViewNoRequestInPartialsRule,
   ActionViewNoSilentHelperRule,
   ActionViewNoSilentRenderRule,
   ActionViewNoStrictLocalsErrorRule,
