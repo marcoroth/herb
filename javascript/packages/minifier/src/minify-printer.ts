@@ -83,6 +83,7 @@ export class MinifyPrinter extends IdentityPrinter {
   private attributeNameDepth = 0
   private attributeName: string | null = null
   private attributeQuote: string | null = null
+  private attributeFromHelper = false
   private printingComment = false
   private lastRendered = ""
 
@@ -142,7 +143,7 @@ export class MinifyPrinter extends IdentityPrinter {
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
     if (this.attributeDepth > 0) {
-      const content = this.attributeQuote === '"' ? node.content.replaceAll('"', "&quot;") : node.content
+      const content = this.escapeAttributeContent(node.content)
 
       if (this.attributeName === "class") {
         this.writeText(content)
@@ -159,6 +160,12 @@ export class MinifyPrinter extends IdentityPrinter {
     }
 
     this.writeText(node.content)
+  }
+
+  private escapeAttributeContent(content: string): string {
+    const escaped = this.attributeFromHelper ? content.replaceAll("&", "&amp;") : content
+
+    return this.attributeQuote === '"' ? escaped.replaceAll('"', "&quot;") : escaped
   }
 
   visitWhitespaceNode(_node: Nodes.WhitespaceNode): void {
@@ -231,6 +238,7 @@ export class MinifyPrinter extends IdentityPrinter {
     if (this.lastRendered !== "" && !/\s/.test(this.lastRendered)) this.emit(" ")
 
     const previousName = this.attributeName
+    const previousFromHelper = this.attributeFromHelper
 
     this.attributeName = node.name?.children
       ?.map(child => (isLiteralNode(child) ? child.content : ""))
@@ -243,10 +251,13 @@ export class MinifyPrinter extends IdentityPrinter {
       this.attributeNameDepth--
     }
 
+    this.attributeFromHelper = !!node.equals && node.equals.value.trim() !== "="
+
     if (node.equals) this.emit("=")
     if (node.equals && node.value) this.visit(node.value)
 
     this.attributeName = previousName
+    this.attributeFromHelper = previousFromHelper
   }
 
   visitHTMLAttributeValueNode(node: Nodes.HTMLAttributeValueNode): void {
