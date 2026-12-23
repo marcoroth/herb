@@ -1,6 +1,5 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
-import { RenderGraph } from "@herb-tools/analysis"
 import { ActionViewNoSessionInPartialsRule } from "../../src/rules/actionview-no-session-in-partials.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
@@ -8,6 +7,8 @@ const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(Actio
 
 const READ_REASON = "since `session` is empty when the partial is rendered from a job or a broadcast."
 const WRITE_ADVICE = "Change it in the controller instead, since rendering a partial should not change `session` for the requests that follow."
+const USE_MESSAGE = `Avoid using \`session\` in partials. Pass the values the partial needs in as locals, ${READ_REASON} Make any changes to \`session\` in the controller.`
+const LOCAL_ADVICE = "If `session` is a local that the caller passes in, declare it as a strict local."
 
 describe("actionview-no-session-in-partials", () => {
   test("flags a symbol lookup and names the local", () => {
@@ -23,15 +24,22 @@ describe("actionview-no-session-in-partials", () => {
   })
 
   test("flags the whole session passed as an argument", () => {
-    expectError(`Avoid reading \`session\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [1, 27])
+    expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, [1, 27])
 
     assertOffenses(`<% if course.grants?(user, session) %><p>Edit</p><% end %>`, { fileName: "_course.html.erb" })
   })
 
-  test("flags session.id", () => {
-    expectError(`Avoid reading \`session\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [1, 4])
+  test("flags any method called on the session", () => {
+    for (const line of [1, 2, 3, 4]) {
+      expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, [line, 3])
+    }
 
-    assertOffenses("<%= session.id %>", { fileName: "_debug.html.erb" })
+    assertOffenses(dedent`
+      <% session.id %>
+      <% session.delete(:seen) %>
+      <% session.clear %>
+      <% session[key] %>
+    `, { fileName: "_debug.html.erb" })
   })
 
   test("flags an assignment", () => {
@@ -58,12 +66,6 @@ describe("actionview-no-session-in-partials", () => {
     assertOffenses("<% session[:a], other = values %>", { fileName: "_banner.html.erb" })
   })
 
-  test("flags deleting a key", () => {
-    expectError(`Avoid changing \`session\` in partials. ${WRITE_ADVICE}`, [1, 3])
-
-    assertOffenses("<% session.delete(:seen) %>", { fileName: "_banner.html.erb" })
-  })
-
   test("flags a strict locals default after a supplementary character", () => {
     expectError(`Avoid defaulting \`theme\` to \`session[:theme]\` in partials. Make \`theme\` a required local and pass it from the caller, ${READ_REASON}`, [1, 33])
 
@@ -74,82 +76,14 @@ describe("actionview-no-session-in-partials", () => {
     `, { fileName: "_theme.html.erb" })
   })
 
-  test("flags changes to a value inside of the session", () => {
-    for (const [line, key] of ["a", "cart", "settings", "tags"].entries()) {
-      expectError(`Avoid changing \`session[:${key}]\` in partials. ${WRITE_ADVICE}`, [line + 1, 3])
-    }
-
-    expectError(`Avoid changing \`session\` in partials. ${WRITE_ADVICE}`, [5, 3])
+  test("flags changes to a value inside of the session as a read of that value", () => {
+    expectError(`Avoid reading \`session[:settings]\` in partials. Pass \`settings\` in as a local instead, ${READ_REASON}`, [1, 3])
+    expectError(`Avoid reading \`session[:cart]\` in partials. Pass \`cart\` in as a local instead, ${READ_REASON}`, [2, 3])
 
     assertOffenses(dedent`
-      <% session[:a][:b] = 1 %>
+      <% session[:settings][:theme] = "dark" %>
       <% session[:cart] << item %>
-      <% session[:settings].clear %>
-      <% session[:tags][:list] ||= [] %>
-      <% session.options[:renew] = true %>
     `, { fileName: "_cart.html.erb" })
-  })
-
-  test.each([
-    "session[:cart].pop",
-    "session[:cart].shift",
-    "session[:cart].insert(0, item)",
-    "session[:cart].delete_if(&:blank?)",
-    "session[:cart].sort!",
-    "session[:cart].itself.clear",
-    "session.itself[:cart].uniq!",
-    "session[:cart].chomp!",
-    "session[:cart].deep_symbolize_keys!",
-    "session[:cart].first.clear",
-    "session[:cart].last[:quantity] = 1",
-    "session[:cart].find { |item| item }.clear",
-    "session[:cart].dup.first.clear",
-    "session[:cart].dup[0].clear",
-    "session[:cart][0, 1][0].clear",
-    "session[:cart][0, *length].clear",
-    "session.to_h[\"cart\"].clear",
-    "session.values.first.clear",
-  ])("flags %s as a change", (code) => {
-    const expression = code.match(/^session(\.itself)?\[:cart\]/)?.[0] ?? "session"
-
-    expectError(`Avoid changing \`${expression}\` in partials. ${WRITE_ADVICE}`, [1, 3])
-
-    assertOffenses(`<% ${code} %>`, { fileName: "_cart.html.erb" })
-  })
-
-  test.each([
-    "session[:cart].map { |item| item }.clear",
-    "session[:cart].dup.clear",
-    "session[:cart].first(2).clear",
-    "session[:cart].dup[0, 1].clear",
-    "session[:cart][0, 1].clear",
-    "session[:cart][0..1].clear",
-    "session[:cart][1..].clear",
-    "session[:cart].try!(:size)",
-  ])("treats %s as a read", (code) => {
-    expectError(`Avoid reading \`session[:cart]\` in partials. Pass \`cart\` in as a local instead, ${READ_REASON}`, [1, 3])
-
-    assertOffenses(`<% ${code} %>`, { fileName: "_cart.html.erb" })
-  })
-
-  test.each([
-    "session.to_h.clear",
-    "session.to_h[\"cart\"] = []",
-    "session.values.clear",
-  ])("treats %s as a read of the whole session", (code) => {
-    expectError(`Avoid reading \`session\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [1, 3])
-
-    assertOffenses(`<% ${code} %>`, { fileName: "_cart.html.erb" })
-  })
-
-  test("flags a lookup next to a general Ruby method", () => {
-    expectError(`Avoid reading \`session[:theme]\` in partials. Pass \`theme\` in as a local instead, ${READ_REASON}`, [1, 4])
-    expectError(`Avoid reading \`session\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [2, 4])
-
-    assertOffenses(dedent`
-      <%= session[:theme] %>
-      <%= session.inspect %>
-    `, { fileName: "_debug.html.erb" })
   })
 
   test("flags self.session when a local is named session", () => {
@@ -161,11 +95,6 @@ describe("actionview-no-session-in-partials", () => {
       <%= self.session[:theme] %>
       <%= session.title %>
     `, { fileName: "_talk.html.erb" })
-  })
-
-  test("does not flag methods the session does not have", () => {
-    expectNoOffenses("<%= session.any? %>", { fileName: "_talk.html.erb" })
-    expectNoOffenses("<% session.replace(other) %>", { fileName: "_talk.html.erb" })
   })
 
   test("does not flag strict locals, local variables and block arguments named session", () => {
@@ -187,8 +116,11 @@ describe("actionview-no-session-in-partials", () => {
     `, { fileName: "_talk.html.erb" })
   })
 
-  test("does not flag a session that is a record", () => {
-    expectNoOffenses(dedent`
+  test("flags a session that is not declared as a local", () => {
+    expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, [1, 20])
+    expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, [2, 6])
+
+    assertOffenses(dedent`
       <div id="<%= dom_id(session) %>">
         <%= session.starts_at %>
       </div>
@@ -197,16 +129,6 @@ describe("actionview-no-session-in-partials", () => {
 
   test("does not flag the implicit local of a partial named session", () => {
     expectNoOffenses("<%= dom_id(session) %>", { fileName: "app/views/sessions/_session.html.erb" })
-  })
-
-  test("does not flag session when a caller passes it as a local", () => {
-    const partial = "app/views/talks/_card.html.erb"
-    const callSites = new Map([[partial, [{ caller: "app/views/talks/index.html.erb", locals: ["session"], ancestors: [] }]]])
-
-    expectNoOffenses("<%= dom_id(session) %>", {
-      fileName: partial,
-      partialCallers: new RenderGraph(callSites, new Map(), new Set(), new Map(), new Set()),
-    })
   })
 
   test("does not flag other receivers, longer names, comments, strings and text", () => {
