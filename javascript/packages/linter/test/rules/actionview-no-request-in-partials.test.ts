@@ -87,6 +87,8 @@ describe("actionview-no-request-in-partials", () => {
   test.each([
     [`request.fetch_header("HTTP_ACCEPT", "")`, "request.fetch_header"],
     ["request.inspect", "request.inspect"],
+    ["request.dup", "request.dup"],
+    ["request.as_json", "request.as_json"],
     ["self.request.host", "self.request.host"],
   ])("flags request.path next to %s", (code, expression) => {
     const reason = "since `request` is not the original request when the partial is rendered from a job or a broadcast."
