@@ -1,8 +1,8 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { getStaticTagAttributes, isTagAttributesCall, isTagBuilderCall } from "../utils/action-view-utils.js"
-import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
+import { getStaticTagAttributes, isTagAttributesCall } from "../utils/action-view-utils.js"
+import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isHTMLTextNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, LintOffense, FullRuleConfig } from "../types.js"
 import type { StaticTagAttribute } from "../utils/action-view-utils.js"
@@ -70,7 +70,7 @@ function isUnconditionalTagAttributesCall(child: Node): boolean {
   const node = getStandaloneERBNode(child)
   if (!node || !isERBOutputNode(node) || !isEntireERBContent(node)) return false
 
-  return isTagBuilderCall(node.prismNode) && isTagAttributesCall(node.prismNode)
+  return isTagAttributesCall(node.prismNode)
 }
 
 function canSplatWithoutParentheses(prismNode: PrismNode): boolean {
@@ -78,6 +78,23 @@ function canSplatWithoutParentheses(prismNode: PrismNode): boolean {
   if (!isPrismNodeType(prismNode, "CallNode") || prismNode.block) return false
 
   return METHOD_NAME.test(prismNode.name) && (!prismNode.arguments_ || !!prismNode.closingLoc)
+}
+
+function hasEscapeKey(prismNode: PrismNode): boolean {
+  return prismNode.elements.some((element: PrismNode) => {
+    if (!isPrismNodeType(element, "AssocNode")) return false
+    if (!isPrismNodeType(element.key, "SymbolNode") && !isPrismNodeType(element.key, "StringNode")) return false
+
+    return element.key.unescaped?.value === "escape"
+  })
+}
+
+function canMoveBodyIntoBlock(element: HTMLElementNode, tagName: string): boolean {
+  if (tagName !== "textarea" || element.body.length === 0) return true
+
+  const [firstChild] = element.body
+
+  return isHTMLTextNode(firstChild) && !/^[\r\n]/.test(firstChild.content)
 }
 
 function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { helperCall: string, unsafe: boolean } | null {
@@ -98,6 +115,8 @@ function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { hel
   const { startOffset, length } = argument.location
 
   if (isPrismNodeType(argument, "KeywordHashNode")) {
+    if (hasEscapeKey(argument)) return null
+
     const { openingLoc, closingLoc } = prismNode
     const keywords = openingLoc && closingLoc
       ? sourceBetween(openingLoc.startOffset + openingLoc.length, closingLoc.startOffset)
@@ -107,10 +126,14 @@ function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { hel
   }
 
   if (isPrismNodeType(argument, "HashNode")) {
-    const { openingLoc, closingLoc } = argument
-    const keywords = sourceBetween(openingLoc.startOffset + openingLoc.length, closingLoc.startOffset).trim()
+    if (hasEscapeKey(argument)) return null
+    if (argument.elements.length === 0) return { helperCall: helperName, unsafe: false }
 
-    return { helperCall: keywords ? `${helperName}(${keywords})` : helperName, unsafe: false }
+    const { openingLoc, closingLoc } = argument
+    const hashSource = sourceBetween(openingLoc.startOffset + openingLoc.length, closingLoc.startOffset)
+    const keywords = hashSource.includes("\n") ? hashSource : hashSource.trim()
+
+    return { helperCall: `${helperName}(${keywords})`, unsafe: false }
   }
 
   const expression = sourceBetween(startOffset, startOffset + length)
@@ -147,15 +170,24 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
 
     this.checkMultipleTagAttributes(node)
     this.insideOpenTag = true
+    this.visitChildNodes(node)
+    this.insideOpenTag = false
+  }
 
-    node.children.forEach((child, index) => {
-      const nextChild = node.children[index + 1]
+  visitChildNodes(node: Node): void {
+    if (!this.insideOpenTag) return super.visitChildNodes(node)
 
-      this.isSeparated = !nextChild || isWhitespaceNode(nextChild)
+    const isParentSeparated = this.isSeparated
+
+    node.compactChildNodes().forEach(child => {
+      const siblings = findParentArray(node, child)
+      const nextSibling = siblings?.array[siblings.index + 1]
+
+      this.isSeparated = nextSibling ? isWhitespaceNode(nextSibling) : isParentSeparated
       this.visit(child)
     })
 
-    this.insideOpenTag = false
+    this.isSeparated = isParentSeparated
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
@@ -215,7 +247,7 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
     if (!hasOnlyTagAttributesChildren(node.open_tag)) return
 
     const helperName = `tag.${tagName.replace(/-/g, "_")}`
-    const replacement = buildTagHelperCall(node.open_tag, helperName)
+    const replacement = canMoveBodyIntoBlock(node, tagName) ? buildTagHelperCall(node.open_tag, helperName) : null
 
     this.addOffense(
       `Avoid using \`tag.attributes\` to set all attributes on \`<${tagName}>\`. Use \`${helperName}\` or add the attributes directly to the \`<${tagName}>\` tag instead.`,

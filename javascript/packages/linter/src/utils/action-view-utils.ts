@@ -41,11 +41,7 @@ export function isActionViewHelperCall(prismNode: PrismNode): { helperName: stri
  * Checks if a Prism node represents a `tag.attributes(...)` call.
  */
 export function isTagAttributesCall(prismNode: PrismNode): boolean {
-  if (!isPrismNodeType(prismNode, "CallNode")) return false
-  if (prismNode.name !== "attributes") return false
-  if (!isPrismNodeType(prismNode.receiver, "CallNode")) return false
-
-  return prismNode.receiver.name === "tag"
+  return isTagBuilderCall(prismNode) && prismNode.name === "attributes"
 }
 
 /**
@@ -137,6 +133,9 @@ function staticHashEntries(prismNode: PrismNode): { key: string, value: PrismNod
     entries.push({ key, value: element.value })
   }
 
+  const keys = new Set(entries.map(entry => entry.key))
+  if (keys.size !== entries.length) return null
+
   return entries
 }
 
@@ -181,7 +180,7 @@ function staticAttributes(name: string, prismNode: PrismNode): StaticTagAttribut
  * Returns `null` when any part of the call is dynamic, or when its output can't be determined.
  */
 export function getStaticTagAttributes(prismNode: PrismNode): StaticTagAttribute[] | null {
-  if (!isTagBuilderCall(prismNode) || !isTagAttributesCall(prismNode)) return null
+  if (!isTagAttributesCall(prismNode)) return null
   if (prismNode.block || prismNode.receiver.arguments_) return null
 
   const callArguments = prismNode.arguments_?.arguments_ ?? []

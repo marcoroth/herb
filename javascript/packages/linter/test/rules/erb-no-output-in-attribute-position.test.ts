@@ -69,6 +69,14 @@ describe("ERBNoOutputInAttributePositionRule", () => {
       `)
     })
 
+    test("attributes called on another tag object is not allowed", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <div <%= user.tag.attributes(id: "main") %>></div>
+      `)
+    })
+
     test("tag.attributes with inline if is not allowed", () => {
       expectError(CONDITIONAL_MESSAGE)
 

@@ -376,4 +376,16 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
       <div class="menu" <%= tag.attributes(id: @id) %>><p class="item" <%= tag.attributes(id: @item) %>>Menu</p></div>
     `)
   })
+
+  test("attributes called on another tag object are allowed", () => {
+    expectNoOffenses(dedent`
+      <div <%= user.tag.attributes(id: @id) %>>Menu</div>
+    `)
+  })
+
+  test("static tag.attributes with repeated keys is allowed", () => {
+    expectNoOffenses(dedent`
+      <input type="text" <%= tag.attributes(disabled: true, disabled: false) %>>
+    `)
+  })
 })

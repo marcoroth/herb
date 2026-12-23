@@ -410,6 +410,143 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     expect(result.unfixed).toHaveLength(1)
   })
 
+  test("keeps a trailing comment in a multi-line hash literal", () => {
+    const input = dedent`
+      <div <%= tag.attributes({
+        id: @id # note
+      }) %>>Menu</div>
+    `
+
+    const expected = dedent`
+      <%= tag.div(
+        id: @id # note
+      ) do %>Menu<% end %>
+    `
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not convert tag.attributes with an escape key", () => {
+    const input = `<div <%= tag.attributes(escape: false, title: "&copy;") %>></div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not convert a hash literal with an escape key", () => {
+    const input = `<div <%= tag.attributes({ "escape" => false }) %>></div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not convert attributes called on another tag object", () => {
+    const input = `<div <%= user.tag.attributes(id: @id) %>>Menu</div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not merge an inlined boolean attribute with a sibling in the same branch", () => {
+    const input = `<input type="text" <% if enabled? %><%= tag.attributes(required: true) %><%= tag.attributes(name: @name) %><% end %>>`
+    const expected = `<input type="text" <% if enabled? %>required="required"<%= tag.attributes(name: @name) %><% end %>>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("inlines a boolean attribute without a value at the end of a branch", () => {
+    const input = `<input type="text" <% if enabled? %><%= tag.attributes(required: true) %><% else %><%= tag.attributes(disabled: true) %><% end %>>`
+    const expected = `<input type="text" <% if enabled? %>required<% else %>disabled<% end %>>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(2)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not inline tag.attributes with repeated keys", () => {
+    const input = `<input type="text" <%= tag.attributes(disabled: true, disabled: false) %>>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not inline tag.attributes with repeated nested keys", () => {
+    const input = `<div class="menu" <%= tag.attributes(data: { index: 1, index: nil }) %>>Menu</div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("converts a textarea with text", () => {
+    const input = `<textarea <%= tag.attributes(id: @id) %>>Hello</textarea>`
+    const expected = `<%= tag.textarea(id: @id) do %>Hello<% end %>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not convert a textarea starting with a newline", () => {
+    const input = dedent`
+      <textarea <%= tag.attributes(id: @id) %>>
+      Hello</textarea>
+    `
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not convert a textarea starting with ERB output", () => {
+    const input = `<textarea <%= tag.attributes(id: @id) %>><%= @content %></textarea>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
   test("only marks offenses with a fix as correctable", () => {
     const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
 
