@@ -322,7 +322,7 @@ export class MinifyPrinter extends IdentityPrinter {
     } else if (this.attributeNameDepth > 0) {
       // no separator inside an attribute name
     } else if (this.openTagDepth > 0) {
-      this.separate(false)
+      this.separate(output)
     } else if (output) {
       this.flushSpace()
     }

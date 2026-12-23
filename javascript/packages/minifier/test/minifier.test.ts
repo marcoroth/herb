@@ -409,6 +409,17 @@ describe("Minifier", () => {
     })
   })
 
+  describe("ERB output next to attributes", () => {
+    test("keeps a space between a quoted attribute and ERB output", () => {
+      expect(minifier.minifyString(`<div class="x" <%= foo %>></div>`)).toBe(`<div class="x" <%=foo%>></div>`)
+      expect(minifier.minifyString(`<div class="x"   <%= tag.attributes(**foo) %>></div>`)).toBe(`<div class="x" <%=tag.attributes(**foo)%>></div>`)
+    })
+
+    test("doesn't add a space between a quoted attribute and an ERB statement", () => {
+      expect(minifier.minifyString(`<div class="x" <% if a %>id="y"<% end %>></div>`)).toBe(`<div class="x"<%if a%> id="y"<%end%>></div>`)
+    })
+  })
+
   describe("`tag.attributes` parsed with `action_view_helpers`", () => {
     test.each([
       [`<div <%= tag.attributes role: "ab" %>></div>`, `<div role="ab"></div>`],
@@ -419,7 +430,7 @@ describe("Minifier", () => {
       [`<div <%= tag.attributes class: "a #{b} c", id: "q" %>></div>`, `<div class="a <%=b%> c" id="q"></div>`],
       [`<div <%= tag.attributes data: { x: 1, y: "z#{q}" } %>></div>`, `<div data-x="1" data-y="z<%=q%>"></div>`],
       [`<div <%= tag.attributes(**foo) %>></div>`, `<div <%=tag.attributes({**foo})%>></div>`],
-      [`<div <%= tag.attributes(role: "a", **foo) %> title="t"></div>`, `<div role="a"<%=tag.attributes({**foo})%> title="t"></div>`],
+      [`<div <%= tag.attributes(role: "a", **foo) %> title="t"></div>`, `<div role="a" <%=tag.attributes({**foo})%> title="t"></div>`],
     ])("minifies %s", (template, expected) => {
       const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
 
