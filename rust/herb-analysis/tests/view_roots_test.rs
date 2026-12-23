@@ -1,14 +1,31 @@
 use std::fs;
-use std::path::PathBuf;
+use std::ops::Deref;
+use std::path::{Path, PathBuf};
 
 use herb_analysis::partial_index::PartialIndex;
 
-fn scratch(name: &str) -> PathBuf {
-  let root = std::env::temp_dir().join(format!("herb-view-roots-{name}"));
+struct Scratch(PathBuf);
+
+impl Deref for Scratch {
+  type Target = Path;
+
+  fn deref(&self) -> &Path {
+    &self.0
+  }
+}
+
+impl Drop for Scratch {
+  fn drop(&mut self) {
+    let _ = fs::remove_dir_all(&self.0);
+  }
+}
+
+fn scratch(name: &str) -> Scratch {
+  let root = std::env::temp_dir().join(format!("herb-view-roots-{name}-{}", std::process::id()));
 
   let _ = fs::remove_dir_all(&root);
 
-  root
+  Scratch(root)
 }
 
 fn write(path: &PathBuf, body: &str) {

@@ -1,6 +1,7 @@
 #![cfg(feature = "cli")]
 
 use std::fs;
+use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -8,12 +9,28 @@ fn binary() -> PathBuf {
   PathBuf::from(env!("CARGO_BIN_EXE_herb-analysis"))
 }
 
-fn scratch(name: &str) -> PathBuf {
-  let root = std::env::temp_dir().join(format!("herb-object-render-{name}"));
+struct Scratch(PathBuf);
+
+impl Deref for Scratch {
+  type Target = Path;
+
+  fn deref(&self) -> &Path {
+    &self.0
+  }
+}
+
+impl Drop for Scratch {
+  fn drop(&mut self) {
+    let _ = fs::remove_dir_all(&self.0);
+  }
+}
+
+fn scratch(name: &str) -> Scratch {
+  let root = std::env::temp_dir().join(format!("herb-object-render-{name}-{}", std::process::id()));
 
   let _ = fs::remove_dir_all(&root);
 
-  root
+  Scratch(root)
 }
 
 fn write(root: &Path, relative: &str, body: &str) {
@@ -61,7 +78,10 @@ fn a_guessed_object_partial_that_exists_still_resolves() {
 
   let output = check(&root);
 
-  assert!(!output.contains("posts/post"), "an existing guessed target should resolve:\n{output}");
+  assert!(
+    output.contains("All render calls resolve and all partials are used!"),
+    "an existing guessed target should resolve:\n{output}"
+  );
 }
 
 #[test]
