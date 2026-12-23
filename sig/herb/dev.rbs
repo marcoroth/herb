@@ -49,6 +49,12 @@ module Herb
     # : (^(String) -> void) -> Integer?
     def self.available_port: (^(String) -> void) -> Integer?
 
+    # : [T] (^(String) -> void) { () -> T } -> T?
+    def self.log_address_errors: [T] (^(String) -> void) { () -> T } -> T?
+
+    # : (Watcher, String) -> String
+    def self.watched_paths: (Watcher, String) -> String
+
     # : () -> String?
     def self.missing_dependency: () -> String?
 

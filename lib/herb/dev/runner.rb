@@ -90,7 +90,7 @@ module Herb
         puts
         puts "Stopped."
         exit(0)
-      rescue SocketError, Errno::EADDRNOTAVAIL => e
+      rescue *Herb::Dev::Server::ADDRESS_ERRORS => e
         abort("Herb dev server not started. Cannot listen on '#{Herb::Dev::Server.resolve_host(@host)}': #{e.message}")
       ensure
         websocket&.stop

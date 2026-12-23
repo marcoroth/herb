@@ -167,6 +167,25 @@ module Dev
       assert_raises(Errno::EADDRNOTAVAIL) { Herb::Dev::Server.port_available?(65_000, host: "192.0.2.1") }
     end
 
+    ["127.0.0.1", "0.0.0.0", "::1", "::"].each do |host|
+      test "a server on #{host} stays in the registry without file locks" do
+        begin
+          port = Herb::Dev::Server.find_available_port(65_000, host: host)
+        rescue *Herb::Dev::Server::ADDRESS_ERRORS
+          skip "#{host} unavailable"
+        end
+
+        server = Herb::Dev::Server.new(host: host, port: port, project_path: "/tmp/project")
+        server.start
+
+        Herb::Dev::ServerEntry.stub(:lock_held?, nil) do
+          assert_equal host, Herb::Dev::ServerEntry.find_by_project("/tmp/project")&.host
+        end
+      ensure
+        server&.stop
+      end
+    end
+
     test "the url names the host a browser can connect to" do
       urls = ["127.0.0.1", "0.0.0.0", "::", "192.0.2.1", "2001:db8::1"].map { |host| Herb::Dev::Server.new(host: host, port: 8592).url }
 

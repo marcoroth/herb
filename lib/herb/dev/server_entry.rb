@@ -12,17 +12,21 @@ module Herb
 
       KINDS = ["standalone", "embedded"].freeze #: Array[String]
       LOCK_ATTEMPTS = 50 #: Integer
+      DEFAULT_HOST = "127.0.0.1" #: String
+      WILDCARD_HOSTS = { "0.0.0.0" => DEFAULT_HOST, "::" => "::1" }.freeze #: Hash[String, String]
 
       attr_reader :pid #: Integer
       attr_reader :port #: Integer
+      attr_reader :host #: String
       attr_reader :project #: String?
       attr_reader :started_at #: String
       attr_reader :kind #: String
 
-      #: (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String) -> void
-      def initialize(pid:, port:, project:, started_at: Time.now.utc.iso8601, kind: "standalone")
+      #: (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String, ?host: String) -> void
+      def initialize(pid:, port:, project:, started_at: Time.now.utc.iso8601, kind: "standalone", host: DEFAULT_HOST) # rubocop:disable Metrics/ParameterLists
         @pid = pid
         @port = port
+        @host = host
         @project = project
         @started_at = started_at
         @kind = KINDS.include?(kind.to_s) ? kind.to_s : "standalone"
@@ -96,12 +100,12 @@ module Herb
 
         return held && self.class.process_alive?(pid) unless held.nil?
 
-        self.class.process_alive?(pid) && self.class.port_listening?(port)
+        self.class.process_alive?(pid) && self.class.port_listening?(port, host)
       end
 
       #: () -> Hash[Symbol, untyped]
       def to_hash
-        { pid: pid, port: port, project: project, started_at: started_at, kind: kind }
+        { pid: pid, port: port, project: project, started_at: started_at, kind: kind, host: host }
       end
 
       #: (*untyped) -> String
@@ -221,13 +225,13 @@ module Herb
           false
         end
 
-        #: (Integer?) -> bool
-        def port_listening?(port)
+        #: (Integer?, ?String) -> bool
+        def port_listening?(port, host = DEFAULT_HOST)
           return false unless port
 
-          Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
+          Socket.tcp(WILDCARD_HOSTS.fetch(host, host), port, connect_timeout: 1).close
           true
-        rescue SystemCallError, IOError
+        rescue SystemCallError, SocketError, IOError
           false
         end
 
@@ -261,7 +265,8 @@ module Herb
             port: data["port"],
             project: data["project"],
             started_at: data["started_at"],
-            kind: data["kind"] || "standalone"
+            kind: data["kind"] || "standalone",
+            host: data["host"] || DEFAULT_HOST
           )
         rescue JSON::ParserError
           nil

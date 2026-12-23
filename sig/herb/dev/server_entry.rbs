@@ -11,9 +11,15 @@ module Herb
 
       LOCK_ATTEMPTS: Integer
 
+      DEFAULT_HOST: String
+
+      WILDCARD_HOSTS: Hash[String, String]
+
       attr_reader pid: Integer
 
       attr_reader port: Integer
+
+      attr_reader host: String
 
       attr_reader project: String?
 
@@ -21,8 +27,8 @@ module Herb
 
       attr_reader kind: String
 
-      # : (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String) -> void
-      def initialize: (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String) -> void
+      # : (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String, ?host: String) -> void
+      def initialize: (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String, ?host: String) -> void
 
       # : () -> bool
       def embedded?: () -> bool
@@ -89,8 +95,8 @@ module Herb
       # : (String, File) -> bool
       def self.same_file?: (String, File) -> bool
 
-      # : (Integer?) -> bool
-      def self.port_listening?: (Integer?) -> bool
+      # : (Integer?, ?String) -> bool
+      def self.port_listening?: (Integer?, ?String) -> bool
 
       # : (String, ServerEntry?) -> void
       private def self.delete_stale: (String, ServerEntry?) -> void

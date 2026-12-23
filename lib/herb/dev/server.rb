@@ -23,9 +23,10 @@ module Herb
       MAX_PENDING_FRAMES = 1000 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
-      DEFAULT_HOST = "127.0.0.1" #: String
+      DEFAULT_HOST = ServerEntry::DEFAULT_HOST #: String
       HOST_VARIABLE = "HERB_DEV_HOST" #: String
       LOCALHOST_HOSTS = [DEFAULT_HOST, "0.0.0.0", "::", "::1"].freeze #: Array[String]
+      ADDRESS_ERRORS = [SocketError, Errno::EADDRNOTAVAIL, Errno::EAFNOSUPPORT].freeze #: Array[singleton(StandardError)]
 
       Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
@@ -81,7 +82,7 @@ module Herb
       def start
         @server = self.class.bind(@host, @port)
         @instance = SecureRandom.hex(8)
-        @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
+        @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind, host: @server.local_address.ip_address)
 
         begin
           @entry.lock

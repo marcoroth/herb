@@ -472,6 +472,18 @@ module Dev
       end
     end
 
+    test "aborts when the system does not support the address family" do
+      Dir.mktmpdir do |root|
+        _output, error = capture_io do
+          Herb::Dev::Server.stub(:bind, ->(*) { raise Errno::EAFNOSUPPORT }) do
+            assert_raises(SystemExit) { Herb::Dev::Runner.new(path: root, host: "::1").run }
+          end
+        end
+
+        assert_match(/\AHerb dev server not started. Cannot listen on '::1': /, error)
+      end
+    end
+
     test "aborts with install instructions when the cruise gem cannot be loaded in a bundle" do
       expected = <<~MESSAGE
         The 'cruise' gem is required for the Herb Dev Server.

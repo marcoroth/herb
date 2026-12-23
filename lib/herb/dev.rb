@@ -84,7 +84,7 @@ module Herb
         return nil
       end
 
-      port = available_port(logger)
+      port = log_address_errors(logger) { available_port(logger) }
 
       return nil unless port
 
@@ -110,16 +110,16 @@ module Herb
 
       watcher.index
       pipeline.remember_broken(watcher.sources)
-      server.start
+
+      return nil unless log_address_errors(logger) { server.start }
+
       watcher.spawn
 
       @booted = Embedded.new(server, watcher, pipeline, Process.pid)
 
       at_exit { shutdown }
 
-      watching = watcher.watch_paths.map { |path| path == expanded ? path : path.delete_prefix("#{expanded}/") }.join(", ")
-
-      logger.call("Herb dev server watching #{watching} on #{server.url}")
+      logger.call("Herb dev server watching #{watched_paths(watcher, expanded)} on #{server.url}")
 
       @booted
     end
@@ -131,13 +131,27 @@ module Herb
       logger.call("Herb dev server not started. No available ports found.") unless port
 
       port
-    rescue SocketError, Errno::EADDRNOTAVAIL => e
+    end
+
+    private_class_method :available_port
+
+    #: [T] (^(String) -> void) { () -> T } -> T?
+    def self.log_address_errors(logger)
+      yield
+    rescue *Server::ADDRESS_ERRORS => e
       logger.call("Herb dev server not started. Cannot listen on '#{Server.resolve_host}': #{e.message}")
 
       nil
     end
 
-    private_class_method :available_port
+    private_class_method :log_address_errors
+
+    #: (Watcher, String) -> String
+    def self.watched_paths(watcher, root)
+      watcher.watch_paths.map { |path| path == root ? path : path.delete_prefix("#{root}/") }.join(", ")
+    end
+
+    private_class_method :watched_paths
 
     #: () -> String?
     def self.missing_dependency
