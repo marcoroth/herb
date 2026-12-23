@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
@@ -639,6 +639,21 @@ export const VALID_ARIA_ROLES = new Set([
   "doc-pagelist", "doc-part", "doc-preface", "doc-prologue", "doc-pullquote", "doc-qna",
   "doc-subtitle", "doc-tip", "doc-toc"
 ]);
+
+/**
+ * Returns the role a browser picks from a `role` attribute, which is the first recognized token.
+ * Returns `undefined` when there is no recognized role, and `null` when the value is dynamic.
+ * @see https://w3c.github.io/aria/#host_general_role
+ */
+export function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | undefined {
+  if (!roleAttribute) return undefined
+  if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
+
+  const value = decodeAttributeValue(getStaticAttributeValue(roleAttribute) ?? "", roleAttribute)
+  const tokens = getRoleTokens(value).map(asciiLowercase)
+
+  return tokens.find(token => VALID_ARIA_ROLES.has(token))
+}
 
 /**
  * Abstract ARIA roles used to support the WAI-ARIA Roles Model.
