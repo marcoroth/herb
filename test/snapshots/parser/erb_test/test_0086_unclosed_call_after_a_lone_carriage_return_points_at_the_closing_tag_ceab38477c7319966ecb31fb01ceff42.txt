@@ -1,0 +1,22 @@
+---
+source: "Parser::ERBTest#test_0086_unclosed call after a lone carriage return points at the closing tag"
+input: "a\r<%= foo(1, %>"
+---
+@ DocumentNode (location: (1:0)-(2:13))
+└── children: (2 items)
+    ├── @ HTMLTextNode (location: (1:0)-(2:0))
+    │   └── content: "a\r"
+    │
+    └── @ ERBContentNode (location: (2:0)-(2:13))
+        ├── errors: (1 error)
+        │   └── @ RubyParseError (location: (2:11)-(2:13))
+        │       ├── message: "argument_term_paren: unexpected end-of-input; expected a `)` to close the arguments"
+        │       ├── error_message: "unexpected end-of-input; expected a `)` to close the arguments"
+        │       ├── diagnostic_id: "argument_term_paren"
+        │       └── level: "syntax"
+        │
+        ├── tag_opening: "<%=" (location: (2:0)-(2:3))
+        ├── content: " foo(1, " (location: (2:3)-(2:11))
+        ├── tag_closing: "%>" (location: (2:11)-(2:13))
+        ├── parsed: true
+        └── valid: false

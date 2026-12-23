@@ -9,6 +9,16 @@ static inline bool is_character_byte(const char byte) {
   return ((unsigned char) byte & 0xC0) != 0x80;
 }
 
+static const char* find_line_break(const char* cursor, const char* end) {
+  for (; cursor < end; cursor++) {
+    if (*cursor == '\n') { return cursor; }
+
+    if (*cursor == '\r') { return cursor + 1 < end && cursor[1] == '\n' ? cursor + 1 : cursor; }
+  }
+
+  return NULL;
+}
+
 bool source_offsets_init(source_offsets_T* offsets, const char* source, hb_allocator_T* allocator) {
   if (!offsets) { return false; }
 
@@ -23,7 +33,7 @@ bool source_offsets_init(source_offsets_T* offsets, const char* source, hb_alloc
   size_t line_count = 1;
   const char* end = source + offsets->length;
 
-  for (const char* cursor = source; (cursor = memchr(cursor, '\n', (size_t) (end - cursor))) != NULL; cursor++) {
+  for (const char* cursor = source; (cursor = find_line_break(cursor, end)) != NULL; cursor++) {
     line_count++;
   }
 
@@ -41,7 +51,7 @@ bool source_offsets_init(source_offsets_T* offsets, const char* source, hb_alloc
   offsets->line_count = 1;
   offsets->character_count_blocks = block_count;
 
-  for (const char* cursor = source; (cursor = memchr(cursor, '\n', (size_t) (end - cursor))) != NULL; cursor++) {
+  for (const char* cursor = source; (cursor = find_line_break(cursor, end)) != NULL; cursor++) {
     offsets->line_starts[offsets->line_count++] = (uint32_t) (cursor + 1 - source);
   }
 
