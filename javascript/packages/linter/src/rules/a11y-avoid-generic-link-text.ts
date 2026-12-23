@@ -48,17 +48,18 @@ function decodesTextContent(node: HTMLElementNode): boolean {
   return !isERBOpenTagNode(node.open_tag) || isERBEndNode(node.close_tag)
 }
 
-function getStaticLinkText(nodes: Node[], decode: boolean): LinkText | null {
-  if (hasDynamicText(nodes)) return null
+function getStaticLinkText(element: HTMLElementNode, isRenderedPage: boolean): LinkText | null {
+  if (hasDynamicText(element.body)) return null
 
+  const decode = !isRenderedPage && decodesTextContent(element)
   const linkText: LinkText = { source: "", text: "" }
 
-  for (const node of nodes) {
+  for (const node of element.body) {
     if (isHTMLTextNode(node) || isLiteralNode(node)) {
       linkText.source += node.content
       linkText.text += decode ? decodeCharacterReferences(node.content) : node.content
     } else if (isHTMLElementNode(node) && !isHiddenElement(node)) {
-      const elementText = getStaticLinkText(node.body, decodesTextContent(node))
+      const elementText = getStaticLinkText(node, isRenderedPage)
 
       if (elementText === null) return null
 
@@ -88,7 +89,7 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
   private checkLinkElement(node: HTMLElementNode): void {
     if (getTagLocalName(node) !== "a") return
 
-    const linkText = getStaticLinkText(node.body, decodesTextContent(node))
+    const linkText = getStaticLinkText(node, this.context.environment === "browser")
 
     if (!linkText || !isBannedText(linkText.text)) return
 
