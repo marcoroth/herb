@@ -104,6 +104,8 @@ describe("actionview-no-session-in-partials", () => {
     "session[:cart].last[:quantity] = 1",
     "session[:cart].find { |item| item }.clear",
     "session[:cart].dup.first.clear",
+    "session[:cart].dup[0].clear",
+    "session[:cart][0, 1][0].clear",
     "session.to_h[\"cart\"].clear",
     "session.values.first.clear",
   ])("flags %s as a change", (code) => {
@@ -118,6 +120,10 @@ describe("actionview-no-session-in-partials", () => {
     "session[:cart].map { |item| item }.clear",
     "session[:cart].dup.clear",
     "session[:cart].first(2).clear",
+    "session[:cart].dup[0, 1].clear",
+    "session[:cart][0, 1].clear",
+    "session[:cart][0..1].clear",
+    "session[:cart][1..].clear",
     "session[:cart].try!(:size)",
   ])("treats %s as a read", (code) => {
     expectError(`Avoid reading \`session[:cart]\` in partials. Pass \`cart\` in as a local instead, ${READ_REASON}`, [1, 3])

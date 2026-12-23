@@ -38,6 +38,15 @@ function changesValue(call: PrismNode): boolean {
   return VALUE_WRITE_METHODS.has(call.name) || (/[a-z]!$/.test(call.name ?? "") && call.name !== "try!")
 }
 
+function copiesContainer(call: PrismNode): boolean {
+  if (CONTAINER_COPYING_METHODS.has(call.name)) return true
+  if (call.name !== "[]") return false
+
+  const lookupArguments = call.arguments_?.arguments_ ?? []
+
+  return lookupArguments.length > 1 || isPrismNodeType(lookupArguments[0], "RangeNode")
+}
+
 function selectsElement(call: PrismNode): boolean {
   if (LOOKUP_METHODS.has(call.name) || call.name === "at") return true
 
@@ -52,7 +61,7 @@ function changesStore(calls: PrismNode[], store: RequestStore): boolean {
     if (isIndexWrite(call)) return !copied
     if (index === 0 ? store.writeMethods.has(call.name) : changesValue(call)) return !copied
 
-    if (CONTAINER_COPYING_METHODS.has(call.name)) {
+    if (copiesContainer(call)) {
       copied = true
     } else if (selectsElement(call)) {
       copied = false
