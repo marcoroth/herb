@@ -42,6 +42,20 @@ token_T* create_synthetic_token(
   return token;
 }
 
+token_T* create_synthetic_token_with_range(
+  hb_allocator_T* allocator,
+  const char* value,
+  token_type_T type,
+  position_T start,
+  position_T end,
+  range_T range
+) {
+  token_T* token = create_synthetic_token(allocator, value, type, start, end);
+  if (token) { token->range = range; }
+
+  return token;
+}
+
 AST_HTML_ATTRIBUTE_NAME_NODE_T* create_attribute_name_node(
   const char* name_string,
   position_T start_position,

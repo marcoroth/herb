@@ -129,6 +129,26 @@ static char* extract_condition_source(const uint8_t* source, pm_node_t* conditio
   );
 }
 
+static range_T extract_condition_range(const AST_ERB_CONTENT_NODE_T* erb_node, pm_node_t* conditional_node) {
+  pm_location_t keyword_location;
+  pm_node_t* predicate;
+
+  if (conditional_node->type == PM_IF_NODE) {
+    keyword_location = ((pm_if_node_t*) conditional_node)->if_keyword_loc;
+    predicate = ((pm_if_node_t*) conditional_node)->predicate;
+  } else {
+    keyword_location = ((pm_unless_node_t*) conditional_node)->unless_keyword_loc;
+    predicate = ((pm_unless_node_t*) conditional_node)->predicate;
+  }
+
+  uint32_t content_offset = erb_node->content->range.from;
+
+  return (range_T) {
+    .from = content_offset + keyword_location.start,
+    .to = content_offset + (uint32_t) herb_prism_location_end(predicate->location),
+  };
+}
+
 static const char* condition_keyword(pm_node_t* conditional_node) {
   if (conditional_node->type == PM_IF_NODE) { return "if"; }
   if (conditional_node->type == PM_UNLESS_NODE) { return "unless"; }
@@ -193,7 +213,11 @@ static bool append_body_statement(
   position_T body_end = { .line = content_start.line,
                           .column = content_start.column + (uint32_t) (info.offset_in_content + info.length) };
 
-  token_T* content = create_synthetic_token(allocator, info.source, TOKEN_ERB_CONTENT, body_start, body_end);
+  uint32_t body_offset = erb_node->content->range.from + (uint32_t) info.offset_in_content;
+  range_T body_range = { .from = body_offset, .to = body_offset + (uint32_t) info.length };
+
+  token_T* content =
+    create_synthetic_token_with_range(allocator, info.source, TOKEN_ERB_CONTENT, body_start, body_end, body_range);
 
   hb_allocator_dealloc(allocator, (void*) info.source);
 
@@ -234,6 +258,12 @@ static AST_NODE_T* transform_conditional(
   position_T start = erb_node->base.location.start;
   position_T end = erb_node->base.location.end;
 
+  range_T start_range = { .from = erb_node->tag_opening->range.from, .to = erb_node->tag_opening->range.from };
+
+  uint32_t end_offset = erb_node->tag_closing ? erb_node->tag_closing->range.to : erb_node->content->range.to;
+  range_T end_range = { .from = end_offset, .to = end_offset };
+  range_T condition_range = extract_condition_range(erb_node, conditional_node);
+
   hb_array_T* statements = hb_array_pointer_new(1, allocator);
 
   pm_if_node_t* nested_ternary = find_nested_ternary(conditional_node);
@@ -257,16 +287,17 @@ static AST_NODE_T* transform_conditional(
 
   const char* condition_content = hb_buffer_value(&condition_buffer);
 
-  token_T* tag_opening = create_synthetic_token(allocator, "<%", TOKEN_ERB_START, start, start);
-  token_T* content_token = create_synthetic_token(allocator, condition_content, TOKEN_ERB_CONTENT, start, end);
+  token_T* tag_opening = create_synthetic_token_with_range(allocator, "<%", TOKEN_ERB_START, start, start, start_range);
+  token_T* content_token =
+    create_synthetic_token_with_range(allocator, condition_content, TOKEN_ERB_CONTENT, start, end, condition_range);
 
   hb_buffer_free(&condition_buffer);
   hb_allocator_dealloc(allocator, condition_source);
-  token_T* tag_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
+  token_T* tag_closing = create_synthetic_token_with_range(allocator, "%>", TOKEN_ERB_END, end, end, end_range);
 
-  token_T* end_opening = create_synthetic_token(allocator, "<%", TOKEN_ERB_START, end, end);
-  token_T* end_content = create_synthetic_token(allocator, " end ", TOKEN_ERB_CONTENT, end, end);
-  token_T* end_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
+  token_T* end_opening = create_synthetic_token_with_range(allocator, "<%", TOKEN_ERB_START, end, end, end_range);
+  token_T* end_content = create_synthetic_token_with_range(allocator, " end ", TOKEN_ERB_CONTENT, end, end, end_range);
+  token_T* end_closing = create_synthetic_token_with_range(allocator, "%>", TOKEN_ERB_END, end, end, end_range);
 
   AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
     end_opening,
