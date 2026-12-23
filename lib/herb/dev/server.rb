@@ -67,8 +67,11 @@ module Herb
         @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
 
         begin
+          @entry.lock
           @entry.save
         rescue StandardError
+          @entry.unlock
+          @entry = nil
           safely_close(@server)
           raise
         end
@@ -86,6 +89,9 @@ module Herb
       #: () -> void
       def stop
         @mutex.synchronize do
+          @entry&.remove
+          @entry = nil
+
           @clients.each { |client| safely_close(client.socket) }
           @clients.clear
         end
@@ -93,7 +99,6 @@ module Herb
         safely_close(@server)
 
         @accept_thread&.kill
-        @entry&.remove
       end
 
       #: (Hash[Symbol, untyped] | String, ?to: Symbol) -> void
