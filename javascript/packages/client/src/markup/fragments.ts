@@ -81,8 +81,8 @@ export function regionsIn(fragment: DocumentFragment): StaticsIdentity[] {
 
 export function regionsInValue(value: SlotValue | null): StaticsIdentity[] {
   return [value ?? []].flat().flatMap((part) =>
-    [...part.matchAll(/<!--(.*?)-->/gs)].flatMap(([, data]) => {
-      const parsed = parseMarker(data.trim())
+    [...part.matchAll(/<!--\s*(herb-region:[^>]*?)\s*-->/g)].flatMap(([, data]) => {
+      const parsed = parseMarker(data)
 
       return parsed?.kind === "region-open" ? [{ file: parsed.file, version: parsed.version }] : []
     }),

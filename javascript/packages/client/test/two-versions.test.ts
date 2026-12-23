@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach } from "vitest"
 
 import { Slots } from "../src/slots/slots"
+import { regionsInValue } from "../src/markup/fragments"
 
 import type { Slot } from "../src/types"
 
@@ -229,5 +230,31 @@ describe("two versions of a template on one page", () => {
 
     expect(slots.switchBranch(slotOf(slots, OLD, PARTIAL), 1)).toBe(true)
     expect(text("old")).toBe("old")
+  })
+
+  test("an older version is dropped once the shown branch no longer holds its rendering", () => {
+    const slots = new Slots()
+
+    add(
+      slots,
+      `<!--herb-region:${FILE}:${NEW}:0--><div><!--herb-slot:0:conditional--><!--herb-branch:0:0--><!--herb-slot:1:output-->${rendering(OLD, "old", PARTIAL)}<!--/herb-slot:1--><!--/herb-slot:0--></div><!--/herb-region:${FILE}-->` +
+        parked(OLD, `<!--herb-branch:0:1--><b>old</b>`, PARTIAL),
+    )
+    slots.holdStatics({ file: PARTIAL, version: NEW }, { "0:1": "<b>new</b>" })
+
+    slots.switchBranch(slotOf(slots, NEW), null)
+    slots.switchBranch(slotOf(slots, NEW), 0)
+    slots.prune()
+    expect(slots.materialize(PARTIAL, "0:1", {}, OLD)).not.toBeNull()
+
+    slots.update(slots.slot(FILE, 1)!, "plain")
+    slots.prune()
+    expect(slots.materialize(PARTIAL, "0:1", {}, OLD)).toBeNull()
+  })
+
+  test("a rendering is found in a remembered value after an attribute that looks like a comment", () => {
+    expect(regionsInValue(`<a title="<!--">x</a>${rendering(OLD, "old")}`)).toEqual([{ file: FILE, version: OLD }])
+    expect(regionsInValue([rendering(OLD, "old"), rendering(NEW, "new")])).toHaveLength(2)
+    expect(regionsInValue(null)).toEqual([])
   })
 })

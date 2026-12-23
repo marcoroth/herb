@@ -187,11 +187,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   parkedRoots(): DocumentFragment[] {
-    return [...this.statics.all(), ...this.capturedRoots()]
-  }
-
-  private capturedRoots(): DocumentFragment[] {
-    const roots: DocumentFragment[] = []
+    const roots = this.statics.all()
 
     for (const region of this.regions()) {
       for (const slot of region.slots.values()) {
@@ -202,13 +198,21 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return roots
   }
 
-  private rememberedRegions(): StaticsIdentity[] {
+  private switchedAwayRegions(): StaticsIdentity[] {
     const found: StaticsIdentity[] = []
 
     const walk = (slots: SlotMap): void => {
       for (const slot of slots.values()) {
-        for (const values of slot.shown?.values() ?? []) {
-          found.push(...Object.values(values).flatMap((value) => regionsInValue(value)))
+        for (const [branch, values] of slot.shown ?? []) {
+          if (branch !== slot.branch) {
+            found.push(...Object.values(values).flatMap((value) => regionsInValue(value)))
+          }
+        }
+
+        for (const [branch, fragment] of slot.captured ?? []) {
+          if (branch !== slot.branch) {
+            found.push(...regionsIn(fragment))
+          }
         }
 
         for (const item of slot.items.values()) {
@@ -284,8 +288,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
 
     const latest = this.statics.current().flatMap((identity) => this.statics.fragments(identity))
-    const roots = [...latest, ...this.capturedRoots()]
-    const used: StaticsIdentity[] = [...this.regions(), ...this.rememberedRegions(), ...roots.flatMap((root) => regionsIn(root))]
+    const used: StaticsIdentity[] = [...this.regions(), ...this.switchedAwayRegions(), ...latest.flatMap((root) => regionsIn(root))]
 
     for (const region of used) {
       const kept = unused.find((identity) => identity.file === region.file && identity.version === region.version)
