@@ -53,6 +53,12 @@ describe("actionview-no-request-in-partials", () => {
     `, { fileName: "_navigation.html.erb" })
   })
 
+  test("flags the shorthand hash syntax", () => {
+    expectError(`Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, { line: 1, column: 20, endLine: 1, endColumn: 27 })
+
+    assertOffenses('<%= render("items", request:) %>', { fileName: "_menu.html.erb" })
+  })
+
   test("points to the helper for the CSP nonce", () => {
     expectError("Avoid reading `request.content_security_policy_nonce` in partials. Use the `content_security_policy_nonce` helper instead, which returns the same nonce without reaching into `request`.", [1, 19])
 
