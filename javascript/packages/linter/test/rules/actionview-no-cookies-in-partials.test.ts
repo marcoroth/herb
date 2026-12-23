@@ -7,6 +7,7 @@ const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(Actio
 
 const READ_REASON = "since `cookies` is empty when the partial is rendered from a job or a broadcast."
 const WRITE_ADVICE = "Change it in the controller instead, since rendering a partial should not change `cookies` for the requests that follow."
+const USE_MESSAGE = `Avoid using \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON} Make any changes to \`cookies\` in the controller.`
 const LOCAL_ADVICE = "If `cookies` is a local that the caller passes in, declare it as a strict local."
 
 describe("actionview-no-cookies-in-partials", () => {
@@ -47,7 +48,7 @@ describe("actionview-no-cookies-in-partials", () => {
   })
 
   test("flags deleting a cookie", () => {
-    expectError(`Avoid changing \`cookies\` in partials. ${WRITE_ADVICE} ${LOCAL_ADVICE}`, [1, 3])
+    expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, [1, 3])
 
     assertOffenses("<% cookies.delete(:shown) %>", { fileName: "_consent.html.erb" })
   })
@@ -62,27 +63,9 @@ describe("actionview-no-cookies-in-partials", () => {
     `, { fileName: "_consent.html.erb" })
   })
 
-  test("treats a change to the value of a cookie as a read", () => {
-    expectError(`Avoid reading \`cookies.signed[:preferences]\` in partials. Pass \`preferences\` in as a local instead, ${READ_REASON}`, [1, 3])
-    expectError(`Avoid reading \`cookies[:theme]\` in partials. Pass \`theme\` in as a local instead, ${READ_REASON}`, [2, 3])
-
-    assertOffenses(dedent`
-      <% cookies.signed[:preferences].delete("theme") %>
-      <% cookies[:theme] << "dark" %>
-    `, { fileName: "_consent.html.erb" })
-  })
-
-  test.each(["itself", "tap { |jar| jar }"])("flags an assignment after cookies.%s", (method) => {
-    const expression = `cookies.${method}.signed[:shown]`
-
-    expectError(`Avoid changing \`${expression}\` in partials. ${WRITE_ADVICE}`, [1, 3])
-
-    assertOffenses(`<% ${expression} = true %>`, { fileName: "_consent.html.erb" })
-  })
-
   test("flags any other method called on cookies", () => {
     for (const line of [1, 2, 3]) {
-      expectError(`Avoid reading \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON} ${LOCAL_ADVICE}`, [line, 4])
+      expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, [line, 4])
     }
 
     assertOffenses(dedent`

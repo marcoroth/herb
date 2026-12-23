@@ -1,24 +1,16 @@
 import { SourceOffsets, isPrismNodeType, substringFromByteOffset } from "@herb-tools/core"
-import { LOOKUP_METHODS, requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "./request-state-utils.js"
+import { requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "./request-state-utils.js"
 import { localVariableName } from "./strict-locals-utils.js"
 
 import type { Location, ParseResult, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
+import type { RequestStateRead } from "./request-state-utils.js"
 
 const INDEX_WRITE_NODES = ["IndexOrWriteNode", "IndexAndWriteNode", "IndexOperatorWriteNode", "IndexTargetNode"] as const
-const RECEIVER_RETURNING_METHODS = new Set(["itself", "tap"])
-const CONTAINER_COPYING_METHODS = new Set(["clone", "dup", "entries", "to_a", "to_h", "to_hash", "values", "values_at"])
-const ELEMENT_METHODS = new Set(["detect", "find", "first", "last", "sample"])
-const VALUE_WRITE_METHODS = new Set([
-  "<<", "append", "clear", "concat", "delete", "delete_at", "delete_if", "fill", "insert", "keep_if",
-  "pop", "prepend", "push", "replace", "shift", "store", "unshift", "update",
-])
 
 export interface RequestStore {
   name: string
-  writeMethods: ReadonlySet<string>
   accessors?: ReadonlySet<string>
-  keepsValueChanges?: boolean
 }
 
 export interface RequestStoreOffense {
@@ -32,73 +24,39 @@ function isIndexWrite(call: PrismNode | null): boolean {
   return call.name === "[]=" || INDEX_WRITE_NODES.some(type => isPrismNodeType(call, type))
 }
 
-function changesValue(call: PrismNode): boolean {
-  return VALUE_WRITE_METHODS.has(call.name) || (/[a-z]!$/.test(call.name ?? "") && call.name !== "try!")
-}
-
-function copiesContainer(call: PrismNode): boolean {
-  if (CONTAINER_COPYING_METHODS.has(call.name)) return true
-  if (call.name !== "[]") return false
-
-  const lookupArguments: PrismNode[] = call.arguments_?.arguments_ ?? []
-
-  if (lookupArguments.some(argument => isPrismNodeType(argument, "SplatNode"))) return false
-
-  return lookupArguments.length > 1 || isPrismNodeType(lookupArguments[0], "RangeNode")
-}
-
-function selectsElement(call: PrismNode): boolean {
-  if (LOOKUP_METHODS.has(call.name) || call.name === "at") return true
-
-  return ELEMENT_METHODS.has(call.name) && !call.arguments_
-}
-
-function changesStore(calls: PrismNode[], store: RequestStore): boolean {
-  let copied = false
-
-  for (const [index, call] of calls.entries()) {
-    if (index > 0 && !store.keepsValueChanges) return false
-    if (isIndexWrite(call)) return !copied
-    if (index === 0 ? store.writeMethods.has(call.name) : changesValue(call)) return !copied
-
-    if (copiesContainer(call)) {
-      copied = true
-    } else if (selectsElement(call)) {
-      copied = false
-    } else if (call.name !== "options") {
-      return false
-    }
-  }
-
-  return false
-}
-
-function storeCallsOf(chain: PrismNode[], store: RequestStore): PrismNode[] {
-  const calls = chain.filter(call => !RECEIVER_RETURNING_METHODS.has(call.name))
-  const index = calls.findIndex(call => !store.accessors?.has(call.name))
-
-  return index === -1 ? [] : calls.slice(index)
-}
-
 function endOffsetOf(location: { startOffset: number, length: number }): number {
   return location.startOffset + location.length
 }
 
-function writeMessage(store: RequestStore, expression: string): string {
+function assignmentMessage(store: RequestStore, expression: string): string {
   return `Avoid changing \`${expression}\` in partials. Change it in the controller instead, since rendering a partial should not change \`${store.name}\` for the requests that follow.`
 }
 
-function readMessage(store: RequestStore, key: string | null, defaultedLocal: string | null, expression: string): string {
-  const reason = `since \`${store.name}\` is empty when the partial is rendered from a job or a broadcast`
+function emptyReason(store: RequestStore): string {
+  return `since \`${store.name}\` is empty when the partial is rendered from a job or a broadcast`
+}
 
-  if (defaultedLocal) {
-    return `Avoid defaulting \`${defaultedLocal}\` to \`${expression}\` in partials. Make \`${defaultedLocal}\` a required local and pass it from the caller, ${reason}.`
-  }
+function wholeStoreMessage(store: RequestStore, mayBeLocal: boolean, expression: string): string {
+  return `Avoid using \`${expression}\` in partials. Pass the values the partial needs in as locals, ${emptyReason(store)}. Make any changes to \`${store.name}\` in the controller.${mayBeLocal ? strictLocalAdvice(store.name) : ""}`
+}
 
+function defaultMessage(store: RequestStore, defaultedLocal: string, expression: string): string {
+  return `Avoid defaulting \`${defaultedLocal}\` to \`${expression}\` in partials. Make \`${defaultedLocal}\` a required local and pass it from the caller, ${emptyReason(store)}.`
+}
+
+function lookupMessage(store: RequestStore, key: string, expression: string): string {
   const local = localVariableName(key)
   const advice = local ? `Pass \`${local}\` in as a local instead` : "Pass the values the partial needs in as locals"
 
-  return `Avoid reading \`${expression}\` in partials. ${advice}, ${reason}.`
+  return `Avoid reading \`${expression}\` in partials. ${advice}, ${emptyReason(store)}.`
+}
+
+function messageFor(store: RequestStore, read: RequestStateRead, assigned: boolean, key: string | null, expression: string): string {
+  if (assigned) return assignmentMessage(store, expression)
+  if (read.defaultedLocal) return defaultMessage(store, read.defaultedLocal, expression)
+  if (key !== null) return lookupMessage(store, key, expression)
+
+  return wholeStoreMessage(store, read.mayBeLocal, expression)
 }
 
 export function requestStoreOffensesIn(result: ParseResult, store: RequestStore, context?: Partial<LintContext>): RequestStoreOffense[] {
@@ -109,27 +67,23 @@ export function requestStoreOffensesIn(result: ParseResult, store: RequestStore,
   const offsets = new SourceOffsets(source)
   const reads = requestStateReadsOf(result, store.name, offsets, context)
 
-  return reads.map(({ node, chain, defaultedLocal, mayBeLocal, baseOffset }) => {
-    const calls = storeCallsOf(chain, store)
-    const call = calls[0] ?? null
+  return reads.map(read => {
+    const { node, chain, baseOffset } = read
+    const call = chain.find(({ name }) => !store.accessors?.has(name)) ?? null
     const lookup = requestStateLookupFor(call)
-    const indexWrite = isIndexWrite(call)
-    const write = changesStore(calls, store)
+    const assigned = isIndexWrite(call)
 
     let endOffset = endOffsetOf(node.location)
 
     if (lookup) endOffset = endOffsetOf(lookup.node.location)
-    if (indexWrite && call?.closingLoc) endOffset = endOffsetOf(call.closingLoc)
+    if (assigned && call?.closingLoc) endOffset = endOffsetOf(call.closingLoc)
 
     const startOffset = baseOffset + node.location.startOffset
     const length = endOffset - node.location.startOffset
     const expression = substringFromByteOffset(source, startOffset, length)
 
-    const message = write ? writeMessage(store, expression) : readMessage(store, lookup?.key ?? null, defaultedLocal, expression)
-    const advice = mayBeLocal && !lookup && !indexWrite ? strictLocalAdvice(store.name) : ""
-
     return {
-      message: `${message}${advice}`,
+      message: messageFor(store, read, assigned, lookup?.key ?? null, expression),
       location: offsets.locationFromByteOffset(startOffset, length),
     }
   })

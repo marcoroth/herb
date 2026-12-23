@@ -5,7 +5,7 @@ import { strictLocalsDeclarationOf, strictLocalsDefaultsOf } from "./strict-loca
 import type { ParseResult, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
 
-export const LOOKUP_METHODS = new Set(["[]", "fetch", "dig"])
+const LOOKUP_METHODS = new Set(["[]", "fetch", "dig"])
 
 export interface RequestStateLookup {
   node: PrismNode

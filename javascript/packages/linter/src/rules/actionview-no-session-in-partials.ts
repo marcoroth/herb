@@ -9,8 +9,6 @@ import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.j
 
 const SESSION: RequestStore = {
   name: "session",
-  writeMethods: new Set(["[]=", "store", "delete", "clear", "destroy", "update", "merge!"]),
-  keepsValueChanges: true,
 }
 
 export class ActionViewNoSessionInPartialsRule extends ParserRule {
