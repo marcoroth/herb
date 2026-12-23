@@ -403,14 +403,13 @@ static bool annotate_visitor(const AST_NODE_T* node, void* data) {
     herb_prism_node_T conditional_ref = find_prism_node_for_synthetic_conditional(parser, node_list, node);
 
     if (conditional_ref.node) {
-      if (!context->prism_nodes_deep) {
+      if (!context->prism_nodes_deep
+          && hb_array_pointer_append_lazy(
+            &context->prism_context->conditionals_without_bodies,
+            conditional_ref.node,
+            context->prism_context->allocator
+          )) {
         remove_conditional_bodies(conditional_ref.node);
-
-        hb_array_pointer_append_lazy(
-          &context->prism_context->conditionals_without_bodies,
-          conditional_ref.node,
-          context->prism_context->allocator
-        );
       }
 
       set_prism_node((AST_NODE_T*) node, conditional_ref);
