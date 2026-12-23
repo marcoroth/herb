@@ -246,6 +246,34 @@ module Parser
       test "elsif with an ERB tag in its condition block" do
         assert_parsed_snapshot(%(<% if a %>1<% elsif items.any? do |item| %><%= render "card" %><% end %>2<% end %>), prism_nodes: true)
       end
+
+      test "elsif chain" do
+        assert_parsed_snapshot(%(<% if a %>1<% elsif (b = 2) %><%= c %><% elsif d %>3<% end %>), prism_nodes: true)
+      end
+
+      test "when conditions" do
+        assert_parsed_snapshot(%(<% case a %><% when 1, (b = 2) %><%= c %><% when 3 %>3<% end %>), prism_nodes: true)
+      end
+
+      test "in patterns" do
+        assert_parsed_snapshot(%(<% case a %><% in [b] if b %><%= c %><% in { d: } %>3<% end %>), prism_nodes: true)
+      end
+
+      test "rescue clauses" do
+        assert_parsed_snapshot(%(<% begin %>1<% rescue ArgumentError => error %><%= error %><% rescue %>3<% end %>), prism_nodes: true)
+      end
+
+      test "rescue clause in a block" do
+        assert_parsed_snapshot(%(<% capture do %>1<% rescue => error %><%= error %><% end %>), prism_nodes: true)
+      end
+
+      test "case and its first condition in the same tag" do
+        assert_parsed_snapshot(%(<% case a when 1 %>1<% when 2 %>2<% end %>), prism_nodes: true)
+      end
+
+      test "branch clauses with deep prism nodes" do
+        assert_parsed_snapshot(%(<% case a %><% when 1 %><%= b %><% end %>), prism_nodes: true, prism_nodes_deep: true)
+      end
     end
   end
 end

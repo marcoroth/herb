@@ -243,6 +243,9 @@ export function headerAssignedLocalNames(node: PrismNode | null | undefined): st
   if (isPrismNodeType(node, "CallNode")) return [node.receiver, node.arguments_].flatMap(collectAssignedLocalNames)
   if (isPrismNodeType(node, "ForNode")) return [node.index, node.collection].flatMap(collectAssignedLocalNames)
   if (CONDITION_HEADER_TYPES.some(type => isPrismNodeType(node, type))) return collectAssignedLocalNames(node.predicate)
+  if (isPrismNodeType(node, "WhenNode")) return (node.conditions ?? []).flatMap(collectAssignedLocalNames)
+  if (isPrismNodeType(node, "InNode")) return collectAssignedLocalNames(node.pattern)
+  if (isPrismNodeType(node, "RescueNode")) return [...(node.exceptions ?? []), node.reference].flatMap(collectAssignedLocalNames)
 
   return []
 }

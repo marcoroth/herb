@@ -1,0 +1,155 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0062_when conditions"
+input: "<% case a %><% when 1, (b = 2) %><%= c %><% when 3 %>3<% end %>"
+options: {prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(1:63))
+└── children: (1 item)
+    └── @ ERBCaseNode (location: (1:0)-(1:63))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " case a " (location: (1:2)-(1:10))
+        ├── tag_closing: "%>" (location: (1:10)-(1:12))
+        ├── children: []
+        ├── prism_node:
+        │   └── @ CaseNode (location: (1:3)-(1:60))
+        │       ├── predicate:
+        │       │   └── @ CallNode (location: (1:8)-(1:9))
+        │       │       ├── receiver: ∅
+        │       │       ├── call_operator_loc: ∅
+        │       │       ├── name: :a
+        │       │       ├── message_loc: (1:8)-(1:9)
+        │       │       ├── opening_loc: ∅
+        │       │       ├── arguments: ∅
+        │       │       ├── closing_loc: ∅
+        │       │       ├── equal_loc: ∅
+        │       │       ├── block: ∅
+        │       │       ├── call_operator: ∅
+        │       │       ├── message: "a"
+        │       │       ├── opening: ∅
+        │       │       ├── closing: ∅
+        │       │       └── equal: ∅
+        │       ├── conditions: (2 items)
+        │       │   ├── @ WhenNode (location: (1:15)-(1:30))
+        │       │   │   ├── when_keyword_loc: (1:15)-(1:19)
+        │       │   │   ├── conditions: (2 items)
+        │       │   │   │   ├── @ IntegerNode (location: (1:20)-(1:21))
+        │       │   │   │   │   └── value: 1
+        │       │   │   │   └── @ ParenthesesNode (location: (1:23)-(1:30))
+        │       │   │   │       ├── body:
+        │       │   │   │       │   └── @ StatementsNode (location: (1:24)-(1:29))
+        │       │   │   │       │       └── body: (1 item)
+        │       │   │   │       │           └── @ LocalVariableWriteNode (location: (1:24)-(1:29))
+        │       │   │   │       │               ├── name: :b
+        │       │   │   │       │               ├── depth: 0
+        │       │   │   │       │               ├── name_loc: (1:24)-(1:25)
+        │       │   │   │       │               ├── value:
+        │       │   │   │       │               │   └── @ IntegerNode (location: (1:28)-(1:29))
+        │       │   │   │       │               │       └── value: 2
+        │       │   │   │       │               ├── operator_loc: (1:26)-(1:27)
+        │       │   │   │       │               └── operator: "="
+        │       │   │   │       ├── opening_loc: (1:23)-(1:24)
+        │       │   │   │       ├── closing_loc: (1:29)-(1:30)
+        │       │   │   │       ├── opening: "("
+        │       │   │   │       └── closing: ")"
+        │       │   │   ├── then_keyword_loc: ∅
+        │       │   │   ├── statements: ∅
+        │       │   │   ├── when_keyword: "when"
+        │       │   │   └── then_keyword: ∅
+        │       │   └── @ WhenNode (location: (1:44)-(1:50))
+        │       │       ├── when_keyword_loc: (1:44)-(1:48)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ IntegerNode (location: (1:49)-(1:50))
+        │       │       │       └── value: 3
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
+        │       ├── else_clause: ∅
+        │       ├── case_keyword_loc: (1:3)-(1:7)
+        │       ├── end_keyword_loc: (1:57)-(1:60)
+        │       ├── case_keyword: "case"
+        │       └── end_keyword: "end"
+        ├── conditions: (2 items)
+        │   ├── @ ERBWhenNode (location: (1:12)-(1:33))
+        │   │   ├── tag_opening: "<%" (location: (1:12)-(1:14))
+        │   │   ├── content: " when 1, (b = 2) " (location: (1:14)-(1:31))
+        │   │   ├── tag_closing: "%>" (location: (1:31)-(1:33))
+        │   │   ├── then_keyword: ∅
+        │   │   ├── prism_node:
+        │   │   │   └── @ WhenNode (location: (1:15)-(1:30))
+        │   │   │       ├── when_keyword_loc: (1:15)-(1:19)
+        │   │   │       ├── conditions: (2 items)
+        │   │   │       │   ├── @ IntegerNode (location: (1:20)-(1:21))
+        │   │   │       │   │   └── value: 1
+        │   │   │       │   └── @ ParenthesesNode (location: (1:23)-(1:30))
+        │   │   │       │       ├── body:
+        │   │   │       │       │   └── @ StatementsNode (location: (1:24)-(1:29))
+        │   │   │       │       │       └── body: (1 item)
+        │   │   │       │       │           └── @ LocalVariableWriteNode (location: (1:24)-(1:29))
+        │   │   │       │       │               ├── name: :b
+        │   │   │       │       │               ├── depth: 0
+        │   │   │       │       │               ├── name_loc: (1:24)-(1:25)
+        │   │   │       │       │               ├── value:
+        │   │   │       │       │               │   └── @ IntegerNode (location: (1:28)-(1:29))
+        │   │   │       │       │               │       └── value: 2
+        │   │   │       │       │               ├── operator_loc: (1:26)-(1:27)
+        │   │   │       │       │               └── operator: "="
+        │   │   │       │       ├── opening_loc: (1:23)-(1:24)
+        │   │   │       │       ├── closing_loc: (1:29)-(1:30)
+        │   │   │       │       ├── opening: "("
+        │   │   │       │       └── closing: ")"
+        │   │   │       ├── then_keyword_loc: ∅
+        │   │   │       ├── statements: ∅
+        │   │   │       ├── when_keyword: "when"
+        │   │   │       └── then_keyword: ∅
+        │   │   └── statements: (1 item)
+        │   │       └── @ ERBContentNode (location: (1:33)-(1:41))
+        │   │           ├── tag_opening: "<%=" (location: (1:33)-(1:36))
+        │   │           ├── content: " c " (location: (1:36)-(1:39))
+        │   │           ├── tag_closing: "%>" (location: (1:39)-(1:41))
+        │   │           ├── parsed: true
+        │   │           ├── valid: true
+        │   │           └── prism_node:
+        │   │               └── @ CallNode (location: (1:37)-(1:38))
+        │   │                   ├── receiver: ∅
+        │   │                   ├── call_operator_loc: ∅
+        │   │                   ├── name: :c
+        │   │                   ├── message_loc: (1:37)-(1:38)
+        │   │                   ├── opening_loc: ∅
+        │   │                   ├── arguments: ∅
+        │   │                   ├── closing_loc: ∅
+        │   │                   ├── equal_loc: ∅
+        │   │                   ├── block: ∅
+        │   │                   ├── call_operator: ∅
+        │   │                   ├── message: "c"
+        │   │                   ├── opening: ∅
+        │   │                   ├── closing: ∅
+        │   │                   └── equal: ∅
+        │   │
+        │   │
+        │   └── @ ERBWhenNode (location: (1:41)-(1:53))
+        │       ├── tag_opening: "<%" (location: (1:41)-(1:43))
+        │       ├── content: " when 3 " (location: (1:43)-(1:51))
+        │       ├── tag_closing: "%>" (location: (1:51)-(1:53))
+        │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ WhenNode (location: (1:44)-(1:50))
+        │       │       ├── when_keyword_loc: (1:44)-(1:48)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ IntegerNode (location: (1:49)-(1:50))
+        │       │       │       └── value: 3
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
+        │       └── statements: (1 item)
+        │           └── @ HTMLTextNode (location: (1:53)-(1:54))
+        │               └── content: "3"
+        │
+        │
+        ├── else_clause: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:54)-(1:63))
+                ├── tag_opening: "<%" (location: (1:54)-(1:56))
+                ├── content: " end " (location: (1:56)-(1:61))
+                └── tag_closing: "%>" (location: (1:61)-(1:63))
