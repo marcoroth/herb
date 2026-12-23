@@ -187,7 +187,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   parkedRoots(): DocumentFragment[] {
-    const roots = this.statics.all()
+    return [...this.statics.all(), ...this.capturedRoots()]
+  }
+
+  private capturedRoots(): DocumentFragment[] {
+    const roots: DocumentFragment[] = []
 
     for (const region of this.regions()) {
       for (const slot of region.slots.values()) {
@@ -251,18 +255,26 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private dropUnusedStatics(): void {
-    const superseded = this.statics.superseded()
+    let unused = this.statics.superseded()
 
-    if (superseded.length === 0) {
+    if (unused.length === 0) {
       return
     }
 
-    const used: StaticsIdentity[] = [...this.regions(), ...this.parkedRoots().flatMap((root) => regionsIn(root))]
+    const latest = this.statics.current().flatMap((identity) => this.statics.fragments(identity))
+    const used: StaticsIdentity[] = [...this.regions(), ...[...latest, ...this.capturedRoots()].flatMap((root) => regionsIn(root))]
 
-    for (const identity of superseded) {
-      if (!used.some((region) => region.file === identity.file && region.version === identity.version)) {
-        this.statics.drop(identity)
+    for (const region of used) {
+      const kept = unused.find((identity) => identity.file === region.file && identity.version === region.version)
+
+      if (kept) {
+        unused = unused.filter((identity) => identity !== kept)
+        used.push(...this.statics.fragments(kept).flatMap((root) => regionsIn(root)))
       }
+    }
+
+    for (const identity of unused) {
+      this.statics.drop(identity)
     }
   }
 

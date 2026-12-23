@@ -141,4 +141,52 @@ describe("two versions of a template on one page", () => {
     expect(slots.switchBranch(slotOf(slots, OLD, PARTIAL), 1)).toBe(true)
     expect(text("old")).toBe("old")
   })
+
+  test("an older version that only its own parked branches refer to is dropped", () => {
+    const slots = new Slots()
+
+    slots.holdStatics({ file: FILE, version: OLD }, { "0:1": rendering(OLD, "old") })
+    slots.holdStatics({ file: FILE, version: NEW }, { "0:1": rendering(NEW, "new") })
+    slots.prune()
+
+    expect(slots.materialize(FILE, "0:1", {}, OLD)).toBeNull()
+    expect(slots.materialize(FILE, "0:1", {}, NEW)).not.toBeNull()
+  })
+
+  test("older versions that only refer to each other are dropped", () => {
+    const slots = new Slots()
+
+    slots.holdStatics({ file: FILE, version: OLD }, { "0:1": rendering(OLD, "card", PARTIAL) })
+    slots.holdStatics({ file: PARTIAL, version: OLD }, { "0:1": rendering(OLD, "page") })
+    slots.holdStatics({ file: FILE, version: NEW }, { "0:1": "<b>new</b>" })
+    slots.holdStatics({ file: PARTIAL, version: NEW }, { "0:1": "<b>new</b>" })
+    slots.prune()
+
+    expect(slots.materialize(FILE, "0:1", {}, OLD)).toBeNull()
+    expect(slots.materialize(PARTIAL, "0:1", {}, OLD)).toBeNull()
+  })
+
+  test("an older version is kept while a version in use refers to it", () => {
+    const slots = new Slots()
+
+    add(slots, rendering(OLD, "old"))
+    slots.holdStatics({ file: PARTIAL, version: OLD }, { "0:1": "<b>old card</b>" })
+    slots.holdStatics({ file: PARTIAL, version: NEW }, { "0:1": "<b>new card</b>" })
+    slots.holdStatics({ file: FILE, version: OLD }, { "0:1": rendering(OLD, "card", PARTIAL) })
+    slots.holdStatics({ file: FILE, version: NEW }, { "0:1": "<b>new</b>" })
+    slots.prune()
+
+    expect(slots.materialize(PARTIAL, "0:1", {}, OLD)?.textContent).toBe("old card")
+  })
+
+  test("an older version is kept while the latest version of another template refers to it", () => {
+    const slots = new Slots()
+
+    slots.holdStatics({ file: PARTIAL, version: OLD }, { "0:1": "<b>old card</b>" })
+    slots.holdStatics({ file: PARTIAL, version: NEW }, { "0:1": "<b>new card</b>" })
+    slots.holdStatics({ file: FILE, version: NEW }, { "0:1": rendering(OLD, "card", PARTIAL) })
+    slots.prune()
+
+    expect(slots.materialize(PARTIAL, "0:1", {}, OLD)?.textContent).toBe("old card")
+  })
 })

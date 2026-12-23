@@ -132,6 +132,14 @@ export class Statics {
     return fragment
   }
 
+  fragments(identity: StaticsIdentity): DocumentFragment[] {
+    return [...(this.of(identity.file, identity.version)?.fragments.values() ?? [])]
+  }
+
+  current(): StaticsIdentity[] {
+    return [...this.held].flatMap(([file, versions]) => [...versions.keys()].slice(-1).map((version) => ({ file, version })))
+  }
+
   superseded(): StaticsIdentity[] {
     return [...this.held].flatMap(([file, versions]) => [...versions.keys()].slice(0, -1).map((version) => ({ file, version })))
   }
