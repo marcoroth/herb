@@ -30,6 +30,7 @@ typedef struct {
   hb_array_T* structural_node_list;
   bool prism_nodes_deep;
   bool inside_synthetic_conditional;
+  herb_prism_context_T* prism_context;
 } prism_annotate_context_T;
 
 static void collect_prism_nodes(pm_node_t* node, hb_array_T* list);
@@ -402,7 +403,15 @@ static bool annotate_visitor(const AST_NODE_T* node, void* data) {
     herb_prism_node_T conditional_ref = find_prism_node_for_synthetic_conditional(parser, node_list, node);
 
     if (conditional_ref.node) {
-      if (!context->prism_nodes_deep) { remove_conditional_bodies(conditional_ref.node); }
+      if (!context->prism_nodes_deep) {
+        remove_conditional_bodies(conditional_ref.node);
+
+        hb_array_pointer_append_lazy(
+          &context->prism_context->conditionals_without_bodies,
+          conditional_ref.node,
+          context->prism_context->allocator
+        );
+      }
 
       set_prism_node((AST_NODE_T*) node, conditional_ref);
     }
@@ -716,6 +725,7 @@ void herb_annotate_prism_nodes(
       .node_list = &node_list,
       .structural_node_list = prism_nodes_deep ? &node_list : &structural_node_list,
       .prism_nodes_deep = prism_nodes_deep,
+      .prism_context = context,
     };
 
     herb_visit_node((AST_NODE_T*) document, annotate_visitor, &annotate_context);
