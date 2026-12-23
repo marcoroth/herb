@@ -3,8 +3,11 @@
 require "tmpdir"
 require "fileutils"
 
+require "minitest/mock"
+
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev/runner"
+require_relative "../../lib/herb/dev/server"
 require_relative "../../lib/herb/dev"
 
 module Dev
@@ -421,6 +424,32 @@ module Dev
       ].join("\n")
 
       assert_equal expected, output
+    end
+
+    test "picks another port when something else uses the default one" do
+      default_port = Herb::Dev::Server::DEFAULT_PORT
+
+      Herb::Dev::Server.stub(:port_available?, ->(port) { port != default_port }) do
+        assert_equal default_port + 1, Herb::Dev::Runner.new.send(:find_port)
+      end
+    end
+
+    test "aborts with install instructions when the cruise gem cannot be loaded in a bundle" do
+      expected = <<~MESSAGE
+        The 'cruise' gem is required for the Herb Dev Server.
+
+        Install it:
+          gem install cruise
+
+        or add to your Gemfile:
+          bundle add cruise
+      MESSAGE
+
+      assert_output("", expected) do
+        Herb::Dependencies.stub(:ensure_installed, ->(*) { raise LoadError, "Herb needs the `cruise` gem." }) do
+          assert_raises(SystemExit) { Herb::Dev::Runner.new.send(:require_cruise) }
+        end
+      end
     end
 
     test "uses the port it was given" do

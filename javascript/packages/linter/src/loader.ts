@@ -1,12 +1,12 @@
 export * from "./index.js"
 
-export { CustomRuleLoader } from "./custom-rule-loader.js"
+export { CustomRuleLoader, DeprecatedCustomRuleError } from "./custom-rule-loader.js"
 export type { CustomRuleLoaderOptions } from "./custom-rule-loader.js"
 
 import { dirname, resolve } from "node:path"
 import { Config } from "@herb-tools/config"
 
-import { CustomRuleLoader } from "./custom-rule-loader.js"
+import { CustomRuleLoader, DeprecatedCustomRuleError } from "./custom-rule-loader.js"
 import type { RuleClass } from "./types.js"
 
 /**
@@ -26,6 +26,17 @@ export function customRuleDirectories(projectPath?: string, configPath?: string)
   }
 
   return [...new Set(directories)]
+}
+
+/**
+ * Ends the process when a custom rule still uses the removed `name` instance
+ * property.
+ */
+export function exitOnDeprecatedCustomRule(error: unknown): void {
+  if (!(error instanceof DeprecatedCustomRuleError)) return
+
+  console.error(`Error: ${error.message}`)
+  process.exit(1)
 }
 
 /**

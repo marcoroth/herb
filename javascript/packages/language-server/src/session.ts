@@ -16,6 +16,8 @@ import { ChangeDebouncer } from "./change_debouncer"
 
 
 import { Projects } from "./projects"
+import { ConfigWatchers } from "./config_watchers"
+import { customDefinitionDirectories } from "./utils"
 
 import type { LinterWarning } from "./linter_service"
 
@@ -27,6 +29,7 @@ export class Session {
   userSettings: UserSettings
   workspaceFolders: WorkspaceFolders
   projects: Projects
+  configWatchers: ConfigWatchers
 
   diagnostics: DiagnosticsPublisher
   documents: Documents
@@ -70,6 +73,9 @@ export class Session {
       readFile,
     })
 
+    this.configWatchers = new ConfigWatchers(this.connection, this.capabilities, this.workspaceFolders)
+    this.projects.onDidChange(() => this.syncConfigWatchers())
+
     this.diagnostics = new DiagnosticsPublisher(this.connection, this.documents, this.parserService, this.configService, this.workspaceFolders, this.projects, warning => this.showWarning(warning))
     this.saveOrchestrator = new SaveOrchestrator(this.connection, this.projects)
     this.changes = new ChangeDebouncer(uri => this.processChange(uri))
@@ -110,7 +116,7 @@ export class Session {
 
   private viewRootFor(documentPath: string): string | null {
     const project = this.projects.containing(documentPath)
-    const viewRoot = project?.index.viewRoot
+    const viewRoot = project?.index.viewRoots?.[0]
 
     if (!project || viewRoot === undefined) return null
 
@@ -127,6 +133,7 @@ export class Session {
       this.saveOrchestrator.forget(change.document.uri)
       this.changes.cancel(change.document.uri)
       this.diagnostics.clear(change.document.uri)
+      this.projects.get(change.document.uri)?.index.forget(change.document.uri)
     })
 
     this.documents.onDidChangeContent((change) => {
@@ -168,6 +175,12 @@ export class Session {
     for (const project of this.projects.all()) {
       await project.refreshConfig()
     }
+
+    this.syncConfigWatchers()
+  }
+
+  syncConfigWatchers() {
+    this.configWatchers.sync(this.projects.all().flatMap(project => customDefinitionDirectories(project.root, project.config)))
   }
 }
 

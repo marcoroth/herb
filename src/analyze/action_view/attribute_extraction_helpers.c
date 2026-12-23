@@ -299,8 +299,7 @@ static AST_NODE_T* create_attribute_from_value(
       name_string,
       (pm_interpolated_string_node_t*) value_node,
       source,
-      positions->name_start,
-      positions->value_end,
+      positions,
       allocator
     );
   } else {

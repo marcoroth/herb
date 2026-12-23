@@ -379,11 +379,13 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_interpolated_value(
   const char* name_string,
   pm_interpolated_string_node_t* interpolated_node,
   const uint8_t* source,
-  position_T start_position,
-  position_T end_position,
+  attribute_positions_T* positions,
   hb_allocator_T* allocator
 ) {
   if (!name_string || !interpolated_node) { return NULL; }
+
+  position_T start_position = positions->name_start;
+  position_T end_position = positions->value_end;
 
   AST_HTML_ATTRIBUTE_NAME_NODE_T* name_node =
     create_attribute_name_node(name_string, start_position, end_position, allocator);
@@ -391,7 +393,13 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_interpolated_value(
   AST_HTML_ATTRIBUTE_VALUE_NODE_T* value_node =
     create_interpolated_attribute_value(interpolated_node, source, start_position, end_position, allocator);
 
-  token_T* equals_token = create_synthetic_token(allocator, "=", TOKEN_EQUALS, start_position, end_position);
+  token_T* equals_token = create_synthetic_token(
+    allocator,
+    positions->separator_string,
+    positions->separator_type,
+    positions->separator_start,
+    positions->separator_end
+  );
 
   return ast_html_attribute_node_init(
     name_node,

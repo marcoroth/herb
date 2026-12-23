@@ -13,6 +13,10 @@ module Dev
       File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")
     end
 
+    def lock_path
+      File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.lock")
+    end
+
     def free_port
       server = TCPServer.new("127.0.0.1", 0)
       server.addr[1]
@@ -90,6 +94,230 @@ module Dev
       end
     end
 
+    test "an entry with a released lock is stale even when its process and port are alive" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        entry.save
+        File.write(lock_path, "")
+
+        begin
+          assert_nil Herb::Dev::ServerEntry.find_by_project(root)
+          refute File.exist?(entry_path)
+          refute File.exist?(lock_path)
+        ensure
+          entry.remove
+          listener.close
+        end
+      end
+    end
+
+    test "an entry with a held lock is found without a listener on its port" do
+      Dir.mktmpdir do |root|
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: root)
+        entry.lock
+        entry.save
+
+        begin
+          assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+        ensure
+          entry.remove
+        end
+      end
+    end
+
+    test "a lock check from another scan does not make a stale entry look alive" do
+      Dir.mktmpdir do |root|
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: root)
+        entry.save
+        File.write(lock_path, "")
+
+        File.open(lock_path, File::RDONLY) do |other_scan|
+          other_scan.flock(File::LOCK_SH)
+
+          assert_nil Herb::Dev::ServerEntry.find_by_project(root)
+        end
+      ensure
+        entry&.remove
+      end
+    end
+
+    test "a server that cannot take its lock falls back to the process and port check" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        File.write(lock_path, "")
+
+        File.open(lock_path, File::RDONLY) do |stalled_scan|
+          stalled_scan.flock(File::LOCK_SH)
+          entry.lock
+        end
+
+        entry.save
+
+        refute File.exist?(lock_path)
+        assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+      ensure
+        entry&.remove
+        listener&.close
+      end
+    end
+
+    test "removing a stale entry keeps a lock file another server holds" do
+      server_entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      server_entry.lock
+      File.write(entry_path, '{"pid":')
+
+      assert_equal [], Herb::Dev::ServerEntry.all
+      refute File.exist?(entry_path)
+      assert Herb::Dev::ServerEntry.lock_held?(lock_path)
+    ensure
+      server_entry&.remove
+    end
+
+    test "an entry removed by another scan during the lock check is not returned" do
+      Dir.mktmpdir do |root|
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: root)
+        entry.save
+        File.write(lock_path, "")
+
+        cleanup_by_other_scan = lambda do |_path|
+          File.delete(entry_path)
+          true
+        end
+
+        Herb::Dev::ServerEntry.stub(:lock_held?, cleanup_by_other_scan) do
+          assert_nil Herb::Dev::ServerEntry.find_by_project(root)
+        end
+      ensure
+        entry&.remove
+      end
+    end
+
+    test "removing a stale entry keeps a lock file that replaced the one it locked" do
+      File.write(lock_path, "")
+      old_lock = File.new(lock_path, File::RDONLY)
+      File.delete(lock_path)
+      File.write(lock_path, "")
+      open_file = File.method(:open)
+
+      open_old_lock = lambda do |path, *args, **options, &block|
+        path == lock_path && block ? block.call(old_lock) : open_file.call(path, *args, **options, &block)
+      end
+
+      File.stub(:open, open_old_lock) do
+        Herb::Dev::ServerEntry.remove_unheld_lock(lock_path)
+      end
+
+      assert File.exist?(lock_path)
+    ensure
+      old_lock&.close
+      FileUtils.rm_f(lock_path)
+    end
+
+    test "stopping a server leaves its held lock to the server" do
+      child = Process.spawn("sleep", "30")
+      entry = Herb::Dev::ServerEntry.new(pid: child, port: free_port, project: "/tmp/project")
+      entry.save
+      child_lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.lock")
+
+      File.open(child_lock_path, File::RDWR | File::CREAT) do |held_lock|
+        held_lock.flock(File::LOCK_EX)
+
+        assert entry.stop!
+        refute File.exist?(File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.json"))
+        assert File.exist?(child_lock_path)
+      end
+    ensure
+      Process.wait(child) if child
+      entry&.remove
+    end
+
+    test "removing an entry releases and removes its lock" do
+      entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      entry.lock
+      entry.save
+
+      assert Herb::Dev::ServerEntry.lock_held?(lock_path)
+
+      entry.remove
+
+      refute File.exist?(lock_path)
+      refute File.exist?(entry_path)
+    end
+
+    test "a lock that cannot be taken leaves no lock file behind" do
+      entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      new_file = File.method(:new)
+      failing_new = lambda do |*args, **options|
+        file = new_file.call(*args, **options)
+        file.define_singleton_method(:flock) { |*| raise Errno::ENOLCK }
+        file
+      end
+
+      File.stub(:new, failing_new) { entry.lock }
+
+      refute File.exist?(lock_path)
+    ensure
+      entry&.remove
+    end
+
+    test "a platform without file locks falls back to the process and port check" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: listener.addr[1], project: root)
+        new_file = File.method(:new)
+        lock_files = []
+
+        unsupported_new = lambda do |*args, **options|
+          file = new_file.call(*args, **options)
+          file.define_singleton_method(:flock) { |*| raise NotImplementedError }
+          lock_files << file
+          file
+        end
+
+        File.stub(:new, unsupported_new) { entry.lock }
+        entry.save
+
+        assert_equal [true], lock_files.map(&:closed?)
+        refute File.exist?(lock_path)
+        assert_equal entry.port, Herb::Dev::ServerEntry.find_by_project(root)&.port
+      ensure
+        entry&.remove
+        listener&.close
+      end
+    end
+
+    test "a leftover lock file on a platform without file locks does not fail a scan or a stop" do
+      child = Process.spawn("sleep", "30")
+      listener = TCPServer.new("127.0.0.1", 0)
+      entry = Herb::Dev::ServerEntry.new(pid: child, port: listener.addr[1], project: "/tmp/project")
+      entry.save
+      child_lock_path = File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.lock")
+      File.write(child_lock_path, "")
+      open_file = File.method(:open)
+
+      unsupported_open = lambda do |path, *args, **options, &block|
+        next open_file.call(path, *args, **options, &block) unless path == child_lock_path
+
+        open_file.call(path, *args, **options) do |file|
+          file.define_singleton_method(:flock) { |*| raise NotImplementedError }
+          block.call(file)
+        end
+      end
+
+      File.stub(:open, unsupported_open) do
+        assert_equal [child], Herb::Dev::ServerEntry.all.map(&:pid)
+        assert entry.stop!
+      end
+
+      refute File.exist?(File.join(Herb::Dev::ServerEntry.servers_dir, "#{child}.json"))
+    ensure
+      Process.wait(child) if child
+      entry&.remove
+      listener&.close
+    end
+
     test "a stale entry replaced while it is probed keeps the replacement" do
       Dir.mktmpdir do |root|
         stale_port = free_port
@@ -164,6 +392,25 @@ module Dev
           listener.close
         end
       end
+    end
+
+    test "a read error while rechecking a live entry fails the scan" do
+      server_entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: "/tmp/project")
+      server_entry.lock
+      server_entry.save
+      read = File.method(:read)
+      reads = 0
+
+      read_then_fail = lambda do |path, *args|
+        reads += 1 if path == entry_path
+        reads > 1 && path == entry_path ? raise(Errno::EMFILE) : read.call(path, *args)
+      end
+
+      File.stub(:read, read_then_fail) do
+        assert_raises(Errno::EMFILE) { Herb::Dev::ServerEntry.all }
+      end
+    ensure
+      server_entry&.remove
     end
 
     test "an entry that cannot be parsed is removed by a scan" do

@@ -3,11 +3,13 @@
 require "fileutils"
 require "socket"
 require "json"
+require "securerandom"
 require "uri"
 
 require_relative "../../herb"
+require_relative "../dependencies"
 
-Herb.ensure_installed("websocket")
+Herb::Dependencies.ensure_installed("websocket")
 
 require_relative "protocol"
 require_relative "server_entry"
@@ -18,12 +20,14 @@ module Herb
     class Server
       DEFAULT_PORT = 8592 #: Integer # "HERB".bytes.map { (it - 64).digits.sum }.join
       HANDSHAKE_TIMEOUT = 5 #: Integer
+      MAX_PENDING_FRAMES = 1000 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
 
-      Client = Struct.new(:socket, :version, :mutex, :role, keyword_init: true)
+      Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
       attr_reader :port #: Integer
+      attr_reader :instance #: String
       attr_reader :project_path #: String?
 
       #: (String) -> [String, String, Integer]?
@@ -43,6 +47,7 @@ module Herb
       def initialize(port: DEFAULT_PORT, project_path: nil, kind: "standalone", allowed_origins: ENV.fetch(ALLOWED_ORIGINS_VARIABLE, "").split(","))
         @port = port
         @project_path = project_path
+        @instance = SecureRandom.hex(8)
         @kind = kind
         @allowed_origins = allowed_origins.filter_map { |origin| self.class.origin_key(origin) }
         @refused_origins = Set.new #: Set[String]
@@ -52,17 +57,21 @@ module Herb
         @accept_thread = nil
         @entry = nil
         @on_client = nil #: (^(Symbol, Integer) -> void)?
-        @on_welcome = nil #: (^() -> Array[Hash[Symbol, untyped]])?
+        @on_welcome = nil #: (^() -> Array[Hash[Symbol, untyped]]?)?
       end
 
       #: () -> void
       def start
         @server = TCPServer.new("0.0.0.0", @port)
+        @instance = SecureRandom.hex(8)
         @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
 
         begin
+          @entry.lock
           @entry.save
         rescue StandardError
+          @entry.unlock
+          @entry = nil
           safely_close(@server)
           raise
         end
@@ -80,6 +89,9 @@ module Herb
       #: () -> void
       def stop
         @mutex.synchronize do
+          @entry&.remove
+          @entry = nil
+
           @clients.each { |client| safely_close(client.socket) }
           @clients.clear
         end
@@ -87,7 +99,6 @@ module Herb
         safely_close(@server)
 
         @accept_thread&.kill
-        @entry&.remove
       end
 
       #: (Hash[Symbol, untyped] | String, ?to: Symbol) -> void
@@ -102,8 +113,14 @@ module Herb
           frame = WebSocket::Frame::Outgoing::Server.new(version: client.version, data: data, type: :text)
 
           client.mutex.synchronize do
-            client.socket.write(frame.to_s)
-            client.socket.flush
+            if client.pending
+              raise IOError, "too many frames pending during the welcome" if client.pending.size >= MAX_PENDING_FRAMES
+
+              client.pending << frame.to_s
+            else
+              client.socket.write(frame.to_s)
+              client.socket.flush
+            end
           end
         rescue StandardError
           safely_close(client.socket)
@@ -119,7 +136,7 @@ module Herb
         @on_client = block
       end
 
-      #: () { () -> Array[Hash[Symbol, untyped]] } -> void
+      #: () { () -> Array[Hash[Symbol, untyped]]? } -> void
       def on_welcome(&block)
         @on_welcome = block
       end
@@ -231,11 +248,11 @@ module Herb
         warn "[Herb Dev Server] refused a connection from #{origin}. Add it to #{ALLOWED_ORIGINS_VARIABLE} to allow it."
       end
 
-      #: () -> Array[Hash[Symbol, untyped]]
+      #: () -> Array[Hash[Symbol, untyped]]?
       def broken_entries
-        @on_welcome&.call || []
+        @on_welcome&.call
       rescue StandardError
-        []
+        nil
       end
 
       #: (untyped) -> void
@@ -243,6 +260,23 @@ module Herb
         resource&.close
       rescue StandardError
         nil
+      end
+
+      #: (Client) -> void
+      def deliver_pending(client)
+        loop do
+          frames = client.mutex.synchronize {
+            queued = client.pending || []
+            client.pending = queued.empty? ? nil : []
+
+            queued
+          }
+
+          return if frames.empty?
+
+          frames.each { |frame| client.socket.write(frame) }
+          client.socket.flush
+        end
       end
 
       #: (untyped) -> void
@@ -280,18 +314,22 @@ module Herb
         socket.write(handshake.to_s)
         socket.flush
 
+        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser, pending: [])
+
+        @mutex.synchronize { @clients << client }
+
         welcome = WebSocket::Frame::Outgoing::Server.new(
           version: handshake.version,
-          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries)),
+          data: JSON.generate(Protocol.welcome(project: @project_path, broken_files: broken_entries, instance: @instance)),
           type: :text
         )
 
         socket.write(welcome.to_s)
         socket.flush
 
-        client = Client.new(socket: socket, version: handshake.version, mutex: Mutex.new, role: :browser)
+        deliver_pending(client)
 
-        register(client)
+        @on_client&.call(:connected, client_count)
 
         frame_parser = WebSocket::Frame::Incoming::Server.new(version: handshake.version)
 

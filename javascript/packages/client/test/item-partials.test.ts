@@ -320,3 +320,29 @@ describe("a partial holding a collection with slots of its own in each row", () 
     expect(report.deferred).toEqual([])
   })
 })
+
+describe("a partial held by a permanent element", () => {
+  test("is not rebuilt over markup the page put there", () => {
+    const index = mounted(
+      `<!--herb-region:${FILE}:aaaaaaaa:0--><div id="editor" data-herb-permanent><!--herb-slot:0-->typed<!--/herb-slot:0--></div>` +
+      `<!--herb-slot:1-->${badge("Active", 0)}<!--/herb-slot:1--><!--/herb-region:${FILE}-->`
+    )
+
+    index.apply({ template: FILE, version: "aaaaaaaa", occurrence: 0, slots: { 0: badgeValues("Paused", 1) } })
+
+    expect(document.querySelector("#editor")!.textContent).toBe("typed")
+    expect(badges()).toEqual(["Active"])
+  })
+})
+
+describe("a partial that left the page showing a provisional branch", () => {
+  test("comes back with the evaluated branch another row was showing", () => {
+    const provisional = `<!--herb-region:${STATUS}:cccccccc:0--><!--herb-slot:0:conditional--><!--herb-branch:0:0:provisional--><b></b><!--/herb-slot:0--><!--/herb-region:${STATUS}-->`
+    const index = mounted(table(row(14, "Ada", provisional) + row(15, "Grace", status(1))))
+
+    index.apply(rows([]))
+    index.apply(rows([["16", { 1: "Linus", 2: { template: STATUS, version: "cccccccc", occurrence: 0, slots: { 0: { branch: 0, slots: {} } } } }]]))
+
+    expect([...document.querySelectorAll("tr")].map((tr) => tr.textContent)).toEqual(["LinusActive"])
+  })
+})

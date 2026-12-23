@@ -129,6 +129,28 @@ Values alone cannot do everything, and the report is the difference. `applied` c
 
 A branch the server parked is built for you, so a template in client mode toggles a conditional with no round trip. That is the same `materialize` path, taken for you.
 
+## Permanent elements
+
+A widget such as a rich text editor or a select replacement rewrites its own markup when it connects. The page then never matches what the server sent, so every payload would replace the widget and lose what the user typed. Mark the element that holds the widget with `data-herb-permanent` and give it an `id`:
+
+```html
+<div id="post_body_editor" data-herb-permanent>...</div>
+```
+
+A slot that contains a permanent element still takes the payload's markup around it. The element on the page is moved into the new markup in place of the payload's element with the same `id`, and focus inside it stays where it was. If the payload has no element with that `id`, the element is removed. The payload's element needs `data-herb-permanent` as well, so a template that renders the element without the attribute ends the preservation and the element is replaced. A slot that differs from the payload only inside its permanent elements is not written, and a payload writes nothing inside a permanent element.
+
+Put the attribute on an element that holds everything the widget adds. Markup the widget puts next to the element is part of the slot and is replaced with the rest of it. That includes a hidden input the widget writes its value to: a hidden input's value is its `value` attribute, so once the widget writes to it the slot no longer matches the payload, and the payload replaces the input with the server's value while the widget itself is kept. Rails' `rich_text_area` renders that input next to `<trix-editor>`, so wrap both:
+
+```erb
+<div id="post_body_field" data-herb-permanent>
+  <%= form.rich_text_area :body %>
+</div>
+```
+
+The element is moved and not rebuilt, but it leaves the document for a moment, so a custom element gets `disconnectedCallback` and `connectedCallback` when the markup around it changes.
+
+A permanent element is only kept when the slot around it is written with new markup. When a conditional switches branches or a keyed collection item is built again, the element is built anew and the widget connects again. Its markup comes from the server's copy, or from a copy the page took when that branch was last shown, so text the widget wrote then can come back with it.
+
 ## Setting state
 
 `apply` answers what to do with values once you have them. `state` is how a page asks for them.
@@ -366,7 +388,9 @@ A conditional that was false rendered nothing, so its markup was never on the pa
 </template>
 ```
 
-Naming its own region frees it from where it sits, so it can be parked once for the page, not once per rendering, and the parser moving it is of no consequence. Which branch is which comes out of the payload, because `herb-branch` is the same marker the rendered output carries. A branch runs to the next branch marker among the payload's own children, so a conditional nested inside a branch stays with the branch containing it.
+Naming its own region frees it from where it sits, so it can be parked once for the page, not once per rendering, and the parser moving it is of no consequence. Which branch is which comes out of the payload, because `herb-branch` is the same marker the rendered output carries. A branch runs to the next branch marker among the payload's own children that sits outside any slot or region marker pair, so a conditional nested inside a branch stays with the branch containing it, and so does a partial the branch renders.
+
+A `<Fragment>` fallback parked by an occurrence that skipped the `<Fragment>` carries only its static markup, and its marker ends in a `provisional` suffix (`<!--herb-branch:2:1:provisional-->`). The store keeps the first entry it receives for a key, except that an evaluated fallback replaces a provisional one. A provisional fallback never replaces an evaluated one. One the page showed and then switched away from stays provisional. Its slot keeps a private copy of it, with the values supplied to it, until an evaluated fallback for the same version of the template arrives. That fallback then takes its place and keeps every supplied value that is not empty.
 
 The runtime takes each one out of the document once it has read it, the way a `<turbo-stream>` element removes itself after acting. A `<template>` keeps its content when it leaves the document, so nothing is lost. What is left is the rendered output and its markers, with no trace of the parked copy. This matters for one delivered inside its region, which until it is removed sits inside the range of that region and of any slot spanning it, where an update would copy it into the page or destroy it.
 

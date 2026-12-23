@@ -10,7 +10,7 @@ import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
 
 import { Linter } from "./linter.js"
 import { rules } from "./rules.js"
-import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories } from "./loader.js"
+import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories, exitOnDeprecatedCustomRule } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
 import { isStructuredFormat } from "./cli/output-format.js"
 import { FileProcessor } from "./cli/file-processor.js"
@@ -227,7 +227,7 @@ export class CLI {
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
 
     this.outputs = outputs
     this.determineProjectPath(patterns)
@@ -297,6 +297,7 @@ export class CLI {
         const upgradeContext: ProcessingContext = {
           projectPath: this.projectPath,
           config: upgradeConfig,
+          crossFile,
           jobs: 1,
         }
 
@@ -384,6 +385,7 @@ export class CLI {
         projectPath: this.projectPath,
         configPath: configFile,
         loadCustomRules,
+        crossFile,
         config,
         jobs,
       }
@@ -448,8 +450,8 @@ export class CLI {
         try {
           const result = await loadCustomRulesFromDisk({ baseDir: customRuleDirectories(this.projectPath, configFile), silent: true })
           customRules = result.rules
-        } catch {
-          // Ignore custom rule loading failures — updateCounters skips unknown rules.
+        } catch (error) {
+          exitOnDeprecatedCustomRule(error)
         }
       }
 
@@ -612,6 +614,7 @@ export class CLI {
         config: processingConfig,
         hasConfigFile,
         loadCustomRules,
+        crossFile,
         jobs,
         only,
         allRules

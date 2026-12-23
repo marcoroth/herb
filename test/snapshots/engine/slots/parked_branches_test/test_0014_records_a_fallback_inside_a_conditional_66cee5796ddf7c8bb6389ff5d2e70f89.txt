@@ -1,0 +1,40 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0014_records a fallback inside a conditional"
+input: |2-
+<%# herb:slots client %>
+<% if admin %>
+  <Lazy>
+    <p><%= @revenue %></p>
+    <Fallback><p>Loading revenue for admins</p></Fallback>
+  </Lazy>
+<% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 2,
+    "tag": "<% if admin %>",
+    "head_line": 2,
+    "head": "<% if admin %>",
+    "picked_by": "server",
+    "markup": "\n  <!--herb-slot:1:conditional--><!--/herb-slot:1-->\n",
+    "picked_on_server": true,
+    "static": false,
+    "display": "…"
+  },
+  {
+    "slot": 1,
+    "type": "fallback",
+    "branch": 1,
+    "line": 5,
+    "tag": "<Fallback>",
+    "head_line": 3,
+    "head": "<Lazy>",
+    "markup": "<p>Loading revenue for admins</p>",
+    "picked_on_server": false,
+    "static": true,
+    "display": "<p>Loading revenue for admins</p>"
+  }
+]

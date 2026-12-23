@@ -80,4 +80,48 @@ describe("@herb-tools/formatter - ActionView Helpers", () => {
     const result = formatter.format(source)
     expect(result).toEqual(source)
   })
+
+  test.each([
+    ["glued on one line", `<p><b>x</b><%= tag.span(class: "badge") %><b>y</b></p>`, `<p><b>x</b><%= tag.span(class: "badge") %><b>y</b></p>`],
+    [
+      "glued on a broken line",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span(class: "badge") %><b>y</b> words words words words words words</div>`,
+      dedent`
+        <div class="${"a".repeat(70)}">
+          <b>x</b><%= tag.span(class: "badge") %><b>y</b>
+          words words words words words words
+        </div>
+      `,
+    ],
+    [
+      "glued with the end of its block on a broken line",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span do %><% end %><b>y</b> words words words words words words</div>`,
+      dedent`
+        <div class="${"a".repeat(70)}">
+          <b>x</b><%= tag.span do %><% end %><b>y</b>
+          words words words words words words
+        </div>
+      `,
+    ],
+    [
+      "glued with the end of its block and attributes on a broken line",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span(class: "badge") do %><% end %><b>y</b> words words words words</div>`,
+      dedent`
+        <div class="${"a".repeat(70)}">
+          <b>x</b><%= tag.span(class: "badge") do %><% end %><b>y</b>
+          words words words words
+        </div>
+      `,
+    ],
+    [
+      "on its own line when the call spans several lines",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= tag.span(\n  class: "badge"\n) %><b>y</b> words</div>`,
+      `<div class="${"a".repeat(70)}">\n  <b>x</b>\n  <%= tag.span(\n  class: "badge"\n) %>\n  <b>y</b> words\n</div>`,
+    ],
+  ])("keeps an empty helper element in a run of inline elements %s", (_name, source, expected) => {
+    const result = formatter.format(source)
+
+    expect(result).toEqual(expected)
+    expect(formatter.format(result)).toEqual(expected)
+  })
 })

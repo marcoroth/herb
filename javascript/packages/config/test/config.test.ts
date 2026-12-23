@@ -1,6 +1,6 @@
 import dedent from "dedent"
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest"
-import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs"
+import { mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync } from "fs"
 import { join, sep } from "path"
 import { tmpdir } from "os"
 
@@ -1718,6 +1718,325 @@ describe("@herb-tools/config", () => {
       const files = await config.findFilesForTool("linter", testDir)
 
       expect(files.sort()).toEqual([file1, file2].sort())
+    })
+
+    test("findFilesForTool matches exclude patterns against the project from a subdirectory", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { exclude: ["mail/notice.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("formatter", join(testDir, "mail"))
+
+      expect(files).toEqual([other])
+    })
+
+    test("findFilesForTool doesn't apply an exclude pattern for the project root to a subdirectory", async () => {
+      const notice = createTestFile(testDir, "mail/notice.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { exclude: ["notice.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("formatter", join(testDir, "mail"))
+
+      expect(files).toEqual([notice, other])
+    })
+
+    test("findFilesForTool matches include patterns against the project from a subdirectory", async () => {
+      const text = createTestFile(testDir, "mail/texts/welcome.text.erb")
+      createTestFile(testDir, "mail/texts/nested/goodbye.text.erb")
+      createTestFile(testDir, "mail/welcome.text.erb")
+
+      const config = Config.fromObject({
+        files: { include: ["mail/texts/*.text.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([text])
+    })
+
+    test("findFilesForTool applies negated include patterns from a subdirectory", async () => {
+      createTestFile(testDir, "mail/generated.html.erb")
+      createTestFile(testDir, "mail/skipped.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({
+        files: { include: ["!*/generated.html.erb", "!mail/skipped.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([other])
+    })
+
+    test("findFilesForTool applies the default exclude patterns to a subdirectory", async () => {
+      createTestFile(testDir, "mail/node_modules/pkg/dep.html.erb")
+      const other = createTestFile(testDir, "mail/other.html.erb")
+
+      const config = Config.fromObject({}, { projectPath: testDir })
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([other])
+    })
+
+    test("findFilesForTool leaves out the files of a directory excluded by name", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      createTestFile(testDir, "views/mailers/welcome.html.erb")
+      const index = createTestFile(testDir, "views/index.html.erb")
+
+      const config = Config.fromObject({
+        linter: { exclude: ["mail", "**/mail*"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect(await config.findFilesForTool("linter", testDir)).toEqual([index])
+      expect(await config.findFilesForTool("linter", join(testDir, "views"))).toEqual([index])
+    })
+
+    test("findFilesForTool finds nothing for an include pattern that points elsewhere", async () => {
+      createTestFile(testDir, "mail/welcome.text.erb")
+
+      const config = Config.fromObject({
+        linter: { include: ["app/views/**/*.text.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.findFilesForTool("linter", join(testDir, "mail"))
+
+      expect(files).toEqual([])
+    })
+
+    test("globFilesForTool matches exclude patterns against the project", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      createTestFile(testDir, "mail/other.html.erb")
+      createTestFile(testDir, "mail/node_modules/pkg/dep.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { exclude: ["mail/notice.html.erb"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const files = await config.globFilesForTool("formatter", "**/*.html.erb", join(testDir, "mail"))
+
+      expect(files).toEqual(["other.html.erb"])
+    })
+
+    test("isPathExcludedForTool matches against the project whether or not the tool is enabled", () => {
+      const config = Config.fromObject({
+        formatter: { enabled: false, exclude: ["mail/notice.html.erb", "vendor"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect([
+        config.isPathExcludedForTool(join(testDir, "mail/notice.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "mail/other.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "vendor/gem/file.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "mail/node_modules/dep.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "mail/node_modules/dep.html.erb"), "formatter", join(testDir, "mail")),
+      ]).toEqual([true, false, true, false, true])
+    })
+
+    test("findFilesForTool finds the same files from a subdirectory as from the project root", async () => {
+      createTestFile(testDir, "mail/welcome.text.erb")
+      createTestFile(testDir, "mail/mail/nested.text.erb")
+      createTestFile(testDir, "mail/mail/nested.xml.erb")
+      createTestFile(testDir, "mail/skipped/notice.html.erb")
+      createTestFile(testDir, "mail/notice.html.erb")
+      createTestFile(testDir, "mail/mailer.text.erb")
+
+      const includes = [
+        ["mail"],
+        ["ma*"],
+        ["./**/*.text.erb"],
+        ["mail/"],
+        ["@(mail|other)/**/*.text.erb"],
+        ["**/mail/*.text.erb"],
+        [join(testDir, "mail/*.text.erb")],
+        ["**/*.html.erb", "!mail/skipped"],
+        ["**/*.html.erb", `!${join(testDir, "mail/skipped")}`],
+      ]
+
+      for (const include of includes) {
+        const config = Config.fromObject({
+          formatter: { include }
+        } as HerbConfigOptions, { projectPath: testDir })
+
+        const fromRoot = (await config.findFilesForTool("formatter", testDir)).filter(file => file.startsWith(join(testDir, "mail")))
+        const fromSubdirectory = await config.findFilesForTool("formatter", join(testDir, "mail"))
+
+        expect({ include, files: fromSubdirectory }).toEqual({ include, files: fromRoot })
+      }
+    })
+
+    test("findFilesForTool leaves out the files in a directory a negated include names from inside it", async () => {
+      createTestFile(testDir, "mail/notice.html.erb")
+      createTestFile(testDir, "mail/nested/other.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { include: ["**/*.html.erb", "!mail"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect(await config.findFilesForTool("formatter", join(testDir, "mail"))).toEqual([])
+    })
+
+    test("findFilesForTool lets an include override an exclude for a directory with escaped parentheses", async () => {
+      const kept = createTestFile(testDir, "mail(legacy)/keep/kept.html.erb")
+      createTestFile(testDir, "mail(legacy)/skipped.html.erb")
+
+      const config = Config.fromObject({
+        formatter: {
+          include: ["mail\\(legacy\\)/keep/**/*"],
+          exclude: ["mail\\(legacy\\)/**/*"]
+        }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect([
+        await config.findFilesForTool("formatter", testDir),
+        await config.findFilesForTool("formatter", join(testDir, "mail(legacy)")),
+      ]).toEqual([[kept], [kept]])
+    })
+
+    test("findFilesForTool keeps an absolute include for a search outside of the project", async () => {
+      const projectPath = join(testDir, "project")
+      const text = createTestFile(projectPath, "mail/welcome.text.erb")
+
+      const config = Config.fromObject({
+        formatter: { include: [join(projectPath, "mail/*.text.erb")] }
+      } as HerbConfigOptions, { projectPath })
+
+      expect(await config.findFilesForTool("formatter", testDir)).toEqual([text])
+    })
+
+    test("globFilesForTool and isPathExcludedForTool match like findFilesForTool from outside of the project", async () => {
+      const projectPath = join(testDir, "project")
+      const kept = createTestFile(projectPath, "mail/keep/kept.html.erb")
+      const skipped = createTestFile(projectPath, "mail/skipped.html.erb")
+      const notice = createTestFile(projectPath, "notice.html.erb")
+
+      const config = Config.fromObject({
+        formatter: {
+          include: ["project/mail/keep/**/*"],
+          exclude: ["project/mail/**/*", notice]
+        }
+      } as HerbConfigOptions, { projectPath })
+
+      expect([
+        await config.globFilesForTool("formatter", "project/mail/**/*.html.erb", testDir),
+        config.isPathExcludedForTool(notice, "formatter", testDir),
+        config.isPathExcludedForTool(skipped, "formatter", testDir),
+        config.isPathExcludedForTool(kept, "formatter", testDir),
+      ]).toEqual([["project/mail/keep/kept.html.erb"], true, true, false])
+    })
+
+    test("findFilesForTool and isPathExcludedForTool match against the project when it is given through a symbolic link", async () => {
+      const realProject = join(testDir, "real")
+      const linkedProject = join(testDir, "linked")
+      const kept = createTestFile(realProject, "mail/kept.html.erb")
+      createTestFile(realProject, "mail/excluded.html.erb")
+      symlinkSync(realProject, linkedProject)
+
+      const config = Config.fromObject({
+        formatter: { exclude: ["mail/excluded.html.erb"] }
+      } as HerbConfigOptions, { projectPath: linkedProject })
+
+      expect([
+        await config.findFilesForTool("formatter", join(realProject, "mail")),
+        config.isPathExcludedForTool(join(linkedProject, "mail/excluded.html.erb"), "formatter", join(realProject, "mail")),
+        config.isPathExcludedForTool(join(realProject, "mail/excluded.html.erb"), "formatter", join(linkedProject, "mail")),
+      ]).toEqual([[kept], true, true])
+    })
+
+    test("isPathExcludedForTool matches an absolute exclude for a file named through a symbolic link into the project", async () => {
+      const projectPath = join(testDir, "project")
+      const alias = join(testDir, "alias")
+      createTestFile(projectPath, "mail/excluded.html.erb")
+      createTestFile(projectPath, "mail/kept.html.erb")
+      symlinkSync(join(projectPath, "mail"), alias)
+
+      const config = Config.fromObject({
+        formatter: { exclude: [join(alias, "excluded.html.erb")] }
+      } as HerbConfigOptions, { projectPath })
+
+      expect([
+        config.isPathExcludedForTool(join(alias, "excluded.html.erb"), "formatter", join(projectPath, "mail")),
+        config.isPathExcludedForTool(join(alias, "kept.html.erb"), "formatter", join(projectPath, "mail")),
+      ]).toEqual([true, false])
+    })
+
+    test("findFilesForTool keeps an absolute include written through the symbolic link of the project", async () => {
+      const realProject = join(testDir, "real")
+      const linkedProject = join(testDir, "linked")
+      const text = createTestFile(realProject, "mail/welcome.text.erb")
+      createTestFile(realProject, "mail/skipped/notice.text.erb")
+      symlinkSync(realProject, linkedProject)
+
+      const config = Config.fromObject({
+        formatter: { include: [join(linkedProject, "mail/**/*.text.erb"), `!${join(linkedProject, "mail/skipped")}`] }
+      } as HerbConfigOptions, { projectPath: linkedProject })
+
+      expect(await config.findFilesForTool("formatter", join(realProject, "mail"))).toEqual([text])
+    })
+
+    test("findFilesForTool and isPathExcludedForTool leave out every file for an absolute exclude of the project", async () => {
+      const file = createTestFile(testDir, "mail/notice.html.erb")
+
+      const config = Config.fromObject({
+        formatter: { exclude: [`${testDir}/`] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect([
+        await config.findFilesForTool("formatter", testDir),
+        await config.findFilesForTool("formatter", join(testDir, "mail")),
+        config.isPathExcludedForTool(file, "formatter", testDir),
+      ]).toEqual([[], [], true])
+    })
+
+    test("globFilesForTool and isPathExcludedForTool match an absolute exclude outside of the project from a subdirectory", async () => {
+      const projectPath = join(testDir, "project")
+      const subdirectory = join(projectPath, "sub")
+      createTestFile(projectPath, "sub/kept.html.erb")
+      createTestFile(testDir, "outside/kept.html.erb")
+      const excluded = createTestFile(testDir, "outside/excluded.html.erb")
+
+      const config = Config.fromObject({
+        files: { exclude: [excluded] }
+      } as HerbConfigOptions, { projectPath })
+
+      expect([
+        await config.globFilesForTool("linter", "../../outside/*.html.erb", subdirectory, { includeOverrides: false }),
+        config.isPathExcludedForTool(excluded, "linter", subdirectory, { includeOverrides: false }),
+      ]).toEqual([["../../outside/kept.html.erb"], true])
+    })
+
+    test("globFilesForTool and isPathExcludedForTool keep excluded files out without include overrides", async () => {
+      const kept = createTestFile(testDir, "vendor/keep/kept.html.erb")
+
+      const config = Config.fromObject({
+        files: { include: ["vendor/keep/**/*"] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      expect([
+        await config.globFilesForTool("linter", "vendor/**/*.html.erb", testDir),
+        await config.globFilesForTool("linter", "vendor/**/*.html.erb", testDir, { includeOverrides: false }),
+        config.isPathExcludedForTool(kept, "linter"),
+        config.isPathExcludedForTool(kept, "linter", testDir, { includeOverrides: false }),
+      ]).toEqual([["vendor/keep/kept.html.erb"], [], false, true])
+    })
+
+    test("isPathExcludedForTool matches absolute exclude patterns and directories with glob characters literally", () => {
+      const config = Config.fromObject({
+        formatter: { exclude: [join(testDir, "mail/notice.html.erb")] }
+      } as HerbConfigOptions, { projectPath: testDir })
+
+      const legacy = join(testDir, "mail(legacy)")
+
+      expect([
+        config.isPathExcludedForTool(join(testDir, "mail/notice.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(testDir, "mail/other.html.erb"), "formatter"),
+        config.isPathExcludedForTool(join(legacy, "node_modules/dependency/template.html.erb"), "formatter", legacy),
+        config.isPathExcludedForTool(join(legacy, "template.html.erb"), "formatter", legacy),
+      ]).toEqual([true, false, true, false])
     })
   })
 

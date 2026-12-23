@@ -1,0 +1,223 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0061_elsif chain"
+input: "<% if a %>1<% elsif (b = 2) %><%= c %><% elsif d %>3<% end %>"
+options: {prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(1:61))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(1:61))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " if a " (location: (1:2)-(1:8))
+        ├── tag_closing: "%>" (location: (1:8)-(1:10))
+        ├── then_keyword: ∅
+        ├── prism_node:
+        │   └── @ IfNode (location: (1:3)-(1:58))
+        │       ├── if_keyword_loc: (1:3)-(1:5)
+        │       ├── predicate:
+        │       │   └── @ CallNode (location: (1:6)-(1:7))
+        │       │       ├── receiver: ∅
+        │       │       ├── call_operator_loc: ∅
+        │       │       ├── name: :a
+        │       │       ├── message_loc: (1:6)-(1:7)
+        │       │       ├── opening_loc: ∅
+        │       │       ├── arguments: ∅
+        │       │       ├── closing_loc: ∅
+        │       │       ├── equal_loc: ∅
+        │       │       ├── block: ∅
+        │       │       ├── call_operator: ∅
+        │       │       ├── message: "a"
+        │       │       ├── opening: ∅
+        │       │       ├── closing: ∅
+        │       │       └── equal: ∅
+        │       ├── then_keyword_loc: ∅
+        │       ├── statements: ∅
+        │       ├── subsequent:
+        │       │   └── @ IfNode (location: (1:14)-(1:58))
+        │       │       ├── if_keyword_loc: (1:14)-(1:19)
+        │       │       ├── predicate:
+        │       │       │   └── @ ParenthesesNode (location: (1:20)-(1:27))
+        │       │       │       ├── body:
+        │       │       │       │   └── @ StatementsNode (location: (1:21)-(1:26))
+        │       │       │       │       └── body: (1 item)
+        │       │       │       │           └── @ LocalVariableWriteNode (location: (1:21)-(1:26))
+        │       │       │       │               ├── name: :b
+        │       │       │       │               ├── depth: 0
+        │       │       │       │               ├── name_loc: (1:21)-(1:22)
+        │       │       │       │               ├── value:
+        │       │       │       │               │   └── @ IntegerNode (location: (1:25)-(1:26))
+        │       │       │       │               │       └── value: 2
+        │       │       │       │               ├── operator_loc: (1:23)-(1:24)
+        │       │       │       │               └── operator: "="
+        │       │       │       ├── opening_loc: (1:20)-(1:21)
+        │       │       │       ├── closing_loc: (1:26)-(1:27)
+        │       │       │       ├── opening: "("
+        │       │       │       └── closing: ")"
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── subsequent:
+        │       │       │   └── @ IfNode (location: (1:41)-(1:58))
+        │       │       │       ├── if_keyword_loc: (1:41)-(1:46)
+        │       │       │       ├── predicate:
+        │       │       │       │   └── @ CallNode (location: (1:47)-(1:48))
+        │       │       │       │       ├── receiver: ∅
+        │       │       │       │       ├── call_operator_loc: ∅
+        │       │       │       │       ├── name: :d
+        │       │       │       │       ├── message_loc: (1:47)-(1:48)
+        │       │       │       │       ├── opening_loc: ∅
+        │       │       │       │       ├── arguments: ∅
+        │       │       │       │       ├── closing_loc: ∅
+        │       │       │       │       ├── equal_loc: ∅
+        │       │       │       │       ├── block: ∅
+        │       │       │       │       ├── call_operator: ∅
+        │       │       │       │       ├── message: "d"
+        │       │       │       │       ├── opening: ∅
+        │       │       │       │       ├── closing: ∅
+        │       │       │       │       └── equal: ∅
+        │       │       │       ├── then_keyword_loc: ∅
+        │       │       │       ├── statements: ∅
+        │       │       │       ├── subsequent: ∅
+        │       │       │       ├── end_keyword_loc: (1:55)-(1:58)
+        │       │       │       ├── if_keyword: "elsif"
+        │       │       │       ├── then_keyword: ∅
+        │       │       │       └── end_keyword: "end"
+        │       │       ├── end_keyword_loc: (1:55)-(1:58)
+        │       │       ├── if_keyword: "elsif"
+        │       │       ├── then_keyword: ∅
+        │       │       └── end_keyword: "end"
+        │       ├── end_keyword_loc: (1:55)-(1:58)
+        │       ├── if_keyword: "if"
+        │       ├── then_keyword: ∅
+        │       └── end_keyword: "end"
+        ├── statements: (1 item)
+        │   └── @ HTMLTextNode (location: (1:10)-(1:11))
+        │       └── content: "1"
+        │
+        ├── subsequent:
+        │   └── @ ERBIfNode (location: (1:11)-(1:38))
+        │       ├── tag_opening: "<%" (location: (1:11)-(1:13))
+        │       ├── content: " elsif (b = 2) " (location: (1:13)-(1:28))
+        │       ├── tag_closing: "%>" (location: (1:28)-(1:30))
+        │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ IfNode (location: (1:14)-(1:58))
+        │       │       ├── if_keyword_loc: (1:14)-(1:19)
+        │       │       ├── predicate:
+        │       │       │   └── @ ParenthesesNode (location: (1:20)-(1:27))
+        │       │       │       ├── body:
+        │       │       │       │   └── @ StatementsNode (location: (1:21)-(1:26))
+        │       │       │       │       └── body: (1 item)
+        │       │       │       │           └── @ LocalVariableWriteNode (location: (1:21)-(1:26))
+        │       │       │       │               ├── name: :b
+        │       │       │       │               ├── depth: 0
+        │       │       │       │               ├── name_loc: (1:21)-(1:22)
+        │       │       │       │               ├── value:
+        │       │       │       │               │   └── @ IntegerNode (location: (1:25)-(1:26))
+        │       │       │       │               │       └── value: 2
+        │       │       │       │               ├── operator_loc: (1:23)-(1:24)
+        │       │       │       │               └── operator: "="
+        │       │       │       ├── opening_loc: (1:20)-(1:21)
+        │       │       │       ├── closing_loc: (1:26)-(1:27)
+        │       │       │       ├── opening: "("
+        │       │       │       └── closing: ")"
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── subsequent:
+        │       │       │   └── @ IfNode (location: (1:41)-(1:58))
+        │       │       │       ├── if_keyword_loc: (1:41)-(1:46)
+        │       │       │       ├── predicate:
+        │       │       │       │   └── @ CallNode (location: (1:47)-(1:48))
+        │       │       │       │       ├── receiver: ∅
+        │       │       │       │       ├── call_operator_loc: ∅
+        │       │       │       │       ├── name: :d
+        │       │       │       │       ├── message_loc: (1:47)-(1:48)
+        │       │       │       │       ├── opening_loc: ∅
+        │       │       │       │       ├── arguments: ∅
+        │       │       │       │       ├── closing_loc: ∅
+        │       │       │       │       ├── equal_loc: ∅
+        │       │       │       │       ├── block: ∅
+        │       │       │       │       ├── call_operator: ∅
+        │       │       │       │       ├── message: "d"
+        │       │       │       │       ├── opening: ∅
+        │       │       │       │       ├── closing: ∅
+        │       │       │       │       └── equal: ∅
+        │       │       │       ├── then_keyword_loc: ∅
+        │       │       │       ├── statements: ∅
+        │       │       │       ├── subsequent: ∅
+        │       │       │       ├── end_keyword_loc: (1:55)-(1:58)
+        │       │       │       ├── if_keyword: "elsif"
+        │       │       │       ├── then_keyword: ∅
+        │       │       │       └── end_keyword: "end"
+        │       │       ├── end_keyword_loc: (1:55)-(1:58)
+        │       │       ├── if_keyword: "elsif"
+        │       │       ├── then_keyword: ∅
+        │       │       └── end_keyword: "end"
+        │       ├── statements: (1 item)
+        │       │   └── @ ERBContentNode (location: (1:30)-(1:38))
+        │       │       ├── tag_opening: "<%=" (location: (1:30)-(1:33))
+        │       │       ├── content: " c " (location: (1:33)-(1:36))
+        │       │       ├── tag_closing: "%>" (location: (1:36)-(1:38))
+        │       │       ├── parsed: true
+        │       │       ├── valid: true
+        │       │       └── prism_node:
+        │       │           └── @ CallNode (location: (1:34)-(1:35))
+        │       │               ├── receiver: ∅
+        │       │               ├── call_operator_loc: ∅
+        │       │               ├── name: :c
+        │       │               ├── message_loc: (1:34)-(1:35)
+        │       │               ├── opening_loc: ∅
+        │       │               ├── arguments: ∅
+        │       │               ├── closing_loc: ∅
+        │       │               ├── equal_loc: ∅
+        │       │               ├── block: ∅
+        │       │               ├── call_operator: ∅
+        │       │               ├── message: "c"
+        │       │               ├── opening: ∅
+        │       │               ├── closing: ∅
+        │       │               └── equal: ∅
+        │       │
+        │       ├── subsequent:
+        │       │   └── @ ERBIfNode (location: (1:38)-(1:52))
+        │       │       ├── tag_opening: "<%" (location: (1:38)-(1:40))
+        │       │       ├── content: " elsif d " (location: (1:40)-(1:49))
+        │       │       ├── tag_closing: "%>" (location: (1:49)-(1:51))
+        │       │       ├── then_keyword: ∅
+        │       │       ├── prism_node:
+        │       │       │   └── @ IfNode (location: (1:41)-(1:58))
+        │       │       │       ├── if_keyword_loc: (1:41)-(1:46)
+        │       │       │       ├── predicate:
+        │       │       │       │   └── @ CallNode (location: (1:47)-(1:48))
+        │       │       │       │       ├── receiver: ∅
+        │       │       │       │       ├── call_operator_loc: ∅
+        │       │       │       │       ├── name: :d
+        │       │       │       │       ├── message_loc: (1:47)-(1:48)
+        │       │       │       │       ├── opening_loc: ∅
+        │       │       │       │       ├── arguments: ∅
+        │       │       │       │       ├── closing_loc: ∅
+        │       │       │       │       ├── equal_loc: ∅
+        │       │       │       │       ├── block: ∅
+        │       │       │       │       ├── call_operator: ∅
+        │       │       │       │       ├── message: "d"
+        │       │       │       │       ├── opening: ∅
+        │       │       │       │       ├── closing: ∅
+        │       │       │       │       └── equal: ∅
+        │       │       │       ├── then_keyword_loc: ∅
+        │       │       │       ├── statements: ∅
+        │       │       │       ├── subsequent: ∅
+        │       │       │       ├── end_keyword_loc: (1:55)-(1:58)
+        │       │       │       ├── if_keyword: "elsif"
+        │       │       │       ├── then_keyword: ∅
+        │       │       │       └── end_keyword: "end"
+        │       │       ├── statements: (1 item)
+        │       │       │   └── @ HTMLTextNode (location: (1:51)-(1:52))
+        │       │       │       └── content: "3"
+        │       │       │
+        │       │       ├── subsequent: ∅
+        │       │       └── end_node: ∅
+        │       │
+        │       └── end_node: ∅
+        │
+        └── end_node:
+            └── @ ERBEndNode (location: (1:52)-(1:61))
+                ├── tag_opening: "<%" (location: (1:52)-(1:54))
+                ├── content: " end " (location: (1:54)-(1:59))
+                └── tag_closing: "%>" (location: (1:59)-(1:61))

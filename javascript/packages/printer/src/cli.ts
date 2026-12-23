@@ -4,7 +4,6 @@ import dedent from "dedent"
 
 import { readFileSync, writeFileSync, existsSync } from "fs"
 import { resolve } from "path"
-import { glob } from "tinyglobby"
 
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
@@ -132,8 +131,7 @@ export class CLI {
 
         let files: string[]
         if (options.input) {
-          const filesConfig = config.getFilesConfigForTool('linter')
-          files = await glob(options.input, { ignore: filesConfig.exclude || [] })
+          files = await config.globFilesForTool('linter', options.input, process.cwd(), { includeOverrides: false })
         } else {
           files = await config.findFilesForTool('linter', startPath)
         }
@@ -204,13 +202,7 @@ export class CLI {
       } else {
         const inputPath = resolve(options.input!)
 
-        const filesConfig = config.getFilesConfigForTool('linter')
-        const testFiles = await glob(options.input!, {
-          cwd: process.cwd(),
-          ignore: filesConfig.exclude || []
-        })
-
-        if (testFiles.length === 0 && existsSync(inputPath)) {
+        if (existsSync(inputPath) && config.isPathExcludedForTool(inputPath, 'linter', process.cwd(), { includeOverrides: false })) {
           if (!options.force) {
             console.error(`⚠️  File ${options.input} is excluded by configuration patterns.`)
             console.error(`   Use --force to print it anyway.\n`)

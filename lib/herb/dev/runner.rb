@@ -3,6 +3,7 @@
 
 require_relative "../colors"
 require_relative "../configuration"
+require_relative "../dependencies"
 require_relative "../diagnostic"
 require_relative "../diagnostic/formatter"
 require_relative "classifier"
@@ -180,8 +181,8 @@ module Herb
 
       #: () -> void
       def require_cruise
-        Herb.ensure_installed("cruise")
-      rescue StandardError
+        Herb::Dependencies.ensure_installed("cruise")
+      rescue LoadError, StandardError
         abort <<~MESSAGE
           The 'cruise' gem is required for the Herb Dev Server.
 
@@ -217,15 +218,7 @@ module Herb
       def find_port
         return @port if @port
 
-        port = Herb::Dev::Server::DEFAULT_PORT
-        port_owner = Herb::Dev::ServerEntry.find_by_port(port)
-
-        if port_owner
-          port = Herb::Dev::Server.find_available_port(port + 1)
-          abort "No available ports found" unless port
-        end
-
-        port
+        Herb::Dev::Server.find_available_port || abort("No available ports found")
       end
 
       #: (Herb::Configuration, String) -> void

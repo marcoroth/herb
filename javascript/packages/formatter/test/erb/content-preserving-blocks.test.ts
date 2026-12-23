@@ -173,6 +173,14 @@ describe("content-preserving ERB blocks (#1702)", () => {
       `)
     })
 
+    test("keeps content written on the opening line", () => {
+      expectFormattedToMatch(dedent`
+        <%= content_tag :pre do %>first line
+          second line
+        <% end %>
+      `)
+    })
+
     test("content_tag with an uppercase tag name", () => {
       expectFormattedToMatch(dedent`
         <%= content_tag :SCRIPT do %>

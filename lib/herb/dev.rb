@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 # typed: true
 
+require_relative "dependencies"
 require_relative "dev/watcher"
 require_relative "dev/classifier"
 require_relative "dev/protocol"
@@ -62,15 +63,15 @@ module Herb
 
       return current if current && current.pid == Process.pid
 
-      require_relative "dev/server"
+      missing = missing_dependency
 
-      begin
-        Herb.ensure_installed("cruise")
-      rescue StandardError
-        logger.call("Herb dev server not started. The 'cruise' gem is required, add it to the Gemfile.")
+      if missing
+        logger.call("Herb dev server not started. The '#{missing}' gem is required, add it to the Gemfile.")
 
         return nil
       end
+
+      require_relative "dev/server"
 
       expanded = File.realpath(File.expand_path(root))
       existing = ServerEntry.find_by_project(expanded)
@@ -126,6 +127,18 @@ module Herb
 
       @booted
     end
+
+    #: () -> String?
+    def self.missing_dependency
+      ["websocket", "cruise"].find do |name|
+        Herb::Dependencies.ensure_installed(name)
+        false
+      rescue LoadError, StandardError
+        true
+      end
+    end
+
+    private_class_method :missing_dependency
 
     #: (Watcher::Event, Classifier::Classification?) -> String?
     def self.activity_line(event, classification)
