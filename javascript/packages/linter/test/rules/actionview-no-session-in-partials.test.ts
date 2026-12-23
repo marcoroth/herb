@@ -90,6 +90,22 @@ describe("actionview-no-session-in-partials", () => {
     `, { fileName: "_cart.html.erb" })
   })
 
+  test.each([
+    "session[:cart].pop",
+    "session[:cart].shift",
+    "session[:cart].insert(0, item)",
+    "session[:cart].delete_if(&:blank?)",
+    "session[:cart].sort!",
+    "session[:cart].itself.clear",
+    "session.itself[:cart].uniq!",
+  ])("flags %s as a change", (code) => {
+    const expression = code.startsWith("session[:cart]") ? "session[:cart]" : "session"
+
+    expectError(`Avoid changing \`${expression}\` in partials. ${WRITE_ADVICE}`, [1, 3])
+
+    assertOffenses(`<% ${code} %>`, { fileName: "_cart.html.erb" })
+  })
+
   test("treats a change to a derived value as a read", () => {
     expectError(`Avoid reading \`session[:cart]\` in partials. Pass \`cart\` in as a local instead, ${READ_REASON}`, [1, 3])
 

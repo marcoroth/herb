@@ -7,8 +7,13 @@ import type { LintContext } from "../types.js"
 import type { RequestStateRead } from "./request-state-utils.js"
 
 const INDEX_WRITE_NODES = ["IndexOrWriteNode", "IndexAndWriteNode", "IndexOperatorWriteNode", "IndexTargetNode"] as const
+const RECEIVER_RETURNING_METHODS = new Set(["itself", "tap"])
 const VALUE_WRITE_METHODS = new Set([
-  "<<", "append", "clear", "concat", "delete", "merge!", "prepend", "push", "replace", "store", "unshift", "update",
+  "<<", "append", "capitalize!", "clear", "collect!", "compact!", "concat", "deep_merge!", "delete",
+  "delete_at", "delete_if", "downcase!", "except!", "fill", "filter!", "flatten!", "gsub!", "insert",
+  "keep_if", "map!", "merge!", "pop", "prepend", "push", "reject!", "replace", "reverse!",
+  "rotate!", "select!", "shift", "shuffle!", "slice!", "sort!", "sort_by!", "squish!", "store",
+  "strip!", "sub!", "transform_keys!", "transform_values!", "uniq!", "unshift", "upcase!", "update",
 ])
 
 export interface RequestStore {
@@ -29,7 +34,9 @@ function isIndexWrite(call: PrismNode | null): boolean {
 }
 
 function changesStore(chain: PrismNode[], store: RequestStore): boolean {
-  for (const [index, call] of chain.entries()) {
+  const calls = chain.filter(call => !RECEIVER_RETURNING_METHODS.has(call.name))
+
+  for (const [index, call] of calls.entries()) {
     const writeMethods = index === 0 ? store.writeMethods : VALUE_WRITE_METHODS
 
     if (isIndexWrite(call) || writeMethods.has(call.name)) return true
