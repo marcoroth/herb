@@ -20,6 +20,7 @@ This page contains documentation for all Herb Linter rules.
 #### Action View
 
 - [`actionview-no-content-argument-with-block`](./actionview-no-content-argument-with-block.md) - Disallow passing a content argument to a helper that is given a block
+- [`actionview-no-cookies-in-partials`](./actionview-no-cookies-in-partials.md) - Disallow reading or changing `cookies` in partials
 - [`actionview-no-current-attributes-in-partials`](./actionview-no-current-attributes-in-partials.md) - Disallow `Current` attributes in partials
 - [`actionview-no-duplicate-yield`](./actionview-no-duplicate-yield.md) - Disallow more than one bare `yield` in a template
 - [`actionview-no-dynamic-partial-path`](./actionview-no-dynamic-partial-path.md) - Disallow partial paths that are built at runtime
