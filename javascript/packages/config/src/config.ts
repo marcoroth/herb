@@ -8,7 +8,7 @@ import { stringify, parse, parseDocument, isMap, isScalar, visit } from "yaml"
 import { semverGreaterThan } from "@herb-tools/core"
 
 import type { ParseOptions } from "@herb-tools/core"
-import { promises as fs, accessSync, readFileSync, readdirSync, statSync } from "fs"
+import { promises as fs, accessSync, readFileSync, readdirSync, realpathSync, statSync } from "fs"
 import { fromZodError } from "zod-validation-error"
 import { deepMerge } from "./merge.js"
 
@@ -435,9 +435,9 @@ export class Config {
     const isExcluded = Config.excludedPathMatcher(Config.withDirectoryPatterns(excludePatterns), include)
 
     return files.filter(file => {
-      const relative = Config.toPosixPath(path.relative(anchor, file))
+      const relative = Config.relativeFromAnchor(anchor, file) ?? Config.toPosixPath(path.relative(anchor, file))
 
-      return isIncluded(relative) && !isNegated(relative) && !isExcluded(relative)
+      return isIncluded(relative) && !Config.matchesFromAnchor(isNegated, anchor, file) && !Config.matchesFromAnchor(isExcluded, anchor, file)
     }).sort()
   }
 
@@ -467,12 +467,12 @@ export class Config {
 
     const isExcluded = Config.excludedPathMatcher(Config.withDirectoryPatterns(excludePatterns), include)
 
-    return files.filter(file => !isExcluded(Config.toPosixPath(path.relative(anchor, path.resolve(searchDirectory, file)))))
+    return files.filter(file => !Config.matchesFromAnchor(isExcluded, anchor, path.resolve(searchDirectory, file)))
   }
 
   /**
-   * Check if a tool's exclude patterns leave out a file, matched against the project whatever the working
-   * directory is. Independent of whether the tool is enabled, so it also answers for a forced run.
+   * Check if a tool's exclude patterns leave out a file, matched like in {@link findFilesForTool}, against the project
+   * or a search directory outside of it. Independent of whether the tool is enabled, so it also answers for a forced run.
    * An exclude pattern that matches a directory, such as `mail`, `mail/` or `mail*`, leaves out its files too.
    * @param filePath - An absolute path, or a path relative to the working directory
    * @param tool - The tool to check ('linter' or 'formatter')
@@ -482,11 +482,31 @@ export class Config {
    */
   public isPathExcludedForTool(filePath: string, tool: 'linter' | 'formatter', searchDirectory: string = this.projectPath, options: { includeOverrides?: boolean } = {}): boolean {
     const absolutePath = path.resolve(filePath)
-    const anchor = [this.projectPath, process.cwd()].find(directory => Config.toPosixPath(absolutePath).startsWith(`${Config.toPosixPath(directory)}/`))
+    const resolvedSearchDirectory = path.resolve(searchDirectory)
+    const anchor = this.searchAnchor(resolvedSearchDirectory)
     const include = options.includeOverrides === false ? [] : this.includePatternsForTool(tool, anchor).include
-    const excludePatterns = Config.withDirectoryPatterns(this.excludePatternsForSearch(tool, path.resolve(searchDirectory), anchor))
+    const excludePatterns = Config.withDirectoryPatterns(this.excludePatternsForSearch(tool, resolvedSearchDirectory, anchor))
 
-    return Config.isRelativePathExcluded(this.normalizeFilePath(absolutePath), excludePatterns, include)
+    return Config.matchesFromAnchor(Config.excludedPathMatcher(excludePatterns, include), anchor, absolutePath)
+  }
+
+  /**
+   * Match a file by its path relative to the anchor, with its symbolic links resolved when only those put it outside.
+   * A file outside of the anchor is matched by its absolute path as well, because absolute patterns for paths outside
+   * of the anchor stay absolute, see {@link relativePattern}.
+   * @param matches - The check for a path
+   * @param anchor - The directory the patterns are matched against
+   * @param absolutePath - The absolute path of the file
+   * @returns true if the check matches the file
+   */
+  private static matchesFromAnchor(matches: (filePath: string) => boolean, anchor: string, absolutePath: string): boolean {
+    const relative = Config.relativeFromAnchor(anchor, absolutePath)
+
+    if (relative !== undefined) {
+      return matches(relative)
+    }
+
+    return matches(Config.toPosixPath(path.relative(anchor, absolutePath))) || matches(Config.toPosixPath(absolutePath))
   }
 
   /**
@@ -511,7 +531,64 @@ export class Config {
    * @returns The absolute directory
    */
   private searchAnchor(searchDirectory: string): string {
-    return this.scopeWithinProject(searchDirectory) === undefined ? searchDirectory : path.resolve(this.projectPath)
+    return this.projectWithin(searchDirectory)?.projectPath ?? searchDirectory
+  }
+
+  /**
+   * Find the project around a directory, comparing the paths with their symbolic links resolved when they differ only in those.
+   * @param directory - An absolute directory
+   * @returns The project path and the directory, both written the same way, or undefined when the directory is outside of the project
+   */
+  private projectWithin(directory: string): { projectPath: string, directory: string } | undefined {
+    const projectPath = path.resolve(this.projectPath)
+
+    if (Config.relativeWithin(projectPath, directory) !== undefined) {
+      return { projectPath, directory }
+    }
+
+    const realProjectPath = Config.realPath(projectPath)
+    const realDirectory = Config.realPath(directory)
+
+    return Config.relativeWithin(realProjectPath, realDirectory) === undefined ? undefined : { projectPath: realProjectPath, directory: realDirectory }
+  }
+
+  /**
+   * The path of a file or directory relative to a directory that contains it.
+   * @param directory - An absolute directory
+   * @param filePath - An absolute path
+   * @returns The relative path with forward slashes, empty for the directory itself, undefined outside of it
+   */
+  private static relativeWithin(directory: string, filePath: string): string | undefined {
+    const relative = path.relative(directory, filePath)
+
+    if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+      return undefined
+    }
+
+    return Config.toPosixPath(relative)
+  }
+
+  /**
+   * The path of a file relative to the anchor, compared with symbolic links resolved when only those put it outside.
+   * @param anchor - The directory the patterns are matched against
+   * @param absolutePath - The absolute path of the file
+   * @returns The relative path with forward slashes, or undefined when the file is outside of the anchor
+   */
+  private static relativeFromAnchor(anchor: string, absolutePath: string): string | undefined {
+    return Config.relativeWithin(anchor, absolutePath) ?? Config.relativeWithin(Config.realPath(anchor), Config.realPath(absolutePath))
+  }
+
+  /**
+   * Resolve the symbolic links in a path.
+   * @param filePath - An absolute path
+   * @returns The path without symbolic links, or the path itself when it doesn't exist
+   */
+  private static realPath(filePath: string): string {
+    try {
+      return realpathSync.native(filePath)
+    } catch {
+      return filePath
+    }
   }
 
   /**
@@ -566,13 +643,9 @@ export class Config {
    * @returns The relative path with forward slashes, empty for the project itself, undefined outside of the project
    */
   private scopeWithinProject(directory: string): string | undefined {
-    const relative = path.relative(path.resolve(this.projectPath), directory)
+    const project = this.projectWithin(directory)
 
-    if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-      return undefined
-    }
-
-    return Config.toPosixPath(relative)
+    return project && Config.relativeWithin(project.projectPath, project.directory)
   }
 
   /**
