@@ -491,22 +491,24 @@ export class Config {
   }
 
   /**
-   * Match a file by its path relative to the anchor, with its symbolic links resolved when only those put it outside.
-   * A file outside of the anchor is matched by its absolute path as well, because absolute patterns for paths outside
-   * of the anchor stay absolute, see {@link relativePattern}.
+   * Match a file by its path relative to the anchor. A file written outside of the anchor is matched with its symbolic
+   * links resolved, and by its absolute path as well, because absolute patterns for paths outside of the anchor stay
+   * absolute, see {@link relativePattern}.
    * @param matches - The check for a path
    * @param anchor - The directory the patterns are matched against
    * @param absolutePath - The absolute path of the file
    * @returns true if the check matches the file
    */
   private static matchesFromAnchor(matches: (filePath: string) => boolean, anchor: string, absolutePath: string): boolean {
-    const relative = Config.relativeFromAnchor(anchor, absolutePath)
+    const relative = Config.relativeWithin(anchor, absolutePath)
 
     if (relative !== undefined) {
       return matches(relative)
     }
 
-    return matches(Config.toPosixPath(path.relative(anchor, absolutePath))) || matches(Config.toPosixPath(absolutePath))
+    const resolved = Config.relativeWithin(Config.realPath(anchor), Config.realPath(absolutePath))
+
+    return (resolved !== undefined && matches(resolved)) || matches(Config.toPosixPath(path.relative(anchor, absolutePath))) || matches(Config.toPosixPath(absolutePath))
   }
 
   /**
@@ -515,14 +517,26 @@ export class Config {
    * @param anchor - The directory the patterns are matched against, see {@link relativePattern}
    * @returns The selecting patterns, and the negated patterns without their `!`
    */
-  private includePatternsForTool(tool: 'linter' | 'formatter', anchor?: string): { include: string[], negated: string[] } {
+  private includePatternsForTool(tool: 'linter' | 'formatter', anchor: string): { include: string[], negated: string[] } {
     const patterns = this.getFilesConfigForTool(tool).include || []
     const isNegated = (pattern: string) => /^!(?!\()/.test(pattern)
+    const anchorPaths = this.anchorPaths(anchor)
 
     return {
-      include: patterns.filter(pattern => !isNegated(pattern)).map(pattern => Config.relativePattern(pattern, anchor)),
-      negated: patterns.filter(isNegated).map(pattern => Config.relativePattern(pattern.slice(1), anchor))
+      include: patterns.filter(pattern => !isNegated(pattern)).map(pattern => Config.relativePattern(pattern, anchorPaths)),
+      negated: patterns.filter(isNegated).map(pattern => Config.relativePattern(pattern.slice(1), anchorPaths))
     }
+  }
+
+  /**
+   * The ways an anchor can be written in a pattern. The project is also written as configured and with its symbolic links resolved.
+   * @param anchor - The directory the patterns are matched against
+   * @returns The absolute paths that name the anchor
+   */
+  private anchorPaths(anchor: string): string[] {
+    const projectPaths = [path.resolve(this.projectPath), Config.realPath(path.resolve(this.projectPath))]
+
+    return [...new Set(projectPaths.includes(anchor) ? [anchor, ...projectPaths] : [anchor])]
   }
 
   /**
@@ -595,23 +609,19 @@ export class Config {
    * Write a pattern relative to the directory it's matched against, like the paths it's matched with.
    * A leading `./` is dropped, and an absolute pattern for a path in that directory becomes relative to it.
    * @param pattern - The pattern
-   * @param anchor - The absolute directory the pattern is matched against, undefined to keep absolute patterns
+   * @param anchorPaths - The absolute paths that name the directory the pattern is matched against, see {@link anchorPaths}
    * @returns The pattern relative to the directory, or absolute when it's outside of it
    */
-  private static relativePattern(pattern: string, anchor: string | undefined): string {
+  private static relativePattern(pattern: string, anchorPaths: string[]): string {
     const relativeToCurrent = pattern.replace(/^(?:\.\/)+/, "")
 
-    if (anchor === undefined || !path.isAbsolute(relativeToCurrent)) {
+    if (!path.isAbsolute(relativeToCurrent)) {
       return relativeToCurrent
     }
 
-    const relative = path.relative(anchor, relativeToCurrent)
+    const relative = anchorPaths.map(anchorPath => Config.relativeWithin(anchorPath, relativeToCurrent)).find(Boolean)
 
-    if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-      return relativeToCurrent
-    }
-
-    return Config.toPosixPath(relative)
+    return relative ?? relativeToCurrent
   }
 
   /**
@@ -622,8 +632,12 @@ export class Config {
    * @param anchor - The directory the patterns are matched against, see {@link relativePattern}
    * @returns The exclude patterns
    */
-  private excludePatternsForSearch(tool: 'linter' | 'formatter', searchDirectory: string, anchor: string | undefined): string[] {
-    const excludePatterns = (this.getFilesConfigForTool(tool).exclude || []).map(pattern => Config.relativePattern(pattern, anchor))
+  private excludePatternsForSearch(tool: 'linter' | 'formatter', searchDirectory: string, anchor: string): string[] {
+    const anchorPaths = this.anchorPaths(anchor)
+    const namesAnchor = (pattern: string) => path.isAbsolute(pattern) && anchorPaths.includes(path.resolve(pattern))
+
+    const excludePatterns = (this.getFilesConfigForTool(tool).exclude || [])
+      .map(pattern => namesAnchor(pattern) ? "**" : Config.relativePattern(pattern, anchorPaths))
     const scope = this.scopeWithinProject(searchDirectory)
 
     if (!scope) {
