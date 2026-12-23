@@ -54,6 +54,7 @@ import { ERBNoDebugOutputRule } from "./rules/erb-no-debug-output.js"
 import { ERBNoDuplicateBranchElementsRule } from "./rules/erb-no-duplicate-branch-elements.js"
 import { ERBNoEmptyControlFlowRule } from "./rules/erb-no-empty-control-flow.js"
 import { ERBNoEmptyTagsRule } from "./rules/erb-no-empty-tags.js"
+import { ERBNoEvalRule } from "./rules/erb-no-eval.js"
 import { ERBNoExtraNewLineRule } from "./rules/erb-no-extra-newline.js"
 import { ERBNoExtraWhitespaceRule } from "./rules/erb-no-extra-whitespace-inside-tags.js"
 import { ERBNoGlobalVariablesRule } from "./rules/erb-no-global-variables.js"
@@ -245,6 +246,7 @@ export const rules: RuleClass[] = [
   ERBNoDuplicateBranchElementsRule,
   ERBNoEmptyControlFlowRule,
   ERBNoEmptyTagsRule,
+  ERBNoEvalRule,
   ERBNoExtraNewLineRule,
   ERBNoExtraWhitespaceRule,
   ERBNoGlobalVariablesRule,

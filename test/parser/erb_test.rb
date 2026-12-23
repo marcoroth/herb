@@ -505,5 +505,13 @@ module Parser
     test "unclosed call after multibyte characters on the same line keeps its error" do
       assert_parsed_snapshot("<p>日本語日本語</p><%= foo(1, %>")
     end
+
+    test "unclosed call after a lone carriage return points at the closing tag" do
+      assert_parsed_snapshot("a\r<%= foo(1, %>")
+    end
+
+    test "ruby error after mixed lone carriage returns and CRLF in HTML points at the operator" do
+      assert_parsed_snapshot("<p>\r</p>\r\n\r<%= 1 + %>")
+    end
   end
 end
