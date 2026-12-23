@@ -4,11 +4,13 @@ import { beforeAll, describe, expect, test } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
 import { Linter } from "../src/linter.js"
 import { rules } from "../src/rules.js"
+import { ERBNoInterpolatedClassNamesRule } from "../src/rules/erb-no-interpolated-class-names.js"
+import { HerbStateValidActionsRule } from "../src/rules/herb-state-valid-actions.js"
 
 import type { Location } from "@herb-tools/core"
 
 function textAt(source: string, { start, end }: Location): string {
-  const lines = source.split("\n").slice(start.line - 1, end.line).map(line => Array.from(line))
+  const lines = source.split(/\r\n|\n|\r/).slice(start.line - 1, end.line).map(line => Array.from(line))
 
   lines[lines.length - 1] = lines[lines.length - 1].slice(0, end.column)
   lines[0] = lines[0].slice(start.column)
@@ -45,6 +47,7 @@ const CASES: [ruleName: string, source: string, expected: string[]][] = [
   ["html-no-title-attribute", '<button\n  type="button"\n  title="Save"\n>Save</button>', ["title"]],
   ["a11y-no-autofocus-attribute", '<input\n  type="text"\n  autofocus\n>', ["autofocus"]],
   ["a11y-no-autofocus-attribute", '<%= f.text_field :name,\n      class: "é 😀", autofocus: true %>', ["autofocus"]],
+  ["a11y-no-autofocus-attribute", "\r<%= f.text_field :name, autofocus: true %>", ["autofocus"]],
   ["a11y-disabled-attribute", '<div class="card" disabled>Text</div>', ["disabled"]],
   ["a11y-no-accesskey-attribute", '<button accesskey="s">Save</button>', ["accesskey"]],
   ["html-avoid-both-disabled-and-aria-disabled", '<button disabled aria-disabled="true">Save</button>', ["aria-disabled"]],
@@ -71,6 +74,9 @@ const CASES: [ruleName: string, source: string, expected: string[]][] = [
   ["html-aria-role-must-be-valid", '<div role="f&#111;o">Text</div>', ["f&#111;o"]],
   ["html-aria-role-must-be-valid", '<div role="a&#32;b">Text</div>', ['"a&#32;b"', '"a&#32;b"']],
   ["html-aria-role-must-be-valid", '<%= tag.div role: "button foo" %>', ["foo"]],
+  ["html-aria-role-must-be-valid", '<div role="button&#32;foo\n foo">Text</div>', ['"button&#32;foo\n foo"', '"button&#32;foo\n foo"']],
+  ["html-aria-role-must-be-valid", '<div role="button\r foo">Text</div>', ["foo"]],
+  ["html-aria-role-must-be-valid", '<div role="button\r\n foo">Text</div>', ["foo"]],
   ["html-no-abstract-roles", '<div role="button widget">Text</div>', ["widget"]],
 
   ["erb-no-conditional-html-element", "<% if a %>\n  <div>\n<% end %>\nText\n<% if a %>\n  </div>\n<% end %>", ["<% if a %>"]],
@@ -85,6 +91,7 @@ const CASES: [ruleName: string, source: string, expected: string[]][] = [
   ["erb-no-javascript-tag-helper", "<%= javascript_tag do %>\n  a()\n<% end %>", ["javascript_tag"]],
   ["erb-no-silent-statement", "<%\n  posts.touch(1)\n%>", ["posts.touch(1)"]],
   ["erb-no-interpolated-class-names", '<div class="a b-<%= c %> d <%= e %>-f">Text</div>', ["b-<%= c %>", "<%= e %>-f"]],
+  ["erb-no-silent-statement", "<%\r  posts.touch(1)\r%>", ["posts.touch(1)"]],
   ["erb-no-interpolated-class-names", '<div class="b-<%= c %> b-<%= c %>">Text</div>', ["b-<%= c %>", "b-<%= c %>"]],
   ["erb-no-instance-variables-in-partials", "<% @posts = [\n  1,\n] %>\n<% @a ||= 1 %>\n<% @b += 1 %>\n<%= @c %>", ["@posts", "@a", "@b", "@c"]],
 
@@ -136,6 +143,27 @@ describe("offense locations", () => {
     `
 
     expect(highlights("herb-state-valid-actions", source)).toEqual(["missing", "count", "count=many", "open=true,count=1", '"two"'])
+  })
+
+  test("herb-state-valid-actions highlights an assignment that repeats its event", () => {
+    const source = dedent`
+      <%# herb:state (open: false) %>
+      <button data-herb-set="click->click">x</button>
+    `
+
+    const linter = new Linter(Herb, [HerbStateValidActionsRule])
+    const [offense] = linter.lint(source).offenses
+
+    expect(offense.location.start).toMatchObject({ line: 2, column: 30 })
+    expect(offense.location.end).toMatchObject({ line: 2, column: 35 })
+  })
+
+  test("erb-no-interpolated-class-names highlights the whole value when a conditional was rewritten", () => {
+    const source = `<div class="<%= 'a' if active? %> foo-<%= bar %>">Text</div>`
+    const result = Herb.parse(source, { transform_conditionals: true })
+    const offenses = new ERBNoInterpolatedClassNamesRule().check(result)
+
+    expect(offenses.map(offense => textAt(source, offense.location))).toEqual([`<%= 'a' if active? %> foo-<%= bar %>`])
   })
 
   test("herb-state-valid-bindings highlights the output that binds the state", () => {

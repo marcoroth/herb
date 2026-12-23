@@ -140,7 +140,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
       if (isDerived(declaration)) {
         this.addOffense(
           `\`${name}\` on \`${stateName}\` can never work, because \`${stateName}\` is derived from \`${declaration.defaultSource}\`. Write the states it reads instead.`,
-          this.stateLocation(source, stateName),
+          this.locationAfterEvent(source, stateName),
         )
 
         continue
@@ -149,7 +149,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
       if (this.counted.has(stateName)) {
         this.addOffense(
           `\`${name}\` on \`${stateName}\` can never work, because \`${stateName}\` is counted from the template's loop. Write the item states its condition reads instead.`,
-          this.stateLocation(source, stateName),
+          this.locationAfterEvent(source, stateName),
         )
 
         continue
@@ -166,7 +166,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
         this.addOffense(
           `\`${name}\` on \`${stateName}\` can never work, because \`${stateName}\` is ${kindWithArticle(kind)} and it needs ${kindWithArticle(schema.needs)}. ${advice}.`,
-          this.stateLocation(source, stateName),
+          this.locationAfterEvent(source, stateName),
         )
       }
     }
@@ -178,7 +178,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
     if (separator < 1) {
       this.addOffense(
         `\`${assignment.trim()}\` in \`data-herb-set\` is not a \`state=value\` pair. Write the value to set, like \`${assignment.trim()}=true\`, or use \`data-herb-toggle\` to flip a boolean.`,
-        this.clauseLocation(source, assignment.trim()),
+        this.locationAfterEvent(source, assignment.trim()),
       )
 
       return
@@ -193,7 +193,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
     if (isDerived(declaration)) {
       this.addOffense(
         `\`${name}=${raw}\` can never work, because \`${name}\` is derived from \`${declaration.defaultSource}\`. Write the states it reads instead.`,
-        this.clauseLocation(source, assignment.trim()),
+        this.locationAfterEvent(source, assignment.trim()),
       )
 
       return
@@ -202,7 +202,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
     if (this.counted.has(name)) {
       this.addOffense(
         `\`${name}=${raw}\` can never work, because \`${name}\` is counted from the template's loop. Write the item states its condition reads instead.`,
-        this.clauseLocation(source, assignment.trim()),
+        this.locationAfterEvent(source, assignment.trim()),
       )
 
       return
@@ -219,7 +219,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
       this.addOffense(
         `\`${name}=${raw}\` does not parse as ${kind === "integer" ? "an Integer" : "a Boolean"}, and \`${name}\` is declared as one. ${advice}.`,
-        this.clauseLocation(source, assignment.trim()),
+        this.locationAfterEvent(source, assignment.trim()),
       )
     }
   }
@@ -241,7 +241,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
     return attributeValueTextLocation(attribute, part, start + Math.max(text.indexOf(part), 0))
   }
 
-  private stateLocation({ attribute, text, start }: ClauseSource, name: string): Location {
+  private locationAfterEvent({ attribute, text, start }: ClauseSource, name: string): Location {
     const arrow = text.indexOf("->")
 
     return attributeValueTextLocation(attribute, name, arrow === -1 ? start : start + arrow + 2)
@@ -259,7 +259,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `Nothing in scope here declares the state \`${name}\`. Declare it with \`<%# herb:state (${name}: ...) %>\`, or use one of the states in scope.${listing}`,
-      this.stateLocation(source, name),
+      this.locationAfterEvent(source, name),
     )
 
     return null

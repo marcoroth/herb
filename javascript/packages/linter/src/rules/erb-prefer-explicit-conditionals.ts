@@ -94,7 +94,7 @@ class PreferExplicitConditionalsVisitor extends BaseRuleVisitor<PreferExplicitCo
   private keywordLocation(node: ERBIfNode | ERBUnlessNode): Location {
     if (!this.source) return node.location
 
-    const offsets = new SourceOffsets(this.source)
+    const offsets = SourceOffsets.for(this.source)
 
     const start = offsets.stringIndexFromCharacterPosition(node.location.start)
     const end = offsets.stringIndexFromCharacterPosition(node.location.end)

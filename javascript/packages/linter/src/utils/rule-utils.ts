@@ -1225,7 +1225,7 @@ export function locationFromContentOffset(startLine: number, startColumn: number
 function positionAfter(position: Position, text: string): Position {
   let { line, column } = position
 
-  for (const character of text) {
+  for (const character of text.replace(/\r(?!\n)/g, "\n")) {
     if (character === "\n") {
       line++
       column = 0
@@ -1260,7 +1260,7 @@ export function locationFromContentRange(start: Position, content: string, offse
  * Locates a Prism location, which counts UTF-8 bytes, in `source`.
  */
 export function locationFromPrismLocation(source: string, location: PrismLocation): Location {
-  const offsets = new SourceOffsets(source)
+  const offsets = SourceOffsets.for(source)
   const start = offsets.stringIndexFromByteOffset(location.startOffset)
   const end = offsets.stringIndexFromByteOffset(location.startOffset + location.length)
   const { line, column } = offsets.positionFromStringIndex(start)
@@ -1303,16 +1303,27 @@ export function attributeValueTextLocation(attribute: HTMLAttributeNode, text: s
 }
 
 /**
- * Locates the whitespace-separated `token` at position `index` in a static attribute value, or the
- * whole value when the token cannot be mapped back to the source.
+ * Locates each of the whitespace-separated `tokens` in a static attribute value. Every token gets
+ * the whole value when the tokens cannot be mapped back to the source one by one.
  */
-export function attributeValueTokenLocation(attribute: HTMLAttributeNode, token: string, index: number): Location {
+export function attributeValueTokenLocations(attribute: HTMLAttributeNode, tokens: string[]): Location[] {
   const literal = locatedLiteralValue(attribute)
-  const match = literal ? [...literal.content.matchAll(/[^\t\n\f\r ]+/g)][index] : undefined
+  const matches = literal ? [...literal.content.matchAll(/[^\t\n\f\r ]+/g)] : []
+  const isMappable = matches.length === tokens.length && matches.every((match, index) => decodeAttributeValue(match[0], attribute) === tokens[index])
 
-  if (!literal || !match || decodeAttributeValue(match[0], attribute) !== token) return attributeValueLocation(attribute)
+  if (!literal || !isMappable) return tokens.map(() => attributeValueLocation(attribute))
 
-  return locationFromContentRange(literal.location.start, literal.content, match.index, match[0].length)
+  let position = literal.location.start
+  let offset = 0
+
+  return matches.map(match => {
+    const start = positionAfter(position, literal.content.slice(offset, match.index))
+
+    position = positionAfter(start, match[0])
+    offset = match.index + match[0].length
+
+    return new Location(start, position)
+  })
 }
 
 function locatedLiteralValue(attribute: HTMLAttributeNode): Nodes.LiteralNode | null {

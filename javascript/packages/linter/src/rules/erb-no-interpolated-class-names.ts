@@ -1,8 +1,8 @@
 import { IdentityPrinter } from "@herb-tools/printer"
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, locationFromContentRange } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, locationFromContentRange, locationSpansContent } from "../utils/rule-utils.js"
 
-import { isLiteralNode, isPureWhitespaceNode, splitLiteralsAtWhitespace, groupNodesByClass } from "@herb-tools/core"
+import { Location, isLiteralNode, isPureWhitespaceNode, splitLiteralsAtWhitespace, groupNodesByClass } from "@herb-tools/core"
 
 import type { Node } from "@herb-tools/core"
 import type { StaticAttributeDynamicValueParams } from "../utils/rule-utils.js"
@@ -27,6 +27,9 @@ class ERBNoInterpolatedClassNamesVisitor extends AttributeVisitorMixin {
     const groups = groupNodesByClass(splitNodes)
     const value = groupToString(valueNodes)
 
+    const valueLocation = new Location(valueNodes[0].location.start, valueNodes[valueNodes.length - 1].location.end)
+    const isPrintedAsWritten = locationSpansContent(valueLocation, value)
+
     let offset = 0
 
     for (const group of groups) {
@@ -45,7 +48,7 @@ class ERBNoInterpolatedClassNamesVisitor extends AttributeVisitorMixin {
 
       this.addOffense(
         `Avoid ERB interpolation inside class names: \`${className}\`. Use standalone ERB expressions that output complete class names instead.`,
-        locationFromContentRange(valueNodes[0].location.start, value, start, className.length),
+        isPrintedAsWritten ? locationFromContentRange(valueLocation.start, value, start, className.length) : valueLocation,
       )
     }
   }
