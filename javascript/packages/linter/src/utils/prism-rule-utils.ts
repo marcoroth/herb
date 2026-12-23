@@ -100,7 +100,7 @@ export function isSleepCall(node: PrismNode): boolean {
 export function isStringEvalCall(node: PrismNode): boolean {
   if (!isPrismNodeType(node, "CallNode")) return false
   if (!node.arguments_) return false
-  if (STRING_EVAL_METHODS.has(node.name)) return true
+  if (STRING_EVAL_METHODS.has(node.name)) return !node.block
   if (node.name !== "eval") return false
 
   const receiver = node.receiver

@@ -76,6 +76,8 @@ describe("erb-no-eval", () => {
     expectNoOffenses(dedent`
       <% builder.instance_eval { title "Products" } %>
       <% builder.instance_eval(&block) %>
+      <% builder.instance_eval(*arguments) { title "Products" } %>
+      <% builder.instance_eval(*arguments, &block) %>
       <% Product.class_eval do %>
         <p>Products</p>
       <% end %>
