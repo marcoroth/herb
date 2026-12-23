@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import { StateScopeMap, collectCountedFolds, declaredKind, isDerived } from "../utils/state-directives-utils.js"
 import { bareReadName } from "@herb-tools/client/directives"
@@ -12,6 +12,12 @@ import type { StateDeclaration } from "@herb-tools/client/directives"
 const BOUND_ELEMENTS = ["input", "textarea", "select", "option"]
 const BOOLEAN_ATTRIBUTES = ["checked", "selected"]
 const TEXT_KINDS = ["string", "integer", "seeded"]
+
+interface BoundRead {
+  name: string
+  declaration: StateDeclaration
+  node: ERBContentNode | RubyLiteralNode
+}
 
 class StateValidBindingsVisitor extends BaseRuleVisitor {
   private states: StateScopeMap
@@ -57,12 +63,12 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
 
       if (!read) return
 
-      const [name, declaration] = read
+      const { name, declaration, node: output } = read
 
       if (tag === "select" && attributeName === "value") {
         this.addOffense(
           `\`value\` on \`<select>\` binds the state \`${name}\`, and HTML has no \`value\` attribute on a \`<select>\`. The browser ignores it, so a server-rendered page shows the first option and not the current one. Write the choice with an action, like \`data-herb-set="${name}=$value"\`, and mark the rendered option with \`selected\` so a value other than the first option renders selected.`,
-          attribute.location,
+          attributeNameLocation(attribute),
         )
 
         return
@@ -71,7 +77,7 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
       if (isDerived(declaration)) {
         this.addOffense(
           `\`${attributeName}\` binds the derived state \`${name}\`, and a binding writes back what the user changes. A derived state cannot be written, so bind one of its sources, or show the value outside a form control.`,
-          attribute.location,
+          output.location,
         )
 
         return
@@ -80,7 +86,7 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
       if (this.counted.has(name)) {
         this.addOffense(
           `\`${attributeName}\` binds the counted state \`${name}\`, and a binding writes back what the user changes. A counted state follows its items, so show the value outside a form control.`,
-          attribute.location,
+          output.location,
         )
 
         return
@@ -92,7 +98,7 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
         if (kind !== "boolean" && kind !== "seeded") {
           this.addOffense(
             `\`${attributeName}\` binds the ${capitalize(kind)} state \`${name}\`, and \`${attributeName}\` holds a boolean. Declare it as one, like \`(${name}: false)\`, or bind a different state.`,
-            attribute.location,
+            output.location,
           )
         }
 
@@ -102,7 +108,7 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
       if (!TEXT_KINDS.includes(kind)) {
         this.addOffense(
           `\`value\` on \`<${tag}>\` binds the ${capitalize(kind)} state \`${name}\`, and a \`value\` holds text. Declare it as a String, like \`(${name}: "")\`.`,
-          attribute.location,
+          output.location,
         )
       }
     })
@@ -113,12 +119,12 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
 
     if (!read) return
 
-    const [name, declaration] = read
+    const { name, declaration, node: output } = read
 
     if (isDerived(declaration)) {
       this.addOffense(
         `\`<textarea>\` binds the derived state \`${name}\`, and a binding writes back what the user changes. A derived state cannot be written, so bind one of its sources, or show the value outside a form control.`,
-        node.location,
+        output.location,
       )
 
       return
@@ -127,7 +133,7 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
     if (this.counted.has(name)) {
       this.addOffense(
         `\`<textarea>\` binds the counted state \`${name}\`, and a binding writes back what the user changes. A counted state follows its items, so show the value outside a form control.`,
-        node.location,
+        output.location,
       )
 
       return
@@ -138,12 +144,12 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
     if (!TEXT_KINDS.includes(kind)) {
       this.addOffense(
         `\`<textarea>\` binds the ${capitalize(kind)} state \`${name}\`, and a textarea holds text. Declare it as a String, like \`(${name}: "")\`.`,
-        node.location,
+        output.location,
       )
     }
   }
 
-  private boundRead(nodes: Node[]): [string, StateDeclaration] | null {
+  private boundRead(nodes: Node[]): BoundRead | null {
     const outputs = nodes.filter((child): child is ERBContentNode => {
       if (!isERBContentNode(child)) return false
 
@@ -168,7 +174,7 @@ class StateValidBindingsVisitor extends BaseRuleVisitor {
 
     const declaration = this.states.resolve(this.stack, name)
 
-    return declaration ? [name, declaration] : null
+    return declaration ? { name, declaration, node: literal ?? outputs[0] } : null
   }
 }
 

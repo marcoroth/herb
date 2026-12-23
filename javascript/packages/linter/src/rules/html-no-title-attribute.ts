@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { hasAttribute, getTagLocalName } from "@herb-tools/core"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { getTagLocalName, getAttribute } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
@@ -20,10 +20,12 @@ class NoTitleAttributeVisitor extends BaseRuleVisitor {
       return
     }
 
-    if (hasAttribute(node, "title")) {
+    const attribute = getAttribute(node, "title")
+
+    if (attribute) {
       this.addOffense(
         "The `title` attribute should never be used as it is inaccessible for several groups of users. Use `aria-label` or `aria-describedby` instead. Exceptions are provided for `<iframe>` and `<link>` elements.",
-        node.tag_name!.location,
+        attributeNameLocation(attribute),
       )
     }
   }

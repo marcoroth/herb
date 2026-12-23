@@ -1,7 +1,7 @@
 import dedent from "dedent"
 
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, erbTagLocation } from "../utils/rule-utils.js"
 
 import { DEFAULT_FRAMEWORK } from "@herb-tools/core"
 
@@ -18,7 +18,7 @@ class ERBNoConditionalHTMLElementRuleVisitor extends BaseRuleVisitor {
         Avoid opening and closing \`<${tagName}>\` tags in separate conditional blocks with the same condition. \
         This pattern is difficult to read and maintain. ${this.suggestionFor(tagName, condition)}
       `,
-      node.location,
+      node.open_conditional ? erbTagLocation(node.open_conditional) : node.location,
     )
 
     this.visitChildNodes(node)

@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeValueLocation, attributeValueTextLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import { ACTION_ATTRIBUTE_SCHEMA, BY_ATTRIBUTE, StateScopeMap, collectCountedFolds, declaredKind, isActionAttribute, isDerived, kindWithArticle } from "../utils/state-directives-utils.js"
 import { balancedQuotes, clauses, eventSpecProblem, names, splitOutsideQuotes, unquote } from "@herb-tools/client/directives"
@@ -6,9 +6,15 @@ import { balancedQuotes, clauses, eventSpecProblem, names, splitOutsideQuotes, u
 import { forEachAttribute, getAttributeName, getStaticAttributeValueContent, hasDynamicOutput, getAttributeValueNodes } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ParserOptions, ERBBlockNode, HTMLOpenTagNode, HTMLAttributeNode, ERBOpenTagNode } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, ERBBlockNode, HTMLOpenTagNode, HTMLAttributeNode, ERBOpenTagNode, Location } from "@herb-tools/core"
 import type { ActionClause, ActionAttribute } from "../utils/state-directives-utils.js"
 import type { StateDeclaration } from "@herb-tools/client/directives"
+
+interface ClauseSource {
+  attribute: HTMLAttributeNode
+  text: string
+  start: number
+}
 
 class StateValidActionsVisitor extends BaseRuleVisitor {
   private states: StateScopeMap
@@ -62,18 +68,25 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
     if (!balancedQuotes(value)) {
       this.addOffense(
         `\`${name}="${value}"\` has an unbalanced quote. Close the \`'\`, since separators inside quotes stay literal.`,
-        attribute.location,
+        attributeValueLocation(attribute),
       )
 
       return
     }
 
+    let offset = 0
+
     for (const clause of clauses(value)) {
-      this.checkClause(attribute, name, clause)
+      const text = clause.event === null ? clause.rest : `${clause.event}->${clause.rest}`
+      const start = value.indexOf(text, offset)
+
+      this.checkClause({ attribute, text, start }, name, clause)
+
+      offset = start + text.length
     }
   }
 
-  private checkClause(attribute: HTMLAttributeNode, name: ActionAttribute, clause: ActionClause): void {
+  private checkClause(source: ClauseSource, name: ActionAttribute, clause: ActionClause): void {
     const schema: { operation: string, needs?: string, bare?: boolean } = ACTION_ATTRIBUTE_SCHEMA[name]
 
     if (clause.event === "" || (clause.rest.trim() === "" && !schema.bare)) {
@@ -81,7 +94,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
         clause.event === ""
           ? `\`${name}\` has a clause with no event before the arrow. Name one, like \`click->\`, or drop the arrow to use the element's default event.`
           : `\`${name}\` has a clause with nothing after the event. Name the state to write, like \`${clause.event}->open\`.`,
-        attribute.location,
+        this.clauseLocation(source),
       )
 
       return
@@ -92,7 +105,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
     if (problem !== null) {
       this.addOffense(
         `\`${clause.event}\` in \`${name}\` ${problem}`,
-        attribute.location,
+        this.clauseLocation(source, clause.event!),
       )
 
       return
@@ -107,27 +120,27 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
       this.addOffense(
         `\`${name}\` lists several ${what}s in one clause. A clause takes one ${what}, so separate the clauses with spaces, like \`${name}="${separated}"\`.`,
-        attribute.location,
+        this.clauseLocation(source),
       )
 
       return
     }
 
     if (schema.operation === "set") {
-      this.checkAssignment(attribute, clause.rest)
+      this.checkAssignment(source, clause.rest)
 
       return
     }
 
     for (const stateName of names(clause.rest)) {
-      const declaration = this.declarationOf(attribute, stateName)
+      const declaration = this.declarationOf(source, stateName)
 
       if (!declaration) continue
 
       if (isDerived(declaration)) {
         this.addOffense(
           `\`${name}\` on \`${stateName}\` can never work, because \`${stateName}\` is derived from \`${declaration.defaultSource}\`. Write the states it reads instead.`,
-          attribute.location,
+          this.stateLocation(source, stateName),
         )
 
         continue
@@ -136,7 +149,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
       if (this.counted.has(stateName)) {
         this.addOffense(
           `\`${name}\` on \`${stateName}\` can never work, because \`${stateName}\` is counted from the template's loop. Write the item states its condition reads instead.`,
-          attribute.location,
+          this.stateLocation(source, stateName),
         )
 
         continue
@@ -153,19 +166,19 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
         this.addOffense(
           `\`${name}\` on \`${stateName}\` can never work, because \`${stateName}\` is ${kindWithArticle(kind)} and it needs ${kindWithArticle(schema.needs)}. ${advice}.`,
-          attribute.location,
+          this.stateLocation(source, stateName),
         )
       }
     }
   }
 
-  private checkAssignment(attribute: HTMLAttributeNode, assignment: string): void {
+  private checkAssignment(source: ClauseSource, assignment: string): void {
     const separator = assignment.indexOf("=")
 
     if (separator < 1) {
       this.addOffense(
         `\`${assignment.trim()}\` in \`data-herb-set\` is not a \`state=value\` pair. Write the value to set, like \`${assignment.trim()}=true\`, or use \`data-herb-toggle\` to flip a boolean.`,
-        attribute.location,
+        this.clauseLocation(source, assignment.trim()),
       )
 
       return
@@ -173,14 +186,14 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
     const name = assignment.slice(0, separator).trim()
     const raw = unquote(assignment.slice(separator + 1).trim())
-    const declaration = this.declarationOf(attribute, name)
+    const declaration = this.declarationOf(source, name)
 
     if (!declaration) return
 
     if (isDerived(declaration)) {
       this.addOffense(
         `\`${name}=${raw}\` can never work, because \`${name}\` is derived from \`${declaration.defaultSource}\`. Write the states it reads instead.`,
-        attribute.location,
+        this.clauseLocation(source, assignment.trim()),
       )
 
       return
@@ -189,7 +202,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
     if (this.counted.has(name)) {
       this.addOffense(
         `\`${name}=${raw}\` can never work, because \`${name}\` is counted from the template's loop. Write the item states its condition reads instead.`,
-        attribute.location,
+        this.clauseLocation(source, assignment.trim()),
       )
 
       return
@@ -206,7 +219,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
       this.addOffense(
         `\`${name}=${raw}\` does not parse as ${kind === "integer" ? "an Integer" : "a Boolean"}, and \`${name}\` is declared as one. ${advice}.`,
-        attribute.location,
+        this.clauseLocation(source, assignment.trim()),
       )
     }
   }
@@ -220,11 +233,21 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `\`${BY_ATTRIBUTE}="${value}"\` is not an integer, so the step falls back to 1. Use a whole number, like \`${BY_ATTRIBUTE}="2"\`.`,
-      attribute.location,
+      attributeValueLocation(attribute),
     )
   }
 
-  private declarationOf(attribute: HTMLAttributeNode, name: string): StateDeclaration | null {
+  private clauseLocation({ attribute, text, start }: ClauseSource, part: string = text): Location {
+    return attributeValueTextLocation(attribute, part, start + Math.max(text.indexOf(part), 0))
+  }
+
+  private stateLocation({ attribute, text, start }: ClauseSource, name: string): Location {
+    const arrow = text.indexOf("->")
+
+    return attributeValueTextLocation(attribute, name, arrow === -1 ? start : start + arrow + 2)
+  }
+
+  private declarationOf(source: ClauseSource, name: string): StateDeclaration | null {
     const declaration = this.states.resolve(this.stack, name)
 
     if (declaration) return declaration
@@ -236,7 +259,7 @@ class StateValidActionsVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `Nothing in scope here declares the state \`${name}\`. Declare it with \`<%# herb:state (${name}: ...) %>\`, or use one of the states in scope.${listing}`,
-      attribute.location,
+      this.stateLocation(source, name),
     )
 
     return null

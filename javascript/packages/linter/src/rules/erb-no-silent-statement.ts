@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, locationFromContentRange } from "../utils/rule-utils.js"
 import {
   blockArgumentNames,
   blockLocalVariableNames,
@@ -103,12 +103,15 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
     if (isSideEffectCall(statement)) return
     if (this.isSlotSetterOnBuilder(statement)) return
 
-    const content = node.content?.value?.trim()
+    if (!node.content) return
+
+    const { value, location } = node.content
+    const content = value.trim()
     if (!content) return
 
     this.addOffense(
       `Avoid using silent ERB tags for statements. Move \`${content}\` to a controller, helper, or presenter.`,
-      node.location,
+      locationFromContentRange(location.start, value, value.indexOf(content), content.length),
     )
   }
 }
