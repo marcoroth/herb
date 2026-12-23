@@ -20,6 +20,7 @@ export interface RequestStore {
   name: string
   readMethods: ReadonlySet<string>
   writeMethods: ReadonlySet<string>
+  accessors?: ReadonlySet<string>
 }
 
 export interface RequestStoreOffense {
@@ -33,10 +34,10 @@ function isIndexWrite(call: PrismNode | null): boolean {
   return call.name === "[]=" || INDEX_WRITE_NODES.some(type => isPrismNodeType(call, type))
 }
 
-function changesStore(chain: PrismNode[], store: RequestStore): boolean {
-  const calls = chain.filter(call => !RECEIVER_RETURNING_METHODS.has(call.name))
+function changesStore(calls: PrismNode[], store: RequestStore): boolean {
+  const storeCalls = calls.filter(call => !RECEIVER_RETURNING_METHODS.has(call.name))
 
-  for (const [index, call] of calls.entries()) {
+  for (const [index, call] of storeCalls.entries()) {
     const writeMethods = index === 0 ? store.writeMethods : VALUE_WRITE_METHODS
 
     if (isIndexWrite(call) || writeMethods.has(call.name)) return true
@@ -46,8 +47,16 @@ function changesStore(chain: PrismNode[], store: RequestStore): boolean {
   return false
 }
 
+function storeCallsOf(chain: PrismNode[], store: RequestStore): PrismNode[] {
+  const index = chain.findIndex(call => !store.accessors?.has(call.name))
+
+  return index === -1 ? [] : chain.slice(index)
+}
+
 function describesStore(reads: RequestStateRead[], store: RequestStore): boolean {
-  return reads.every(({ call }) => {
+  return reads.every(({ chain }) => {
+    const call = storeCallsOf(chain, store)[0]
+
     if (!call?.name || !/^[a-z_]/i.test(call.name)) return true
 
     return store.readMethods.has(call.name) || store.writeMethods.has(call.name) || RUBY_OBJECT_METHODS.has(call.name)
@@ -85,10 +94,12 @@ export function requestStoreOffensesIn(result: ParseResult, store: RequestStore,
 
   if (!describesStore(reads, store)) return []
 
-  return reads.map(({ node, call, chain, defaultedLocal, baseOffset }) => {
+  return reads.map(({ node, chain, defaultedLocal, baseOffset }) => {
+    const calls = storeCallsOf(chain, store)
+    const call = calls[0] ?? null
     const lookup = requestStateLookupFor(call)
     const indexWrite = isIndexWrite(call)
-    const write = changesStore(chain, store)
+    const write = changesStore(calls, store)
 
     let endOffset = endOffsetOf(node.location)
 
