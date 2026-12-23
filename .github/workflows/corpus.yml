@@ -582,6 +582,200 @@ jobs:
         run: |-
           npx tsx javascript/packages/minifier/scripts/verify-corpus.ts "corpus/erb/**/*.erb"
 
+  linter:
+    name: Linter Offenses
+    if: github.event_name == 'pull_request'
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check out the base branch
+        env:
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |-
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add base "$base_sha"
+
+      - name: Check whether the linter changed
+        id: source
+        run: |-
+          if diff -rq base/javascript/packages/linter/src javascript/packages/linter/src; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node
+        if: steps.source.outputs.changed == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: "yarn"
+
+      - name: yarn install
+        if: steps.source.outputs.changed == 'true'
+        run: yarn install --frozen-lockfile
+
+      - name: Find the added and changed rules
+        id: rules
+        if: steps.source.outputs.changed == 'true'
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/changed-rules.ts \
+            --base base/javascript/packages/linter \
+            --branch javascript/packages/linter \
+            --out rules.json
+
+          echo "changed=$(jq -r '.changed | join(",")' rules.json)" >> "$GITHUB_OUTPUT"
+          echo "all=$(jq -r '.added + .changed | join(",")' rules.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Clone corpus
+        if: steps.rules.outputs.all != ''
+        run: |-
+          git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
+          mkdir -p corpus/runs
+
+      - name: Add LLVM apt Repo
+        if: steps.rules.outputs.all != ''
+        timeout-minutes: 5
+        run: |-
+          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo apt update
+
+      - name: Install APT dependencies
+        if: steps.rules.outputs.all != ''
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+
+      - name: Setup Emscripten
+        if: steps.rules.outputs.all != ''
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.2
+          actions-cache-folder: emsdk-cache-corpus-linter
+
+      - name: Set up Ruby
+        if: steps.rules.outputs.all != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Render Templates
+        if: steps.rules.outputs.all != ''
+        run: bundle exec rake templates
+
+      - name: Build the linter
+        if: steps.rules.outputs.all != ''
+        run: yarn nx build @herb-tools/linter
+
+      # Both linters run on this branch's parser, so the comparison only shows
+      # what the rules do differently. The copy lives outside of
+      # `javascript/packages`, where its name would clash with the workspace.
+      - name: Build the base linter
+        if: steps.rules.outputs.changed != ''
+        run: |-
+          cp -R base/javascript/packages/linter javascript/linter-base
+
+          if [ -d javascript/packages/linter/node_modules ]; then
+            cp -R javascript/packages/linter/node_modules javascript/linter-base/node_modules
+          fi
+
+          cd javascript/linter-base
+          npx rolldown -c
+
+      - name: Lint the corpus with the base linter
+        if: steps.rules.outputs.changed != ''
+        env:
+          RULES: ${{ steps.rules.outputs.changed }}
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/measure.ts \
+            --linter javascript/linter-base \
+            --corpus corpus/erb \
+            --only "$RULES" \
+            --out corpus/runs/linter-baseline.json
+
+      - name: Lint the corpus with this branch
+        if: steps.rules.outputs.all != ''
+        env:
+          RULES: ${{ steps.rules.outputs.all }}
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/measure.ts \
+            --linter javascript/packages/linter \
+            --corpus corpus/erb \
+            --only "$RULES" \
+            --out corpus/runs/linter-branch.json
+
+      - name: Write the report
+        if: steps.rules.outputs.all != ''
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/report.ts \
+            --rules rules.json \
+            --base corpus/runs/linter-baseline.json \
+            --branch corpus/runs/linter-branch.json \
+            --corpus corpus/erb \
+            --commit "$(git -C corpus rev-parse HEAD)" \
+            --out linter-comment.md
+
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |-
+          if [ "$FROM_FORK" = "true" ]; then
+            echo "Pull request comes from a fork, so the token cannot comment. The report is in the job summary."
+            exit 0
+          fi
+
+          existing=$(gh api --paginate "repos/${{ github.repository }}/issues/$NUMBER/comments" \
+            --jq '.[] | select(.body | contains("<!-- corpus-linter-report -->")) | .id' | head -n 1)
+
+          if [ ! -f linter-comment.md ]; then
+            if [ -n "$existing" ]; then
+              gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$existing"
+              echo "Removed obsolete linter comment $existing."
+            else
+              echo "No linter rule was added or changed; not posting a comment."
+            fi
+          elif [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -F body=@linter-comment.md >/dev/null
+            echo "Updated comment $existing."
+          else
+            gh pr comment "$NUMBER" --body-file linter-comment.md
+            echo "Posted a new comment."
+          fi
+
+      - name: Job summary
+        if: always()
+        run: |-
+          if [ -f linter-comment.md ]; then
+            cat linter-comment.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No linter rule was added or changed, or the report did not run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload runs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: corpus-linter-runs
+          path: corpus/runs/linter-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
   printer:
     name: Printer Roundtrip
     # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
