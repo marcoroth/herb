@@ -1193,7 +1193,6 @@ export class Linter {
       line: number
       raw: string
       count: number
-      countRaw: string
     }
 
     const existing = new Map<string, ExistingEntry>()
@@ -1212,7 +1211,6 @@ export class Linter {
           line: i + 1,
           raw: parsed.match,
           count: entry.count,
-          countRaw: entry.countRaw,
         })
       }
     }
@@ -1239,7 +1237,7 @@ export class Linter {
     let rewritten = 0
     let deleted = 0
 
-    const rewriteOps: Array<{ line: number, ruleName: string, pattern: RegExp, count: number }> = []
+    const rewriteOps: Array<{ line: number, ruleName: string, count: number }> = []
     const deleteOps: Array<{ line: number, ruleName: string, oldRaw: string }> = []
 
     for (const [ruleName, current] of existing) {
@@ -1254,21 +1252,17 @@ export class Linter {
 
       if (actual === current.count) continue
 
-      const pattern = new RegExp(`(\\b${ruleName}\\s+)${current.countRaw}\\b`)
-      const newRaw = current.raw.replace(pattern, `$1${actual}`)
-
-      if (newRaw !== current.raw) {
-        rewriteOps.push({ line: current.line, ruleName, pattern, count: actual })
-        rewritten++
-      }
+      rewriteOps.push({ line: current.line, ruleName, count: actual })
+      rewritten++
     }
 
     for (const op of rewriteOps) {
       const index = (op.line - 1) * 2
-      const parsed = parseHerbDisableLine(segments[index])
-      if (!parsed) continue
+      const original = segments[index]
+      const entry = parseHerbDisableLine(original)?.fileScopedEntries.find(entry => entry.name === op.ruleName && entry.count !== "all")
+      if (!entry) continue
 
-      segments[index] = segments[index].replace(parsed.match, parsed.match.replace(op.pattern, `$1${op.count}`))
+      segments[index] = original.slice(0, entry.countOffset) + op.count + original.slice(entry.countOffset + entry.countLength)
     }
 
     for (const op of [...deleteOps].sort((a, b) => b.line - a.line)) {
@@ -1286,7 +1280,9 @@ export class Linter {
         if (stripped.trim().length === 0) {
           const joinsLineBreaks = segments[index - 1] === "\r" && segments[index + 2] === "" && segments[index + 3] === "\n"
 
-          if (index + 1 < segments.length && !joinsLineBreaks) {
+          if (joinsLineBreaks && segments[index + 1] === "\n") {
+            segments.splice(index - 1, 3, "\r\n")
+          } else if (index + 1 < segments.length && !joinsLineBreaks) {
             segments.splice(index, 2)
           } else if (index > 0) {
             segments.splice(index - 1, 2)

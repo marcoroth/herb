@@ -226,6 +226,39 @@ describe("file-scoped herb:disable autofix", () => {
     })
   })
 
+  test("updateCounters keeps the blank lines around an unused entry between a lone carriage return and a line feed", () => {
+    const source = "<p></p>\r\r<%# herb:disable html-tag-name-lowercase 4 %>\n\n<p></p>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r\r\n\n<p></p>",
+      inserted: 0,
+      rewritten: 0,
+      deleted: 1,
+    })
+  })
+
+  test("updateCounters rewrites the matching entry when one rule name ends with another", () => {
+    class NameLowercaseRule extends HTMLAttributeDoubleQuotesRule {
+      static ruleName = "name-lowercase"
+    }
+
+    const linter = new Linter(Herb, [HTMLTagNameLowercaseRule, NameLowercaseRule])
+    const source = dedent`
+      <%# herb:disable html-tag-name-lowercase 5, name-lowercase 2 %>
+      <DIV class='a' id='b' title='c'></DIV>
+    `
+
+    expect(linter.updateCounters(source)).toEqual({
+      source: dedent`
+        <%# herb:disable html-tag-name-lowercase 2, name-lowercase 3 %>
+        <DIV class='a' id='b' title='c'></DIV>
+      `,
+      inserted: 0,
+      rewritten: 2,
+      deleted: 0,
+    })
+  })
+
   test("updateCounters rewrites every drifted count in one directive", () => {
     const linter = buildLinter()
     const source = dedent`
