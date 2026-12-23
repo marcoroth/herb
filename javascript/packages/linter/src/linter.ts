@@ -1,4 +1,5 @@
 import picomatch from "picomatch"
+import { ZodError } from "zod"
 
 import { DEFAULT_FRAMEWORK, Location, ParseResult, ParserOptions, semverGreaterThan } from "@herb-tools/core"
 import { IdentityPrinter, IndentPrinter } from "@herb-tools/printer"
@@ -14,10 +15,8 @@ import { browserRules } from "./browser/rules.js"
 
 import type { DOMNodeLike } from "./browser/dom-to-ast.js"
 
-import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
-
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
-import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
+import { getRuleOptions, resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
 
 import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift, LinterRule } from "./types.js"
 import type { DocumentNode, LexResult, HerbBackend } from "@herb-tools/core"
@@ -70,6 +69,27 @@ export interface FilterRulesResult {
 export interface FilterRulesOptions {
   only?: string[]
   all?: boolean
+}
+
+export class RuleOptionsValidationError extends Error {
+  constructor(ruleName: string, problem: string) {
+    super(`${ruleName}: ${problem}`)
+  }
+}
+
+function validationErrorFor(ruleName: string, error: ZodError): RuleOptionsValidationError {
+  const issue = error.issues[0]!
+  const path = issue.path.map(String)
+
+  if (issue.code === "unrecognized_keys") {
+    const names = issue.keys.map(key => [...path, key].join("."))
+    return new RuleOptionsValidationError(ruleName, `Unknown options: ${names.join(", ")}`)
+  }
+
+  const message = issue.message.replace(/^Invalid input: /, "")
+  const problem = path.length ? `${path.join(".")}: ${message}` : message
+
+  return new RuleOptionsValidationError(ruleName, `Invalid options: ${problem}`)
 }
 
 export class Linter {
@@ -129,6 +149,33 @@ export class Linter {
     this.rules = rules !== undefined ? rules : this.getDefaultRules()
     this.allAvailableRules = allAvailableRules !== undefined ? allAvailableRules : this.rules
     this.offenses = []
+
+    for (const ruleClass of this.allAvailableRules) {
+      if (config?.linter?.rules?.[ruleClass.ruleName]) this.createRule(ruleClass)
+    }
+  }
+
+  private createRule(ruleClass: RuleClass): Rule {
+    const rule = new ruleClass()
+    const { ruleName } = ruleClass
+    const config = this.config?.linter?.rules?.[ruleName]
+    if (!config) return rule
+
+    const options = getRuleOptions(config)
+    const keys = Object.keys(options)
+    if (!keys.length) return rule
+
+    if (typeof rule.configure !== "function") {
+      throw new RuleOptionsValidationError(ruleName, `Unknown options: ${keys.join(", ")}`)
+    }
+
+    try {
+      return rule.configure(options)
+    } catch (error) {
+      if (error instanceof ZodError) throw validationErrorFor(ruleName, error)
+
+      throw error
+    }
   }
 
   /**
@@ -661,7 +708,7 @@ export class Linter {
     ])
 
     const regularRules = this.rules.filter(ruleClass => !deferredRuleNames.has(ruleClass.ruleName))
-    const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: new ruleClass() }))
+    const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: this.createRule(ruleClass) }))
     const framework = context?.framework ?? this.config?.framework
 
     const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share([
@@ -699,8 +746,8 @@ export class Linter {
       const hasParserRule = this.findRuleClass("parser-no-errors")
 
       if (hasParserRule) {
-        const rule = new ParserNoErrorsRule()
-        const offenses = rule.check(parseResult)
+        const rule = this.createRule(hasParserRule) as ParserRule
+        const offenses = rule.check(parseResult) as LintOffense[]
 
         this.offenses.push(...offenses)
       }
@@ -812,7 +859,7 @@ export class Linter {
       const deferredRuleClass = this.findRuleClass(deferredRuleName)
       if (!deferredRuleClass) continue
 
-      const deferredRule = new deferredRuleClass() as Rule
+      const deferredRule = this.createRule(deferredRuleClass)
 
       if (this.isSourceRuleClass(deferredRuleClass)) {
         const unboundOffenses = (deferredRule as SourceRule).check(source, contextForRule(deferredRuleClass, context))
@@ -942,7 +989,7 @@ export class Linter {
     for (const ruleClass of this.rules) {
       if (!this.isParserRuleClass(ruleClass)) continue
 
-      const rule = new ruleClass() as ParserRule
+      const rule = this.createRule(ruleClass) as ParserRule
       const unboundOffenses = this.executeRule(ruleClass, rule, parseResult, null as unknown as LexResult, "", fullContext)
 
       this.offenses.push(...this.bindSeverity(unboundOffenses, ruleClass.ruleName))
@@ -1063,7 +1110,7 @@ export class Linter {
           continue
         }
 
-        const rule = new ruleClass() as ParserRule
+        const rule = this.createRule(ruleClass) as ParserRule
         const isUnsafe = (ruleClass as any).unsafeAutocorrectable === true || offense.autofixContext?.unsafe === true
 
         if (!rule.autofix) {
@@ -1142,7 +1189,7 @@ export class Linter {
           continue
         }
 
-        const rule = new ruleClass() as SourceRule
+        const rule = this.createRule(ruleClass) as SourceRule
         const isUnsafe = (ruleClass as any).unsafeAutocorrectable === true || offense.autofixContext?.unsafe === true
 
         if (!rule.autofix) {

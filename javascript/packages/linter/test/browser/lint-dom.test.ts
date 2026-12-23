@@ -135,6 +135,13 @@ describe("which rules run in the browser", () => {
     expect(withConfig.appliesTo(rule, "browser")).toBe(true)
   })
 
+  test("applies custom options when linting a rendered document", () => {
+    const config = { linter: { rules: { "html-allowed-script-type": { environments: ["browser"], allowBlank: false } } } }
+    const linter = createBrowserLinter({ config: config as any, only: ["html-allowed-script-type"] })
+
+    expect(linter.lintElement(dom`<div><script></script></div>`).offenses.map(offense => offense.rule)).toEqual(["html-allowed-script-type"])
+  })
+
   test("lets config take out a rule the rule itself runs", () => {
     const config = { linter: { rules: { "html-no-duplicate-ids": { environments: ["cli"] } } } }
 

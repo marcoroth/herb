@@ -1,11 +1,12 @@
 import { Diagnostic, LexResult, ParseResult, Location } from "@herb-tools/core"
+import { z } from "zod"
 
 import type { rules } from "./rules.js"
 import type { DiagnosticTag, HerbError, SourcePath } from "@herb-tools/core"
 import type { HerbBackend, Node, ParserOptions } from "@herb-tools/core"
 import type { AncestorChain, RenderGraph, PartialIndex } from "@herb-tools/analysis"
 import type { DOMNodeLike } from "./browser/dom-to-ast.js"
-import type { Framework, Environment, RuleConfig, TemplateEngine } from "@herb-tools/config"
+import type { Framework, Environment, BaseRuleConfig, TemplateEngine } from "@herb-tools/config"
 import type { Mutable } from "@herb-tools/rewriter"
 import type { RuleVersion } from "@herb-tools/core"
 
@@ -21,7 +22,35 @@ export const DEFAULT_LINTER_PARSER_OPTIONS: Partial<ParserOptions> = {
   track_whitespace: true,
 }
 
-export type FullRuleConfig = Required<Pick<RuleConfig, 'enabled' | 'severity'>> & Omit<RuleConfig, 'enabled' | 'severity'>
+export type FullRuleConfig = Required<Pick<BaseRuleConfig, 'enabled' | 'severity'>> & Omit<BaseRuleConfig, 'enabled' | 'severity'>
+
+abstract class BaseRule<TOptions extends object = object> {
+  private configuredOptions: TOptions | undefined
+
+  get defaultOptions(): TOptions {
+    return {} as TOptions
+  }
+
+  get optionsSchema(): z.ZodType<TOptions> {
+    return z.object({}).strict() as z.ZodType<TOptions>
+  }
+
+  get options(): TOptions {
+    this.configuredOptions ??= this.validateOptions()
+
+    return this.configuredOptions
+  }
+
+  validateOptions(options: Partial<TOptions> = {}): TOptions {
+    return this.optionsSchema.parse({ ...this.defaultOptions, ...options })
+  }
+
+  configure(options: Partial<TOptions> = {}): this {
+    this.configuredOptions = this.validateOptions(options)
+
+    return this
+  }
+}
 
 /**
  * Automatically inferred union type of all available linter rule names.
@@ -115,7 +144,10 @@ export const DEFAULT_ENVIRONMENT: Environment = "cli"
 /**
  * Base class for parser rules.
  */
-export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
+export abstract class ParserRule<
+  TAutofixContext extends BaseAutofixContext = BaseAutofixContext,
+  TOptions extends object = object
+> extends BaseRule<TOptions> {
   static type = "parser" as const
   static ruleName: string
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
@@ -202,7 +234,10 @@ export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = Ba
 /**
  * Base class for lexer rules.
  */
-export abstract class LexerRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
+export abstract class LexerRule<
+  TAutofixContext extends BaseAutofixContext = BaseAutofixContext,
+  TOptions extends object = object
+> extends BaseRule<TOptions> {
   static type = "lexer" as const
   static ruleName: string
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
@@ -379,7 +414,10 @@ export const DEFAULT_LINT_CONTEXT: LintContext = {
   parkedRoots: undefined
 } as const
 
-export abstract class SourceRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
+export abstract class SourceRule<
+  TAutofixContext extends BaseAutofixContext = BaseAutofixContext,
+  TOptions extends object = object
+> extends BaseRule<TOptions> {
   static type = "source" as const
   static ruleName: string
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */

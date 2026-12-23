@@ -182,6 +182,13 @@ linter:
     html-tag-name-lowercase:
       severity: warning  # Options: error, warning, info, hint
 
+    # Set options defined by a specific rule
+    html-allowed-script-type:
+      allowedTypes:
+        - text/javascript
+        - application/json
+      allowBlank: false
+
     # Rule with file pattern restrictions
     html-img-require-alt:
       # Only apply this rule to files matching these patterns
@@ -259,6 +266,8 @@ linter:
 If the rule also sets `frameworks`, that list decides where it runs. Turning on every rule with `all: enabled: true` doesn't have this effect, so each framework-specific rule has to be enabled by name.
 
 Enabling a rule this way doesn't change how templates are parsed. Herb only reads Action View helpers like `tag.div` as HTML elements under `framework: actionview`, so rules that depend on that can report less on other frameworks.
+
+Rules may also define their own options. These are documented on the individual rule page and can be set alongside the common options above. Herb validates those options after built-in and project-local rules are loaded, so misspelled option names and values of the wrong type produce configuration errors.
 
 ### Setting the Default for All Rules <Badge type="tip" text="^0.11.0" />
 
