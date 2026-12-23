@@ -9,7 +9,7 @@ import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.j
 
 const COOKIES: RequestStore = {
   name: "cookies",
-  readMethods: new Set(["[]", "fetch", "key?", "has_key?", "include?", "each", "to_hash", "to_h", "empty?", "any?"]),
+  readMethods: new Set(["[]", "fetch", "key?", "has_key?", "include?", "each", "to_hash", "to_h", "to_header", "any?", "deleted?", "committed?"]),
   writeMethods: new Set(["[]=", "delete", "clear", "update"]),
   accessors: new Set(["signed", "encrypted", "permanent", "signed_or_encrypted"]),
 }
