@@ -341,4 +341,117 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
       `)
     })
   })
+
+  describe("javascript_tag helper", () => {
+    test("unsafe ERB output inside javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag nonce: true do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("escape_javascript inside javascript_tag block", () => {
+      expectError(ESCAPE_JS_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          const name = <%= j @name %>;
+        <% end %>
+      `)
+    })
+
+    test("to_json inside javascript_tag block is safe", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag nonce: true do %>
+          const name = <%= @name.to_json %>;
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag with type text/html is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag with :type => text/html is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag :type => "text/html" do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag with \"type\" => text/html is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag "type" => "text/html" do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("nested data type option does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag data: { type: "text/html" } do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("unsafe ERB output in javascript_tag ensure clause", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          setup();
+        <% ensure %>
+          init(<%= @name %>);
+        <% end %>
+      `)
+    })
+
+    test("javascript_tag inside script tag reports each output tag once", () => {
+      expectError(MESSAGE, [1, 8])
+      expectError(MESSAGE, [1, 32])
+
+      assertOffenses(dedent`
+        <script><%= javascript_tag do %><%= @name %><% end %></script>
+      `)
+    })
+
+    test("options splat after type text/html does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(type: "text/html", **options) do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("type text/html after options splat skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag(**options, type: "text/html") do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
+
+    test("dynamic option key after type text/html does not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(type: "text/html", option_name => "text/javascript") do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+  })
 })
