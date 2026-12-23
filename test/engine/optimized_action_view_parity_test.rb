@@ -144,5 +144,45 @@ module Engine
         <%= stylesheet_link_tag "a", nonce: nonce, **options %>
       ERB
     end
+
+    test "indentation before a close tag with text after it" do
+      assert_matches_erubi(%(<%= content_tag :li do %>x\n  <% end %>after\n))
+    end
+
+    test "indentation before a close tag at the end of the template" do
+      assert_matches_erubi(%(<%= content_tag :li do %>x\n  <% end %>))
+    end
+
+    test "indentation before a close tag with a tag after it" do
+      assert_matches_erubi(%(<%= content_tag :li do %>x\n  <% end %><%= 1 %>\n))
+    end
+
+    test "indentation before a close tag with a statement tag after it" do
+      assert_matches_erubi(%(<%= content_tag :li do %>x\n  <% end %><% y = 1 %>\nz\n))
+    end
+
+    test "indentation before a close tag nested in another helper" do
+      assert_matches_erubi(%(<%= content_tag :ul do %>\n  <%= content_tag :li do %>x\n  <% end %><% end %>\nz\n))
+    end
+
+    test "spaces between a code tag and a close tag" do
+      assert_matches_erubi(%(<%= content_tag :li do %><% y = 1 %>  <% end %>after\n))
+    end
+
+    test "spaces between a code tag and a close tag stay when the newline is trimmed" do
+      assert_compiled_snapshot(%(<%= content_tag :li do %><% y = 1 %>  <% end %>\nafter\n), visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "indentation on its own line after a code tag" do
+      assert_matches_erubi(%(<%= content_tag :li do %>x<% y = 1 %>\n  <% end %>\nafter\n))
+    end
+
+    test "indentation before a close tag with a condition after it" do
+      assert_matches_erubi(%(<%= content_tag :li do %>x\n  <% end %><% if true %>y<% end %>\nz\n))
+    end
+
+    test "indentation before a close tag with a comment after it" do
+      assert_matches_erubi(%(<%= content_tag :li do %>x\n  <% end %><%# note %>\nz\n))
+    end
   end
 end

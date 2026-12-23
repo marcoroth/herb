@@ -103,12 +103,14 @@ module Herb
             if node.close_tag.is_a?(Herb::AST::ERBEndNode)
               remove_trailing_whitespace_from_last_token! if @trim && left_trim?(node.close_tag)
               trims_newline = @trim && at_line_start?
-              extract_and_remove_leading_space! if trims_newline
+              leading_space = trims_newline && !indented_after_inline_code? ? extract_and_remove_leading_space! : ""
+              insert_index = @tokens.length
               add_text("</#{tag_name}>")
 
               if trims_newline
                 @trim_next_whitespace = true
                 pad_trimmed_close_tag_newline!
+                save_pending_leading_whitespace!(leading_space, insert_index) unless leading_space.empty?
               end
             else
               add_text("</#{tag_name}>")
@@ -508,6 +510,8 @@ module Herb
             head = @continued_head
             @continued_head = nil
 
+            settle_pending_close_tag!
+
             code_index = @tokens.length
             raw = head ? head.content.value + node.content.value : node.content.value
 
@@ -742,6 +746,8 @@ module Herb
 
         return add_escaped_erb_tag(node) if erb_escaped?(opening)
 
+        settle_pending_close_tag!
+
         if !skip_comment_check && (erb_omitted?(opening) || inline_ruby_comment?(node))
           unless @trim
             keep_span_line_count(node)
@@ -806,6 +812,14 @@ module Herb
         else
           @padding_before[index] -= 1
         end
+      end
+
+      #: () -> void
+      def settle_pending_close_tag!
+        return unless @pending_close_tag_padding_index
+
+        restore_pending_comment_trim!
+        settle_close_tag_padding!(false)
       end
 
       #: (Integer) -> void
@@ -1093,6 +1107,18 @@ module Herb
         preceding[1].end_with?("\n")
       end
 
+      #: () -> bool
+      def indented_after_inline_code?
+        last_type, last_value = @tokens.last
+        return false unless last_type == :text && last_value.match?(/\A[ \t]+\z/)
+
+        index = preceding_emitting_index
+        return false if index.negative?
+
+        type, value = @tokens[index]
+        type == :code && !value.end_with?("\n")
+      end
+
       def left_trim?(node)
         node.tag_opening&.value == "<%-"
       end
@@ -1295,9 +1321,9 @@ module Herb
         @pending_trim_owns_next_whitespace = false
       end
 
-      def save_pending_leading_whitespace!(whitespace)
+      def save_pending_leading_whitespace!(whitespace, insert_index = @tokens.length)
         @pending_leading_whitespace = whitespace
-        @pending_leading_whitespace_insert_index = @tokens.length
+        @pending_leading_whitespace_insert_index = insert_index
       end
 
       def restore_pending_leading_whitespace!

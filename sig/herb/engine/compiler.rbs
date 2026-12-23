@@ -180,6 +180,9 @@ module Herb
       # : (bool) -> void
       def settle_close_tag_padding!: (bool) -> void
 
+      # : () -> void
+      def settle_pending_close_tag!: () -> void
+
       # : (Integer) -> void
       def drop_unused_close_tag_padding!: (Integer) -> void
 
@@ -236,6 +239,9 @@ module Herb
 
       def preceding_token_ends_with_newline?: () -> untyped
 
+      # : () -> bool
+      def indented_after_inline_code?: () -> bool
+
       def left_trim?: (untyped node) -> untyped
 
       def right_trim?: (untyped node) -> untyped
@@ -282,7 +288,7 @@ module Herb
       # : () -> void
       def drop_pending_trim_newline!: () -> void
 
-      def save_pending_leading_whitespace!: (untyped whitespace) -> untyped
+      def save_pending_leading_whitespace!: (untyped whitespace, ?untyped insert_index) -> untyped
 
       def restore_pending_leading_whitespace!: () -> untyped
 
