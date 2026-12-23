@@ -1,13 +1,15 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getDecodedAttributeValue, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getDecodedAttributeValue, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
 
-import { getAttribute, getTagLocalName, getTokenList, hasStaticAttributeValue } from "@herb-tools/core"
+import { getAttribute, getTagLocalName, hasStaticAttributeValue } from "@herb-tools/core"
 
 import type { HTMLAttributeNode, HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
+    if (isHiddenFromAccessibilityTree(node)) return
+
     this.checkElement(node)
     super.visitHTMLElementNode(node)
   }
@@ -24,7 +26,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
     const labels = LABEL_ATTRIBUTES.filter(name => this.overridesContent(node, name))
 
     if (labels.length === 0) return
-    if (isHiddenFromAccessibilityTree(node) || !hasAccessibleContent(node.body)) return
+    if (!hasAccessibleContent(node.body)) return
 
     const element = isHeadingElement ? `<${tagName}>` : `<${tagName} role="heading">`
 
@@ -51,7 +53,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
     if (!id || !hasNonBlankValue(id)) return false
     if (!hasStaticAttributeValue(id) || !hasStaticAttributeValue(labelledBy)) return true
 
-    return getTokenList(getDecodedAttributeValue(labelledBy)).includes(getDecodedAttributeValue(id))
+    return getIdReferences(labelledBy).includes(getDecodedAttributeValue(id))
   }
 }
 

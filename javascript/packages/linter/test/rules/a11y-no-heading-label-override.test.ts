@@ -192,4 +192,26 @@ describe("a11y-no-heading-label-override", () => {
   test("passes when only a conditionally wrapped element without content is present", () => {
     expectNoOffenses('<h1 aria-label="Acme"><% if link %><a href="/"><% end %><svg></svg><% if link %></a><% end %></h1>')
   })
+
+  test("passes for headings inside hidden elements", () => {
+    expectNoOffenses('<div hidden><h1 aria-label="Other">Title</h1></div>')
+    expectNoOffenses('<div aria-hidden="true"><section><h1 aria-label="Other">Title</h1></section></div>')
+    expectNoOffenses('<template><h1 aria-label="Other">Title</h1></template>')
+  })
+
+  test("fails for headings after a hidden element", () => {
+    expectOverride('<div hidden>Text</div><h1 aria-label="Other">Title</h1>')
+  })
+
+  test("passes for headings with an encoded aria-hidden value", () => {
+    expectNoOffenses('<h1 aria-hidden="&#116;rue" aria-label="Other">Title</h1>')
+  })
+
+  test("passes when the only content is a presentational image", () => {
+    expectNoOffenses('<h1 aria-label="Acme"><img src="logo.svg" alt="Logo" role="presentation"></h1>')
+  })
+
+  test("fails when a non-breaking space joins the heading id to another id", () => {
+    expectOverride('<h1 id="title" aria-labelledby="title&#160;status">Title</h1>', "aria-labelledby")
+  })
 })

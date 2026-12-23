@@ -687,7 +687,59 @@ export function isHiddenFromAccessibilityTree(node: HTMLElementNode): boolean {
   if (NON_RENDERED_ELEMENTS.has(getTagLocalName(node))) return true
   if (getAttribute(node, "hidden")) return true
 
-  return getStaticAttributeValue(node, "aria-hidden")?.trim().toLowerCase() === "true"
+  const ariaHidden = getAttribute(node, "aria-hidden")
+
+  return ariaHidden !== null && getDecodedAttributeValue(ariaHidden).trim().toLowerCase() === "true"
+}
+
+/**
+ * Returns the ids a static attribute refers to, split on ASCII whitespace.
+ * @see https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#space-separated-tokens
+ */
+export function getIdReferences(attribute: HTMLAttributeNode): string[] {
+  return getDecodedAttributeValue(attribute).split(/[\t\n\f\r ]+/).filter(id => id.length > 0)
+}
+
+function onlyReferencesItself(node: HTMLElementNode, labelledBy: HTMLAttributeNode): boolean {
+  const id = getAttribute(node, "id")
+
+  if (!id || !hasStaticAttributeValue(id) || !hasStaticAttributeValue(labelledBy)) return false
+
+  const ownId = getDecodedAttributeValue(id)
+
+  return getIdReferences(labelledBy).every(reference => reference === ownId)
+}
+
+/**
+ * Whether an element is named by its `aria-label`, or by an `aria-labelledby` that refers to
+ * something other than the element itself.
+ */
+export function hasLabel(node: HTMLElementNode): boolean {
+  if (hasNonBlankValue(getAttribute(node, "aria-label"))) return true
+
+  const labelledBy = getAttribute(node, "aria-labelledby")
+
+  return labelledBy !== null && hasNonBlankValue(labelledBy) && !onlyReferencesItself(node, labelledBy)
+}
+
+/**
+ * Whether an image is removed from the accessibility tree by its role. Browsers ignore a
+ * `presentation` or `none` role on elements that are focusable or have ARIA attributes.
+ * @see https://w3c.github.io/aria/#conflict_resolution_presentation_none
+ */
+function isPresentationalImage(node: HTMLElementNode): boolean {
+  const role = getRoleToken(getAttribute(node, "role"))
+
+  if (role !== "presentation" && role !== "none") return false
+  if (hasAttribute(node, "tabindex")) return false
+
+  let hasAriaAttribute = false
+
+  forEachAttribute(node, attribute => {
+    if (getAttributeName(attribute)?.startsWith("aria-")) hasAriaAttribute = true
+  })
+
+  return !hasAriaAttribute
 }
 
 class AccessibleContentVisitor extends Visitor {
@@ -696,9 +748,9 @@ class AccessibleContentVisitor extends Visitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (isHiddenFromAccessibilityTree(node)) return
 
-    const isNamedImage = getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt"))
+    const isNamedImage = getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt")) && !isPresentationalImage(node)
 
-    if (isNamedImage || LABEL_ATTRIBUTES.some(name => hasNonBlankValue(getAttribute(node, name)))) {
+    if (isNamedImage || hasLabel(node)) {
       this.hasAccessibleContent = true
       return
     }

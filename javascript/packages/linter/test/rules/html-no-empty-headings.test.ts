@@ -292,4 +292,72 @@ describe("html-no-empty-headings", () => {
 
     assertOffenses('<h1>&nbsp;</h1>')
   })
+
+  test("fails for empty heading with an aria-labelledby that only references itself", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1 id="title" aria-labelledby="title"></h1>')
+  })
+
+  test("fails for heading with an empty child that only references itself", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><span id="title" aria-labelledby="title title"></span></h1>')
+  })
+
+  test("passes for heading that references itself and another element", () => {
+    expectNoOffenses('<h1 id="title" aria-labelledby="title count"></h1>')
+  })
+
+  test("passes for heading with content that references itself", () => {
+    expectNoOffenses('<h1 id="title" aria-labelledby="title">Title</h1>')
+  })
+
+  test("passes for heading with a dynamic id or aria-labelledby", () => {
+    expectNoOffenses('<h1 id="<%= id %>" aria-labelledby="title"></h1>')
+    expectNoOffenses('<h1 id="title" aria-labelledby="<%= id %>"></h1>')
+  })
+
+  test("fails for heading with only a presentational image", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><img src="logo.svg" alt="Logo" role="presentation"></h1>')
+  })
+
+  test("fails for heading with only an image that has a none role", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><img src="logo.svg" alt="Logo" role="none"></h1>')
+  })
+
+  test("passes for heading with an image that ignores its presentational role", () => {
+    expectNoOffenses('<h1><img src="logo.svg" alt="Logo" role="presentation" tabindex="0"></h1>')
+    expectNoOffenses('<h1><img src="logo.svg" alt="Logo" role="presentation" aria-describedby="hint"></h1>')
+  })
+
+  test("passes for heading with an image that has an image role", () => {
+    expectNoOffenses('<h1><img src="logo.svg" alt="Logo" role="img"></h1>')
+  })
+
+  test("fails for empty heading role in a different case", () => {
+    expectWarning('Heading element `<div role="heading">` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<div role="HEADING" aria-level="1"></div>')
+  })
+
+  test("fails for empty heading role after an unknown role", () => {
+    expectWarning('Heading element `<div role="heading">` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<div role="unknown heading" aria-level="1"></div>')
+  })
+
+  test("passes when heading is not the effective role", () => {
+    expectNoOffenses('<div role="button heading"></div>')
+  })
+
+  test("fails for heading with content hidden by an encoded aria-hidden value", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><span aria-hidden="&#116;rue">Text</span></h1>')
+  })
 })

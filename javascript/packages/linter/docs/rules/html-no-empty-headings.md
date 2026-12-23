@@ -6,7 +6,7 @@
 
 Disallow headings (`h1`, `h2`, etc.) with no accessible content.
 
-Text, ERB output, images with `alt` text and elements with a non-blank `aria-label` or `aria-labelledby` count as accessible content. A heading that has a non-blank `aria-label` or `aria-labelledby` itself is not empty either. Content inside elements that are hidden with `hidden` or `aria-hidden="true"` doesn't count.
+Text, ERB output, images with `alt` text and elements with a non-blank `aria-label` or `aria-labelledby` count as accessible content. A heading that has a non-blank `aria-label` or `aria-labelledby` itself is not empty either. An `aria-labelledby` that only refers to its own element adds nothing, so it doesn't count. Content inside elements that are hidden with `hidden` or `aria-hidden="true"` doesn't count, and neither do images with `role="presentation"` or `role="none"`.
 
 ## Rationale
 

@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, hasAccessibleContent, hasNonBlankValue } from "../utils/rule-utils.js"
-import { getAttribute, getStaticAttributeValue, getTagLocalName } from "@herb-tools/core"
+import { BaseRuleVisitor, HEADING_TAGS, getRoleToken, hasAccessibleContent, hasLabel } from "../utils/rule-utils.js"
+import { getAttribute, getTagLocalName } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLElementNode, ParseResult } from "@herb-tools/core"
@@ -38,13 +38,11 @@ class NoEmptyHeadingsVisitor extends BaseRuleVisitor {
   }
 
   private isEmptyHeading(node: HTMLElementNode): boolean {
-    if (LABEL_ATTRIBUTES.some(name => hasNonBlankValue(getAttribute(node, name)))) return false
-
-    return !hasAccessibleContent(node.body)
+    return !hasLabel(node) && !hasAccessibleContent(node.body)
   }
 
   private hasHeadingRole(node: HTMLElementNode): boolean {
-    return getStaticAttributeValue(node, "role") === "heading"
+    return getRoleToken(getAttribute(node, "role")) === "heading"
   }
 }
 

@@ -12,7 +12,7 @@ Disallow `aria-label` and `aria-labelledby` on a heading that has accessible con
 
 ARIA allows authors to name a heading, but the name replaces the content of the heading for assistive technologies. Screen reader users then hear, and navigate by, different text than the one shown on the page. The label is also easy to forget when the visible text changes. The ARIA Authoring Practices Guide recommends naming headings through their visible content.
 
-A label is fine when the content of the heading is not enough to name it, for example when it only holds an icon, an image without an `alt` text, or text hidden with `aria-hidden="true"`. This rule does not report those headings. ERB output counts as accessible content, because its value is only known when the template renders.
+A label is fine when the content of the heading is not enough to name it, for example when it only holds an icon, an image without an `alt` text, or text hidden with `aria-hidden="true"`. This rule does not report those headings, or headings inside hidden elements. ERB output counts as accessible content, because its value is only known when the template renders.
 
 An `aria-labelledby` that includes the heading's own `id` keeps the content as part of the name, so it is allowed. The rule also skips an `aria-labelledby` when a dynamic value makes it impossible to tell whether the heading references itself.
 
