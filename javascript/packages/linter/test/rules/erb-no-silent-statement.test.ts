@@ -338,6 +338,29 @@ describe("ERBNoSilentStatementRule", () => {
     `)
   })
 
+  test.each([
+    ["an elsif condition", "<% if first? %>", "<% elsif card = other %>"],
+    ["a when condition", "<% case value %><% when 1 %>", "<% when (card = other) %>"],
+    ["an in pattern", "<% case value %><% in 1 %>", "<% in [card] %>"],
+    ["an in guard", "<% case value %><% in 1 %>", "<% in 2 if (card = other) %>"],
+    ["a rescue reference", "<% begin %>", "<% rescue => card %>"],
+  ])("should report after the render block argument is reassigned in %s", (_description, opening, branch) => {
+    expectWarning(
+      'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
+      { line: 5, column: 4 },
+    )
+
+    assertOffenses(dedent`
+      <%= render CardComponent.new do |card| %>
+        ${opening}
+          <% card.with_header { "Header" } %>
+        ${branch}
+          <% card.with_footer { "Footer" } %>
+        <% end %>
+      <% end %>
+    `)
+  })
+
   test("should keep the render block argument when a brace block assigns its own parameter", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `items.each { |card| card = build_card }` to a controller, helper, or presenter.',

@@ -160,6 +160,30 @@ describe("CodeActionProvider", () => {
     })
   })
 
+  it("disables a rule on the line after a lone carriage return", async () => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("html-tag-name-lowercase"), range: Range.create(1, 0, 1, 5) }
+
+    const actions = service.createCodeActions(URI, [diagnostic], "<p>\r<DIV></DIV>\r\n<span></span>\n")
+    const action = actions.find(action => action.title === "Herb Linter: Disable `html-tag-name-lowercase` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(1, 0, 1, 11), newText: "<DIV></DIV> <%# herb:disable html-tag-name-lowercase %>" }
+    ])
+  })
+
+  it("disables all rules on a CRLF line without moving its line ending", async () => {
+    const service = await createService()
+    const diagnostic = disableDiagnostic("html-tag-name-lowercase")
+
+    const actions = service.createCodeActions(URI, [diagnostic], "<DIV></DIV>\r\n<span></span>\r\n")
+    const action = actions.find(action => action.title === "Herb Linter: Disable all linter rules for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, 11), newText: "<DIV></DIV> <%# herb:disable all %>" }
+    ])
+  })
+
   it("fixes indentation to the style the diagnostics were reported against", async () => {
     const service = await createService({ formatter: { indentStyle: "tab", indentWidth: 2 } })
     const document = TextDocument.create(URI, "erb", 1, "<div>\n  <span>Hello</span>\n</div>\n")

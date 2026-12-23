@@ -91,6 +91,107 @@ module Dev
       server.instance_variable_get(:@clients) << client
     end
 
+    def with_host_variable(value)
+      previous = ENV.fetch("HERB_DEV_HOST", nil)
+      ENV["HERB_DEV_HOST"] = value
+      yield
+    ensure
+      ENV["HERB_DEV_HOST"] = previous
+    end
+
+    def bound_address(server)
+      server.instance_variable_get(:@server).local_address.ip_address
+    end
+
+    test "listens on the loopback interface by default" do
+      with_host_variable(nil) do
+        server = build_server
+        server.start
+
+        assert_equal "127.0.0.1", bound_address(server)
+      ensure
+        server&.stop
+      end
+    end
+
+    test "listens on the host from the environment" do
+      with_host_variable("0.0.0.0") do
+        server = build_server
+        server.start
+
+        assert_equal "0.0.0.0", bound_address(server)
+      ensure
+        server&.stop
+      end
+    end
+
+    test "a given host wins over the environment" do
+      with_host_variable("0.0.0.0") do
+        server = Herb::Dev::Server.new(host: "127.0.0.1", port: 0)
+        server.start
+
+        assert_equal "127.0.0.1", bound_address(server)
+      ensure
+        server&.stop
+      end
+    end
+
+    test "a blank host falls back to the loopback interface" do
+      with_host_variable(" ") do
+        assert_equal "127.0.0.1", Herb::Dev::Server.resolve_host
+        assert_equal "127.0.0.1", Herb::Dev::Server.resolve_host("")
+      end
+    end
+
+    test "a port held on all interfaces is not available on the loopback interface" do
+      listener = TCPServer.new("0.0.0.0", 0)
+      port = listener.addr[1]
+
+      refute Herb::Dev::Server.port_available?(port, host: "127.0.0.1")
+      assert_raises(Errno::EADDRINUSE) { Herb::Dev::Server.new(host: "127.0.0.1", port: port).start }
+    ensure
+      listener&.close
+    end
+
+    test "a port held on the loopback interface is not available on all interfaces" do
+      listener = TCPServer.new("127.0.0.1", 0)
+      port = listener.addr[1]
+
+      refute Herb::Dev::Server.port_available?(port, host: "0.0.0.0")
+      assert_raises(Errno::EADDRINUSE) { Herb::Dev::Server.new(host: "0.0.0.0", port: port).start }
+    ensure
+      listener&.close
+    end
+
+    test "checks a port on the host it was asked about" do
+      assert_raises(Errno::EADDRNOTAVAIL) { Herb::Dev::Server.port_available?(65_000, host: "192.0.2.1") }
+    end
+
+    ["127.0.0.1", "0.0.0.0", "::1", "::"].each do |host|
+      test "a server on #{host} stays in the registry without file locks" do
+        begin
+          port = Herb::Dev::Server.find_available_port(65_000, host: host)
+        rescue *Herb::Dev::ServerEntry::ADDRESS_ERRORS
+          skip "#{host} unavailable"
+        end
+
+        server = Herb::Dev::Server.new(host: host, port: port, project_path: "/tmp/project")
+        server.start
+
+        Herb::Dev::ServerEntry.stub(:lock_held?, nil) do
+          assert_equal host, Herb::Dev::ServerEntry.find_by_project("/tmp/project")&.host
+        end
+      ensure
+        server&.stop
+      end
+    end
+
+    test "the url names the host a browser can connect to" do
+      urls = ["127.0.0.1", "0.0.0.0", "::", "192.0.2.1", "2001:db8::1"].map { |host| Herb::Dev::Server.new(host: host, port: 8592).url }
+
+      assert_equal ["ws://localhost:8592", "ws://localhost:8592", "ws://localhost:8592", "ws://192.0.2.1:8592", "ws://[2001:db8::1]:8592"], urls
+    end
+
     test "a server that cannot register itself releases its port" do
       port = Herb::Dev::Server.find_available_port(65_000)
       blocked_entry = File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json")

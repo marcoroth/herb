@@ -8,6 +8,9 @@ export const DEBUG_OUTPUT_METHODS = new Set(["p", "pp", "puts", "print", "warn",
 const CONTROL_FLOW_NODE_TYPES = ["BreakNode", "NextNode", "RedoNode", "RetryNode", "ReturnNode"]
 const COMPARISON_METHODS = new Set(["==", "===", "!=", "<=", ">=", "<=>", "=~"])
 
+const STRING_EVAL_METHODS = new Set(["instance_eval", "class_eval", "module_eval"])
+const EVAL_CONSTANTS = new Set(["Kernel", "TOPLEVEL_BINDING"])
+
 export const SIDE_EFFECT_METHODS = new Set([
   "content_for",
   "provide",
@@ -92,6 +95,21 @@ export function isSleepCall(node: PrismNode): boolean {
   if (!receiver) return true
 
   return isPrismNodeType(receiver, "ConstantReadNode") && receiver.name === "Kernel"
+}
+
+export function isStringEvalCall(node: PrismNode): boolean {
+  if (!isPrismNodeType(node, "CallNode")) return false
+  if (!node.arguments_) return false
+  if (STRING_EVAL_METHODS.has(node.name)) return !node.block
+  if (node.name !== "eval") return false
+
+  const receiver = node.receiver
+
+  if (!receiver || isPrismNodeType(receiver, "SelfNode")) return true
+  if (isPrismNodeType(receiver, "ConstantReadNode")) return EVAL_CONSTANTS.has(receiver.name)
+  if (isPrismNodeType(receiver, "ConstantPathNode")) return !receiver.parent && EVAL_CONSTANTS.has(receiver.name ?? "")
+
+  return isPrismNodeType(receiver, "CallNode") && receiver.name === "binding"
 }
 
 export function rootReceiver(node: PrismNode): PrismNode {
@@ -243,6 +261,9 @@ export function headerAssignedLocalNames(node: PrismNode | null | undefined): st
   if (isPrismNodeType(node, "CallNode")) return [node.receiver, node.arguments_].flatMap(collectAssignedLocalNames)
   if (isPrismNodeType(node, "ForNode")) return [node.index, node.collection].flatMap(collectAssignedLocalNames)
   if (CONDITION_HEADER_TYPES.some(type => isPrismNodeType(node, type))) return collectAssignedLocalNames(node.predicate)
+  if (isPrismNodeType(node, "WhenNode")) return (node.conditions ?? []).flatMap(collectAssignedLocalNames)
+  if (isPrismNodeType(node, "InNode")) return collectAssignedLocalNames(node.pattern)
+  if (isPrismNodeType(node, "RescueNode")) return [...(node.exceptions ?? []), node.reference].flatMap(collectAssignedLocalNames)
 
   return []
 }
