@@ -2,7 +2,7 @@ import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { getStaticTagAttributes, isTagAttributesCall } from "../utils/action-view-utils.js"
-import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, escapeHTML, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
+import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, LintOffense, FullRuleConfig } from "../types.js"
 import type { StaticTagAttribute } from "../utils/action-view-utils.js"
@@ -20,6 +20,7 @@ interface StaticAttributesAutofixContext extends BaseAutofixContext {
 
 type UnnecessaryTagAttributesAutofixContext = TagHelperAutofixContext | StaticAttributesAutofixContext
 
+const MAX_STATIC_ATTRIBUTES = 2
 const HELPER_COMPATIBLE_TAG_NAME = /^[a-z][a-z0-9-]*$/
 const VARIABLE_NODE_TYPES = ["LocalVariableReadNode", "InstanceVariableReadNode", "ConstantReadNode"] as const
 const METHOD_NAME = /^[A-Za-z_]\w*[?!]?$/
@@ -95,7 +96,7 @@ function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { hel
 }
 
 function escapeAttributeValue(value: string): string {
-  return escapeHTML(value).replace(/&#39;/g, "'")
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
 }
 
 function collapseLines(value: string): string {
@@ -152,7 +153,7 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
     if (!isEntireERBContent(node)) return
 
     const attributes = getStaticTagAttributes(node.prismNode)
-    if (!attributes) return
+    if (!attributes || attributes.length > MAX_STATIC_ATTRIBUTES) return
 
     const staticAttributes = attributes.map(attribute => printAttribute(attribute, this.isSeparated)).join(" ")
 

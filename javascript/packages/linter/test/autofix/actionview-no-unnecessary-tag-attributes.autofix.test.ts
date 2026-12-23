@@ -131,7 +131,7 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
 
   test("escapes inlined values", () => {
     const input = `<a href="/" <%= tag.attributes(title: "Don't 'mix' <b> & <i>") %>>Home</a>`
-    const expected = `<a href="/" title="Don't 'mix' &lt;b&gt; &amp; &lt;i&gt;">Home</a>`
+    const expected = `<a href="/" title="Don't 'mix' &lt;b> &amp; &lt;i>">Home</a>`
 
     const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
     const result = linter.autofix(input, { framework: "actionview" })
@@ -169,16 +169,21 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
   })
 
   test("keeps line breaks around inlined attributes", () => {
-    const input = `<a
-  href="/"
-  <%= tag.attributes(id: "home") %>
-  title="Home"
->Home</a>`
-    const expected = `<a
-  href="/"
-  id="home"
-  title="Home"
->Home</a>`
+    const input = dedent`
+      <a
+        href="/"
+        <%= tag.attributes(id: "home") %>
+        title="Home"
+      >Home</a>
+    `
+
+    const expected = dedent`
+      <a
+        href="/"
+        id="home"
+        title="Home"
+      >Home</a>
+    `
 
     const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
     const result = linter.autofix(input, { framework: "actionview" })
@@ -240,14 +245,19 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
   })
 
   test("converts tag.attributes spanning multiple lines", () => {
-    const input = `<div <%= tag.attributes(
-  id: @id,
-  title: "Zürich"
-) %>>Menu</div>`
-    const expected = `<%= tag.div(
-  id: @id,
-  title: "Zürich"
-) do %>Menu<% end %>`
+    const input = dedent`
+      <div <%= tag.attributes(
+        id: @id,
+        title: "Zürich"
+      ) %>>Menu</div>
+    `
+
+    const expected = dedent`
+      <%= tag.div(
+        id: @id,
+        title: "Zürich"
+      ) do %>Menu<% end %>
+    `
 
     const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
     const result = linter.autofix(input, { framework: "actionview" })

@@ -162,6 +162,21 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
     `)
   })
 
+  test("static tag.attributes with three or more attributes is allowed", () => {
+    expectNoOffenses(dedent`
+      <div class="menu" <%= tag.attributes(data: { controller: "menu", action: "click->menu#toggle", menu_open_value: false }) %>>Menu</div>
+      <a href="/" <%= tag.attributes(id: "home", title: "Home", rel: "me") %>>Home</a>
+    `)
+  })
+
+  test("static tag.attributes with fewer than three rendered attributes is not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `id="home" title="Home"` instead.')
+
+    assertOffenses(dedent`
+      <a href="/" <%= tag.attributes(id: "home", title: "Home", rel: nil) %>>Home</a>
+    `)
+  })
+
   test("tag.attributes without arguments is allowed", () => {
     expectNoOffenses(dedent`
       <a href="/" <%= tag.attributes %>>Home</a>
@@ -229,10 +244,10 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
   })
 
   test("static nested data attributes are not allowed", () => {
-    expectWarning('Avoid using `tag.attributes` with only static values. Use `data-menu-open-value="true" data-index="1" data_raw="x"` instead.')
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `data-menu-open-value="true" data-action="click->menu#toggle"` instead.')
 
     assertOffenses(dedent`
-      <div id="menu" <%= tag.attributes(data: { menu_open_value: true, index: 1, empty: nil }, data_raw: "x") %>>Menu</div>
+      <div id="menu" <%= tag.attributes(data: { menu_open_value: true, action: "click->menu#toggle", empty: nil }) %>>Menu</div>
     `)
   })
 
@@ -245,15 +260,15 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
   })
 
   test("static boolean attributes are not allowed", () => {
-    expectWarning('Avoid using `tag.attributes` with only static values. Use `required disabled tabindex="-1"` instead.')
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `required tabindex="-1"` instead.')
 
     assertOffenses(dedent`
-      <input type="text" <%= tag.attributes(required: true, disabled: "false", readonly: nil, tabindex: -1) %>>
+      <input type="text" <%= tag.attributes(required: true, readonly: nil, tabindex: -1) %>>
     `)
   })
 
   test("static values are escaped in the suggestion", () => {
-    expectWarning('Avoid using `tag.attributes` with only static values. Use `title="Say &quot;hi&quot; to &lt;b&gt; &amp; &lt;i&gt;" alt="Don\'t"` instead.')
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `title="Say &quot;hi&quot; to &lt;b> &amp; &lt;i>" alt="Don\'t"` instead.')
 
     assertOffenses(dedent`
       <a href="/" <%= tag.attributes(title: 'Say "hi" to <b> & <i>', alt: "Don't") %>>Home</a>

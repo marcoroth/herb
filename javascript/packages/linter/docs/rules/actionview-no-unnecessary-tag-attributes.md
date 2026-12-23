@@ -6,7 +6,7 @@
 
 Disallow using `tag.attributes` inside a plain HTML tag when the same result can be achieved with a tag helper like `tag.input`, `tag.div`, etc., or by adding the attributes directly to the HTML tag.
 
-This also covers `tag.attributes` calls next to regular HTML attributes when all of their values are static, since those can be written as plain HTML.
+This also covers `tag.attributes` calls next to regular HTML attributes when all of their values are static and they render fewer than three attributes, since those can be written as plain HTML.
 
 ## Rationale
 
@@ -14,7 +14,7 @@ Rails provides tag helpers (`tag.input`, `tag.div`, `tag.span`, etc.) that gener
 
 The `tag.attributes` helper is useful when dynamic values are combined with other HTML attributes or in contexts where a full tag helper cannot be used, but wrapping all attributes of a plain HTML element in `tag.attributes` is unnecessary and less idiomatic.
 
-When every value is a literal, the call always renders the same attributes. Writing them as plain HTML removes the Ruby call and keeps the attributes visible to editors and other tools.
+When every value is a literal, a call with one or two attributes is longer than the HTML it renders, and it always renders the same attributes. Writing them as plain HTML removes the Ruby call and keeps the attributes visible to editors and other tools.
 
 Using a tag helper or plain HTML attributes instead is:
 - More concise and idiomatic Rails.
@@ -63,6 +63,14 @@ Using `tag.attributes` with dynamic values alongside regular HTML attributes is 
 <button class="primary" <%= tag.attributes(id: @call_to_action_id, aria: { expanded: @expanded }) %>>
   Get Started!
 </button>
+```
+
+Using `tag.attributes` with static values is allowed when it renders three or more attributes, since the nested `data` and `aria` syntax avoids repeating the prefix:
+
+```erb
+<div class="menu" <%= tag.attributes(data: { controller: "menu", action: "click->menu#toggle", menu_open_value: false }) %>>
+  Menu
+</div>
 ```
 
 ### 🚫 Bad
