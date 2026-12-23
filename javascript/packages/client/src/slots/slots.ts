@@ -42,7 +42,7 @@ import type { CollectionsDelegate } from "./collections"
 import type { RegionIndexDelegate } from "./region-index"
 import type { JournalDelegate } from "./journal"
 
-import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Payload, PartsResolver, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
+import type { AddItemOptions, AttributeParts, ApplyMode, Bounds, BuildCause, Built, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Payload, PartsResolver, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
 
 export class Slots implements ElementObserverDelegate, JournalDelegate, CollectionsDelegate, RegionIndexDelegate {
   private journal = new Journal(this)
@@ -240,9 +240,9 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.buildRegion(holder, payload)
   }
 
-  keepRegions(item: Item): void {
+  keepRegions(bounds: Bounds): void {
     for (const region of this.regions()) {
-      if (this.keeps(region) && region.ranges.some((range) => withinBounds(item, range.start))) {
+      if (this.keeps(region) && region.ranges.some((range) => withinBounds(bounds, range.start))) {
         this.keepRegion(region)
       }
     }
@@ -960,6 +960,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       if (child.type === "collection") {
         this.collections.keepRow(child)
       }
+    }
+
+    if (slot.anchor.kind === "range") {
+      this.keepRegions(slot.anchor)
     }
 
     this.remember(slot, slot.branch, valuesIn(contents))

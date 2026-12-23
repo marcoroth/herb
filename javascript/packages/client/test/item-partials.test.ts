@@ -346,3 +346,25 @@ describe("a partial that left the page showing a provisional branch", () => {
     expect([...document.querySelectorAll("tr")].map((tr) => tr.textContent)).toEqual(["LinusActive"])
   })
 })
+
+describe("a partial that left the page with the branch holding it", () => {
+  function branchRow(id: number, name: string, partial: string): string {
+    return `<!--herb-item:0:${id}--><tr><td data-herb-slot="1:child">${name}</td><td><!--herb-slot:2:conditional--><!--herb-branch:2:0--><!--herb-slot:3-->${partial}<!--/herb-slot:3--><!--/herb-slot:2--></td></tr><!--/herb-item:0-->`
+  }
+
+  test("is built in a new row after the conditional hid it", () => {
+    const index = mounted(table(branchRow(14, "Ada", badge("Active", 0))))
+
+    index.apply(rows([["14", { 1: "Ada", 2: { branch: null } }]]))
+
+    expect(badges()).toEqual([])
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: { branch: null } }],
+      ["15", { 1: "Grace", 2: { branch: 0, slots: { 3: badgeValues("Paused", 0) } } }],
+    ]))
+
+    expect([...document.querySelectorAll("tr")].map((tr) => tr.textContent)).toEqual(["Ada", "GracePaused"])
+    expect(report.deferred).toEqual([])
+  })
+})
