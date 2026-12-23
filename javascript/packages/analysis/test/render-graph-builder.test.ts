@@ -388,6 +388,8 @@ describe("detached blocks", () => {
   test.each([
     ["a helper that only ends in the name", `<div><% my_content_for :head do %><%= render "shared/meta" %><% end %></div>`],
     ["a call on a receiver", `<div><% capture.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["an assignment to a variable named like a helper", `<div><% capture = posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["an operator assignment to a variable named like a helper", `<div><% provide += posts.map do %><%= render "shared/meta" %><% end %></div>`],
   ])("keeps the ancestors around %s", async (_name, source) => {
     const { context } = await contextFor(source)
 

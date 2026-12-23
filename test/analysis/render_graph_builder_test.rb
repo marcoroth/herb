@@ -345,6 +345,14 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% capture.each do %><%= render "posts/row" %><% end %></div>')
   end
 
+  test "keeps the ancestors around an assignment to a variable named like a helper" do
+    assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% capture = posts.each do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "keeps the ancestors around an operator assignment to a variable named like a helper" do
+    assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% provide += posts.map do %><%= render "posts/row" %><% end %></div>')
+  end
+
   test "knows the elements inside a wrapper again" do
     assert_equal [true, [[["html", "body", "div", "ul"], ["ul"]]]], chains_for('<div><%= card do %><ul><%= render "posts/row" %></ul><% end %></div>')
   end

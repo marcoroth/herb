@@ -499,6 +499,26 @@ fn keeps_the_ancestors_around_a_call_on_a_receiver() {
 }
 
 #[test]
+fn keeps_the_ancestors_around_an_assignment_to_a_variable_named_like_a_helper() {
+  let source = r#"<div><% capture = posts.each do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_ancestors_around_an_assignment_to_a_variable_named_like_a_helper", source),
+    (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
+  );
+}
+
+#[test]
+fn keeps_the_ancestors_around_an_operator_assignment_to_a_variable_named_like_a_helper() {
+  let source = r#"<div><% provide += posts.map do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("keeps_the_ancestors_around_an_operator_assignment_to_a_variable_named_like_a_helper", source),
+    (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
+  );
+}
+
+#[test]
 fn knows_the_elements_inside_a_wrapper_again() {
   let source = r#"<div><%= card do %><ul><%= render "posts/row" %></ul><% end %></div>"#;
 

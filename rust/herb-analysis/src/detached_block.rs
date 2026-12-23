@@ -1,5 +1,6 @@
 const DETACHED_BLOCK_HELPERS: [&str; 3] = ["content_for", "javascript_tag", "provide"];
 const CAPTURE_HELPER: &str = "capture";
+const OPERATORS: [char; 6] = ['-', '+', '*', '/', '|', '&'];
 
 /// Whether the contents of a block render somewhere other than where the block
 /// is written, such as `content_for` or an assigned `capture`. The markup around
@@ -18,6 +19,10 @@ pub fn is_detached_block(content: &str, output: bool) -> bool {
 
 fn helper_called_by(content: &str) -> Option<&str> {
   let (helper, rest) = leading_identifier(assigned_value(content))?;
+
+  if rest.trim_start().trim_start_matches(OPERATORS).starts_with('=') {
+    return None;
+  }
 
   match rest.chars().next() {
     None => Some(helper),
