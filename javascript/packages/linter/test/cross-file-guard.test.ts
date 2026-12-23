@@ -12,7 +12,7 @@ import type { LintContext, ParserRuleClass, UnboundLintOffense } from "../src/ty
 import type { ParseResult } from "@herb-tools/core"
 
 const fileName = "app/views/posts/_card.html.erb"
-const partials = new PartialIndex("app/views", new Map())
+const partials = new PartialIndex(["app/views"], new Map())
 const partialCallers = callerIndexFor({ [fileName]: [["main"]] })
 const seen: unknown[] = []
 

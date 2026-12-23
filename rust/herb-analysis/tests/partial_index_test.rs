@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use herb_analysis::partial_index::PartialIndex;
 
@@ -51,7 +51,7 @@ fn resolves_the_view_root_to_app_views_when_it_is_there() {
   let project = Project::new("view_root");
   project.write("app/views/posts/index.html.erb");
 
-  assert_eq!(project.index().view_root(), project.root.join("app/views"));
+  assert_eq!(project.index().view_roots(), [project.root.join("app/views")]);
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn falls_back_to_the_project_root_when_there_is_no_app_views() {
   let project = Project::new("flat_root");
   project.write("posts/index.html.erb");
 
-  assert_eq!(project.index().view_root(), Path::new(&project.root));
+  assert_eq!(project.index().view_roots(), [project.root.as_path()].map(PathBuf::from));
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn falls_back_to_the_base_template_when_no_partial_has_the_variant_of_the_caller
   project.write("app/views/things/_item.html+phone.erb");
   let caller = project.write("app/views/things/show.html+tablet.erb");
 
-  assert_eq!(project.index().resolve_for_caller("item", Some(&caller)), Some(&base));
+  assert_eq!(project.index().resolve_for_caller("item", Some(&caller)), Some(base));
 }
 
 #[test]
@@ -153,7 +153,7 @@ fn prefers_the_html_variant_over_the_locale_variant_of_the_same_variant() {
   let phone = project.write("app/views/things/_item.html+phone.erb");
   let caller = project.write("app/views/things/show.html+phone.erb");
 
-  assert_eq!(project.index().resolve_for_caller("item", Some(&caller)), Some(&phone));
+  assert_eq!(project.index().resolve_for_caller("item", Some(&caller)), Some(phone));
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn falls_back_to_the_base_template_once_the_variant_is_removed() {
 
   index.remove(&phone);
 
-  assert_eq!(index.resolve_for_caller("item", Some(&caller)), Some(&base));
+  assert_eq!(index.resolve_for_caller("item", Some(&caller)), Some(base));
 }
 
 #[test]
@@ -176,7 +176,7 @@ fn resolve_keeps_every_template_of_a_partial_for_a_variant_caller() {
   let phone = project.write("app/views/things/_item.html+phone.erb");
   let caller = project.write("app/views/things/show.html+phone.erb");
 
-  assert_eq!(project.index().resolve("item", Some(&caller)), &[base, phone]);
+  assert_eq!(project.index().resolve("item", Some(&caller)), &[phone, base]);
 }
 
 #[test]

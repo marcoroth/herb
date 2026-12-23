@@ -488,9 +488,7 @@ export class Server {
     }
 
     if (event.type === FileChangeType.Created && isPartialPath(event.uri)) {
-      await index.indexCallers()
-
-      return true
+      return index.handleCreate(event.uri, this.session.documents.get(event.uri)?.getText())
     }
 
     if (this.session.documents.get(event.uri)) {

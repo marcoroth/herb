@@ -24,6 +24,12 @@ export interface PartialCallSite {
   location?: CallSiteLocation
 }
 
+export interface YieldSite {
+  ancestors: string[]
+  ancestorAttributes?: StaticAttributeMap[]
+  location?: CallSiteLocation
+}
+
 export interface InferredSignature {
   locals: StrictLocal[]
   callSiteCount: number
