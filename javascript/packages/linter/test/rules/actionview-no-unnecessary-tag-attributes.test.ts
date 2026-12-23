@@ -54,21 +54,243 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
     `)
   })
 
-  test("mixed HTML and tag.attributes attributes is allowed", () => {
+  test("dynamic tag.attributes after an HTML attribute is allowed", () => {
     expectNoOffenses(dedent`
-      <button class="primary" <%= tag.attributes(id: "call-to-action", disabled: false, aria: { expanded: false }) %>>Get Started!</button>
+      <button class="primary" <%= tag.attributes(id: @call_to_action_id, aria: { expanded: @expanded }) %>>Get Started!</button>
     `)
   })
 
-  test("HTML attribute before tag.attributes is allowed", () => {
+  test("dynamic tag.attributes before an HTML attribute is allowed", () => {
     expectNoOffenses(dedent`
-      <button class="primary" <%= tag.attributes(id: "call-to-action", disabled: false, aria: { expanded: false }) %>>Get Started!</button>
+      <button <%= tag.attributes(id: @call_to_action_id, aria: { expanded: @expanded }) %> class="primary">Get Started!</button>
     `)
   })
 
-  test("HTML attribute after tag.attributes is allowed", () => {
+  test("partially static tag.attributes is allowed", () => {
     expectNoOffenses(dedent`
+      <button class="primary" <%= tag.attributes(id: "call-to-action", disabled: @disabled) %>>Get Started!</button>
+    `)
+  })
+
+  test("tag.attributes with interpolated value is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(id: "user-#{id}") %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with dynamic nested value is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(data: { controller: "menu", id: @id }) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with splat is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(id: "menu", **options) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with nested splat is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(data: { controller: "menu", **data }) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with dynamic key is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(key => "value") %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with shorthand key is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(id:) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with variable instead of a hash is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(options) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with html_safe value is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(title: "Menu".html_safe) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with dynamic token is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(class: ["button", color]) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with conditional classes is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(class: { active: true }) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with nested array is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(data: { items: ["one", "two"] }) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with float value is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(step: 1.50) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with key that Action View rewrites is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes("@click": "open") %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with duplicate attributes is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(data: { id: 1 }, "data-id": 2) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes with attribute only Action View treats as boolean is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(visible: true) %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes without arguments is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes %>>Home</a>
+    `)
+  })
+
+  test("attributes call on another receiver is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= user.attributes(id: "menu") %> <%= user.tag.attributes(id: "menu") %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes followed by another expression is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(id: "menu"); other %>>Home</a>
+    `)
+  })
+
+  test("conditional tag.attributes expression is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <%= tag.attributes(id: "menu") if active? %>>Home</a>
+    `)
+  })
+
+  test("silent and commented out tag.attributes is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" <% tag.attributes(id: "menu") %> <%# tag.attributes(id: "menu") %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes inside an attribute value or name is allowed", () => {
+    expectNoOffenses(dedent`
+      <a href="/" title="<%= tag.attributes(id: "menu") %>" data-<%= tag.attributes(id: "menu") %>>Home</a>
+    `)
+  })
+
+  test("tag.attributes outside of an open tag is allowed", () => {
+    expectNoOffenses(dedent`
+      <p class="code"><%= tag.attributes(id: "menu") %></p>
+    `)
+  })
+
+  test("static tag.attributes without parentheses next to an HTML attribute is not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `aria-label="Learn more about pricing"` instead.')
+
+    assertOffenses(dedent`
+      <a href="/pricing" <%= tag.attributes "aria-label": "Learn more about pricing" %>>Learn more</a>
+    `)
+  })
+
+  test("static tag.attributes before an HTML attribute is not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `id="call-to-action" aria-expanded="false"` instead.')
+
+    assertOffenses(dedent`
       <button <%= tag.attributes(id: "call-to-action", disabled: false, aria: { expanded: false }) %> class="primary">Get Started!</button>
+    `)
+  })
+
+  test("static tag.attributes with a hash literal is not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `id="menu" title="home"` instead.')
+
+    assertOffenses(dedent`
+      <a href="/" <%= tag.attributes({ "id" => "menu", :title => :home }) %>>Home</a>
+    `)
+  })
+
+  test("static nested data attributes are not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `data-menu-open-value="true" data-index="1" data_raw="x"` instead.')
+
+    assertOffenses(dedent`
+      <div id="menu" <%= tag.attributes(data: { menu_open_value: true, index: 1, empty: nil }, data_raw: "x") %>>Menu</div>
+    `)
+  })
+
+  test("static token lists are not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `class="button primary" rel="noopener noreferrer"` instead.')
+
+    assertOffenses(dedent`
+      <a href="/" <%= tag.attributes(class: %w[button primary], rel: ["noopener", :noreferrer]) %>>Home</a>
+    `)
+  })
+
+  test("static boolean attributes are not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `required disabled tabindex="-1"` instead.')
+
+    assertOffenses(dedent`
+      <input type="text" <%= tag.attributes(required: true, disabled: "false", readonly: nil, tabindex: -1) %>>
+    `)
+  })
+
+  test("static values are escaped in the suggestion", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `title="Say &quot;hi&quot; to &lt;b&gt; &amp; &lt;i&gt;" alt="Don\'t"` instead.')
+
+    assertOffenses(dedent`
+      <a href="/" <%= tag.attributes(title: 'Say "hi" to <b> & <i>', alt: "Don't") %>>Home</a>
+    `)
+  })
+
+  test("static tag.attributes that renders nothing is not allowed", () => {
+    expectWarning("Avoid using `tag.attributes` with only static values. Remove it, since none of its attributes are rendered.")
+
+    assertOffenses(dedent`
+      <input type="text" <%= tag.attributes(disabled: false, title: nil) %>>
+    `)
+  })
+
+  test("static tag.attributes inside control flow is not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `aria-current="page"` instead.')
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `tabindex="0"` instead.')
+
+    assertOffenses(dedent`
+      <a href="/" <% if active? %><%= tag.attributes("aria-current": "page") %><% else %><%= tag.attributes(tabindex: 0) %><% end %>>Home</a>
+    `)
+  })
+
+  test("each static tag.attributes in a tag is not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `id="menu"` instead.')
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `rel="me"` instead.')
+
+    assertOffenses(dedent`
+      <a href="/" <%= tag.attributes(id: "menu") %> <%= tag.attributes(title: @title) %> <%= tag.attributes(rel: "me") %>>Home</a>
+    `)
+  })
+
+  test("static tag.attributes after multibyte characters is not allowed", () => {
+    expectWarning('Avoid using `tag.attributes` with only static values. Use `title="Zürich 🎉"` instead.')
+
+    assertOffenses(dedent`
+      <p>🎉 Grüezi</p><a href="/" <%= tag.attributes(title: "Zürich 🎉") %>>Home</a>
     `)
   })
 
@@ -95,6 +317,14 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
 
     assertOffenses(dedent`
       <img <%= tag.attributes(src: "logo.png", alt: "Logo") %>>
+    `)
+  })
+
+  test("custom element with only tag.attributes suggests the underscored tag helper", () => {
+    expectWarning("Avoid using `tag.attributes` to set all attributes on `<turbo-frame>`. Use `tag.turbo_frame` or add the attributes directly to the `<turbo-frame>` tag instead.")
+
+    assertOffenses(dedent`
+      <turbo-frame <%= tag.attributes(id: @id) %>>Menu</turbo-frame>
     `)
   })
 })

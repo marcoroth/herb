@@ -1,17 +1,28 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
-import { BaseRuleVisitor, findParent } from "../utils/rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { isTagAttributesCall } from "../utils/action-view-utils.js"
-import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isWhitespaceNode, isHTMLElementNode, createERBOutputNode, createERBSilentNode } from "@herb-tools/core"
+import { getStaticTagAttributes, isTagAttributesCall } from "../utils/action-view-utils.js"
+import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, escapeHTML, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, LintOffense, FullRuleConfig } from "../types.js"
-import type { ParseResult, HTMLElementNode, HTMLOpenTagNode, ParserOptions, Node } from "@herb-tools/core"
+import type { StaticTagAttribute } from "../utils/action-view-utils.js"
+import type { ParseResult, ERBContentNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, ParserOptions, PrismNode, Node } from "@herb-tools/core"
 
-interface UnnecessaryTagAttributesAutofixContext extends BaseAutofixContext {
-  node: Mutable<HTMLOpenTagNode>
-  tagName: string
-  isVoid: boolean
+interface TagHelperAutofixContext extends BaseAutofixContext {
+  node: Mutable<HTMLElementNode>
+  helperCall: string | null
 }
+
+interface StaticAttributesAutofixContext extends BaseAutofixContext {
+  node: Mutable<ERBContentNode | HTMLAttributeNode>
+  staticAttributes: string
+}
+
+type UnnecessaryTagAttributesAutofixContext = TagHelperAutofixContext | StaticAttributesAutofixContext
+
+const HELPER_COMPATIBLE_TAG_NAME = /^[a-z][a-z0-9-]*$/
+const VARIABLE_NODE_TYPES = ["LocalVariableReadNode", "InstanceVariableReadNode", "ConstantReadNode"] as const
+const METHOD_NAME = /^[A-Za-z_]\w*[?!]?$/
 
 function hasOnlyTagAttributesChildren(openTag: HTMLOpenTagNode): boolean {
   const nonWhitespaceChildren = openTag.children.filter(child => !isWhitespaceNode(child))
@@ -28,26 +39,137 @@ function hasOnlyTagAttributesChildren(openTag: HTMLOpenTagNode): boolean {
   })
 }
 
-function extractTagAttributesArguments(openTag: HTMLOpenTagNode | Mutable<HTMLOpenTagNode>): string | null {
-  const erbNode = (openTag.children as Node[]).find(child => isERBContentNode(child) && isERBOutputNode(child))
+function isEntireERBContent(node: ERBContentNode): boolean {
+  const { source, content, prismNode } = node
+  if (!source || !content || !prismNode) return false
 
-  if (!erbNode || !isERBContentNode(erbNode)) return null
+  const { startOffset, length } = prismNode.location
 
-  const content = erbNode.content?.value?.trim()
+  return substringFromByteOffset(source, startOffset, length) === content.value.trim()
+}
 
-  if (!content) return null
+function canSplatWithoutParentheses(prismNode: PrismNode): boolean {
+  if (VARIABLE_NODE_TYPES.some(type => isPrismNodeType(prismNode, type))) return true
+  if (!isPrismNodeType(prismNode, "CallNode") || prismNode.block) return false
 
-  const match = content.match(/^tag\.attributes\((.+)\)$/)
+  return METHOD_NAME.test(prismNode.name) && (!prismNode.arguments_ || !!prismNode.closingLoc)
+}
 
-  if (!match) return null
+function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { helperCall: string, unsafe: boolean } | null {
+  if (!HELPER_COMPATIBLE_TAG_NAME.test(openTag.tag_name?.value ?? "")) return null
 
-  return match[1]
+  const calls = openTag.children.filter(isERBContentNode)
+  if (calls.length !== 1) return null
+
+  const [erbNode] = calls
+  if (!isEntireERBContent(erbNode)) return null
+
+  const { source, prismNode } = erbNode
+  const callArguments = prismNode.arguments_?.arguments_ ?? []
+  if (!source || callArguments.length !== 1 || prismNode.block) return null
+
+  const [argument] = callArguments
+  const sourceBetween = (start: number, end: number) => substringFromByteOffset(source, start, end - start)
+  const { startOffset, length } = argument.location
+
+  if (isPrismNodeType(argument, "KeywordHashNode")) {
+    const { openingLoc, closingLoc } = prismNode
+    const keywords = openingLoc && closingLoc
+      ? sourceBetween(openingLoc.startOffset + openingLoc.length, closingLoc.startOffset)
+      : sourceBetween(startOffset, startOffset + length)
+
+    return { helperCall: `${helperName}(${keywords})`, unsafe: false }
+  }
+
+  if (isPrismNodeType(argument, "HashNode")) {
+    const { openingLoc, closingLoc } = argument
+    const keywords = sourceBetween(openingLoc.startOffset + openingLoc.length, closingLoc.startOffset).trim()
+
+    return { helperCall: keywords ? `${helperName}(${keywords})` : helperName, unsafe: false }
+  }
+
+  const expression = sourceBetween(startOffset, startOffset + length)
+  const splat = canSplatWithoutParentheses(argument) ? `**${expression}` : `**(${expression})`
+
+  return { helperCall: `${helperName}(${splat})`, unsafe: true }
+}
+
+function escapeAttributeValue(value: string): string {
+  return escapeHTML(value).replace(/&#39;/g, "'")
+}
+
+function collapseLines(value: string): string {
+  return value.split("\n").map(line => line.trim()).join(" ")
+}
+
+function printAttribute({ name, value }: StaticTagAttribute, isSeparated: boolean): string {
+  if (value !== null) return `${name}="${escapeAttributeValue(value)}"`
+
+  return isSeparated ? name : `${name}="${name}"`
 }
 
 class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<UnnecessaryTagAttributesAutofixContext> {
+  private insideOpenTag = false
+  private isSeparated = true
+
   visitHTMLElementNode(node: HTMLElementNode): void {
     this.checkUnnecessaryTagAttributes(node)
     super.visitHTMLElementNode(node)
+  }
+
+  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+    if (hasOnlyTagAttributesChildren(node)) return
+
+    this.insideOpenTag = true
+
+    node.children.forEach((child, index) => {
+      const nextChild = node.children[index + 1]
+
+      this.isSeparated = !nextChild || isWhitespaceNode(nextChild)
+      this.visit(child)
+    })
+
+    this.insideOpenTag = false
+  }
+
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    if (node.equals || node.name?.children.length !== 1) return
+
+    const [child] = node.name.children
+    if (!isERBContentNode(child)) return
+
+    this.checkStaticTagAttributes(child, node)
+  }
+
+  visitERBContentNode(node: ERBContentNode): void {
+    if (!this.insideOpenTag) return
+
+    this.checkStaticTagAttributes(node, node)
+  }
+
+  private checkStaticTagAttributes(node: ERBContentNode, replaceableNode: ERBContentNode | HTMLAttributeNode): void {
+    if (!isERBOutputNode(node)) return
+    if (!isEntireERBContent(node)) return
+
+    const attributes = getStaticTagAttributes(node.prismNode)
+    if (!attributes) return
+
+    const staticAttributes = attributes.map(attribute => printAttribute(attribute, this.isSeparated)).join(" ")
+
+    const message = staticAttributes
+      ? `Avoid using \`tag.attributes\` with only static values. Use \`${collapseLines(staticAttributes)}\` instead.`
+      : "Avoid using `tag.attributes` with only static values. Remove it, since none of its attributes are rendered."
+
+    this.addOffense(
+      message,
+      node.location,
+      {
+        node: replaceableNode,
+        staticAttributes,
+      },
+      undefined,
+      ["unnecessary"],
+    )
   }
 
   private checkUnnecessaryTagAttributes(node: HTMLElementNode): void {
@@ -58,13 +180,16 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
     if (!tagName) return
     if (!hasOnlyTagAttributesChildren(node.open_tag)) return
 
+    const helperName = `tag.${tagName.replace(/-/g, "_")}`
+    const replacement = buildTagHelperCall(node.open_tag, helperName)
+
     this.addOffense(
-      `Avoid using \`tag.attributes\` to set all attributes on \`<${tagName}>\`. Use \`tag.${tagName}\` or add the attributes directly to the \`<${tagName}>\` tag instead.`,
+      `Avoid using \`tag.attributes\` to set all attributes on \`<${tagName}>\`. Use \`${helperName}\` or add the attributes directly to the \`<${tagName}>\` tag instead.`,
       node.open_tag.location,
       {
-        node: node.open_tag,
-        tagName,
-        isVoid: node.is_void,
+        node,
+        helperCall: replacement?.helperCall ?? null,
+        unsafe: replacement?.unsafe,
       },
       undefined,
       ["unnecessary"],
@@ -103,34 +228,40 @@ export class ActionViewNoUnnecessaryTagAttributesRule extends ParserRule<Unneces
   autofix(offense: LintOffense<UnnecessaryTagAttributesAutofixContext>, result: ParseResult): ParseResult | null {
     if (!offense.autofixContext) return null
 
-    const { node: openTag, tagName, isVoid } = offense.autofixContext
-    const tagAttributesArguments = extractTagAttributesArguments(openTag)
+    if ("staticAttributes" in offense.autofixContext) {
+      return this.inlineStaticAttributes(offense.autofixContext, result)
+    }
 
-    if (!tagAttributesArguments) return null
+    return this.convertToTagHelper(offense.autofixContext, result)
+  }
 
-    const element = findParent(result.value, openTag as unknown as Node)
-    if (!element || !isHTMLElementNode(element)) return null
+  private inlineStaticAttributes({ node, staticAttributes }: StaticAttributesAutofixContext, result: ParseResult): ParseResult | null {
+    const replaceableNode = node as unknown as Node
+    const parent = findParentArray(result.value, replaceableNode)
 
-    const grandparent = findParent(result.value, element) as Mutable<Node> | null
-    if (!grandparent) return null
+    if (!parent) return null
 
-    const parentChildren = (grandparent as any).children ?? (grandparent as any).body
-    if (!Array.isArray(parentChildren)) return null
-
-    const elementIndex = parentChildren.indexOf(element)
-    if (elementIndex === -1) return null
-
-    const hasBody = element.body && element.body.length > 0
-
-    if (isVoid || !hasBody) {
-      const erbNode = createERBOutputNode(` tag.${tagName}(${tagAttributesArguments}) `)
-      parentChildren.splice(elementIndex, 1, erbNode)
+    if (staticAttributes) {
+      parent.array.splice(parent.index, 1, createLiteral(staticAttributes))
     } else {
-      const erbOpenNode = createERBOutputNode(` tag.${tagName}(${tagAttributesArguments}) do `)
-      const erbEndNode = createERBSilentNode(` end `)
-      const replacementNodes: Node[] = [erbOpenNode, ...element.body, erbEndNode]
+      removeNodeFromArray(parent.array, replaceableNode)
+    }
 
-      parentChildren.splice(elementIndex, 1, ...replacementNodes)
+    return result
+  }
+
+  private convertToTagHelper({ node, helperCall }: TagHelperAutofixContext, result: ParseResult): ParseResult | null {
+    if (!helperCall) return null
+
+    const element = node as unknown as HTMLElementNode
+    const parent = findParentArray(result.value, element)
+
+    if (!parent) return null
+
+    if (element.is_void || element.body.length === 0) {
+      parent.array.splice(parent.index, 1, createERBOutputNode(` ${helperCall} `))
+    } else {
+      parent.array.splice(parent.index, 1, createERBOutputNode(` ${helperCall} do `), ...element.body, createERBSilentNode(` end `))
     }
 
     return result

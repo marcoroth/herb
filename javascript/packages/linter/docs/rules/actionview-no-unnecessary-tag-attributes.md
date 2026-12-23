@@ -6,11 +6,15 @@
 
 Disallow using `tag.attributes` inside a plain HTML tag when the same result can be achieved with a tag helper like `tag.input`, `tag.div`, etc., or by adding the attributes directly to the HTML tag.
 
+This also covers `tag.attributes` calls next to regular HTML attributes when all of their values are static, since those can be written as plain HTML.
+
 ## Rationale
 
 Rails provides tag helpers (`tag.input`, `tag.div`, `tag.span`, etc.) that generate complete HTML elements with properly escaped attributes. Using `tag.attributes` inside a manually written HTML tag to achieve the same result is redundant and harder to read.
 
-The `tag.attributes` helper is useful when combined with other HTML attributes or in contexts where a full tag helper cannot be used, but wrapping all attributes of a plain HTML element in `tag.attributes` is unnecessary and less idiomatic.
+The `tag.attributes` helper is useful when dynamic values are combined with other HTML attributes or in contexts where a full tag helper cannot be used, but wrapping all attributes of a plain HTML element in `tag.attributes` is unnecessary and less idiomatic.
+
+When every value is a literal, the call always renders the same attributes. Writing them as plain HTML removes the Ruby call and keeps the attributes visible to editors and other tools.
 
 Using a tag helper or plain HTML attributes instead is:
 - More concise and idiomatic Rails.
@@ -49,7 +53,11 @@ Using a tag helper or plain HTML attributes instead is:
 <%= tag.img src: image_path("logo.png"), alt: "Logo" %>
 ```
 
-Using `tag.attributes` alongside regular HTML attributes is allowed:
+```erb
+<a href="/pricing" aria-label="Learn more about pricing">Learn more</a>
+```
+
+Using `tag.attributes` with dynamic values alongside regular HTML attributes is allowed:
 
 ```erb
 <button class="primary" <%= tag.attributes(id: @call_to_action_id, aria: { expanded: @expanded }) %>>
@@ -71,6 +79,16 @@ Using `tag.attributes` alongside regular HTML attributes is allowed:
 
 ```erb
 <img <%= tag.attributes(src: image_path("logo.png"), alt: "Logo") %>>
+```
+
+```erb
+<a href="/pricing" <%= tag.attributes "aria-label": "Learn more about pricing" %>>Learn more</a>
+```
+
+```erb
+<button class="primary" <%= tag.attributes(id: "call-to-action", aria: { expanded: false }) %>>
+  Get Started!
+</button>
 ```
 
 ## Configuration

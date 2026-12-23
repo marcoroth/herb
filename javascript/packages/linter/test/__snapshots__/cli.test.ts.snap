@@ -1163,7 +1163,7 @@ test/fixtures/tag-attributes.html.erb:1:0
               4 │
 
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/2] ⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/3] ⎯⎯⎯⎯
 
 [warning] Avoid using \`tag.attributes\` to set all attributes on \`<input>\`. Use \`tag.input\` or add the attributes directly to the \`<input>\` tag instead. (actionview-no-unnecessary-tag-attributes) [Correctable]
 
@@ -1186,16 +1186,38 @@ test/fixtures/tag-attributes.html.erb:5:0
               6 │
 
 
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/3] ⎯⎯⎯⎯
+
+[warning] Avoid using \`tag.attributes\` with only static values. Use \`id="cta" aria-expanded="false"\` instead. (actionview-no-unnecessary-tag-attributes) [Correctable]
+
+test/fixtures/tag-attributes.html.erb:7:24
+
+      5 │ <input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>
+      6 │ 
+  →   7 │ <button class="primary" <%= tag.attributes(id: "cta", aria: { expanded: false }) %>>Click</button>
+        │                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      8 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/tag-attributes.html.erb
+
+              6 │ 
+          -   7 │ <button class="primary" <%= tag.attributes(id: "cta", aria: { expanded: false }) %>>Click</button>
+          +     │ <button class="primary" id="cta" aria-expanded="false">Click</button>
+              8 │
+
+
 
  Rule offenses:
-  actionview-no-unnecessary-tag-attributes (2 offenses in 1 file)
+  actionview-no-unnecessary-tag-attributes (3 offenses in 1 file)
 
 
  Summary:
   Checked      1 file
   Failing      0 offenses
-  Not failing  2 warnings (2 offenses across 1 file, below --fail-level=error)
-  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Not failing  3 warnings (3 offenses across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 3 autocorrectable using \`--fix\`
   Rules        158 enabled | 22 not enabled"
 `;
 
