@@ -15,7 +15,7 @@ function declaration(file: string, locals: PartialDeclaration["locals"], overrid
   return { file, hasDeclaration: true, hasKeywordRest: false, locals, ...overrides }
 }
 
-const partials = new PartialIndex("app/views", new Map([
+const partials = new PartialIndex(["app/views"], new Map([
   ["users/card", declaration("app/views/users/_card.html.erb", [
     { name: "user", required: true },
     { name: "size", required: false },
@@ -74,6 +74,16 @@ describe("actionview-no-strict-locals-error", () => {
       <div class="cards">
         <%= render "users/card", size: 2 %>
       </div>
+    `, context)
+  })
+
+  test("flags a render in a block whose result is assigned", () => {
+    expectError("The partial `users/card` requires the `user:` local to be passed. Rails raises an `ActionView::StrictLocalsError` when a required local is missing, so add it to this `render` call.")
+
+    assertOffenses(dedent`
+      <% content = capture do %>
+        <%= render "users/card", size: 2 %>
+      <% end %>
     `, context)
   })
 
@@ -210,7 +220,7 @@ describe("actionview-no-strict-locals-error", () => {
   })
 
   describe("template variants", () => {
-    const variantPartials = new PartialIndex("app/views", new Map([
+    const variantPartials = new PartialIndex(["app/views"], new Map([
       ["things/item", declaration("app/views/things/_item.html.erb", [
         { name: "a", required: true },
         { name: "b", required: true },
@@ -267,7 +277,7 @@ describe("actionview-no-strict-locals-error", () => {
   })
 
   describe("declaration frames", () => {
-    const located = new PartialIndex("app/views", new Map([
+    const located = new PartialIndex(["app/views"], new Map([
       ["users/card", { ...declaration("app/views/users/_card.html.erb", [{ name: "user", required: true }]), location: { line: 1, column: 0 } }],
       ["users/plain", declaration("app/views/users/_plain.html.erb", [{ name: "user", required: true }])],
     ]))

@@ -1,76 +1,18 @@
 import { describe, test, expect } from "vitest"
 
-import { readFileSync, existsSync } from "node:fs"
 import { join } from "node:path"
+
+import { moduleReferencesIn, isNodeBuiltin, reachableFrom, nodeBuiltinsUnder } from "../../../test-support/browser-safety"
 
 const SOURCE = join(__dirname, "..", "src")
 
-const NODE_BUILTIN = /^(node:|(fs|path|os|url|crypto|util|stream|http|https|net|zlib|child_process|worker_threads|module|process)$)/
-
-export function moduleReferencesIn(source: string): string[] {
-  const references: string[] = []
-
-  for (const match of source.matchAll(/^(?:import|export)\s+(type\s+)?(?:[^'"]*?from\s+)?["']([^"']+)["']/gm)) {
-    if (match[1]) continue
-
-    references.push(match[2])
-  }
-
-  return references
-}
-
-function sourceOf(module: string): string | null {
-  const file = join(SOURCE, `${module.replace(/\.js$/, "")}.ts`)
-
-  return existsSync(file) ? readFileSync(file, "utf-8") : null
-}
-
-function reachableFrom(entry: string): string[] {
-  const seen = new Set<string>()
-  const queue = [entry]
-
-  while (queue.length > 0) {
-    const module = queue.pop()!.replace(/\.js$/, "")
-
-    if (seen.has(module)) continue
-
-    seen.add(module)
-
-    const source = sourceOf(module)
-
-    if (source === null) continue
-
-    for (const reference of moduleReferencesIn(source)) {
-      if (reference.startsWith("./")) queue.push(reference.slice(2))
-    }
-  }
-
-  return [...seen]
-}
-
-function nodeBuiltinsUnder(entry: string): Record<string, string[]> {
-  const offenders: Record<string, string[]> = {}
-
-  for (const module of reachableFrom(entry)) {
-    const source = sourceOf(module)
-
-    if (source === null) continue
-
-    const builtins = moduleReferencesIn(source).filter(reference => NODE_BUILTIN.test(reference))
-
-    if (builtins.length > 0) offenders[module] = builtins
-  }
-
-  return offenders
-}
-
 describe("browser safety", () => {
   test("nothing reachable from the root entry imports a Node built-in", () => {
-    expect(nodeBuiltinsUnder("index")).toEqual({})
+    expect(nodeBuiltinsUnder(SOURCE, "index")).toEqual({})
   })
 
   test("the root entry does not reach the modules that read from disk", () => {
-    const reachable = reachableFrom("index")
+    const reachable = reachableFrom(SOURCE, "index")
 
     expect(reachable).not.toContain("partial-index-builder")
     expect(reachable).not.toContain("render-graph-builder")
@@ -78,7 +20,7 @@ describe("browser safety", () => {
   })
 
   test("the node entry is where the filesystem work lives", () => {
-    expect(Object.keys(nodeBuiltinsUnder("node"))).not.toHaveLength(0)
+    expect(Object.keys(nodeBuiltinsUnder(SOURCE, "node"))).not.toHaveLength(0)
   })
 
   describe("moduleReferencesIn", () => {
@@ -100,6 +42,94 @@ describe("browser safety", () => {
 
     test("ignores a type-only re-export", () => {
       expect(moduleReferencesIn(`export type { Stats } from "node:fs"`)).toEqual([])
+    })
+
+    test("ignores an inline type-only specifier, which the compiler also erases", () => {
+      expect(moduleReferencesIn(`import { type Stats } from "node:fs"`)).toEqual([])
+    })
+
+    test("counts a declaration that mixes a type-only specifier with a real one", () => {
+      expect(moduleReferencesIn(`import { type Stats, readFileSync } from "node:fs"`)).toEqual(["node:fs"])
+    })
+
+    test("counts a default import kept alongside type-only specifiers", () => {
+      expect(moduleReferencesIn(`import fs, { type Stats } from "node:fs"`)).toEqual(["node:fs"])
+    })
+
+    test("counts a specifier named type, which is a value", () => {
+      expect(moduleReferencesIn(`import { type } from "node:fs"`)).toEqual(["node:fs"])
+    })
+
+    test("counts a default import named type, which is also a value", () => {
+      expect(moduleReferencesIn(`import type from "./adapter.js"`)).toEqual(["./adapter.js"])
+    })
+
+    test("ignores a type-only default import, which has a binding after the keyword", () => {
+      expect(moduleReferencesIn(`import type Stats from "node:fs"`)).toEqual([])
+    })
+
+    test("counts a namespace import", () => {
+      expect(moduleReferencesIn(`import * as fs from "node:fs"`)).toEqual(["node:fs"])
+    })
+
+    test("counts a dynamic import, which reaches the module at runtime", () => {
+      expect(moduleReferencesIn(`export const load = () => import("node:fs")`)).toEqual(["node:fs"])
+    })
+
+    test("counts a require call", () => {
+      expect(moduleReferencesIn(`require("events")`)).toEqual(["events"])
+    })
+
+    test("counts a dynamic import whose specifier is parenthesised", () => {
+      expect(moduleReferencesIn(`export const load = () => import(("node:fs"))`)).toEqual(["node:fs"])
+    })
+
+    test("counts a dynamic import whose specifier carries an erased assertion", () => {
+      expect(moduleReferencesIn(`export const load = () => import("node:fs" as string)`)).toEqual(["node:fs"])
+    })
+
+    test("leaves a call that only looks like require alone", () => {
+      expect(moduleReferencesIn(`const fs = notRequire("node:fs")`)).toEqual([])
+    })
+
+    test("ignores an import type node, which the compiler erases", () => {
+      expect(moduleReferencesIn(`type Handle = import("node:fs").Stats`)).toEqual([])
+    })
+
+    test("ignores a declaration written inside a comment", () => {
+      const source = ["/*", `export { readFileSync } from "node:fs"`, "*/"].join("\n")
+
+      expect(moduleReferencesIn(source)).toEqual([])
+    })
+
+    test("ignores a declaration written inside a template string", () => {
+      const source = ["const example = `", `import { readFileSync } from "node:fs"`, "`"].join("\n")
+
+      expect(moduleReferencesIn(source)).toEqual([])
+    })
+
+    test("a type-only declaration without a from clause does not swallow the next import", () => {
+      const source = [`export type { Stats }`, `import { readFileSync } from "node:fs"`].join("\n")
+
+      expect(moduleReferencesIn(source)).toEqual(["node:fs"])
+    })
+  })
+
+  describe("isNodeBuiltin", () => {
+    test("recognises a built-in subpath", () => {
+      expect(isNodeBuiltin("fs/promises")).toBe(true)
+      expect(isNodeBuiltin("timers/promises")).toBe(true)
+    })
+
+    test("recognises a built-in the hand-written list left out", () => {
+      expect(isNodeBuiltin("events")).toBe(true)
+      expect(isNodeBuiltin("buffer")).toBe(true)
+      expect(isNodeBuiltin("assert")).toBe(true)
+    })
+
+    test("leaves a relative reference and a workspace package alone", () => {
+      expect(isNodeBuiltin("./render-graph")).toBe(false)
+      expect(isNodeBuiltin("@herb-tools/core")).toBe(false)
     })
   })
 })

@@ -76,6 +76,8 @@ See [Remote Development](/projects/dev-server#remote-development) for the proxy 
 
 Options passed to `start()` win over the page, so the `herb-dev-server-url` meta tag is ignored when `url`, `host`, or `port` is set. Without a full URL, the client connects to `host` and `port`, which fall back to `localhost` and to the `herb-dev-server-port` meta tag or `8592`.
 
+The dev server only accepts connections from its own machine by default. To connect to another `host` directly, change its [listening address](/projects/dev-server#listening-address) as well.
+
 ## Demo
 
 The package ships a demo page under `demo/`, a stand-in Rails posts page carrying a realistic report. A layout renders an index which renders one partial twice as a collection, and the report describes a linter error with an autofix, a linter warning, and a runtime metric against it. Every content card names the partial that rendered it, so the render stack in the panel reads against something visible on the page.

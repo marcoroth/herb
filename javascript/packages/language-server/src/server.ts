@@ -128,12 +128,16 @@ export class Server {
           this.connection.console.log(`[Project] Folders changed, dropped ${dropped.length} project(s)`)
 
           this.session.diagnostics.clearWhere(uri => dropped.some(root => isPathInside(pathFromUri(uri), root)))
+          this.session.syncConfigWatchers()
 
           await this.session.diagnostics.refreshAllDocuments()
         })
       }
 
       if (!this.session.capabilities.supportsWatchedFilesRegistration) return
+
+      this.session.configWatchers.start()
+      this.session.syncConfigWatchers()
 
       const patterns = Config.getDefaultFilePatterns().map(globPattern => ({
         globPattern
@@ -484,9 +488,7 @@ export class Server {
     }
 
     if (event.type === FileChangeType.Created && isPartialPath(event.uri)) {
-      await index.indexCallers()
-
-      return true
+      return index.handleCreate(event.uri, this.session.documents.get(event.uri)?.getText())
     }
 
     if (this.session.documents.get(event.uri)) {

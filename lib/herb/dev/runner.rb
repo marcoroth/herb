@@ -3,9 +3,11 @@
 
 require_relative "../colors"
 require_relative "../configuration"
+require_relative "../dependencies"
 require_relative "../diagnostic"
 require_relative "../diagnostic/formatter"
 require_relative "classifier"
+require_relative "server_entry"
 
 module Herb
   module Dev
@@ -23,9 +25,10 @@ module Herb
       HIDE_CURSOR = "\e[?25l" #: String
       SHOW_CURSOR = "\e[?25h" #: String
 
-      #: (?path: String, ?port: Integer?) -> void
-      def initialize(path: ".", port: nil)
+      #: (?path: String, ?host: String?, ?port: Integer?) -> void
+      def initialize(path: ".", host: nil, port: nil)
         @path = path
+        @host = host
         @port = port
       end
 
@@ -52,7 +55,7 @@ module Herb
         terminal(HIDE_CURSOR)
         print_header(config, expanded_path)
 
-        websocket = Herb::Dev::Server.new(port: port, project_path: expanded_path)
+        websocket = Herb::Dev::Server.new(host: @host, port: port, project_path: expanded_path)
         pipeline = Herb::Dev::Pipeline.new(server: websocket, configuration: config)
         pipeline.on_classified { |event, classification| paint(event, classification) }
 
@@ -75,7 +78,7 @@ module Herb
 
         websocket.start
 
-        puts "  #{fg("WebSocket:".ljust(11), 245)}#{fg("ws://localhost:#{websocket.port}", 250)}"
+        puts "  #{fg("WebSocket:".ljust(11), 245)}#{fg(websocket.url, 250)}"
         puts
         puts "  #{fg("Ready!", 42)} #{fg("Watching for changes...", 241)}"
         puts
@@ -88,6 +91,8 @@ module Herb
         puts
         puts "Stopped."
         exit(0)
+      rescue *Herb::Dev::ServerEntry::ADDRESS_ERRORS => e
+        abort_unusable_host(e)
       ensure
         websocket&.stop
         terminal(SHOW_CURSOR)
@@ -120,6 +125,8 @@ module Herb
       #: () -> void
       def restart
         require_relative "server"
+
+        check_host
 
         Herb::Dev::ServerEntry.all.each(&:stop!)
         sleep 0.5
@@ -180,8 +187,8 @@ module Herb
 
       #: () -> void
       def require_cruise
-        Herb.ensure_installed("cruise")
-      rescue StandardError
+        Herb::Dependencies.ensure_installed("cruise")
+      rescue LoadError, StandardError
         abort <<~MESSAGE
           The 'cruise' gem is required for the Herb Dev Server.
 
@@ -213,19 +220,23 @@ module Herb
         exit(1)
       end
 
+      #: () -> void
+      def check_host
+        Herb::Dev::Server.port_available?(0, host: @host)
+      rescue *Herb::Dev::ServerEntry::ADDRESS_ERRORS => e
+        abort_unusable_host(e)
+      end
+
+      #: (StandardError) -> void
+      def abort_unusable_host(error)
+        abort("Herb dev server not started. Cannot listen on '#{Herb::Dev::Server.resolve_host(@host)}': #{error.message}")
+      end
+
       #: () -> Integer
       def find_port
         return @port if @port
 
-        port = Herb::Dev::Server::DEFAULT_PORT
-        port_owner = Herb::Dev::ServerEntry.find_by_port(port)
-
-        if port_owner
-          port = Herb::Dev::Server.find_available_port(port + 1)
-          abort "No available ports found" unless port
-        end
-
-        port
+        Herb::Dev::Server.find_available_port(host: @host) || abort("No available ports found")
       end
 
       #: (Herb::Configuration, String) -> void

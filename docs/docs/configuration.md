@@ -80,7 +80,7 @@ Every tool tailors itself to that answer. It decides what Herb may assume about 
 | `hanami` | Hanami views, with their parts and helpers |
 | `sinatra` | Sinatra templates, with their helpers |
 
-Rules that only make sense for one framework declare which frameworks they apply to and stay quiet everywhere else. A rule that says nothing about frameworks applies to all of them. See the [`frameworks`](#rule-configuration-options) rule option for widening or narrowing that per rule.
+Rules that only make sense for one framework declare which frameworks they apply to and stay quiet everywhere else. A rule that says nothing about frameworks applies to all of them. See the [`frameworks`](#rule-configuration-options) rule option for widening or narrowing that per rule, or set `enabled: true` on a rule to [run it on any framework](#enabling-framework-specific-rules).
 
 When the option isn't set, Herb falls back to `ruby` and treats every template as plain ERB, which is the most conservative behavior it has. The [`herb-config-framework-option`](/linter/rules/herb-config-framework-option.md) rule reports that, and suggests a value when a template shows what renders it:
 
@@ -135,6 +135,16 @@ Both flags also lower the [`logLevel`](#linter-options) for that run, down to th
 ```
   Log level    hint | lowered from warning by --only
 ```
+
+Use `--no-cross-file` to lint each selected template independently. Herb skips building the project's partial index and render graph, so it won't report offenses that depend on other templates, such as a `render` call missing a required local declared in a partial.
+
+```bash
+herb-lint --no-cross-file app/views/posts/
+```
+
+In this mode, Herb honors `herb:disable` comments for rules that read other templates but skips checking whether those comments are still needed or their counts are current. Each of their counts suppresses up to that many offenses. The `--update-disable-counts`, `--upgrade` and `--disable-failing` options are incompatible with `--no-cross-file`.
+
+Without the flag, Herb still skips building the partial index and render graph when no enabled rule needs them.
 
 ## Linter Configuration
 
@@ -229,6 +239,26 @@ Each rule can be configured with the following options:
 - **`include`**: Array of glob patterns - Restrict rule to files matching these patterns (can override parent excludes)
 - **`only`**: Array of glob patterns - Restrict rule to ONLY these files (can override parent excludes, overrides `include`)
 - **`exclude`**: Array of glob patterns - Exclude files from this rule (always applied)
+- `frameworks`: Array of `ruby`, `actionview`, `hanami`, or `sinatra` - Only run the rule when the project's `framework` is one of these (overrides the rule's own default)
+
+### Enabling Framework-Specific Rules
+
+Setting `enabled: true` on a rule runs it whatever `framework` is set to. Combined with `only`, this lets a project that renders most of its templates without Action View apply Action View rules to the directories that do use it:
+
+```yaml [.herb.yml]
+framework: ruby
+
+linter:
+  rules:
+    actionview-no-silent-render:
+      enabled: true
+      only:
+        - "lib/generators/**/*"
+```
+
+If the rule also sets `frameworks`, that list decides where it runs. Turning on every rule with `all: enabled: true` doesn't have this effect, so each framework-specific rule has to be enabled by name.
+
+Enabling a rule this way doesn't change how templates are parsed. Herb only reads Action View helpers like `tag.div` as HTML elements under `framework: actionview`, so rules that depend on that can report less on other frameworks.
 
 ### Setting the Default for All Rules <Badge type="tip" text="^0.11.0" />
 

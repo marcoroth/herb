@@ -5,16 +5,15 @@ import { join } from "node:path"
 import { readFileSync } from "node:fs"
 
 import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
-import { outranksTemplate } from "./partial-index"
-import { layoutCandidatesFor, templateNameForFile, isPartialPath } from "./partial-resolution"
-import { renderPartialExpression } from "./render-expression"
+import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, compareForCaller, formatCompatible, LAYOUTS_DIRECTORY } from "./partial-resolution"
+import { renderArgument, renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
 
 import { RenderGraph } from "./render-graph"
 
 import type { PartialIndex } from "./partial-index"
 import type { ERBRenderNode, ERBYieldNode, HerbBackend, Node } from "@herb-tools/core"
-import type { CallSiteLocation, PartialCallSite, SerializedRenderGraph, StaticAttributeMap, TemplateRoots } from "./render-graph-utils"
+import type { CallSiteLocation, PartialCallSite, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
 
 import { NO_ROOTS } from "./render-graph-utils"
 import { TEMPLATE_GLOB_PATTERN } from "./partial-resolution"
@@ -42,12 +41,6 @@ interface RenderSite {
   node: ERBRenderNode
   ancestors: string[]
   ancestorAttributes?: StaticAttributeMap[]
-}
-
-export interface YieldSite {
-  ancestors: string[]
-  ancestorAttributes?: StaticAttributeMap[]
-  location?: CallSiteLocation
 }
 
 interface ScannedTemplate {
@@ -165,6 +158,20 @@ function localsPassedBy(node: ERBRenderNode): string[] {
   return locals
 }
 
+function objectLocalPassedBy(node: ERBRenderNode, name: string): string | null {
+  const keywords = node.keywords
+
+  if (!keywords?.object && !keywords?.collection) return null
+
+  if (!keywords.as_name) return name.split("/").pop() ?? null
+
+  const alias = renderArgument(node.prismNode, "as")
+
+  if (!isPrismNodeType(alias, "SymbolNode") && !isPrismNodeType(alias, "StringNode")) return null
+
+  return alias.unescaped?.value ?? null
+}
+
 function partialNameRenderedBy(node: ERBRenderNode): string | null {
   const call = node.prismNode
   if (!call) return null
@@ -206,8 +213,9 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
     }
 
     const existing = callSites.get(declaration.file) ?? []
+    const objectLocal = objectLocalPassedBy(node, name)
 
-    existing.push({ caller: file, locals: localsPassedBy(node), ancestors, ancestorAttributes, via: "render", location: callSiteLocation(node) })
+    existing.push({ caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), ancestors, ancestorAttributes, via: "render", location: callSiteLocation(node) })
     callSites.set(declaration.file, existing)
   }
 
@@ -227,28 +235,28 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
   return { unresolved, isDocumentRoot, yields, roots: { ...roots, renders: rootRenders, resolved: rootsResolved } }
 }
 
-function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoot: string, callSites: Map<string, PartialCallSite[]>): void {
-  const layouts = new Map<string, string>()
+function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoots: string[], callSites: Map<string, PartialCallSite[]>): void {
+  const layouts = new Map<string, string[]>()
 
   for (const file of files) {
-    const name = templateNameForFile(file, viewRoot)
+    const name = templateNameForRoots(file, viewRoots)
 
-    if (name === null || !layoutYields.has(file)) {
+    if (name === null || !name.startsWith(`${LAYOUTS_DIRECTORY}/`)) {
       continue
     }
 
-    const existing = layouts.get(name)
-
-    if (existing && !outranksTemplate(file, existing)) {
-      continue
-    }
-
-    layouts.set(name, file)
+    layouts.set(name, [...(layouts.get(name) ?? []), file])
   }
 
   for (const file of files) {
-    for (const candidate of layoutCandidatesFor(file, viewRoot)) {
-      const layout = layouts.get(candidate)
+    for (const candidate of layoutCandidatesForRoots(file, viewRoots)) {
+      const available = (layouts.get(candidate) ?? []).filter(layout => formatCompatible(layout, file))
+
+      if (available.length === 0) {
+        continue
+      }
+
+      const [layout] = [...available].sort((left, right) => compareForCaller(left, right, file, viewRoots))
 
       if (!layout || layout === file) {
         continue
@@ -260,7 +268,9 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
         existing.push({ caller: layout, locals: [], ancestors, ancestorAttributes, via: "layout", location })
       }
 
-      callSites.set(file, existing)
+      if (existing.length > 0) {
+        callSites.set(file, existing)
+      }
 
       break
     }
@@ -268,7 +278,9 @@ function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite
 }
 
 export async function buildRenderGraph(herb: HerbBackend, projectPath: string, partials: PartialIndex, options: RenderGraphOptions = {}): Promise<RenderGraph> {
-  const files = await templatesIn(projectPath, partials.viewRoot, options.include ?? [])
+  const searchRoots = partials.viewRoots.length > 0 ? partials.viewRoots : ["."]
+  const discovered = await Promise.all(searchRoots.map(root => templatesIn(projectPath, root, options.include ?? [])))
+  const files = [...new Set(discovered.flat())]
   const excluded = options.exclude?.length ? picomatch(options.exclude) : null
   const callSites = new Map<string, PartialCallSite[]>()
   const documentRoots = new Set<string>()
@@ -318,7 +330,7 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
   }
 
   if (options.resolveLayouts !== false) {
-    addLayoutCallSites(scanned, layoutYields, partials.viewRoot, callSites)
+    addLayoutCallSites(scanned, layoutYields, searchRoots, callSites)
   }
 
   return new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles)

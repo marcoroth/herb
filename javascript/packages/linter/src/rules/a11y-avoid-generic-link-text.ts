@@ -1,5 +1,5 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { CHARACTER_REFERENCE_PATTERN, getAttribute, getNamedCharacterReference, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
+import { BaseRuleVisitor, decodeAttributeValue, decodeCharacterReferences } from "../utils/rule-utils.js"
+import { getAttribute, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -28,23 +28,6 @@ function containsText(label: string, text: string): boolean {
   return ` ${stripText(label)} `.includes(` ${stripText(text)} `)
 }
 
-function decodeCodePoint(codePoint: number): string {
-  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-    return String.fromCodePoint(0xfffd)
-  }
-
-  return String.fromCodePoint(codePoint)
-}
-
-function decodeCharacterReferences(text: string): string {
-  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
-    if (hex) return decodeCodePoint(parseInt(hex, 16))
-    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
-
-    return (name && getNamedCharacterReference(name)?.characters) ?? reference
-  })
-}
-
 interface LinkText {
   source: string
   text: string
@@ -65,17 +48,18 @@ function decodesTextContent(node: HTMLElementNode): boolean {
   return !isERBOpenTagNode(node.open_tag) || isERBEndNode(node.close_tag)
 }
 
-function getStaticLinkText(nodes: Node[], decode: boolean): LinkText | null {
-  if (hasDynamicText(nodes)) return null
+function getStaticLinkText(element: HTMLElementNode, isRenderedPage: boolean): LinkText | null {
+  if (hasDynamicText(element.body)) return null
 
+  const decode = !isRenderedPage && decodesTextContent(element)
   const linkText: LinkText = { source: "", text: "" }
 
-  for (const node of nodes) {
+  for (const node of element.body) {
     if (isHTMLTextNode(node) || isLiteralNode(node)) {
       linkText.source += node.content
       linkText.text += decode ? decodeCharacterReferences(node.content) : node.content
     } else if (isHTMLElementNode(node) && !isHiddenElement(node)) {
-      const elementText = getStaticLinkText(node.body, decodesTextContent(node))
+      const elementText = getStaticLinkText(node, isRenderedPage)
 
       if (elementText === null) return null
 
@@ -105,7 +89,7 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
   private checkLinkElement(node: HTMLElementNode): void {
     if (getTagLocalName(node) !== "a") return
 
-    const linkText = getStaticLinkText(node.body, decodesTextContent(node))
+    const linkText = getStaticLinkText(node, this.context.environment === "browser")
 
     if (!linkText || !isBannedText(linkText.text)) return
 
@@ -117,8 +101,8 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
 
     if (sourceLabel === null) return
 
-    const decodesAttributes = !isERBOpenTagNode(node.open_tag)
-    const label = decodesAttributes ? decodeCharacterReferences(sourceLabel ?? "") : sourceLabel ?? ""
+    const labelAttribute = getAttribute(node, "aria-label")
+    const label = labelAttribute && sourceLabel ? decodeAttributeValue(sourceLabel, labelAttribute) : ""
 
     if (label.trim()) {
       if (!containsText(label, linkText.text)) {

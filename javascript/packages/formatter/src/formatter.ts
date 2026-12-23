@@ -3,7 +3,7 @@ import { convertIndentation } from "@herb-tools/printer"
 import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
-import { resolveFormatOptions } from "./options.js"
+import { currentDirectory, resolveFormatOptions } from "./options.js"
 import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, readPreservedBodies, restorePreservedBodyLines } from "./format-ignore.js"
 
 import type { Config } from "@herb-tools/config"
@@ -49,6 +49,8 @@ export class Formatter {
       maxLineLength: options.maxLineLength ?? formatterConfig.maxLineLength,
       preRewriters: options.preRewriters,
       postRewriters: options.postRewriters,
+      baseDir: options.baseDir ?? config?.projectPath,
+      rewriterBaseDirs: options.rewriterBaseDirs,
     }
 
     return new Formatter(herb, mergedOptions, config?.parserOptions ?? {})
@@ -136,14 +138,9 @@ export class Formatter {
     if (resolvedOptions.preRewriters.length > 0) {
       preservedBodies = readPreservedBodies(node, input)
 
-      const context: RewriteContext = {
-        filePath,
-        baseDir: process.cwd() // TODO: format() shouldn't depend on node internals
-      }
-
       for (const rewriter of resolvedOptions.preRewriters) {
         try {
-          node = rewriter.rewrite(node, context)
+          node = rewriter.rewrite(node, this.rewriteContext(rewriter.name, resolvedOptions, filePath))
         } catch (error) {
           console.error(`Pre-format rewriter "${rewriter.name}" failed:`, error)
         }
@@ -162,14 +159,9 @@ export class Formatter {
     if (printer.returnedSource) return { output: input, skipped: null, errorCount: 0 }
 
     if (resolvedOptions.postRewriters.length > 0) {
-      const context: RewriteContext = {
-        filePath,
-        baseDir: process.cwd() // TODO: format() shouldn't depend on node internals
-      }
-
       for (const rewriter of resolvedOptions.postRewriters) {
         try {
-          formatted = rewriter.rewrite(formatted, context)
+          formatted = rewriter.rewrite(formatted, this.rewriteContext(rewriter.name, resolvedOptions, filePath))
         } catch (error) {
           console.error(`Post-format rewriter "${rewriter.name}" failed:`, error)
         }
@@ -185,6 +177,13 @@ export class Formatter {
     }
 
     return { output: formatted, skipped: null, errorCount: 0 }
+  }
+
+  private rewriteContext(name: string, options: Required<FormatOptions>, filePath?: string): RewriteContext {
+    return {
+      filePath,
+      baseDir: Object.hasOwn(options.rewriterBaseDirs, name) ? options.rewriterBaseDirs[name] : options.baseDir || currentDirectory()
+    }
   }
 
   private parse(source: string): ParseResult {

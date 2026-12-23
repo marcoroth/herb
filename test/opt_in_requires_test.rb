@@ -7,6 +7,8 @@ class OptInRequiresTest < Minitest::Spec
     "Herb::CLI" => "herb/cli",
     "Herb::Configuration" => "herb/configuration",
     "Herb::Project" => "herb/project",
+    "Herb::Dependencies" => "herb/dependencies",
+    "Herb::ParallelMap" => "herb/parallel_map",
     "Herb::HTML::Util" => "herb/html/util",
     "Herb::Engine" => "herb/engine",
     "Herb::Engine::Validators" => "herb/engine/validators",

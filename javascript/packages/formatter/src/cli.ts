@@ -1,8 +1,8 @@
 import dedent from "dedent"
 
 import { readFileSync, writeFileSync, statSync, fstatSync, existsSync } from "fs"
-import { convertPathToPattern, glob } from "tinyglobby"
-import { isAbsolute, posix, resolve, relative } from "path"
+import { convertPathToPattern } from "tinyglobby"
+import { isAbsolute, posix, resolve, relative, sep } from "path"
 import { parseArgs } from "util"
 import { name, version, dependencies } from "../package.json"
 
@@ -24,6 +24,13 @@ const pluralize = (count: number, singular: string, plural: string = singular + 
 
 export class CLI {
   protected projectPath: string = process.cwd()
+
+  protected relativeToProject(filePath: string, projectRoot: string): string {
+    const relativePath = relative(projectRoot, filePath)
+    const outsideProject = relativePath === '..' || relativePath.startsWith('..' + sep) || isAbsolute(relativePath)
+
+    return outsideProject ? filePath : relativePath
+  }
 
   protected determineProjectPath(patterns: string[]): void {
     const pattern = patterns[0]
@@ -260,6 +267,7 @@ export class CLI {
 
       const preRewriters: ASTRewriter[] = []
       const postRewriters: StringRewriter[] = []
+      const rewriterBaseDirs = new Map<string, string>()
       const rewriterNames = { pre: formatterConfig.rewriter?.pre || [], post: formatterConfig.rewriter?.post || [] }
 
       if (formatterConfig.rewriter && (rewriterNames.pre.length > 0 || rewriterNames.post.length > 0)) {
@@ -269,14 +277,20 @@ export class CLI {
 
         allRewriterClasses.push(...builtinRewriters)
 
-        const loader = new CustomRewriterLoader({ baseDir })
+        const projectRoot = Config.findProjectRootSync(this.projectPath)
+        const rewriterDirectories = [...new Set([projectRoot, baseDir])]
+        const loader = new CustomRewriterLoader({ baseDir: rewriterDirectories })
         const { rewriters: customRewriters, rewriterInfo, duplicateWarnings } = await loader.loadRewritersWithInfo()
+
+        for (const { name, baseDir: rewriterBaseDir } of rewriterInfo) {
+          rewriterBaseDirs.set(name, rewriterBaseDir)
+        }
 
         if (customRewriters.length > 0) {
           console.error(colorize(`\nLoaded ${customRewriters.length} custom ${pluralize(customRewriters.length, 'rewriter')}:`, "green"))
 
           for (const { name, path } of rewriterInfo) {
-            const relativePath = config.projectPath ? path.replace(config.projectPath + '/', '') : path
+            const relativePath = this.relativeToProject(path, projectRoot)
 
             console.error(colorize(`  • ${name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
           }
@@ -314,7 +328,7 @@ export class CLI {
 
           const instance = new RewriterClass()
           try {
-            await instance.initialize({ baseDir })
+            await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
             preRewriters.push(instance)
           } catch (error) {
             warnings.push(`Failed to initialize pre-format rewriter "${name}": ${error}`)
@@ -339,7 +353,7 @@ export class CLI {
           const instance = new RewriterClass()
 
           try {
-            await instance.initialize({ baseDir })
+            await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
 
             postRewriters.push(instance)
           } catch (error) {
@@ -357,7 +371,7 @@ export class CLI {
               const customPath = customRewriterPaths.get(rewriter.name)
 
               if (customPath) {
-                const relativePath = config.projectPath ? customPath.replace(config.projectPath + '/', '') : customPath
+                const relativePath = this.relativeToProject(customPath, projectRoot)
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
               } else {
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (built-in)`, "dim"))
@@ -374,7 +388,7 @@ export class CLI {
               const customPath = customRewriterPaths.get(rewriter.name)
 
               if (customPath) {
-                const relativePath = config.projectPath ? customPath.replace(config.projectPath + '/', '') : customPath
+                const relativePath = this.relativeToProject(customPath, projectRoot)
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (${relativePath})`, "dim"))
               } else {
                 console.error(colorize(`  • ${rewriter.name}`, "cyan") + colorize(` (built-in)`, "dim"))
@@ -391,7 +405,7 @@ export class CLI {
         }
       }
 
-      const formatter = Formatter.from(Herb, config, { preRewriters, postRewriters })
+      const formatter = Formatter.from(Herb, config, { preRewriters, postRewriters, rewriterBaseDirs: Object.fromEntries(rewriterBaseDirs) })
 
       if (isUsingStdin) {
         if (isCheckMode) {
@@ -421,8 +435,11 @@ export class CLI {
               if (isLikelySpecificFile) {
                 continue
               } else {
-                console.log(`No files found matching pattern: ${pattern}`)
-                process.exit(0)
+                if (positionals.length > 1) {
+                  console.log(`No files found matching pattern: ${pattern}`)
+                }
+
+                continue
               }
             }
 
@@ -606,22 +623,14 @@ export class CLI {
       // Not a file/directory, treat as glob pattern
     }
 
-    const filesConfig = config.getFilesConfigForTool('formatter')
-
     if (isDirectory) {
-      const files = await config.findFilesForTool('formatter', resolve(pattern))
-      return files
+      return config.findFilesForTool('formatter', resolve(pattern))
     } else if (isFile) {
-      const testFiles = await glob(pattern, {
-        cwd: process.cwd(),
-        ignore: filesConfig.exclude || []
-      })
-
-      if (testFiles.length === 0) {
+      if (config.isPathExcludedForTool(pattern, 'formatter', process.cwd())) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)
-          process.exit(0)
+          return []
         } else {
           console.error(`⚠️  Forcing formatter on excluded file: ${pattern}`)
           console.error()
@@ -632,7 +641,7 @@ export class CLI {
       return [pattern]
     }
 
-    const files = await glob(pattern, { ignore: filesConfig.exclude || [] })
+    const files = await config.globFilesForTool('formatter', pattern)
 
     if (files.length === 0) {
       try {

@@ -252,5 +252,20 @@ describe("html-tag-name-lowercase", () => {
 
       assertOffenses(`<DIV></DIV>`, renderedFromNowhere(PARTIAL))
     })
+
+    test("leaves SVG casing alone when nothing renders the file", () => {
+      expectNoOffenses(`<linearGradient id="g"></linearGradient>`, renderedFromNowhere(PARTIAL))
+    })
+
+    test("leaves SVG casing alone without a render graph", () => {
+      expectNoOffenses(`<linearGradient id="g"></linearGradient>`, { fileName: PARTIAL })
+    })
+
+    test("still lowercases HTML tag names without a render graph", () => {
+      expectError("Opening tag name `<DIV>` should be lowercase. Use `<div>` instead.")
+      expectError("Closing tag name `</DIV>` should be lowercase. Use `</div>` instead.")
+
+      assertOffenses(`<DIV></DIV>`, { fileName: PARTIAL })
+    })
   })
 })

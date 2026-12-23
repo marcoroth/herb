@@ -66,6 +66,7 @@ export interface WelcomeMessage {
   type: "welcome"
   project: string
   compiler?: boolean
+  instance?: string
   broken_files?: BrokenFile[]
 }
 
@@ -94,7 +95,7 @@ export interface ConnectionOptions {
 
 export interface DiagnosticSink {
   report(file: string, diagnostics: RuntimeDiagnostic[]): void
-  clear(file: string): void
+  clear(file: string, diagnostics?: RuntimeDiagnostic[]): void
   clearAll(): void
 }
 

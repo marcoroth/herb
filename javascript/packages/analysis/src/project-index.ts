@@ -9,7 +9,7 @@ import { buildRenderGraph, collectCallSites } from "./render-graph-builder"
 import type { HerbBackend } from "@herb-tools/core"
 import type { PartialIndex } from "./partial-index"
 import type { RenderGraph } from "./render-graph"
-import type { PartialCallSite } from "./render-graph-utils"
+import type { PartialCallSite, YieldSite } from "./render-graph-utils"
 
 const FILE_SCHEME = "file://"
 
@@ -42,6 +42,7 @@ export class ProjectIndex {
 
   private partialIndex?: PartialIndex
   private callerIndex?: RenderGraph
+  private readonly sources = new Map<string, string>()
 
   constructor({ root, backend, resolveLayouts = false, logger }: ProjectIndexOptions) {
     this.root = root
@@ -58,8 +59,8 @@ export class ProjectIndex {
     return this.callerIndex
   }
 
-  get viewRoot(): string | undefined {
-    return this.partialIndex?.viewRoot
+  get viewRoots(): string[] | undefined {
+    return this.partialIndex?.viewRoots
   }
 
   async indexAll(): Promise<void> {
@@ -71,7 +72,7 @@ export class ProjectIndex {
     try {
       this.partialIndex = await buildPartialIndex(this.backend, this.root)
 
-      this.logger?.log(`[Partials] Indexed ${this.partialIndex.size} partials under ${this.partialIndex.viewRoot}`)
+      this.logger?.log(`[Partials] Indexed ${this.partialIndex.size} partials under ${this.partialIndex.viewRoots.join(", ")}`)
     } catch (error) {
       this.logger?.warn(`[Partials] Failed to index partials: ${this.messageFor(error)}`)
     }
@@ -95,6 +96,24 @@ export class ProjectIndex {
     }
   }
 
+  async handleCreate(uri: string, source?: string): Promise<boolean> {
+    this.updatePartial(uri, source)
+
+    await this.indexCallers()
+
+    for (const file of this.sources.keys()) this.recollectCallSites(file)
+
+    return true
+  }
+
+  forget(uri: string): boolean {
+    const file = this.templateFileFor(uri)
+
+    if (!file || !this.sources.delete(file)) return false
+
+    return this.recollectCallSites(file, undefined, true)
+  }
+
   handleChange(uri: string, source?: string): boolean {
     const declarationChanged = this.updatePartial(uri, source)
     const callsChanged = this.updateCallSites(uri, source)
@@ -103,9 +122,25 @@ export class ProjectIndex {
   }
 
   remove(uri: string): boolean {
+    const affected = this.callersReaching(uri)
     const stoppedCalling = this.removeCallSites(uri)
+    const removed = this.removePartial(uri)
 
-    return this.removePartial(uri) || stoppedCalling
+    let recollected = false
+
+    for (const caller of affected) {
+      recollected = this.recollectCallSites(caller) || recollected
+    }
+
+    return removed || stoppedCalling || recollected
+  }
+
+  private callersReaching(uri: string): Set<string> {
+    const file = this.templateFileFor(uri)
+
+    if (!this.callerIndex || !file) return new Set()
+
+    return new Set(this.callerIndex.callersOf(file).map(site => site.caller))
   }
 
   relativePathFor(uri: string): string | null {
@@ -134,15 +169,31 @@ export class ProjectIndex {
   private updateCallSites(uri: string, source?: string): boolean {
     const file = this.templateFileFor(uri)
 
-    if (!this.callerIndex || !file) return false
+    if (!file) return false
 
-    const contents = source === undefined ? this.read(join(this.root, file)) : source
+    if (source === undefined) {
+      this.sources.delete(file)
+    } else {
+      this.sources.set(file, source)
+    }
+
+    return this.recollectCallSites(file, source, true)
+  }
+
+  private recollectCallSites(file: string, source?: string, sourceChanged = false): boolean {
+    if (!this.callerIndex) return false
+
+    const contents = source ?? this.sources.get(file) ?? this.read(join(this.root, file))
     if (contents === null) return false
 
-    const sites = this.callSitesIn(file, contents)
-    if (!sites) return false
+    const collected = this.callSitesIn(file, contents)
+    if (!collected) return false
 
-    return this.callerIndex.replaceCallsFrom(file, sites)
+    const changed = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
+
+    if (!sourceChanged) return changed
+
+    return this.callerIndex.replaceLayoutYieldsFrom(file, collected.yields) || changed
   }
 
   private removePartial(uri: string): boolean {
@@ -158,27 +209,29 @@ export class ProjectIndex {
   private removeCallSites(uri: string): boolean {
     const file = this.templateFileFor(uri)
 
+    if (file) this.sources.delete(file)
+
     if (!this.callerIndex || !file) {
       return false
     }
 
-    const stoppedCalling = this.callerIndex.replaceCallsFrom(file, new Map())
+    const stoppedCalling = this.callerIndex.removeCallsFrom(file)
 
     return this.callerIndex.removeCallsTo(file) || stoppedCalling
   }
 
-  private callSitesIn(file: string, source: string): Map<string, PartialCallSite[]> | null {
+  private callSitesIn(file: string, source: string): { sites: Map<string, PartialCallSite[]>, unresolved: number, yields: YieldSite[] } | null {
     if (!this.partialIndex) return null
 
     const sites = new Map<string, PartialCallSite[]>()
 
     try {
-      collectCallSites(this.backend, this.partialIndex, file, source, sites)
+      const collected = collectCallSites(this.backend, this.partialIndex, file, source, sites)
+
+      return { sites, unresolved: collected.unresolved, yields: collected.yields }
     } catch {
       return null
     }
-
-    return sites
   }
 
   private read(path: string): string | null {
