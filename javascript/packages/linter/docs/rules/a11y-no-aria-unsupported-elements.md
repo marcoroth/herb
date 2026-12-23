@@ -17,7 +17,7 @@ These elements include:
 - `<script>`
 - `<style>`
 
-Also handles `javascript_tag` helper with `aria_label` option key.
+Also handles `javascript_tag` helper with `"aria-label"` option key.
 
 ## Examples
 
