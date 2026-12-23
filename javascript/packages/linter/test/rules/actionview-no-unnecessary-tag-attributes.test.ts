@@ -342,4 +342,38 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
       <turbo-frame <%= tag.attributes(id: @id) %>>Menu</turbo-frame>
     `)
   })
+
+  test("multiple dynamic tag.attributes calls next to an HTML attribute are not allowed", () => {
+    expectWarning("Avoid using multiple `tag.attributes` calls on `<div>`. Combine them into a single `tag.attributes` call instead.")
+
+    assertOffenses(dedent`
+      <div class="menu" <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>Menu</div>
+    `)
+  })
+
+  test("three tag.attributes calls in the same tag are reported once", () => {
+    expectWarning("Avoid using multiple `tag.attributes` calls on `<div>`. Combine them into a single `tag.attributes` call instead.")
+
+    assertOffenses(dedent`
+      <div <%= tag.attributes(id: @id) %> class="menu" <%= tag.attributes(@options) %> <%= tag.attributes(title: @title) %>>Menu</div>
+    `)
+  })
+
+  test("multiple conditional tag.attributes calls are allowed", () => {
+    expectNoOffenses(dedent`
+      <div class="menu" <%= tag.attributes(id: @id) if @id %> <%= tag.attributes(title: @title) if @title %>>Menu</div>
+    `)
+  })
+
+  test("tag.attributes calls in different branches are allowed", () => {
+    expectNoOffenses(dedent`
+      <div class="menu" <%= tag.attributes(id: @id) %> <% if @title %><%= tag.attributes(title: @title) %><% end %>>Menu</div>
+    `)
+  })
+
+  test("tag.attributes calls on different tags are allowed", () => {
+    expectNoOffenses(dedent`
+      <div class="menu" <%= tag.attributes(id: @id) %>><p class="item" <%= tag.attributes(id: @item) %>>Menu</p></div>
+    `)
+  })
 })

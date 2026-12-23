@@ -2,6 +2,7 @@ import dedent from "dedent"
 import { describe, test, expect, beforeAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
 import { Linter } from "../../src/linter.js"
+import { fixabilityFor } from "../../src/fixability.js"
 import { ActionViewNoUnnecessaryTagAttributesRule } from "../../src/rules/actionview-no-unnecessary-tag-attributes.js"
 
 describe("actionview-no-unnecessary-tag-attributes autofix", () => {
@@ -363,18 +364,6 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     expect(result.unfixed).toHaveLength(0)
   })
 
-  test("does not convert adjacent tag.attributes calls", () => {
-    const input = `<br <%= tag.attributes(id: @id) %><%= tag.attributes(title: @title) %>>`
-    const expected = `<br <%= tag.attributes(id: @id) %><%= tag.attributes(title: @title) %>>`
-
-    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
-    const result = linter.autofix(input, { framework: "actionview" })
-
-    expect(result.source).toBe(expected)
-    expect(result.fixed).toHaveLength(0)
-    expect(result.unfixed).toHaveLength(1)
-  })
-
   test("does not convert tag.attributes followed by another expression", () => {
     const input = `<br <%= tag.attributes(id: @id); other(1) %>>`
     const expected = `<br <%= tag.attributes(id: @id); other(1) %>>`
@@ -397,5 +386,43 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     expect(result.source).toBe(expected)
     expect(result.fixed).toHaveLength(0)
     expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not convert multiple tag.attributes calls", () => {
+    const input = `<br <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not merge multiple tag.attributes calls next to HTML attributes", () => {
+    const input = `<div class="menu" <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>Menu</div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("only marks offenses with a fix as correctable", () => {
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+
+    const fixability = (source: string) => {
+      const [offense] = linter.lint(source, { framework: "actionview" }).offenses
+
+      return fixabilityFor(offense, ActionViewNoUnnecessaryTagAttributesRule)
+    }
+
+    expect(fixability(`<a href="/" <%= tag.attributes(id: "home") %>>Home</a>`)).toEqual({ autocorrectable: true, unsafeAutocorrectable: false })
+    expect(fixability(`<div <%= tag.attributes(id: @id) %>>Menu</div>`)).toEqual({ autocorrectable: true, unsafeAutocorrectable: false })
+    expect(fixability(`<div <%= tag.attributes(@options) %>>Menu</div>`)).toEqual({ autocorrectable: false, unsafeAutocorrectable: true })
+    expect(fixability(`<div class="menu" <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>Menu</div>`)).toEqual({ autocorrectable: false, unsafeAutocorrectable: false })
+    expect(fixability(`<br <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>`)).toEqual({ autocorrectable: false, unsafeAutocorrectable: false })
   })
 })

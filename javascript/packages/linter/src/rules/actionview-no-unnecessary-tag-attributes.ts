@@ -1,7 +1,7 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { getStaticTagAttributes, isTagAttributesCall } from "../utils/action-view-utils.js"
+import { getStaticTagAttributes, isTagAttributesCall, isTagBuilderCall } from "../utils/action-view-utils.js"
 import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, LintOffense, FullRuleConfig } from "../types.js"
@@ -10,7 +10,7 @@ import type { ParseResult, ERBContentNode, HTMLAttributeNode, HTMLElementNode, H
 
 interface TagHelperAutofixContext extends BaseAutofixContext {
   node: Mutable<HTMLElementNode>
-  helperCall: string | null
+  helperCall: string
 }
 
 interface StaticAttributesAutofixContext extends BaseAutofixContext {
@@ -47,6 +47,30 @@ function isEntireERBContent(node: ERBContentNode): boolean {
   const { startOffset, length } = prismNode.location
 
   return substringFromByteOffset(source, startOffset, length) === content.value.trim()
+}
+
+function getStandaloneERBNode(child: Node): ERBContentNode | null {
+  if (isERBContentNode(child)) return child
+  if (!isHTMLAttributeNode(child) || child.equals || child.name?.children.length !== 1) return null
+
+  const [nameChild] = child.name.children
+
+  return isERBContentNode(nameChild) ? nameChild : null
+}
+
+function getInlinableAttributes(node: ERBContentNode): StaticTagAttribute[] | null {
+  if (!isERBOutputNode(node) || !isEntireERBContent(node)) return null
+
+  const attributes = getStaticTagAttributes(node.prismNode)
+
+  return attributes && attributes.length <= MAX_STATIC_ATTRIBUTES ? attributes : null
+}
+
+function isUnconditionalTagAttributesCall(child: Node): boolean {
+  const node = getStandaloneERBNode(child)
+  if (!node || !isERBOutputNode(node) || !isEntireERBContent(node)) return false
+
+  return isTagBuilderCall(node.prismNode) && isTagAttributesCall(node.prismNode)
 }
 
 function canSplatWithoutParentheses(prismNode: PrismNode): boolean {
@@ -121,6 +145,7 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     if (hasOnlyTagAttributesChildren(node)) return
 
+    this.checkMultipleTagAttributes(node)
     this.insideOpenTag = true
 
     node.children.forEach((child, index) => {
@@ -134,12 +159,10 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
-    if (node.equals || node.name?.children.length !== 1) return
+    const erbNode = getStandaloneERBNode(node)
+    if (!erbNode) return
 
-    const [child] = node.name.children
-    if (!isERBContentNode(child)) return
-
-    this.checkStaticTagAttributes(child, node)
+    this.checkStaticTagAttributes(erbNode, node)
   }
 
   visitERBContentNode(node: ERBContentNode): void {
@@ -148,12 +171,22 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
     this.checkStaticTagAttributes(node, node)
   }
 
-  private checkStaticTagAttributes(node: ERBContentNode, replaceableNode: ERBContentNode | HTMLAttributeNode): void {
-    if (!isERBOutputNode(node)) return
-    if (!isEntireERBContent(node)) return
+  private checkMultipleTagAttributes(node: HTMLOpenTagNode): void {
+    const calls = node.children.filter(child => isUnconditionalTagAttributesCall(child) && !getInlinableAttributes(getStandaloneERBNode(child)!))
+    if (calls.length < 2) return
 
-    const attributes = getStaticTagAttributes(node.prismNode)
-    if (!attributes || attributes.length > MAX_STATIC_ATTRIBUTES) return
+    this.addOffense(
+      `Avoid using multiple \`tag.attributes\` calls on \`<${getTagLocalName(node)}>\`. Combine them into a single \`tag.attributes\` call instead.`,
+      calls[1].location,
+      undefined,
+      undefined,
+      ["unnecessary"],
+    )
+  }
+
+  private checkStaticTagAttributes(node: ERBContentNode, replaceableNode: ERBContentNode | HTMLAttributeNode): void {
+    const attributes = getInlinableAttributes(node)
+    if (!attributes) return
 
     const staticAttributes = attributes.map(attribute => printAttribute(attribute, this.isSeparated)).join(" ")
 
@@ -187,11 +220,7 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
     this.addOffense(
       `Avoid using \`tag.attributes\` to set all attributes on \`<${tagName}>\`. Use \`${helperName}\` or add the attributes directly to the \`<${tagName}>\` tag instead.`,
       node.open_tag.location,
-      {
-        node,
-        helperCall: replacement?.helperCall ?? null,
-        unsafe: replacement?.unsafe,
-      },
+      replacement ? { node, ...replacement } : undefined,
       undefined,
       ["unnecessary"],
     )
@@ -200,6 +229,7 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
 
 export class ActionViewNoUnnecessaryTagAttributesRule extends ParserRule<UnnecessaryTagAttributesAutofixContext> {
   static autocorrectable = true
+  static autofixRequiresContext = true
   static ruleName = "actionview-no-unnecessary-tag-attributes"
   static introducedIn = this.version("0.9.3")
   static defaultEnabledIn = this.version("0.9.3")
@@ -252,8 +282,6 @@ export class ActionViewNoUnnecessaryTagAttributesRule extends ParserRule<Unneces
   }
 
   private convertToTagHelper({ node, helperCall }: TagHelperAutofixContext, result: ParseResult): ParseResult | null {
-    if (!helperCall) return null
-
     const element = node as unknown as HTMLElementNode
     const parent = findParentArray(result.value, element)
 

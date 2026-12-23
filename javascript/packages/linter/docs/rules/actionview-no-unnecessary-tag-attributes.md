@@ -8,6 +8,8 @@ Disallow using `tag.attributes` inside a plain HTML tag when the same result can
 
 This also covers `tag.attributes` calls next to regular HTML attributes when all of their values are static and they render fewer than three attributes, since those can be written as plain HTML.
 
+Multiple `tag.attributes` calls in the same tag are reported too, unless they are conditional, since they can be combined into a single call.
+
 ## Rationale
 
 Rails provides tag helpers (`tag.input`, `tag.div`, `tag.span`, etc.) that generate complete HTML elements with properly escaped attributes. Using `tag.attributes` inside a manually written HTML tag to achieve the same result is redundant and harder to read.
@@ -73,6 +75,14 @@ Using `tag.attributes` with static values is allowed when it renders three or mo
 </div>
 ```
 
+Multiple `tag.attributes` calls are allowed when they are conditional:
+
+```erb
+<div class="menu" <%= tag.attributes(id: @menu_id) %> <% if @title %><%= tag.attributes(title: @title) %><% end %>>
+  Menu
+</div>
+```
+
 ### 🚫 Bad
 
 ```erb
@@ -97,6 +107,12 @@ Using `tag.attributes` with static values is allowed when it renders three or mo
 <button class="primary" <%= tag.attributes(id: "call-to-action", aria: { expanded: false }) %>>
   Get Started!
 </button>
+```
+
+```erb
+<div class="menu" <%= tag.attributes(id: @menu_id) %> <%= tag.attributes(title: @title) %>>
+  Menu
+</div>
 ```
 
 ## Configuration
