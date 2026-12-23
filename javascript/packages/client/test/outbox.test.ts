@@ -701,6 +701,54 @@ describe("a submit that names no occurrence", () => {
     expect(document.querySelectorAll("ul li")).toHaveLength(1)
   })
 
+  test("keeps the temporary key when the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve({ ...crowded("conversation_7.4c1d2e.0"), version: "bbbbbbbb" }))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("temp")
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "temp"])
+  })
+
+  test("keeps the temporary key when several copies hold the collection and the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve({ ...crowded("conversation_8.4c1d2e.0"), version: "bbbbbbbb" }))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("temp")
+  })
+
+  test("applies the whole response and keeps the temporary key when it addresses another region", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        ...crowded("conversation_8.4c1d2e.0"),
+        slots: { 2: "after", 3: { items: { notice_2: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({
+      url: "/messages",
+      body: {},
+      into: { file: PARTIAL, name: "notices", occurrence: "conversation_7.4c1d2e.0" },
+      values: {},
+      key: "temp",
+    })
+
+    const [origin, addressed] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.key).toBe("temp")
+    expect([...origin.slots.get(3)!.items.keys()]).toEqual(["notice_1", "temp"])
+    expect([...addressed.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+    expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "after"])
+  })
+
   test("goes into the copy it names when it passes an occurrence", async () => {
     mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
 

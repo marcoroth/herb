@@ -277,7 +277,7 @@ export class Outbox {
     let narrowed = payload
 
     if (record.targeted) {
-      const index = slot ? slot.index : this.respondingIndex(options.into, payload)
+      const index = this.respondingIndex(record, payload)
 
       narrowed = this.narrow(payload, index)
 
@@ -379,16 +379,28 @@ export class Outbox {
     return collections
   }
 
-  private respondingIndex(target: MutationTarget, payload: Payload): number | null {
-    const index = target.name ?? target.index
+  private respondingIndex({ slot, options }: Sending, payload: Payload): number | null {
+    const region = this.slots.region(payload.template, payload.occurrence)
 
-    if (index === undefined || payload.template !== target.file) {
+    if (!region || region.version !== payload.version) {
       return null
     }
 
-    const slot = this.slots.slot(payload.template, index, payload.occurrence)
+    if (slot) {
+      const origin = this.slots.regionOf(slot)
 
-    return slot?.type === "collection" ? slot.index : null
+      return origin.file === region.file && origin.occurrence === region.occurrence ? slot.index : null
+    }
+
+    const index = options.into.name ?? options.into.index
+
+    if (index === undefined || region.file !== options.into.file) {
+      return null
+    }
+
+    const collection = this.slots.slot(region.file, index, region.occurrence)
+
+    return collection?.type === "collection" ? collection.index : null
   }
 
   private realKey(payload: Payload, index: number | null, temp: string): string | null {
