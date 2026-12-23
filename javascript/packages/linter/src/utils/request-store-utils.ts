@@ -1,10 +1,9 @@
 import { SourceOffsets, isPrismNodeType, substringFromByteOffset } from "@herb-tools/core"
-import { LOOKUP_METHODS, RUBY_OBJECT_METHODS, requestStateLookupFor, requestStateReadsOf } from "./request-state-utils.js"
+import { LOOKUP_METHODS, requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "./request-state-utils.js"
 import { localVariableName } from "./strict-locals-utils.js"
 
 import type { Location, ParseResult, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
-import type { RequestStateRead } from "./request-state-utils.js"
 
 const INDEX_WRITE_NODES = ["IndexOrWriteNode", "IndexAndWriteNode", "IndexOperatorWriteNode", "IndexTargetNode"] as const
 const RECEIVER_RETURNING_METHODS = new Set(["itself", "tap"])
@@ -17,7 +16,6 @@ const VALUE_WRITE_METHODS = new Set([
 
 export interface RequestStore {
   name: string
-  readMethods: ReadonlySet<string>
   writeMethods: ReadonlySet<string>
   accessors?: ReadonlySet<string>
   keepsValueChanges?: boolean
@@ -82,16 +80,6 @@ function storeCallsOf(chain: PrismNode[], store: RequestStore): PrismNode[] {
   return index === -1 ? [] : calls.slice(index)
 }
 
-function describesStore(reads: RequestStateRead[], store: RequestStore): boolean {
-  return reads.every(({ chain }) => {
-    const call = storeCallsOf(chain, store)[0]
-
-    if (!call?.name || !/^[a-z_]/i.test(call.name)) return true
-
-    return store.readMethods.has(call.name) || store.writeMethods.has(call.name) || RUBY_OBJECT_METHODS.has(call.name)
-  })
-}
-
 function endOffsetOf(location: { startOffset: number, length: number }): number {
   return location.startOffset + location.length
 }
@@ -121,9 +109,7 @@ export function requestStoreOffensesIn(result: ParseResult, store: RequestStore,
   const offsets = new SourceOffsets(source)
   const reads = requestStateReadsOf(result, store.name, offsets, context)
 
-  if (!describesStore(reads, store)) return []
-
-  return reads.map(({ node, chain, defaultedLocal, baseOffset }) => {
+  return reads.map(({ node, chain, defaultedLocal, mayBeLocal, baseOffset }) => {
     const calls = storeCallsOf(chain, store)
     const call = calls[0] ?? null
     const lookup = requestStateLookupFor(call)
@@ -139,8 +125,11 @@ export function requestStoreOffensesIn(result: ParseResult, store: RequestStore,
     const length = endOffset - node.location.startOffset
     const expression = substringFromByteOffset(source, startOffset, length)
 
+    const message = write ? writeMessage(store, expression) : readMessage(store, lookup?.key ?? null, defaultedLocal, expression)
+    const advice = mayBeLocal && !lookup && !indexWrite ? strictLocalAdvice(store.name) : ""
+
     return {
-      message: write ? writeMessage(store, expression) : readMessage(store, lookup?.key ?? null, defaultedLocal, expression),
+      message: `${message}${advice}`,
       location: offsets.locationFromByteOffset(startOffset, length),
     }
   })

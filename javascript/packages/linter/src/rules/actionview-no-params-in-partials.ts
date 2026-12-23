@@ -2,7 +2,7 @@ import { SourceOffsets, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
-import { requestStateLookupFor, requestStateReadsOf } from "../utils/request-state-utils.js"
+import { requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "../utils/request-state-utils.js"
 import { localVariableName } from "../utils/strict-locals-utils.js"
 
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
@@ -13,7 +13,6 @@ const REASON = "since `params` does not hold the values of the original request 
 
 export class ActionViewNoParamsInPartialsRule extends ParserRule {
   static ruleName = "actionview-no-params-in-partials"
-  static needsPartialCallerIndex = true
   static introducedIn = this.version("unreleased")
   static defaultEnabledIn = this.version("unreleased")
 
@@ -44,23 +43,23 @@ export class ActionViewNoParamsInPartialsRule extends ParserRule {
 
     const offsets = new SourceOffsets(source)
 
-    return requestStateReadsOf(result, "params", offsets, context).map(({ node, call, defaultedLocal, baseOffset }) => {
+    return requestStateReadsOf(result, "params", offsets, context).map(({ node, call, defaultedLocal, mayBeLocal, baseOffset }) => {
       const lookup = requestStateLookupFor(call)
       const { startOffset, length } = (lookup?.node ?? node).location
       const expression = substringFromByteOffset(source, baseOffset + startOffset, length)
       const message = defaultedLocal
         ? this.defaultMessageFor(defaultedLocal, expression)
-        : this.messageFor(lookup?.key ?? null, expression)
+        : this.messageFor(lookup?.key ?? null, mayBeLocal && !lookup, expression)
 
       return this.createOffense(message, offsets.locationFromByteOffset(baseOffset + startOffset, length))
     })
   }
 
-  private messageFor(key: string | null, expression: string): string {
+  private messageFor(key: string | null, mayBeLocal: boolean, expression: string): string {
     const local = key && ROUTING_KEYS.has(key) ? null : localVariableName(key)
     const advice = local ? `Pass \`${local}\` in as a local instead` : "Pass the values the partial needs in as locals"
 
-    return `Avoid reading \`${expression}\` in partials. ${advice}, ${REASON}.`
+    return `Avoid reading \`${expression}\` in partials. ${advice}, ${REASON}.${mayBeLocal ? strictLocalAdvice("params") : ""}`
   }
 
   private defaultMessageFor(local: string, expression: string): string {

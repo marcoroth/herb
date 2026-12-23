@@ -14,7 +14,13 @@ The hidden input also breaks the partial outside of a request. When a partial is
 
 For the Content Security Policy nonce, use the `content_security_policy_nonce` helper that Rails provides.
 
-The rule also checks the defaults in a strict locals declaration, since Rails evaluates them whenever the caller leaves a local out. A strict local, local variable, or block argument named `request` is not flagged, and neither is a local that a caller passes under that name. It also leaves a partial alone when it calls a method on `request` that the Rails request object does not have, such as `request.approved?`, because `request` is then a record the caller passed in. Templates that are not partials, including layouts and full views, are not checked.
+The rule also checks the defaults in a strict locals declaration, since Rails evaluates them whenever the caller leaves a local out. Templates that are not partials, including layouts and full views, are not checked.
+
+### Locals named `request`
+
+The rule treats `request` as the one from Rails unless the partial itself shows that it is something else. A strict local, a local variable, or a block argument named `request` is not flagged, and neither is the local that Rails sets for a partial named `_request.html.erb`.
+
+A local that is only passed by the caller is flagged, because nothing in the partial tells it apart from the Rails `request`. Declare it as a strict local with `<%# locals: (request:) %>`.
 
 ## Examples
 

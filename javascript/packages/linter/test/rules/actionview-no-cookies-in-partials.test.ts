@@ -1,6 +1,5 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
-import { RenderGraph } from "@herb-tools/analysis"
 import { ActionViewNoCookiesInPartialsRule } from "../../src/rules/actionview-no-cookies-in-partials.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
@@ -8,6 +7,7 @@ const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(Actio
 
 const READ_REASON = "since `cookies` is empty when the partial is rendered from a job or a broadcast."
 const WRITE_ADVICE = "Change it in the controller instead, since rendering a partial should not change `cookies` for the requests that follow."
+const LOCAL_ADVICE = "If `cookies` is a local that the caller passes in, declare it as a strict local."
 
 describe("actionview-no-cookies-in-partials", () => {
   test("flags a lookup and names the local", () => {
@@ -47,7 +47,7 @@ describe("actionview-no-cookies-in-partials", () => {
   })
 
   test("flags deleting a cookie", () => {
-    expectError(`Avoid changing \`cookies\` in partials. ${WRITE_ADVICE}`, [1, 3])
+    expectError(`Avoid changing \`cookies\` in partials. ${WRITE_ADVICE} ${LOCAL_ADVICE}`, [1, 3])
 
     assertOffenses("<% cookies.delete(:shown) %>", { fileName: "_consent.html.erb" })
   })
@@ -59,28 +59,6 @@ describe("actionview-no-cookies-in-partials", () => {
       <%# locals: (consent: cookies[:consent]) %>
 
       <%= consent %>
-    `, { fileName: "_consent.html.erb" })
-  })
-
-  test("flags the remaining readers of the cookie jar", () => {
-    expectError(`Avoid reading \`cookies[:consent]\` in partials. Pass \`consent\` in as a local instead, ${READ_REASON}`, [1, 4])
-    expectError(`Avoid reading \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [2, 4])
-    expectError(`Avoid reading \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [3, 4])
-
-    assertOffenses(dedent`
-      <%= cookies[:consent] %>
-      <%= cookies.deleted?(:consent) %>
-      <%= cookies.to_header %>
-    `, { fileName: "_consent.html.erb" })
-  })
-
-  test.each(["count", "first", "to_a", "max", "tally", "find_index(1)", "map { |name, value| name }"])("flags a lookup next to cookies.%s", (method) => {
-    expectError(`Avoid reading \`cookies[:consent]\` in partials. Pass \`consent\` in as a local instead, ${READ_REASON}`, [1, 4])
-    expectError(`Avoid reading \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON}`, [2, 4])
-
-    assertOffenses(dedent`
-      <%= cookies[:consent] %>
-      <%= cookies.${method} %>
     `, { fileName: "_consent.html.erb" })
   })
 
@@ -102,10 +80,16 @@ describe("actionview-no-cookies-in-partials", () => {
     assertOffenses(`<% ${expression} = true %>`, { fileName: "_consent.html.erb" })
   })
 
-  test("does not flag methods the cookie jar does not have", () => {
-    expectNoOffenses("<%= cookies.size %>", { fileName: "_recipe.html.erb" })
-    expectNoOffenses("<%= cookies.permanent.size %>", { fileName: "_recipe.html.erb" })
-    expectNoOffenses("<%= cookies.empty? %>", { fileName: "_recipe.html.erb" })
+  test("flags any other method called on cookies", () => {
+    for (const line of [1, 2, 3]) {
+      expectError(`Avoid reading \`cookies\` in partials. Pass the values the partial needs in as locals, ${READ_REASON} ${LOCAL_ADVICE}`, [line, 4])
+    }
+
+    assertOffenses(dedent`
+      <%= cookies.count %>
+      <%= cookies.permanent.size %>
+      <%= cookies.baking_time %>
+    `, { fileName: "_consent.html.erb" })
   })
 
   test("does not flag strict locals, local variables and block arguments named cookies", () => {
@@ -127,21 +111,8 @@ describe("actionview-no-cookies-in-partials", () => {
     `, { fileName: "_recipe.html.erb" })
   })
 
-  test("does not flag cookies that are not the cookie jar", () => {
-    expectNoOffenses(dedent`
-      <%= cookies.baking_time %>
-      <%= render cookies %>
-    `, { fileName: "_recipe.html.erb" })
-  })
-
-  test("does not flag cookies when a caller passes it as a local", () => {
-    const partial = "app/views/recipes/_card.html.erb"
-    const callSites = new Map([[partial, [{ caller: "app/views/recipes/index.html.erb", locals: ["cookies"], ancestors: [] }]]])
-
-    expectNoOffenses("<%= render cookies %>", {
-      fileName: partial,
-      partialCallers: new RenderGraph(callSites, new Map(), new Set(), new Map(), new Set()),
-    })
+  test("does not flag the implicit local of a partial named cookies", () => {
+    expectNoOffenses("<%= render cookies %>", { fileName: "app/views/recipes/_cookies.html.erb" })
   })
 
   test("does not flag other receivers, longer names, comments, strings and text", () => {

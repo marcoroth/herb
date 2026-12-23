@@ -1,17 +1,9 @@
 import { PrismVisitor, SourceOffsets, isPrismNodeType } from "@herb-tools/core"
-import { projectRelativePath } from "@herb-tools/analysis"
 import { getBasename } from "./file-utils.js"
 import { strictLocalsDeclarationOf, strictLocalsDefaultsOf } from "./strict-locals-utils.js"
 
 import type { ParseResult, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
-
-export const RUBY_OBJECT_METHODS: ReadonlySet<string> = new Set([
-  "as_json", "blank?", "class", "clone", "dup", "eql?", "equal?", "frozen?", "hash", "inspect",
-  "instance_of?", "instance_variable_get", "is_a?", "itself", "kind_of?", "nil?", "object_id",
-  "presence", "present?", "public_send", "respond_to?", "send", "tap", "then", "to_json", "to_s",
-  "try", "try!",
-])
 
 export const LOOKUP_METHODS = new Set(["[]", "fetch", "dig"])
 
@@ -25,6 +17,7 @@ export interface RequestStateRead {
   call: PrismNode | null
   chain: PrismNode[]
   defaultedLocal: string | null
+  mayBeLocal: boolean
   baseOffset: number
 }
 
@@ -127,19 +120,12 @@ function readsIn(program: PrismNode, methodName: string): CollectedRead[] {
   return collector.reads
 }
 
-function receivesLocal(result: ParseResult, name: string, context?: Partial<LintContext>): boolean {
-  if (strictLocalsDeclarationOf(result.value).locals.has(name)) return true
+function isImplicitLocal(name: string, fileName: string | undefined): boolean {
+  return fileName !== undefined && getBasename(fileName).split(".")[0] === `_${name}`
+}
 
-  const fileName = context?.fileName
-
-  if (!fileName) return false
-
-  const callSites = context.partialCallers?.callersOf(projectRelativePath(fileName, context.projectPath)) ?? []
-
-  if (callSites.some(callSite => callSite.locals.includes(name) || callSite.objectLocal === name)) return true
-  if (getBasename(fileName).split(".")[0] !== `_${name}`) return false
-
-  return !callSites.some(callSite => callSite.via === "render")
+export function strictLocalAdvice(name: string): string {
+  return ` If \`${name}\` is a local that the caller passes in, declare it as a strict local.`
 }
 
 function isExplicitCall(node: PrismNode): boolean {
@@ -151,16 +137,19 @@ export function requestStateReadsOf(result: ParseResult, methodName: string, off
 
   if (!program) return []
 
-  const localReceived = receivesLocal(result, methodName, context)
+  const declaration = strictLocalsDeclarationOf(result.value)
+  const isLocal = declaration.locals.has(methodName) || isImplicitLocal(methodName, context?.fileName)
+  const acceptsOtherLocals = !declaration.hasDeclaration || declaration.hasKeywordRest
+
   const reads: RequestStateRead[] = readsIn(program, methodName)
-    .filter(read => !localReceived || isExplicitCall(read.node))
-    .map(read => ({ ...read, defaultedLocal: null, baseOffset: 0 }))
+    .filter(read => !isLocal || isExplicitCall(read.node))
+    .map(read => ({ ...read, defaultedLocal: null, mayBeLocal: acceptsOtherLocals && !isExplicitCall(read.node), baseOffset: 0 }))
 
   if (!context?.herb) return reads
 
   for (const { local, program: defaultProgram, startOffset } of strictLocalsDefaultsOf(result.value, context.herb, offsets)) {
     for (const read of readsIn(defaultProgram, methodName)) {
-      reads.push({ ...read, defaultedLocal: local, baseOffset: startOffset })
+      reads.push({ ...read, defaultedLocal: local, mayBeLocal: false, baseOffset: startOffset })
     }
   }
 

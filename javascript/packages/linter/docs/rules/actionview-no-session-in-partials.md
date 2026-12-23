@@ -14,7 +14,13 @@ The hidden input also breaks the partial outside of a request. When a partial is
 
 Changing the session in a partial is worse, because rendering the partial then affects the requests that follow, and Rails raises an error when it happens outside of a request. That belongs in the controller.
 
-The rule also checks the defaults in a strict locals declaration, since Rails evaluates them whenever the caller leaves a local out. A strict local, local variable, or block argument named `session` is not flagged, and neither is a local that a caller passes under that name. It also leaves a partial alone when it calls a method on `session` that the Rails session does not have, such as `session.starts_at`, because `session` is then a record the caller passed in. Templates that are not partials, including layouts and full views, are not checked.
+The rule also checks the defaults in a strict locals declaration, since Rails evaluates them whenever the caller leaves a local out. Templates that are not partials, including layouts and full views, are not checked.
+
+### Locals named `session`
+
+The rule treats `session` as the one from Rails unless the partial itself shows that it is something else. A strict local, a local variable, or a block argument named `session` is not flagged, and neither is the local that Rails sets for a partial named `_session.html.erb`.
+
+A local that is only passed by the caller is flagged, because nothing in the partial tells it apart from the Rails `session`. Declare it as a strict local with `<%# locals: (session:) %>`.
 
 ## Examples
 

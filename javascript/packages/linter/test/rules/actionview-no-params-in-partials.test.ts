@@ -1,25 +1,12 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
-import { RenderGraph } from "@herb-tools/analysis"
 import { ActionViewNoParamsInPartialsRule } from "../../src/rules/actionview-no-params-in-partials.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoParamsInPartialsRule)
 
 const REASON = "since `params` does not hold the values of the original request when the partial is rendered from a job or a broadcast."
-
-function renderedWith(partial: string, locals: string[], objectLocal?: string) {
-  return {
-    fileName: partial,
-    partialCallers: new RenderGraph(
-      new Map([[partial, [{ caller: "app/views/posts/index.html.erb", locals, objectLocal, ancestors: [], via: "render" }]]]),
-      new Map(),
-      new Set(),
-      new Map(),
-      new Set(),
-    ),
-  }
-}
+const LOCAL_ADVICE = "If `params` is a local that the caller passes in, declare it as a strict local."
 
 describe("actionview-no-params-in-partials", () => {
   test("allows locals in partials", () => {
@@ -65,7 +52,7 @@ describe("actionview-no-params-in-partials", () => {
   })
 
   test("gives generic advice for fetch with a dynamic key", () => {
-    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [1, 4])
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, [1, 4])
 
     assertOffenses(dedent`
       <%= params.fetch(name, "query") %>
@@ -107,7 +94,7 @@ describe("actionview-no-params-in-partials", () => {
   })
 
   test("gives generic advice for a dynamic key", () => {
-    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [1, 4])
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, [1, 4])
 
     assertOffenses(dedent`
       <%= params[name] %>
@@ -115,7 +102,7 @@ describe("actionview-no-params-in-partials", () => {
   })
 
   test("flags params passed as an argument", () => {
-    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [1, 28])
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, [1, 28])
 
     assertOffenses(dedent`
       <%= link_to "Next", url_for(params.permit(:page)) %>
@@ -146,7 +133,7 @@ describe("actionview-no-params-in-partials", () => {
   })
 
   test("flags a write into params", () => {
-    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [1, 3])
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, [1, 3])
 
     assertOffenses(dedent`
       <% params[:page] ||= 1 %>
@@ -181,37 +168,28 @@ describe("actionview-no-params-in-partials", () => {
     `, { fileName: "_search.html.erb" })
   })
 
-  test("does not flag params when a caller passes it as a local", () => {
-    expectNoOffenses("<%= params[:query] %>", renderedWith("app/views/posts/_search.html.erb", ["params"]))
+  test("does not suggest a strict local when the declaration rules it out", () => {
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [3, 4])
+
+    assertOffenses(dedent`
+      <%# locals: (query:) %>
+
+      <%= params.permit(query) %>
+    `, { fileName: "_search.html.erb" })
   })
 
-  test("flags params when the callers pass other locals", () => {
-    expectError(`Avoid reading \`params[:query]\` in partials. Pass \`query\` in as a local instead, ${REASON}`, [1, 4])
+  test("suggests a strict local when the declaration accepts any local", () => {
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, [3, 4])
 
-    assertOffenses("<%= params[:query] %>", renderedWith("app/views/posts/_search.html.erb", ["post"]))
-  })
+    assertOffenses(dedent`
+      <%# locals: (query:, **) %>
 
-  test("finds the callers of a partial given as an absolute path", () => {
-    expectNoOffenses("<%= params[:query] %>", {
-      ...renderedWith("app/views/posts/_card.html.erb", ["params"]),
-      fileName: "/project/app/views/posts/_card.html.erb",
-      projectPath: "/project",
-    })
+      <%= params.permit(query) %>
+    `, { fileName: "_search.html.erb" })
   })
 
   test("does not flag the implicit local of a partial named params", () => {
     expectNoOffenses("<%= params[:query] %>", { fileName: "app/views/searches/_params.html.erb" })
-  })
-
-  test("flags a partial named params when every caller renders it without an object", () => {
-    expectError(`Avoid reading \`params[:query]\` in partials. Pass \`query\` in as a local instead, ${REASON}`, [1, 4])
-
-    assertOffenses("<%= params[:query] %>", renderedWith("app/views/searches/_params.html.erb", []))
-  })
-
-  test("does not flag params when a caller passes it as an object", () => {
-    expectNoOffenses("<%= params[:query] %>", renderedWith("app/views/searches/_params.html.erb", [], "params"))
-    expectNoOffenses("<%= params[:query] %>", renderedWith("app/views/searches/_search.html.erb", [], "params"))
   })
 
   test("flags explicit calls when a local is named params", () => {
