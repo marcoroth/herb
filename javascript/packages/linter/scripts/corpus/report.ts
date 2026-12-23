@@ -4,7 +4,26 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { parseArgs } from "node:util"
 
-import type { ChangedRules, CorpusOffense, CorpusRun } from "./types.js"
+import type { ChangedRules, CorpusOffense, CorpusPosition, CorpusRun } from "./types.js"
+
+interface OffensePair {
+  before: CorpusOffense
+  after: CorpusOffense
+}
+
+interface Comparison {
+  gained: CorpusOffense[]
+  lost: CorpusOffense[]
+  reworded: OffensePair[]
+  moved: OffensePair[]
+}
+
+interface Entry {
+  offense: CorpusOffense
+  /** The text that entries are grouped under, usually the message. */
+  heading: string
+  note?: string
+}
 
 const MARKER = "<!-- corpus-linter-report -->"
 const SAMPLE_SIZE = 25
@@ -24,80 +43,150 @@ function appOf(offense: CorpusOffense): string {
   return offense.file.split("/")[0]
 }
 
-function keyOf({ rule, file, line, column }: CorpusOffense): string {
-  return [rule, file, line, column].join("\0")
+function comparePositions(a: CorpusPosition, b: CorpusPosition): number {
+  return a.line - b.line || a.column - b.column
 }
 
-/** Returns the offenses of `run` that have no counterpart in `other`. */
-function difference(run: CorpusOffense[], other: CorpusOffense[]): CorpusOffense[] {
-  const remaining = new Map<string, number>()
-
-  for (const offense of other) {
-    remaining.set(keyOf(offense), (remaining.get(keyOf(offense)) ?? 0) + 1)
-  }
-
-  return run.filter(offense => {
-    const count = remaining.get(keyOf(offense)) ?? 0
-
-    if (count > 0) remaining.set(keyOf(offense), count - 1)
-
-    return count === 0
-  })
+function samePosition(a: CorpusOffense, b: CorpusOffense): boolean {
+  return comparePositions(a.start, b.start) === 0 && comparePositions(a.end, b.end) === 0
 }
 
-/** Takes one offense per app in turn, so that a single app can't fill the whole sample. */
-function sample(offenses: CorpusOffense[]): CorpusOffense[] {
-  const byApp = new Map<string, CorpusOffense[]>()
+function sameText(a: CorpusOffense, b: CorpusOffense): boolean {
+  return a.message === b.message && a.severity === b.severity
+}
 
-  for (const offense of offenses) {
-    byApp.set(appOf(offense), [...(byApp.get(appOf(offense)) ?? []), offense])
+function overlaps(a: CorpusOffense, b: CorpusOffense): boolean {
+  return comparePositions(a.start, b.end) < 0 && comparePositions(b.start, a.end) < 0
+}
+
+/**
+ * Pairs the offenses of both runs, from the strictest match to the loosest.
+ * What is left over afterwards was either gained or lost.
+ */
+function compare(before: CorpusOffense[], after: CorpusOffense[]): Comparison {
+  const remaining = new Map<string, CorpusOffense[]>()
+
+  for (const offense of before) {
+    remaining.set(offense.file, [...(remaining.get(offense.file) ?? []), offense])
   }
 
-  const sampled: CorpusOffense[] = []
+  let gained = after
+
+  const pair = (matches: (a: CorpusOffense, b: CorpusOffense) => boolean): OffensePair[] => {
+    const pairs: OffensePair[] = []
+
+    gained = gained.filter(offense => {
+      const candidates = remaining.get(offense.file) ?? []
+      const index = candidates.findIndex(candidate => matches(candidate, offense))
+
+      if (index === -1) return true
+
+      pairs.push({ before: candidates.splice(index, 1)[0], after: offense })
+
+      return false
+    })
+
+    return pairs
+  }
+
+  pair((a, b) => samePosition(a, b) && sameText(a, b))
+
+  const reworded = pair(samePosition)
+  const moved = pair((a, b) => sameText(a, b) && overlaps(a, b))
+
+  return { gained, lost: [...remaining.values()].flat(), reworded, moved }
+}
+
+/** Takes one entry per app in turn, so that a single app can't fill the whole sample. */
+function sample(entries: Entry[]): Entry[] {
+  const byApp = new Map<string, Entry[]>()
+
+  for (const entry of entries) {
+    const app = appOf(entry.offense)
+
+    byApp.set(app, [...(byApp.get(app) ?? []), entry])
+  }
+
+  const sampled: Entry[] = []
   const groups = [...byApp.values()]
 
-  for (let index = 0; sampled.length < Math.min(SAMPLE_SIZE, offenses.length); index++) {
+  for (let index = 0; sampled.length < Math.min(SAMPLE_SIZE, entries.length); index++) {
     for (const group of groups) {
       if (group[index] && sampled.length < SAMPLE_SIZE) sampled.push(group[index])
     }
   }
 
-  return sampled.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
+  return sampled.sort((a, b) => a.offense.file.localeCompare(b.offense.file) || comparePositions(a.offense.start, b.offense.start))
 }
 
 /** Templates contain characters that Markdown would interpret, even inside of `<code>`. */
-function escapeCell(text: string): string {
+function escapeText(text: string): string {
   return text.replace(/[&<>|\\`*_[\]~@#]/g, character => `&#${character.charCodeAt(0)};`)
 }
 
 function sourceLine(corpus: string, offense: CorpusOffense): string {
   const path = join(corpus, offense.file)
-  const line = existsSync(path) ? readFileSync(path, "utf8").split("\n")[offense.line - 1] ?? "" : ""
-  const start = line.length > MAX_SOURCE_LENGTH ? Math.max(0, offense.column - 20) : 0
+  const line = existsSync(path) ? readFileSync(path, "utf8").split("\n")[offense.start.line - 1] ?? "" : ""
+  const start = line.length > MAX_SOURCE_LENGTH ? Math.max(0, offense.start.column - 20) : 0
   const excerpt = line.slice(start, start + MAX_SOURCE_LENGTH).trim()
 
   return `${start > 0 ? "…" : ""}${excerpt}${start + MAX_SOURCE_LENGTH < line.length ? "…" : ""}`
 }
 
-function offenseTable(title: string, offenses: CorpusOffense[], corpus: string, commit: string): string[] {
-  if (offenses.length === 0) return []
+/** Messages quote code from the template, so only their backticks are kept as formatting. */
+function describe({ severity, message }: CorpusOffense): string {
+  const text = message.replace(/\s+/g, " ").trim().split(/`([^`]+)`/)
+    .map((part, index) => index % 2 === 1 ? `<code>${escapeText(part)}</code>` : escapeText(part))
+    .join("")
 
-  const byLine = new Map(offenses.map(offense => [`${offense.file}:${offense.line}`, offense]))
+  return `**${severity}** ${text}`
+}
+
+function offenseList(title: string, entries: Entry[], corpus: string, commit: string): string[] {
+  if (entries.length === 0) return []
+
+  const byLine = new Map(entries.map(entry => [[entry.offense.file, entry.offense.start.line, entry.heading, entry.note].join("\0"), entry]))
   const sampled = sample([...byLine.values()])
-  const lines = [`<details><summary>${title}</summary>`, "", "| Template | Source |", "| --- | --- |"]
+  const byHeading = new Map<string, Entry[]>()
 
-  for (const offense of sampled) {
-    const path = offense.file.split("/").map(encodeURIComponent).join("/")
-    const url = `https://github.com/marcoroth/herb-corpus/blob/${commit}/erb/${path}?plain=1#L${offense.line}`
+  for (const entry of sampled) {
+    byHeading.set(entry.heading, [...(byHeading.get(entry.heading) ?? []), entry])
+  }
 
-    lines.push(`| [${escapeCell(offense.file)}:${offense.line}](${url}) | <code>${escapeCell(sourceLine(corpus, offense))}</code> |`)
+  const lines = [`<details><summary>${title}</summary>`, ""]
+
+  for (const [heading, group] of byHeading) {
+    lines.push(heading, "")
+
+    for (const { offense, note } of group) {
+      const path = offense.file.split("/").map(encodeURIComponent).join("/")
+      const url = `https://github.com/marcoroth/herb-corpus/blob/${commit}/erb/${path}?plain=1#L${offense.start.line}`
+
+      lines.push(`- [${escapeText(offense.file)}:${offense.start.line}](${url})${note ? ` (${note})` : ""}<br><code>${escapeText(sourceLine(corpus, offense))}</code>`)
+    }
+
+    lines.push("")
   }
 
   if (sampled.length < byLine.size) {
-    lines.push("", `_Showing ${sampled.length} of ${number.format(byLine.size)} lines, spread over as many apps as possible._`)
+    lines.push(`_Showing ${sampled.length} of ${number.format(byLine.size)} lines, spread over as many apps as possible._`, "")
   }
 
-  return [...lines, "", "</details>", ""]
+  return [...lines, "</details>", ""]
+}
+
+function describeChange({ gained, lost, reworded, moved }: Comparison): string {
+  const changes: string[] = []
+
+  if (gained.length + lost.length > 0) changes.push(`+${number.format(gained.length)} / -${number.format(lost.length)}`)
+  if (reworded.length > 0) changes.push(`${number.format(reworded.length)} reworded`)
+  if (moved.length > 0) changes.push(`${number.format(moved.length)} moved`)
+
+  return changes.join(", ") || "no change"
+}
+
+function formatRange({ start, end }: CorpusOffense): string {
+  return `${start.line}:${start.column}-${end.line}:${end.column}`
 }
 
 function readRun(path: string | undefined): CorpusRun | undefined {
@@ -139,23 +228,33 @@ function main() {
     const isNew = rules.added.includes(rule)
     const after = branch.offenses.filter(offense => offense.rule === rule)
     const before = base?.offenses.filter(offense => offense.rule === rule) ?? []
-    const gained = difference(after, before)
-    const lost = difference(before, after)
+    const comparison = compare(before, after)
+    const { gained, lost, reworded, moved } = comparison
     const templates = new Set(after.map(offense => offense.file)).size
     const apps = new Set(after.map(appOf)).size
-    const change = isNew ? "new rule" : gained.length + lost.length === 0 ? "no change" : `+${number.format(gained.length)} / -${number.format(lost.length)}`
+    const change = isNew ? "new rule" : describeChange(comparison)
+    const list = (title: string, entries: Entry[]) => offenseList(`<code>${rule}</code>: ${title}`, entries, values.corpus!, values.commit)
+    const withMessage = (offense: CorpusOffense): Entry => ({ offense, heading: describe(offense) })
 
     summary.push(`| \`${rule}\` | ${isNew ? "–" : number.format(before.length)} | ${number.format(after.length)} | ${change} | ${number.format(templates)} | ${number.format(apps)} |`)
 
-    const tables = [
-      ...offenseTable(`<code>${rule}</code>: ${plural(gained.length, isNew ? "offense" : "new offense")}`, gained, values.corpus, values.commit),
-      ...offenseTable(`<code>${rule}</code>: ${plural(lost.length, "offense")} no longer reported`, lost, values.corpus, values.commit),
+    const lists = [
+      ...list(plural(gained.length, isNew ? "offense" : "new offense"), gained.map(withMessage)),
+      ...list(`${plural(lost.length, "offense")} no longer reported`, lost.map(withMessage)),
+      ...list(`${plural(reworded.length, "offense")} reworded`, reworded.map(({ before, after }) => ({
+        offense: after,
+        heading: `Before: ${describe(before)}<br>After: ${describe(after)}`,
+      }))),
+      ...list(`${plural(moved.length, "offense")} moved`, moved.map(({ before, after }) => ({
+        ...withMessage(after),
+        note: `${formatRange(before)} → ${formatRange(after)}`,
+      }))),
     ]
 
-    if ([...details, ...tables].join("\n").length > MAX_DETAILS_LENGTH) {
+    if ([...details, ...lists].join("\n").length > MAX_DETAILS_LENGTH) {
       omitted.push(`\`${rule}\``)
     } else {
-      details.push(...tables)
+      details.push(...lists)
     }
   }
 
@@ -180,7 +279,7 @@ function main() {
 
   if (failures.length > 0) {
     report.push("> [!WARNING]", `> The linter failed on ${plural(failures.length, "run")}, so the counts are incomplete:`)
-    report.push(...failures.slice(0, MAX_FAILURES).map(({ app, run, error }) => `> - \`${app}\` (${run}): <code>${escapeCell(error)}</code>`))
+    report.push(...failures.slice(0, MAX_FAILURES).map(({ app, run, error }) => `> - \`${app}\` (${run}): <code>${escapeText(error)}</code>`))
 
     if (failures.length > MAX_FAILURES) report.push(`> - and ${number.format(failures.length - MAX_FAILURES)} more`)
 

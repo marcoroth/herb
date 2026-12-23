@@ -6,7 +6,7 @@ import { availableParallelism, tmpdir } from "node:os"
 import { join, relative, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import type { CorpusRun } from "./types.js"
+import type { CorpusPosition, CorpusRun } from "./types.js"
 
 const CONFIG = "framework: actionview\nlinter:\n  enabled: true\n"
 
@@ -16,7 +16,7 @@ interface LinterReport {
     message: string
     severity: string
     code: string
-    location: { start: { line: number, column: number } }
+    location: { start: CorpusPosition, end: CorpusPosition }
   }[]
   summary: { filesChecked: number } | null
   message: string | null
@@ -64,7 +64,7 @@ async function measureApp(app: string, corpus: string, linter: string, workspace
     for (const { filename, code, location, severity, message } of report.offenses) {
       if (!run.rules.includes(code)) continue
 
-      run.offenses.push({ rule: code, file: relative(workspace, resolve(project, filename)), line: location.start.line, column: location.start.column, severity, message })
+      run.offenses.push({ rule: code, file: relative(workspace, resolve(project, filename)), start: location.start, end: location.end, severity, message })
     }
   } catch (error) {
     run.failures.push({ app, error: stderr.trim().split("\n")[0] || String(error) })
@@ -108,7 +108,7 @@ async function main() {
     rmSync(workspace, { recursive: true, force: true })
   }
 
-  run.offenses.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column || a.rule.localeCompare(b.rule))
+  run.offenses.sort((a, b) => a.file.localeCompare(b.file) || a.start.line - b.start.line || a.start.column - b.start.column || a.rule.localeCompare(b.rule))
   run.failures.sort((a, b) => a.app.localeCompare(b.app))
 
   writeFileSync(values.out, `${JSON.stringify(run, null, 2)}\n`)

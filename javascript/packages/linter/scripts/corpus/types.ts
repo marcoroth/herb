@@ -4,11 +4,16 @@ export interface ChangedRules {
   removed: string[]
 }
 
+export interface CorpusPosition {
+  line: number
+  column: number
+}
+
 export interface CorpusOffense {
   rule: string
   file: string
-  line: number
-  column: number
+  start: CorpusPosition
+  end: CorpusPosition
   severity: string
   message: string
 }
