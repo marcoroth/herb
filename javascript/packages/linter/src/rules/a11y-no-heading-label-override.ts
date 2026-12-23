@@ -1,20 +1,25 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getDecodedAttributeValue, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getAttributeContainers, getDecodedAttributeValue, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
 
 import { getAttribute, getTagLocalName, hasStaticAttributeValue } from "@herb-tools/core"
 
-import type { HTMLAttributeNode, HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
-    if (isHiddenFromAccessibilityTree(node)) return
+    const containers = getAttributeContainers(node).filter(container => !isHiddenFromAccessibilityTree(container))
 
-    this.checkElement(node)
+    if (containers.length === 0) return
+
+    for (const container of containers) {
+      this.checkHeading(container, node.body)
+    }
+
     super.visitHTMLElementNode(node)
   }
 
-  private checkElement(node: HTMLElementNode): void {
+  private checkHeading(node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): void {
     const tagName = getTagLocalName(node)
     if (!tagName) return
 
@@ -26,7 +31,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
     const labels = LABEL_ATTRIBUTES.filter(name => this.overridesContent(node, name))
 
     if (labels.length === 0) return
-    if (!hasAccessibleContent(node.body)) return
+    if (!hasAccessibleContent(body)) return
 
     const element = isHeadingElement ? `<${tagName}>` : `<${tagName} role="heading">`
 
@@ -38,7 +43,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
     }
   }
 
-  private overridesContent(node: HTMLElementNode, name: typeof LABEL_ATTRIBUTES[number]): boolean {
+  private overridesContent(node: HTMLElementNode | HTMLOpenTagNode, name: typeof LABEL_ATTRIBUTES[number]): boolean {
     const attribute = getAttribute(node, name)
 
     if (!hasNonBlankValue(attribute)) return false
@@ -47,7 +52,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
     return !this.mayReferenceItself(node, attribute!)
   }
 
-  private mayReferenceItself(node: HTMLElementNode, labelledBy: HTMLAttributeNode): boolean {
+  private mayReferenceItself(node: HTMLElementNode | HTMLOpenTagNode, labelledBy: HTMLAttributeNode): boolean {
     const id = getAttribute(node, "id")
 
     if (!id || !hasNonBlankValue(id)) return false

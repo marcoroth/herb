@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isRubyLiteralNode } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isRubyLiteralNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, getAttributes } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
@@ -680,10 +680,32 @@ export function hasNonBlankValue(attribute: HTMLAttributeNode | null): boolean {
   return getDecodedAttributeValue(attribute).trim() !== ""
 }
 
+class OpenTagCollector extends Visitor {
+  readonly openTags: HTMLOpenTagNode[] = []
+
+  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+    this.openTags.push(node)
+  }
+}
+
+/**
+ * Returns the nodes that hold the attributes of an element. This is the element itself, or
+ * one open tag per branch when its open tag is conditional.
+ */
+export function getAttributeContainers(node: HTMLElementNode): (HTMLElementNode | HTMLOpenTagNode)[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return [node]
+
+  const collector = new OpenTagCollector()
+
+  collector.visit(node.open_tag)
+
+  return collector.openTags
+}
+
 /**
  * Whether an element and its content are kept out of the accessibility tree.
  */
-export function isHiddenFromAccessibilityTree(node: HTMLElementNode): boolean {
+export function isHiddenFromAccessibilityTree(node: HTMLElementNode | HTMLOpenTagNode): boolean {
   if (NON_RENDERED_ELEMENTS.has(getTagLocalName(node))) return true
   if (getAttribute(node, "hidden")) return true
 
@@ -700,7 +722,7 @@ export function getIdReferences(attribute: HTMLAttributeNode): string[] {
   return getDecodedAttributeValue(attribute).split(/[\t\n\f\r ]+/).filter(id => id.length > 0)
 }
 
-function onlyReferencesItself(node: HTMLElementNode, labelledBy: HTMLAttributeNode): boolean {
+function onlyReferencesItself(node: HTMLElementNode | HTMLOpenTagNode, labelledBy: HTMLAttributeNode): boolean {
   const id = getAttribute(node, "id")
 
   if (!id || !hasStaticAttributeValue(id) || !hasStaticAttributeValue(labelledBy)) return false
@@ -714,7 +736,7 @@ function onlyReferencesItself(node: HTMLElementNode, labelledBy: HTMLAttributeNo
  * Whether an element is named by its `aria-label`, or by an `aria-labelledby` that refers to
  * something other than the element itself.
  */
-export function hasLabel(node: HTMLElementNode): boolean {
+export function hasLabel(node: HTMLElementNode | HTMLOpenTagNode): boolean {
   if (hasNonBlankValue(getAttribute(node, "aria-label"))) return true
 
   const labelledBy = getAttribute(node, "aria-labelledby")
@@ -723,34 +745,70 @@ export function hasLabel(node: HTMLElementNode): boolean {
 }
 
 /**
+ * ARIA attributes that apply to every element, including the ones with deprecated global use.
+ * @see https://www.w3.org/TR/wai-aria-1.2/#global_states
+ */
+const GLOBAL_ARIA_ATTRIBUTES = new Set([
+  "aria-atomic",
+  "aria-busy",
+  "aria-controls",
+  "aria-current",
+  "aria-describedby",
+  "aria-details",
+  "aria-disabled",
+  "aria-dropeffect",
+  "aria-errormessage",
+  "aria-flowto",
+  "aria-grabbed",
+  "aria-haspopup",
+  "aria-hidden",
+  "aria-invalid",
+  "aria-keyshortcuts",
+  "aria-label",
+  "aria-labelledby",
+  "aria-live",
+  "aria-owns",
+  "aria-relevant",
+  "aria-roledescription",
+])
+
+/**
+ * Whether an open tag has attributes that depend on ERB, such as an attribute in an `<% if %>`.
+ */
+function hasConditionalAttributes(node: HTMLElementNode): boolean {
+  const openTag = node.open_tag
+
+  if (!isHTMLOpenTagNode(openTag) && !isERBOpenTagNode(openTag)) return false
+
+  return openTag.children.some(child => !isHTMLAttributeNode(child) && !isWhitespaceNode(child) && !isCommentNode(child))
+}
+
+/**
  * Whether an image is removed from the accessibility tree by its role. Browsers ignore a
- * `presentation` or `none` role on elements that are focusable or have ARIA attributes.
- * @see https://w3c.github.io/aria/#conflict_resolution_presentation_none
+ * `presentation` or `none` role on elements that are focusable or have global ARIA attributes.
+ * Returns `false` when ERB in the open tag can add such an attribute.
+ * @see https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none
  */
 function isPresentationalImage(node: HTMLElementNode): boolean {
   const role = getRoleToken(getAttribute(node, "role"))
 
   if (role !== "presentation" && role !== "none") return false
-  if (hasAttribute(node, "tabindex")) return false
+  if (hasAttribute(node, "tabindex") || hasConditionalAttributes(node)) return false
 
-  let hasAriaAttribute = false
-
-  forEachAttribute(node, attribute => {
-    if (getAttributeName(attribute)?.startsWith("aria-")) hasAriaAttribute = true
-  })
-
-  return !hasAriaAttribute
+  return !getAttributes(node).some(attribute => GLOBAL_ARIA_ATTRIBUTES.has(getAttributeName(attribute) ?? ""))
 }
 
 class AccessibleContentVisitor extends Visitor {
   hasAccessibleContent = false
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    if (isHiddenFromAccessibilityTree(node)) return
+    const containers = getAttributeContainers(node)
+
+    if (containers.every(isHiddenFromAccessibilityTree)) return
 
     const isNamedImage = getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt")) && !isPresentationalImage(node)
 
-    if (isNamedImage || hasLabel(node)) {
+    if (isNamedImage || containers.some(hasLabel)) {
       this.hasAccessibleContent = true
       return
     }

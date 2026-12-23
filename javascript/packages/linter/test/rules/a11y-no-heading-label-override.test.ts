@@ -214,4 +214,28 @@ describe("a11y-no-heading-label-override", () => {
   test("fails when a non-breaking space joins the heading id to another id", () => {
     expectOverride('<h1 id="title" aria-labelledby="title&#160;status">Title</h1>', "aria-labelledby")
   })
+
+  test("fails for every labelled branch of a conditional open tag", () => {
+    expectWarning(message("aria-label", "<h1>"))
+    expectWarning(message("aria-label", "<h1>"))
+
+    assertOffenses('<% if compact %><h1 aria-label="A"><% else %><h1 aria-label="B"><% end %>Title</h1>')
+  })
+
+  test("fails for a label in one branch of a conditional open tag", () => {
+    expectOverride('<% if compact %><h1><% else %><h1 aria-label="B"><% end %>Title</h1>')
+    expectOverride('<% if compact %><h1 id="a" aria-labelledby="a"><% else %><h1 aria-label="B"><% end %>Title</h1>')
+    expectOverride('<% if compact %><h1 hidden aria-label="A"><% else %><h1 aria-label="B"><% end %>Title</h1>')
+    expectOverride('<% unless compact %><h1 aria-label="A"><% else %><h1><% end %>Title</h1>')
+  })
+
+  test("passes for conditional open tags without an overriding label", () => {
+    expectNoOffenses('<% if compact %><h1 class="a"><% else %><h1 class="b"><% end %>Title</h1>')
+    expectNoOffenses('<% if compact %><h1 role="tab" aria-label="A"><% else %><h1><% end %>Title</h1>')
+    expectNoOffenses('<% if compact %><h1 aria-label="A"><% else %><h1 aria-label="B"><% end %><svg></svg></h1>')
+  })
+
+  test("fails when a presentational image may be exposed by conditional attributes", () => {
+    expectOverride('<h1 aria-label="Acme"><img src="logo.svg" alt="Logo" role="presentation" <% if link %>tabindex="0"<% end %>></h1>')
+  })
 })

@@ -360,4 +360,29 @@ describe("html-no-empty-headings", () => {
 
     assertOffenses('<h1><span aria-hidden="&#116;rue">Text</span></h1>')
   })
+
+  test("fails for heading with a presentational image that has a role-specific ARIA attribute", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><img src="logo.svg" alt="Logo" role="presentation" aria-expanded="true"></h1>')
+  })
+
+  test("passes for heading with a presentational image that has conditional attributes", () => {
+    expectNoOffenses('<h1><img src="logo.svg" alt="Logo" role="presentation" <% if link %>tabindex="0"<% end %>></h1>')
+    expectNoOffenses('<h1><img src="logo.svg" alt="Logo" role="presentation" <%= attributes %>></h1>')
+  })
+
+  test("passes for heading with a label in every conditional open tag", () => {
+    expectNoOffenses('<% if compact %><h1 aria-label="A"><% else %><h1 aria-label="B"><% end %><svg></svg></h1>')
+  })
+
+  test("fails for empty heading with a label in only one conditional open tag", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<% if compact %><h1 aria-label="A"><% else %><h1><% end %><svg></svg></h1>')
+  })
+
+  test("passes for heading with a labelled child that has a conditional open tag", () => {
+    expectNoOffenses('<h1><% if link %><a href="/" aria-label="A"><% else %><a aria-label="B"><% end %><svg></svg></a></h1>')
+  })
 })
