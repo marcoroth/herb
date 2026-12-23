@@ -409,6 +409,31 @@ describe("Minifier", () => {
     })
   })
 
+  describe("`tag.attributes` parsed with `action_view_helpers`", () => {
+    test.each([
+      [`<div <%= tag.attributes role: "ab" %>></div>`, `<div role="ab"></div>`],
+      [`<div <%= tag.attributes :role => "ab" %>></div>`, `<div role="ab"></div>`],
+      [`<div <%= tag.attributes role: "a" "b" %>></div>`, `<div role="ab"></div>`],
+      [`<div <%= tag.attributes role: "a#{b}" %>></div>`, `<div role="a<%=b%>"></div>`],
+      [`<div <%= tag.attributes role: foo %>></div>`, `<div role="<%=foo%>"></div>`],
+      [`<div <%= tag.attributes class: "a #{b} c", id: "q" %>></div>`, `<div class="a <%=b%> c" id="q"></div>`],
+      [`<div <%= tag.attributes data: { x: 1, y: "z#{q}" } %>></div>`, `<div data-x="1" data-y="z<%=q%>"></div>`],
+      [`<div <%= tag.attributes(**foo) %>></div>`, `<div <%=tag.attributes({**foo})%>></div>`],
+      [`<div <%= tag.attributes(role: "a", **foo) %> title="t"></div>`, `<div role="a"<%=tag.attributes({**foo})%> title="t"></div>`],
+    ])("minifies %s", (template, expected) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(minify(parseResult.value)).toBe(expected)
+    })
+
+    test("keeps an element helper call", () => {
+      const template = `<%= tag.div role: "a#{b}" %>`
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(minify(parseResult.value)).toBe(`<%=tag.div role: "a#{b}"%>`)
+    })
+  })
+
   describe("comments", () => {
     test("removes HTML comments", () => {
       expect(minifier.minifyString(`<div><!-- a comment --><p>x</p></div>`)).toBe(`<div><p>x</p></div>`)

@@ -1,6 +1,8 @@
 import { IdentityPrinter } from "@herb-tools/printer"
 
 import {
+  ERBContentNode,
+  Token,
   getTagName,
   isERBOutputNode,
   isHTMLTextNode,
@@ -238,7 +240,7 @@ export class MinifyPrinter extends IdentityPrinter {
       this.attributeNameDepth--
     }
 
-    if (node.equals) this.emit(node.equals.value.trim())
+    if (node.equals) this.emit("=")
     if (node.equals && node.value) this.visit(node.value)
 
     this.attributeName = previousName
@@ -263,6 +265,19 @@ export class MinifyPrinter extends IdentityPrinter {
     if (node.quoted) this.emit(node.close_quote?.value ?? '"')
 
     this.attributeDepth--
+  }
+
+  visitRubyLiteralNode(node: Nodes.RubyLiteralNode): void {
+    if (this.attributeDepth === 0) {
+      super.visitRubyLiteralNode(node)
+      return
+    }
+
+    this.printRubyOutput(node.content)
+  }
+
+  visitRubyHTMLAttributesSplatNode(node: Nodes.RubyHTMLAttributesSplatNode): void {
+    this.printRubyOutput(node.content)
   }
 
   visitHTMLCommentNode(node: Nodes.HTMLCommentNode): void {
@@ -322,6 +337,15 @@ export class MinifyPrinter extends IdentityPrinter {
     }
 
     this.pendingNewline = endsInLineComment(content)
+  }
+
+  private printRubyOutput(content: string): void {
+    this.printERBNode(ERBContentNode.build({
+      tag_opening: Token.from("TOKEN_ERB_START", "<%="),
+      content: Token.from("TOKEN_ERB_CONTENT", ` ${content} `),
+      tag_closing: Token.from("TOKEN_ERB_END", "%>"),
+      valid: true,
+    }))
   }
 
   private minifyTagContent(content: string): string {
