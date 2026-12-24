@@ -110,7 +110,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should still report for method calls guarded by a modifier", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `some_method if condition` to a controller, helper, or presenter.',
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -157,7 +157,7 @@ describe("ERBNoSilentStatementRule", () => {
   ])("should still report unrelated calls inside render: %s", statement => {
     expectWarning(
       `Avoid using silent ERB tags for statements. Move \`${statement}\` to a controller, helper, or presenter.`,
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -170,7 +170,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report for slot-like calls outside a render block", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 0 },
+      { line: 3, column: 3 },
     )
 
     assertOffenses(dedent`
@@ -183,7 +183,7 @@ describe("ERBNoSilentStatementRule", () => {
   test.each(["cards.each", "other.render"])("should report for slot-like calls in a non-render block: %s", call => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -196,7 +196,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report when a nested block shadows the render block argument", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 4 },
+      { line: 3, column: 7 },
     )
 
     assertOffenses(dedent`
@@ -222,7 +222,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report for slot setters on a slot setter block argument outside a render block", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `header.with_title("Title")` to a controller, helper, or presenter.',
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -246,7 +246,7 @@ describe("ERBNoSilentStatementRule", () => {
   ])("should report after the render block argument is reassigned by %s", (_description, assignment) => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 2 },
+      { line: 3, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -264,7 +264,7 @@ describe("ERBNoSilentStatementRule", () => {
   ])("should report after the render block argument is reassigned in %s", (_description, assignment) => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 2 },
+      { line: 3, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -282,7 +282,7 @@ describe("ERBNoSilentStatementRule", () => {
   ])("should report after the render block argument is reassigned in %s", (_description, header) => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 4 },
+      { line: 3, column: 7 },
     )
 
     assertOffenses(dedent`
@@ -309,7 +309,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report after an assigned block call reassigns the render block argument", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
-      { line: 5, column: 2 },
+      { line: 5, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -325,7 +325,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report after the render block argument is reassigned inside an assigned block", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
-      { line: 5, column: 2 },
+      { line: 5, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -347,7 +347,7 @@ describe("ERBNoSilentStatementRule", () => {
   ])("should report after the render block argument is reassigned in %s", (_description, opening, branch) => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
-      { line: 5, column: 4 },
+      { line: 5, column: 7 },
     )
 
     assertOffenses(dedent`
@@ -364,7 +364,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should keep the render block argument when a brace block assigns its own parameter", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `items.each { |card| card = build_card }` to a controller, helper, or presenter.',
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -378,12 +378,12 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report after the render block argument is reassigned behind a modifier", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card = build_card if replace?` to a controller, helper, or presenter.',
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 2 },
+      { line: 3, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -397,7 +397,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report after the render block argument is reassigned inside a nested block", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 5, column: 2 },
+      { line: 5, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -413,7 +413,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report after a for loop reassigns the render block argument", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 4, column: 2 },
+      { line: 4, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -439,7 +439,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report when a for loop with a splat target shadows the render block argument", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 4 },
+      { line: 3, column: 7 },
     )
 
     assertOffenses(dedent`
@@ -454,7 +454,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report when a for loop shadows the render block argument", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 4 },
+      { line: 3, column: 7 },
     )
 
     assertOffenses(dedent`
@@ -469,7 +469,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report when a block-local variable shadows the render block argument", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
-      { line: 3, column: 4 },
+      { line: 3, column: 7 },
     )
 
     assertOffenses(dedent`
@@ -484,7 +484,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report for method calls", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `some_method` to a controller, helper, or presenter.',
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     assertOffenses(dedent`
@@ -497,7 +497,7 @@ describe("ERBNoSilentStatementRule", () => {
   test("should report for method calls with arguments", () => {
     expectWarning(
       'Avoid using silent ERB tags for statements. Move `helper_call(arg)` to a controller, helper, or presenter.',
-      { line: 2, column: 2 },
+      { line: 2, column: 5 },
     )
 
     assertOffenses(dedent`
