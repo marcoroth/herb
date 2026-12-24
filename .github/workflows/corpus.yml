@@ -607,16 +607,39 @@ jobs:
             git fetch --no-tags --depth 1 origin "$base_sha"
           fi
 
-          git worktree add base "$base_sha"
+          git worktree add "$RUNNER_TEMP/base" "$base_sha"
 
       - name: Check whether the linter changed
         id: source
         run: |-
-          if diff -rq base/javascript/packages/linter/src javascript/packages/linter/src; then
+          if diff -rq "$RUNNER_TEMP/base/javascript/packages/linter/src" javascript/packages/linter/src; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Add LLVM apt Repo
+        if: steps.source.outputs.changed == 'true'
+        timeout-minutes: 5
+        run: |-
+          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo apt update
+
+      - name: Install APT dependencies
+        if: steps.source.outputs.changed == 'true'
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+
+      - name: Set up Ruby
+        if: steps.source.outputs.changed == 'true'
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Render Templates
+        if: steps.source.outputs.changed == 'true'
+        run: bundle exec rake templates
 
       - name: Set up Node
         if: steps.source.outputs.changed == 'true'
@@ -634,7 +657,7 @@ jobs:
         if: steps.source.outputs.changed == 'true'
         run: |-
           npx tsx javascript/packages/linter/scripts/corpus/changed-rules.ts \
-            --base base/javascript/packages/linter \
+            --base "$RUNNER_TEMP/base/javascript/packages/linter" \
             --branch javascript/packages/linter \
             --out rules.json
 
@@ -647,35 +670,12 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
           mkdir -p corpus/runs
 
-      - name: Add LLVM apt Repo
-        if: steps.rules.outputs.all != ''
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
-          sudo apt update
-
-      - name: Install APT dependencies
-        if: steps.rules.outputs.all != ''
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
-
       - name: Setup Emscripten
         if: steps.rules.outputs.all != ''
         uses: mymindstorm/setup-emsdk@v14
         with:
           version: 5.0.2
           actions-cache-folder: emsdk-cache-corpus-linter
-
-      - name: Set up Ruby
-        if: steps.rules.outputs.all != ''
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Render Templates
-        if: steps.rules.outputs.all != ''
-        run: bundle exec rake templates
 
       - name: Build the linter
         if: steps.rules.outputs.all != ''
@@ -687,7 +687,7 @@ jobs:
       - name: Build the base linter
         if: steps.rules.outputs.changed != ''
         run: |-
-          cp -R base/javascript/packages/linter javascript/linter-base
+          cp -R "$RUNNER_TEMP/base/javascript/packages/linter" javascript/linter-base
 
           if [ -d javascript/packages/linter/node_modules ]; then
             cp -R javascript/packages/linter/node_modules javascript/linter-base/node_modules
