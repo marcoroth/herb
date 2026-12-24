@@ -101,15 +101,19 @@ module Herb
       # for conditionals and collections.
       #
       # A partial inside a block is the exception to that fallback. It keeps its own values on its slot,
-      # and the block's entry is a String that cannot hold them, so the entry leaves the partial's
-      # markup out:
+      # and the block's entry is a String that cannot hold them, so the entry marks the partial's place
+      # with an empty pair of slot markers:
       #
       #     <%= form_with(model: @user) do |f| %><%= render "card" %><% end %>
-      #     #=> { 0 => "<form></form>", 1 => { template: "app/views/_card.html.erb", ... } }
+      #     #=> { 0 => "<form><!--herb-slot:1--><!--/herb-slot:1--></form>", 1 => { template: "app/views/_card.html.erb", ... } }
       #
-      # That entry cannot stand in for the block, so it must not be written over a block holding a
-      # partial. The client never writes a block's entry while the page marks slots inside that block.
-      # It reports the block as deferred instead, even when nothing in the block changed.
+      # A client building a block it has not shown before writes the entry and then fills the partial
+      # between those markers. The entry must not be written over a block already holding a partial, so
+      # the client never writes a block's entry while the page marks slots inside that block. It reports
+      # the block as deferred instead, even when nothing in the block changed.
+      #
+      # Only a partial written directly in the block is marked. One inside a conditional or a collection
+      # in the block belongs to that branch or item, and the entry carries no markers for either.
       #
       # A render that comes back as markup, because its template is not compiled for slots, is written
       # into the entry as usual, and the entry stays whole.
@@ -352,8 +356,11 @@ module Herb
         # : (Integer) -> bool
         def interpolated?: (Integer) -> bool
 
-        # : (String) -> void
-        def add_block_render: (String) -> void
+        # : (String, Integer?) -> void
+        def add_block_render: (String, Integer?) -> void
+
+        # : (Integer?) -> String
+        def place: (Integer?) -> String
 
         # : (String) -> void
         def add_block_dynamic: (String) -> void

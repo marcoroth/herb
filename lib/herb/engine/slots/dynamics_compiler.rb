@@ -107,15 +107,19 @@ module Herb
       # for conditionals and collections.
       #
       # A partial inside a block is the exception to that fallback. It keeps its own values on its slot,
-      # and the block's entry is a String that cannot hold them, so the entry leaves the partial's
-      # markup out:
+      # and the block's entry is a String that cannot hold them, so the entry marks the partial's place
+      # with an empty pair of slot markers:
       #
       #     <%= form_with(model: @user) do |f| %><%= render "card" %><% end %>
-      #     #=> { 0 => "<form></form>", 1 => { template: "app/views/_card.html.erb", ... } }
+      #     #=> { 0 => "<form><!--herb-slot:1--><!--/herb-slot:1--></form>", 1 => { template: "app/views/_card.html.erb", ... } }
       #
-      # That entry cannot stand in for the block, so it must not be written over a block holding a
-      # partial. The client never writes a block's entry while the page marks slots inside that block.
-      # It reports the block as deferred instead, even when nothing in the block changed.
+      # A client building a block it has not shown before writes the entry and then fills the partial
+      # between those markers. The entry must not be written over a block already holding a partial, so
+      # the client never writes a block's entry while the page marks slots inside that block. It reports
+      # the block as deferred instead, even when nothing in the block changed.
+      #
+      # Only a partial written directly in the block is marked. One inside a conditional or a collection
+      # in the block belongs to that branch or item, and the entry carries no markers for either.
       #
       # A render that comes back as markup, because its template is not compiled for slots, is written
       # into the entry as usual, and the entry stays whole.
@@ -572,6 +576,7 @@ module Herb
           @block_depth = 0
           @nested_renders = [] #: Array[[Integer?]?]
           @scopes = [] #: Array[Integer]
+          @block_scopes = [] #: Array[Integer?]
           @withheld = {} #: Hash[Integer, bool]
           @input = input
           @filename = properties[:filename]
@@ -634,7 +639,7 @@ module Herb
               return add_block_dynamic("(#{assignment(index, value)}).fetch(-1)")
             end
 
-            return add_block_render(index ? assignment(index, value) : value) if nested
+            return add_block_render(index ? assignment(index, value) : value, index) if nested
 
             return add_block_dynamic(index ? assignment(index, value) : value)
           end
@@ -683,7 +688,7 @@ module Herb
 
           index = nested_render.first
 
-          add_block_render(index ? assignment(index, RENDERED_BUFFER) : RENDERED_BUFFER)
+          add_block_render(index ? assignment(index, RENDERED_BUFFER) : RENDERED_BUFFER, index)
         end
 
         #: () -> String
@@ -880,9 +885,17 @@ module Herb
           @slot_visitor.slots[index]&.interpolated? || false
         end
 
-        #: (String) -> void
-        def add_block_render(value)
-          add_block_dynamic("::Hash === (#{RENDERED_BUFFER} = (#{value})) ? \"\" : #{RENDERED_BUFFER}.to_s")
+        #: (String, Integer?) -> void
+        def add_block_render(value, index)
+          add_block_dynamic("::Hash === (#{RENDERED_BUFFER} = (#{value})) ? #{place(index).inspect} : #{RENDERED_BUFFER}.to_s")
+        end
+
+        #: (Integer?) -> String
+        def place(index)
+          return "" unless @scopes.last == @block_scopes.last
+          return "" unless index && @slot_visitor.slots[index]&.type == Markers::DEFAULT_TYPE
+
+          "#{@slot_visitor.markers.slot_open(index, Markers::DEFAULT_TYPE)}#{@slot_visitor.markers.slot_close(index)}"
         end
 
         #: (String) -> void
@@ -907,6 +920,7 @@ module Herb
         #: () -> void
         def open_block
           @block_depth += 1
+          @block_scopes.push(@scopes.last)
           @bufvar = "#{BLOCK_BUFFER}#{@block_depth}"
 
           @src << "; " << @bufvar << " = ::String.new;"
@@ -915,6 +929,7 @@ module Herb
         #: () -> void
         def close_block
           @block_depth -= 1
+          @block_scopes.pop
           @bufvar = @block_depth.zero? ? BUFFER : "#{BLOCK_BUFFER}#{@block_depth}"
         end
       end
