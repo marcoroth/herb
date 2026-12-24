@@ -15,6 +15,8 @@ module Herb
 
       WILDCARD_HOSTS: Hash[String, String]
 
+      LOCALHOST_HOSTS: Array[String]
+
       ADDRESS_ERRORS: Array[singleton(StandardError)]
 
       attr_reader pid: Integer
@@ -34,6 +36,12 @@ module Herb
 
       # : () -> bool
       def embedded?: () -> bool
+
+      # : () -> bool
+      def localhost?: () -> bool
+
+      # : () -> String
+      def url: () -> String
 
       # : () -> void
       def save: () -> void
@@ -81,6 +89,12 @@ module Herb
 
       # : (?String?) -> Integer?
       def self.port_for: (?String?) -> Integer?
+
+      # : (?String?) -> String?
+      def self.non_localhost_url_for: (?String?) -> String?
+
+      # : (String, Integer) -> String
+      def self.url: (String, Integer) -> String
 
       # : () -> void
       def self.stop_all: () -> void
