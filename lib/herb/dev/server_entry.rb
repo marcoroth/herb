@@ -14,6 +14,7 @@ module Herb
       LOCK_ATTEMPTS = 50 #: Integer
       DEFAULT_HOST = "127.0.0.1" #: String
       WILDCARD_HOSTS = { "0.0.0.0" => DEFAULT_HOST, "::" => "::1" }.freeze #: Hash[String, String]
+      LOCALHOST_HOSTS = [DEFAULT_HOST, "::1", *WILDCARD_HOSTS.keys].freeze #: Array[String]
       ADDRESS_ERRORS = [SocketError, Errno::EADDRNOTAVAIL, Errno::EAFNOSUPPORT, Errno::EINVAL].freeze #: Array[singleton(StandardError)]
 
       attr_reader :pid #: Integer
@@ -37,6 +38,16 @@ module Herb
       #: () -> bool
       def embedded?
         @kind == "embedded"
+      end
+
+      #: () -> bool
+      def localhost?
+        LOCALHOST_HOSTS.include?(host)
+      end
+
+      #: () -> String
+      def url
+        self.class.url(host, port)
       end
 
       #: () -> void
@@ -181,6 +192,24 @@ module Herb
           find_by_project(project_path || Dir.pwd)&.port
         rescue StandardError
           nil
+        end
+
+        #: (?String?) -> String?
+        def non_localhost_url_for(project_path = nil)
+          entry = find_by_project(project_path || Dir.pwd)
+
+          return nil if entry.nil? || entry.localhost? || entry.host.include?("%")
+
+          entry.url
+        rescue StandardError
+          nil
+        end
+
+        #: (String, Integer) -> String
+        def url(host, port)
+          return "ws://localhost:#{port}" if LOCALHOST_HOSTS.include?(host)
+
+          "ws://#{host.include?(":") ? "[#{host}]" : host}:#{port}"
         end
 
         #: () -> void
