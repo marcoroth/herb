@@ -355,6 +355,14 @@ describe("ERBNoUnusedExpressionsRule", () => {
       `)
     })
 
+    test("passes for eval calls (handled by erb-no-eval)", () => {
+      expectNoOffenses(dedent`
+        <% eval(code) %>
+        <% binding.eval("user") %>
+        <% helper.instance_eval(code) %>
+      `)
+    })
+
     test("passes for sleep calls (handled by erb-no-sleep)", () => {
       expectNoOffenses(dedent`
         <% sleep %>

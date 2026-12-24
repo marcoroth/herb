@@ -14,7 +14,13 @@ The hidden input also breaks the partial outside of a request. When a partial is
 
 Changing a cookie in a partial is worse, because rendering the partial then affects the requests that follow. That belongs in the controller.
 
-The rule also checks the defaults in a strict locals declaration, since Rails evaluates them whenever the caller leaves a local out. A strict local, local variable, or block argument named `cookies` is not flagged, and neither is a local that a caller passes under that name. It also leaves a partial alone when it calls a method on `cookies` that the Rails cookie jar does not have, because `cookies` is then something the caller passed in. Templates that are not partials, including layouts and full views, are not checked.
+The rule also checks the defaults in a strict locals declaration, since Rails evaluates them whenever the caller leaves a local out. Templates that are not partials, including layouts and full views, are not checked.
+
+### Locals named `cookies`
+
+The rule treats `cookies` as the one from Rails unless the partial itself shows that it is something else. A strict local, a local variable, or a block argument named `cookies` is not flagged, and neither is the local that Rails sets for a partial named `_cookies.html.erb` that has no strict locals declaration.
+
+A local that is only passed by the caller is flagged, because nothing in the partial tells it apart from the Rails `cookies`. Declare it as a strict local with `<%# locals: (cookies:) %>`.
 
 ## Examples
 

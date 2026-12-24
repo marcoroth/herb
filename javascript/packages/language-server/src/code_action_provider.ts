@@ -41,6 +41,7 @@ export class CodeActionProvider {
     const linesWithDisableAll = new Set<number>()
     const disableAllActions: CodeAction[] = []
     const linterDiagnostics = diagnostics.filter(diagnostic => diagnostic.source === "Herb Linter ")
+    const linesEndingInERBTag = linterDiagnostics.length > 0 ? this.linesEndingInERBTag(documentText) : new Set<number>()
 
     for (const diagnostic of linterDiagnostics) {
       const ruleName = (diagnostic.data?.rule as string) || (typeof diagnostic.code === 'string' ? diagnostic.code : undefined)
@@ -50,7 +51,8 @@ export class CodeActionProvider {
         uri,
         diagnostic,
         ruleName,
-        documentText
+        documentText,
+        linesEndingInERBTag
       )
 
       if (disableLineAction) {
@@ -74,7 +76,8 @@ export class CodeActionProvider {
         const disableAllAction = this.createDisableAllAction(
           uri,
           diagnostic,
-          documentText
+          documentText,
+          linesEndingInERBTag
         )
 
         if (disableAllAction) {
@@ -176,9 +179,9 @@ export class CodeActionProvider {
     return codeActions
   }
 
-  private createDisableLineAction(uri: string, diagnostic: Diagnostic, ruleName: string, documentText: string): CodeAction | null {
+  private createDisableLineAction(uri: string, diagnostic: Diagnostic, ruleName: string, documentText: string, linesEndingInERBTag: Set<number>): CodeAction | null {
     const line = diagnostic.range.start.line
-    const edit = this.createDisableCommentEdit(uri, line, ruleName, documentText)
+    const edit = this.createDisableCommentEdit(uri, line, ruleName, documentText, linesEndingInERBTag)
 
     if (!edit) return null
 
@@ -192,9 +195,9 @@ export class CodeActionProvider {
     return action
   }
 
-  private createDisableAllAction(uri: string, diagnostic: Diagnostic, documentText: string): CodeAction | null {
+  private createDisableAllAction(uri: string, diagnostic: Diagnostic, documentText: string, linesEndingInERBTag: Set<number>): CodeAction | null {
     const line = diagnostic.range.start.line
-    const edit = this.createDisableCommentEdit(uri, line, "all", documentText)
+    const edit = this.createDisableCommentEdit(uri, line, "all", documentText, linesEndingInERBTag)
 
     if (!edit) return null
 
@@ -208,8 +211,29 @@ export class CodeActionProvider {
     return action
   }
 
-  private createDisableCommentEdit(uri: string, line: number, ruleName: string, documentText: string): WorkspaceEdit | null {
-    const lines = documentText.split("\n")
+  private linesEndingInERBTag(documentText: string): Set<number> {
+    const lines = new Set<number>()
+    let openLine: number | null = null
+
+    for (const token of Herb.lex(documentText, this.config?.parserOptions).value) {
+      if (token.type === "TOKEN_ERB_START") {
+        openLine = token.location.start.line
+      } else if (openLine !== null && (token.type === "TOKEN_ERB_END" || token.type === "TOKEN_EOF")) {
+        const lastLine = token.type === "TOKEN_EOF" ? token.location.end.line : token.location.start.line - 1
+
+        for (let line = openLine; line <= lastLine; line++) {
+          lines.add(line - 1)
+        }
+
+        openLine = null
+      }
+    }
+
+    return lines
+  }
+
+  private createDisableCommentEdit(uri: string, line: number, ruleName: string, documentText: string, linesEndingInERBTag: Set<number>): WorkspaceEdit | null {
+    const lines = documentText.split(/\r\n|\r|\n/)
 
     if (line >= lines.length) return null
 
@@ -243,6 +267,8 @@ export class CodeActionProvider {
         )
       }
     } else {
+      if (linesEndingInERBTag.has(line)) return null
+
       const disableComment = ruleName === "all"
         ? " <%# herb:disable all %>"
         : ` <%# herb:disable ${ruleName} %>`

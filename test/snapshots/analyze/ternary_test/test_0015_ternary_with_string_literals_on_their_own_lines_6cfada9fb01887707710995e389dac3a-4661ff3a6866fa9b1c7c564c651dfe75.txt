@@ -1,0 +1,34 @@
+---
+source: "Analyze::TernaryTest#test_0015_ternary with string literals on their own lines"
+input: |2-
+<%= x ?
+  'a' :
+  'b' %>
+options: {transform_conditionals: true}
+---
+@ DocumentNode (location: (1:0)-(3:8))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(3:8))
+        ├── tag_opening: "<%" (location: (1:0)-(1:0))
+        ├── content: " if x " (location: (1:0)-(3:8))
+        ├── tag_closing: "%>" (location: (3:8)-(3:8))
+        ├── then_keyword: ∅
+        ├── statements: (1 item)
+        │   └── @ HTMLTextNode (location: (2:2)-(2:5))
+        │       └── content: "a"
+        │
+        ├── subsequent:
+        │   └── @ ERBElseNode (location: (3:8)-(3:8))
+        │       ├── tag_opening: "<%" (location: (3:8)-(3:8))
+        │       ├── content: " else " (location: (3:8)-(3:8))
+        │       ├── tag_closing: "%>" (location: (3:8)-(3:8))
+        │       └── statements: (1 item)
+        │           └── @ HTMLTextNode (location: (3:2)-(3:5))
+        │               └── content: "b"
+        │
+        │
+        └── end_node:
+            └── @ ERBEndNode (location: (3:8)-(3:8))
+                ├── tag_opening: "<%" (location: (3:8)-(3:8))
+                ├── content: " end " (location: (3:8)-(3:8))
+                └── tag_closing: "%>" (location: (3:8)-(3:8))

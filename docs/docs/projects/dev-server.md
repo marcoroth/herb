@@ -8,10 +8,40 @@ The Herb Dev Server watches template files and provides real-time hot-reloading 
 ## Usage
 
 ```bash
-herb dev [directory] [--port 8592]
+herb dev [directory] [--host 127.0.0.1] [--port 8592]
 ```
 
 The server starts watching all template files in the directory, diffs changes using the Herb diff engine, and broadcasts updates to connected clients.
+
+## Listening Address <Badge type="tip" text="^0.11.4" />
+
+The server listens on `127.0.0.1` by default, so only programs on the same machine can connect to it. Set `HERB_DEV_HOST` to the address of another interface to listen there, or to `0.0.0.0` to listen on all IPv4 interfaces:
+
+```bash
+HERB_DEV_HOST=0.0.0.0 herb dev
+```
+
+The variable applies to both `herb dev` and a server started inside your application. For `herb dev` you can also pass `--host`, which takes precedence over the variable.
+
+The client still connects to `localhost`. When the server listens only on one specific address, such as `192.168.1.20`, add the `herb-dev-server-url` meta tag with the URL that the server prints when it starts to your layout:
+
+```html
+<meta name="herb-dev-server-url" content="ws://192.168.1.20:8592" />
+```
+
+The server picks another port when `8592` is taken, so pass `--port` to `herb dev` to keep the URL the same. The client ignores the tag when you pass `url`, `host` or `port` to [`HerbDevTools.start()`](/projects/dev-tools#options), so change the address there instead.
+
+A page served over HTTPS cannot open a `ws://` connection to another address. Use a `wss://` URL through a reverse proxy as described in [Remote Development](#remote-development).
+
+A server inside a container has to listen on `0.0.0.0` before a published port can reach it. Publish the port on the loopback interface of the host, so other machines still cannot connect:
+
+```bash
+docker run -e HERB_DEV_HOST=0.0.0.0 -p 127.0.0.1:8592:8592 my-app
+```
+
+::: warning
+The dev server has no authentication. Any client that can reach the address can read your project path, templates and errors, so only listen on another interface when you trust its network.
+:::
 
 ## Allowed Origins <Badge type="tip" text="^0.11.4" />
 
@@ -57,9 +87,9 @@ The dev server consists of two parts:
 The client connects to `ws://localhost:8592` by default, which only works when the browser runs on the same machine as the dev server. When you open your application from another machine, forward a path on the application's own host to the dev server. The connection then uses the same host and certificate as the page.
 
 ::: warning Only use this on a network you trust
-The dev server has no authentication. The allowed origins only restrict pages in a browser, and a client that sends no `Origin` header can still connect and read your project path, templates and errors. The server also listens on all network interfaces, so other machines may reach its port without going through the proxy.
+The dev server has no authentication. The allowed origins only restrict pages in a browser, and a client that sends no `Origin` header can still connect through the forwarded path and read your project path, templates and errors. Keep the application behind a VPN or require authentication for that path.
 
-Keep the application behind a VPN or require authentication for the forwarded path, and block the dev server port in your firewall.
+The server listens only on `127.0.0.1` by default, so other machines cannot bypass the proxy. The examples below work with that default. If you change the [listening address](#listening-address), block the dev server port in your firewall.
 :::
 
 The examples below serve an application running on port 3000 at `https://dev.example.com` and forward `/__herb` to the dev server.
