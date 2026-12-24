@@ -23,8 +23,8 @@ module Herb
         @literal_prefix = options[:literal_prefix] || "<%"
         @literal_postfix = options[:literal_postfix] || "%>"
         @tokens = [] #: Array[untyped]
+        @template_frame = [] #: Array[untyped]
         @empty_text_skip = nil #: Hash[Integer, Integer]?
-        @line_start_after_index = nil #: Integer?
         @padding_before = nil #: Hash[Integer, Integer]?
         @element_stack = [] #: Array[String]
         @context_stack = [:html_content]
@@ -88,6 +88,8 @@ module Herb
       end
 
       def visit_document_node(node)
+        @template_frame = template_frame(node)
+
         visit_all(node.children)
 
         restore_pending_leading_whitespace! if @trim_next_whitespace
@@ -486,6 +488,8 @@ module Herb
       end
 
       def visit_erb_content_node(node)
+        return if @template_frame.any? { |tag| tag.equal?(node) }
+
         process_erb_tag(node)
       end
 
@@ -886,10 +890,17 @@ module Herb
       end
 
       def optimize_tokens(tokens)
+        merged = merge_tokens(tokens)
+        opening, closing = @template_frame.map { |tag| [:code, tag.content.value.strip, nil] }
+
+        opening ? [opening, *merged, closing] : merged
+      end
+
+      def merge_tokens(tokens)
         drop_unused_close_tag_padding!(tokens.length) if tokens.equal?(@tokens)
 
         return tokens if tokens.empty?
-        return optimize_tokens_with_padding(tokens) if @padding_before
+        return merge_tokens_with_padding(tokens) if @padding_before
 
         optimized = [] #: Array[untyped]
         current_text = nil #: String?
@@ -929,7 +940,7 @@ module Herb
         PADDING_NEWLINES[count] || ("\n" * count)
       end
 
-      def optimize_tokens_with_padding(tokens)
+      def merge_tokens_with_padding(tokens)
         optimized = [] #: Array[untyped]
         current_text = nil #: String?
         current_context = nil
@@ -1067,7 +1078,6 @@ module Herb
 
       def at_line_start?
         return true if @tokens.empty?
-        return true if @line_start_after_index == @tokens.length - 1
 
         last_type = @tokens.last[0]
         last_value = @tokens.last[1]
@@ -1202,8 +1212,6 @@ module Herb
       def apply_trim(node, code)
         return add_code(code) unless @trim
 
-        @line_start_after_index = nil if without_source?(node)
-
         follows_newline = leading_space_follows_newline?
         removed_whitespace = left_trim?(node) ? remove_trailing_whitespace_from_last_token! : ""
         line_start = at_line_start?
@@ -1226,7 +1234,6 @@ module Herb
           @tokens << [:code, "#{effective_leading_space}#{code}#{right_space}", current_context]
           @trim_next_whitespace = true
 
-          @line_start_after_index = 0 if without_source?(node) && @tokens.one?
           @pending_trim_newline_index = @tokens.length - 1 if right_space.end_with?(" \n")
           @pending_trim_owns_next_whitespace = true if right_space.end_with?(" \n") || without_source?(node)
         else
@@ -1236,6 +1243,15 @@ module Herb
 
       def continues_into_next_node?(node)
         node.tag_closing.nil? && !node.content.nil?
+      end
+
+      #: (Herb::AST::DocumentNode) -> Array[untyped]
+      def template_frame(node)
+        return [] unless node.location
+
+        tags = node.children.grep(Herb::AST::ERBContentNode).select { |tag| without_source?(tag) && tag.location.equal?(node.location) }
+
+        tags.length < 2 ? [] : [tags.first, tags.last]
       end
 
       #: (untyped) -> bool

@@ -2,12 +2,12 @@
 source: "Engine::InstrumentationTest::what it emits#test_0013_frames a block output tag inside its own tags"
 input: "{source: \"<%= wrap do %>\\n  <p>\\n    <%= wrap do %>\\n      <b>x</b>\\n    <% end %>\\n  </p>\\n<% end %>\\n\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
 ---
-_buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; _buf << ((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 1, 0, nil, end_line: 7, end_column: 9); begin; wrap do; _buf << '
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin; _buf << ((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 1, 0, nil, end_line: 7, end_column: 9); begin; wrap do; _buf << '
   <p>
     '.freeze; _buf << ((::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 3, 4, nil, end_line: 5, end_column: 13); begin; wrap do; _buf << '
       <b>x</b>
 '.freeze;     end; ensure; ::Herb::Engine::Runtime::Session.leave; end) )
  _buf << '  </p>
 '.freeze; end; ensure; ::Herb::Engine::Runtime::Session.leave; end) )
- ensure; ::Herb::Engine::Runtime::Session.leave_render; end ;
+ ensure; ::Herb::Engine::Runtime::Session.leave_render; end;
 _buf.to_s

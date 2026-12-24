@@ -238,11 +238,11 @@ module Herb
 
         return true if value.match?(/\A\s*^=end\b/)
         return false unless value.match?(/^=begin\b/)
-        return !value.match?(/^=end\b/) unless defined?(::Prism)
+        return value.scan(/^=(?:begin|end)\b/).last == "=begin" unless defined?(::Prism)
 
         types = ::Prism.lex(value).value.map { |token, _state| token.type }
 
-        types.include?(:EMBDOC_BEGIN) && !types.include?(:EMBDOC_END)
+        types.grep(/\AEMBDOC_(BEGIN|END)\z/).last == :EMBDOC_BEGIN
       end
 
       def recoded(node, value)
