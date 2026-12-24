@@ -368,3 +368,53 @@ describe("a partial that left the page with the branch holding it", () => {
     expect(report.deferred).toEqual([])
   })
 })
+
+describe("a partial rendered inside a block", () => {
+  function editForm(id: number, slot: number, partial: string): string {
+    return `<!--herb-slot:${slot}:block--><form action="/admin/subscriptions/${id}"><p data-herb-slot="${slot + 1}:child">${partial}</p></form><!--/herb-slot:${slot}-->`
+  }
+
+  function editFormValue(id: number, slot: number): string {
+    return `<form action="/admin/subscriptions/${id}"><p><!--herb-slot:${slot + 1}--><!--/herb-slot:${slot + 1}--></p></form>`
+  }
+
+  function forms(): string[] {
+    return [...document.querySelectorAll("form")].map((form) => `${form.getAttribute("action")} ${form.textContent}`)
+  }
+
+  test("fills the partial of a new row that holds the block", () => {
+    const blockRow = `<!--herb-item:0:14--><tr><td>${editForm(14, 1, badge("Active", 0))}</td></tr><!--/herb-item:0-->`
+    const index = mounted(table(blockRow))
+
+    const values = (paused: string) => rows([
+      ["14", { 1: editFormValue(14, 1), 2: badgeValues("Active", 0) }],
+      ["15", { 1: editFormValue(15, 1), 2: badgeValues(paused, 1) }],
+    ])
+
+    index.apply(values("Paused"))
+
+    expect(forms()).toEqual(["/admin/subscriptions/14 Active", "/admin/subscriptions/15 Paused"])
+
+    index.apply(values("Resumed"))
+
+    expect(forms()).toEqual(["/admin/subscriptions/14 Active", "/admin/subscriptions/15 Resumed"])
+  })
+
+  test("fills the partial when a partial of the new row holds the block", () => {
+    const EDIT = "app/views/admin/subscriptions/_edit.html.erb"
+    const edit = `<!--herb-region:${EDIT}:abababab:0-->${editForm(14, 0, badge("Active", 0))}<!--/herb-region:${EDIT}-->`
+    const index = mounted(table(row(14, "Ada", edit)))
+
+    const editValues = (id: number, text: string, occurrence: number): Payload => {
+      return { template: EDIT, version: "abababab", occurrence, slots: { 0: editFormValue(id, 0), 1: badgeValues(text, occurrence) } }
+    }
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: editValues(14, "Active", 0) }],
+      ["15", { 1: "Grace", 2: editValues(15, "Paused", 1) }],
+    ]))
+
+    expect(forms()).toEqual(["/admin/subscriptions/14 Active", "/admin/subscriptions/15 Paused"])
+    expect(report.deferred).toEqual([{ file: EDIT, occurrence: 0, index: 0, reason: "block" }])
+  })
+})

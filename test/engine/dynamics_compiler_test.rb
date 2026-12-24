@@ -401,10 +401,40 @@ module Engine
         assert_equal({ 2 => "Name", 3 => "A" }, dynamics(source, after: "A").slice(2, 3))
       end
 
-      test "leaves the partial's markup out of the block that renders it" do
-        source = %(<%= form_with(model: 1) do |f| %><%= render "card" %><% end %>)
+      test "marks the place of the partial in the block that renders it" do
+        source = %(<%= form_with(model: 1) do |f| %><p><%= render "card" %></p><%= f.label %><% end %>)
 
-        assert_equal "<form></form>", dynamics(source)[0]
+        assert_equal "<form><p><!--herb-slot:1--><!--/herb-slot:1--></p>Name</form>", dynamics(source)[0]
+      end
+
+      test "marks the place of the partial in a block that is escaped unless it is html safe" do
+        source = %(<%= capturing_form_with(model: 1) do |f| %><%= render "card" %><% end %>)
+
+        assert_equal "<form><!--herb-slot:1--><!--/herb-slot:1--></form>", dynamics(source)[0]
+      end
+
+      test "marks the place of the partial in a block inside a collection" do
+        source = %(<% @items.each do |item| %><%= form_with(model: item) do |f| %><%= render "card" %><% end %><% end %>)
+
+        assert_equal "<form><!--herb-slot:2--><!--/herb-slot:2--></form>", dynamics(source, items: ["a"]).dig(0, :items, "0", 1)
+      end
+
+      test "marks nothing for a partial inside a conditional in the block" do
+        source = %(<%= form_with(model: 1) do |f| %><% if @shown %><%= render "card" %><% end %><% end %>)
+
+        assert_equal "<form></form>", dynamics(source, shown: true)[0]
+      end
+
+      test "marks nothing for a partial inside a collection in the block" do
+        source = %(<%= form_with(model: 1) do |f| %><% @items.each do |item| %><%= render "card" %><% end %><% end %>)
+
+        assert_equal "<form></form>", dynamics(source, items: ["a", "b"])[0]
+      end
+
+      test "marks nothing for a partial rendered into a textarea inside a block" do
+        source = %(<%= form_with(model: 1) do |f| %><textarea><%= render "card" %></textarea><% end %>)
+
+        assert_equal "<form><textarea></textarea></form>", dynamics(source)[0]
       end
 
       test "writes a render that comes back as markup into the block" do
@@ -432,7 +462,7 @@ module Engine
       test "keeps the partial's own values when it takes a block inside a tag that takes a block" do
         source = %(<%= form_with(model: 1) do |f| %><%= render("card") do %>x<% end %><% end %>)
 
-        assert_equal({ 1 => CARD_PAYLOAD, 0 => "<form></form>" }, dynamics(source))
+        assert_equal({ 1 => CARD_PAYLOAD, 0 => "<form><!--herb-slot:1--><!--/herb-slot:1--></form>" }, dynamics(source))
       end
 
       test "writes a render with a block that comes back as markup into the block" do
