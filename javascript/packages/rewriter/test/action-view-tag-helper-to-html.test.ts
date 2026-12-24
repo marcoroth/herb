@@ -1125,6 +1125,31 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       expect(transform('<%= tag.div(title: "a &amp; \\"b\\"", escape: false) %>')).toBe('<div title="a &amp; &quot;b&quot;"></div>')
     })
 
+    test.each([
+      "escape: false",
+      "escape: nil",
+      "escape: (false)",
+      "escape: ( nil )",
+      ":escape => false",
+      ":escape=>false",
+      '"escape": false',
+      "'escape': false",
+    ])("turns escaping off for `%s`", (option) => {
+      expect(transform(`<%= tag.div(title: "&amp;", ${option}) %>`)).toBe('<div title="&amp;"></div>')
+    })
+
+    test.each([
+      "escape: true",
+      ":escape => true",
+      '"escape" => false',
+    ])("keeps escaping on for `%s`", (option) => {
+      expect(transform(`<%= tag.div(title: "&amp;", ${option}) %>`)).toBe('<div title="&amp;amp;"></div>')
+    })
+
+    test("keeps escaping on for an attribute name ending in escape", () => {
+      expect(transform('<%= tag.div(title: "&amp;", "no-escape": false) %>')).toBe('<div title="&amp;amp;" no-escape="false"></div>')
+    })
+
     test("prints integers in decimal", () => {
       expect(transform('<%= tag.div(tabindex: -1, data: { limit: 1_000, mask: 0x1f }) %>')).toBe(
         '<div tabindex="-1" data-limit="1000" data-mask="31"></div>'

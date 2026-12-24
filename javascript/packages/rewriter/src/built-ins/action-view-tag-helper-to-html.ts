@@ -14,7 +14,7 @@ function createWhitespaceNode(): WhitespaceNode {
 const NESTED_ATTRIBUTE_VALUE_PREFIX = "::Herb::Engine.nested_attribute_value("
 
 const ESCAPE_OPTION_SOURCES = ["ActionView::Helpers::TagHelper#tag", "Turbo::FramesHelper#turbo_frame_tag"]
-const DISABLED_ESCAPE_OPTION = /\bescape:\s*(?:false|nil)\b/
+const DISABLED_ESCAPE_OPTION = /(?:\bescape:|"escape":|'escape':|:escape\s*=>)\s*(?:\(\s*)?(?:false|nil)\b/
 
 function isHelperAttribute(node: HTMLAttributeNode): boolean {
   if (!node.equals || !node.value) return false
