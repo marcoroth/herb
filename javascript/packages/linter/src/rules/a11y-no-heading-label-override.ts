@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getDecodedAttributeValue, getElementBranches, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getDecodedAttributeValue, getElementBranches, getElementsInConditionalOpenTag, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
 
 import { getAttribute, getTagLocalName, hasStaticAttributeValue } from "@herb-tools/core"
 
@@ -12,7 +12,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
 
     if (branches.length === 0) return
 
-    for (const { container, body } of branches) {
+    for (const { container, body } of [...branches, ...getElementsInConditionalOpenTag(node)]) {
       this.checkHeading(container, body)
     }
 

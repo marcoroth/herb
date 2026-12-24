@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isRubyLiteralNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
@@ -742,6 +742,15 @@ function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[
 }
 
 /**
+ * Returns the index of the open tag that a branch leaves open for the rest of the element, or -1.
+ */
+function findWrapperIndex(statements: Node[], tagName: string | null): number {
+  return statements.findIndex((statement, position) =>
+    isHTMLOpenTagNode(statement) && getTagLocalName(statement) === tagName && indexAfterCloseTag(statements, position) === -1
+  )
+}
+
+/**
  * Returns one branch per open tag of an element. An element has a single branch, unless its open
  * tag is conditional. The body of a branch includes the content between its open tag and the end
  * of the condition.
@@ -752,15 +761,59 @@ export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
   const tagName = getTagLocalName(node)
 
   return getConditionalStatements(node.open_tag).flatMap(statements => {
-    const index = statements.findIndex((statement, position) =>
-      isHTMLOpenTagNode(statement) && getTagLocalName(statement) === tagName && indexAfterCloseTag(statements, position) === -1
-    )
+    const index = findWrapperIndex(statements, tagName)
 
     if (index === -1) return []
 
     const container = statements[index] as HTMLOpenTagNode
 
     return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
+  })
+}
+
+function pairVisibleElements(nodes: Node[]): ElementBranch[] {
+  const elements: ElementBranch[] = []
+  let index = 0
+
+  while (index < nodes.length) {
+    const node = nodes[index]
+
+    if (isHTMLOpenTagNode(node)) {
+      const end = indexAfterCloseTag(nodes, index)
+
+      if (end !== -1 && isHiddenFromAccessibilityTree(node)) {
+        index = end
+        continue
+      }
+
+      if (end !== -1) {
+        elements.push({ container: node, body: withoutHiddenContent(nodes.slice(index + 1, end - 1)) })
+      }
+    } else if (!isHTMLElementNode(node)) {
+      elements.push(...pairVisibleElements(node.compactChildNodes()))
+    }
+
+    index++
+  }
+
+  return elements
+}
+
+/**
+ * Returns the visible elements inside the branches of a conditional open tag. The parser keeps
+ * the tags in a branch as a flat list, so these elements have no `HTMLElementNode`.
+ */
+export function getElementsInConditionalOpenTag(node: HTMLElementNode): ElementBranch[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return []
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    if (index === -1 || isHiddenFromAccessibilityTree(statements[index] as HTMLOpenTagNode)) return []
+
+    return pairVisibleElements(statements.slice(index + 1))
   })
 }
 

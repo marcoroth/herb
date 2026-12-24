@@ -254,4 +254,26 @@ describe("a11y-no-heading-label-override", () => {
   test("passes when the only content is a label on a hidden conditional open tag", () => {
     expectNoOffenses('<h1 aria-label="Outer"><% if compact %><a hidden aria-label="Hidden"><% else %><a><% end %></a></h1>')
   })
+
+  test("fails for headings nested in a branch of a conditional open tag", () => {
+    expectOverride('<% if compact %><div><h1 aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>')
+    expectOverride('<% if compact %><div><% else %><div><section><h1 aria-label="Other">Title</h1></section><% end %>Outside</div>')
+    expectOverride('<% unless compact %><div><h1 aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>')
+    expectOverride('<% if compact %><div><% if title %><h1 aria-label="Other">Title</h1><% end %><% else %><div><% end %>Outside</div>')
+    expectOverride('<% if compact %><div><% items.each do |item| %><h1 aria-label="Other">Title</h1><% end %><% else %><div><% end %>Outside</div>')
+  })
+
+  test("reports a helper heading nested in a branch of a conditional open tag once", () => {
+    expectOverride('<% if compact %><div><%= content_tag :h1, "Title", "aria-label": "Other" %><% else %><div><% end %>Outside</div>')
+  })
+
+  test("passes for nested headings without content of their own", () => {
+    expectNoOffenses('<% if compact %><div><h1 aria-label="Other"><span aria-hidden="true">Title</span></h1><% else %><div><% end %>Outside</div>')
+  })
+
+  test("passes for hidden headings nested in a branch of a conditional open tag", () => {
+    expectNoOffenses('<% if compact %><div hidden><h1 aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>')
+    expectNoOffenses('<% if compact %><div><section hidden><h1 aria-label="Other">Title</h1></section><% else %><div><% end %>Outside</div>')
+    expectNoOffenses('<% if compact %><div><h1 hidden aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>')
+  })
 })
