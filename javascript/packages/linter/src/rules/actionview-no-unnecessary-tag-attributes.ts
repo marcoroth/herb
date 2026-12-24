@@ -2,7 +2,7 @@ import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { getStaticTagAttributes, isTagAttributesCall } from "../utils/action-view-utils.js"
-import { getTagLocalName, isHTMLOpenTagNode, isERBContentNode, isERBOutputNode, isHTMLAttributeNode, isHTMLTextNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
+import { getTagLocalName, isHTMLOpenTagNode, isERBBlockNode, isERBContentNode, isERBForNode, isERBIterationBlockNode, isERBOutputNode, isERBUntilNode, isERBWhileNode, isHTMLAttributeNode, isHTMLTextNode, isPrismNodeType, isWhitespaceNode, createERBOutputNode, createERBSilentNode, createLiteral, findParentArray, removeNodeFromArray, substringFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, LintOffense, FullRuleConfig } from "../types.js"
 import type { StaticTagAttribute } from "../utils/action-view-utils.js"
@@ -24,6 +24,75 @@ type UnnecessaryTagAttributesAutofixContext = TagHelperAutofixContext | StaticAt
 const MAX_STATIC_ATTRIBUTES = 2
 const HELPER_COMPATIBLE_TAG_NAME = /^[a-z][a-z0-9-]*$/
 const VARIABLE_NODE_TYPES = ["LocalVariableReadNode", "InstanceVariableReadNode", "ConstantReadNode"] as const
+const TAG_BUILDER_METHODS = new Set([
+  "as_json",
+  "attributes",
+  "boolean_tag_option",
+  "capture",
+  "class",
+  "class_eval",
+  "clone",
+  "content_for",
+  "content_tag_string",
+  "deep_dup",
+  "define_singleton_method",
+  "display",
+  "dup",
+  "enum_for",
+  "extend",
+  "freeze",
+  "hash",
+  "inspect",
+  "instance_eval",
+  "instance_exec",
+  "instance_values",
+  "instance_variable_get",
+  "instance_variable_names",
+  "instance_variable_set",
+  "instance_variables",
+  "itself",
+  "method",
+  "methods",
+  "object_id",
+  "presence",
+  "presence_in",
+  "pretty_inspect",
+  "pretty_print",
+  "pretty_print_cycle",
+  "pretty_print_inspect",
+  "pretty_print_instance_variables",
+  "private_methods",
+  "protected_methods",
+  "provide",
+  "public_method",
+  "public_methods",
+  "public_send",
+  "raw",
+  "remove_instance_variable",
+  "safe_join",
+  "send",
+  "singleton_class",
+  "singleton_method",
+  "singleton_methods",
+  "tag_option",
+  "tag_options",
+  "tag_string",
+  "tap",
+  "then",
+  "to_enum",
+  "to_json",
+  "to_param",
+  "to_query",
+  "to_s",
+  "to_sentence",
+  "to_yaml",
+  "try",
+  "with",
+  "with_options",
+  "with_output_buffer",
+  "yield_self",
+])
+
 const METHOD_NAME = /^[A-Za-z_]\w*[?!]?$/
 
 function hasOnlyTagAttributesChildren(openTag: HTMLOpenTagNode): boolean {
@@ -74,6 +143,10 @@ function isUnconditionalTagAttributesCall(child: Node): boolean {
   return isTagAttributesCall(node.prismNode)
 }
 
+function isRepeatableNode(node: Node): boolean {
+  return isERBBlockNode(node) || isERBIterationBlockNode(node) || isERBForNode(node) || isERBWhileNode(node) || isERBUntilNode(node)
+}
+
 function canSplatWithoutParentheses(prismNode: PrismNode): boolean {
   if (VARIABLE_NODE_TYPES.some(type => isPrismNodeType(prismNode, type))) return true
   if (!isPrismNodeType(prismNode, "CallNode") || prismNode.block) return false
@@ -103,9 +176,9 @@ function canMoveBodyIntoBlock(element: HTMLElementNode, tagName: string): boolea
   return isHTMLTextNode(firstChild) && !/^[\r\n]/.test(firstChild.content)
 }
 
-function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { helperCall: string, unsafe: boolean } | null {
+function buildTagHelperCall(openTag: HTMLOpenTagNode, methodName: string): { helperCall: string, unsafe: boolean } | null {
   const tagName = openTag.tag_name?.value ?? ""
-  if (!HELPER_COMPATIBLE_TAG_NAME.test(tagName) || tagName === "attributes") return null
+  if (!HELPER_COMPATIBLE_TAG_NAME.test(tagName) || TAG_BUILDER_METHODS.has(methodName)) return null
 
   const calls = openTag.children.filter(isERBContentNode)
   if (calls.length !== 1) return null
@@ -119,6 +192,8 @@ function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { hel
 
   const [argument] = callArguments
   const sourceBetween = (start: number, end: number) => substringFromByteOffset(source, start, end - start)
+  const receiver = prismNode.receiver.location
+  const helperName = `${sourceBetween(receiver.startOffset, receiver.startOffset + receiver.length)}.${methodName}`
   const { startOffset, length } = argument.location
 
   if (isPrismNodeType(argument, "KeywordHashNode")) {
@@ -185,12 +260,13 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
     if (!this.insideOpenTag) return super.visitChildNodes(node)
 
     const isParentSeparated = this.isSeparated
+    const isEndSeparated = isParentSeparated && !isRepeatableNode(node)
 
     node.compactChildNodes().forEach(child => {
       const siblings = findParentArray(node, child)
       const nextSibling = siblings?.array[siblings.index + 1]
 
-      this.isSeparated = nextSibling ? isWhitespaceNode(nextSibling) : isParentSeparated
+      this.isSeparated = nextSibling ? isWhitespaceNode(nextSibling) : isEndSeparated
       this.visit(child)
     })
 
@@ -254,11 +330,16 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
     if (!tagName) return
     if (!hasOnlyTagAttributesChildren(node.open_tag)) return
 
-    const helperName = `tag.${tagName.replace(/-/g, "_")}`
-    const replacement = canMoveBodyIntoBlock(node, tagName) ? buildTagHelperCall(node.open_tag, helperName) : null
+    const methodName = tagName.replace(/-/g, "_")
+    const helperName = `tag.${methodName}`
+    const suggestion = TAG_BUILDER_METHODS.has(methodName)
+      ? `Add the attributes directly to the \`<${tagName}>\` tag instead.`
+      : `Use \`${helperName}\` or add the attributes directly to the \`<${tagName}>\` tag instead.`
+
+    const replacement = canMoveBodyIntoBlock(node, tagName) ? buildTagHelperCall(node.open_tag, methodName) : null
 
     this.addOffense(
-      `Avoid using \`tag.attributes\` to set all attributes on \`<${tagName}>\`. Use \`${helperName}\` or add the attributes directly to the \`<${tagName}>\` tag instead.`,
+      `Avoid using \`tag.attributes\` to set all attributes on \`<${tagName}>\`. ${suggestion}`,
       node.open_tag.location,
       replacement ? { node, ...replacement } : undefined,
       undefined,

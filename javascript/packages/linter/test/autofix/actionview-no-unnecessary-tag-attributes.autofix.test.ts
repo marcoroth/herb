@@ -638,18 +638,6 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     expect(result.unfixed).toHaveLength(1)
   })
 
-  test("converts tag.attributes called on self", () => {
-    const input = `<div <%= self.tag.attributes(id: @id) %>>Menu</div>`
-    const expected = `<%= tag.div(id: @id) do %>Menu<% end %>`
-
-    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
-    const result = linter.autofix(input, { framework: "actionview" })
-
-    expect(result.source).toBe(expected)
-    expect(result.fixed).toHaveLength(1)
-    expect(result.unfixed).toHaveLength(0)
-  })
-
   test("keeps the space before a removed tag.attributes followed by another one", () => {
     const input = `<input type=text <%= tag.attributes(disabled: false) %><%= tag.attributes(id: "query") %>>`
     const expected = `<input type=text id="query">`
@@ -688,5 +676,99 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     expect(fixability(`<div <%= tag.attributes(@options) %>>Menu</div>`)).toEqual({ autocorrectable: false, unsafeAutocorrectable: true })
     expect(fixability(`<div class="menu" <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>Menu</div>`)).toEqual({ autocorrectable: false, unsafeAutocorrectable: false })
     expect(fixability(`<br <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>`)).toEqual({ autocorrectable: false, unsafeAutocorrectable: false })
+  })
+
+  test("keeps an explicit self receiver", () => {
+    const input = `<% tag = nil %><div <%= self.tag.attributes(id: @id) %>>Menu</div>`
+    const expected = `<% tag = nil %><%= self.tag.div(id: @id) do %>Menu<% end %>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("keeps the parentheses of a tag call", () => {
+    const input = `<% tag = nil %><div <%= tag().attributes(id: @id) %>></div>`
+    const expected = `<% tag = nil %><%= tag().div(id: @id) %>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not convert elements named like an inherited method", () => {
+    const input = `<display <%= tag.attributes(id: @id) %>>Menu</display>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not convert hyphenated elements named like an inherited method", () => {
+    const input = `<instance-variables <%= tag.attributes(id: @id) %>>Menu</instance-variables>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("keeps the whitespace before a removed call at the end of a block", () => {
+    const input = `<input <% [1, 2].each do |index| %>data-a=<%= index %> <%= tag.attributes(disabled: false) %><% end %> name="query">`
+    const expected = `<input <% [1, 2].each do |index| %>data-a=<%= index %> <% end %> name="query">`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("keeps the whitespace before a removed call at the end of a while loop", () => {
+    const input = `<input <% while more? %>data-a=<%= index %> <%= tag.attributes(disabled: false) %><% end %> name="query">`
+    const expected = `<input <% while more? %>data-a=<%= index %> <% end %> name="query">`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("keeps the whitespace before a removed call at the end of a branch in a block", () => {
+    const input = `<input <% [1, 2].each do |index| %>data-a=<%= index %> <% if more? %>data-b=1 <%= tag.attributes(disabled: false) %><% end %><% end %> name="query">`
+    const expected = `<input <% [1, 2].each do |index| %>data-a=<%= index %> <% if more? %>data-b=1 <% end %><% end %> name="query">`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not merge an inlined boolean attribute with the next iteration of a block", () => {
+    const input = `<input <% [1, 2].each do |index| %><%= tag.attributes(disabled: true) %><% end %> name="query">`
+    const expected = `<input <% [1, 2].each do |index| %>disabled="disabled"<% end %> name="query">`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
   })
 })

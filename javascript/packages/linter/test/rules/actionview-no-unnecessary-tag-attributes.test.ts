@@ -388,4 +388,10 @@ describe("ActionViewNoUnnecessaryTagAttributesRule", () => {
       <input type="text" <%= tag.attributes(disabled: true, disabled: false) %>>
     `)
   })
+
+  test("does not suggest a tag helper for elements named like an inherited method", () => {
+    expectWarning("Avoid using `tag.attributes` to set all attributes on `<display>`. Add the attributes directly to the `<display>` tag instead.")
+
+    assertOffenses(`<display <%= tag.attributes(id: @id) %>>Menu</display>`, { framework: "actionview" })
+  })
 })
