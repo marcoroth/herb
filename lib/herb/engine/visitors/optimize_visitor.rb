@@ -393,7 +393,11 @@ module Herb
 
         code = open_tag.content&.value.to_s
 
-        return code.include?("**") || code.include?("srcset") unless Helpers.prism_available?
+        unless Helpers.prism_available?
+          return false if MULTI_SOURCE_HELPERS.any? { |name| code.include?(name.to_s) }
+
+          return code.include?("**") || code.include?("srcset")
+        end
 
         result = Prism.parse(block ? "#{code}\nend" : code)
 

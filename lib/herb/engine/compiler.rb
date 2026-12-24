@@ -641,6 +641,8 @@ module Herb
       end
 
       def visit_erb_block_end_node(node, escaped: false)
+        settle_pending_close_tag!
+
         remove_trailing_whitespace_from_last_token! if @trim && left_trim?(node)
 
         code = ::Herb::Engine::Helpers.strip_trailing_comment(node.content.value.strip)

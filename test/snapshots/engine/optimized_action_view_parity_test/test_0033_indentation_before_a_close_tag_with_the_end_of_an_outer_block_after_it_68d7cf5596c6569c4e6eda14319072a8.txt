@@ -1,0 +1,7 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0033_indentation before a close tag with the end of an outer block after it"
+input: "{source: \"<%= capture do %><%= content_tag :li do %>x\\n  <% end %><% end %>\\nafter\\n\", locals: {}, type: \"rendered\"}"
+---
+<li>x
+  </li>
+after

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "action_view"
+require "minitest/mock"
 require "reactionview/template/handlers/herb/herb"
 
 require_relative "../test_helper"
@@ -195,6 +196,23 @@ module Engine
 
     test "indentation between two code tags on their own lines" do
       assert_matches_erubi(%(<% x = 1 %>\n  <% y = 2 %>\nafter\n))
+    end
+
+    test "indentation before a close tag with the end of an outer block after it" do
+      assert_matches_erubi(%(<%= capture do %><%= content_tag :li do %>x\n  <% end %><% end %>\nafter\n))
+    end
+
+    test "an asset tag with several sources renders each source once without Prism" do
+      Herb::Engine::Helpers.stub(:prism_available?, false) do
+        assert_matches_erubi(%(<%= javascript_include_tag "a", "b", "c", **options %>), { options: { defer: true } })
+      end
+    end
+
+    test "two identical declined asset tags with several sources each render" do
+      assert_matches_erubi(<<~ERB, { nonce: "n", options: { defer: true } })
+        <%= javascript_include_tag "a", "b", nonce: nonce, **options %>
+        <%= javascript_include_tag "a", "b", nonce: nonce, **options %>
+      ERB
     end
   end
 end
