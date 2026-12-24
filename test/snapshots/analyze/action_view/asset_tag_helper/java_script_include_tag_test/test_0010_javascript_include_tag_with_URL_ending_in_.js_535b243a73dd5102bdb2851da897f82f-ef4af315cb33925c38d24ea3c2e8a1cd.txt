@@ -13,6 +13,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " javascript_include_tag "http://www.example.com/xmlhr.js" " (location: (1:3)-(1:61))
     │   │       ├── tag_closing: "%>" (location: (1:61)-(1:63))
     │   │       ├── tag_name: "script" (location: (1:4)-(1:26))
+    │   │       ├── escape_disabled: false
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:27)-(1:60))
     │   │               ├── name:

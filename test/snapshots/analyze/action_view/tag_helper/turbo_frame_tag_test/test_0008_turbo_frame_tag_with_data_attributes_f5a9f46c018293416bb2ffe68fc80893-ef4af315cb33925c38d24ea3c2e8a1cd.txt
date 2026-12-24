@@ -15,6 +15,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " turbo_frame_tag "tray", data: { controller: "frame", action: "click->frame#load" } do " (location: (1:3)-(1:90))
     │   │       ├── tag_closing: "%>" (location: (1:90)-(1:92))
     │   │       ├── tag_name: "turbo-frame" (location: (1:4)-(1:19))
+    │   │       ├── escape_disabled: false
     │   │       └── children: (3 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:36)-(1:55))
     │   │           │   ├── name:

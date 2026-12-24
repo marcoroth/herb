@@ -13,6 +13,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " image_tag "icon.png", size: "32x32" " (location: (1:3)-(1:40))
     │   │       ├── tag_closing: "%>" (location: (1:40)-(1:42))
     │   │       ├── tag_name: "img" (location: (1:4)-(1:13))
+    │   │       ├── escape_disabled: false
     │   │       └── children: (3 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:26)-(1:26))
     │   │           │   ├── name:

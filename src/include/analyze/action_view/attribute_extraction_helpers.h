@@ -26,6 +26,7 @@ hb_array_T* extract_html_attributes_from_keyword_hash(
 void resolve_nonce_attribute(hb_array_T* attributes, hb_allocator_T* allocator);
 
 bool has_html_attributes_in_call(pm_call_node_t* call_node);
+bool has_disabled_escape_option(pm_call_node_t* call_node);
 
 hb_array_T* extract_html_attributes_from_call_node(
   pm_call_node_t* call_node,

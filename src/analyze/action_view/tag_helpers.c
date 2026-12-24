@@ -557,6 +557,14 @@ static hb_array_T* prepend_stylesheet_link_tag_attributes(
   return attributes;
 }
 
+static bool is_escape_disabled(const tag_helper_parse_context_T* parse_context) {
+  const char* helper_name = parse_context->matched_handler ? parse_context->matched_handler->name : NULL;
+  if (!helper_name) { return false; }
+  if (strcmp(helper_name, "tag") != 0 && strcmp(helper_name, "turbo_frame_tag") != 0) { return false; }
+
+  return has_disabled_escape_option(parse_context->info->call_node);
+}
+
 static AST_NODE_T* transform_tag_helper_with_attributes(
   AST_ERB_CONTENT_NODE_T* erb_node,
   analyze_ruby_context_T* context,
@@ -891,6 +899,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    is_escape_disabled(parse_context),
     open_tag_children,
     erb_node->base.location.start,
     erb_node->base.location.end,
@@ -1104,6 +1113,7 @@ static AST_NODE_T* create_javascript_include_tag_element(
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    false,
     attributes,
     erb_node->base.location.start,
     erb_node->base.location.end,
@@ -1241,6 +1251,7 @@ static AST_NODE_T* create_stylesheet_link_tag_element(
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    false,
     attributes,
     erb_node->base.location.start,
     erb_node->base.location.end,
@@ -1461,6 +1472,7 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
     token_copy(block_node->content, allocator),
     token_copy(block_node->tag_closing, allocator),
     tag_name_token,
+    is_escape_disabled(parse_context),
     open_tag_children,
     block_node->tag_opening->location.start,
     block_node->tag_closing->location.end,
@@ -1752,6 +1764,7 @@ static AST_NODE_T* transform_link_to_helper(
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    false,
     attributes,
     erb_node->base.location.start,
     erb_node->base.location.end,

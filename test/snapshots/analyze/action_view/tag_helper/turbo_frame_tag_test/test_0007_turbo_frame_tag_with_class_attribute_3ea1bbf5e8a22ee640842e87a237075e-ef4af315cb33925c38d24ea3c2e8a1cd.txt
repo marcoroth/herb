@@ -15,6 +15,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " turbo_frame_tag "tray", class: "frame" do " (location: (1:3)-(1:46))
     │   │       ├── tag_closing: "%>" (location: (1:46)-(1:48))
     │   │       ├── tag_name: "turbo-frame" (location: (1:4)-(1:19))
+    │   │       ├── escape_disabled: false
     │   │       └── children: (2 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:28)-(1:42))
     │   │           │   ├── name:

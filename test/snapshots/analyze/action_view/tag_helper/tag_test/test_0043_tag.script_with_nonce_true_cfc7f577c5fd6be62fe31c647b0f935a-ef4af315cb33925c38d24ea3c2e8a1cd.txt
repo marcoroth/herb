@@ -13,6 +13,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " tag.script(nonce: true) { "alert('Hello')".html_safe } " (location: (1:3)-(1:59))
     │   │       ├── tag_closing: "%>" (location: (1:59)-(1:61))
     │   │       ├── tag_name: "script" (location: (1:8)-(1:14))
+    │   │       ├── escape_disabled: false
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:15)-(1:26))
     │   │               ├── name:

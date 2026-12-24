@@ -13,6 +13,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " tag.script src: "/assets/application.js", defer: true " (location: (1:3)-(1:58))
     │   │       ├── tag_closing: "%>" (location: (1:58)-(1:60))
     │   │       ├── tag_name: "script" (location: (1:8)-(1:14))
+    │   │       ├── escape_disabled: false
     │   │       └── children: (2 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:15)-(1:44))
     │   │           │   ├── name:

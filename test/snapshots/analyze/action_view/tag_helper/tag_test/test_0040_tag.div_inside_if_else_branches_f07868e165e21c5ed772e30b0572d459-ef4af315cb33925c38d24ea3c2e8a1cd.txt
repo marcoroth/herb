@@ -30,6 +30,7 @@ options: {action_view_helpers: true}
     │   │   │   │       ├── content: " tag.div id: "my-id" do " (location: (2:5)-(2:29))
     │   │   │   │       ├── tag_closing: "%>" (location: (2:29)-(2:31))
     │   │   │   │       ├── tag_name: "div" (location: (2:10)-(2:13))
+    │   │   │   │       ├── escape_disabled: false
     │   │   │   │       └── children: (1 item)
     │   │   │   │           └── @ HTMLAttributeNode (location: (2:14)-(2:25))
     │   │   │   │               ├── name:
@@ -85,6 +86,7 @@ options: {action_view_helpers: true}
     │   │           │   │       ├── content: " tag.span id: "my-id" do " (location: (6:5)-(6:30))
     │   │           │   │       ├── tag_closing: "%>" (location: (6:30)-(6:32))
     │   │           │   │       ├── tag_name: "span" (location: (6:10)-(6:14))
+    │   │           │   │       ├── escape_disabled: false
     │   │           │   │       └── children: (1 item)
     │   │           │   │           └── @ HTMLAttributeNode (location: (6:15)-(6:26))
     │   │           │   │               ├── name:

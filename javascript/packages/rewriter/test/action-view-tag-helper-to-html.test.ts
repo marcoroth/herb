@@ -1141,9 +1141,31 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     test.each([
       "escape: true",
       ":escape => true",
-      '"escape" => false',
+      "escape: escape?",
     ])("keeps escaping on for `%s`", (option) => {
       expect(transform(`<%= tag.div(title: "&amp;", ${option}) %>`)).toBe('<div title="&amp;amp;"></div>')
+    })
+
+    test("keeps a string-keyed escape attribute", () => {
+      expect(transform('<%= tag.div(title: "&amp;", "escape" => false) %>')).toBe('<div title="&amp;amp;" escape="false"></div>')
+      expect(transform('<%= content_tag(:div, "Menu", "escape" => "x") %>')).toBe('<div escape="x">Menu</div>')
+      expect(transform('<div <%= tag.attributes("escape" => "x") %>></div>')).toBe('<div escape="x"></div>')
+    })
+
+    test("keeps escaping on when an attribute value contains an escape option", () => {
+      expect(transform(`<%= tag.div(title: '"escape": false &copy;') %>`)).toBe('<div title="&quot;escape&quot;: false &amp;copy;"></div>')
+    })
+
+    test("keeps escaping on when the content contains an escape option", () => {
+      expect(transform('<%= tag.div("escape: false", title: "&amp;") %>')).toBe('<div title="&amp;amp;">escape: false</div>')
+    })
+
+    test("keeps escaping on for an escape key nested in data", () => {
+      expect(transform('<%= tag.div(title: "&amp;", data: { escape: false }) %>')).toBe('<div title="&amp;amp;" data-escape="false"></div>')
+    })
+
+    test("turns escaping off for turbo_frame_tag", () => {
+      expect(transform('<%= turbo_frame_tag("menu", title: "&amp;", escape: false) do %>Menu<% end %>')).toBe('<turbo-frame title="&amp;" id="menu">Menu</turbo-frame>')
     })
 
     test("keeps escaping on for an attribute name ending in escape", () => {

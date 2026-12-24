@@ -65,6 +65,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " tag.hr " (location: (5:3)-(5:11))
     │   │       ├── tag_closing: "%>" (location: (5:11)-(5:13))
     │   │       ├── tag_name: "hr" (location: (5:8)-(5:10))
+    │   │       ├── escape_disabled: false
     │   │       └── children: []
     │   │
     │   ├── tag_name: "hr" (location: (5:8)-(5:10))

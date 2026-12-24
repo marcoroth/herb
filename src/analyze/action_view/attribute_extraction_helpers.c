@@ -431,6 +431,28 @@ void resolve_nonce_attribute(hb_array_T* attributes, hb_allocator_T* allocator) 
   }
 }
 
+static bool is_escape_option(const pm_assoc_node_t* assoc) {
+  if (!assoc->key || assoc->key->type != PM_SYMBOL_NODE) { return false; }
+
+  const pm_string_t* name = &((const pm_symbol_node_t*) assoc->key)->unescaped;
+
+  return pm_string_length(name) == strlen("escape") && memcmp(pm_string_source(name), "escape", strlen("escape")) == 0;
+}
+
+static const pm_node_t* unwrap_parentheses(const pm_node_t* node) {
+  while (node && node->type == PM_PARENTHESES_NODE) {
+    const pm_node_t* body = ((const pm_parentheses_node_t*) node)->body;
+    if (!body || body->type != PM_STATEMENTS_NODE) { return body; }
+
+    const pm_statements_node_t* statements = (const pm_statements_node_t*) body;
+    if (statements->body.size == 0) { return NULL; }
+
+    node = statements->body.nodes[statements->body.size - 1];
+  }
+
+  return node;
+}
+
 AST_NODE_T* extract_html_attribute_from_assoc(
   pm_assoc_node_t* assoc,
   const uint8_t* source,
@@ -443,7 +465,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
   char* name_string = extract_string_from_prism_node(assoc->key, allocator);
   if (!name_string) { return NULL; }
 
-  if (strcmp(name_string, "escape") == 0) {
+  if (is_escape_option(assoc)) {
     hb_allocator_dealloc(allocator, name_string);
     return NULL;
   }
@@ -665,6 +687,30 @@ bool has_html_attributes_in_call(pm_call_node_t* call_node) {
   pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
 
   return last_argument && (last_argument->type == PM_KEYWORD_HASH_NODE || last_argument->type == PM_HASH_NODE);
+}
+
+bool has_disabled_escape_option(pm_call_node_t* call_node) {
+  if (!has_html_attributes_in_call(call_node)) { return false; }
+
+  pm_arguments_node_t* arguments = call_node->arguments;
+  pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
+  if (last_argument->type != PM_KEYWORD_HASH_NODE) { return false; }
+
+  pm_keyword_hash_node_t* keyword_hash = (pm_keyword_hash_node_t*) last_argument;
+  bool is_disabled = false;
+
+  for (size_t index = 0; index < keyword_hash->elements.size; index++) {
+    pm_node_t* element = keyword_hash->elements.nodes[index];
+    if (element->type != PM_ASSOC_NODE) { continue; }
+
+    pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
+    if (!is_escape_option(assoc)) { continue; }
+
+    const pm_node_t* value = unwrap_parentheses(assoc->value);
+    is_disabled = value && (value->type == PM_FALSE_NODE || value->type == PM_NIL_NODE);
+  }
+
+  return is_disabled;
 }
 
 hb_array_T* extract_html_attributes_from_call_node(

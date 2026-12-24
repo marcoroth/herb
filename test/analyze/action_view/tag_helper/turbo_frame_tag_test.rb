@@ -89,5 +89,11 @@ module Analyze::ActionView::TagHelper
         <%= turbo_frame_tag @post %>
       HTML
     end
+
+    test "turbo_frame_tag with escape false option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag "tray", title: "&amp;", escape: false %>
+      HTML
+    end
   end
 end

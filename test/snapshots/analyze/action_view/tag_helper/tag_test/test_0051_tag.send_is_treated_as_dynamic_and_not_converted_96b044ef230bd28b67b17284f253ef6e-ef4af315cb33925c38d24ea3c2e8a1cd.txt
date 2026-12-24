@@ -13,6 +13,7 @@ options: {action_view_helpers: true}
     │   │       ├── content: " tag.send(:some_tag_name) " (location: (1:3)-(1:29))
     │   │       ├── tag_closing: "%>" (location: (1:29)-(1:31))
     │   │       ├── tag_name: ∅
+    │   │       ├── escape_disabled: false
     │   │       └── children: []
     │   │
     │   ├── tag_name: ∅

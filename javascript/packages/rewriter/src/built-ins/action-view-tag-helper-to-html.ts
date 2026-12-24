@@ -1,4 +1,4 @@
-import { Visitor, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, LiteralNode, WhitespaceNode, ERBContentNode, ERBOpenTagNode } from "@herb-tools/core"
+import { Visitor, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, LiteralNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
 import { isHTMLAttributeNode, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, Token } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
@@ -12,9 +12,6 @@ function createWhitespaceNode(): WhitespaceNode {
 }
 
 const NESTED_ATTRIBUTE_VALUE_PREFIX = "::Herb::Engine.nested_attribute_value("
-
-const ESCAPE_OPTION_SOURCES = ["ActionView::Helpers::TagHelper#tag", "Turbo::FramesHelper#turbo_frame_tag"]
-const DISABLED_ESCAPE_OPTION = /(?:\bescape:|"escape":|'escape':|:escape\s*=>)\s*(?:\(\s*)?(?:false|nil)\b/
 
 function isHelperAttribute(node: HTMLAttributeNode): boolean {
   if (!node.equals || !node.value) return false
@@ -32,12 +29,6 @@ function isNilAttribute(node: HTMLAttributeNode): boolean {
   const content = child.content.trim()
 
   return content === "nil" || content === `${NESTED_ATTRIBUTE_VALUE_PREFIX}nil)`
-}
-
-function escapesAttributeValues(node: HTMLElementNode, openTag: ERBOpenTagNode): boolean {
-  if (!ESCAPE_OPTION_SOURCES.includes(node.element_source)) return true
-
-  return !DISABLED_ESCAPE_OPTION.test(openTag.content?.value ?? "")
 }
 
 function escapeAttributeValue(content: string, escape: boolean): string {
@@ -119,7 +110,7 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
     }
 
     const htmlChildren: Node[] = []
-    const escape = escapesAttributeValues(node, openTag)
+    const escape = !openTag.escape_disabled
 
     for (const child of openTag.children) {
       if (isRubyHTMLAttributesSplatNode(child)) {
