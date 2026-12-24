@@ -547,6 +547,133 @@ describe("actionview-no-unnecessary-tag-attributes autofix", () => {
     expect(result.unfixed).toHaveLength(1)
   })
 
+  test("does not convert a splat without unsafe fixes", () => {
+    const input = `<div <%= tag.attributes(class: "menu", **@options) %>>Menu</div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("converts a splat with unsafe fixes", () => {
+    const input = `<div <%= tag.attributes(class: "menu", **@options) %>>Menu</div>`
+    const expected = `<%= tag.div(class: "menu", **@options) do %>Menu<% end %>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" }, undefined, { includeUnsafe: true })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not convert a splat in a hash literal without unsafe fixes", () => {
+    const input = `<div <%= tag.attributes({ **@options }) %>>Menu</div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("converts a splat in a hash literal with unsafe fixes", () => {
+    const input = `<div <%= tag.attributes({ **@options }) %>>Menu</div>`
+    const expected = `<%= tag.div(**@options) do %>Menu<% end %>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" }, undefined, { includeUnsafe: true })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not convert a dynamic key without unsafe fixes", () => {
+    const input = `<div <%= tag.attributes(@name => "menu") %>>Menu</div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("converts a dynamic key with unsafe fixes", () => {
+    const input = `<div <%= tag.attributes(@name => "menu") %>>Menu</div>`
+    const expected = `<%= tag.div(@name => "menu") do %>Menu<% end %>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" }, undefined, { includeUnsafe: true })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("does not convert a splat next to an escape key with unsafe fixes", () => {
+    const input = `<div <%= tag.attributes(escape: false, **@options) %>>Menu</div>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" }, undefined, { includeUnsafe: true })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("does not convert an element named attributes", () => {
+    const input = `<attributes <%= tag.attributes(id: @id) %>>Menu</attributes>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(input)
+    expect(result.fixed).toHaveLength(0)
+    expect(result.unfixed).toHaveLength(1)
+  })
+
+  test("converts tag.attributes called on self", () => {
+    const input = `<div <%= self.tag.attributes(id: @id) %>>Menu</div>`
+    const expected = `<%= tag.div(id: @id) do %>Menu<% end %>`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("keeps the space before a removed tag.attributes followed by another one", () => {
+    const input = `<input type=text <%= tag.attributes(disabled: false) %><%= tag.attributes(id: "query") %>>`
+    const expected = `<input type=text id="query">`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(2)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("keeps the space before a removed tag.attributes at the end of a branch", () => {
+    const input = `<input <% if active? %>type=text <%= tag.attributes(disabled: false) %><% end %>id="query">`
+    const expected = `<input <% if active? %>type=text <% end %>id="query">`
+
+    const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
+    const result = linter.autofix(input, { framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
   test("only marks offenses with a fix as correctable", () => {
     const linter = new Linter(Herb, [ActionViewNoUnnecessaryTagAttributesRule])
 

@@ -20,7 +20,9 @@ export function isTagBuilderCall(prismNode: PrismNode): boolean {
   if (!isPrismNodeType(prismNode, "CallNode")) return false
   if (!isPrismNodeType(prismNode.receiver, "CallNode")) return false
 
-  return prismNode.receiver.name === "tag" && !prismNode.receiver.receiver
+  const { name, receiver } = prismNode.receiver
+
+  return name === "tag" && (!receiver || isPrismNodeType(receiver, "SelfNode"))
 }
 
 export function isActionViewHelperCall(prismNode: PrismNode): { helperName: string } | null {

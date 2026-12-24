@@ -16,6 +16,7 @@ interface TagHelperAutofixContext extends BaseAutofixContext {
 interface StaticAttributesAutofixContext extends BaseAutofixContext {
   node: Mutable<ERBContentNode | HTMLAttributeNode>
   staticAttributes: string
+  isSeparated: boolean
 }
 
 type UnnecessaryTagAttributesAutofixContext = TagHelperAutofixContext | StaticAttributesAutofixContext
@@ -80,13 +81,18 @@ function canSplatWithoutParentheses(prismNode: PrismNode): boolean {
   return METHOD_NAME.test(prismNode.name) && (!prismNode.arguments_ || !!prismNode.closingLoc)
 }
 
-function hasEscapeKey(prismNode: PrismNode): boolean {
-  return prismNode.elements.some((element: PrismNode) => {
-    if (!isPrismNodeType(element, "AssocNode")) return false
-    if (!isPrismNodeType(element.key, "SymbolNode") && !isPrismNodeType(element.key, "StringNode")) return false
+function hasLiteralKey(element: PrismNode): boolean {
+  if (!isPrismNodeType(element, "AssocNode")) return false
 
-    return element.key.unescaped?.value === "escape"
-  })
+  return isPrismNodeType(element.key, "SymbolNode") || isPrismNodeType(element.key, "StringNode")
+}
+
+function hasOnlyLiteralKeys(prismNode: PrismNode): boolean {
+  return prismNode.elements.every(hasLiteralKey)
+}
+
+function hasEscapeKey(prismNode: PrismNode): boolean {
+  return prismNode.elements.some((element: PrismNode) => hasLiteralKey(element) && element.key.unescaped?.value === "escape")
 }
 
 function canMoveBodyIntoBlock(element: HTMLElementNode, tagName: string): boolean {
@@ -98,7 +104,8 @@ function canMoveBodyIntoBlock(element: HTMLElementNode, tagName: string): boolea
 }
 
 function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { helperCall: string, unsafe: boolean } | null {
-  if (!HELPER_COMPATIBLE_TAG_NAME.test(openTag.tag_name?.value ?? "")) return null
+  const tagName = openTag.tag_name?.value ?? ""
+  if (!HELPER_COMPATIBLE_TAG_NAME.test(tagName) || tagName === "attributes") return null
 
   const calls = openTag.children.filter(isERBContentNode)
   if (calls.length !== 1) return null
@@ -122,7 +129,7 @@ function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { hel
       ? sourceBetween(openingLoc.startOffset + openingLoc.length, closingLoc.startOffset)
       : sourceBetween(startOffset, startOffset + length)
 
-    return { helperCall: `${helperName}(${keywords})`, unsafe: false }
+    return { helperCall: `${helperName}(${keywords})`, unsafe: !hasOnlyLiteralKeys(argument) }
   }
 
   if (isPrismNodeType(argument, "HashNode")) {
@@ -133,7 +140,7 @@ function buildTagHelperCall(openTag: HTMLOpenTagNode, helperName: string): { hel
     const hashSource = sourceBetween(openingLoc.startOffset + openingLoc.length, closingLoc.startOffset)
     const keywords = hashSource.includes("\n") ? hashSource : hashSource.trim()
 
-    return { helperCall: `${helperName}(${keywords})`, unsafe: false }
+    return { helperCall: `${helperName}(${keywords})`, unsafe: !hasOnlyLiteralKeys(argument) }
   }
 
   const expression = sourceBetween(startOffset, startOffset + length)
@@ -232,6 +239,7 @@ class ActionViewNoUnnecessaryTagAttributesVisitor extends BaseRuleVisitor<Unnece
       {
         node: replaceableNode,
         staticAttributes,
+        isSeparated: this.isSeparated,
       },
       undefined,
       ["unnecessary"],
@@ -298,7 +306,7 @@ export class ActionViewNoUnnecessaryTagAttributesRule extends ParserRule<Unneces
     return this.convertToTagHelper(offense.autofixContext, result)
   }
 
-  private inlineStaticAttributes({ node, staticAttributes }: StaticAttributesAutofixContext, result: ParseResult): ParseResult | null {
+  private inlineStaticAttributes({ node, staticAttributes, isSeparated }: StaticAttributesAutofixContext, result: ParseResult): ParseResult | null {
     const replaceableNode = node as unknown as Node
     const parent = findParentArray(result.value, replaceableNode)
 
@@ -306,8 +314,10 @@ export class ActionViewNoUnnecessaryTagAttributesRule extends ParserRule<Unneces
 
     if (staticAttributes) {
       parent.array.splice(parent.index, 1, createLiteral(staticAttributes))
-    } else {
+    } else if (isSeparated) {
       removeNodeFromArray(parent.array, replaceableNode)
+    } else {
+      parent.array.splice(parent.index, 1)
     }
 
     return result

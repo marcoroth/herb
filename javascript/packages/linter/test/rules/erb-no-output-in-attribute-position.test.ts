@@ -148,6 +148,12 @@ describe("ERBNoOutputInAttributePositionRule", () => {
       `)
     })
 
+    test("tag.attributes called on self", () => {
+      expectNoOffenses(dedent`
+        <input <%= self.tag.attributes(id: "main") %>>
+      `)
+    })
+
     test("tag.attributes mixed with HTML attributes", () => {
       expectNoOffenses(dedent`
         <button class="primary" <%= tag.attributes(id: "cta", aria: { expanded: false }) %>>Click</button>
