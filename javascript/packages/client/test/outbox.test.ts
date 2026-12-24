@@ -743,6 +743,59 @@ describe("a submit that names no occurrence", () => {
     expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
   })
 
+  test("keeps the temporary key when no optimistic row was added and the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "bbbbbbbb",
+        occurrence: "conversation_8.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, index: 3 }, values: {}, key: "temp" })
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("temp")
+  })
+
+  test("finds the named collection again when a newer template version replaced the region before the response", async () => {
+    const older = { ...PARTIAL_MANIFEST, version: "dddddddd", names: { notices: 0 } }
+
+    document.body.innerHTML =
+      `<main><!--herb-region:${PARTIAL}:dddddddd:conversation_7.4c1d2e.0-->` +
+      `<ol data-herb-name="notices"><!--herb-slot:0:collection-->` +
+      `<!--herb-item:0:notice_1--><li>notice</li><!--/herb-item:0-->` +
+      `<!--/herb-slot:0--></ol>` +
+      `<!--/herb-region:${PARTIAL}--></main>` +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:dddddddd`]: older, [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+
+    const outbox = build(() => {
+      document.querySelector("main")!.innerHTML = thread("conversation_7.4c1d2e.0")
+
+      slots.prune()
+      slots.scan(document.body)
+
+      return Promise.resolve(crowded("conversation_7.4c1d2e.0"))
+    })
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.status).toBe("confirmed")
+    expect(outcome.key).toBe("notice_2")
+    expect([...region.slots.get(0)!.items.keys()]).toEqual(["message_conversation_7.4c1d2e.0"])
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+  })
+
   test("applies the whole response when it addresses another copy and no optimistic row could be added", async () => {
     document.body.innerHTML =
       thread("conversation_7.4c1d2e.0").replace(`<!--herb-item:3:notice_1--><li>notice</li><!--/herb-item:3-->`, "") +

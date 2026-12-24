@@ -387,10 +387,10 @@ export class Outbox {
     }
 
     if (region.version !== payload.version) {
-      return this.onlyCollection(payload)
+      return record.slot ? this.onlyCollection(payload) : null
     }
 
-    if (record.slot) {
+    if (record.slot && region.slots.get(record.slot.index) === record.slot) {
       return record.slot.index
     }
 
