@@ -247,8 +247,18 @@ export class TextFlowEngine {
 
         if (newProcessedIndices.size > 0) {
           newProcessedIndices.forEach(i => processedIndices.add(i))
-          index = lastIndex + 1
-          remainingAdjacentCount = Math.max(0, adjacentCount - newProcessedIndices.size)
+          let passedCount = 0
+
+          for (; index <= lastIndex; index++) {
+            const passed = children[index]
+
+            if (isERBTagNode(passed) || isNode(passed, HTMLElementNode)) passedCount++
+
+            // The run can skip nodes, e.g. own-line ERB tags, which still have to flow.
+            if (!processedIndices.has(index)) textFlowBuffer.push(passed)
+          }
+
+          remainingAdjacentCount = Math.max(0, adjacentCount - passedCount)
           continue
         }
       }

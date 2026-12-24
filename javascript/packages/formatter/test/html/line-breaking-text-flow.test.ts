@@ -123,4 +123,21 @@ describe("line-breaking elements in text flow", () => {
     expect(formatter.format(source)).toEqual(expected)
     expectFormattedToMatch(expected, { passes: 2 })
   })
+
+  test("keeps text and multiline ERB comments when a run is split at a <br>", () => {
+    const source = '<a>A</a><br><i>I</i><%# x\ny %><br><b>B</b>TEXT<em>E</em>'
+
+    const expected = dedent`
+      <a>A</a><br>
+      <i>I</i><br>
+      <%#
+        x
+        y
+      %>
+      <b>B</b>TEXT<em>E</em>
+    `
+
+    expect(formatter.format(source)).toEqual(expected)
+    expectFormattedToMatch(expected, { passes: 2 })
+  })
 })
