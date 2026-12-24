@@ -1002,7 +1002,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     );
   }
 
-  if (layout && !partial && !template_path && !(block_fields && block_fields->end_node)) {
+  bool has_block = block_fields ? block_fields->end_node != NULL : call_node->block != NULL;
+
+  if (layout && !partial && !template_path && !has_block) {
     hb_buffer_T layout_buffer;
     hb_buffer_init(&layout_buffer, 64, allocator);
     append_ruby_string_argument(

@@ -166,5 +166,11 @@ module Analyze
         <%= (render = title) ? render : "None" %>
       HTML
     end
+
+    test "ternary with a render call with layout and an inline block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= visible? ? render(layout: "wrapper") { "body" } : "None" %>
+      HTML
+    end
   end
 end

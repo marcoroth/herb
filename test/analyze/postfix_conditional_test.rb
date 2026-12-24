@@ -307,5 +307,23 @@ module Analyze
         <%= render "card", title: render if visible? %>
       HTML
     end
+
+    test "render call with layout, an inline block and postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render(layout: "wrapper") { "body" } if visible? %>
+      HTML
+    end
+
+    test "render call with layout, a block argument and postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render(layout: "wrapper", &block) if visible? %>
+      HTML
+    end
+
+    test "render call with layout, no block and postfix if reports an error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render(layout: "wrapper") if visible? %>
+      HTML
+    end
   end
 end
