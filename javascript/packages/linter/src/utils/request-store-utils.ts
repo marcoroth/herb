@@ -1,5 +1,5 @@
 import { SourceOffsets, isPrismNodeType, substringFromByteOffset } from "@herb-tools/core"
-import { requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "./request-state-utils.js"
+import { readLocationOf, requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "./request-state-utils.js"
 import { localVariableName } from "./strict-locals-utils.js"
 
 import type { Location, ParseResult, PrismNode } from "@herb-tools/core"
@@ -73,7 +73,7 @@ export function requestStoreOffensesIn(result: ParseResult, store: RequestStore,
     const lookup = requestStateLookupFor(call)
     const assigned = isIndexWrite(call)
 
-    let endOffset = endOffsetOf(node.location)
+    let endOffset = endOffsetOf(readLocationOf(node))
 
     if (lookup) endOffset = endOffsetOf(lookup.node.location)
     if (assigned && call?.closingLoc) endOffset = endOffsetOf(call.closingLoc)
