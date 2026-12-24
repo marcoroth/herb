@@ -1,0 +1,96 @@
+---
+source: "Analyze::PostfixConditionalTest#test_0042_render call with postfix if in an attribute value"
+input: |2-
+<div class="<%= render "classes" if visible? %>"></div>
+options: {render_nodes: true, transform_conditionals: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:55))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:49))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   │       ├── tag_closing: ">" (location: (1:48)-(1:49))
+    │   │       ├── children: (1 item)
+    │   │       │   └── @ HTMLAttributeNode (location: (1:5)-(1:48))
+    │   │       │       ├── name:
+    │   │       │       │   └── @ HTMLAttributeNameNode (location: (1:5)-(1:10))
+    │   │       │       │       └── children: (1 item)
+    │   │       │       │           └── @ LiteralNode (location: (1:5)-(1:10))
+    │   │       │       │               └── content: "class"
+    │   │       │       │
+    │   │       │       │
+    │   │       │       ├── equals: "=" (location: (1:10)-(1:11))
+    │   │       │       └── value:
+    │   │       │           └── @ HTMLAttributeValueNode (location: (1:11)-(1:48))
+    │   │       │               ├── open_quote: """ (location: (1:11)-(1:12))
+    │   │       │               ├── children: (1 item)
+    │   │       │               │   └── @ ERBIfNode (location: (1:12)-(1:47))
+    │   │       │               │       ├── tag_opening: "<%" (location: (1:12)-(1:12))
+    │   │       │               │       ├── content: " if visible? " (location: (1:12)-(1:47))
+    │   │       │               │       ├── tag_closing: "%>" (location: (1:47)-(1:47))
+    │   │       │               │       ├── then_keyword: ∅
+    │   │       │               │       ├── statements: (1 item)
+    │   │       │               │       │   └── @ ERBRenderNode (location: (1:12)-(1:47))
+    │   │       │               │       │       ├── tag_opening: "<%=" (location: (1:12)-(1:15))
+    │   │       │               │       │       ├── content: " render "classes" " (location: (1:15)-(1:33))
+    │   │       │               │       │       ├── tag_closing: "%>" (location: (1:45)-(1:47))
+    │   │       │               │       │       ├── keywords:
+    │   │       │               │       │       │   └── @ RubyRenderKeywordsNode (location: (1:12)-(1:47))
+    │   │       │               │       │       │       ├── partial: "classes" (location: (1:23)-(1:32))
+    │   │       │               │       │       │       ├── template_path: ∅
+    │   │       │               │       │       │       ├── layout: ∅
+    │   │       │               │       │       │       ├── file: ∅
+    │   │       │               │       │       │       ├── inline_template: ∅
+    │   │       │               │       │       │       ├── body: ∅
+    │   │       │               │       │       │       ├── plain: ∅
+    │   │       │               │       │       │       ├── html: ∅
+    │   │       │               │       │       │       ├── renderable: ∅
+    │   │       │               │       │       │       ├── collection: ∅
+    │   │       │               │       │       │       ├── object: ∅
+    │   │       │               │       │       │       ├── as_name: ∅
+    │   │       │               │       │       │       ├── spacer_template: ∅
+    │   │       │               │       │       │       ├── formats: ∅
+    │   │       │               │       │       │       ├── variants: ∅
+    │   │       │               │       │       │       ├── handlers: ∅
+    │   │       │               │       │       │       ├── content_type: ∅
+    │   │       │               │       │       │       ├── locals: []
+    │   │       │               │       │       │       ├── state: []
+    │   │       │               │       │       │       └── state_location: ∅
+    │   │       │               │       │       │
+    │   │       │               │       │       ├── body: []
+    │   │       │               │       │       ├── block_arguments: []
+    │   │       │               │       │       ├── rescue_clause: ∅
+    │   │       │               │       │       ├── else_clause: ∅
+    │   │       │               │       │       ├── ensure_clause: ∅
+    │   │       │               │       │       └── end_node: ∅
+    │   │       │               │       │
+    │   │       │               │       ├── subsequent: ∅
+    │   │       │               │       └── end_node:
+    │   │       │               │           └── @ ERBEndNode (location: (1:47)-(1:47))
+    │   │       │               │               ├── tag_opening: "<%" (location: (1:47)-(1:47))
+    │   │       │               │               ├── content: " end " (location: (1:47)-(1:47))
+    │   │       │               │               └── tag_closing: "%>" (location: (1:47)-(1:47))
+    │   │       │               │
+    │   │       │               │
+    │   │       │               ├── close_quote: """ (location: (1:47)-(1:48))
+    │   │       │               └── quoted: true
+    │   │       │
+    │   │       │
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   ├── body: []
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (1:49)-(1:55))
+    │   │       ├── tag_opening: "</" (location: (1:49)-(1:51))
+    │   │       ├── tag_name: "div" (location: (1:51)-(1:54))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (1:54)-(1:55))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (1:55)-(2:0))
+        └── content: "\n"
