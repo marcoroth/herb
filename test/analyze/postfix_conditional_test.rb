@@ -293,5 +293,19 @@ module Analyze
         <%= render "card" if visible? %>
       HTML
     end
+
+    test "local variable named render with postfix if remains a content node" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <% render = title %>
+        <%= render if visible? %>
+      HTML
+    end
+
+    test "render call with arguments and postfix if next to a local variable named render" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <% render = title %>
+        <%= render "card", title: render if visible? %>
+      HTML
+    end
   end
 end

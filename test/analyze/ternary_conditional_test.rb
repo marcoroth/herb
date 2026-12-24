@@ -160,5 +160,11 @@ module Analyze
         <%= user ? wrap(render("card")) : "None" %>
       HTML
     end
+
+    test "ternary with a local variable named render remains a content node" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= (render = title) ? render : "None" %>
+      HTML
+    end
   end
 end

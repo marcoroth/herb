@@ -1186,9 +1186,13 @@ static AST_ERB_RENDER_NODE_T* try_transform_synthesized_branch(
   if (!hb_string_contains(erb_node->content->value, hb_string("render"))) { return NULL; }
 
   hb_string_T ruby = erb_node->content->value;
+  range_T range = erb_node->content->range;
 
+  pm_options_t* scope_options = build_scope_options_from_context(context, range.from, range.to);
   pm_arena_t* arena = pm_arena_new();
-  pm_parser_t* parser = herb_prism_parser_new(arena, (const uint8_t*) ruby.data, ruby.length, context->options);
+  pm_parser_t* parser =
+    scope_options ? herb_prism_parser_new_with_options(arena, (const uint8_t*) ruby.data, ruby.length, scope_options)
+                  : herb_prism_parser_new(arena, (const uint8_t*) ruby.data, ruby.length, context->options);
   pm_node_t* root = pm_parse(parser);
 
   pm_call_node_t* render_call = find_branch_render_call(root, parser);
@@ -1210,6 +1214,7 @@ static AST_ERB_RENDER_NODE_T* try_transform_synthesized_branch(
 
   pm_parser_free(parser);
   pm_arena_free(arena);
+  if (scope_options) { pm_options_free(scope_options); }
 
   return render_node;
 }
