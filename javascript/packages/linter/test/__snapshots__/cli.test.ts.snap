@@ -191,12 +191,12 @@ exports[`CLI Output Formatting > --all-rules > reports every offense for the fix
 "✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
 test/fixtures/all-rules.html.erb:
-  2:2  ⚠ Avoid using generic link text such as "click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+  2:45 ⚠ Avoid using generic link text such as "click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
   2:18 ⚠ Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
-  6:1  ⚠ Avoid using the \`autofocus\` attribute. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
-  5:20 ⚠ \`<img>\` \`alt\` prop should not contain "image" or "picture" as screen readers already announce the element as an image. (a11y-no-redundant-image-alt)
+  6:38 ⚠ Avoid using the \`autofocus\` attribute. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+  5:24 ⚠ \`<img>\` \`alt\` prop should not contain "image" or "picture" as screen readers already announce the element as an image. (a11y-no-redundant-image-alt)
   1:1  ⚠ The navigation landmark should have a unique accessible name via \`aria-label\` or \`aria-labelledby\`. Remember that the name does not need to include "navigation" or "nav" since it will already be announced. (html-navigation-has-label)
-  2:3  ⚠ The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+  2:32 ⚠ The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
 
 
  Most frequent rule offenses:
@@ -1411,12 +1411,12 @@ test/fixtures/multiple-rule-offenses.html.erb:5:14
 
 [warning] Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
 
-test/fixtures/multiple-rule-offenses.html.erb:8:0
+test/fixtures/multiple-rule-offenses.html.erb:8:1
 
       6 │ </div>
       7 │ 
   →   8 │ <h1></h1>
-        │ ~~~~~~~~~
+        │  ~~
       9 │ 
      10 │ <a><a>Nested</a></a>
 
@@ -1563,12 +1563,12 @@ test/fixtures/few-rule-offenses.html.erb:3:3
 
 [error] Duplicate ID \`duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
 
-test/fixtures/few-rule-offenses.html.erb:9:5
+test/fixtures/few-rule-offenses.html.erb:9:8
 
       7 │ 
       8 │ <div id="duplicate"></div>
   →   9 │ <div id="duplicate"></div>
-        │      ~~~~~~~~~~~~~~
+        │         ~~~~~~~~~~~
      10 │
 
 
@@ -1576,12 +1576,12 @@ test/fixtures/few-rule-offenses.html.erb:9:5
 
 [warning] Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
 
-test/fixtures/few-rule-offenses.html.erb:6:0
+test/fixtures/few-rule-offenses.html.erb:6:1
 
       4 │ </div>
       5 │ 
   →   6 │ <h1></h1>
-        │ ~~~~~~~~~
+        │  ~~
       7 │ 
       8 │ <div id="duplicate"></div>
 
@@ -2154,7 +2154,7 @@ test/fixtures/disabled-1.html.erb:12:19
      10 │   <div>hello</div> <%# herb:disable %>
      11 │ 
   →  12 │   <div>hello</div> <% # herb:disable %>
-        │                    ~~~~~~~~~~~~~~~~~~~~
+        │                    ~~~~
      13 │ 
      14 │   <div>hello</div> <%# herb:disable html-tag-name-lowercase %>
 
@@ -2580,7 +2580,7 @@ multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -2650,7 +2650,7 @@ multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -2688,7 +2688,7 @@ multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -2726,7 +2726,7 @@ multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -2917,7 +2917,7 @@ test/fixtures/multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -2954,7 +2954,7 @@ test/fixtures/multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -2991,7 +2991,7 @@ test/fixtures/multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -3028,7 +3028,7 @@ multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
@@ -3066,7 +3066,7 @@ multiple-rule-offenses.html.erb:
   3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
   5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
-  8:0  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
   10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
   4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 

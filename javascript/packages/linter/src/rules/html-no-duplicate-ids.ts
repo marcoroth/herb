@@ -1,5 +1,5 @@
 import { ParserRule, BaseAutofixContext } from "../types"
-import { ControlFlowTrackingVisitor, ControlFlowType } from "../utils/rule-utils.js"
+import { ControlFlowTrackingVisitor, ControlFlowType, attributeValueLocation } from "../utils/rule-utils.js"
 import { Printer, IdentityPrinter } from "@herb-tools/printer"
 
 import { Visitor, PrismVisitor, hasDynamicOutput, getValidatableStaticContent, getStaticAttributeName, isERBOutputNode, isRubyLiteralNode, isHTMLElementNode, isKnownHTMLElement, getTagName, getTagLocalName, isPrismNodeType, isRubyParameterNode, SourceOffsets } from "@herb-tools/core"
@@ -425,31 +425,31 @@ class NoDuplicateIdsVisitor extends ControlFlowTrackingVisitor<BaseAutofixContex
 
   private handleLoopId(identifier: string, attributeNode: HTMLAttributeNode, isDynamic: boolean): void {
     if (this.currentBranchIds.has(identifier)) {
-      this.addSameLoopIterationOffense(identifier, attributeNode.location, isDynamic)
+      this.addSameLoopIterationOffense(identifier, attributeValueLocation(attributeNode), isDynamic)
 
       return
     }
 
     if (!isDynamic) {
-      this.addDuplicateIdOffense(identifier, attributeNode.location)
+      this.addDuplicateIdOffense(identifier, attributeValueLocation(attributeNode))
 
       return
     }
 
     if (this.iterationDepth > 0 && !this.variesPerIteration(attributeNode)) {
-      this.addDuplicateIdOffense(identifier, attributeNode.location)
+      this.addDuplicateIdOffense(identifier, attributeValueLocation(attributeNode))
     }
   }
 
   private handleConditionalId(identifier: string, attributeNode: HTMLAttributeNode, isDynamic: boolean): void {
     if (this.currentBranchIds.has(identifier)) {
-      this.addSameBranchOffense(identifier, attributeNode.location, isDynamic)
+      this.addSameBranchOffense(identifier, attributeValueLocation(attributeNode), isDynamic)
 
       return
     }
 
     if (!isDynamic && this.documentIds.has(identifier)) {
-      this.addDuplicateIdOffense(identifier, attributeNode.location)
+      this.addDuplicateIdOffense(identifier, attributeValueLocation(attributeNode))
 
       return
     }
@@ -462,9 +462,9 @@ class NoDuplicateIdsVisitor extends ControlFlowTrackingVisitor<BaseAutofixContex
   private handleGlobalId(identifier: string, attributeNode: HTMLAttributeNode, isDynamic: boolean): void {
     if (this.documentIds.has(identifier)) {
       if (isDynamic) {
-        this.addPotentialDuplicateIdOffense(identifier, attributeNode.location)
+        this.addPotentialDuplicateIdOffense(identifier, attributeValueLocation(attributeNode))
       } else {
-        this.addDuplicateIdOffense(identifier, attributeNode.location)
+        this.addDuplicateIdOffense(identifier, attributeValueLocation(attributeNode))
       }
 
       return

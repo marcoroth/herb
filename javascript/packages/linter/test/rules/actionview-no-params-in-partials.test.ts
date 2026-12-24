@@ -109,6 +109,12 @@ describe("actionview-no-params-in-partials", () => {
     `, { fileName: "_pagination.html.erb" })
   })
 
+  test("flags the shorthand hash syntax", () => {
+    expectError(`Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, { line: 1, column: 20, endLine: 1, endColumn: 26 })
+
+    assertOffenses('<%= render("items", params:) %>', { fileName: "_menu.html.erb" })
+  })
+
   test("flags params in control flow and attribute values", () => {
     expectError(`Avoid reading \`params[:tab]\` in partials. Pass \`tab\` in as a local instead, ${REASON}`, [1, 6])
     expectError(`Avoid reading \`params[:id]\` in partials. Pass \`id\` in as a local instead, ${REASON}`, [2, 20])

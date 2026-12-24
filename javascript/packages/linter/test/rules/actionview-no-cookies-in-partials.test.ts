@@ -75,6 +75,12 @@ describe("actionview-no-cookies-in-partials", () => {
     `, { fileName: "_consent.html.erb" })
   })
 
+  test("flags the shorthand hash syntax", () => {
+    expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, { line: 1, column: 20, endLine: 1, endColumn: 27 })
+
+    assertOffenses('<%= render("items", cookies:) %>', { fileName: "_menu.html.erb" })
+  })
+
   test("does not flag strict locals, local variables and block arguments named cookies", () => {
     expectNoOffenses(dedent`
       <%# locals: (cookies:) %>

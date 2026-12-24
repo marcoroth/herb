@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getDecodedAttributeValue, getElementBranches, getElementsInConditionalOpenTag, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, attributeNameLocation, getDecodedAttributeValue, getElementBranches, getElementsInConditionalOpenTag, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
 
 import { getAttribute, getTagLocalName, hasStaticAttributeValue } from "@herb-tools/core"
 
@@ -38,7 +38,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
     for (const name of labels) {
       this.addOffense(
         `The \`${name}\` attribute on \`${element}\` replaces the heading's content for assistive technologies. Use visible text content instead.`,
-        getAttribute(node, name)!.location,
+        attributeNameLocation(getAttribute(node, name)!),
       )
     }
   }
