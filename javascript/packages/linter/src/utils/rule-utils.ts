@@ -1332,8 +1332,19 @@ function locatedLiteralValue(attribute: HTMLAttributeNode): Nodes.LiteralNode | 
 
   if (children.length !== 1 || !isLiteralNode(literal)) return null
   if (!locationSpansContent(literal.location, literal.content)) return null
+  if (literal.source && !isWrittenAt(literal.source, literal.location.start, literal.content)) return null
 
   return literal
+}
+
+/**
+ * Whether `source` holds exactly `text` at `position`. The content of a Ruby string with an escape
+ * such as `\t` differs from what the template says.
+ */
+function isWrittenAt(source: string, position: Position, text: string): boolean {
+  const index = SourceOffsets.for(source).stringIndexFromCharacterPosition(position)
+
+  return index !== null && source.startsWith(text, index)
 }
 
 /**

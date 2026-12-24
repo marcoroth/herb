@@ -89,15 +89,22 @@ const CASES: [ruleName: string, source: string, expected: string[]][] = [
   ["erb-comment-syntax", "<%  # note %>", ["<%  #"]],
   ["erb-no-raw-output-in-attribute-value", '<div class="<%== a %>">Text</div>', ["<%=="]],
   ["erb-no-javascript-tag-helper", "<%= javascript_tag do %>\n  a()\n<% end %>", ["javascript_tag"]],
-  ["erb-no-silent-statement", "<%\n  posts.touch(1)\n%>", ["posts.touch(1)"]],
+  ["erb-no-silent-statement", "<%\n  posts.touch(1)\n%>", ["<%"]],
   ["erb-no-interpolated-class-names", '<div class="a b-<%= c %> d <%= e %>-f">Text</div>', ["b-<%= c %>", "<%= e %>-f"]],
-  ["erb-no-silent-statement", "<%\r  posts.touch(1)\r%>", ["posts.touch(1)"]],
+  ["erb-no-silent-statement", "<%\r  posts.touch(1)\r%>", ["<%"]],
   ["erb-no-interpolated-class-names", '<div class="b-<%= c %> b-<%= c %>">Text</div>', ["b-<%= c %>", "b-<%= c %>"]],
   ["erb-no-instance-variables-in-partials", "<% @posts = [\n  1,\n] %>\n<% @a ||= 1 %>\n<% @b += 1 %>\n<%= @c %>", ["@posts", "@a", "@b", "@c"]],
 
   ["erb-prefer-explicit-conditionals", '<%= "yes" if admin? %>', ["if"]],
   ["erb-prefer-explicit-conditionals", '😀 <%= "é" unless admin? %>', ["unless"]],
   ["erb-prefer-explicit-conditionals", '<%= a if b %>\n<%= (c if d) unless e %>', ["if", "unless"]],
+  ["erb-prefer-explicit-conditionals", "<%= link_to 'a',\n  b if c %>", ["<%="]],
+  ["erb-no-silent-statement", "<% foo.bar(1) %>\n<%\n  foo.bar(2)\n%>", ["foo.bar(1)", "<%"]],
+
+  ["html-aria-role-must-be-valid", '<%= tag.div role: "button foo\\n bar\n baz" %>', ['"button foo\\n bar\n baz"', '"button foo\\n bar\n baz"', '"button foo\\n bar\n baz"']],
+  ["html-aria-role-must-be-valid", '<%= tag.div role: "button é 😀\n foo" %>', ["é", "😀", "foo"]],
+  ["html-no-abstract-roles", '<%= tag.div role: "button\\twidget\n bar" %>', ['"button\\twidget\n bar"']],
+  ["a11y-no-visually-hidden-interactive-elements", '<%= tag.button "Save", class: "btn\\tsr-only\n small" %>', ['"btn\\tsr-only\n small"']],
 ]
 
 describe("offense locations", () => {
@@ -107,6 +114,10 @@ describe("offense locations", () => {
 
   test.each(CASES)("%s highlights %j", (ruleName, source, expected) => {
     expect(highlights(ruleName, source)).toEqual(expected)
+  })
+
+  test("a comment in front of a multi-line silent tag disables erb-no-silent-statement", () => {
+    expect(highlights("erb-no-silent-statement", "<%# herb:disable erb-no-silent-statement %><%\n  foo.bar(1)\n%>")).toEqual([])
   })
 
   test("erb-no-inline-case-conditions highlights the tag holding the case", () => {
