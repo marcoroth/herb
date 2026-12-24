@@ -5,6 +5,7 @@ require_relative "../../visitor"
 require_relative "../../visitor/experimental"
 require_relative "../../visitor/context_aware"
 require_relative "../../visitor/context/origin"
+require_relative "../helpers"
 
 module Herb
   class Engine
@@ -180,7 +181,7 @@ module Herb
 
       def assignment?(node)
         return false unless node.respond_to?(:parsed_prism_node)
-        return false unless defined?(::Prism)
+        return false unless Helpers.prism_available?
 
         parsed = node.parsed_prism_node
 
@@ -238,7 +239,7 @@ module Herb
 
         return true if value.match?(/\A\s*^=end\b/)
         return false unless value.match?(/^=begin\b/)
-        return value.scan(/^=(?:begin|end)\b/).last == "=begin" unless defined?(::Prism)
+        return value.scan(/^=(?:begin|end)\b/).last == "=begin" unless Helpers.prism_available?
 
         types = ::Prism.lex(value).value.map { |token, _state| token.type }
 

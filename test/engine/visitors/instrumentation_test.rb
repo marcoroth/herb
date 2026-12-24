@@ -417,5 +417,40 @@ module Engine
         assert_equal "<div>Upcoming events</div>", context.instance_eval(captured(source, capture_output: true))
       end
     end
+
+    describe "in a process that has not loaded Prism" do
+      def in_fresh_process(source, script)
+        lib = File.expand_path("../../../lib", __dir__)
+
+        setup = <<~RUBY
+          require "herb"
+          require "herb/engine"
+          require "herb/engine/visitors/instrumentation_visitor"
+
+          abort "Prism is already loaded" if defined?(Prism)
+
+          compiled = Herb::Engine.new(#{source.dump}, filename: "a.html.erb", visitors: [Herb::Engine::InstrumentationVisitor.new]).src
+        RUBY
+
+        IO.popen([RbConfig.ruby, "-I#{lib}", "-e", setup + script], err: File::NULL, &:read)
+      end
+
+      test "attributes a statement with a document marker in a heredoc" do
+        source = "<% text = <<~TEXT\n=begin\nTEXT\nHerb::Engine::Runtime::Session.observe(:queries, text) %>"
+
+        output = in_fresh_process(source, <<~RUBY)
+          session = Herb::Engine::Runtime::Session.capture { eval(compiled) }
+          print session.entries.map { |entry| [entry.template, entry.line, entry.column] }.inspect
+        RUBY
+
+        assert_equal %([["a.html.erb", 1, 0]]), output
+      end
+
+      test "carries an output assignment to a later tag" do
+        output = in_fresh_process("<%= total = 7 %><%= total %>", "print eval(compiled)")
+
+        assert_equal "77", output
+      end
+    end
   end
 end
