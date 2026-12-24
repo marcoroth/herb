@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0032_indentation between two code tags on their own lines"
+input: "{source: \"<% x = 1 %>\\n  <% y = 2 %>\\nafter\\n\", locals: {}, type: \"rendered\"}"
+---
+after

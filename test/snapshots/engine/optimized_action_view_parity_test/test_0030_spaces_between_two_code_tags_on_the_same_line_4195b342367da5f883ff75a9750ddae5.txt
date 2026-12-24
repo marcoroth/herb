@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0030_spaces between two code tags on the same line"
+input: "{source: \"<% x = 1 %>  <% y = 2 %>\\nafter\\n\", locals: {}, type: \"rendered\"}"
+---
+  
+after

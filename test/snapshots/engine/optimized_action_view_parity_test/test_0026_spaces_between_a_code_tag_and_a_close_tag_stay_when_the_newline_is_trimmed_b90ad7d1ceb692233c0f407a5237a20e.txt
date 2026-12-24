@@ -1,8 +1,0 @@
----
-source: "Engine::OptimizedActionViewParityTest#test_0026_spaces between a code tag and a close tag stay when the newline is trimmed"
-input: "{source: \"<%= content_tag :li do %><% y = 1 %>  <% end %>\\nafter\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
----
-_buf = ::String.new; _buf << '<li>'.freeze; y = 1; _buf << '  </li>'.freeze;
- _buf << 'after
-'.freeze;
-_buf.to_s

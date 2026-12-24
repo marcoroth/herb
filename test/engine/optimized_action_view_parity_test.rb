@@ -169,8 +169,8 @@ module Engine
       assert_matches_erubi(%(<%= content_tag :li do %><% y = 1 %>  <% end %>after\n))
     end
 
-    test "spaces between a code tag and a close tag stay when the newline is trimmed" do
-      assert_compiled_snapshot(%(<%= content_tag :li do %><% y = 1 %>  <% end %>\nafter\n), visitors: [Herb::Engine::OptimizeVisitor.new])
+    test "spaces between a code tag and a close tag with a newline after it" do
+      assert_matches_erubi(%(<%= content_tag :li do %><% y = 1 %>  <% end %>\nafter\n))
     end
 
     test "indentation on its own line after a code tag" do
@@ -183,6 +183,18 @@ module Engine
 
     test "indentation before a close tag with a comment after it" do
       assert_matches_erubi(%(<%= content_tag :li do %>x\n  <% end %><%# note %>\nz\n))
+    end
+
+    test "spaces between two code tags on the same line" do
+      assert_matches_erubi(%(<% x = 1 %>  <% y = 2 %>\nafter\n))
+    end
+
+    test "spaces between a code tag and a comment on the same line" do
+      assert_matches_erubi(%(<% x = 1 %>  <%# note %>\nafter\n))
+    end
+
+    test "indentation between two code tags on their own lines" do
+      assert_matches_erubi(%(<% x = 1 %>\n  <% y = 2 %>\nafter\n))
     end
   end
 end

@@ -103,7 +103,7 @@ module Herb
             if node.close_tag.is_a?(Herb::AST::ERBEndNode)
               remove_trailing_whitespace_from_last_token! if @trim && left_trim?(node.close_tag)
               trims_newline = @trim && at_line_start?
-              leading_space = trims_newline && !indented_after_inline_code? ? extract_and_remove_leading_space! : ""
+              leading_space = trims_newline ? extract_and_remove_leading_space! : ""
               insert_index = @tokens.length
               add_text("</#{tag_name}>")
 
@@ -1101,22 +1101,9 @@ module Herb
 
         preceding = @tokens[index]
         return @last_trim_consumed_newline if EXPRESSION_TOKEN_TYPES.include?(preceding[0])
-        return preceding[1].end_with?("\n") if preceding[0] == :expr_block_end
-        return true unless preceding[0] == :text
+        return true if preceding[0] == :code && (preceding[3] == :generated || @last_trim_consumed_newline)
 
         preceding[1].end_with?("\n")
-      end
-
-      #: () -> bool
-      def indented_after_inline_code?
-        last_type, last_value = @tokens.last
-        return false unless last_type == :text && last_value.match?(/\A[ \t]+\z/)
-
-        index = preceding_emitting_index
-        return false if index.negative?
-
-        type, value = @tokens[index]
-        type == :code && !value.end_with?("\n")
       end
 
       def left_trim?(node)
@@ -1247,7 +1234,10 @@ module Herb
                         end
 
           save_pending_leading_whitespace!(effective_leading_space) if !effective_leading_space.empty? && follows_newline
-          @tokens << [:code, "#{effective_leading_space}#{code}#{right_space}", current_context]
+          token = [:code, "#{effective_leading_space}#{code}#{right_space}", current_context]
+          token << :generated if without_source?(node)
+
+          @tokens << token
           @trim_next_whitespace = true
 
           @pending_trim_newline_index = @tokens.length - 1 if right_space.end_with?(" \n")
