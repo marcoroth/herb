@@ -212,6 +212,7 @@ export class TextFlowEngine {
   private visitRemainingChildrenAsTextFlow(children: Node[], processedIndices: Set<number>): void {
     let index = 0
     let textFlowBuffer: Node[] = []
+    let remainingAdjacentCount = 0
 
     const flushTextFlow = () => {
       if (textFlowBuffer.length > 0) {
@@ -234,7 +235,9 @@ export class TextFlowEngine {
         continue
       }
 
-      const adjacentCount = countAdjacentInlineElements(children, index, processedIndices)
+      // A run split at a line break keeps its count, so it isn't rescanned after every break.
+      const adjacentCount = remainingAdjacentCount || countAdjacentInlineElements(children, index, processedIndices)
+      remainingAdjacentCount = 0
 
       if (adjacentCount >= 2) {
         flushTextFlow()
@@ -245,6 +248,7 @@ export class TextFlowEngine {
         if (newProcessedIndices.size > 0) {
           newProcessedIndices.forEach(i => processedIndices.add(i))
           index = lastIndex + 1
+          remainingAdjacentCount = Math.max(0, adjacentCount - newProcessedIndices.size)
           continue
         }
       }
