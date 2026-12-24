@@ -136,6 +136,9 @@ export class TextFlowEngine {
 
         if (inlineContent && isLineBreakingElement(child)) {
           pushInlineContent()
+
+          // Whatever follows starts a new line, so it has to flow with the text after it.
+          break
         }
       } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
