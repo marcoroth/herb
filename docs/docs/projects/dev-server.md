@@ -38,6 +38,8 @@ config.middleware.use Herb::Engine::Runtime::ErrorPage,
   project_path: Rails.root.to_s
 ```
 
+ReActionView adds this middleware itself, so do not add it again in an application that uses ReActionView.
+
 Every other page needs the tag in your layout. Use the URL that the server prints when it starts:
 
 ```html
