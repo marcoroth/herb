@@ -99,5 +99,21 @@ module Analyze
         <%= link_to "Home", root_path unless current_page?(root_path) %>
       HTML
     end
+
+    test "ternary with branches on their own lines" do
+      assert_parsed_snapshot("<%= x ?\n  foo(1) :\n  bar(2) %>", transform_conditionals: true)
+    end
+
+    test "ternary with string literals on their own lines" do
+      assert_parsed_snapshot("<%= x ?\n  'a' :\n  'b' %>", transform_conditionals: true)
+    end
+
+    test "ternary with multibyte characters before the branches" do
+      assert_parsed_snapshot(%(<p>é</p><%= x == "éé" ? foo(1) : "b" %>), transform_conditionals: true)
+    end
+
+    test "ternary over multiple lines with a postfix if" do
+      assert_parsed_snapshot("<%= x ?\n  foo(1) :\n  bar(2) if y %>", transform_conditionals: true)
+    end
   end
 end

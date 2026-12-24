@@ -29,6 +29,8 @@ typedef struct {
   hb_array_T* node_list;
   hb_array_T* structural_node_list;
   bool prism_nodes_deep;
+  bool inside_synthetic_conditional;
+  herb_prism_context_T* prism_context;
 } prism_annotate_context_T;
 
 static void collect_prism_nodes(pm_node_t* node, hb_array_T* list);
@@ -248,10 +250,119 @@ static void set_prism_node(AST_NODE_T* node, herb_prism_node_T prism_ref) {
   }
 }
 
+static const token_T* conditional_tag_opening(const AST_NODE_T* node) {
+  switch (node->type) {
+    case AST_ERB_IF_NODE: return ((AST_ERB_IF_NODE_T*) node)->tag_opening;
+    case AST_ERB_UNLESS_NODE: return ((AST_ERB_UNLESS_NODE_T*) node)->tag_opening;
+    default: return NULL;
+  }
+}
+
+static bool is_synthetic_conditional(const AST_NODE_T* node) {
+  const token_T* tag_opening = conditional_tag_opening(node);
+  const token_T* content = get_content_token(node);
+
+  if (!tag_opening || !content) { return false; }
+
+  return range_length(tag_opening->range) == 0 && range_length(content->range) > 0;
+}
+
+static const pm_node_t* conditional_predicate(const pm_node_t* node) {
+  switch (PM_NODE_TYPE(node)) {
+    case PM_IF_NODE: return ((const pm_if_node_t*) node)->predicate;
+    case PM_UNLESS_NODE: return ((const pm_unless_node_t*) node)->predicate;
+    default: return NULL;
+  }
+}
+
+static bool is_within_range(const pm_node_t* node, range_T range) {
+  return node->location.start >= range.from && herb_prism_location_end(node->location) <= range.to;
+}
+
+static void remove_conditional_bodies(pm_node_t* node) {
+  if (PM_NODE_TYPE_P(node, PM_UNLESS_NODE)) {
+    ((pm_unless_node_t*) node)->statements = NULL;
+    return;
+  }
+
+  pm_if_node_t* if_node = (pm_if_node_t*) node;
+  if_node->statements = NULL;
+
+  if (if_node->subsequent && PM_NODE_TYPE_P(if_node->subsequent, PM_ELSE_NODE)) {
+    ((pm_else_node_t*) if_node->subsequent)->statements = NULL;
+  }
+}
+
 static size_t prism_node_start(hb_array_T* node_list, size_t index) {
   pm_node_t* prism_node = hb_array_pointer_get(node_list, index);
 
   return prism_node->location.start;
+}
+
+static size_t first_prism_node_from(hb_array_T* node_list, uint32_t offset) {
+  size_t low = 0;
+  size_t high = hb_array_size(node_list);
+
+  while (low < high) {
+    size_t middle = low + (high - low) / 2;
+
+    if (prism_node_start(node_list, middle) < offset) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  return low;
+}
+
+static herb_prism_node_T prism_node_reference(pm_parser_t* parser, pm_node_t* prism_node, range_T range) {
+  uint32_t prism_start = prism_node->location.start;
+  uint32_t prism_end = (uint32_t) herb_prism_location_end(prism_node->location);
+
+  return (herb_prism_node_T) {
+    .node = prism_node,
+    .parser = parser,
+    .source_start = prism_start < range.from ? prism_start : range.from,
+    .source_end = prism_end > range.to ? prism_end : range.to,
+  };
+}
+
+static herb_prism_node_T find_prism_node_for_synthetic_conditional(
+  pm_parser_t* parser,
+  hb_array_T* node_list,
+  const AST_NODE_T* node
+) {
+  range_T condition_range = get_content_token(node)->range;
+  size_t index = first_prism_node_from(node_list, conditional_tag_opening(node)->range.from);
+
+  for (; index < hb_array_size(node_list) && prism_node_start(node_list, index) < condition_range.to; index++) {
+    pm_node_t* prism_node = hb_array_pointer_get(node_list, index);
+    const pm_node_t* predicate = conditional_predicate(prism_node);
+
+    if (predicate && is_within_range(predicate, condition_range)) {
+      return prism_node_reference(parser, prism_node, condition_range);
+    }
+  }
+
+  return HERB_PRISM_NODE_EMPTY;
+}
+
+static herb_prism_node_T find_prism_node_within_content(
+  pm_parser_t* parser,
+  hb_array_T* node_list,
+  const AST_NODE_T* node
+) {
+  range_T content_range = get_content_token(node)->range;
+  size_t index = first_prism_node_from(node_list, content_range.from);
+
+  for (; index < hb_array_size(node_list) && prism_node_start(node_list, index) < content_range.to; index++) {
+    pm_node_t* prism_node = hb_array_pointer_get(node_list, index);
+
+    if (is_within_range(prism_node, content_range)) { return prism_node_reference(parser, prism_node, content_range); }
+  }
+
+  return HERB_PRISM_NODE_EMPTY;
 }
 
 static herb_prism_node_T find_prism_node_for_herb_node(
@@ -264,33 +375,11 @@ static herb_prism_node_T find_prism_node_for_herb_node(
   token_T* content = get_content_token(node);
   if (!content || hb_string_is_empty(content->value)) { return result; }
 
-  uint32_t content_from = content->range.from;
-  uint32_t content_to = content->range.to;
+  size_t index = first_prism_node_from(node_list, content->range.from);
 
-  size_t low = 0;
-  size_t high = hb_array_size(node_list);
+  if (index >= hb_array_size(node_list) || prism_node_start(node_list, index) >= content->range.to) { return result; }
 
-  while (low < high) {
-    size_t middle = low + (high - low) / 2;
-
-    if (prism_node_start(node_list, middle) < content_from) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-
-  if (low >= hb_array_size(node_list) || prism_node_start(node_list, low) >= content_to) { return result; }
-
-  pm_node_t* prism_node = hb_array_pointer_get(node_list, low);
-  size_t prism_end = (size_t) prism_node->location.start + prism_node->location.length;
-
-  result.node = prism_node;
-  result.parser = parser;
-  result.source_start = content_from;
-  result.source_end = prism_end > content_to ? (uint32_t) prism_end : content_to;
-
-  return result;
+  return prism_node_reference(parser, hb_array_pointer_get(node_list, index), content->range);
 }
 
 static bool annotate_visitor(const AST_NODE_T* node, void* data) {
@@ -310,7 +399,34 @@ static bool annotate_visitor(const AST_NODE_T* node, void* data) {
     node_list = context->structural_node_list;
   }
 
-  herb_prism_node_T prism_ref = find_prism_node_for_herb_node(parser, node_list, node);
+  if (is_synthetic_conditional(node)) {
+    herb_prism_node_T conditional_ref = find_prism_node_for_synthetic_conditional(parser, node_list, node);
+
+    if (conditional_ref.node) {
+      if (!context->prism_nodes_deep
+          && hb_array_pointer_append_lazy(
+            &context->prism_context->conditionals_without_bodies,
+            conditional_ref.node,
+            context->prism_context->allocator
+          )) {
+        remove_conditional_bodies(conditional_ref.node);
+      }
+
+      set_prism_node((AST_NODE_T*) node, conditional_ref);
+    }
+
+    bool was_inside_synthetic_conditional = context->inside_synthetic_conditional;
+
+    context->inside_synthetic_conditional = true;
+    herb_visit_child_nodes(node, annotate_visitor, context);
+    context->inside_synthetic_conditional = was_inside_synthetic_conditional;
+
+    return false;
+  }
+
+  herb_prism_node_T prism_ref = context->inside_synthetic_conditional
+                                ? find_prism_node_within_content(parser, node_list, node)
+                                : find_prism_node_for_herb_node(parser, node_list, node);
 
   if (prism_ref.node) { set_prism_node((AST_NODE_T*) node, prism_ref); }
 
@@ -318,6 +434,8 @@ static bool annotate_visitor(const AST_NODE_T* node, void* data) {
 }
 
 static bool collect_content_ranges_visitor(const AST_NODE_T* node, void* data) {
+  if (is_synthetic_conditional(node)) { return false; }
+
   if (node->type != AST_ERB_CONTENT_NODE && node->type != AST_ERB_RENDER_NODE && node->type != AST_ERB_YIELD_NODE) {
     return true;
   }
@@ -606,6 +724,7 @@ void herb_annotate_prism_nodes(
       .node_list = &node_list,
       .structural_node_list = prism_nodes_deep ? &node_list : &structural_node_list,
       .prism_nodes_deep = prism_nodes_deep,
+      .prism_context = context,
     };
 
     herb_visit_node((AST_NODE_T*) document, annotate_visitor, &annotate_context);
