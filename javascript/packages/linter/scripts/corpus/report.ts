@@ -28,7 +28,7 @@ interface Entry {
 const MARKER = "<!-- corpus-linter-report -->"
 const SAMPLE_SIZE = 25
 const MAX_SOURCE_LENGTH = 140
-const MAX_FAILURES = 10
+const MAX_WARNINGS = 10
 const MAX_ERROR_LENGTH = 200
 
 /** GitHub rejects comments above 65,536 characters. */
@@ -229,6 +229,10 @@ function main() {
   const baseOffenses = measured(base)
   const templateCount = Object.entries(branch.templates).reduce((sum, [app, count]) => failedApps.has(app) ? sum : sum + count, 0)
 
+  const uneven = Object.entries(base?.templates ?? {})
+    .map(([app, before]) => ({ app, before, after: branch.templates[app] ?? 0 }))
+    .filter(({ app, before, after }) => !failedApps.has(app) && before !== after)
+
   const summary: string[] = []
   const listsByRule = new Map<string, string[]>()
 
@@ -280,9 +284,18 @@ function main() {
 
     if (failures.length > 0) {
       report.push("> [!WARNING]", `> The linter failed on ${plural(failedApps.size, "app")}, so the offenses in ${failedApps.size === 1 ? "it" : "them"} are not part of this report:`)
-      report.push(...failures.slice(0, MAX_FAILURES).map(({ app, run, error }) => `> - \`${app}\` (${run}): <code>${escapeText(error.slice(0, MAX_ERROR_LENGTH))}</code>`))
+      report.push(...failures.slice(0, MAX_WARNINGS).map(({ app, run, error }) => `> - \`${app}\` (${run}): <code>${escapeText(error.slice(0, MAX_ERROR_LENGTH))}</code>`))
 
-      if (failures.length > MAX_FAILURES) report.push(`> - and ${number.format(failures.length - MAX_FAILURES)} more`)
+      if (failures.length > MAX_WARNINGS) report.push(`> - and ${number.format(failures.length - MAX_WARNINGS)} more`)
+
+      report.push("")
+    }
+
+    if (uneven.length > 0) {
+      report.push("> [!WARNING]", `> Both linters checked a different number of templates in ${plural(uneven.length, "app")}, so some changes may not come from the rules:`)
+      report.push(...uneven.slice(0, MAX_WARNINGS).map(({ app, before, after }) => `> - \`${app}\`: ${number.format(before)} before, ${number.format(after)} after`))
+
+      if (uneven.length > MAX_WARNINGS) report.push(`> - and ${number.format(uneven.length - MAX_WARNINGS)} more`)
 
       report.push("")
     }

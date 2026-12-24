@@ -743,8 +743,9 @@ jobs:
             exit 0
           fi
 
-          existing=$(gh api --paginate "repos/${{ github.repository }}/issues/$NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id' | head -n 1)
+          comments=$(gh api --paginate "repos/${{ github.repository }}/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id')
+          existing=${comments%%$'\n'*}
 
           if [ ! -f linter-comment.md ]; then
             if [ -n "$existing" ]; then
