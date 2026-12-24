@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getAttributeContainers, getDecodedAttributeValue, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, getDecodedAttributeValue, getElementBranches, getIdReferences, getRoleToken, hasAccessibleContent, hasNonBlankValue, isHiddenFromAccessibilityTree } from "../utils/rule-utils.js"
 
 import { getAttribute, getTagLocalName, hasStaticAttributeValue } from "@herb-tools/core"
 
@@ -8,12 +8,12 @@ import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.j
 
 class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
-    const containers = getAttributeContainers(node).filter(container => !isHiddenFromAccessibilityTree(container))
+    const branches = getElementBranches(node).filter(({ container }) => !isHiddenFromAccessibilityTree(container))
 
-    if (containers.length === 0) return
+    if (branches.length === 0) return
 
-    for (const container of containers) {
-      this.checkHeading(container, node.body)
+    for (const { container, body } of branches) {
+      this.checkHeading(container, body)
     }
 
     super.visitHTMLElementNode(node)

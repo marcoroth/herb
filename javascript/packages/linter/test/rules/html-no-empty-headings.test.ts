@@ -385,4 +385,52 @@ describe("html-no-empty-headings", () => {
   test("passes for heading with a labelled child that has a conditional open tag", () => {
     expectNoOffenses('<h1><% if link %><a href="/" aria-label="A"><% else %><a aria-label="B"><% end %><svg></svg></a></h1>')
   })
+
+  test("passes for labelled conditional open tags with nested content", () => {
+    expectNoOffenses('<% if compact %><h1 aria-label="A"><span>Text</span><% else %><h1 aria-label="B"><% end %></h1>')
+  })
+
+  test("passes for conditional open tags with content in every branch", () => {
+    expectNoOffenses('<% if compact %><h1>Short<% else %><h1 class="large">Full title<% end %></h1>')
+    expectNoOffenses('<% if compact %><h1><img src="logo.svg" alt="Logo"><% else %><h1 aria-label="B"><% end %></h1>')
+  })
+
+  test("fails for conditional open tags with content in only one branch", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<% if compact %><h1>Text<% else %><h1><% end %></h1>')
+  })
+
+  test("fails for conditional open tags with only hidden content in a branch", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<% if compact %><h1><span aria-hidden="true">Text</span><% else %><h1 aria-label="B"><% end %></h1>')
+  })
+
+  test("fails for empty heading with a label on a hidden conditional open tag", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><% if compact %><a hidden aria-label="Hidden"><% else %><a><% end %></a></h1>')
+  })
+
+  test("passes for heading with a label on a visible conditional open tag", () => {
+    expectNoOffenses('<h1><% if compact %><a hidden><% else %><a aria-label="Home"><% end %></a></h1>')
+  })
+
+  test("fails for empty heading role in conditional open tags", () => {
+    expectWarning('Heading element `<div role="heading">` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<% if compact %><div role="heading"><% else %><div role="heading" class="a"><% end %></div>')
+  })
+
+  test("fails for empty heading role in one conditional open tag", () => {
+    expectWarning('Heading element `<div role="heading">` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<% if compact %><div role="heading"><% else %><div><% end %></div>')
+  })
+
+  test("passes for conditional open tags when only the branch without a heading role is empty", () => {
+    expectNoOffenses('<% if compact %><div role="heading">Title<% else %><div><% end %></div>')
+    expectNoOffenses('<% if compact %><div role="heading"><% else %><div><% end %>Title</div>')
+  })
 })

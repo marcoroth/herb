@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isRubyLiteralNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, getAttributes } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isRubyLiteralNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
@@ -680,26 +680,88 @@ export function hasNonBlankValue(attribute: HTMLAttributeNode | null): boolean {
   return getDecodedAttributeValue(attribute).trim() !== ""
 }
 
-class OpenTagCollector extends Visitor {
-  readonly openTags: HTMLOpenTagNode[] = []
-
-  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    this.openTags.push(node)
-  }
+/**
+ * The node that holds the attributes of an element, and the content that follows it.
+ */
+export interface ElementBranch {
+  container: HTMLElementNode | HTMLOpenTagNode
+  body: Node[]
 }
 
 /**
- * Returns the nodes that hold the attributes of an element. This is the element itself, or
- * one open tag per branch when its open tag is conditional.
+ * Returns the index after the close tag that matches the open tag at `index`, or -1 when the
+ * nodes don't close it.
  */
-export function getAttributeContainers(node: HTMLElementNode): (HTMLElementNode | HTMLOpenTagNode)[] {
-  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return [node]
+function indexAfterCloseTag(nodes: Node[], index: number): number {
+  const tagName = getTagLocalName(nodes[index] as HTMLOpenTagNode)
+  let depth = 0
 
-  const collector = new OpenTagCollector()
+  for (let current = index; current < nodes.length; current++) {
+    const node = nodes[current]
 
-  collector.visit(node.open_tag)
+    if (isHTMLOpenTagNode(node) && getTagLocalName(node) === tagName) depth++
+    if (isHTMLCloseTagNode(node) && getTagLocalName(node) === tagName) depth--
+    if (depth === 0) return current + 1
+  }
 
-  return collector.openTags
+  return -1
+}
+
+function withoutHiddenContent(nodes: Node[]): Node[] {
+  const visible: Node[] = []
+  let index = 0
+
+  while (index < nodes.length) {
+    const node = nodes[index]
+
+    if (isHTMLOpenTagNode(node) && isHiddenFromAccessibilityTree(node)) {
+      index = Math.max(indexAfterCloseTag(nodes, index), index + 1)
+    } else {
+      visible.push(node)
+      index++
+    }
+  }
+
+  return visible
+}
+
+function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
+  const { conditional } = node
+  if (!conditional) return []
+  if (isERBUnlessNode(conditional)) return [conditional.statements, conditional.else_clause?.statements ?? []]
+
+  const branches: Node[][] = []
+  let current: Node | null = conditional
+
+  while (current && (isERBIfNode(current) || isERBElseNode(current))) {
+    branches.push(current.statements)
+    current = isERBIfNode(current) ? current.subsequent : null
+  }
+
+  return branches
+}
+
+/**
+ * Returns one branch per open tag of an element. An element has a single branch, unless its open
+ * tag is conditional. The body of a branch includes the content between its open tag and the end
+ * of the condition.
+ */
+export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return [{ container: node, body: node.body }]
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = statements.findIndex((statement, position) =>
+      isHTMLOpenTagNode(statement) && getTagLocalName(statement) === tagName && indexAfterCloseTag(statements, position) === -1
+    )
+
+    if (index === -1) return []
+
+    const container = statements[index] as HTMLOpenTagNode
+
+    return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
+  })
 }
 
 /**
@@ -775,8 +837,8 @@ const GLOBAL_ARIA_ATTRIBUTES = new Set([
 /**
  * Whether an open tag has attributes that depend on ERB, such as an attribute in an `<% if %>`.
  */
-function hasConditionalAttributes(node: HTMLElementNode): boolean {
-  const openTag = node.open_tag
+function hasConditionalAttributes(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  const openTag = isHTMLOpenTagNode(node) ? node : node.open_tag
 
   if (!isHTMLOpenTagNode(openTag) && !isERBOpenTagNode(openTag)) return false
 
@@ -789,7 +851,7 @@ function hasConditionalAttributes(node: HTMLElementNode): boolean {
  * Returns `false` when ERB in the open tag can add such an attribute.
  * @see https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none
  */
-function isPresentationalImage(node: HTMLElementNode): boolean {
+function isPresentationalImage(node: HTMLElementNode | HTMLOpenTagNode): boolean {
   const role = getRoleToken(getAttribute(node, "role"))
 
   if (role !== "presentation" && role !== "none") return false
@@ -798,22 +860,30 @@ function isPresentationalImage(node: HTMLElementNode): boolean {
   return !getAttributes(node).some(attribute => GLOBAL_ARIA_ATTRIBUTES.has(getAttributeName(attribute) ?? ""))
 }
 
+function isNamedImage(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  return getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt")) && !isPresentationalImage(node)
+}
+
 class AccessibleContentVisitor extends Visitor {
   hasAccessibleContent = false
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    const containers = getAttributeContainers(node)
+    const branches = getElementBranches(node).filter(({ container }) => !isHiddenFromAccessibilityTree(container))
 
-    if (containers.every(isHiddenFromAccessibilityTree)) return
-
-    const isNamedImage = getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt")) && !isPresentationalImage(node)
-
-    if (isNamedImage || containers.some(hasLabel)) {
+    if (branches.some(({ container }) => isNamedImage(container) || hasLabel(container))) {
       this.hasAccessibleContent = true
       return
     }
 
-    this.visitAll(node.body)
+    for (const { body } of branches) {
+      this.visitAll(body)
+    }
+  }
+
+  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+    if (isNamedImage(node) || hasLabel(node)) {
+      this.hasAccessibleContent = true
+    }
   }
 
   visitHTMLTextNode(node: Nodes.HTMLTextNode): void {

@@ -238,4 +238,20 @@ describe("a11y-no-heading-label-override", () => {
   test("fails when a presentational image may be exposed by conditional attributes", () => {
     expectOverride('<h1 aria-label="Acme"><img src="logo.svg" alt="Logo" role="presentation" <% if link %>tabindex="0"<% end %>></h1>')
   })
+
+  test("fails for a conditional open tag with content in the labelled branch", () => {
+    expectOverride('<% if compact %><h1 aria-label="A"><span>Title</span><% else %><h1><% end %></h1>')
+  })
+
+  test("passes when a labelled branch only has content in the other branch", () => {
+    expectNoOffenses('<% if compact %><h1>Title<% else %><h1 aria-label="B"><% end %></h1>')
+  })
+
+  test("passes when a labelled branch only has hidden content", () => {
+    expectNoOffenses('<% if compact %><h1 aria-label="A"><span aria-hidden="true">Title</span><% else %><h1><% end %></h1>')
+  })
+
+  test("passes when the only content is a label on a hidden conditional open tag", () => {
+    expectNoOffenses('<h1 aria-label="Outer"><% if compact %><a hidden aria-label="Hidden"><% else %><a><% end %></a></h1>')
+  })
 })
