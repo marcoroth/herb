@@ -1,0 +1,128 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0064_rescue clauses"
+input: "<% begin %>1<% rescue ArgumentError => error %><%= error %><% rescue %>3<% end %>"
+options: {prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(1:81))
+└── children: (1 item)
+    └── @ ERBBeginNode (location: (1:0)-(1:81))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " begin " (location: (1:2)-(1:9))
+        ├── tag_closing: "%>" (location: (1:9)-(1:11))
+        ├── prism_node:
+        │   └── @ BeginNode (location: (1:3)-(1:78))
+        │       ├── begin_keyword_loc: (1:3)-(1:8)
+        │       ├── statements: ∅
+        │       ├── rescue_clause:
+        │       │   └── @ RescueNode (location: (1:15)-(1:68))
+        │       │       ├── keyword_loc: (1:15)-(1:21)
+        │       │       ├── exceptions: (1 item)
+        │       │       │   └── @ ConstantReadNode (location: (1:22)-(1:35))
+        │       │       │       └── name: :ArgumentError
+        │       │       ├── operator_loc: (1:36)-(1:38)
+        │       │       ├── reference:
+        │       │       │   └── @ LocalVariableTargetNode (location: (1:39)-(1:44))
+        │       │       │       ├── name: :error
+        │       │       │       └── depth: 0
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── subsequent:
+        │       │       │   └── @ RescueNode (location: (1:62)-(1:68))
+        │       │       │       ├── keyword_loc: (1:62)-(1:68)
+        │       │       │       ├── exceptions: []
+        │       │       │       ├── operator_loc: ∅
+        │       │       │       ├── reference: ∅
+        │       │       │       ├── then_keyword_loc: ∅
+        │       │       │       ├── statements: ∅
+        │       │       │       ├── subsequent: ∅
+        │       │       │       ├── keyword: "rescue"
+        │       │       │       ├── operator: ∅
+        │       │       │       └── then_keyword: ∅
+        │       │       ├── keyword: "rescue"
+        │       │       ├── operator: "=>"
+        │       │       └── then_keyword: ∅
+        │       ├── else_clause: ∅
+        │       ├── ensure_clause: ∅
+        │       ├── end_keyword_loc: (1:75)-(1:78)
+        │       ├── begin_keyword: "begin"
+        │       └── end_keyword: "end"
+        ├── statements: (1 item)
+        │   └── @ HTMLTextNode (location: (1:11)-(1:12))
+        │       └── content: "1"
+        │
+        ├── rescue_clause:
+        │   └── @ ERBRescueNode (location: (1:12)-(1:59))
+        │       ├── tag_opening: "<%" (location: (1:12)-(1:14))
+        │       ├── content: " rescue ArgumentError => error " (location: (1:14)-(1:45))
+        │       ├── tag_closing: "%>" (location: (1:45)-(1:47))
+        │       ├── prism_node:
+        │       │   └── @ RescueNode (location: (1:15)-(1:68))
+        │       │       ├── keyword_loc: (1:15)-(1:21)
+        │       │       ├── exceptions: (1 item)
+        │       │       │   └── @ ConstantReadNode (location: (1:22)-(1:35))
+        │       │       │       └── name: :ArgumentError
+        │       │       ├── operator_loc: (1:36)-(1:38)
+        │       │       ├── reference:
+        │       │       │   └── @ LocalVariableTargetNode (location: (1:39)-(1:44))
+        │       │       │       ├── name: :error
+        │       │       │       └── depth: 0
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── subsequent:
+        │       │       │   └── @ RescueNode (location: (1:62)-(1:68))
+        │       │       │       ├── keyword_loc: (1:62)-(1:68)
+        │       │       │       ├── exceptions: []
+        │       │       │       ├── operator_loc: ∅
+        │       │       │       ├── reference: ∅
+        │       │       │       ├── then_keyword_loc: ∅
+        │       │       │       ├── statements: ∅
+        │       │       │       ├── subsequent: ∅
+        │       │       │       ├── keyword: "rescue"
+        │       │       │       ├── operator: ∅
+        │       │       │       └── then_keyword: ∅
+        │       │       ├── keyword: "rescue"
+        │       │       ├── operator: "=>"
+        │       │       └── then_keyword: ∅
+        │       ├── statements: (1 item)
+        │       │   └── @ ERBContentNode (location: (1:47)-(1:59))
+        │       │       ├── tag_opening: "<%=" (location: (1:47)-(1:50))
+        │       │       ├── content: " error " (location: (1:50)-(1:57))
+        │       │       ├── tag_closing: "%>" (location: (1:57)-(1:59))
+        │       │       ├── parsed: true
+        │       │       ├── valid: true
+        │       │       └── prism_node:
+        │       │           └── @ LocalVariableReadNode (location: (1:51)-(1:56))
+        │       │               ├── name: :error
+        │       │               └── depth: 0
+        │       │
+        │       └── subsequent:
+        │           └── @ ERBRescueNode (location: (1:59)-(1:72))
+        │               ├── tag_opening: "<%" (location: (1:59)-(1:61))
+        │               ├── content: " rescue " (location: (1:61)-(1:69))
+        │               ├── tag_closing: "%>" (location: (1:69)-(1:71))
+        │               ├── prism_node:
+        │               │   └── @ RescueNode (location: (1:62)-(1:68))
+        │               │       ├── keyword_loc: (1:62)-(1:68)
+        │               │       ├── exceptions: []
+        │               │       ├── operator_loc: ∅
+        │               │       ├── reference: ∅
+        │               │       ├── then_keyword_loc: ∅
+        │               │       ├── statements: ∅
+        │               │       ├── subsequent: ∅
+        │               │       ├── keyword: "rescue"
+        │               │       ├── operator: ∅
+        │               │       └── then_keyword: ∅
+        │               ├── statements: (1 item)
+        │               │   └── @ HTMLTextNode (location: (1:71)-(1:72))
+        │               │       └── content: "3"
+        │               │
+        │               └── subsequent: ∅
+        │
+        │
+        ├── else_clause: ∅
+        ├── ensure_clause: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:72)-(1:81))
+                ├── tag_opening: "<%" (location: (1:72)-(1:74))
+                ├── content: " end " (location: (1:74)-(1:79))
+                └── tag_closing: "%>" (location: (1:79)-(1:81))

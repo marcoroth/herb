@@ -1,7 +1,7 @@
 import { getAttributeName } from "@herb-tools/core"
 import type { ParseResult, ParserOptions, HTMLAttributeNode } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import { ParserRule } from "../types.js"
 
@@ -12,7 +12,7 @@ class HTMLNoStyleAttributesVisitor extends BaseRuleVisitor {
     if (attributeName && attributeName.toLowerCase() === "style") {
       this.addOffense(
         "Avoid inline `style` attribute. Use CSS classes or an external stylesheet instead.",
-        node.location,
+        attributeNameLocation(node),
       )
     }
 

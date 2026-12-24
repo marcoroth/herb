@@ -68,12 +68,12 @@ export class HerbDisableCommentOutOfDateRule extends SourceRule<HerbDisableComme
     if (!offense.autofixContext) return null
 
     const { line, raw, countOffset, countLength, desiredCount } = offense.autofixContext
-    const lines = source.split("\n")
-    const index = line - 1
+    const segments = source.split(/(\r\n|\r|\n)/)
+    const index = (line - 1) * 2
 
-    if (index < 0 || index >= lines.length) return null
+    if (index < 0 || index >= segments.length) return null
 
-    const original = lines[index]
+    const original = segments[index]
 
     if (!original.includes(raw)) return null
 
@@ -83,8 +83,8 @@ export class HerbDisableCommentOutOfDateRule extends SourceRule<HerbDisableComme
 
     if (rewritten === raw) return null
 
-    lines[index] = original.replace(raw, rewritten)
+    segments[index] = original.replace(raw, rewritten)
 
-    return lines.join("\n")
+    return segments.join("")
   }
 }

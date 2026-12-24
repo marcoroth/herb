@@ -167,6 +167,7 @@ Metrics/ModuleLength:
     - bin/lib/compare_helpers.rb
     - bench/**/*
     - lib/herb/dev/protocol.rb
+    - lib/herb/prism_nodes.rb
 
 Metrics/BlockLength:
   Max: 30

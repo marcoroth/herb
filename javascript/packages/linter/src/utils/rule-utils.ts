@@ -1,7 +1,7 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isRubyLiteralNode } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, Position, SourceOffsets } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, isDetachedBlock, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, Token, Node } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -570,13 +570,14 @@ export function decodeCharacterReferences(text: string): string {
  * Decodes the character references in a static attribute value the way a browser does.
  * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings,
  * so they are returned as written. Their separator is `:` or `=>`, or a synthetic `=` positioned
- * at the start of the attribute.
+ * at the start of the attribute. Values read from a rendered page are already decoded, and their
+ * `=` is positioned the same way or has no location.
  */
 export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
   const { equals } = attribute
 
   if (equals?.value.trim() !== "=") return value
-  if (isPositionEqual(equals.location.start, attribute.location.start)) return value
+  if (!equals.location || isPositionEqual(equals.location.start, attribute.location.start)) return value
 
   return decodeCharacterReferences(value)
 }
@@ -1200,6 +1201,143 @@ export function locationFromContentOffset(startLine: number, startColumn: number
   }
 
   return Location.from(line, column, line, column + 1)
+}
+
+/**
+ * Moves a position past `text`. Columns count characters, the way Herb locations do.
+ */
+function positionAfter(position: Position, text: string): Position {
+  let { line, column } = position
+
+  for (const character of text.replace(/\r(?!\n)/g, "\n")) {
+    if (character === "\n") {
+      line++
+      column = 0
+    } else {
+      column++
+    }
+  }
+
+  return new Position(line, column)
+}
+
+/**
+ * Whether `location` covers exactly the characters of `content`. Text taken from an Action View
+ * helper argument or a rendered page is located at the call or element it came from instead.
+ */
+export function locationSpansContent(location: Location | null | undefined, content: string): boolean {
+  if (!location?.start || !location.end) return false
+
+  return isPositionEqual(positionAfter(location.start, content), location.end)
+}
+
+/**
+ * Locates `length` UTF-16 units of `content`, starting at `offset`, for content that starts at `start`.
+ */
+export function locationFromContentRange(start: Position, content: string, offset: number, length: number): Location {
+  const rangeStart = positionAfter(start, content.slice(0, offset))
+
+  return new Location(rangeStart, positionAfter(rangeStart, content.slice(offset, offset + length)))
+}
+
+/**
+ * Locates a Prism location, which counts UTF-8 bytes, in `source`.
+ */
+export function locationFromPrismLocation(source: string, location: PrismLocation): Location {
+  const offsets = SourceOffsets.for(source)
+  const start = offsets.stringIndexFromByteOffset(location.startOffset)
+  const end = offsets.stringIndexFromByteOffset(location.startOffset + location.length)
+  const { line, column } = offsets.positionFromStringIndex(start)
+
+  return locationFromContentRange(new Position(line, 0), source.slice(start - column), column, end - start)
+}
+
+/**
+ * Locates the tag name of an element or open tag, or the helper name when an Action View helper renders it.
+ */
+export function tagNameLocation(node: HTMLElementNode | HTMLOpenTagNode | ERBOpenTagNode): Location {
+  return node.tag_name ? node.tag_name.location : node.location
+}
+
+/**
+ * Locates the name of an attribute.
+ */
+export function attributeNameLocation(attribute: HTMLAttributeNode): Location {
+  return attribute.name ? attribute.name.location : attribute.location
+}
+
+/**
+ * Locates the value of an attribute, including its quotes, or its name when it has no value.
+ */
+export function attributeValueLocation(attribute: HTMLAttributeNode): Location {
+  return attribute.value ? attribute.value.location : attributeNameLocation(attribute)
+}
+
+/**
+ * Locates the first occurrence of `text` in a static attribute value at or after `from`, or the
+ * whole value when the text cannot be mapped back to the source.
+ */
+export function attributeValueTextLocation(attribute: HTMLAttributeNode, text: string, from = 0): Location {
+  const literal = locatedLiteralValue(attribute)
+  const offset = literal ? literal.content.indexOf(text, from) : -1
+
+  if (!literal || offset === -1) return attributeValueLocation(attribute)
+
+  return locationFromContentRange(literal.location.start, literal.content, offset, text.length)
+}
+
+/**
+ * Locates each of the whitespace-separated `tokens` in a static attribute value. Every token gets
+ * the whole value when the tokens cannot be mapped back to the source one by one.
+ */
+export function attributeValueTokenLocations(attribute: HTMLAttributeNode, tokens: string[]): Location[] {
+  const literal = locatedLiteralValue(attribute)
+  const matches = literal ? [...literal.content.matchAll(/[^\t\n\f\r ]+/g)] : []
+  const isMappable = matches.length === tokens.length && matches.every((match, index) => decodeAttributeValue(match[0], attribute) === tokens[index])
+
+  if (!literal || !isMappable) return tokens.map(() => attributeValueLocation(attribute))
+
+  let position = literal.location.start
+  let offset = 0
+
+  return matches.map(match => {
+    const start = positionAfter(position, literal.content.slice(offset, match.index))
+
+    position = positionAfter(start, match[0])
+    offset = match.index + match[0].length
+
+    return new Location(start, position)
+  })
+}
+
+function locatedLiteralValue(attribute: HTMLAttributeNode): Nodes.LiteralNode | null {
+  const children = attribute.value?.children ?? []
+  const [literal] = children
+
+  if (children.length !== 1 || !isLiteralNode(literal)) return null
+  if (!locationSpansContent(literal.location, literal.content)) return null
+  if (literal.source && !isWrittenAt(literal.source, literal.location.start, literal.content)) return null
+
+  return literal
+}
+
+/**
+ * Whether `source` holds exactly `text` at `position`. The content of a Ruby string with an escape
+ * such as `\t` differs from what the template says.
+ */
+function isWrittenAt(source: string, position: Position, text: string): boolean {
+  const index = SourceOffsets.for(source).stringIndexFromCharacterPosition(position)
+
+  return index !== null && source.startsWith(text, index)
+}
+
+/**
+ * Locates the ERB tag that opens a node, without the body and the `end` tag that belong to it.
+ */
+export function erbTagLocation(node: { tag_opening: Token | null, tag_closing: Token | null, location: Location }): Location {
+  if (!node.tag_opening || !node.tag_closing) return node.location
+
+  return new Location(node.tag_opening.location.start, node.tag_closing.location.end)
 }
 
 /**

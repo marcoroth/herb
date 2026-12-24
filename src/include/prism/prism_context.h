@@ -2,6 +2,7 @@
 #define HERB_PRISM_CONTEXT_H
 
 #include "../lib/hb_allocator.h"
+#include "../lib/hb_array.h"
 #include "../lib/hb_buffer.h"
 #include <prism.h>
 #include <stdbool.h>
@@ -19,6 +20,7 @@ typedef struct {
   pm_options_t* structural_pm_opts;
   pm_node_t* structural_root;
   hb_buffer_T structural_buf;
+  hb_array_T* conditionals_without_bodies;
 
   hb_allocator_T* allocator;
 } herb_prism_context_T;
@@ -38,6 +40,8 @@ static inline void herb_prism_context_free(herb_prism_context_T* context) {
 
     if (context->structural_buf.value) { hb_buffer_free(&context->structural_buf); }
   }
+
+  hb_array_free(&context->conditionals_without_bodies);
 
   hb_allocator_dealloc(context->allocator, context);
 }

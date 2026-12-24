@@ -41,6 +41,16 @@ fn pairs_a_strict_local_with_the_places_it_is_read() {
 }
 
 #[test]
+fn counts_a_lone_carriage_return_as_a_line_break() {
+  let source = "<%# locals: (title:) %>\r<p><%= title %></p>\r\n<p><%= title %></p>\n";
+  let index = index_for(source);
+  let title = index.find("title").expect("title");
+
+  assert_eq!(vec![1, 2, 3], lines_of(title));
+  assert_eq!(vec![7, 7], title.usages.iter().map(|usage| usage.start.column).collect::<Vec<u32>>());
+}
+
+#[test]
 fn leaves_the_colon_out_of_a_strict_local_declaration() {
   let source = "<%# locals: (title:) %>\n<p><%= title %></p>\n";
 

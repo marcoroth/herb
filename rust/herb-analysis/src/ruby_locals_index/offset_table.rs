@@ -10,8 +10,10 @@ impl OffsetTable {
   pub fn new(source: &str) -> Self {
     let mut line_starts = vec![0];
 
-    for (index, byte) in source.bytes().enumerate() {
-      if byte == b'\n' {
+    let bytes = source.as_bytes();
+
+    for (index, byte) in bytes.iter().enumerate() {
+      if *byte == b'\n' || (*byte == b'\r' && bytes.get(index + 1) != Some(&b'\n')) {
         line_starts.push(index + 1);
       }
     }
