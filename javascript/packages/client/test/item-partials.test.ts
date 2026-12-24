@@ -347,6 +347,152 @@ describe("a partial that left the page showing a provisional branch", () => {
   })
 })
 
+function statusValues(occurrence: number, version = "cccccccc"): Payload {
+  return { template: STATUS, version, occurrence, slots: { 0: { branch: 0, slots: {} } } }
+}
+
+function statusAt(version: string, branch: number, text: string, occurrence: number): string {
+  return `<!--herb-region:${STATUS}:${version}:${occurrence}--><!--herb-slot:0:conditional--><!--herb-branch:0:${branch}--><b>${text}</b><!--/herb-slot:0--><!--/herb-region:${STATUS}-->`
+}
+
+function rowTexts(): string[] {
+  return [...document.querySelectorAll("tr")].map((tr) => tr.textContent!)
+}
+
+function occurrences(index: Slots, file: string): [number, number][] {
+  index.prune()
+
+  return index.regionsFor(file).map((region): [number, number] => [region.occurrence, region.ranges.length]).sort(([left], [right]) => left - right)
+}
+
+describe("a slot that shows one partial and then another", () => {
+  test("builds the first partial again after the second one replaced it", () => {
+    const index = mounted(table(row(14, "Ada", status(0)) + row(15, "Grace", badge("Active", 0))))
+
+    index.apply(rows([
+      ["14", { 1: "Ada", 2: badgeValues("Paused", 0) }],
+      ["15", { 1: "Grace", 2: badgeValues("Active", 1) }],
+    ]))
+
+    expect(rowTexts()).toEqual(["AdaPaused", "GraceActive"])
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: statusValues(0) }],
+      ["15", { 1: "Grace", 2: badgeValues("Active", 0) }],
+    ]))
+
+    expect(rowTexts()).toEqual(["AdaActive", "GraceActive"])
+    expect(report.deferred).toEqual([])
+  })
+})
+
+describe("two versions of a partial on one page", () => {
+  const LIST = "app/views/admin/subscriptions/_plans.html.erb"
+
+  function plans(version: string, tag: string, key: string, occurrence: number): string {
+    return `<!--herb-region:${LIST}:${version}:${occurrence}--><div class="plans"><!--herb-slot:0:collection--><!--herb-item:0:${key}--><${tag}><q data-herb-slot="1:child">${key}</q></${tag}><!--/herb-item:0--><!--/herb-slot:0--></div><!--/herb-region:${LIST}-->`
+  }
+
+  test("builds a new inner row from the version the collection renders", () => {
+    const index = mounted(table(row(14, "Ada", plans("eeeeeeee", "s", "old", 0))) + `<div id="current">${plans("dddddddd", "b", "basic", 1)}</div>`)
+
+    index.apply(rows([]))
+    index.apply({ template: LIST, version: "dddddddd", occurrence: 1, slots: { 0: { items: { basic: { 1: "basic" }, pro: { 1: "pro" } }, order: ["basic", "pro"] } } })
+
+    expect([...document.querySelectorAll("#current .plans > *")].map((item) => `${item.tagName} ${item.textContent}`)).toEqual(["B basic", "B pro"])
+  })
+
+  test("keeps the branches of the version still on the page when the other one is removed", () => {
+    const index = mounted(
+      table(row(14, "Ada", statusAt("eeeeeeee", 0, "Old", 0))) +
+      `<div id="current">${statusAt("dddddddd", 0, "Active", 1)}</div>` +
+      `<template data-herb-region="${STATUS}:dddddddd"><!--herb-branch:0:1--><i>Paused</i></template>`
+    )
+
+    index.apply(rows([]))
+
+    const current = index.regionsFor(STATUS).find((region) => region.version === "dddddddd")!
+
+    expect(index.switchBranch(current.slots.get(0)!, 1)).toBe(true)
+    expect(document.querySelector("#current")!.textContent).toBe("Paused")
+  })
+
+  test("builds a new row from the version the response names while the other one is on the page", () => {
+    const index = mounted(
+      table(row(14, "Ada", statusAt("dddddddd", 0, "Active", 0))) +
+      `<div>${statusAt("eeeeeeee", 0, "Old", 1)}</div>` +
+      `<template data-herb-region="${STATUS}:eeeeeeee"><!--herb-branch:0:1--><i>Old paused</i></template>`
+    )
+
+    const report = index.apply(rows([
+      ["14", { 1: "Ada", 2: statusValues(0, "dddddddd") }],
+      ["15", { 1: "Grace", 2: statusValues(1, "dddddddd") }],
+    ]))
+
+    expect(rowTexts()).toEqual(["AdaActive", "GraceActive"])
+    expect(report.deferred).toEqual([])
+  })
+})
+
+describe("a partial put back after another one took its occurrence", () => {
+  function page(rows: string, branch: string): string {
+    return `<!--herb-region:${FILE}:aaaaaaaa:0--><table><tbody><!--herb-slot:0:collection-->${rows}<!--/herb-slot:0--></tbody></table>` +
+      `<p><!--herb-slot:5:conditional--><!--herb-branch:5:0-->${branch}<!--/herb-slot:5--></p><!--/herb-region:${FILE}-->`
+  }
+
+  test("stays apart from the newer row when the removal is undone", () => {
+    const index = mounted(table(row(14, "Ada", badge("Active", 0)) + row(15, "Grace", badge("Active", 1))))
+    const { token } = index.transaction(() => index.removeItem(index.slot(FILE, 0)!, "15"))
+
+    index.apply(rows([
+      ["14", { 1: "Ada", 2: badgeValues("Active", 0) }],
+      ["16", { 1: "Linus", 2: badgeValues("Active", 1) }],
+    ]))
+    index.revert(token!)
+    index.apply(rows([
+      ["14", { 1: "Ada", 2: badgeValues("one", 0) }],
+      ["15", { 1: "Grace", 2: badgeValues("two", 1) }],
+      ["16", { 1: "Linus", 2: badgeValues("three", 2) }],
+    ]))
+
+    expect(rowTexts()).toEqual(["Adaone", "Gracetwo", "Linusthree"])
+    expect(occurrences(index, BADGE)).toEqual([[0, 1], [1, 1], [2, 1]])
+  })
+
+  test("stays apart from the newer rows when a hidden branch is shown again", () => {
+    const index = mounted(page(
+      row(14, "Ada", badge("Active", 0)),
+      `<!--herb-slot:6-->${badge("first", 1)}<!--/herb-slot:6--><!--herb-slot:7-->${badge("second", 2)}<!--/herb-slot:7-->`,
+    ))
+
+    index.switchBranch(index.slot(FILE, 5)!, null)
+    index.apply(rows([
+      ["14", { 1: "Ada", 2: badgeValues("Active", 0) }],
+      ["15", { 1: "Grace", 2: badgeValues("Active", 1) }],
+      ["16", { 1: "Linus", 2: badgeValues("Active", 2) }],
+    ]))
+    index.switchBranch(index.slot(FILE, 5)!, 0)
+
+    expect(occurrences(index, BADGE)).toEqual([[0, 1], [1, 1], [2, 1], [3, 1], [4, 1]])
+
+    index.apply({ template: FILE, version: "aaaaaaaa", occurrence: 0, slots: { 5: { branch: 0, slots: { 6: badgeValues("one", 3), 7: badgeValues("two", 4) } } } })
+
+    expect(badges()).toEqual(["Active", "Active", "Active", "one", "two"])
+  })
+
+  test("keeps its occurrence when only the branch it replaces used it", () => {
+    const index = mounted(
+      page("", `<!--herb-slot:6-->${badge("Active", 0)}<!--/herb-slot:6-->`) +
+      `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:5:1--><i><!--herb-slot:7-->${badge("Paused", 0)}<!--/herb-slot:7--></i></template>`
+    )
+
+    index.switchBranch(index.slot(FILE, 5)!, 1)
+
+    expect(badges()).toEqual(["Paused"])
+    expect(occurrences(index, BADGE)).toEqual([[0, 1]])
+  })
+})
+
 describe("a partial that left the page with the branch holding it", () => {
   function branchRow(id: number, name: string, partial: string): string {
     return `<!--herb-item:0:${id}--><tr><td data-herb-slot="1:child">${name}</td><td><!--herb-slot:2:conditional--><!--herb-branch:2:0--><!--herb-slot:3-->${partial}<!--/herb-slot:3--><!--/herb-slot:2--></td></tr><!--/herb-item:0-->`

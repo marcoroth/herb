@@ -32,7 +32,7 @@ import { applyPayload } from "./apply"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { DEFAULT_SLOT_TYPE, ITEM_STATICS, REGION_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, parseMarker, regionOpenMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, unkeySlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
-import { anchoredSlots, connected, currentHTML, currentText, elementOf, htmlOf, innerRange, outerRange, rangeOf as rangeOfAnchor, slotOpeners, withinBounds } from "../markup/anchors"
+import { anchoredSlots, connected, currentHTML, currentText, elementOf, htmlOf, innerRange, markers, outerRange, rangeOf as rangeOfAnchor, slotOpeners, withinBounds } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent, withinPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
@@ -248,7 +248,36 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     }
   }
 
+  renumber(fragment: DocumentFragment, replaced: Bounds | null = null): void {
+    const openers = [...markers(fragment)].flatMap((marker) => {
+      const parsed = marker.nodeType === Node.COMMENT_NODE ? parseMarker((marker as Comment).data.trim()) : null
+
+      return parsed?.kind === "region-open" ? [{ comment: marker as Comment, ...parsed }] : []
+    })
+
+    const present = openers.map((opener) => opener.occurrence)
+    const renumbered = new Map<string, number>()
+
+    for (const { comment, file, version, occurrence } of openers) {
+      const taken = this.takenOccurrences(file, version, replaced)
+
+      if (!taken.includes(occurrence)) {
+        continue
+      }
+
+      const identity = regionOpenMarker(file, version, occurrence)
+      const free = renumbered.get(identity) ?? Math.max(...taken, ...present, ...renumbered.values()) + 1
+
+      renumbered.set(identity, free)
+      comment.data = regionOpenMarker(file, version, free)
+    }
+  }
+
   private keeps(region: Region): boolean {
+    if (this.shadowed(region)) {
+      return false
+    }
+
     if (!this.parkedAt(region.file, region.version)) {
       return true
     }
@@ -304,6 +333,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const markup = document.createElement("template")
 
     markup.content.append(skeleton)
+
+    if (holder.anchor.kind === "range") {
+      this.keepRegions(holder.anchor)
+    }
 
     const result = this.update(holder, markup.innerHTML)
 
@@ -375,10 +408,21 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return (index) => this.manifests.partsOf(identity.file, identity.version, index)
   }
 
-  private freeOccurrence(payload: Payload): number {
-    const taken = this.regionsFor(payload.template)
-      .filter((region) => region.version === payload.version && region.ranges.some((range) => range.start.isConnected))
+  private shadowed(region: Region): boolean {
+    const version = this.statics.version(region.file)
+
+    return version !== null && version !== region.version && this.takenOccurrences(region.file, version).length > 0
+  }
+
+  private takenOccurrences(file: string, version: string, replaced: Bounds | null = null): number[] {
+    return this.regionsFor(file)
+      .filter((region) => region.version === version)
+      .filter((region) => region.ranges.some((range) => range.start.isConnected && !(replaced && withinBounds(replaced, range.start))))
       .map((region) => region.occurrence)
+  }
+
+  private freeOccurrence(payload: Payload): number {
+    const taken = this.takenOccurrences(payload.template, payload.version)
 
     if (!taken.includes(payload.occurrence)) {
       return payload.occurrence
@@ -605,6 +649,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   private writeFragment(slot: Slot, fragment: DocumentFragment): void {
     this.index.forgetChildren(slot)
+    this.renumber(fragment, slot.anchor.kind === "range" ? slot.anchor : null)
     this.rewrite(this.rangeOf(slot), fragment, { region: slot.region, slot, item: slot.item })
     this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
   }

@@ -93,6 +93,10 @@ export class Statics {
     return held !== undefined && held.version === identity.version && held.fragments.has(key) && !held.provisional.has(key)
   }
 
+  version(file: string): string | null {
+    return this.held.get(file)?.version ?? null
+  }
+
   parked(file: string, key: string): DocumentFragment | null {
     return this.held.get(file)?.fragments.get(key) ?? null
   }
