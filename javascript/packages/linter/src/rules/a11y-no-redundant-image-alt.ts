@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeValueLocation } from "../utils/rule-utils.js"
 import { getAttribute, getAttributeValue, hasAttributeValue, getTagLocalName, isHTMLOpenTagNode, isERBOpenTagNode, filterHTMLAttributeNodes, findAttributeByName, hasDynamicAttributeValue } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
@@ -35,7 +35,7 @@ class NoRedundantImageAltVisitor extends BaseRuleVisitor {
     if (words.some(word => REDUNDANT_ALT_WORDS.has(word))) {
       this.addOffense(
         "`<img>` `alt` prop should not contain \"image\" or \"picture\" as screen readers already announce the element as an image.",
-        altAttribute.location,
+        attributeValueLocation(altAttribute),
       )
     }
   }

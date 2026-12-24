@@ -23,7 +23,7 @@ options: {action_view_helpers: true}
     │   │           │   │               └── content: "nonce"
     │   │           │   │
     │   │           │   │
-    │   │           │   ├── equals: "=" (location: (1:42)-(1:68))
+    │   │           │   ├── equals: ": " (location: (1:47)-(1:49))
     │   │           │   └── value:
     │   │           │       └── @ HTMLAttributeValueNode (location: (1:42)-(1:68))
     │   │           │           ├── open_quote: """ (location: (1:42)-(1:42))

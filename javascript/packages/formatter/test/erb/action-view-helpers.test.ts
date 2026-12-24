@@ -124,4 +124,83 @@ describe("@herb-tools/formatter - ActionView Helpers", () => {
     expect(result).toEqual(expected)
     expect(formatter.format(result)).toEqual(expected)
   })
+
+  test.each([
+    [
+      "with an empty content argument in a run on a broken line",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= content_tag(:span, "", class: "badge") %><b>y</b> words words words</div>`,
+      dedent`
+        <div class="${"a".repeat(70)}">
+          <b>x</b><%= content_tag(:span, "", class: "badge") %><b>y</b>
+          words words words
+        </div>
+      `,
+    ],
+    [
+      "with a content argument in a run",
+      `<div><b>x</b><%= content_tag(:span, "hi", class: "badge") %><b>y</b> words</div>`,
+      `<div><b>x</b><%= content_tag(:span, "hi", class: "badge") %><b>y</b> words</div>`,
+    ],
+    [
+      "as the only child of an inline element",
+      `<span><%= content_tag :b, "x" %></span>`,
+      `<span><%= content_tag :b, "x" %></span>`,
+    ],
+    [
+      "between words",
+      `<p>Hello <%= content_tag(:strong, "world") %> and <%= tag.em("x") %> more</p>`,
+      `<p>Hello <%= content_tag(:strong, "world") %> and <%= tag.em("x") %> more</p>`,
+    ],
+    [
+      "in wrapped text",
+      `<p>Hello <%= link_to "Home", root_path, class: "nav" %> and words words words words words words words words words words words words</p>`,
+      dedent`
+        <p>
+          Hello <%= link_to "Home", root_path, class: "nav" %> and words words words
+          words words words words words words words words words
+        </p>
+      `,
+    ],
+    [
+      "spanning several lines in a run",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= content_tag(:span,\n  "", class: "badge") %><b>y</b> words words words</div>`,
+      `<div class="${"a".repeat(70)}">\n  <b>x</b>\n  <%= content_tag(:span,\n  "", class: "badge") %>\n  <b>y</b> words words words\n</div>`,
+    ],
+  ])("keeps a helper call without a block %s", (_name, source, expected) => {
+    const result = formatter.format(source)
+
+    expect(result).toEqual(expected)
+    expect(formatter.format(result)).toEqual(expected)
+  })
+
+  test.each([
+    [
+      "in a run on a broken line",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= content_tag :i do %>x<% end %><b>y</b> words words</div>`,
+      dedent`
+        <div class="${"a".repeat(70)}">
+          <b>x</b><%= content_tag :i do %>x<% end %><b>y</b>
+          words words
+        </div>
+      `,
+    ],
+    [
+      "with a block element body in a run",
+      `<div class="${"a".repeat(70)}"><b>x</b><%= content_tag :i do %>\n  <div>x</div>\n<% end %><b>y</b> words</div>`,
+      dedent`
+        <div class="${"a".repeat(70)}">
+          <b>x</b>
+          <%= content_tag :i do %>
+            <div>x</div>
+          <% end %>
+          <b>y</b> words
+        </div>
+      `,
+    ],
+  ])("keeps a helper call with a block %s", (_name, source, expected) => {
+    const result = formatter.format(source)
+
+    expect(result).toEqual(expected)
+    expect(formatter.format(result)).toEqual(expected)
+  })
 })

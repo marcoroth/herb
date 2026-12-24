@@ -1,7 +1,7 @@
 import { getAttributeName } from "@herb-tools/core"
 import type { ParseResult, ParserOptions, HTMLAttributeNode } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
@@ -119,7 +119,7 @@ class HTMLNoEventHandlerAttributesVisitor extends BaseRuleVisitor {
     if (attributeName && HTML_EVENT_ATTRIBUTES.has(attributeName.toLowerCase())) {
       this.addOffense(
         `Avoid inline event handler \`${attributeName}\`. Use external JavaScript with \`addEventListener\` instead or an external library like Stimulus.`,
-        node.location,
+        attributeNameLocation(node),
       )
     }
 

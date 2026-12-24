@@ -1,0 +1,105 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0066_case and its first condition in the same tag"
+input: "<% case a when 1 %>1<% when 2 %>2<% end %>"
+options: {prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(1:42))
+└── children: (1 item)
+    └── @ ERBCaseNode (location: (1:0)-(1:42))
+        ├── errors: (1 error)
+        │   └── @ ERBCaseWithConditionsError (location: (1:0)-(1:19))
+        │       └── message: "A `case` statement and its first `when`/`in` condition share a single ERB tag. Keep them in separate tags (e.g., `<% case x %>` followed by `<% when y %>`), or set `strict: false` to accept the tag as written."
+        │
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " case a " (location: (1:2)-(1:10))
+        ├── tag_closing: ∅
+        ├── children: []
+        ├── prism_node:
+        │   └── @ CaseNode (location: (1:3)-(1:39))
+        │       ├── predicate:
+        │       │   └── @ CallNode (location: (1:8)-(1:9))
+        │       │       ├── receiver: ∅
+        │       │       ├── call_operator_loc: ∅
+        │       │       ├── name: :a
+        │       │       ├── message_loc: (1:8)-(1:9)
+        │       │       ├── opening_loc: ∅
+        │       │       ├── arguments: ∅
+        │       │       ├── closing_loc: ∅
+        │       │       ├── equal_loc: ∅
+        │       │       ├── block: ∅
+        │       │       ├── call_operator: ∅
+        │       │       ├── message: "a"
+        │       │       ├── opening: ∅
+        │       │       ├── closing: ∅
+        │       │       └── equal: ∅
+        │       ├── conditions: (2 items)
+        │       │   ├── @ WhenNode (location: (1:10)-(1:16))
+        │       │   │   ├── when_keyword_loc: (1:10)-(1:14)
+        │       │   │   ├── conditions: (1 item)
+        │       │   │   │   └── @ IntegerNode (location: (1:15)-(1:16))
+        │       │   │   │       └── value: 1
+        │       │   │   ├── then_keyword_loc: ∅
+        │       │   │   ├── statements: ∅
+        │       │   │   ├── when_keyword: "when"
+        │       │   │   └── then_keyword: ∅
+        │       │   └── @ WhenNode (location: (1:23)-(1:29))
+        │       │       ├── when_keyword_loc: (1:23)-(1:27)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ IntegerNode (location: (1:28)-(1:29))
+        │       │       │       └── value: 2
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
+        │       ├── else_clause: ∅
+        │       ├── case_keyword_loc: (1:3)-(1:7)
+        │       ├── end_keyword_loc: (1:36)-(1:39)
+        │       ├── case_keyword: "case"
+        │       └── end_keyword: "end"
+        ├── conditions: (2 items)
+        │   ├── @ ERBWhenNode (location: (1:10)-(1:20))
+        │   │   ├── tag_opening: ∅
+        │   │   ├── content: "when 1 " (location: (1:10)-(1:17))
+        │   │   ├── tag_closing: "%>" (location: (1:17)-(1:19))
+        │   │   ├── then_keyword: ∅
+        │   │   ├── prism_node:
+        │   │   │   └── @ WhenNode (location: (1:10)-(1:16))
+        │   │   │       ├── when_keyword_loc: (1:10)-(1:14)
+        │   │   │       ├── conditions: (1 item)
+        │   │   │       │   └── @ IntegerNode (location: (1:15)-(1:16))
+        │   │   │       │       └── value: 1
+        │   │   │       ├── then_keyword_loc: ∅
+        │   │   │       ├── statements: ∅
+        │   │   │       ├── when_keyword: "when"
+        │   │   │       └── then_keyword: ∅
+        │   │   └── statements: (1 item)
+        │   │       └── @ HTMLTextNode (location: (1:19)-(1:20))
+        │   │           └── content: "1"
+        │   │
+        │   │
+        │   └── @ ERBWhenNode (location: (1:20)-(1:32))
+        │       ├── tag_opening: "<%" (location: (1:20)-(1:22))
+        │       ├── content: " when 2 " (location: (1:22)-(1:30))
+        │       ├── tag_closing: "%>" (location: (1:30)-(1:32))
+        │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ WhenNode (location: (1:23)-(1:29))
+        │       │       ├── when_keyword_loc: (1:23)-(1:27)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ IntegerNode (location: (1:28)-(1:29))
+        │       │       │       └── value: 2
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
+        │       └── statements: (1 item)
+        │           └── @ HTMLTextNode (location: (1:32)-(1:33))
+        │               └── content: "2"
+        │
+        │
+        ├── else_clause: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:33)-(1:42))
+                ├── tag_opening: "<%" (location: (1:33)-(1:35))
+                ├── content: " end " (location: (1:35)-(1:40))
+                └── tag_closing: "%>" (location: (1:40)-(1:42))

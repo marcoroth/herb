@@ -12,6 +12,7 @@ import { A11yNoVisuallyHiddenInteractiveElementsRule } from "./rules/a11y-no-vis
 import { A11ySVGHasAccessibleTextRule } from "./rules/a11y-svg-has-accessible-text.js"
 
 import { ActionViewNoContentArgumentWithBlockRule } from "./rules/actionview-no-content-argument-with-block.js"
+import { ActionViewNoControllerStateInPartialsRule } from "./rules/actionview-no-controller-state-in-partials.js"
 import { ActionViewNoCookiesInPartialsRule } from "./rules/actionview-no-cookies-in-partials.js"
 import { ActionViewNoCurrentAttributesInPartialsRule } from "./rules/actionview-no-current-attributes-in-partials.js"
 import { ActionViewNoDuplicateYieldRule } from "./rules/actionview-no-duplicate-yield.js"
@@ -54,6 +55,7 @@ import { ERBNoDebugOutputRule } from "./rules/erb-no-debug-output.js"
 import { ERBNoDuplicateBranchElementsRule } from "./rules/erb-no-duplicate-branch-elements.js"
 import { ERBNoEmptyControlFlowRule } from "./rules/erb-no-empty-control-flow.js"
 import { ERBNoEmptyTagsRule } from "./rules/erb-no-empty-tags.js"
+import { ERBNoEvalRule } from "./rules/erb-no-eval.js"
 import { ERBNoExtraNewLineRule } from "./rules/erb-no-extra-newline.js"
 import { ERBNoExtraWhitespaceRule } from "./rules/erb-no-extra-whitespace-inside-tags.js"
 import { ERBNoGlobalVariablesRule } from "./rules/erb-no-global-variables.js"
@@ -203,6 +205,7 @@ export const rules: RuleClass[] = [
   A11ySVGHasAccessibleTextRule,
 
   ActionViewNoContentArgumentWithBlockRule,
+  ActionViewNoControllerStateInPartialsRule,
   ActionViewNoCookiesInPartialsRule,
   ActionViewNoCurrentAttributesInPartialsRule,
   ActionViewNoDuplicateYieldRule,
@@ -245,6 +248,7 @@ export const rules: RuleClass[] = [
   ERBNoDuplicateBranchElementsRule,
   ERBNoEmptyControlFlowRule,
   ERBNoEmptyTagsRule,
+  ERBNoEvalRule,
   ERBNoExtraNewLineRule,
   ERBNoExtraWhitespaceRule,
   ERBNoGlobalVariablesRule,

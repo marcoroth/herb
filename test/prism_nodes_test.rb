@@ -53,6 +53,32 @@ class PrismNodesTest < Minitest::Spec
     assert_equal loaded(TEMPLATE, prism_nodes_deep: true), reparsed(TEMPLATE, ast_compatible: true, prism_nodes_deep: true)
   end
 
+  CONDITIONALS_TEMPLATE = <<~ERB
+    <%= a(1) if x %>
+    <%= b(2) unless x %>
+    <%= x ? c(3) : d(4) %>
+    <%= x ? e(5) : f(6) if y %>
+    <% items.each do |item| %><%= g(7) if item %><%= item ? "h" : i(8) %><% end %>
+  ERB
+
+  test "reparsing finds the same transformed conditionals by node id" do
+    options = { transform_conditionals: true }
+
+    assert_equal loaded(CONDITIONALS_TEMPLATE, **options), reparsed(CONDITIONALS_TEMPLATE, ast_compatible: true, **options)
+  end
+
+  test "reparsing finds the same transformed conditionals by range and type" do
+    options = { transform_conditionals: true }
+
+    assert_equal loaded(CONDITIONALS_TEMPLATE, **options), reparsed(CONDITIONALS_TEMPLATE, ast_compatible: false, **options)
+  end
+
+  test "reparsing finds the same transformed conditionals with prism_nodes_deep" do
+    options = { transform_conditionals: true, prism_nodes_deep: true }
+
+    assert_equal loaded(CONDITIONALS_TEMPLATE, **options), reparsed(CONDITIONALS_TEMPLATE, ast_compatible: true, **options)
+  end
+
   test "reparsing keeps the template line numbers across same-line tags" do
     lines = Herb::PrismNodes.stub(:serialization_compatible?, false) do
       prism_nodes(TEMPLATE).map { |node| node.deserialized_prism_node.location.start_line }

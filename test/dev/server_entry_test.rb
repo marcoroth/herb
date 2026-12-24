@@ -94,6 +94,22 @@ module Dev
       end
     end
 
+    test "an entry without a host is checked on the loopback interface" do
+      Dir.mktmpdir do |root|
+        listener = TCPServer.new("127.0.0.1", 0)
+        data = { pid: Process.pid, port: listener.addr[1], project: root, started_at: Time.now.utc.iso8601, kind: "standalone" }
+        FileUtils.mkdir_p(File.dirname(entry_path))
+        File.write(entry_path, JSON.generate(data))
+
+        begin
+          assert_equal "127.0.0.1", Herb::Dev::ServerEntry.find_by_project(root)&.host
+        ensure
+          FileUtils.rm_f(entry_path)
+          listener.close
+        end
+      end
+    end
+
     test "an entry with a released lock is stale even when its process and port are alive" do
       Dir.mktmpdir do |root|
         listener = TCPServer.new("127.0.0.1", 0)
@@ -323,8 +339,8 @@ module Dev
         stale_port = free_port
         replacement = Herb::Dev::ServerEntry.new(pid: Process.pid, port: free_port, project: root)
         registry = Class.new(Herb::Dev::ServerEntry) do
-          define_singleton_method(:port_listening?) do |port|
-            next super(port) unless port == stale_port
+          define_singleton_method(:port_listening?) do |port, host|
+            next super(port, host) unless port == stale_port
 
             replacement.save
             false
@@ -424,8 +440,8 @@ module Dev
       Dir.mktmpdir do |root|
         stale_port = free_port
         registry = Class.new(Herb::Dev::ServerEntry) do
-          define_singleton_method(:port_listening?) do |port|
-            next super(port) unless port == stale_port
+          define_singleton_method(:port_listening?) do |port, host|
+            next super(port, host) unless port == stale_port
 
             File.write(File.join(Herb::Dev::ServerEntry.servers_dir, "#{Process.pid}.json"), '{"pid":')
             false

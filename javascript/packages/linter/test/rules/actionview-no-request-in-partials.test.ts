@@ -1,25 +1,12 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
-import { RenderGraph } from "@herb-tools/analysis"
 import { ActionViewNoRequestInPartialsRule } from "../../src/rules/actionview-no-request-in-partials.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoRequestInPartialsRule)
 
 const REASON = "since `request` is not the original request when the partial is rendered from a job or a broadcast."
-
-function renderedWith(partial: string, locals: string[]) {
-  return {
-    fileName: partial,
-    partialCallers: new RenderGraph(
-      new Map([[partial, [{ caller: "app/views/posts/index.html.erb", locals, ancestors: [] }]]]),
-      new Map(),
-      new Set(),
-      new Map(),
-      new Set(),
-    ),
-  }
-}
+const LOCAL_ADVICE = "If `request` is a local that the caller passes in, declare it as a strict local."
 
 describe("actionview-no-request-in-partials", () => {
   test("allows locals in partials", () => {
@@ -29,7 +16,7 @@ describe("actionview-no-request-in-partials", () => {
   })
 
   test("flags reading a request attribute", () => {
-    expectError(`Avoid reading \`request.path\` in partials. Pass the value in as a local instead, ${REASON}`, { line: 1, column: 6, endLine: 1, endColumn: 18 })
+    expectError(`Avoid reading \`request.path\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, { line: 1, column: 6, endLine: 1, endColumn: 18 })
 
     assertOffenses(dedent`
       <% if request.path == "/about" %>
@@ -39,8 +26,8 @@ describe("actionview-no-request-in-partials", () => {
   })
 
   test("flags a predicate and safe navigation", () => {
-    expectError(`Avoid reading \`request.xhr?\` in partials. Pass the value in as a local instead, ${REASON}`, [1, 4])
-    expectError(`Avoid reading \`request&.host\` in partials. Pass the value in as a local instead, ${REASON}`, [2, 4])
+    expectError(`Avoid reading \`request.xhr?\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, [1, 4])
+    expectError(`Avoid reading \`request&.host\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, [2, 4])
 
     assertOffenses(dedent`
       <%= request.xhr? %>
@@ -49,7 +36,7 @@ describe("actionview-no-request-in-partials", () => {
   })
 
   test("reports a call chain once", () => {
-    expectError(`Avoid reading \`request.query_parameters\` in partials. Pass the value in as a local instead, ${REASON}`, [1, 4])
+    expectError(`Avoid reading \`request.query_parameters\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, [1, 4])
 
     assertOffenses(dedent`
       <%= request.query_parameters.merge(page: 2).to_query %>
@@ -57,13 +44,25 @@ describe("actionview-no-request-in-partials", () => {
   })
 
   test("flags a bare request", () => {
-    expectError(`Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [1, 10])
-    expectError(`Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, ${REASON}`, [2, 5])
+    expectError(`Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, [1, 10])
+    expectError(`Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, [2, 5])
 
     assertOffenses(dedent`
       <%= track(request) %>
       <%= !request %>
     `, { fileName: "_navigation.html.erb" })
+  })
+
+  test("includes empty parentheses", () => {
+    expectError(`Avoid reading \`request()\` in partials. Pass the values the partial needs in as locals, ${REASON}`, { line: 1, column: 10, endLine: 1, endColumn: 19 })
+
+    assertOffenses("<%= track(request()) %>", { fileName: "_navigation.html.erb" })
+  })
+
+  test("flags the shorthand hash syntax", () => {
+    expectError(`Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, ${REASON} ${LOCAL_ADVICE}`, { line: 1, column: 20, endLine: 1, endColumn: 27 })
+
+    assertOffenses('<%= render("items", request:) %>', { fileName: "_menu.html.erb" })
   })
 
   test("points to the helper for the CSP nonce", () => {
@@ -84,22 +83,10 @@ describe("actionview-no-request-in-partials", () => {
     `, { fileName: "_navigation.html.erb" })
   })
 
-  test.each([
-    [`request.fetch_header("HTTP_ACCEPT", "")`, "request.fetch_header"],
-    ["request.inspect", "request.inspect"],
-    ["request.dup", "request.dup"],
-    ["request.as_json", "request.as_json"],
-    ["self.request.host", "self.request.host"],
-  ])("flags request.path next to %s", (code, expression) => {
-    const reason = "since `request` is not the original request when the partial is rendered from a job or a broadcast."
+  test("does not suggest a strict local for self.request", () => {
+    expectError(`Avoid reading \`self.request.host\` in partials. Pass the value in as a local instead, ${REASON}`, [1, 4])
 
-    expectError(`Avoid reading \`request.path\` in partials. Pass the value in as a local instead, ${reason}`, [1, 4])
-    expectError(`Avoid reading \`${expression}\` in partials. Pass the value in as a local instead, ${reason}`, [2, 4])
-
-    assertOffenses(dedent`
-      <%= request.path %>
-      <%= ${code} %>
-    `, { fileName: "_navigation.html.erb" })
+    assertOffenses("<%= self.request.host %>", { fileName: "_navigation.html.erb" })
   })
 
   test("does not flag a strict local named request", () => {
@@ -110,35 +97,52 @@ describe("actionview-no-request-in-partials", () => {
     `, { fileName: "_pull_request.html.erb" })
   })
 
-  test("does not flag request when a caller passes it as a local", () => {
-    expectNoOffenses("<%= dom_id(request) %>", renderedWith("app/views/approvals/_summary.html.erb", ["request"]))
+  test("does not flag request when it collects the remaining locals", () => {
+    expectNoOffenses(dedent`
+      <%# locals: (title:, **request) %>
+
+      <%= title %> <%= request.keys %>
+    `, { fileName: "_card.html.erb" })
   })
 
-  test("finds the callers of a partial given as an absolute path", () => {
-    expectNoOffenses("<%= dom_id(request) %>", {
-      ...renderedWith("app/views/posts/_card.html.erb", ["request"]),
-      fileName: "/project/app/views/posts/_card.html.erb",
-      projectPath: "/project",
-    })
+  test("flags self.request when request collects the remaining locals", () => {
+    expectError(`Avoid reading \`self.request.host\` in partials. Pass the value in as a local instead, ${REASON}`, [3, 4])
+
+    assertOffenses(dedent`
+      <%# locals: (**request) %>
+
+      <%= self.request.host %>
+    `, { fileName: "_card.html.erb" })
+  })
+
+  test("flags a partial named request when its strict locals leave request out", () => {
+    expectError(`Avoid reading \`request.host\` in partials. Pass the value in as a local instead, ${REASON}`, [3, 4])
+
+    assertOffenses(dedent`
+      <%# locals: () %>
+
+      <%= request.host %>
+    `, { fileName: "app/views/requests/_request.html.erb" })
   })
 
   test("does not flag the implicit local of a partial named request", () => {
     expectNoOffenses("<%= dom_id(request) %>", { fileName: "app/views/requests/_request.html.erb" })
   })
 
-  test("does not flag a request that is not the HTTP request", () => {
-    expectNoOffenses(dedent`
-      <div id="<%= dom_id(request) %>">
-        <% if request.approved? %>
-          <%= request.body %>
-        <% end %>
-      </div>
+  test("flags a request that is not declared as a local", () => {
+    expectError(`Avoid reading \`request.approved?\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, [1, 6])
+    expectError(`Avoid reading \`request.title\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, [2, 6])
+
+    assertOffenses(dedent`
+      <% if request.approved? %>
+        <%= request.title %>
+      <% end %>
     `, { fileName: "_approval.html.erb" })
   })
 
   test("still flags the HTTP request next to a presence check", () => {
-    expectError(`Avoid reading \`request.present?\` in partials. Pass the value in as a local instead, ${REASON}`, [1, 6])
-    expectError(`Avoid reading \`request.path\` in partials. Pass the value in as a local instead, ${REASON}`, [2, 6])
+    expectError(`Avoid reading \`request.present?\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, [1, 6])
+    expectError(`Avoid reading \`request.path\` in partials. Pass the value in as a local instead, ${REASON} ${LOCAL_ADVICE}`, [2, 6])
 
     assertOffenses(dedent`
       <% if request.present? %>
