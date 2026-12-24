@@ -230,6 +230,30 @@ describe("ProjectIndex", () => {
 
       expect(index.handleChange(uriFor("app/views/posts/card.rb"), `class Card; end`)).toBe(false)
     })
+
+    test.each([
+      ["moves into a detached block", `<html></html>`, `<% content_for :aside do %><html></html><% end %>`],
+      ["is removed", `<html></html>`, `<p></p>`],
+      ["is added", `<p></p>`, `<html></html>`],
+    ])("lands in the same state as a full index when the document root %s", async (_change, before, after) => {
+      const card = "app/views/posts/_card.html.erb"
+      const entry = { "app/views/posts/index.html.erb": `<div><%= render "posts/card" %></div>` }
+
+      const index = await analyzerFor({ ...entry, [card]: before })
+      const contextBefore = index.callers?.contextOf(card)
+
+      writeFileSync(join(root, card), after, "utf-8")
+
+      const expected = new ProjectIndex({ root, backend: Herb, resolveLayouts: false })
+      await expected.indexAll()
+
+      expect(contextBefore).not.toEqual(expected.callers?.contextOf(card))
+
+      index.handleChange(uriFor(card), after)
+
+      expect(index.callers?.contextOf(card)).toEqual(expected.callers?.contextOf(card))
+      expect(index.callers?.toJSON()).toEqual(expected.callers?.toJSON())
+    })
   })
 
   describe("remove", () => {

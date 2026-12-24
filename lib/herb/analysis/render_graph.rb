@@ -77,7 +77,12 @@ module Herb
 
       #: (String) -> void
       def add_document_root(file)
-        @document_roots.add(file)
+        @contexts.clear if @document_roots.add?(file)
+      end
+
+      #: (String) -> void
+      def remove_document_root(file)
+        @contexts.clear if @document_roots.delete?(file)
       end
 
       #: (String) -> bool

@@ -125,7 +125,12 @@ module Herb
 
         changed = graph.replace_calls_from(file, sites, collected.unresolved)
         graph.set_roots(file, collected.roots)
-        graph.add_document_root(file) if collected.document_root
+
+        if collected.document_root
+          graph.add_document_root(file)
+        else
+          graph.remove_document_root(file)
+        end
 
         changed
       end

@@ -93,6 +93,30 @@ fn refreshes_the_root_tags_of_a_changed_template() {
 }
 
 #[test]
+fn refreshes_the_document_root_of_a_changed_template() {
+  let detached = "<% content_for :aside do %><html></html><% end %>";
+
+  for (before, after, expected) in [
+    ("<html></html>", detached, false),
+    ("<html></html>", "<p></p>", false),
+    ("<p></p>", "<html></html>", true),
+  ] {
+    let project = Project::new("document_root");
+    let row = project.write("app/views/posts/_row.html.erb", before);
+
+    project.write("app/views/posts/index.html.erb", r#"<div><%= render "posts/row" %></div>"#);
+
+    let mut indexed = project.indexed();
+
+    assert_eq!(indexed.graph().expect("graph").is_document_root(&row), !expected);
+
+    indexed.handle_change(&row, Some(after));
+
+    assert_eq!(indexed.graph().expect("graph").is_document_root(&row), expected);
+  }
+}
+
+#[test]
 fn accepts_source_for_a_template_that_has_not_been_written_to_disk() {
   let project = Project::new("buffer");
   let entry = project.write("app/views/posts/index.html.erb", r#"<html><table><%= render "posts/row" %></table></html>"#);

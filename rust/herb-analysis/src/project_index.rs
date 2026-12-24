@@ -150,6 +150,8 @@ impl ProjectIndex {
 
     if collected.document_root {
       graph.add_document_root(file);
+    } else {
+      graph.remove_document_root(file);
     }
 
     changed

@@ -192,6 +192,12 @@ export class ProjectIndex {
     const changed = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
     this.callerIndex.setRoots(file, collected.roots)
 
+    if (collected.isDocumentRoot) {
+      this.callerIndex.addDocumentRoot(file)
+    } else {
+      this.callerIndex.removeDocumentRoot(file)
+    }
+
     if (!sourceChanged) return changed
 
     return this.callerIndex.replaceLayoutYieldsFrom(file, collected.yields) || changed
@@ -221,7 +227,7 @@ export class ProjectIndex {
     return this.callerIndex.removeCallsTo(file) || stoppedCalling
   }
 
-  private callSitesIn(file: string, source: string): { sites: Map<string, PartialCallSite[]>, unresolved: number, yields: YieldSite[], roots: TemplateRoots } | null {
+  private callSitesIn(file: string, source: string): { sites: Map<string, PartialCallSite[]>, unresolved: number, yields: YieldSite[], isDocumentRoot: boolean, roots: TemplateRoots } | null {
     if (!this.partialIndex) return null
 
     const sites = new Map<string, PartialCallSite[]>()
@@ -229,7 +235,7 @@ export class ProjectIndex {
     try {
       const collected = collectCallSites(this.backend, this.partialIndex, file, source, sites)
 
-      return { sites, unresolved: collected.unresolved, yields: collected.yields, roots: collected.roots }
+      return { sites, unresolved: collected.unresolved, yields: collected.yields, isDocumentRoot: collected.isDocumentRoot, roots: collected.roots }
     } catch {
       return null
     }

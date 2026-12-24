@@ -459,6 +459,16 @@ fn drops_the_ancestors_around_provide() {
 }
 
 #[test]
+fn drops_the_ancestors_around_provide_with_a_splat() {
+  let source = r#"<div><% provide *arguments do %><%= render "posts/row" %><% end %></div>"#;
+
+  assert_eq!(
+    chains_for("drops_the_ancestors_around_provide_with_a_splat", source),
+    (false, vec![chain(&[], &[])])
+  );
+}
+
+#[test]
 fn drops_the_ancestors_around_an_assigned_capture() {
   let source = r#"<div><% row = capture do %><%= render "posts/row" %><% end %></div>"#;
 
@@ -506,6 +516,18 @@ fn keeps_the_ancestors_around_an_assignment_to_a_variable_named_like_a_helper() 
     chains_for("keeps_the_ancestors_around_an_assignment_to_a_variable_named_like_a_helper", source),
     (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
   );
+}
+
+#[test]
+fn keeps_the_ancestors_around_an_operator_on_a_variable_named_like_a_helper() {
+  for operation in ["- posts.each", "<< posts.map", "|| posts.each"] {
+    let source = format!(r#"<div><% capture {operation} do %><%= render "posts/row" %><% end %></div>"#);
+
+    assert_eq!(
+      chains_for("keeps_the_ancestors_around_an_operator_on_a_variable_named_like_a_helper", &source),
+      (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
+    );
+  }
 }
 
 #[test]

@@ -250,6 +250,10 @@ impl RenderGraph {
     self.document_roots.insert(file.to_string());
   }
 
+  pub fn remove_document_root(&mut self, file: &str) {
+    self.document_roots.remove(file);
+  }
+
   pub fn is_document_root(&self, file: &str) -> bool {
     self.document_roots.contains(file)
   }

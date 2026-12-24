@@ -1,6 +1,7 @@
 const DETACHED_BLOCK_HELPERS: [&str; 3] = ["content_for", "javascript_tag", "provide"];
 const CAPTURE_HELPER: &str = "capture";
-const OPERATORS: [char; 6] = ['-', '+', '*', '/', '|', '&'];
+const ASSIGNMENT_OPERATORS: [char; 6] = ['-', '+', '*', '/', '|', '&'];
+const BINARY_OPERATORS: [char; 14] = ['-', '+', '*', '/', '%', '|', '&', '^', '<', '>', '=', '!', '~', '?'];
 
 /// Whether the contents of a block render somewhere other than where the block
 /// is written, such as `content_for` or an assigned `capture`. The markup around
@@ -20,7 +21,7 @@ pub fn is_detached_block(content: &str, output: bool) -> bool {
 fn helper_called_by(content: &str) -> Option<&str> {
   let (helper, rest) = leading_identifier(assigned_value(content))?;
 
-  if rest.trim_start().trim_start_matches(OPERATORS).starts_with('=') {
+  if is_operator_ahead(rest.trim_start()) {
     return None;
   }
 
@@ -29,6 +30,16 @@ fn helper_called_by(content: &str) -> Option<&str> {
     Some(next) if next.is_whitespace() || next == '(' || next == '{' => Some(helper),
     Some(_) => None,
   }
+}
+
+fn is_operator_ahead(rest: &str) -> bool {
+  if rest.trim_start_matches(ASSIGNMENT_OPERATORS).starts_with('=') {
+    return true;
+  }
+
+  let operand = rest.trim_start_matches(BINARY_OPERATORS);
+
+  operand.len() < rest.len() && operand.starts_with(char::is_whitespace)
 }
 
 fn assigned_value(content: &str) -> &str {

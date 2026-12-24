@@ -38,6 +38,9 @@ module Herb
       # : (String) -> void
       def add_document_root: (String) -> void
 
+      # : (String) -> void
+      def remove_document_root: (String) -> void
+
       # : (String) -> bool
       def document_root?: (String) -> bool
 

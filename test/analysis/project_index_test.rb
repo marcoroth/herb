@@ -68,6 +68,27 @@ class ProjectIndexTest < Minitest::Spec
     assert_equal ["section"], project.graph.roots_of(row).tags
   end
 
+  {
+    "moves into a detached block" => ["<html></html>", "<% content_for :aside do %><html></html><% end %>", :never, :always],
+    "is removed" => ["<html></html>", "<p></p>", :never, :always],
+    "is added" => ["<p></p>", "<html></html>", :always, :never],
+  }.each do |change, (before, after, verdict_before, verdict_after)|
+    test "lands in the same state as a full reindex when the document root #{change}" do
+      write("index.html.erb", '<div><%= render "posts/row" %></div>')
+      row = write("_row.html.erb", before)
+
+      project = indexed
+
+      assert_equal verdict_before, project.graph.context_of(row).ancestor_verdict([], "div")
+
+      File.write(row, after)
+      project.handle_change(row)
+
+      assert_equal verdict_after, project.graph.context_of(row).ancestor_verdict([], "div")
+      assert_equal reindexed.graph.to_h, project.graph.to_h
+    end
+  end
+
   test "lands in the same state as a full reindex after a change" do
     entry = write("index.html.erb", '<table><%= render "posts/row", post: post %></table>')
     write("_row.html.erb", "<tr></tr>")
