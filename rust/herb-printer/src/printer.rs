@@ -1,6 +1,6 @@
 use herb::nodes::*;
 use herb::union_types::*;
-use herb::{ParseResult, Position, Token, Visitor};
+use herb::{Location, ParseResult, Position, Token, Visitor};
 
 use crate::print_context::PrintContext;
 
@@ -138,6 +138,16 @@ pub trait Printer: Visitor + Default {
     self.write_token(tag_opening);
     self.write_token(content);
     self.write_token(tag_closing);
+  }
+
+  fn emit_nodes(&mut self, nodes: &[AnyNode]) {
+    let mut remaining = nodes;
+
+    while let [node, rest @ ..] = remaining {
+      self.visit(node);
+
+      remaining = skip_repeated_helper_calls(node, rest);
+    }
   }
 
   fn emit_document(&mut self, node: &DocumentNode) {
@@ -609,6 +619,35 @@ fn has_helper_call_body(element: &HTMLElementNode) -> bool {
     (Some(open_tag_location), Some(body_location)) => open_tag_location.start == body_location.start,
     _ => false,
   }
+}
+
+fn helper_call_location(node: &AnyNode) -> Option<Location> {
+  let AnyNode::HTMLElementNode(element) = node else {
+    return None;
+  };
+
+  match element.open_tag {
+    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(ref open_tag)) => open_tag.location,
+    _ => None,
+  }
+}
+
+fn skip_repeated_helper_calls<'a>(node: &AnyNode, mut nodes: &'a [AnyNode]) -> &'a [AnyNode] {
+  let Some(call) = helper_call_location(node) else {
+    return nodes;
+  };
+
+  let separator_location = Some(Location::new(call.start, call.start));
+
+  while let [AnyNode::HTMLTextNode(separator), element, rest @ ..] = nodes {
+    if separator.location != separator_location || helper_call_location(element) != Some(call) {
+      break;
+    }
+
+    nodes = rest;
+  }
+
+  nodes
 }
 
 fn ensure_locations(tracked_locations: bool, node_type: &str) -> Result<(), PrintError> {
