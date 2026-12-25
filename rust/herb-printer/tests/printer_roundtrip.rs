@@ -43,3 +43,25 @@ fn identity_roundtrip() {
 
   assert_eq!(failures, 0, "{failures} roundtrip mismatches");
 }
+
+#[test]
+fn identity_roundtrip_action_view_helpers() {
+  let options = herb::ParserOptions {
+    track_whitespace: true,
+    action_view_helpers: true,
+    ..Default::default()
+  };
+
+  let cases = [
+    "<%= tag.div(\"Hello\", title: \"a\") %>",
+    "<%= tag.div(@name) %>",
+    "<%= link_to \"Home\", \"/\" %>",
+    "<%= tag.div do %><%= tag.p(\"Hello\") %><% end %>",
+  ];
+
+  for source in cases {
+    let result = herb::parse_with_options(source, &options).unwrap();
+
+    assert_eq!(IdentityPrinter::print_document(&result.value), source);
+  }
+}

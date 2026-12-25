@@ -231,9 +231,19 @@ pub trait Printer: Visitor + Default {
       }
     }
 
-    self.enter_indent();
-    self.visit_all(&node.body);
-    self.exit_indent();
+    let is_body_inside_open_tag = matches!(
+      node.open_tag,
+      Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(_))
+    ) && matches!(
+      node.close_tag,
+      Some(ERBEndNodeOrHTMLCloseTagNodeOrHTMLOmittedCloseTagNodeOrHTMLVirtualCloseTagNode::HTMLVirtualCloseTagNode(_))
+    );
+
+    if !is_body_inside_open_tag {
+      self.enter_indent();
+      self.visit_all(&node.body);
+      self.exit_indent();
+    }
 
     if let Some(ref close_tag) = node.close_tag {
       match close_tag {
