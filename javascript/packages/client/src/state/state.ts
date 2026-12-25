@@ -845,7 +845,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
   }
 
   private steersServer(manifest: StateManifest, scope: StateScope, names: string[]): boolean {
-    if (scope.item !== null || this.slots.renderModeFor(scope.region.file) !== "server") {
+    if (scope.item !== null || this.slots.renderModeFor(scope.region.file, undefined, scope.region.version) !== "server") {
       return false
     }
 

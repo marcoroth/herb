@@ -3,10 +3,11 @@
  *
  * A template compiled in client mode ships the branches a conditional did not take and the shape
  * of a row a collection has none of, keyed by the slot they belong to. The store holds one set per
- * template, replaced whenever a newer version of that template arrives, and hands back a copy
- * filled with whatever values it is given. The render mode it reports comes only from what the
- * template itself shipped, so a branch the client captured or a payload sent along never makes a
- * server-rendered template look client-rendered.
+ * template and version, because a page can show two versions of a template at once, and hands back
+ * a copy filled with whatever values it is given. Asked without a version, it answers for the one
+ * the server delivered last, which a branch the client captured from another version never changes. The render mode it reports comes only from what the template itself shipped, so
+ * a branch the client captured or a payload sent along never makes a server-rendered template look
+ * client-rendered.
  */
 
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
@@ -19,26 +20,17 @@ import { parseStaticsIdentity } from "../markup/markers"
 import type { FragmentMap, PartsResolver, RenderMode, SlotValues, StaticsIdentity } from "../types"
 
 interface Parked {
-  version: string
   fragments: FragmentMap
   provisional: Set<string>
   sent: Set<string>
 }
 
 export class Statics {
-  private held = new Map<string, Parked>()
+  private held = new Map<string, Map<string, Parked>>()
+  private delivered = new Map<string, string>()
 
   park(identity: StaticsIdentity, key: string, fragment: DocumentFragment, provisional = false): boolean {
-    const { file, version } = identity
-    const held = this.held.get(file)
-
-    let parked: Parked = { version, fragments: new Map(), provisional: new Set(), sent: new Set() }
-
-    if (held && held.version === version) {
-      parked = held
-    }
-
-    this.held.set(file, parked)
+    const parked = this.hold(identity)
 
     if (parked.fragments.has(key) && (provisional || !parked.provisional.has(key))) {
       return false
@@ -56,16 +48,9 @@ export class Statics {
   }
 
   push(identity: StaticsIdentity, key: string, fragment: DocumentFragment): void {
-    const { file, version } = identity
-    const held = this.held.get(file)
+    const parked = this.hold(identity)
 
-    let parked: Parked = { version, fragments: new Map(), provisional: new Set(), sent: new Set() }
-
-    if (held && held.version === version) {
-      parked = held
-    }
-
-    this.held.set(file, parked)
+    this.delivered.set(identity.file, identity.version)
     parked.fragments.set(key, fragment)
     parked.provisional.delete(key)
   }
@@ -80,7 +65,8 @@ export class Statics {
 
       for (const { key, fragment, provisional } of parkedBranches(element)) {
         this.park(identity, key, fragment, provisional)
-        this.held.get(identity.file)?.sent.add(key)
+        this.delivered.set(identity.file, identity.version)
+        this.of(identity.file, identity.version)?.sent.add(key)
       }
 
       element.remove()
@@ -88,21 +74,21 @@ export class Statics {
   }
 
   evaluated(identity: StaticsIdentity, key: string): boolean {
-    const held = this.held.get(identity.file)
+    const held = this.of(identity.file, identity.version)
 
-    return held !== undefined && held.version === identity.version && held.fragments.has(key) && !held.provisional.has(key)
+    return held !== null && held.fragments.has(key) && !held.provisional.has(key)
   }
 
-  parked(file: string, key: string): DocumentFragment | null {
-    return this.held.get(file)?.fragments.get(key) ?? null
+  parked(file: string, key: string, version?: string): DocumentFragment | null {
+    return this.of(file, version)?.fragments.get(key) ?? null
   }
 
   all(): DocumentFragment[] {
-    return [...this.held.values()].flatMap((parked) => [...parked.fragments.values()])
+    return [...this.held.values()].flatMap((versions) => [...versions.values()]).flatMap((parked) => [...parked.fragments.values()])
   }
 
   keys(file: string): string[] {
-    return [...(this.held.get(file)?.fragments.keys() ?? [])]
+    return [...(this.of(file)?.fragments.keys() ?? [])]
   }
 
   branches(file: string, slot: number): number[] {
@@ -113,8 +99,8 @@ export class Statics {
       .sort((left, right) => left - right)
   }
 
-  mode(file: string, slot?: number): RenderMode {
-    const sent = [...(this.held.get(file)?.sent ?? [])]
+  mode(file: string, slot?: number, version?: string): RenderMode {
+    const sent = [...(this.of(file, version)?.sent ?? [])]
 
     if (slot === undefined) {
       return sent.length > 0 ? "client" : "server"
@@ -129,8 +115,8 @@ export class Statics {
     return parked ? "client" : "server"
   }
 
-  materialize(file: string, key: string, dynamics: SlotValues = {}, parts?: PartsResolver): DocumentFragment | null {
-    const parked = this.parked(file, key)
+  materialize(file: string, key: string, dynamics: SlotValues = {}, parts?: PartsResolver, version?: string): DocumentFragment | null {
+    const parked = this.parked(file, key, version)
 
     if (!parked) {
       return null
@@ -149,7 +135,48 @@ export class Statics {
     return fragment
   }
 
+  fragments(identity: StaticsIdentity): DocumentFragment[] {
+    return [...(this.of(identity.file, identity.version)?.fragments.values() ?? [])]
+  }
+
+  version(file: string): string | null {
+    return this.delivered.get(file) ?? [...(this.held.get(file)?.keys() ?? [])].pop() ?? null
+  }
+
+  current(): StaticsIdentity[] {
+    return this.identities().filter(({ file, version }) => version === this.version(file))
+  }
+
+  superseded(): StaticsIdentity[] {
+    return this.identities().filter(({ file, version }) => version !== this.version(file))
+  }
+
+  drop(identity: StaticsIdentity): void {
+    this.held.get(identity.file)?.delete(identity.version)
+  }
+
   clear(): void {
     this.held = new Map()
+    this.delivered = new Map()
+  }
+
+  private identities(): StaticsIdentity[] {
+    return [...this.held].flatMap(([file, versions]) => [...versions.keys()].map((version) => ({ file, version })))
+  }
+
+  private of(file: string, version = this.version(file)): Parked | null {
+    return version === null ? null : (this.held.get(file)?.get(version) ?? null)
+  }
+
+  private hold(identity: StaticsIdentity): Parked {
+    const versions = this.held.get(identity.file) ?? new Map<string, Parked>()
+    const parked = versions.get(identity.version) ?? { fragments: new Map(), provisional: new Set(), sent: new Set() }
+
+    versions.delete(identity.version)
+    versions.set(identity.version, parked)
+
+    this.held.set(identity.file, versions)
+
+    return parked
   }
 }

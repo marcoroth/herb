@@ -31,7 +31,7 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, regionsIn, regionsInValue, replaceProvisional, decodedText } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
@@ -198,6 +198,36 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return roots
   }
 
+  private switchedAwayRegions(): StaticsIdentity[] {
+    const found: StaticsIdentity[] = []
+
+    const walk = (slots: SlotMap): void => {
+      for (const slot of slots.values()) {
+        for (const [branch, values] of slot.shown ?? []) {
+          if (branch !== slot.branch) {
+            found.push(...Object.values(values).flatMap((value) => regionsInValue(value)))
+          }
+        }
+
+        for (const [branch, fragment] of slot.captured ?? []) {
+          if (branch !== slot.branch) {
+            found.push(...regionsIn(fragment))
+          }
+        }
+
+        for (const item of slot.items.values()) {
+          walk(item.slots)
+        }
+      }
+    }
+
+    for (const region of this.regions()) {
+      walk(region.slots)
+    }
+
+    return found
+  }
+
   private capturedIn(slot: Slot, roots: DocumentFragment[]): void {
     for (const fragment of slot.captured?.values() ?? []) {
       roots.push(fragment)
@@ -243,7 +273,35 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   prune(): number {
-    return this.index.prune()
+    const pruned = this.index.prune()
+
+    this.dropUnusedStatics()
+
+    return pruned
+  }
+
+  private dropUnusedStatics(): void {
+    let unused = this.statics.superseded()
+
+    if (unused.length === 0) {
+      return
+    }
+
+    const latest = this.statics.current().flatMap((identity) => this.statics.fragments(identity))
+    const used: StaticsIdentity[] = [...this.regions(), ...this.switchedAwayRegions(), ...latest.flatMap((root) => regionsIn(root))]
+
+    for (const region of used) {
+      const kept = unused.find((identity) => identity.file === region.file && identity.version === region.version)
+
+      if (kept) {
+        unused = unused.filter((identity) => identity !== kept)
+        used.push(...this.statics.fragments(kept).flatMap((root) => regionsIn(root)))
+      }
+    }
+
+    for (const identity of unused) {
+      this.statics.drop(identity)
+    }
   }
 
   pruneItems(slot: Slot): void {
@@ -366,7 +424,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       replaceProvisional(
         markup,
         slot.region,
-        (identity, key) => (this.statics.evaluated(identity, key) ? this.materialize(identity.file, key) : null),
+        (identity, key) => (this.statics.evaluated(identity, key) ? this.materialize(identity.file, key, {}, identity.version) : null),
         (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index),
         dynamics,
       )
@@ -381,12 +439,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     if (captured) {
       const copy = captured.cloneNode(true) as DocumentFragment
 
-      fillSlots(copy, { ...(slot.shown?.get(branch) ?? {}), ...dynamics }, false, (index) => this.manifests.partsForFile(slot.region.file, index))
+      fillSlots(copy, { ...(slot.shown?.get(branch) ?? {}), ...dynamics }, false, (index) => this.partsFor(slot.region, index))
 
       return copy
     }
 
-    return this.materialize(slot.region.file, branchKey(slot.index, branch), { ...(slot.shown?.get(branch) ?? {}), ...dynamics })
+    return this.materialize(slot.region.file, branchKey(slot.index, branch), { ...(slot.shown?.get(branch) ?? {}), ...dynamics }, slot.region.version)
   }
 
   private focusAutofocus(slot: Slot): void {
@@ -822,12 +880,16 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.statics.branches(file, slot)
   }
 
-  renderModeFor(file: string, slot?: number): RenderMode {
-    return this.statics.mode(file, slot)
+  renderModeFor(file: string, slot?: number, version?: string): RenderMode {
+    return this.statics.mode(file, slot, version)
   }
 
-  materialize(file: string, key: string, dynamics: SlotValues = {}): DocumentFragment | null {
-    return this.statics.materialize(file, key, dynamics, (index) => this.manifests.partsForFile(file, index))
+  materialize(file: string, key: string, dynamics: SlotValues = {}, version = this.statics.version(file)): DocumentFragment | null {
+    if (version === null) {
+      return null
+    }
+
+    return this.statics.materialize(file, key, dynamics, (index) => this.manifests.partsOf(file, version, index), version)
   }
 
   holdBranch(slot: Slot, branch: number | null): Promise<void> | null {
@@ -988,7 +1050,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private keyedMarkup(slot: Slot, dynamics: SlotValues): DocumentFragment | null {
-    const parked = this.materialize(slot.region.file, itemStaticsKey(slot.index), dynamics)
+    const parked = this.materialize(slot.region.file, itemStaticsKey(slot.index), dynamics, slot.region.version)
 
     if (parked) {
       for (const node of [...parked.childNodes]) {
@@ -1012,7 +1074,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     blankSlots(fragment, true)
     blankSeeds(fragment)
-    fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
+    fillSlots(fragment, dynamics, false, (index) => this.partsFor(slot.region, index))
 
     return fragment
   }
