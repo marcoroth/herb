@@ -137,7 +137,6 @@ export class TextFlowEngine {
         if (inlineContent && isLineBreakingElement(child)) {
           pushInlineContent()
 
-          // Whatever follows starts a new line, so it has to flow with the text after it.
           break
         }
       } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
@@ -235,7 +234,6 @@ export class TextFlowEngine {
         continue
       }
 
-      // A run split at a line break keeps its count, so it isn't rescanned after every break.
       const adjacentCount = remainingAdjacentCount || countAdjacentInlineElements(children, index, processedIndices)
       remainingAdjacentCount = 0
 
@@ -254,7 +252,6 @@ export class TextFlowEngine {
 
             if (isERBTagNode(passed) || isNode(passed, HTMLElementNode)) passedCount++
 
-            // The run can skip nodes, e.g. own-line ERB tags, which still have to flow.
             if (!processedIndices.has(index)) textFlowBuffer.push(passed)
           }
 
