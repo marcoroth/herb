@@ -1014,6 +1014,7 @@ nodes:
             - "LiteralNode"
             - "ERBContentNode"
             - "ERBCommentNode"
+            - "HerbDirectiveNode"
 
     - name: "HTMLAttributeNode"
       fields:
