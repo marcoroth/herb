@@ -185,15 +185,29 @@ describe("CodeActionProvider", () => {
   })
 
   it.each([
-    ["opens a multi-line tag", "<%\n  foo\n  bar\n%>\n", 0],
-    ["is inside a multi-line tag", "<%\n  foo\n  bar\n%>\n", 1],
     ["ends in a tag that is never closed", "<p></p>\n<% foo", 1],
+    ["ends in a multi-line tag the offense is not in", "<p></p> <%\n  foo\n%>\n", 0],
   ])("doesn't offer to disable a rule on a line that %s", async (_description, source, line) => {
     const service = await createService()
     const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(line, 0, line, 1) }
     const titles = service.createCodeActions(URI, [diagnostic], source).map(action => action.title)
 
     expect(titles).toEqual(["Herb Linter: Disable `erb-no-silent-statement` in `.herb.yml`"])
+  })
+
+  it.each([
+    ["opens a multi-line tag", "<%\n  foo\n  bar\n%>\n", 0, 3, "%> <%# herb:disable erb-no-silent-statement %>"],
+    ["is inside a multi-line tag", "<%\n  foo\n  bar\n%>\n", 1, 3, "%> <%# herb:disable erb-no-silent-statement %>"],
+    ["is inside a tag with a comment behind it", "<%\n  foo\n%> <%# herb:disable bar %>\n", 1, 2, "%> <%# herb:disable bar, erb-no-silent-statement %>"],
+    ["is inside a tag closed on a line that opens another one", "<div\n  <%\n  foo\n%><%\n  bar\n%>\n>\n", 2, 6, "> <%# herb:disable erb-no-silent-statement %>"],
+  ])("disables a rule behind the tag when the line %s", async (_description, source, line, commentLine, newText) => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(line, 0, line, 1) }
+    const action = service.createCodeActions(URI, [diagnostic], source).find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(commentLine, 0, commentLine, source.split("\n")[commentLine].length), newText }
+    ])
   })
 
   it("disables a rule on the line that closes a multi-line tag", async () => {

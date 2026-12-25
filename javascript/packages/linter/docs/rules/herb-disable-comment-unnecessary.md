@@ -4,7 +4,7 @@
 
 ## Description
 
-Warns when a `<%# herb:disable ... %>` comment doesn't actually suppress any linter offenses on that line, indicating it's unnecessary and should be removed.
+Warns when a `<%# herb:disable ... %>` comment doesn't actually suppress any linter offenses on that line, indicating it's unnecessary and should be removed. A comment on the first or last line of a multi-line tag also counts as necessary when it suppresses an offense inside that tag.
 
 ## Rationale
 
@@ -22,6 +22,11 @@ Removing unnecessary disable comments keeps the codebase clean and ensures that 
 <DIV id='test-1'>content</DIV> <%# herb:disable html-tag-name-lowercase, html-attribute-double-quotes %>
 
 <DIV id='test-2'>content</DIV> <%# herb:disable all %>
+
+<%= text_field_tag :query, nil,
+  autofocus: true,
+  class: "search"
+%> <%# herb:disable a11y-no-autofocus-attribute %>
 ```
 
 ### 🚫 Bad

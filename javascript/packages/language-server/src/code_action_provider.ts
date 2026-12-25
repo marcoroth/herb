@@ -3,11 +3,11 @@ import { TextDocument } from "vscode-languageserver-textdocument"
 
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
-import { Linter } from "@herb-tools/linter"
+import { EnclosingTags, Linter } from "@herb-tools/linter"
 import { Project } from "./project"
 import { OPEN_DOCUMENT_COMMAND } from "./commands"
 
-import { isValidFramework } from "@herb-tools/core"
+import { isValidFramework, Position } from "@herb-tools/core"
 import { getFullDocumentRange, lspRangeFromLocation } from "@herb-tools/language-service"
 
 import type { Framework, HerbConfigOptions } from "@herb-tools/config"
@@ -17,6 +17,7 @@ import type { ProjectIndex } from "@herb-tools/analysis/node"
 import { VALID_FRAMEWORKS } from "@herb-tools/core"
 
 const FRAMEWORK_OPTION_RULE = "herb-config-framework-option"
+const HERB_DISABLE_COMMENT = /<%#\s*herb:disable\s+(.+?)\s*%>/
 
 export class CodeActionProvider {
   private project: Project
@@ -41,7 +42,7 @@ export class CodeActionProvider {
     const linesWithDisableAll = new Set<number>()
     const disableAllActions: CodeAction[] = []
     const linterDiagnostics = diagnostics.filter(diagnostic => diagnostic.source === "Herb Linter ")
-    const linesEndingInERBTag = linterDiagnostics.length > 0 ? this.linesEndingInERBTag(documentText) : new Set<number>()
+    const enclosingTags = linterDiagnostics.length > 0 ? this.enclosingTagsFor(documentText) : null
 
     for (const diagnostic of linterDiagnostics) {
       const ruleName = (diagnostic.data?.rule as string) || (typeof diagnostic.code === 'string' ? diagnostic.code : undefined)
@@ -52,7 +53,7 @@ export class CodeActionProvider {
         diagnostic,
         ruleName,
         documentText,
-        linesEndingInERBTag
+        enclosingTags
       )
 
       if (disableLineAction) {
@@ -77,7 +78,7 @@ export class CodeActionProvider {
           uri,
           diagnostic,
           documentText,
-          linesEndingInERBTag
+          enclosingTags
         )
 
         if (disableAllAction) {
@@ -179,9 +180,8 @@ export class CodeActionProvider {
     return codeActions
   }
 
-  private createDisableLineAction(uri: string, diagnostic: Diagnostic, ruleName: string, documentText: string, linesEndingInERBTag: Set<number>): CodeAction | null {
-    const line = diagnostic.range.start.line
-    const edit = this.createDisableCommentEdit(uri, line, ruleName, documentText, linesEndingInERBTag)
+  private createDisableLineAction(uri: string, diagnostic: Diagnostic, ruleName: string, documentText: string, enclosingTags: EnclosingTags | null): CodeAction | null {
+    const edit = this.createDisableCommentEdit(uri, diagnostic, ruleName, documentText, enclosingTags)
 
     if (!edit) return null
 
@@ -195,9 +195,8 @@ export class CodeActionProvider {
     return action
   }
 
-  private createDisableAllAction(uri: string, diagnostic: Diagnostic, documentText: string, linesEndingInERBTag: Set<number>): CodeAction | null {
-    const line = diagnostic.range.start.line
-    const edit = this.createDisableCommentEdit(uri, line, "all", documentText, linesEndingInERBTag)
+  private createDisableAllAction(uri: string, diagnostic: Diagnostic, documentText: string, enclosingTags: EnclosingTags | null): CodeAction | null {
+    const edit = this.createDisableCommentEdit(uri, diagnostic, "all", documentText, enclosingTags)
 
     if (!edit) return null
 
@@ -211,34 +210,34 @@ export class CodeActionProvider {
     return action
   }
 
-  private linesEndingInERBTag(documentText: string): Set<number> {
-    const lines = new Set<number>()
-    let openLine: number | null = null
-
-    for (const token of Herb.lex(documentText, this.config?.parserOptions).value) {
-      if (token.type === "TOKEN_ERB_START") {
-        openLine = token.location.start.line
-      } else if (openLine !== null && (token.type === "TOKEN_ERB_END" || token.type === "TOKEN_EOF")) {
-        const lastLine = token.type === "TOKEN_EOF" ? token.location.end.line : token.location.start.line - 1
-
-        for (let line = openLine; line <= lastLine; line++) {
-          lines.add(line - 1)
-        }
-
-        openLine = null
-      }
-    }
-
-    return lines
+  private enclosingTagsFor(documentText: string): EnclosingTags {
+    return new EnclosingTags(
+      Herb.parse(documentText, this.config?.parserOptions),
+      Herb.lex(documentText, this.config?.parserOptions)
+    )
   }
 
-  private createDisableCommentEdit(uri: string, line: number, ruleName: string, documentText: string, linesEndingInERBTag: Set<number>): WorkspaceEdit | null {
+  private disableCommentLine(start: Diagnostic["range"]["start"], lines: string[], enclosingTags: EnclosingTags | null): number | null {
+    if (start.line >= lines.length) return null
+    if (!enclosingTags) return start.line
+    if (HERB_DISABLE_COMMENT.test(lines[start.line])) return start.line
+
+    const column = Array.from(lines[start.line].slice(0, start.character)).length
+    const candidates = enclosingTags.disableLinesFor(new Position(start.line + 1, column))
+    const line = candidates.find(line => !enclosingTags.endsInsideERBTag(line))
+
+    return line === undefined ? null : line - 1
+  }
+
+  private createDisableCommentEdit(uri: string, diagnostic: Diagnostic, ruleName: string, documentText: string, enclosingTags: EnclosingTags | null): WorkspaceEdit | null {
     const lines = documentText.split(/\r\n|\r|\n/)
 
-    if (line >= lines.length) return null
+    const line = this.disableCommentLine(diagnostic.range.start, lines, enclosingTags)
+
+    if (line === null) return null
 
     const lineText = lines[line]
-    const existingDisableMatch = lineText.match(/<%#\s*herb:disable\s+(.+?)\s*%>/)
+    const existingDisableMatch = lineText.match(HERB_DISABLE_COMMENT)
 
     let textEdit: TextEdit
 
@@ -252,7 +251,7 @@ export class CodeActionProvider {
 
         textEdit = TextEdit.replace(
           Range.create(line, 0, line, lineText.length),
-          lineText.replace(/<%#\s*herb:disable\s+.+?\s*%>/, "<%# herb:disable all %>")
+          lineText.replace(HERB_DISABLE_COMMENT, "<%# herb:disable all %>")
         )
       } else {
         if (existingRules.includes(ruleName)) {
@@ -263,12 +262,10 @@ export class CodeActionProvider {
 
         textEdit = TextEdit.replace(
           Range.create(line, 0, line, lineText.length),
-          lineText.replace(/<%#\s*herb:disable\s+.+?\s*%>/, `<%# herb:disable ${newRules} %>`)
+          lineText.replace(HERB_DISABLE_COMMENT, `<%# herb:disable ${newRules} %>`)
         )
       }
     } else {
-      if (linesEndingInERBTag.has(line)) return null
-
       const disableComment = ruleName === "all"
         ? " <%# herb:disable all %>"
         : ` <%# herb:disable ${ruleName} %>`
