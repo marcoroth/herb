@@ -454,6 +454,33 @@ describe("Minifier", () => {
     })
   })
 
+  describe("element helpers parsed with `action_view_helpers`", () => {
+    test.each([
+      [`<%= tag.div "hello" %>`, `<%=tag.div "hello"%>`],
+      [`<%= tag.div content %>`, `<%=tag.div content%>`],
+      [`<%= tag.div { "hello" } %>`, `<%=tag.div { "hello" }%>`],
+      [`<%= tag.div do %> x <% end %>`, `<%=tag.div do%>x<%end%>`],
+      [`<%= tag.div do %> <%= tag.p "x" %> <% end %>`, `<%=tag.div do%><%=tag.p "x"%><%end%>`],
+      [`<p>a  <%= tag.b "x" %>  y</p>`, `<p>a <%=tag.b "x"%> y</p>`],
+      [`<%= content_tag :p, "x", class: "a" %>`, `<%=content_tag :p, "x", class: "a"%>`],
+      [`<%= content_tag :p do %> x <% end %>`, `<%=content_tag :p do%>x<%end%>`],
+      [`<%= link_to "a", "/x" %>`, `<%=link_to "a", "/x"%>`],
+      [`<%= link_to "/x" %>`, `<%=link_to "/x"%>`],
+      [`<%= link_to("/x") { "a" } %>`, `<%=link_to("/x") { "a" }%>`],
+      [`<%= link_to "/x" do %>a<% end %>`, `<%=link_to "/x" do%>a<%end%>`],
+      [`<%= javascript_tag "alert(1)" %>`, `<%=javascript_tag "alert(1)"%>`],
+      [`<%= javascript_tag do %>alert(1)<% end %>`, `<%=javascript_tag do%>alert(1)<%end%>`],
+      [`<%= javascript_tag do %>\n  alert(<%= x %>)\n<% end %>`, `<%=javascript_tag do%>\n  alert(<%=x%>)\n<%end%>`],
+      [`<%= javascript_include_tag "a", "b" %>`, `<%=javascript_include_tag "a", "b"%>`],
+      [`<%= stylesheet_link_tag "a", "b" %>`, `<%=stylesheet_link_tag "a", "b"%>`],
+      [`<head> <%= javascript_include_tag "a", "b" %> <%= stylesheet_link_tag "c", "d" %> </head>`, `<head><%=javascript_include_tag "a", "b"%><%=stylesheet_link_tag "c", "d"%></head>`],
+    ])("minifies %s", (template, expected) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(minify(parseResult.value)).toBe(expected)
+    })
+  })
+
   describe("comments", () => {
     test("removes HTML comments", () => {
       expect(minifier.minifyString(`<div><!-- a comment --><p>x</p></div>`)).toBe(`<div><p>x</p></div>`)

@@ -1,7 +1,16 @@
 import { Printer } from "./printer.js"
-import { getNodesBeforePosition, getNodesAfterPosition, isWhitespaceNode, sliceBetweenPositions } from "@herb-tools/core"
+import { getNodesBeforePosition, getNodesAfterPosition, getSourceBody, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isPositionEqual, isWhitespaceNode, sliceBetweenPositions } from "@herb-tools/core"
 
 import type * as Nodes from "@herb-tools/core"
+import type { Location } from "@herb-tools/core"
+
+function helperCallLocation(node: Nodes.Node): Location | null {
+  if (!isHTMLElementNode(node) || !isERBOpenTagNode(node.open_tag)) return null
+
+  const location = node.open_tag.location
+
+  return location && !isPositionEqual(location.start, location.end) ? location : null
+}
 
 /**
  * IdentityPrinter - Provides lossless reconstruction of the original source
@@ -18,12 +27,60 @@ import type * as Nodes from "@herb-tools/core"
  * parsed from, and falls back to a single separating space when that source is unavailable.
  */
 export class IdentityPrinter extends Printer {
+  private printedHelperCall: Location | null = null
+  private afterHelperCallSeparator = false
+
   static printERBNode(node: Nodes.ERBNode) {
     const printer = new IdentityPrinter()
 
     printer.printERBNode(node)
 
     return printer.context.getOutput()
+  }
+
+  print(...args: Parameters<Printer["print"]>): string {
+    this.printedHelperCall = null
+    this.afterHelperCallSeparator = false
+
+    return super.print(...args)
+  }
+
+  visit(node: Nodes.Node | null | undefined): void {
+    if (!node || this.isRepeatedHelperCall(node)) return
+
+    super.visit(node)
+
+    this.printedHelperCall = helperCallLocation(node)
+    this.afterHelperCallSeparator = false
+  }
+
+  visitAll(nodes: (Nodes.Node | null | undefined)[]): void {
+    nodes.forEach(node => this.visit(node))
+  }
+
+  visitChildNodes(node: Nodes.Node): void {
+    this.visitAll(node.compactChildNodes())
+  }
+
+  /**
+   * An asset helper call with several sources, like `<%= javascript_include_tag "a", "b" %>`, is
+   * parsed into one element per source. Every element carries the whole ERB tag, and the elements
+   * are separated by a line break that sits at the start of that tag.
+   */
+  private isRepeatedHelperCall(node: Nodes.Node): boolean {
+    const start = this.printedHelperCall?.start
+
+    if (!start) return false
+
+    if (isHTMLTextNode(node) && node.location && isPositionEqual(node.location.start, start)) {
+      this.afterHelperCallSeparator = true
+
+      return true
+    }
+
+    const location = helperCallLocation(node)
+
+    return this.afterHelperCallSeparator && !!location && isPositionEqual(location.start, start)
   }
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
@@ -107,7 +164,7 @@ export class IdentityPrinter extends Printer {
     }
 
     if (node.body) {
-      node.body.forEach(child => this.visit(child))
+      getSourceBody(node).forEach(child => this.visit(child))
     }
 
     if (node.close_tag) {

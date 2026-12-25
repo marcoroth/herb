@@ -241,4 +241,23 @@ describe("IndentPrinter", () => {
       expect(printIndented(input)).toBe(expected)
     })
   })
+
+  describe("Action View helpers", () => {
+    test.each([
+      [`<%= tag.div "hello" %>`, `<%= tag.div "hello" %>`],
+      [`<%= tag.div do %>\n<p>x</p>\n<% end %>`, `<%= tag.div do %>\n  <p>x</p>\n<% end %>`],
+      [`<%= content_tag :p, "x", class: "a" %>`, `<%= content_tag :p, "x", class: "a" %>`],
+      [`<%= content_tag :p do %>\nx\n<% end %>`, `<%= content_tag :p do %>\n  x\n<% end %>`],
+      [`<%= link_to "a", "/x" %>`, `<%= link_to "a", "/x" %>`],
+      [`<%= link_to "/x" do %>\na\n<% end %>`, `<%= link_to "/x" do %>\n  a\n<% end %>`],
+      [`<%= javascript_tag do %>alert(1)<% end %>`, `<%= javascript_tag do %>alert(1)<% end %>`],
+      [`<%= javascript_tag do %>\nalert(1)\n<% end %>`, `<%= javascript_tag do %>\n  alert(1)\n<% end %>`],
+      [`<%= javascript_include_tag "a", "b" %>`, `<%= javascript_include_tag "a", "b" %>`],
+      [`<head>\n<%= stylesheet_link_tag "a", "b" %>\n</head>`, `<head>\n  <%= stylesheet_link_tag "a", "b" %>\n</head>`],
+    ])("prints %j", (template, expected) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(IndentPrinter.print(parseResult.value)).toBe(expected)
+    })
+  })
 })

@@ -106,4 +106,67 @@ describe("IdentityPrinter", () => {
     expectPrintRoundTrip('<div>\n</div>', 'element with only newline')
     expectPrintRoundTrip('   \n   \t   ', 'only whitespace')
   })
+
+  describe("Action View helpers", () => {
+    test.each([
+      `<%= tag.div "hello" %>`,
+      `<%= tag.div content %>`,
+      `<%= tag.div { "hello" } %>`,
+      `<%= tag.div do %>x<% end %>`,
+      `<%= tag.div do %><%= tag.p "x" %><% end %>`,
+      `<div><%= tag.b "x" %> y</div>`,
+      `<%= content_tag :p, "x", class: "a" %>`,
+      `<%= content_tag :p do %>x<% end %>`,
+      `<%= link_to "a", "/x" %>`,
+      `<%= link_to "/x" %>`,
+      `<%= link_to("/x") { "a" } %>`,
+      `<%= link_to "/x" do %>a<% end %>`,
+      `<%= javascript_tag "alert(1)" %>`,
+      `<%= javascript_tag do %>alert(1)<% end %>`,
+      `<%= javascript_tag do %>\n  let a = <%= b.to_json %>;\n<% end %>`,
+      `<%= javascript_tag do %><% end %>`,
+      `<%= javascript_tag do %>\n//<![CDATA[\nalert(1)\n//]]>\n<% end %>`,
+      `<%= javascript_tag do %>a<![CDATA[x]]><% end %>`,
+      `<%= javascript_include_tag "a" %>`,
+      `<%= javascript_include_tag "a", "b" %>`,
+      `<%= javascript_include_tag "a", "b", "c", defer: true %>`,
+      `<%= stylesheet_link_tag "a", "b" %>`,
+      `<%= stylesheet_link_tag "a", "b" %><%= stylesheet_link_tag "a", "b" %>`,
+      `<%= stylesheet_link_tag "a", "b" %>\n<%= stylesheet_link_tag "a", "b" %>\n`,
+      `<head>\n  <%= javascript_include_tag "a", "b" %>\n  <%= stylesheet_link_tag "c", "d" %>\n</head>`,
+      `<% if x %><%= javascript_include_tag "a", "b" %><% else %>y<% end %>`,
+      `<div data-x="<%= javascript_include_tag "a", "b" %>"></div>`,
+    ])("prints %s unchanged", (template) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(IdentityPrinter.print(parseResult.value)).toBe(template)
+    })
+
+    test("prints the same helper call again when a printer is reused", () => {
+      const template = `<%= javascript_include_tag "a", "b" %>`
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+      const printer = new IdentityPrinter()
+
+      expect(printer.print(parseResult.value)).toBe(template)
+      expect(printer.print(parseResult.value)).toBe(template)
+    })
+
+    test("prints every helper element of a list that repeats one", () => {
+      const template = `<%= tag.div "hello" %>`
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+      const [element] = parseResult.value.children
+
+      expect(IdentityPrinter.print([element, element])).toBe(`${template}${template}`)
+    })
+
+    test.each([
+      [`<%= tag.br "x" %>`, `<%= tag.br "x" %>`],
+      [`<%= tag.br do %>x<% end %>`, `<%= tag.br do %>x`],
+      [`<%= tag.div do %>x`, `<%= tag.div do %>x`],
+    ])("prints %s with parse errors", (template, expected) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(IdentityPrinter.print(parseResult.value, { ignoreErrors: true })).toBe(expected)
+    })
+  })
 })
