@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0007_turbo_frame_tag with a symbol and a block"
+input: "{source: \"<%= turbo_frame_tag :\\\"a&b\\\" do %>c & d<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<turbo-frame id="a&amp;b">c & d</turbo-frame>'.freeze

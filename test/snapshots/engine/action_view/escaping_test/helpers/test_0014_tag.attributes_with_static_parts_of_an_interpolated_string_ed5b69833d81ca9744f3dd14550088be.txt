@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0014_tag.attributes with static parts of an interpolated string"
+input: "{source: \"<div <%= tag.attributes(title: \\\"a&\\\#{n}\\\") %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {n: 1}}}"
+---
+_buf = ::String.new; _buf << '<div title="a&amp;'.freeze; _buf << ::Herb::Engine.attr((n)); _buf << '"></div>'.freeze;
+_buf.to_s

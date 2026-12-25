@@ -11,6 +11,7 @@ require_relative "engine/runtime/session"
 require_relative "visitor/context_aware"
 require_relative "visitor/diagnostics"
 require_relative "engine/helpers"
+require_relative "engine/helper_escaper"
 require_relative "engine/compiler"
 require_relative "engine/errors"
 require_relative "diagnostic/formatter"
@@ -71,6 +72,8 @@ module Herb
       "\t" => "&#9;"
     ).freeze
 
+    UNESCAPE_TABLE = ESCAPE_TABLE.invert.freeze
+
     def initialize(input, properties = {})
       @context = Visitor::Context.new(
         file_path: properties[:filename],
@@ -112,6 +115,8 @@ module Herb
       if parser_errors.any?
         handle_parser_errors(parser_errors, input, parse_result.value)
       else
+        parse_result.value.accept(HelperEscaper.new) if @parser_options[:action_view_helpers]
+
         @visitors.each do |visitor|
           visitor.inherit_context(@context) if visitor.is_a?(Visitor::ContextAware)
           visitor.bufvar = @bufvar if visitor.respond_to?(:bufvar=)

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0005_false behind a postfix conditional"
+input: "{source: \"<%= tag.div(\\\"a&b\\\", escape: false) if show %>\", locals: {show: true}, options: {action_view_helpers: true}}"
+---
+<div>a&b</div>

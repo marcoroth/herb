@@ -414,5 +414,16 @@ module Engine
         assert_snapshot_matches(compiled, "inline_render_test-9")
       end
     end
+
+    test "escapes the static strings of a tag helper in an inlined partial" do
+      assert_compiled_snapshot(
+        '<%= tag.b "Q&A" %><%= render "shared/tag_helper" %>',
+        filename: "app/views/posts/index.html.erb",
+        project_path: PROJECT_PATH,
+        visitors: [Herb::Engine::InlineRender::Visitor.new],
+        parser_options: { action_view_helpers: true },
+        escape: false
+      )
+    end
   end
 end

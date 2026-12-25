@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0011_the word escape in a value"
+input: "{source: \"<%= tag.div \\\"escape: false & more\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div>escape: false &amp; more</div>'.freeze

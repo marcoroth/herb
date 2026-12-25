@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0003_false with static parts of an interpolated string"
+input: "{source: \"<%= tag.div title: \\\"a&\\\\\\\"\\\#{n}\\\", escape: false %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {n: 1}}}"
+---
+_buf = ::String.new; _buf << '<div title="a&&quot;'.freeze; _buf << ::Herb::Engine.attr((n)); _buf << '"></div>'.freeze;
+_buf.to_s

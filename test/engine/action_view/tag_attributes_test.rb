@@ -27,9 +27,8 @@ module Engine
         )
       end
 
-      # TODO: Rails HTML-escapes `>` in attribute values to `&gt;`, we don't
       test "tag.attributes with data hash containing special characters" do
-        assert_optimized_mismatch_snapshot(
+        assert_optimized_snapshot(
           '<div <%= tag.attributes(data: { controller: "hello", action: "click->hello#greet" }) %>></div>'
         )
       end

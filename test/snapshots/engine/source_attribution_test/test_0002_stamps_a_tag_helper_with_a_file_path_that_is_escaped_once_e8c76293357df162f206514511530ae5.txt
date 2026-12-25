@@ -1,0 +1,5 @@
+---
+source: "Engine::SourceAttributionTest#test_0002_stamps a tag helper with a file path that is escaped once"
+input: "{source: \"<%= link_to \\\"Q&A\\\", \\\"/\\\" %>\", locals: {}, options: {escape: false, visitors: [#<Herb::Engine::SourceAttributionVisitor>], filename: \"app/views/q&a.html.erb\"}}"
+---
+<a href="/" data-herb-source="app/views/q&amp;a.html.erb:1:1">Q&amp;A</a>

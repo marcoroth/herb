@@ -1,0 +1,62 @@
+# Generated from lib/herb/engine/helper_escaper.rb with RBS::Inline
+
+module Herb
+  class Engine
+    # Escapes the static strings of the Action View helpers the parser resolved, the way Action
+    # View escapes them when it calls the helper.
+    #
+    # The parser keeps a string the way Ruby sees it, so the text of `<%= tag.div "a<b" %>` is
+    # `a<b`. That is what the linter, the rewriters, and the language server read. The engine
+    # writes its tree out as markup, where that text has to be `a&lt;b`. It runs this over every
+    # tree it parses before the first visitor does, so a visitor finds markup in every literal, no
+    # matter if the literal came from a helper or was written as HTML.
+    #
+    # `tag` and `turbo_frame_tag` take an `escape:` option, and `content_tag` takes the same thing
+    # as its fourth argument. Action View leaves the strings alone when it is `false` or `nil`,
+    # except for a double quote in an attribute value, which it always replaces, and the string an
+    # inline block returns, which `capture` escapes before the helper reads the option. The content
+    # of `javascript_tag` is never escaped.
+    class HelperEscaper < Herb::Visitor
+      OPTION_SOURCES: Array[String]
+
+      ARGUMENT_SOURCE: String
+
+      ARGUMENT_POSITION: Integer
+
+      # : (Herb::AST::HTMLElementNode) -> void
+      def visit_html_element_node: (Herb::AST::HTMLElementNode) -> void
+
+      # : (Herb::AST::HTMLAttributeNode) -> void
+      def visit_html_attribute_node: (Herb::AST::HTMLAttributeNode) -> void
+
+      private
+
+      # : (Herb::AST::HTMLAttributeNode) -> bool
+      def resolved?: (Herb::AST::HTMLAttributeNode) -> bool
+
+      # : (Herb::AST::HTMLAttributeNode, bool) -> void
+      def escape_value: (Herb::AST::HTMLAttributeNode, bool) -> void
+
+      # : (Array[Herb::AST::Node]) -> void
+      def escape_content: (Array[Herb::AST::Node]) -> void
+
+      # : (String, String) -> bool
+      def escape?: (String, String) -> bool
+
+      # : (String, String) -> Prism::Node?
+      def escape_argument: (String, String) -> Prism::Node?
+
+      # : (Prism::Node?) -> Prism::Node?
+      def escape_option: (Prism::Node?) -> Prism::Node?
+
+      # : (String) -> bool
+      def block_content?: (String) -> bool
+
+      # : (String) -> Array[Prism::Node]
+      def arguments: (String) -> Array[Prism::Node]
+
+      # : (String) -> Prism::CallNode?
+      def call: (String) -> Prism::CallNode?
+    end
+  end
+end

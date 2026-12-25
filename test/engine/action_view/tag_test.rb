@@ -169,9 +169,8 @@ module Engine
         )
       end
 
-      # TODO: Rails escapes string content arguments (e.g. & → &amp;), but precompile inlines them as raw HTML.
       test "tag.p with HTML entity in content" do
-        assert_optimized_mismatch_snapshot('<%= tag.p "&copy; 2024 Example Corp" %>')
+        assert_optimized_snapshot('<%= tag.p "&copy; 2024 Example Corp" %>')
       end
 
       test "tag.div with script tag in attribute value" do

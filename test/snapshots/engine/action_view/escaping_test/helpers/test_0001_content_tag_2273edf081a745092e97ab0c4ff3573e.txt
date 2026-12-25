@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0001_content_tag"
+input: "{source: \"<%= content_tag :div, \\\"a<b\\\", title: \\\"a&b\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="a&amp;b">a&lt;b</div>

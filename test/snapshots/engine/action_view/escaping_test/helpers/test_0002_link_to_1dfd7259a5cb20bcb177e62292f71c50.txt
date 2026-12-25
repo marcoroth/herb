@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0002_link_to"
+input: "{source: \"<%= link_to \\\"Q&A\\\", \\\"/a?b=1&c=2\\\", title: \\\"a&b\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a title="a&amp;b" href="/a?b=1&amp;c=2">Q&amp;A</a>

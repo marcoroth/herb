@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0011_javascript_tag leaves its content alone"
+input: "{source: \"<%= javascript_tag \\\"if (a < b && c) alert('d')\\\", id: \\\"a&b\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script id="a&amp;b">
+//<![CDATA[
+if (a < b && c) alert('d')
+//]]>
+</script>

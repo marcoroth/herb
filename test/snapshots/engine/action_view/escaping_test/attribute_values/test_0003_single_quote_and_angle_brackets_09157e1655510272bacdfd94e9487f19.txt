@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0003_single quote and angle brackets"
+input: "{source: \"<%= tag.div title: \\\"it's <b>\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="it&#39;s &lt;b&gt;"></div>'.freeze

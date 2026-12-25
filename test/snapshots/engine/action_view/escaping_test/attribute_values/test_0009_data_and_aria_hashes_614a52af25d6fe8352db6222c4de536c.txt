@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::attribute values#test_0009_data and aria hashes"
+input: "{source: \"<%= tag.div data: { action: \\\"click->menu#open\\\" }, aria: { label: \\\"Q&A\\\" } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div data-action="click-&gt;menu#open" aria-label="Q&amp;A"></div>'.freeze

@@ -31,6 +31,8 @@ module Herb
 
     ATTRIBUTE_ESCAPE_TABLE: untyped
 
+    UNESCAPE_TABLE: untyped
+
     def initialize: (untyped input, ?untyped properties) -> untyped
 
     def self.h: (untyped value) -> untyped

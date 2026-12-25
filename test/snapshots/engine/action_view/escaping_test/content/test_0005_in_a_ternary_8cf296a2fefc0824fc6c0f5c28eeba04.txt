@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::content#test_0005_in a ternary"
+input: "{source: \"<%= show ? tag.div(\\\"a&b\\\") : tag.p(\\\"c&d\\\") %>\", locals: {show: false}, options: {action_view_helpers: true}}"
+---
+<p>c&amp;d</p>

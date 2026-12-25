@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0013_false with content in both an argument and an inline block"
+input: "{source: \"<%= tag.div(\\\"x<y\\\", escape: false) { \\\"c<d\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>c&lt;d</div>

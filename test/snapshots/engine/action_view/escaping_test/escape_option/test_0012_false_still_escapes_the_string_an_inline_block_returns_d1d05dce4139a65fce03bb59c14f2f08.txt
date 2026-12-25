@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::escape option#test_0012_false still escapes the string an inline block returns"
+input: "{source: \"<%= tag.div(title: \\\"a&b\\\", escape: false) { \\\"c<d\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="a&b">c&lt;d</div>

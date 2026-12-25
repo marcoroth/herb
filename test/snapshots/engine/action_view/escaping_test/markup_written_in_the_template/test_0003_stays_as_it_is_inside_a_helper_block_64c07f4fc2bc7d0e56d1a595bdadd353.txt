@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::markup written in the template#test_0003_stays as it is inside a helper block"
+input: "{source: \"<%= tag.div title: \\\"a&b\\\" do %>c & d <b title=\\\"e&f\\\">\\\"g\\\"</b><%= tag.i \\\"h&i\\\" %> & j<% end %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="a&amp;b">c & d <b title="e&f">"g"</b><i>h&amp;i</i> & j</div>

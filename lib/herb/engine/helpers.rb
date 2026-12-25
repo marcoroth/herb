@@ -43,6 +43,11 @@ module Herb
         end
       end
 
+      #: (String) -> String
+      def self.unescape(text)
+        text.gsub(/&#?\w+;/) { |entity| Engine::UNESCAPE_TABLE.fetch(entity, entity) }
+      end
+
       #: (String) -> bool
       def self.comment?(code)
         stripped = code.rstrip

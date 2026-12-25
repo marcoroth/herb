@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::EscapingTest::helpers#test_0015_tag.attributes with adjacent string literals"
+input: "{source: \"<div <%= tag.attributes(data: { action: \\\"click->menu#open \\\" \\\\\\n                                        \\\"keydown->menu#close\\\" }) %>></div>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div data-action="click-&gt;menu#open keydown-&gt;menu#close"></div>
