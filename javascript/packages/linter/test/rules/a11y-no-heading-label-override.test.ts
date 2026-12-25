@@ -255,6 +255,16 @@ describe("a11y-no-heading-label-override", () => {
     expectNoOffenses('<h1 aria-label="Outer"><% if compact %><a hidden aria-label="Hidden"><% else %><a><% end %></a></h1>')
   })
 
+  test("fails when the content is before a conditional open tag", () => {
+    expectOverride('<h1 aria-label="Other"><% if compact %><%= title %><span><% else %><span><% end %></span></h1>')
+    expectOverride('<h1 aria-label="Other"><% if compact %><span><% else %><%= content_tag :b, "Title" %><span><% end %></span></h1>')
+    expectOverride('<h1 aria-label="Other"><% if compact %><%= title %><span hidden><% else %><span hidden><% end %></span></h1>')
+  })
+
+  test("passes when the only content before a conditional open tag is hidden", () => {
+    expectNoOffenses('<h1 aria-label="Other"><% if compact %><%= content_tag :b, "Title", hidden: true %><span><% else %><span><% end %></span></h1>')
+  })
+
   test("fails for headings nested in a branch of a conditional open tag", () => {
     expectOverride('<% if compact %><div><h1 aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>')
     expectOverride('<% if compact %><div><% else %><div><section><h1 aria-label="Other">Title</h1></section><% end %>Outside</div>')

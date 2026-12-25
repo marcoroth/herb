@@ -417,6 +417,18 @@ describe("html-no-empty-headings", () => {
     expectNoOffenses('<h1><% if compact %><a hidden><% else %><a aria-label="Home"><% end %></a></h1>')
   })
 
+  test("passes for heading with ERB output before a conditional open tag", () => {
+    expectNoOffenses('<h1><% if compact %><%= title %><span><% else %><span><% end %></span></h1>')
+    expectNoOffenses('<h1><% if compact %><span><% else %><%= content_tag :b, "Title" %><span><% end %></span></h1>')
+    expectNoOffenses('<h1><% if compact %><%= title %><span hidden><% else %><span hidden><% end %></span></h1>')
+  })
+
+  test("fails for heading with only whitespace before a conditional open tag", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><% if compact %>  <span><% else %><span><% end %></span></h1>')
+  })
+
   test("fails for empty heading role in conditional open tags", () => {
     expectWarning('Heading element `<div role="heading">` must not be empty. Provide accessible text content for screen readers and SEO.')
 

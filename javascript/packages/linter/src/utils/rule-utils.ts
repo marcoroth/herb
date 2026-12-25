@@ -771,6 +771,21 @@ export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
   })
 }
 
+/**
+ * Returns the visible nodes that the branches of a conditional open tag have before their open tag.
+ */
+function getNodesBeforeConditionalOpenTag(node: HTMLElementNode): Node[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return []
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    return index === -1 ? [] : withoutHiddenContent(statements.slice(0, index))
+  })
+}
+
 function pairVisibleElements(nodes: Node[]): ElementBranch[] {
   const elements: ElementBranch[] = []
   let index = 0
@@ -930,6 +945,8 @@ class AccessibleContentVisitor extends Visitor {
   hasAccessibleContent = false
 
   visitHTMLElementNode(node: HTMLElementNode): void {
+    this.visitAll(getNodesBeforeConditionalOpenTag(node))
+
     const branches = getElementBranches(node).filter(({ container }) => !isHiddenFromAccessibilityTree(container))
 
     if (branches.some(({ container }) => isNamedImage(container) || hasLabel(container))) {
