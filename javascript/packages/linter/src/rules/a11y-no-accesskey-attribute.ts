@@ -1,6 +1,6 @@
 import { type ParseResult, type ParserOptions, type HTMLAttributeNode, getAttributeName } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
@@ -9,7 +9,7 @@ class NoAccesskeyAttributeVisitor extends BaseRuleVisitor {
     if (getAttributeName(node) === "accesskey") {
       this.addOffense(
         "Avoid using the `accesskey` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications.",
-        node.location,
+        attributeNameLocation(node),
       )
     }
 

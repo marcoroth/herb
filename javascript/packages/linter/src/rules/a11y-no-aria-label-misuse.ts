@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, VALID_ARIA_ROLES, decodeAttributeValue, getRoleTokens, asciiLowercase } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, VALID_ARIA_ROLES, decodeAttributeValue, getRoleTokens, asciiLowercase, attributeNameLocation } from "../utils/rule-utils.js"
 
 import { getTagLocalName, getStaticAttributeValue, hasStaticAttributeValue, getAttribute } from "@herb-tools/core"
 
@@ -72,7 +72,7 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
       if (NAME_RESTRICTED_ELEMENTS.includes(tagName) || (isNameProhibited && role === undefined)) {
         this.addOffense(
           `The \`${attributeName}\` attribute must not be used on the \`<${tagName}>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming.`,
-          attribute.location,
+          attributeNameLocation(attribute),
         )
 
         continue
@@ -83,7 +83,7 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
       if (role === undefined) {
         this.addOffense(
           `The \`${attributeName}\` attribute on \`<${tagName}>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead.`,
-          attribute.location,
+          attributeNameLocation(attribute),
         )
 
         continue
@@ -94,7 +94,7 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
       if (ROLES_WHICH_CANNOT_BE_NAMED.includes(role)) {
         this.addOffense(
           `The \`${attributeName}\` attribute on \`<${tagName}>\` is not allowed with ARIA role \`${role}\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`${attributeName}\` attribute.`,
-          attribute.location,
+          attributeNameLocation(attribute),
         )
       }
     }

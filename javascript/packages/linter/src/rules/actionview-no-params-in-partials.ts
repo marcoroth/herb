@@ -2,7 +2,7 @@ import { SourceOffsets, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
-import { requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "../utils/request-state-utils.js"
+import { readLocationOf, requestStateLookupFor, requestStateReadsOf, strictLocalAdvice } from "../utils/request-state-utils.js"
 import { localVariableName } from "../utils/strict-locals-utils.js"
 
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
@@ -45,7 +45,7 @@ export class ActionViewNoParamsInPartialsRule extends ParserRule {
 
     return requestStateReadsOf(result, "params", offsets, context).map(({ node, call, defaultedLocal, mayBeLocal, baseOffset }) => {
       const lookup = requestStateLookupFor(call)
-      const { startOffset, length } = (lookup?.node ?? node).location
+      const { startOffset, length } = lookup?.node.location ?? readLocationOf(node)
       const expression = substringFromByteOffset(source, baseOffset + startOffset, length)
       const message = defaultedLocal
         ? this.defaultMessageFor(defaultedLocal, expression)

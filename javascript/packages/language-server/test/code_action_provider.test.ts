@@ -184,6 +184,42 @@ describe("CodeActionProvider", () => {
     ])
   })
 
+  it.each([
+    ["opens a multi-line tag", "<%\n  foo\n  bar\n%>\n", 0],
+    ["is inside a multi-line tag", "<%\n  foo\n  bar\n%>\n", 1],
+    ["ends in a tag that is never closed", "<p></p>\n<% foo", 1],
+  ])("doesn't offer to disable a rule on a line that %s", async (_description, source, line) => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(line, 0, line, 1) }
+    const titles = service.createCodeActions(URI, [diagnostic], source).map(action => action.title)
+
+    expect(titles).toEqual(["Herb Linter: Disable `erb-no-silent-statement` in `.herb.yml`"])
+  })
+
+  it("disables a rule on the line that closes a multi-line tag", async () => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("a11y-no-autofocus-attribute"), range: Range.create(1, 2, 1, 11) }
+
+    const actions = service.createCodeActions(URI, [diagnostic], "<%= f.text_field :name,\n  autofocus: true %>\n")
+    const action = actions.find(action => action.title === "Herb Linter: Disable `a11y-no-autofocus-attribute` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(1, 0, 1, 20), newText: "  autofocus: true %> <%# herb:disable a11y-no-autofocus-attribute %>" }
+    ])
+  })
+
+  it("adds a rule to an existing comment in front of a multi-line tag", async () => {
+    const service = await createService()
+    const diagnostic = disableDiagnostic("erb-no-silent-statement")
+
+    const actions = service.createCodeActions(URI, [diagnostic], "<%# herb:disable foo %><%\n  bar\n%>\n")
+    const action = actions.find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, 25), newText: "<%# herb:disable foo, erb-no-silent-statement %><%" }
+    ])
+  })
+
   it("fixes indentation to the style the diagnostics were reported against", async () => {
     const service = await createService({ formatter: { indentStyle: "tab", indentWidth: 2 } })
     const document = TextDocument.create(URI, "erb", 1, "<div>\n  <span>Hello</span>\n</div>\n")

@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { ElementStackVisitor, attributeNameLocation } from "../utils/rule-utils.js"
 
 import { getAttributeName } from "@herb-tools/core"
 
@@ -23,7 +23,7 @@ class NoAriaUnsupportedElementsVisitor extends ElementStackVisitor {
 
     this.addOffense(
       `The \`${attributeName}\` attribute is not supported on the \`<${this.currentTagName}>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive.`,
-      node.location,
+      attributeNameLocation(node),
     )
 
     super.visitHTMLAttributeNode(node)

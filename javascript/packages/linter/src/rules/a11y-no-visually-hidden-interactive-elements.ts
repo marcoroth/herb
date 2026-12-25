@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { ElementStackVisitor, attributeValueTokenLocations, findElementAttribute, tagNameLocation } from "../utils/rule-utils.js"
 
 import { isKeyboardFocusableElement } from "../utils/rule-utils.js"
 import { getStaticAttributeValue, getTagLocalName } from "@herb-tools/core"
@@ -60,12 +60,15 @@ class NoVisuallyHiddenInteractiveElementsVisitor extends ElementStackVisitor {
     }
 
     const classValue = getStaticAttributeValue(node, "class")
-    const classes = classValue ? classValue.split(/\s+/) : []
+    const classAttribute = findElementAttribute(node, "class")
+    const classes = classValue ? classValue.split(/\s+/).filter(Boolean) : []
 
-    if (VISUALLY_HIDDEN_CLASSES.some((cls) => classes.includes(cls)) && !classes.some(isUndoClass)) {
+    const hiddenClass = classes.find((cls) => VISUALLY_HIDDEN_CLASSES.includes(cls))
+
+    if (hiddenClass && !classes.some(isUndoClass)) {
       this.addOffense(
         `The keyboard-focusable \`<${tagName}>\` element uses \`sr-only\` without a focus reveal class, so sighted keyboard users may think focus was lost. Remove \`sr-only\` or add a class such as \`focus:not-sr-only\` to reveal the element when it receives focus.`,
-        node.tag_name!.location,
+        classAttribute ? attributeValueTokenLocations(classAttribute, classes)[classes.indexOf(hiddenClass)] : tagNameLocation(node),
       )
     } else {
       const localHiddenIndex = hiddenAncestorIndex(this.ancestorAttributes)
