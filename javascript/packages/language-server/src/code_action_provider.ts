@@ -222,9 +222,8 @@ export class CodeActionProvider {
     if (!enclosingTags) return start.line
     if (HERB_DISABLE_COMMENT.test(lines[start.line])) return start.line
 
-    const column = Array.from(lines[start.line].slice(0, start.character)).length
-    const candidates = enclosingTags.disableLinesFor(new Position(start.line + 1, column))
-    const line = candidates.find(line => !enclosingTags.endsInsideERBTag(line))
+    const candidates = enclosingTags.disableLinesFor(new Position(start.line + 1, start.character))
+    const line = candidates.find(line => HERB_DISABLE_COMMENT.test(lines[line - 1]) || !enclosingTags.endsInsideERBTag(line))
 
     return line === undefined ? null : line - 1
   }

@@ -39,6 +39,8 @@ describe("herb:disable comments around multi-line tags", () => {
     ["on the last line of an open tag", '<div\n  class="a"\n  title="b"\n>Text</div> <%# herb:disable html-no-title-attribute %>'],
     ["on the line of the attribute", '<div\n  title="b" <%# herb:disable html-no-title-attribute %>\n  class="a"\n>Text</div>'],
     ["on an open tag around the ERB tag", '<div\n  class="a"\n  <%\n    posts.touch(1)\n  %>\n> <%# herb:disable erb-no-silent-statement %>\n</div>'],
+    ["behind another comment", "<%\n  posts.touch(1)\n%> <%# explanation %> <%# herb:disable erb-no-silent-statement %>"],
+    ["behind another comment on a single line", "<% posts.touch(1) %> <%# explanation %> <%# herb:disable erb-no-silent-statement %>"],
     ["behind an ERB tag with carriage returns", "<%\r  posts.touch(1)\r%> <%# herb:disable erb-no-silent-statement %>"],
   ])("a comment %s disables the offense and is necessary", (_description, source) => {
     expect(reported(source)).toEqual([])

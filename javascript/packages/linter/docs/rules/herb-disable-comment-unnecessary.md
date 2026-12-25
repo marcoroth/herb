@@ -24,8 +24,8 @@ Removing unnecessary disable comments keeps the codebase clean and ensures that 
 <DIV id='test-2'>content</DIV> <%# herb:disable all %>
 
 <%= text_field_tag :query, nil,
-  autofocus: true,
-  class: "search"
+  class: "search",
+  autofocus: true
 %> <%# herb:disable a11y-no-autofocus-attribute %>
 ```
 

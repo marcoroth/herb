@@ -598,8 +598,8 @@ You can't place a comment on a line inside a multi-line ERB tag. For an offense 
 
 ```erb
 <%= text_field_tag :query, nil,
-  autofocus: true,
-  class: "search"
+  class: "search",
+  autofocus: true
 %> <%# herb:disable a11y-no-autofocus-attribute %>
 
 <div <%# herb:disable html-no-title-attribute %>

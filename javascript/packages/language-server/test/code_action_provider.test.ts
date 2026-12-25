@@ -7,6 +7,8 @@ import { CodeActionParams, Diagnostic, DiagnosticSeverity, Range } from "vscode-
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
+import { Linter, rules } from "@herb-tools/linter"
+import { lspRangeFromLocation } from "@herb-tools/language-service"
 
 import { CodeActionProvider } from "../src/code_action_provider"
 import { Project } from "../src/project"
@@ -231,6 +233,33 @@ describe("CodeActionProvider", () => {
 
     expect(action?.edit?.changes?.[URI]).toEqual([
       { range: Range.create(0, 0, 0, 25), newText: "<%# herb:disable foo, erb-no-silent-statement %><%" }
+    ])
+  })
+
+  it("adds a rule to an existing comment in front of a tag that closes where another one opens", async () => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(1, 2, 1, 5) }
+
+    const actions = service.createCodeActions(URI, [diagnostic], "<%# herb:disable foo %><%\n  bar\n%><%\n  baz\n%>\n")
+    const action = actions.find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, 25), newText: "<%# herb:disable foo, erb-no-silent-statement %><%" }
+    ])
+  })
+
+  it("disables a reported offense behind a multi-line tag that follows emoji", async () => {
+    const service = await createService()
+    const source = `${"😀".repeat(8)}<% posts.touch(1)\n%>\n`
+    const linter = new Linter(Herb, rules.filter(rule => rule.ruleName === "erb-no-silent-statement"))
+    const [offense] = linter.lint(source).offenses
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: lspRangeFromLocation(offense.location) }
+
+    const actions = service.createCodeActions(URI, [diagnostic], source)
+    const action = actions.find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(1, 0, 1, 2), newText: "%> <%# herb:disable erb-no-silent-statement %>" }
     ])
   })
 
