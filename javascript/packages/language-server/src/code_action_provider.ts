@@ -17,7 +17,7 @@ import type { ProjectIndex } from "@herb-tools/analysis/node"
 import { VALID_FRAMEWORKS } from "@herb-tools/core"
 
 const FRAMEWORK_OPTION_RULE = "herb-config-framework-option"
-const HERB_DISABLE_COMMENT = /<%#\s*herb:disable\s+(.+?)\s*%>/
+const HERB_DISABLE_COMMENT = /<%#\s*herb:disable\s([^%]+)%>/
 
 export class CodeActionProvider {
   private project: Project

@@ -234,6 +234,26 @@ describe("CodeActionProvider", () => {
     ])
   })
 
+  it("adds a rule to an existing comment with extra whitespace", async () => {
+    const service = await createService()
+    const source = "<DIV></DIV> <%#  herb:disable   foo ,  bar   %>"
+    const action = service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source).find(action => action.title === "Herb Linter: Disable `html-tag-name-lowercase` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, source.length), newText: "<DIV></DIV> <%# herb:disable foo, bar, html-tag-name-lowercase %>" }
+    ])
+  })
+
+  it("handles a long run of whitespace in an unclosed comment quickly", async () => {
+    const service = await createService()
+    const source = `<%#herb:disable${"\t".repeat(4000)}`
+    const start = performance.now()
+
+    service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source)
+
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
   it("fixes indentation to the style the diagnostics were reported against", async () => {
     const service = await createService({ formatter: { indentStyle: "tab", indentWidth: 2 } })
     const document = TextDocument.create(URI, "erb", 1, "<div>\n  <span>Hello</span>\n</div>\n")
