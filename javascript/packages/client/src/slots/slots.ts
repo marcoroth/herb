@@ -660,6 +660,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return true
   }
 
+  private ready(slot: Slot): boolean {
+    return !this.busy(slot) && (this.writing.size === 0 || connected(slot.anchor))
+  }
+
   private busy(slot: Slot): boolean {
     for (const written of this.writing) {
       for (let current: Slot | null = written; current; current = current.parent) {
@@ -708,7 +712,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     this.holding = true
 
     try {
-      let position = this.queued.findIndex((entry) => !this.busy(entry.slot))
+      let position = this.queued.findIndex((entry) => this.ready(entry.slot))
 
       while (position !== -1) {
         const [{ slot, write }] = this.queued.splice(position, 1)
@@ -721,7 +725,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
           errors.push(error)
         }
 
-        position = this.queued.findIndex((entry) => !this.busy(entry.slot))
+        position = this.queued.findIndex((entry) => this.ready(entry.slot))
       }
     } finally {
       this.holding = false

@@ -574,6 +574,32 @@ describe("a queued write to a slot that an earlier queued write removed", () => 
   })
 })
 
+describe("a listener that writes a slot again while the permanent element holding it leaves", () => {
+  test("leaves the last write", () => {
+    const widget = `<x-leaving id="widget" data-herb-permanent=""><!--herb-slot:1-->old<!--/herb-slot:1--></x-leaving>`
+    const index = mounted(`<div><!--herb-slot:0-->${widget}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const child = index.slot(FILE, 1)!
+    const element = document.getElementById("widget")
+
+    leaving = () => {
+      const unsubscribe = index.subscribe({
+        valueWritten: () => {
+          unsubscribe()
+          index.update(child, "second")
+        },
+      })
+
+      index.update(child, "first")
+    }
+
+    index.update(parent, `new ${widget}`)
+
+    expect(document.getElementById("widget")).toBe(element)
+    expect(index.rangeOf(parent).toString()).toBe("new second")
+  })
+})
+
 describe("a listener that writes a slot thousands of times while it is being written", () => {
   test("leaves the last write", () => {
     const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
