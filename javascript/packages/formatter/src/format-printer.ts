@@ -25,6 +25,7 @@ interface ChildVisitResult {
 import {
   getTagName,
   getCombinedAttributeName,
+  hasHelperCallBody,
   isNode,
   isToken,
   isParseResult,
@@ -154,13 +155,6 @@ function getOpenTagChildren(element: HTMLElementNode): Node[] {
  */
 function getOpenTagClosing(element: HTMLElementNode): Token | null {
   return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_closing : null
-}
-
-/**
- * Checks if an element is an Action View helper call without a block, whose body comes from the call's arguments.
- */
-function hasHelperCallBody(element: HTMLElementNode): boolean {
-  return isNode(element.open_tag, ERBOpenTagNode) && !isNode(element.close_tag, ERBEndNode)
 }
 
 const MARKER_CANDIDATE_RANGES = [[0xFDD0, 0xFDEF], [0xE000, 0xF8FF]]
