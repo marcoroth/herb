@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, tagNameLocation, attributeValueLocation } from "../utils/rule-utils.js"
 import { getStaticAttributeValue, getAttribute, getAttributeValue, getTagLocalName } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -27,7 +27,7 @@ class IframeHasTitleVisitor extends BaseRuleVisitor {
     if (!attribute) {
       this.addOffense(
         "`<iframe>` elements must have a `title` attribute that describes the content of the frame for screen reader users.",
-        node.location,
+        tagNameLocation(node),
       )
 
       return
@@ -38,7 +38,7 @@ class IframeHasTitleVisitor extends BaseRuleVisitor {
     if (!value || value.trim() === "") {
       this.addOffense(
         "`<iframe>` elements must have a `title` attribute that describes the content of the frame for screen reader users.",
-        node.location,
+        attributeValueLocation(attribute),
       )
     }
   }

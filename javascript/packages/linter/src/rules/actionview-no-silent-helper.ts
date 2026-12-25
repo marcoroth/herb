@@ -86,7 +86,7 @@ class ActionViewNoSilentHelperVisitor extends BaseRuleVisitor<ActionViewNoSilent
     for (const match of collectDiscardedHelperCalls(prismNode)) {
       this.addOffense(
         `Avoid using \`${tagOpening} %>\` with \`${match.helperName}\`. Use \`<%= %>\` to ensure the helper's output is rendered.`,
-        node.location,
+        node.tag_opening!.location,
         { node: node as Mutable<ERBContentNode> },
       )
     }

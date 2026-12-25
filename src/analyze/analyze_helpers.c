@@ -1243,18 +1243,39 @@ static AST_NODE_T* create_static_output_node(
   }
 }
 
+position_T erb_content_position_at(
+  const AST_ERB_CONTENT_NODE_T* erb_node,
+  const source_offsets_T* source_offsets,
+  size_t offset_in_content
+) {
+  size_t content_offset = erb_node->content->range.from;
+
+  position_T content_start = erb_node->content->location.start;
+  position_T source_start = source_offsets_position_at(source_offsets, content_offset);
+  position_T position = source_offsets_position_at(source_offsets, content_offset + offset_in_content);
+
+  if (position.line == source_start.line) {
+    position.column = content_start.column + position.column - source_start.column;
+  }
+
+  position.line = content_start.line + position.line - source_start.line;
+
+  return position;
+}
+
 bool append_static_output_node(
   hb_array_T* statements,
   const pm_statements_node_t* body,
-  const analyzed_ruby_T* analyzed,
-  position_T content_start,
+  const AST_ERB_CONTENT_NODE_T* erb_node,
+  const source_offsets_T* source_offsets,
   static_output_node_type_T node_type,
   hb_allocator_T* allocator
 ) {
-  if (!statements || !body || !analyzed) { return false; }
+  if (!statements || !body || !erb_node || !erb_node->analyzed_ruby) { return false; }
   if (node_type == STATIC_OUTPUT_NODE_NONE) { return false; }
   if (body->body.size != 1) { return false; }
 
+  const analyzed_ruby_T* analyzed = erb_node->analyzed_ruby;
   const pm_node_t* literal = body->body.nodes[0];
   const uint8_t* parser_start = pm_parser_start(analyzed->parser);
   size_t source_length = (size_t) (pm_parser_end(analyzed->parser) - parser_start);
@@ -1269,9 +1290,8 @@ bool append_static_output_node(
   size_t offset = literal->location.start;
   size_t length = literal->location.length;
 
-  position_T start_position = { .line = content_start.line, .column = content_start.column + (uint32_t) offset };
-  position_T end_position = { .line = content_start.line,
-                              .column = content_start.column + (uint32_t) (offset + length) };
+  position_T start_position = erb_content_position_at(erb_node, source_offsets, offset);
+  position_T end_position = erb_content_position_at(erb_node, source_offsets, offset + length);
 
   AST_NODE_T* node = create_static_output_node(content, node_type, start_position, end_position, allocator);
 

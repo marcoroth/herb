@@ -63,6 +63,21 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal ["post", "index"], sites.values.flatten.first.locals
   end
 
+  test "records call sites in postfix conditionals and ternaries" do
+    row = write("_row.html.erb", "<tr></tr>")
+    empty = write("_empty.html.erb", "<tr></tr>")
+    entry = write("index.html.erb", <<~ERB)
+      <%= render "posts/row", post: post if post %>
+      <%= render "posts/empty" unless post %>
+      <%= post ? render("posts/row", index: index) : (render "posts/empty", title: "None") %>
+    ERB
+
+    sites, collected = collect(entry, File.read(entry))
+
+    assert_equal({ row => [["post"], ["index"]], empty => [[], ["title"]] }, sites.transform_values { |calls| calls.map(&:locals) })
+    assert_equal 0, collected.unresolved
+  end
+
   test "captures a static class attribute from an ancestor" do
     write("_row.html.erb", "<tr></tr>")
     entry = write("index.html.erb", '<table class="grid"><%= render "posts/row" %></table>')
@@ -192,6 +207,30 @@ class RenderGraphBuilderTest < Minitest::Spec
     row = write("_row.html.erb", "<tr></tr>")
 
     assert_equal ["html", "section"], graph_for.context_of(row).chains.first.tags
+  end
+
+  test "a layout without a yield contributes no call sites" do
+    write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
+    write_layout("posts.html.erb", "<html><section></section></html>")
+    entry = write("index.html.erb", "<p>hello</p>")
+
+    assert_empty graph_for.callers_of(entry)
+  end
+
+  test "a layout of another format does not block the fallback" do
+    layout = write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
+    write_layout("posts.turbo_stream.erb", "<turbo-stream></turbo-stream>")
+    entry = write("index.html.erb", "<p>hello</p>")
+
+    assert_equal layout, graph_for.callers_of(entry).first.caller
+  end
+
+  test "a layout matching the caller format wins its name" do
+    write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
+    turbo = write_layout("posts.turbo_stream.erb", "<turbo-stream><%= yield %></turbo-stream>")
+    entry = write("index.turbo_stream.erb", "<p>hello</p>")
+
+    assert_equal turbo, graph_for.callers_of(entry).first.caller
   end
 
   test "records the layout as the caller" do

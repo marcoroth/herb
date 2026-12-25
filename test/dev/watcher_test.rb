@@ -20,6 +20,10 @@ module Dev
       end
     end
 
+    def summary(events)
+      events.map { |event| [event.kind, event.relative_path] }
+    end
+
     def write(root, relative_path, content)
       path = File.join(root, relative_path)
 
@@ -91,6 +95,115 @@ module Dev
       end
     end
 
+    test "a template renamed away is a removal" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "index.html.erb", "<p>Hi</p>")
+        watcher.index
+
+        File.rename(path, File.join(root, "index.html.erb.bak"))
+        watcher.send(:handle, RawEvent.new("renamed", path))
+
+        assert_equal [:removed], events.map(&:kind)
+        assert_equal "<p>Hi</p>", events.first.previous
+        refute watcher.file_states.key?(path)
+      end
+    end
+
+    test "a template renamed into place is an addition" do
+      with_watcher do |root, watcher, events|
+        path = File.join(root, "index.html.erb")
+        staged = write(root, "index.html.erb.tmp", "<p>Hi</p>")
+
+        File.rename(staged, path)
+        watcher.send(:handle, RawEvent.new("renamed", path))
+
+        assert_equal [:added], events.map(&:kind)
+        assert_equal "<p>Hi</p>", events.first.current
+      end
+    end
+
+    test "a rename of a path it never saw emits nothing" do
+      with_watcher do |root, watcher, events|
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "ghost.html.erb")))
+
+        assert_empty events
+      end
+    end
+
+    test "a removed directory reports the templates it held as removed" do
+      with_watcher do |root, watcher, events|
+        write(root, "lib/a.html.erb", "a")
+        write(root, "lib/sub/b.html.erb", "b")
+        watcher.index
+
+        FileUtils.rm_rf(File.join(root, "lib"))
+        watcher.send(:handle, RawEvent.new("modified", File.join(root, "lib")))
+
+        assert_equal [[:removed, "lib/a.html.erb"], [:removed, "lib/sub/b.html.erb"]], summary(events).sort
+        assert_empty watcher.file_states
+      end
+    end
+
+    test "a directory moved into place reports its templates as added" do
+      with_watcher do |root, watcher, events|
+        watcher.index
+        write(root, "moved/a.html.erb", "a")
+        write(root, "moved/notes.txt", "not a template")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
+
+        assert_equal [[:added, "moved/a.html.erb"]], summary(events)
+      end
+    end
+
+    test "a directory moved into place reports templates in included hidden directories" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - "**/.templates/**/*.html.erb"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        watcher.index
+        write(root, "moved/.templates/card.html.erb", "card")
+        write(root, "moved/.cache/card.html.erb", "cache")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
+
+        assert_equal [[:added, "moved/.templates/card.html.erb"]], summary(events)
+      end
+    end
+
+    test "a removal it already reported stays silent" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "index.html.erb", "<p>Hi</p>")
+        watcher.index
+
+        File.delete(path)
+        watcher.send(:handle, RawEvent.new("removed", path))
+        watcher.send(:handle, RawEvent.new("removed", path))
+
+        assert_equal [:removed], events.map(&:kind)
+      end
+    end
+
+    test "a directory event inside an excluded or hidden directory emits nothing" do
+      with_watcher do |root, watcher, events|
+        watcher.index
+        write(root, "tmp/cache/a.html.erb", "a")
+        write(root, ".git/objects/a.html.erb", "a")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "tmp/cache")))
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, ".git/objects")))
+
+        assert_empty events
+      end
+    end
+
     test "an excluded path emits nothing" do
       with_watcher do |root, watcher, events|
         path = write(root, "node_modules/thing/index.html.erb", "<p>Hi</p>")
@@ -120,6 +233,168 @@ module Dev
         root = File.realpath(root)
 
         assert_equal [root], watcher_for(root, nil).watch_paths
+      end
+    end
+
+    test "an event for a named pipe reads nothing" do
+      with_watcher do |root, watcher, events|
+        FileUtils.mkdir_p(File.join(root, "app/views"))
+        pipe = File.join(root, "app/views/pipe.html.erb")
+        File.mkfifo(pipe)
+
+        handling = Thread.new { watcher.send(:handle, RawEvent.new("created", pipe)) }
+
+        assert handling.join(2)
+        assert_equal [], summary(events)
+      ensure
+        File.open(pipe, File::WRONLY | File::NONBLOCK, &:close) if handling&.alive?
+        handling&.join(1)
+      end
+    end
+
+    test "a removal for a file that exists again is ignored" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "app/views/index.html.erb", "<p>Hi</p>")
+        watcher.index
+        write(root, "app/views/index.html.erb", "<p>Hello</p>")
+
+        watcher.send(:handle, RawEvent.new("created", path))
+        watcher.send(:handle, RawEvent.new("removed", path))
+
+        assert_equal [[:changed, "app/views/index.html.erb"]], summary(events)
+        assert_equal "<p>Hello</p>", watcher.file_states[path]
+      end
+    end
+
+    test "a directory event for a link to the project reads nothing" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/views/index.html.erb", "<p>Hi</p>")
+        watcher.index
+        File.symlink(root, File.join(root, "linked"))
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "linked")))
+
+        assert_equal [], summary(events)
+      end
+    end
+
+    test "a directory named like a template reports the templates moved with it" do
+      with_watcher do |root, watcher, events|
+        directory = File.join(root, "app/pages.html.erb")
+        write(root, "app/pages.html.erb/card.html.erb", "card")
+
+        watcher.send(:handle, RawEvent.new("renamed", directory))
+        File.rename(directory, File.join(root, "pages.bak"))
+        watcher.send(:handle, RawEvent.new("renamed", directory))
+
+        assert_equal [[:added, "app/pages.html.erb/card.html.erb"], [:removed, "app/pages.html.erb/card.html.erb"]], summary(events)
+        assert_empty watcher.file_states
+      end
+    end
+
+    test "a swapped directory reports what changed inside it" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/views/a.html.erb", "old")
+        write(root, "app/views/b.html.erb", "same")
+        watcher.index
+
+        FileUtils.rm_rf(File.join(root, "app/views"))
+        write(root, "app/views/a.html.erb", "new")
+        write(root, "app/views/b.html.erb", "same")
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "app/views")))
+
+        assert_equal [[:changed, "app/views/a.html.erb"]], summary(events)
+        assert_equal "old", events.first.previous
+      end
+    end
+
+    test "a directory moved into place leaves out excluded templates" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            exclude:
+              - "app/private/**/*"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        write(root, "app/private/secret.html.erb", "secret")
+        write(root, "app/shared/card.html.erb", "card")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "app")))
+
+        assert_equal [[:added, "app/shared/card.html.erb"]], summary(events)
+      end
+    end
+
+    test "a named pipe in the asset builds reads nothing" do
+      with_watcher do |root, watcher, events|
+        FileUtils.mkdir_p(File.join(root, "app/assets/builds"))
+        pipe = File.join(root, "app/assets/builds/pipe.css")
+        File.mkfifo(pipe)
+
+        handling = Thread.new { watcher.send(:handle, RawEvent.new("created", pipe)) }
+
+        assert handling.join(2)
+        assert_equal [], summary(events)
+      ensure
+        File.open(pipe, File::WRONLY | File::NONBLOCK, &:close) if handling&.alive?
+        handling&.join(1)
+      end
+    end
+
+    test "an event outside the project emits nothing" do
+      Dir.mktmpdir do |base|
+        base = File.realpath(base)
+        root = File.join(base, "project")
+        FileUtils.mkdir_p(File.join(root, "app"))
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        outside = write(base, "elsewhere/card.html.erb", "<p>Hi</p>")
+
+        watcher.send(:handle, RawEvent.new("created", outside))
+
+        assert_equal [], summary(events)
+        assert_empty watcher.file_states
+      end
+    end
+
+    test "a template replaced by a directory is a removal" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "app/views/card.html.erb", "<p>Hi</p>")
+        watcher.index
+
+        File.delete(path)
+        FileUtils.mkdir_p(path)
+        watcher.send(:handle, RawEvent.new("created", path))
+
+        assert_equal [[:removed, "app/views/card.html.erb"]], summary(events)
+        assert_empty watcher.file_states
+      end
+    end
+
+    test "a directory moved into place reports templates matched by brace includes" do
+      Dir.mktmpdir do |root|
+        root = File.realpath(root)
+
+        File.write(File.join(root, ".herb.yml"), <<~YAML)
+          files:
+            include:
+              - "**/*.{text,json}.erb"
+        YAML
+
+        events = []
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+        watcher.index
+        write(root, "moved/card.text.erb", "<p>card</p>")
+        write(root, "moved/notes.txt", "not a template")
+
+        watcher.send(:handle, RawEvent.new("renamed", File.join(root, "moved")))
+
+        assert_equal [[:added, "moved/card.text.erb"]], summary(events)
       end
     end
 

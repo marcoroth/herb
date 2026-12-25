@@ -28,6 +28,7 @@ position_T prism_location_to_position_with_offset(
   const uint8_t* erb_content_source
 );
 
+pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to);
 void transform_tag_helper_blocks(const AST_NODE_T* node, analyze_ruby_context_T* context);
 bool transform_tag_helper_nodes(const AST_NODE_T* node, void* data);
 

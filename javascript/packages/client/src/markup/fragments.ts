@@ -1,12 +1,12 @@
 import { asList } from "../shared/arrays"
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
-import { branchKey, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
+import { branchKey, branchMarker, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
 import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 
-import { DEFAULT_SLOT_TYPE, PART_MARKER } from "./markers"
+import { DEFAULT_SLOT_TYPE, INTERPOLATED_SLOT_TYPES, PART_MARKER } from "./markers"
 import { ANCHOR_ATTRIBUTE, NAME_ATTRIBUTE } from "./anchors"
 
-import type { AnchorEntry, AttributeParts, FragmentMap, NameMap, PartsResolver, SlotValue, SlotValues } from "../types"
+import type { AnchorEntry, AttributeParts, NameMap, PartsResolver, SlotValue, SlotValues, StaticsIdentity } from "../types"
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
 
@@ -31,8 +31,79 @@ const HTML_ENTITIES: Record<string, string> = {
   "#x27": "'",
 }
 
+function nestedInRegion(fragment: DocumentFragment): Set<Node> {
+  const nested = new Set<Node>()
+
+  let depth = 0
+
+  for (const marker of markers(fragment)) {
+    if (marker.nodeType === Node.COMMENT_NODE) {
+      const kind = parseMarker((marker as Comment).data.trim())?.kind
+
+      if (kind === "region-open") {
+        depth += 1
+
+        continue
+      }
+
+      if (kind === "region-close") {
+        depth = Math.max(0, depth - 1)
+
+        continue
+      }
+    }
+
+    if (depth > 0) {
+      nested.add(marker)
+    }
+  }
+
+  return nested
+}
+
+function enclosingRegions(fragment: DocumentFragment, identity: StaticsIdentity): Map<Node, StaticsIdentity> {
+  const regions = [identity]
+  const found = new Map<Node, StaticsIdentity>()
+
+  for (const marker of markers(fragment)) {
+    if (marker.nodeType === Node.COMMENT_NODE) {
+      const parsed = parseMarker((marker as Comment).data.trim())
+
+      if (parsed?.kind === "region-open") {
+        regions.push({ file: parsed.file, version: parsed.version })
+
+        continue
+      }
+
+      if (parsed?.kind === "region-close") {
+        if (regions.length > 1) {
+          regions.pop()
+        }
+
+        continue
+      }
+    }
+
+    found.set(marker, regions[regions.length - 1])
+  }
+
+  return found
+}
+
+function ownSlotOpeners(fragment: DocumentFragment, nested: Set<Node>): Comment[] {
+  return slotOpeners(fragment).filter((open) => !nested.has(open))
+}
+
+function* ownAnchoredSlots(fragment: DocumentFragment, nested: Set<Node>): Generator<[Element, AnchorEntry]> {
+  for (const [element, entry] of anchoredSlots(fragment)) {
+    if (!nested.has(element)) {
+      yield [element, entry]
+    }
+  }
+}
+
 export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text = false, parts?: PartsResolver): void {
-  for (const open of slotOpeners(fragment)) {
+  for (const open of ownSlotOpeners(fragment, nestedInRegion(fragment))) {
     const index = slotOpenIndex(open.data.trim())
 
     if (index === null) {
@@ -59,7 +130,7 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
     range.insertNode(range.createContextualFragment(markup(value, text)))
   }
 
-  for (const [element, entry] of anchoredSlots(fragment)) {
+  for (const [element, entry] of ownAnchoredSlots(fragment, nestedInRegion(fragment))) {
     const value = dynamics[entry.index]
 
     if (value === undefined) {
@@ -90,6 +161,12 @@ export function fillSlots(fragment: DocumentFragment, dynamics: SlotValues, text
       if (whole !== null) {
         element.textContent = whole
       }
+
+      continue
+    }
+
+    if (entry.type === "raw_text" && !Array.isArray(value)) {
+      element.textContent = value
 
       continue
     }
@@ -148,9 +225,11 @@ function insideItem(node: Node, fragment: DocumentFragment): boolean {
 }
 
 export function valuesIn(fragment: DocumentFragment): SlotValues {
+  const nested = nestedInRegion(fragment)
+
   const found: SlotValues = {}
 
-  for (const open of slotOpeners(fragment)) {
+  for (const open of ownSlotOpeners(fragment, nested)) {
     const index = slotOpenIndex(open.data.trim())
 
     if (index === null || insideItem(open, fragment)) {
@@ -171,7 +250,7 @@ export function valuesIn(fragment: DocumentFragment): SlotValues {
     found[index] = fragmentMarkup(range.cloneContents())
   }
 
-  for (const [element, entry] of anchoredSlots(fragment)) {
+  for (const [element, entry] of ownAnchoredSlots(fragment, nested)) {
     if (entry.attribute !== null || entry.type !== DEFAULT_SLOT_TYPE) {
       continue
     }
@@ -206,8 +285,16 @@ export function blankSeeds(fragment: DocumentFragment): void {
   }
 }
 
-export function blankSlots(fragment: DocumentFragment): void {
-  for (const open of slotOpeners(fragment)) {
+export function blankSlots(
+  fragment: DocumentFragment,
+  keepNested = false,
+  identity?: StaticsIdentity,
+  parts?: (identity: StaticsIdentity) => PartsResolver,
+): void {
+  const nested = keepNested ? nestedInRegion(fragment) : new Set<Node>()
+  const regions = identity && parts ? enclosingRegions(fragment, identity) : null
+
+  for (const open of ownSlotOpeners(fragment, nested)) {
     if (!fragment.contains(open)) {
       continue
     }
@@ -231,7 +318,7 @@ export function blankSlots(fragment: DocumentFragment): void {
     range.deleteContents()
   }
 
-  for (const [element, entry] of anchoredSlots(fragment)) {
+  for (const [element, entry] of ownAnchoredSlots(fragment, nested)) {
     if (entry.attribute !== null) {
       if (entry.type === "boolean_attribute") {
         element.removeAttribute(entry.attribute)
@@ -242,7 +329,18 @@ export function blankSlots(fragment: DocumentFragment): void {
       continue
     }
 
-    if (entry.type === DEFAULT_SLOT_TYPE) {
+    if (entry.type === "raw_text_interpolation") {
+      const region = regions?.get(element)
+      const blank = blankValue(entry, region && parts ? parts(region) : undefined)
+
+      if (blank !== null) {
+        element.textContent = blank
+      }
+
+      continue
+    }
+
+    if (entry.type === DEFAULT_SLOT_TYPE || entry.type === "raw_text") {
       element.replaceChildren()
     }
   }
@@ -260,26 +358,166 @@ export function attributeNames(template: DocumentFragment): NameMap {
   return names
 }
 
-export function parkedBranches(element: HTMLTemplateElement): FragmentMap {
-  const branches: FragmentMap = new Map()
+export function replaceProvisional(
+  fragment: DocumentFragment,
+  identity: StaticsIdentity,
+  evaluated: (identity: StaticsIdentity, key: string) => DocumentFragment | null,
+  parts?: (identity: StaticsIdentity) => PartsResolver,
+  explicit: SlotValues = {},
+): void {
+  const regions = [identity]
+
+  for (const node of [...markers(fragment)]) {
+    if (node.nodeType !== Node.COMMENT_NODE || !fragment.contains(node)) {
+      continue
+    }
+
+    const comment = node as Comment
+    const marker = parseMarker(comment.data.trim())
+
+    if (marker?.kind === "region-open") {
+      regions.push({ file: marker.file, version: marker.version })
+    } else if (marker?.kind === "region-close") {
+      regions.pop()
+    }
+
+    if (marker?.kind !== "branch" || !marker.provisional) {
+      continue
+    }
+
+    const close = closingFor(comment, marker.index)
+
+    if (!close && comment.parentNode !== fragment) {
+      continue
+    }
+
+    const region = regions[regions.length - 1] ?? identity
+    const replacement = evaluated(region, branchKey(marker.index, marker.branch))
+
+    if (!replacement) {
+      continue
+    }
+
+    const range = document.createRange()
+
+    range.setStartBefore(comment)
+
+    if (close) {
+      range.setEndBefore(close)
+    } else {
+      range.setEndAfter(fragment.lastChild ?? comment)
+    }
+
+    carrySupplied(range.extractContents(), replacement, parts?.(region))
+    fillSlots(replacement, regions.length === 1 ? explicit : {}, false, parts?.(region))
+
+    if (!startsWithBranch(replacement, marker.index)) {
+      replacement.prepend(document.createComment(branchMarker(marker.index, marker.branch)))
+    }
+
+    range.insertNode(replacement)
+  }
+}
+
+function startsWithBranch(fragment: DocumentFragment, index: number): boolean {
+  return [...fragment.childNodes].some((node) => node.nodeType === Node.COMMENT_NODE && branchOf((node as Comment).data.trim())?.index === index)
+}
+
+export function carrySupplied(from: DocumentFragment, into: DocumentFragment, parts?: PartsResolver): void {
+  const values = Object.entries(valuesIn(from)).filter(([, value]) => value !== "")
+
+  fillSlots(into, Object.fromEntries(values), false, parts)
+
+  const targets = new Map<string, Element>()
+
+  for (const [element, entry] of ownAnchoredSlots(into, nestedInRegion(into))) {
+    targets.set(anchorKey(entry), element)
+  }
+
+  for (const [element, entry] of ownAnchoredSlots(from, nestedInRegion(from))) {
+    if (entry.type === DEFAULT_SLOT_TYPE || insideItem(element, from)) {
+      continue
+    }
+
+    const target = targets.get(anchorKey(entry))
+
+    if (!target) {
+      continue
+    }
+
+    if (entry.attribute === null) {
+      const content = element.textContent ?? ""
+
+      if (content !== "" && content !== blankValue(entry, parts)) {
+        target.textContent = content
+      }
+
+      continue
+    }
+
+    const value = element.getAttribute(entry.attribute)
+
+    if (value === null || (value === "" && entry.type !== "boolean_attribute") || value === blankValue(entry, parts)) {
+      continue
+    }
+
+    target.setAttribute(entry.attribute, value)
+  }
+}
+
+function anchorKey(entry: AnchorEntry): string {
+  return branchKey(entry.index, entry.attribute ?? entry.type)
+}
+
+function blankValue(entry: AnchorEntry, parts?: PartsResolver): string | null {
+  if (!INTERPOLATED_SLOT_TYPES.includes(entry.type)) {
+    return null
+  }
+
+  const pieces = parts?.(entry.index) ?? null
+
+  return pieces ? interpolateParts(pieces, pieces.slice(1).map(() => "")) : null
+}
+
+export function decodedText(markup: string): string {
+  const holder = document.createElement("textarea")
+
+  holder.innerHTML = markup
+
+  return holder.value
+}
+
+export interface ParkedBranch {
+  key: string
+  fragment: DocumentFragment
+  provisional: boolean
+}
+
+export function parkedBranches(element: HTMLTemplateElement): ParkedBranch[] {
+  const branches: ParkedBranch[] = []
 
   let current: DocumentFragment | null = null
+  let depth = 0
 
   for (const node of [...element.content.childNodes]) {
     if (node.nodeType === Node.COMMENT_NODE) {
-      const branch = branchOf((node as Comment).data.trim())
+      const marker = parseMarker((node as Comment).data.trim())
 
-      if (branch) {
+      if (marker?.kind === "region-open" || marker?.kind === "slot-open") {
+        depth += 1
+      } else if (marker?.kind === "region-close" || marker?.kind === "slot-close") {
+        depth -= 1
+      } else if (marker?.kind === "branch" && depth <= 0) {
         current = document.createDocumentFragment()
 
-        branches.set(branchKey(branch.index, branch.branch), current)
+        branches.push({ key: branchKey(marker.index, marker.branch), fragment: current, provisional: marker.provisional === true })
       }
     }
 
     current?.append(node)
   }
 
-  for (const fragment of branches.values()) {
+  for (const { fragment } of branches) {
     unwrapForeign(fragment)
   }
 

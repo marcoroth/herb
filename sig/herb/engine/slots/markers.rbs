@@ -8,6 +8,8 @@ module Herb
 
         ITEM_STATICS: String
 
+        PROVISIONAL: String
+
         SEED_VALUE_TYPES: String
 
         PREFIX: String
@@ -56,6 +58,9 @@ module Herb
 
         # : (Integer, Integer | String) -> String
         def branch: (Integer, Integer | String) -> String
+
+        # : (Integer, Integer | String) -> String
+        def provisional_branch: (Integer, Integer | String) -> String
 
         # : (Integer, Integer | String) -> String
         def statics_key: (Integer, Integer | String) -> String

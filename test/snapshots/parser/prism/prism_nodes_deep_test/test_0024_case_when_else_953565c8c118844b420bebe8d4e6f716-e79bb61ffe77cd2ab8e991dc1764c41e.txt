@@ -76,6 +76,22 @@ options: {prism_nodes: true, prism_nodes_deep: true}
         │   │   ├── content: " when :active " (location: (1:19)-(1:33))
         │   │   ├── tag_closing: "%>" (location: (1:33)-(1:35))
         │   │   ├── then_keyword: ∅
+        │   │   ├── prism_node:
+        │   │   │   └── @ WhenNode (location: (1:20)-(1:32))
+        │   │   │       ├── when_keyword_loc: (1:20)-(1:24)
+        │   │   │       ├── conditions: (1 item)
+        │   │   │       │   └── @ SymbolNode (location: (1:25)-(1:32))
+        │   │   │       │       ├── opening_loc: (1:25)-(1:26)
+        │   │   │       │       ├── content_loc: (1:26)-(1:32)
+        │   │   │       │       ├── closing_loc: ∅
+        │   │   │       │       ├── unescaped: "active"
+        │   │   │       │       ├── opening: ":"
+        │   │   │       │       ├── content: "active"
+        │   │   │       │       └── closing: ∅
+        │   │   │       ├── then_keyword_loc: ∅
+        │   │   │       ├── statements: ∅
+        │   │   │       ├── when_keyword: "when"
+        │   │   │       └── then_keyword: ∅
         │   │   └── statements: (1 item)
         │   │       └── @ HTMLTextNode (location: (1:35)-(1:41))
         │   │           └── content: "Active"
@@ -86,6 +102,22 @@ options: {prism_nodes: true, prism_nodes_deep: true}
         │       ├── content: " when :inactive " (location: (1:43)-(1:59))
         │       ├── tag_closing: "%>" (location: (1:59)-(1:61))
         │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ WhenNode (location: (1:44)-(1:58))
+        │       │       ├── when_keyword_loc: (1:44)-(1:48)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ SymbolNode (location: (1:49)-(1:58))
+        │       │       │       ├── opening_loc: (1:49)-(1:50)
+        │       │       │       ├── content_loc: (1:50)-(1:58)
+        │       │       │       ├── closing_loc: ∅
+        │       │       │       ├── unescaped: "inactive"
+        │       │       │       ├── opening: ":"
+        │       │       │       ├── content: "inactive"
+        │       │       │       └── closing: ∅
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
         │       └── statements: (1 item)
         │           └── @ HTMLTextNode (location: (1:61)-(1:69))
         │               └── content: "Inactive"

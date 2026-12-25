@@ -38,7 +38,7 @@ export interface TextFlowDelegate extends TextFlowAnalyzerDelegate {
 
   push(line: string): void
   pushWithIndent(line: string): void
-  renderInlineElementAsString(element: HTMLElementNode): string
+  renderInlineElementAsString(element: HTMLElementNode): string | null
   visit(node: Node): void
   markOutputEnd(target: Node | Token): void
   collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] }
@@ -116,6 +116,15 @@ export class TextFlowEngine {
 
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
         const rendered = this.delegate.renderInlineElementAsString(child)
+
+        if (rendered === null) {
+          if (inlineContent) pushInlineContent()
+
+          this.delegate.visit(child)
+          processedIndices.add(index)
+
+          return { processedIndices, lastIndex: index }
+        }
 
         if (!rendered) break
 
@@ -256,8 +265,14 @@ export class TextFlowEngine {
 
         if (node) {
           if (isNode(node, HTMLElementNode) && isLineBreakingElement(node)) {
-            this.delegate.pushWithIndent(this.delegate.renderInlineElementAsString(node))
-            this.delegate.markOutputEnd(node)
+            const rendered = this.delegate.renderInlineElementAsString(node)
+
+            if (rendered === null) {
+              this.delegate.visit(node)
+            } else {
+              this.delegate.pushWithIndent(rendered)
+              this.delegate.markOutputEnd(node)
+            }
           } else {
             this.delegate.visit(node)
           }

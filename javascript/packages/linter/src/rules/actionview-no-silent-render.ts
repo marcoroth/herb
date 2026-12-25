@@ -10,7 +10,7 @@ class ActionViewNoSilentRenderVisitor extends BaseRuleVisitor {
     if (!isERBOutputNode(node)) {
       this.addOffense(
         `Avoid using \`${node.tag_opening?.value} %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output.`,
-        node.location,
+        node.tag_opening?.location ?? node.location,
       )
     }
 

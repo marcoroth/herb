@@ -1,0 +1,54 @@
+---
+source: "Analyze::ActionView::TagHelper::AttributeSeparatorTest#test_0008_tag.attributes with an adjacent-string attribute value"
+input: |2-
+<div <%= tag.attributes(role: "a" "b") %>></div>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:48))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:42))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   │       ├── tag_closing: ">" (location: (1:41)-(1:42))
+    │   │       ├── children: (1 item)
+    │   │       │   └── @ HTMLAttributeNode (location: (1:24)-(1:37))
+    │   │       │       ├── name:
+    │   │       │       │   └── @ HTMLAttributeNameNode (location: (1:24)-(1:37))
+    │   │       │       │       └── children: (1 item)
+    │   │       │       │           └── @ LiteralNode (location: (1:24)-(1:37))
+    │   │       │       │               └── content: "role"
+    │   │       │       │
+    │   │       │       │
+    │   │       │       ├── equals: ": " (location: (1:28)-(1:30))
+    │   │       │       └── value:
+    │   │       │           └── @ HTMLAttributeValueNode (location: (1:24)-(1:37))
+    │   │       │               ├── open_quote: """ (location: (1:24)-(1:24))
+    │   │       │               ├── children: (2 items)
+    │   │       │               │   ├── @ LiteralNode (location: (1:24)-(1:37))
+    │   │       │               │   │   └── content: "a"
+    │   │       │               │   │
+    │   │       │               │   └── @ LiteralNode (location: (1:24)-(1:37))
+    │   │       │               │       └── content: "b"
+    │   │       │               │
+    │   │       │               ├── close_quote: """ (location: (1:37)-(1:37))
+    │   │       │               └── quoted: true
+    │   │       │
+    │   │       │
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   ├── body: []
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (1:42)-(1:48))
+    │   │       ├── tag_opening: "</" (location: (1:42)-(1:44))
+    │   │       ├── tag_name: "div" (location: (1:44)-(1:47))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (1:47)-(1:48))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (1:48)-(2:0))
+        └── content: "\n"

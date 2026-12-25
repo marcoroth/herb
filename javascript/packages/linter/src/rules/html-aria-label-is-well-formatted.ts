@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, StaticAttributeStaticValueParams } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, StaticAttributeStaticValueParams, attributeValueLocation } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
@@ -11,7 +11,7 @@ class AriaLabelIsWellFormattedVisitor extends AttributeVisitorMixin {
     if (attributeValue.match(/[\r\n]+/) || attributeValue.match(/&#10;|&#13;|&#x0A;|&#x0D;/i)) {
       this.addOffense(
         "The `aria-label` attribute value text should not contain line breaks. Use concise, single-line descriptions.",
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
 
       return
@@ -20,7 +20,7 @@ class AriaLabelIsWellFormattedVisitor extends AttributeVisitorMixin {
     if (this.looksLikeId(attributeValue)) {
       this.addOffense(
         "The `aria-label` attribute value should not be formatted like an ID. Use natural, sentence-case text instead.",
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
 
       return
@@ -29,7 +29,7 @@ class AriaLabelIsWellFormattedVisitor extends AttributeVisitorMixin {
     if (attributeValue.match(/^[a-z]/)) {
       this.addOffense(
         "The `aria-label` attribute value text should be formatted like visual text. Use sentence case (capitalize the first letter).",
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
     }
   }

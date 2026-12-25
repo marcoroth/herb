@@ -543,4 +543,26 @@ describe("a11y-no-aria-label-misuse", () => {
   test("passes for tag.button with aria-label", () => {
     expectNoOffenses('<%= tag.button aria_label: "Close" %>')
   })
+
+  test.each(["&#105;mg", "&#x69;mg", "&#X69;mg", "unknown&Tab;img"])("passes for span with character references in role=%s", (role) => {
+    expectNoOffenses(`<span role="${role}" aria-label="Warning"></span>`)
+  })
+
+  test("fails for a role that cannot be named written with a character reference", () => {
+    expectWarning('The `aria-label` attribute on `<span>` is not allowed with ARIA role `none` because that role cannot be named. Change the `role` to one that supports naming, or remove the `aria-label` attribute.')
+
+    assertOffenses('<span role="&#110;one" aria-label="Warning"></span>')
+  })
+
+  test.each([
+    '<%= tag.span role: "&#105;mg", aria_label: "Warning" %>',
+    '<%= tag.span "role" => "&#105;mg", aria_label: "Warning" %>',
+    '<span <%= tag.attributes role: "&#105;mg" %> aria-label="Warning"></span>',
+    '<%= tag.span role: "&#105;" "mg", aria_label: "Warning" %>',
+    '<span <%= tag.attributes role: "&#105;" "mg" %> aria-label="Warning"></span>',
+  ])("does not decode character references in a tag helper role %j", (source) => {
+    expectWarning('The `aria-label` attribute on `<span>` requires a permitted ARIA `role`. Add a valid `role` attribute (e.g. `role="region"`, `role="group"`, or `role="img"`), or use an interactive element like `<button>` or `<a>` instead.')
+
+    assertOffenses(source)
+  })
 })
