@@ -1,0 +1,112 @@
+---
+source: "Parser::IterationBlockTest#test_0082_each block inside an in branch combined with render_nodes"
+input: |2-
+<% case x %>
+<% in 1 %>
+  <% a.each do |b| %>
+    <%= render b %>
+  <% end %>
+<% end %>
+options: {iteration_nodes: true, render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(7:0))
+└── children: (2 items)
+    ├── @ ERBCaseMatchNode (location: (1:0)-(6:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case x " (location: (1:2)-(1:10))
+    │   ├── tag_closing: "%>" (location: (1:10)-(1:12))
+    │   ├── children: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:12)-(2:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── conditions: (1 item)
+    │   │   └── @ ERBInNode (location: (2:0)-(2:10))
+    │   │       ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   │       ├── content: " in 1 " (location: (2:2)-(2:8))
+    │   │       ├── tag_closing: "%>" (location: (2:8)-(2:10))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (2:10)-(3:2))
+    │   │           │   └── content: "\n  "
+    │   │           │
+    │   │           ├── @ ERBIterationBlockNode (location: (3:2)-(5:11))
+    │   │           │   ├── tag_opening: "<%" (location: (3:2)-(3:4))
+    │   │           │   ├── content: " a.each do |b| " (location: (3:4)-(3:19))
+    │   │           │   ├── tag_closing: "%>" (location: (3:19)-(3:21))
+    │   │           │   ├── receiver: "a" (location: (3:5)-(3:6))
+    │   │           │   ├── call_operator: "." (location: (3:6)-(3:7))
+    │   │           │   ├── message: "each" (location: (3:7)-(3:11))
+    │   │           │   ├── arguments: []
+    │   │           │   ├── block_opening: "do" (location: (3:12)-(3:14))
+    │   │           │   ├── body: (3 items)
+    │   │           │   │   ├── @ HTMLTextNode (location: (3:21)-(4:4))
+    │   │           │   │   │   └── content: "\n    "
+    │   │           │   │   │
+    │   │           │   │   ├── @ ERBRenderNode (location: (4:4)-(4:19))
+    │   │           │   │   │   ├── tag_opening: "<%=" (location: (4:4)-(4:7))
+    │   │           │   │   │   ├── content: " render b " (location: (4:7)-(4:17))
+    │   │           │   │   │   ├── tag_closing: "%>" (location: (4:17)-(4:19))
+    │   │           │   │   │   ├── keywords:
+    │   │           │   │   │   │   └── @ RubyRenderKeywordsNode (location: (4:4)-(4:19))
+    │   │           │   │   │   │       ├── partial: ∅
+    │   │           │   │   │   │       ├── template_path: ∅
+    │   │           │   │   │   │       ├── layout: ∅
+    │   │           │   │   │   │       ├── file: ∅
+    │   │           │   │   │   │       ├── inline_template: ∅
+    │   │           │   │   │   │       ├── body: ∅
+    │   │           │   │   │   │       ├── plain: ∅
+    │   │           │   │   │   │       ├── html: ∅
+    │   │           │   │   │   │       ├── renderable: ∅
+    │   │           │   │   │   │       ├── collection: ∅
+    │   │           │   │   │   │       ├── object: "b" (location: (4:15)-(4:16))
+    │   │           │   │   │   │       ├── as_name: ∅
+    │   │           │   │   │   │       ├── spacer_template: ∅
+    │   │           │   │   │   │       ├── formats: ∅
+    │   │           │   │   │   │       ├── variants: ∅
+    │   │           │   │   │   │       ├── handlers: ∅
+    │   │           │   │   │   │       ├── content_type: ∅
+    │   │           │   │   │   │       ├── locals: []
+    │   │           │   │   │   │       ├── state: []
+    │   │           │   │   │   │       └── state_location: ∅
+    │   │           │   │   │   │
+    │   │           │   │   │   ├── body: []
+    │   │           │   │   │   ├── block_arguments: []
+    │   │           │   │   │   ├── rescue_clause: ∅
+    │   │           │   │   │   ├── else_clause: ∅
+    │   │           │   │   │   ├── ensure_clause: ∅
+    │   │           │   │   │   └── end_node: ∅
+    │   │           │   │   │
+    │   │           │   │   └── @ HTMLTextNode (location: (4:19)-(5:2))
+    │   │           │   │       └── content: "\n  "
+    │   │           │   │
+    │   │           │   ├── block_arguments: (1 item)
+    │   │           │   │   └── @ RubyParameterNode (location: (3:16)-(3:17))
+    │   │           │   │       ├── name: "b" (location: (3:16)-(3:17))
+    │   │           │   │       ├── default_value: ∅
+    │   │           │   │       ├── kind: "positional"
+    │   │           │   │       └── required: true
+    │   │           │   │
+    │   │           │   ├── rescue_clause: ∅
+    │   │           │   ├── else_clause: ∅
+    │   │           │   ├── ensure_clause: ∅
+    │   │           │   └── end_node:
+    │   │           │       └── @ ERBEndNode (location: (5:2)-(5:11))
+    │   │           │           ├── tag_opening: "<%" (location: (5:2)-(5:4))
+    │   │           │           ├── content: " end " (location: (5:4)-(5:9))
+    │   │           │           └── tag_closing: "%>" (location: (5:9)-(5:11))
+    │   │           │
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (5:11)-(6:0))
+    │   │               └── content: "\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (6:0)-(6:9))
+    │           ├── tag_opening: "<%" (location: (6:0)-(6:2))
+    │           ├── content: " end " (location: (6:2)-(6:7))
+    │           └── tag_closing: "%>" (location: (6:7)-(6:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (6:9)-(7:0))
+        └── content: "\n"

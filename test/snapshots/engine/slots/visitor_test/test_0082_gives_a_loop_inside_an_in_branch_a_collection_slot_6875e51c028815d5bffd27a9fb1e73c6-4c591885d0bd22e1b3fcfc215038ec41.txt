@@ -1,0 +1,12 @@
+---
+source: "Engine::Slots::VisitorTest#test_0082_gives a loop inside an in branch a collection slot"
+input: "<% case @x %><% in 1 %><% @items.each do |item| %><li id=\"<%= item %>\"><%= item %></li><% end %><% end %>"
+options: {filename: "app/views/test.html.erb"}
+---
+file: app/views/test.html.erb
+version: 7700cd32
+
+slots:
+  index=0  type=collection  node_path=[0]  expression="@items.each do |item|"  key_source=id  key_expression="item"
+  index=1  type=attribute  node_path=[0, 0]  expression="item"  attribute="id"
+  index=2  type=child  node_path=[0, 0, 0]  expression="item"

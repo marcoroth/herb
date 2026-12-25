@@ -1,0 +1,55 @@
+---
+source: "Analyze::StrictLocalsTest#test_0065_strict locals declaration inside an in branch"
+input: |2-
+<% case x %>
+<% in 1 %>
+  <%# locals: (user:) %>
+<% end %>
+options: {strict_locals: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBCaseMatchNode (location: (1:0)-(4:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case x " (location: (1:2)-(1:10))
+    │   ├── tag_closing: "%>" (location: (1:10)-(1:12))
+    │   ├── children: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:12)-(2:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── conditions: (1 item)
+    │   │   └── @ ERBInNode (location: (2:0)-(2:10))
+    │   │       ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   │       ├── content: " in 1 " (location: (2:2)-(2:8))
+    │   │       ├── tag_closing: "%>" (location: (2:8)-(2:10))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (2:10)-(3:2))
+    │   │           │   └── content: "\n  "
+    │   │           │
+    │   │           ├── @ ERBStrictLocalsNode (location: (3:2)-(3:24))
+    │   │           │   ├── tag_opening: "<%#" (location: (3:2)-(3:5))
+    │   │           │   ├── content: " locals: (user:) " (location: (3:5)-(3:22))
+    │   │           │   ├── tag_closing: "%>" (location: (3:22)-(3:24))
+    │   │           │   └── locals: (1 item)
+    │   │           │       └── @ RubyParameterNode (location: (3:15)-(3:20))
+    │   │           │           ├── name: "user" (location: (3:15)-(3:20))
+    │   │           │           ├── default_value: ∅
+    │   │           │           ├── kind: "keyword"
+    │   │           │           └── required: true
+    │   │           │
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (3:24)-(4:0))
+    │   │               └── content: "\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:0)-(4:9))
+    │           ├── tag_opening: "<%" (location: (4:0)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:7))
+    │           └── tag_closing: "%>" (location: (4:7)-(4:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

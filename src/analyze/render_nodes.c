@@ -1367,7 +1367,7 @@ static void transform_render_nodes_in_array(hb_array_T* array, analyze_ruby_cont
 static void transform_render_in_node(const AST_NODE_T* node, analyze_ruby_context_T* context) {
   if (!node || !context) { return; }
 
-  transform_render_nodes_in_array(get_node_children_array(node), context);
+  transform_render_nodes_in_array(get_children_array_including_pattern_matching(node), context);
 }
 
 bool transform_render_nodes(const AST_NODE_T* node, void* data) {

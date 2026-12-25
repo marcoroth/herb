@@ -1,0 +1,11 @@
+---
+source: "Engine::Slots::VisitorTest#test_0083_gives a render inside an in branch a child slot"
+input: "<% case @x %><% in 1 %><%= render \"a\" do %><b><%= @a %></b><% end %><% end %>"
+options: {filename: "app/views/test.html.erb"}
+---
+file: app/views/test.html.erb
+version: f2b99303
+
+slots:
+  index=0  type=child  node_path=[0]  expression="render \"a\" do"
+  index=1  type=child  node_path=[0, 0]  expression="@a"

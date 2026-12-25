@@ -397,5 +397,14 @@ module Analyze
         <%# locals: (user:,) %>
       HTML
     end
+
+    test "strict locals declaration inside an in branch" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <% case x %>
+        <% in 1 %>
+          <%# locals: (user:) %>
+        <% end %>
+      HTML
+    end
   end
 end

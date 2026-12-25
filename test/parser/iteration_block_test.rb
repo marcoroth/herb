@@ -661,5 +661,27 @@ module Parser
         <% end %>
       HTML
     end
+
+    test "each block inside an in branch" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% case x %>
+        <% in 1 %>
+          <% a.each do |b| %>
+            <%= b %>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "each block inside an in branch combined with render_nodes" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true, render_nodes: true)
+        <% case x %>
+        <% in 1 %>
+          <% a.each do |b| %>
+            <%= render b %>
+          <% end %>
+        <% end %>
+      HTML
+    end
   end
 end
