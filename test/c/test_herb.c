@@ -6,6 +6,7 @@
 #include "../../src/include/util/source_length.h"
 
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -603,6 +604,65 @@ TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_returns_null_when_the_arena_runs_out_of_memory)
+  const char* source = "<% if a %><div class=\"b <%= c %>\">d</div><% end %>\n"
+                       "<%= javascript_tag do %>e <%= f %><% end %>\n"
+                       "<%= tag.p \"g\", id: \"h\" %><% i.each do |j| %><br><% end %>";
+
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+  options.transform_conditionals = true;
+  options.prism_nodes = true;
+
+  size_t failed_parses = 0;
+  AST_DOCUMENT_NODE_T* document = NULL;
+
+  for (size_t first_page_size = 64; document == NULL; first_page_size += 64) {
+    hb_allocator_T allocator;
+    ck_assert(hb_allocator_init_with_size(&allocator, HB_ALLOCATOR_ARENA, first_page_size));
+
+    hb_arena_T* arena = (hb_arena_T*) allocator.context;
+    arena->default_page_size = SIZE_MAX / 2;
+
+    document = herb_parse(source, &options, &allocator);
+
+    ck_assert_ptr_null(arena->failure_handler);
+
+    if (document == NULL) {
+      failed_parses++;
+    } else {
+      ck_assert_uint_eq(hb_array_size(document->children), 6);
+      ast_node_free((AST_NODE_T*) document, &allocator);
+    }
+
+    hb_allocator_destroy(&allocator);
+  }
+
+  ck_assert_uint_gt(failed_parses, 100);
+END
+
+TEST(test_herb_parses_again_after_the_arena_ran_out_of_memory)
+  hb_allocator_T allocator;
+  ck_assert(hb_allocator_init_with_size(&allocator, HB_ALLOCATOR_ARENA, 1024));
+
+  hb_arena_T* arena = (hb_arena_T*) allocator.context;
+  arena->default_page_size = SIZE_MAX / 2;
+
+  ck_assert_ptr_null(herb_parse("<div class=\"a\">b</div>", NULL, &allocator));
+
+  arena->default_page_size = 1024;
+
+  AST_DOCUMENT_NODE_T* document = herb_parse("<% if a %>b<% end %>", NULL, &allocator);
+  ck_assert_ptr_nonnull(document);
+  ck_assert_ptr_null(arena->cleanups);
+
+  arena->default_page_size = SIZE_MAX / 2;
+  hb_arena_alloc(arena, 8192);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -630,6 +690,8 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_lexes_an_oversized_source_to_an_error_token);
   tcase_add_test(herb, test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error);
   tcase_add_test(herb, test_herb_analyzes_a_deeply_nested_ruby_expression);
+  tcase_add_test(herb, test_herb_returns_null_when_the_arena_runs_out_of_memory);
+  tcase_add_test(herb, test_herb_parses_again_after_the_arena_ran_out_of_memory);
 
   return herb;
 }

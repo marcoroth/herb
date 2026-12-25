@@ -199,15 +199,15 @@ static void fill_attribute_positions(
 }
 
 static char* build_prefixed_key(const char* prefix, const char* raw_key, hb_allocator_T* allocator) {
-  char* dashed_key = convert_underscores_to_dashes(raw_key);
-  const char* key = dashed_key ? dashed_key : raw_key;
   size_t prefix_len = strlen(prefix);
-  size_t key_len = strlen(key);
+  size_t key_len = strlen(raw_key);
   size_t total = prefix_len + 1 + key_len + 1;
   char* result = hb_allocator_alloc(allocator, total);
 
-  if (result) { snprintf(result, total, "%s-%s", prefix, key); }
-  if (dashed_key) { free(dashed_key); }
+  if (!result) { return NULL; }
+
+  snprintf(result, total, "%s-%s", prefix, raw_key);
+  convert_underscores_to_dashes(result + prefix_len + 1);
 
   return result;
 }
@@ -442,12 +442,12 @@ AST_NODE_T* extract_html_attribute_from_assoc(
     position_T name_start, name_end;
     compute_position_pair(&name_loc, source, source_offsets, erb_content_offset, &name_start, &name_end);
 
-    char* dashed_name = convert_underscores_to_dashes(name_string);
-    const char* attribute_name = dashed_name ? dashed_name : name_string;
+    char* attribute_name = hb_allocator_strdup(allocator, name_string);
+    convert_underscores_to_dashes(attribute_name);
 
     AST_NODE_T* attribute;
 
-    if (is_boolean_attribute(hb_string((char*) attribute_name))) {
+    if (is_boolean_attribute(hb_string(attribute_name))) {
       attribute_positions_T positions = {
         .name_start = name_start,
         .name_end = name_end,
@@ -468,7 +468,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
         create_html_attribute_with_ruby_literal(attribute_name, name_string, name_start, name_start, allocator);
     }
 
-    if (dashed_name) { free(dashed_name); }
+    hb_allocator_dealloc(allocator, attribute_name);
     hb_allocator_dealloc(allocator, name_string);
 
     return attribute;
@@ -492,17 +492,11 @@ AST_NODE_T* extract_html_attribute_from_assoc(
   attribute_positions_T positions;
   fill_attribute_positions(assoc, source, source_offsets, erb_content_offset, &positions);
 
-  char* dashed_name = convert_underscores_to_dashes(name_string);
-  AST_NODE_T* attribute_node = create_attribute_from_value(
-    dashed_name ? dashed_name : name_string,
-    assoc->value,
-    source,
-    &positions,
-    allocator,
-    false
-  );
+  convert_underscores_to_dashes(name_string);
 
-  if (dashed_name) { free(dashed_name); }
+  AST_NODE_T* attribute_node =
+    create_attribute_from_value(name_string, assoc->value, source, &positions, allocator, false);
+
   hb_allocator_dealloc(allocator, name_string);
 
   return attribute_node;

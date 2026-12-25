@@ -49,10 +49,16 @@ static void* parse_without_gvl(void* arg) {
   return NULL;
 }
 
+static void raise_out_of_memory(void) {
+  rb_raise(rb_eNoMemError, "ran out of memory while parsing");
+}
+
 static VALUE parse_body(VALUE arg) {
   parse_args_T* args = (parse_args_T*) arg;
 
   rb_thread_call_without_gvl(parse_without_gvl, (void*) arg, NULL, NULL);
+
+  if (args->root == NULL) { raise_out_of_memory(); }
 
   if (args->print_arena_stats) { hb_arena_print_stats((hb_arena_T*) args->allocator.context); }
 
@@ -207,7 +213,7 @@ static VALUE Herb_parse(int argc, VALUE* argv, VALUE self) {
   args.parser_options = &parser_options;
   args.print_arena_stats = print_arena_stats;
 
-  if (!hb_allocator_init(&args.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+  if (!hb_allocator_init(&args.allocator, HB_ALLOCATOR_ARENA)) { raise_out_of_memory(); }
 
   if (string != NULL) {
     args.input = hb_allocator_strndup(&args.allocator, string, (size_t) RSTRING_LEN(source));
@@ -592,19 +598,17 @@ static VALUE Herb_diff(int argc, VALUE* argv, VALUE self) {
     }
   }
 
-  if (!hb_allocator_init(&args.old_allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+  if (!hb_allocator_init(&args.old_allocator, HB_ALLOCATOR_ARENA)) { raise_out_of_memory(); }
 
   if (!hb_allocator_init(&args.new_allocator, HB_ALLOCATOR_ARENA)) {
     hb_allocator_destroy(&args.old_allocator);
-
-    return Qnil;
+    raise_out_of_memory();
   }
 
   if (!hb_allocator_init(&args.diff_allocator, HB_ALLOCATOR_ARENA)) {
     hb_allocator_destroy(&args.old_allocator);
     hb_allocator_destroy(&args.new_allocator);
-
-    return Qnil;
+    raise_out_of_memory();
   }
 
   args.old_root = herb_parse(old_string, &parser_options, &args.old_allocator);
@@ -612,8 +616,7 @@ static VALUE Herb_diff(int argc, VALUE* argv, VALUE self) {
 
   if (args.old_root == NULL || args.new_root == NULL) {
     diff_cleanup((VALUE) &args);
-
-    return Qnil;
+    raise_out_of_memory();
   }
 
   args.diff_result = herb_diff(args.old_root, args.new_root, &diff_options, &args.diff_allocator);

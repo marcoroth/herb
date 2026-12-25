@@ -151,7 +151,7 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
 
     if ast.is_null() {
       crate::ffi::hb_allocator_destroy(&mut allocator);
-      return Err("Failed to parse source".to_string());
+      return Err("Ran out of memory while parsing".to_string());
     }
 
     let shared_source: std::sync::Arc<str> = std::sync::Arc::from(source);
@@ -450,7 +450,7 @@ pub fn diff_with_options(old_source: &str, new_source: &str, options: &DiffOptio
       crate::ffi::hb_allocator_destroy(&mut old_allocator);
       crate::ffi::hb_allocator_destroy(&mut new_allocator);
 
-      return Err("Failed to parse source".to_string());
+      return Err("Ran out of memory while parsing".to_string());
     }
 
     let diff_options = crate::bindings::herb_diff_options_T {

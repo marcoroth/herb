@@ -23,10 +23,13 @@ typedef struct {
   hb_array_T* conditionals_without_bodies;
 
   hb_allocator_T* allocator;
+  hb_arena_cleanup_T cleanup;
 } herb_prism_context_T;
 
 static inline void herb_prism_context_free(herb_prism_context_T* context) {
   if (!context) { return; }
+
+  hb_arena_cleanup_cancel(&context->cleanup);
 
   if (context->parser) { pm_parser_free(context->parser); }
   if (context->arena) { pm_arena_free(context->arena); }

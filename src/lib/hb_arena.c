@@ -89,8 +89,50 @@ bool hb_arena_init(hb_arena_T* allocator, size_t default_page_size) {
   allocator->tail = NULL;
   allocator->default_page_size = default_page_size;
   allocator->allocation_count = 0;
+  allocator->failure_handler = NULL;
+  allocator->failure_data = NULL;
+  allocator->cleanups = NULL;
 
   return hb_arena_append_page(allocator, default_page_size);
+}
+
+void hb_arena_cleanup_register(
+  hb_arena_T* allocator,
+  hb_arena_cleanup_T* cleanup,
+  void (*run)(void* data),
+  void* data
+) {
+  cleanup->run = run;
+  cleanup->data = data;
+  cleanup->next = allocator->cleanups;
+  cleanup->link = &allocator->cleanups;
+
+  if (cleanup->next) { cleanup->next->link = &cleanup->next; }
+
+  allocator->cleanups = cleanup;
+}
+
+void hb_arena_cleanup_cancel(hb_arena_cleanup_T* cleanup) {
+  if (!cleanup->link) { return; }
+
+  *cleanup->link = cleanup->next;
+  if (cleanup->next) { cleanup->next->link = cleanup->link; }
+
+  cleanup->next = NULL;
+  cleanup->link = NULL;
+}
+
+static void hb_arena_fail(hb_arena_T* allocator) {
+  if (!allocator->failure_handler) { return; }
+
+  while (allocator->cleanups) {
+    hb_arena_cleanup_T* cleanup = allocator->cleanups;
+
+    hb_arena_cleanup_cancel(cleanup);
+    cleanup->run(cleanup->data);
+  }
+
+  allocator->failure_handler(allocator->failure_data);
 }
 
 void* hb_arena_alloc(hb_arena_T* allocator, size_t size) {
@@ -115,7 +157,11 @@ void* hb_arena_alloc(hb_arena_T* allocator, size_t size) {
   size_t page_size = MAX(allocator->default_page_size, required_size);
   bool allocated = hb_arena_append_page(allocator, page_size);
 
-  if (!allocated) { return NULL; }
+  if (!allocated) {
+    hb_arena_fail(allocator);
+
+    return NULL;
+  }
 
   return hb_arena_page_alloc(allocator->tail, required_size);
 }

@@ -568,6 +568,9 @@ static AST_NODE_T* create_herb_state_directive_node(
 
   pm_node_t* root = pm_parse(parser);
 
+  herb_prism_resources_T resources = { .arena = arena, .parser = parser };
+  herb_prism_resources_register(&resources, allocator);
+
   synthetic_mapping_T mapping = {
     .signature_start = signature_start,
     .prefix_length = strlen(SYNTHETIC_PREFIX),
@@ -596,8 +599,7 @@ static AST_NODE_T* create_herb_state_directive_node(
     parsed ? extract_state_declarations(find_parameters_node(root), content, &mapping, &errors, allocator, options)
            : hb_array_pointer_new(0, allocator);
 
-  pm_parser_free(parser);
-  pm_arena_free(arena);
+  herb_prism_resources_free(&resources);
   hb_buffer_free(&synthetic);
 
   return (AST_NODE_T*) ast_herb_state_directive_node_init(

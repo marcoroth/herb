@@ -100,6 +100,16 @@ int main(const int argc, char* argv[]) {
   if (string_equals(argv[1], "parse")) {
     AST_DOCUMENT_NODE_T* root = herb_parse(source, NULL, &allocator);
 
+    if (!root) {
+      fprintf(stderr, "Error: Ran out of memory while parsing.\n");
+
+      hb_buffer_free(&output);
+      hb_allocator_destroy(&allocator);
+      hb_allocator_dealloc(&malloc_allocator, source);
+
+      return EXIT_FAILURE;
+    }
+
     clock_gettime(CLOCK_MONOTONIC, &end);
 
     if (!silent) {

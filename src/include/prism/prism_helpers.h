@@ -49,6 +49,21 @@ pm_parser_t* herb_prism_parser_new(
   const parser_options_T* parser_options
 );
 
+/**
+ * Prism resources that are freed again before the parse is done. Register them before the next allocation from
+ * the arena, so they are also freed if that allocation fails. `options` and `source` are optional.
+ */
+typedef struct {
+  pm_arena_t* arena;
+  pm_parser_t* parser;
+  pm_options_t* options;
+  char* source;
+  hb_arena_cleanup_T cleanup;
+} herb_prism_resources_T;
+
+void herb_prism_resources_register(herb_prism_resources_T* resources, hb_allocator_T* allocator);
+void herb_prism_resources_free(herb_prism_resources_T* resources);
+
 bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start);
 
 hb_string_T pm_error_level_to_string(pm_error_level_t level);

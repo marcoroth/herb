@@ -1,6 +1,7 @@
 #include "include/test.h"
 #include "../../src/include/lib/hb_arena.h"
 
+#include <stdint.h>
 #include <string.h>
 
 // Test basic allocation
@@ -390,6 +391,64 @@ TEST(test_arena_reset_to_with_page_gap)
   hb_arena_free(&allocator);
 END
 
+static void count_failure(void *data) {
+  (*(size_t *) data)++;
+}
+
+TEST(test_arena_calls_the_failure_handler_when_a_page_cannot_be_allocated)
+  size_t failures = 0;
+
+  hb_arena_T allocator;
+  hb_arena_init(&allocator, 64);
+
+  allocator.default_page_size = SIZE_MAX / 2;
+  allocator.failure_handler = count_failure;
+  allocator.failure_data = &failures;
+
+  ck_assert_ptr_nonnull(hb_arena_alloc(&allocator, 64));
+  ck_assert_uint_eq(failures, 0);
+
+  ck_assert_ptr_null(hb_arena_alloc(&allocator, 8));
+  ck_assert_uint_eq(failures, 1);
+
+  hb_arena_free(&allocator);
+END
+
+TEST(test_arena_runs_registered_cleanups_before_the_failure_handler)
+  size_t failures = 0;
+  size_t first_runs = 0;
+  size_t second_runs = 0;
+  size_t cancelled_runs = 0;
+
+  hb_arena_T allocator;
+  hb_arena_init(&allocator, 64);
+
+  allocator.default_page_size = SIZE_MAX / 2;
+  allocator.failure_handler = count_failure;
+  allocator.failure_data = &failures;
+
+  hb_arena_cleanup_T first;
+  hb_arena_cleanup_T cancelled;
+  hb_arena_cleanup_T second;
+
+  hb_arena_cleanup_register(&allocator, &first, count_failure, &first_runs);
+  hb_arena_cleanup_register(&allocator, &cancelled, count_failure, &cancelled_runs);
+  hb_arena_cleanup_register(&allocator, &second, count_failure, &second_runs);
+
+  hb_arena_cleanup_cancel(&cancelled);
+  hb_arena_cleanup_cancel(&cancelled);
+
+  ck_assert_ptr_null(hb_arena_alloc(&allocator, 128));
+
+  ck_assert_uint_eq(first_runs, 1);
+  ck_assert_uint_eq(second_runs, 1);
+  ck_assert_uint_eq(cancelled_runs, 0);
+  ck_assert_uint_eq(failures, 1);
+  ck_assert_ptr_null(allocator.cleanups);
+
+  hb_arena_free(&allocator);
+END
+
 TCase *hb_arena_tests(void) {
   TCase *arena = tcase_create("arena");
 
@@ -410,6 +469,8 @@ TCase *hb_arena_tests(void) {
   tcase_add_test(arena, test_arena_page_reuse_after_reset);
   tcase_add_test(arena, test_arena_page_reuse_when_next_page_is_too_small);
   tcase_add_test(arena, test_arena_reset_to_with_page_gap);
+  tcase_add_test(arena, test_arena_calls_the_failure_handler_when_a_page_cannot_be_allocated);
+  tcase_add_test(arena, test_arena_runs_registered_cleanups_before_the_failure_handler);
 
   return arena;
 }

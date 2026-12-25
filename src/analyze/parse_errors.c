@@ -98,6 +98,9 @@ static void parse_erb_content_errors(
 
   pm_node_t* root = pm_parse(parser);
 
+  herb_prism_resources_T resources = { .arena = arena, .parser = parser, .options = options, .source = content };
+  herb_prism_resources_register(&resources, allocator);
+
   const pm_diagnostic_t* error = pm_parser_errors_first(parser);
 
   if (error != NULL) {
@@ -140,10 +143,7 @@ static void parse_erb_content_errors(
     hb_array_pointer_append_lazy(&erb_node->errors, parse_error, allocator);
   }
 
-  pm_parser_free(parser);
-  pm_arena_free(arena);
-  pm_options_free(options);
-  free(content);
+  herb_prism_resources_free(&resources);
 }
 
 static bool contains_node(const hb_array_T* nodes, const AST_NODE_T* node) {
@@ -152,6 +152,10 @@ static bool contains_node(const hb_array_T* nodes, const AST_NODE_T* node) {
   }
 
   return false;
+}
+
+static void cleanup_reparsed_nodes(void* reparsed_nodes) {
+  hb_array_free((hb_array_T**) reparsed_nodes);
 }
 
 void herb_analyze_parse_errors(
@@ -173,6 +177,8 @@ void herb_analyze_parse_errors(
 
   hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
   hb_array_T* reparsed_nodes = hb_array_pointer_new(0, &scratch_allocator);
+  hb_arena_cleanup_T reparsed_nodes_cleanup;
+  hb_allocator_register_cleanup(allocator, &reparsed_nodes_cleanup, cleanup_reparsed_nodes, &reparsed_nodes);
 
   for (const pm_diagnostic_t* error = pm_parser_errors_first(extracted_ruby->parser); error != NULL;
        error = pm_diagnostic_next(error)) {
@@ -200,5 +206,6 @@ void herb_analyze_parse_errors(
     hb_array_pointer_append_lazy(&document->base.errors, parse_error, allocator);
   }
 
+  hb_arena_cleanup_cancel(&reparsed_nodes_cleanup);
   hb_array_free(&reparsed_nodes);
 }

@@ -14,6 +14,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void throw_out_of_memory(JNIEnv* env) {
+  jclass error_class = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+
+  if (error_class != NULL) { (*env)->ThrowNew(env, error_class, "Ran out of memory while parsing"); }
+}
+
 static void throw_source_too_large(JNIEnv* env, size_t length) {
   char message[128];
   snprintf(
@@ -54,6 +60,8 @@ Java_org_herb_Herb_parse(JNIEnv* env, jclass clazz, jstring source, jobject opti
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
     (*env)->ReleaseStringUTFChars(env, source, src);
+    throw_out_of_memory(env);
+
     return NULL;
   }
 
@@ -61,6 +69,14 @@ Java_org_herb_Herb_parse(JNIEnv* env, jclass clazz, jstring source, jobject opti
   parser_options.error_count = &error_count;
 
   AST_DOCUMENT_NODE_T* ast = herb_parse(src, &parser_options, &allocator);
+
+  if (ast == NULL) {
+    hb_allocator_destroy(&allocator);
+    (*env)->ReleaseStringUTFChars(env, source, src);
+    throw_out_of_memory(env);
+
+    return NULL;
+  }
 
   jobject result = CreateParseResult(env, ast, source, &parser_options);
 
@@ -220,6 +236,7 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
   if (!hb_allocator_init(&old_allocator, HB_ALLOCATOR_ARENA)) {
     (*env)->ReleaseStringUTFChars(env, old_source, old_src);
     (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    throw_out_of_memory(env);
 
     return NULL;
   }
@@ -228,6 +245,7 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
     hb_allocator_destroy(&old_allocator);
     (*env)->ReleaseStringUTFChars(env, old_source, old_src);
     (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    throw_out_of_memory(env);
 
     return NULL;
   }
@@ -238,6 +256,7 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
 
     (*env)->ReleaseStringUTFChars(env, old_source, old_src);
     (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    throw_out_of_memory(env);
 
     return NULL;
   }
@@ -257,6 +276,7 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
 
     (*env)->ReleaseStringUTFChars(env, old_source, old_src);
     (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    throw_out_of_memory(env);
 
     return NULL;
   }
