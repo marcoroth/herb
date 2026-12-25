@@ -1,0 +1,58 @@
+---
+source: "Analyze::PostfixConditionalTest#test_0044_render call with postfix if and action_view_helpers"
+input: |2-
+<%= render "card" if visible? %>
+options: {render_nodes: true, action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(1:32))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:0))
+    │   ├── content: " if visible? " (location: (1:0)-(1:32))
+    │   ├── tag_closing: "%>" (location: (1:32)-(1:32))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ ERBRenderNode (location: (1:0)-(1:32))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " render "card" " (location: (1:3)-(1:18))
+    │   │       ├── tag_closing: "%>" (location: (1:30)-(1:32))
+    │   │       ├── keywords:
+    │   │       │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:32))
+    │   │       │       ├── partial: "card" (location: (1:11)-(1:17))
+    │   │       │       ├── template_path: ∅
+    │   │       │       ├── layout: ∅
+    │   │       │       ├── file: ∅
+    │   │       │       ├── inline_template: ∅
+    │   │       │       ├── body: ∅
+    │   │       │       ├── plain: ∅
+    │   │       │       ├── html: ∅
+    │   │       │       ├── renderable: ∅
+    │   │       │       ├── collection: ∅
+    │   │       │       ├── object: ∅
+    │   │       │       ├── as_name: ∅
+    │   │       │       ├── spacer_template: ∅
+    │   │       │       ├── formats: ∅
+    │   │       │       ├── variants: ∅
+    │   │       │       ├── handlers: ∅
+    │   │       │       ├── content_type: ∅
+    │   │       │       ├── locals: []
+    │   │       │       ├── state: []
+    │   │       │       └── state_location: ∅
+    │   │       │
+    │   │       ├── body: []
+    │   │       ├── block_arguments: []
+    │   │       ├── rescue_clause: ∅
+    │   │       ├── else_clause: ∅
+    │   │       ├── ensure_clause: ∅
+    │   │       └── end_node: ∅
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:32)-(1:32))
+    │           ├── tag_opening: "<%" (location: (1:32)-(1:32))
+    │           ├── content: " end " (location: (1:32)-(1:32))
+    │           └── tag_closing: "%>" (location: (1:32)-(1:32))
+    │
+    │
+    └── @ HTMLTextNode (location: (1:32)-(2:0))
+        └── content: "\n"

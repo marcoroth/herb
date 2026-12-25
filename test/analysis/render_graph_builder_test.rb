@@ -63,6 +63,21 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal ["post", "index"], sites.values.flatten.first.locals
   end
 
+  test "records call sites in postfix conditionals and ternaries" do
+    row = write("_row.html.erb", "<tr></tr>")
+    empty = write("_empty.html.erb", "<tr></tr>")
+    entry = write("index.html.erb", <<~ERB)
+      <%= render "posts/row", post: post if post %>
+      <%= render "posts/empty" unless post %>
+      <%= post ? render("posts/row", index: index) : (render "posts/empty", title: "None") %>
+    ERB
+
+    sites, collected = collect(entry, File.read(entry))
+
+    assert_equal({ row => [["post"], ["index"]], empty => [[], ["title"]] }, sites.transform_values { |calls| calls.map(&:locals) })
+    assert_equal 0, collected.unresolved
+  end
+
   test "captures a static class attribute from an ancestor" do
     write("_row.html.erb", "<tr></tr>")
     entry = write("index.html.erb", '<table class="grid"><%= render "posts/row" %></table>')

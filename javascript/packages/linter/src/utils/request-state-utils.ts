@@ -108,9 +108,16 @@ export function namedCallOf(call: PrismNode | null): PrismNode | null {
   return call
 }
 
+export function readLocationOf(node: PrismNode): { startOffset: number; length: number } {
+  const { startOffset } = node.location
+  const endLocation = node.closingLoc ?? node.messageLoc
+
+  return { startOffset, length: endLocation.startOffset + endLocation.length - startOffset }
+}
+
 export function readExpressionRangeOf(read: RequestStateRead): { startOffset: number; length: number } {
   const { startOffset } = read.node.location
-  const endLocation = namedCallOf(read.call)?.messageLoc ?? read.node.closingLoc ?? read.node.messageLoc
+  const endLocation = namedCallOf(read.call)?.messageLoc ?? readLocationOf(read.node)
 
   return {
     startOffset: read.baseOffset + startOffset,

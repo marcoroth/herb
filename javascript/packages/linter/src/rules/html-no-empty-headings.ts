@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, HEADING_TAGS, tagNameLocation } from "../utils/rule-utils.js"
 import { getTagLocalName } from "@herb-tools/core"
 import { isLiteralNode, isHTMLTextNode, isHTMLElementNode, isERBOutputNode, isERBControlFlowNode, getStaticAttributeValue } from "@herb-tools/core"
 
@@ -34,7 +34,7 @@ class NoEmptyHeadingsVisitor extends BaseRuleVisitor {
 
       this.addOffense(
         `Heading element ${elementDescription} must not be empty. Provide accessible text content for screen readers and SEO.`,
-        node.location,
+        tagNameLocation(node),
       )
     }
   }

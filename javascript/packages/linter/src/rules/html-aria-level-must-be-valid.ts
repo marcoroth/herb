@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, StaticAttributeStaticValueParams, StaticAttributeDynamicValueParams } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, StaticAttributeStaticValueParams, StaticAttributeDynamicValueParams, attributeValueLocation } from "../utils/rule-utils.js"
 import { getValidatableStaticContent, hasERBOutput, filterLiteralNodes, filterERBContentNodes, isERBOutputNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -36,7 +36,7 @@ class HTMLAriaLevelMustBeValidVisitor extends AttributeVisitorMixin {
 
       this.addOffense(
         `The \`aria-level\` attribute must be an integer between 1 and 6, got \`${staticPart}\` and the ERB expression \`${erbText}\`.`,
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
     }
   }
@@ -45,7 +45,7 @@ class HTMLAriaLevelMustBeValidVisitor extends AttributeVisitorMixin {
     if (!attributeValue || attributeValue === "") {
       this.addOffense(
         `The \`aria-level\` attribute must be an integer between 1 and 6, got an empty value.`,
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
 
       return
@@ -56,7 +56,7 @@ class HTMLAriaLevelMustBeValidVisitor extends AttributeVisitorMixin {
     if (isNaN(number) || number < 1 || number > 6 || attributeValue !== number.toString()) {
       this.addOffense(
         `The \`aria-level\` attribute must be an integer between 1 and 6, got \`${attributeValue}\`.`,
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
     }
   }

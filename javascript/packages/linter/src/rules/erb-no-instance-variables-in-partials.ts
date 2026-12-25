@@ -28,31 +28,31 @@ class InstanceVariableCollector extends PrismVisitor {
   }
 
   visitInstanceVariableWriteNode(node: PrismNodes.InstanceVariableWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableAndWriteNode(node: PrismNodes.InstanceVariableAndWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableOrWriteNode(node: PrismNodes.InstanceVariableOrWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableOperatorWriteNode(node: PrismNodes.InstanceVariableOperatorWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableTargetNode(node: PrismNodes.InstanceVariableTargetNode): void {
     this.collect(node, "write")
   }
 
-  private collect(node: InstanceVariableNode, usage: InstanceVariableUsage): void {
+  private collect(node: InstanceVariableNode, usage: InstanceVariableUsage, location: PrismLocation = node.location): void {
     this.instanceVariables.push({
       name: node.name,
       usage,
-      startOffset: node.location.startOffset,
-      length: node.location.length
+      startOffset: location.startOffset,
+      length: location.length
     })
   }
 }

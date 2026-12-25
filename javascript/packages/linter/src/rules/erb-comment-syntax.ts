@@ -1,6 +1,6 @@
-import { createLiteral, findParentArray } from "@herb-tools/core"
+import { createLiteral, findParentArray, Location } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, locationFromContentRange } from "../utils/rule-utils.js"
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 
 import { extractRubyCommentContent, looksLikeLocalsDeclaration } from "../utils/strict-locals-utils.js"
@@ -53,28 +53,37 @@ class ERBCommentSyntaxVisitor extends BaseRuleVisitor<ERBCommentSyntaxAutofixCon
       const openingTag = node.tag_opening?.value
 
       const hasCode = linesAfterComment(content).some(line => !line.startsWith("#"))
+      const location = this.commentOpeningLocation(node, content)
       const unsafe = this.mayChangeOutput(node, content, hasCode)
 
       if (hasCode) {
         this.addOffense(
           `Move the comment in \`${openingTag} #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment.`,
-          node.location,
+          location,
           { node, unsafe },
         )
       } else if (content.includes("herb:disable")) {
         this.addOffense(
           `Use \`<%#\` instead of \`${openingTag} #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`).`,
-          node.location,
+          location,
           { node, unsafe },
         )
       } else {
         this.addOffense(
           `Use \`<%#\` instead of \`${openingTag} #\`. Ruby comments immediately after ERB tags can cause parsing issues.`,
-          node.location,
+          location,
           { node, unsafe },
         )
       }
     }
+  }
+
+  private commentOpeningLocation(node: ERBContentNode, content: string): Location {
+    if (!node.tag_opening || !node.content) return node.location
+
+    const comment = locationFromContentRange(node.content.location.start, content, content.indexOf("#"), 1)
+
+    return new Location(node.tag_opening.location.start, comment.end)
   }
 
   private mayChangeOutput(node: ERBContentNode, content: string, hasCode: boolean): boolean {

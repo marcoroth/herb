@@ -1,3 +1,4 @@
+import dedent from "dedent"
 import { beforeAll, describe, expect, test } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
@@ -93,6 +94,72 @@ describe("ujs-no-remote-attribute", () => {
 
     test("passes for a `data:` hash nested in another option", () => {
       expectNoOffenses(`<%= render "form", locals: { data: { remote: true } } %>`)
+    })
+  })
+
+  describe("conditional expressions", () => {
+    test("fails once for a postfix `if`", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 27 })
+
+      assertOffenses(`<%= button_to "D", x_path, remote: true if x %>`)
+    })
+
+    test("fails once for a postfix `if` in a block", () => {
+      expectWarning(OPTION_MESSAGE, { line: 2, column: 29 })
+
+      assertOffenses(dedent`
+        <% xs.each do |x| %>
+          <%= button_to "D", x_path, remote: true if x %>
+        <% end %>
+      `)
+    })
+
+    test("fails once for a postfix `unless`", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 27 })
+
+      assertOffenses(`<%= button_to "D", x_path, remote: true unless x %>`)
+    })
+
+    test("fails once for a postfix `unless` in a block", () => {
+      expectWarning(OPTION_MESSAGE, { line: 2, column: 29 })
+
+      assertOffenses(dedent`
+        <% xs.each do |x| %>
+          <%= button_to "D", x_path, remote: true unless x %>
+        <% end %>
+      `)
+    })
+
+    test("fails once for a ternary", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 36 })
+
+      assertOffenses(`<%= x ? "a" : (link_to "D", x_path, remote: true) %>`)
+    })
+
+    test("fails once for a ternary in a block", () => {
+      expectWarning(OPTION_MESSAGE, { line: 2, column: 38 })
+
+      assertOffenses(dedent`
+        <% xs.each do |x| %>
+          <%= x ? "a" : (link_to "D", x_path, remote: true) %>
+        <% end %>
+      `)
+    })
+
+    test("fails on the line of the option for a ternary over multiple lines", () => {
+      expectWarning(OPTION_MESSAGE, { line: 3, column: 23 })
+
+      assertOffenses(dedent`
+        <%= x ?
+          "a" :
+          link_to("D", x_path, remote: true) %>
+      `)
+    })
+
+    test("fails on the column of the option after multibyte characters in a ternary", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 43 })
+
+      assertOffenses(`<%= x == "éé" ? "a" : link_to("D", x_path, remote: true) %>`)
     })
   })
 
