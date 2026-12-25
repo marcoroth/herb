@@ -56,7 +56,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private leaving = new Set<Item>()
   private unsaved = new WeakSet<Item>()
   private writing = new Set<Slot>()
-  private queued: { slot: Slot; write: () => void }[] = []
+  private queued: { ready: () => boolean; write: () => void }[] = []
   private holding = false
   private delegates = new Set<SlotsDelegate>()
   private elements: ElementObserver | null = null
@@ -356,13 +356,15 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     slot.branch = branch
 
-    this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
+    try {
+      this.announce(slot, "branch", (delegate) => delegate.branchSwitched?.(slot))
 
-    if (this.built && !this.built.branches.includes(slot)) {
-      this.built.branches.push(slot)
+      if (this.built && !this.built.branches.includes(slot)) {
+        this.built.branches.push(slot)
+      }
+    } finally {
+      this.restoreFocus(slot, focused)
     }
-
-    this.restoreFocus(slot, focused)
 
     return true
   }
@@ -655,7 +657,32 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    this.queued.push({ slot, write: this.journal.deferred(write) })
+    const deferred = this.journal.deferred(write)
+
+    this.queued.push({
+      ready: () => this.ready(slot),
+      write: () => {
+        if (connected(slot.anchor)) {
+          deferred()
+        }
+      },
+    })
+
+    return true
+  }
+
+  afterWrites(addresses: SlotAddress[], write: () => void): boolean {
+    const ready = () => addresses.every((address) => {
+      const slot = this.slotAt(address)
+
+      return !slot || !this.busy(slot)
+    })
+
+    if (ready()) {
+      return false
+    }
+
+    this.queued.push({ ready, write })
 
     return true
   }
@@ -712,20 +739,18 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     this.holding = true
 
     try {
-      let position = this.queued.findIndex((entry) => this.ready(entry.slot))
+      let position = this.queued.findIndex((entry) => entry.ready())
 
       while (position !== -1) {
-        const [{ slot, write }] = this.queued.splice(position, 1)
+        const [{ write }] = this.queued.splice(position, 1)
 
         try {
-          if (connected(slot.anchor)) {
-            write()
-          }
+          write()
         } catch (error) {
           errors.push(error)
         }
 
-        position = this.queued.findIndex((entry) => this.ready(entry.slot))
+        position = this.queued.findIndex((entry) => entry.ready())
       }
     } finally {
       this.holding = false
@@ -771,8 +796,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     const { result, focused } = this.keepingPermanent(slot, replacement, () => this.insert(range, replacement, { region: slot.region, slot, item: slot.item }))
 
-    this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
-    focused?.focus()
+    try {
+      this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
+    } finally {
+      focused?.focus()
+    }
 
     return result
   }
@@ -1117,8 +1145,11 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     slot.anchor.start.data = keyedSlotMarker(slot.index, key)
     slot.key = key
 
-    this.announce(slot, "keyed", (delegate) => delegate.keyedRebuilt?.(slot, key, previous), { key, previousKey: previous })
-    this.restoreFocus(slot, focused)
+    try {
+      this.announce(slot, "keyed", (delegate) => delegate.keyedRebuilt?.(slot, key, previous), { key, previousKey: previous })
+    } finally {
+      this.restoreFocus(slot, focused)
+    }
 
     return true
   }

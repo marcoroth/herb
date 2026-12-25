@@ -703,3 +703,47 @@ describe("a permanent element in a keyed slot that is built again", () => {
     expect(document.getElementById("post_body_editor")?.textContent).toBe("server")
   })
 })
+
+describe("a focused permanent element when a subscriber throws", () => {
+  const FIELD = `<div id="post_tags" data-herb-permanent=""><input></div>`
+
+  function throwing(html: string): { index: Slots; input: HTMLInputElement } {
+    const index = mounted(html)
+    const input = document.querySelector("input")!
+    const fail = () => {
+      throw new Error("subscriber failed")
+    }
+
+    index.subscribe({ valueWritten: fail, branchSwitched: fail, keyedRebuilt: fail })
+    input.focus()
+
+    return { index, input }
+  }
+
+  test("keeps focus when a value updates", () => {
+    const { index, input } = throwing(`<div><!--herb-slot:0-->${FIELD}<!--/herb-slot:0--></div>`)
+
+    expect(() => index.update(index.slot(FILE, 0)!, `new ${FIELD}`)).toThrow("subscriber failed")
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus when a conditional switches its branch", () => {
+    const { index, input } = throwing(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->${FIELD}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->one${FIELD}</template>`,
+    )
+
+    expect(() => index.switchBranch(index.slot(FILE, 0)!, 1)).toThrow("subscriber failed")
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus when a keyed slot is rebuilt", () => {
+    const { index, input } = throwing(
+      `<div><!--herb-slot:0:keyed:post:1-->${FIELD}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item-->${FIELD}</template>`,
+    )
+
+    expect(() => index.rebuildKeyed(index.slot(FILE, 0)!, "post:2")).toThrow("subscriber failed")
+    expect(document.activeElement).toBe(input)
+  })
+})

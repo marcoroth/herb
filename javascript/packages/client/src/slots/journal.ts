@@ -5,6 +5,7 @@ const MAX_KEPT = 50
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
   slotAt(address: SlotAddress): Slot | null
+  afterWrites(addresses: SlotAddress[], write: () => void): boolean
 }
 
 export class Journal {
@@ -91,6 +92,17 @@ export class Journal {
     this.kept.delete(token)
     this.reverted.add(inverses)
 
+    const undo = () => this.undo(inverses)
+    const deferred = this.recording === inverses ? undo : this.deferred(undo)
+
+    if (!this.delegate.afterWrites(inverses.map((inverse) => inverse.address), deferred)) {
+      undo()
+    }
+
+    return true
+  }
+
+  private undo(inverses: Inverse[]): void {
     const previous = this.recording
 
     if (previous === inverses) {
@@ -98,14 +110,16 @@ export class Journal {
     }
 
     try {
-      for (const inverse of [...inverses].reverse()) {
-        inverse()
+      for (const { address, restore } of [...inverses].reverse()) {
+        const live = this.delegate.slotAt(address)
+
+        if (live) {
+          restore(live)
+        }
       }
     } finally {
       this.recording = previous
     }
-
-    return true
   }
 
   record(slot: Slot, capture: () => Restore): void {
@@ -113,15 +127,6 @@ export class Journal {
       return
     }
 
-    const restore = capture()
-    const address = this.delegate.addressOf(slot)
-
-    this.recording.push(() => {
-      const live = this.delegate.slotAt(address)
-
-      if (live) {
-        restore(live)
-      }
-    })
+    this.recording.push({ restore: capture(), address: this.delegate.addressOf(slot) })
   }
 }
