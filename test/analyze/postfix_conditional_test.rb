@@ -198,5 +198,132 @@ module Analyze
         <%= '<b>' if selected %>
       HTML
     end
+
+    test "body and condition over multiple lines" do
+      assert_parsed_snapshot("<%= foo(1,\n  2) if\n  x %>", transform_conditionals: true)
+    end
+
+    test "multibyte characters in the body" do
+      assert_parsed_snapshot(%(<p>é</p><%= "é" + a if b %>), transform_conditionals: true)
+    end
+
+    test "string literal on its own line" do
+      assert_parsed_snapshot("<%=\n  'é' if x %>", transform_conditionals: true)
+    end
+
+    test "tag helper on its own line" do
+      assert_parsed_snapshot("<%=\n  link_to 'é', x_path, class: 'a' if x %>", action_view_helpers: true)
+    end
+
+    test "render call with postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= render "card" if visible? %>
+      HTML
+    end
+
+    test "render call with postfix unless" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= render "card" unless hidden? %>
+      HTML
+    end
+
+    test "render call with locals and postfix if over multiple lines after multibyte characters" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        é <%= render partial: "é/card",
+          locals: { title: "é", user: user } if
+          visible? %>
+      HTML
+    end
+
+    test "render calls with postfix conditionals in a block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <% users.each do |user| %>
+          <%= render "card", user: user if user.active? %>
+          <%= render "empty" unless user.active? %>
+        <% end %>
+      HTML
+    end
+
+    test "render call with postfix if in a regular if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <% if user %>
+          <%= render "card" if visible? %>
+        <% end %>
+      HTML
+    end
+
+    test "render call with postfix if in an attribute value" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <div class="<%= render "classes" if visible? %>"></div>
+      HTML
+    end
+
+    test "render call with postfix if and deep prism nodes" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true, prism_nodes_deep: true)
+        <%= render "card" if visible? %>
+      HTML
+    end
+
+    test "render call with postfix if and action_view_helpers" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, action_view_helpers: true)
+        <%= render "card" if visible? %>
+      HTML
+    end
+
+    test "render call with an inline block and postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render("card") { |card| card.title } if visible? %>
+      HTML
+    end
+
+    test "render call without arguments and postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render if visible? %>
+      HTML
+    end
+
+    test "render call with postfix if without render_nodes" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: false, transform_conditionals: true)
+        <%= render "card" if visible? %>
+      HTML
+    end
+
+    test "render call with postfix if without transform_conditionals" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: false)
+        <%= render "card" if visible? %>
+      HTML
+    end
+
+    test "local variable named render with postfix if remains a content node" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <% render = title %>
+        <%= render if visible? %>
+      HTML
+    end
+
+    test "render call with arguments and postfix if next to a local variable named render" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <% render = title %>
+        <%= render "card", title: render if visible? %>
+      HTML
+    end
+
+    test "render call with layout, an inline block and postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render(layout: "wrapper") { "body" } if visible? %>
+      HTML
+    end
+
+    test "render call with layout, a block argument and postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render(layout: "wrapper", &block) if visible? %>
+      HTML
+    end
+
+    test "render call with layout, no block and postfix if reports an error" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= render(layout: "wrapper") if visible? %>
+      HTML
+    end
   end
 end

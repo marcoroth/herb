@@ -1,9 +1,10 @@
-import { PrismVisitor, SourceOffsets, Visitor, isPrismNodeType, isRubyKeyword, isRubyParameterNode, substringFromByteOffset } from "@herb-tools/core"
+import { PrismVisitor, SourceOffsets, isPrismNodeType, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
+import { localVariableName, strictLocalsDefaultsOf } from "../utils/strict-locals-utils.js"
 
-import type { ERBStrictLocalsNode, HerbBackend, ParseResult, ParserOptions, PrismNode, RubyParameterNode } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 type CurrentUsage = "read" | "write" | "reference"
@@ -13,10 +14,6 @@ interface CurrentReference {
   attribute: string | null
   startOffset: number
   length: number
-}
-
-interface DefaultedReference extends CurrentReference {
-  local: string
 }
 
 const COMPARISON_OPERATORS = new Set(["==", "!=", "<=", ">=", "==="])
@@ -124,60 +121,10 @@ class CurrentReferenceCollector extends PrismVisitor {
   }
 }
 
-class StrictLocalsDefaultCollector extends Visitor {
-  public readonly references: DefaultedReference[] = []
-
-  constructor(private readonly herb: HerbBackend, private readonly offsets: SourceOffsets) {
-    super()
-  }
-
-  visitERBStrictLocalsNode(node: ERBStrictLocalsNode): void {
-    for (const local of node.locals) {
-      if (isRubyParameterNode(local)) this.collectDefault(local)
-    }
-  }
-
-  private collectDefault(local: RubyParameterNode): void {
-    const defaultValue = local.default_value
-    const name = local.name?.value
-
-    if (!defaultValue || !name || !defaultValue.location) return
-
-    const program = this.parseRuby(defaultValue.content)
-    const startIndex = this.offsets.stringIndexFromCharacterPosition(defaultValue.location.start)
-
-    if (!program || startIndex === null) return
-
-    const defaultStartOffset = this.offsets.byteOffsetFromStringIndex(startIndex)
-    const collector = new CurrentReferenceCollector()
-
-    collector.visit(program)
-
-    for (const reference of collector.references) {
-      this.references.push({ ...reference, local: name, startOffset: defaultStartOffset + reference.startOffset })
-    }
-  }
-
-  private parseRuby(source: string): PrismNode | null {
-    try {
-      return this.herb.parseRuby(source).value
-    } catch {
-      return null
-    }
-  }
-}
-
 function isSetterName(name: string | null | undefined): boolean {
   if (!name || !name.endsWith("=")) return false
 
   return !COMPARISON_OPERATORS.has(name)
-}
-
-function localVariableName(attribute: string | null): string | null {
-  if (!attribute || !/^[a-z_][a-zA-Z0-9_]*$/.test(attribute)) return null
-  if (isRubyKeyword(attribute)) return null
-
-  return attribute
 }
 
 function isCurrentConstant(node: PrismNode | null | undefined): node is PrismNode {
@@ -229,14 +176,17 @@ export class ActionViewNoCurrentAttributesInPartialsRule extends ParserRule {
 
     if (!context?.herb) return offenses
 
-    const defaults = new StrictLocalsDefaultCollector(context.herb, offsets)
+    for (const { local, program, startOffset } of strictLocalsDefaultsOf(result.value, context.herb, offsets)) {
+      const defaultCollector = new CurrentReferenceCollector()
 
-    defaults.visit(result.value)
+      defaultCollector.visit(program)
 
-    for (const reference of defaults.references) {
-      const expression = substringFromByteOffset(source, reference.startOffset, reference.length)
+      for (const reference of defaultCollector.references) {
+        const referenceOffset = startOffset + reference.startOffset
+        const expression = substringFromByteOffset(source, referenceOffset, reference.length)
 
-      offenses.push(this.createOffense(this.defaultMessageFor(reference, expression), offsets.locationFromByteOffset(reference.startOffset, reference.length)))
+        offenses.push(this.createOffense(this.defaultMessageFor(reference, local, expression), offsets.locationFromByteOffset(referenceOffset, reference.length)))
+      }
     }
 
     return offenses
@@ -256,9 +206,9 @@ export class ActionViewNoCurrentAttributesInPartialsRule extends ParserRule {
     }
   }
 
-  private defaultMessageFor(reference: DefaultedReference, expression: string): string {
+  private defaultMessageFor(reference: CurrentReference, local: string, expression: string): string {
     if (reference.usage !== "read") return this.messageFor(reference, expression)
 
-    return `Avoid defaulting \`${reference.local}\` to \`${expression}\` in partials. Make \`${reference.local}\` a required local and pass it from the caller, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.`
+    return `Avoid defaulting \`${local}\` to \`${expression}\` in partials. Make \`${local}\` a required local and pass it from the caller, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.`
   }
 }
