@@ -14,6 +14,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:75)-(1:77))
     │   │       ├── tag_name: "img" (location: (1:4)-(1:13))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (3 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:37)-(1:58))
     │   │           │   ├── name:

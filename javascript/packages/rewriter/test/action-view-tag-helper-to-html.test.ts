@@ -1152,7 +1152,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     test.each([
       "escape: true",
       ":escape => true",
-      "escape: escape?",
+      'escape: "yes"',
     ])("keeps escaping on for `%s`", (option) => {
       expect(transform(`<%= tag.div(title: "&amp;", ${option}) %>`)).toBe('<div title="&amp;amp;"></div>')
     })
@@ -1177,6 +1177,37 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("turns escaping off for turbo_frame_tag", () => {
       expect(transform('<%= turbo_frame_tag("menu", title: "&amp;", escape: false) do %>Menu<% end %>')).toBe('<turbo-frame title="&amp;" id="menu">Menu</turbo-frame>')
+    })
+
+    test("keeps escaping on for turbo_frame_tag with a nil escape option", () => {
+      expect(transform('<%= turbo_frame_tag("menu", title: "&amp;", escape: nil) do %>Menu<% end %>')).toBe('<turbo-frame title="&amp;amp;" id="menu">Menu</turbo-frame>')
+    })
+
+    test.each([
+      '<%= tag.div(title: "&amp;", escape: @escape) %>',
+      '<%= tag.div("Menu", title: "&amp;", escape: escape?) %>',
+      '<%= tag.div(title: "&amp;", **attributes) %>',
+      '<%= tag.div(title: "&amp;", escape: true, **attributes) %>',
+      '<%= tag.div(title: "a & #{name}", **attributes) do %>Menu<% end %>',
+      '<%= turbo_frame_tag("menu", title: "&amp;", escape: @escape) do %>Menu<% end %>',
+    ])("keeps the helper when a runtime escape option changes a static value in `%s`", (template) => {
+      expect(transform(template)).toBe(template)
+    })
+
+    test("converts helpers around and inside a kept helper", () => {
+      expect(transform('<%= tag.main do %><%= tag.div(title: "&amp;", **attributes) do %><%= tag.p("Menu") %><% end %><% end %>')).toBe(
+        '<main><%= tag.div(title: "&amp;", **attributes) do %><p>Menu</p><% end %></main>'
+      )
+    })
+
+    test("converts when a runtime escape option changes no static value", () => {
+      expect(transform('<%= tag.div(title: "Menu", escape: @escape) %>')).toBe('<div title="Menu"></div>')
+      expect(transform('<%= tag.div(title: "Menu", **attributes) %>')).toBe('<div title="Menu" <%= tag.attributes({**attributes}) %>></div>')
+    })
+
+    test("uses a literal escape option after a splat", () => {
+      expect(transform('<%= tag.div(**attributes, title: "&amp;", escape: false) %>')).toBe('<div <%= tag.attributes({**attributes}) %> title="&amp;"></div>')
+      expect(transform('<%= tag.div(**attributes, title: "&amp;", escape: true) %>')).toBe('<div <%= tag.attributes({**attributes}) %> title="&amp;amp;"></div>')
     })
 
     test("keeps escaping on for an attribute name ending in escape", () => {

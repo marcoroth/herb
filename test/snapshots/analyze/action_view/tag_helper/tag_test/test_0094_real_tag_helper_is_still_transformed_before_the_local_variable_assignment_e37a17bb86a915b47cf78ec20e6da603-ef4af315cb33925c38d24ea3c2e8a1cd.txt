@@ -16,6 +16,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:11)-(1:13))
     │   │       ├── tag_name: "hr" (location: (1:8)-(1:10))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: []
     │   │
     │   ├── tag_name: "hr" (location: (1:8)-(1:10))

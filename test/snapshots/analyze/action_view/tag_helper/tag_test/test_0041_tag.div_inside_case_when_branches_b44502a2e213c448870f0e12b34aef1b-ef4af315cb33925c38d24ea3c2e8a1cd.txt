@@ -41,6 +41,7 @@ options: {action_view_helpers: true}
     │   │   │       │   │       ├── tag_closing: "%>" (location: (3:33)-(3:35))
     │   │   │       │   │       ├── tag_name: "div" (location: (3:10)-(3:13))
     │   │   │       │   │       ├── escape_disabled: false
+    │   │   │       │   │       ├── escape_dynamic: false
     │   │   │       │   │       └── children: (1 item)
     │   │   │       │   │           └── @ HTMLAttributeNode (location: (3:14)-(3:29))
     │   │   │       │   │               ├── name:
@@ -98,6 +99,7 @@ options: {action_view_helpers: true}
     │   │           │   │       ├── tag_closing: "%>" (location: (7:35)-(7:37))
     │   │           │   │       ├── tag_name: "div" (location: (7:10)-(7:13))
     │   │           │   │       ├── escape_disabled: false
+    │   │           │   │       ├── escape_dynamic: false
     │   │           │   │       └── children: (1 item)
     │   │           │   │           └── @ HTMLAttributeNode (location: (7:14)-(7:31))
     │   │           │   │               ├── name:

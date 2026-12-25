@@ -688,28 +688,45 @@ bool has_html_attributes_in_call(pm_call_node_t* call_node) {
   return last_argument && (last_argument->type == PM_KEYWORD_HASH_NODE || last_argument->type == PM_HASH_NODE);
 }
 
-bool has_disabled_escape_option(pm_call_node_t* call_node) {
-  if (!has_html_attributes_in_call(call_node)) { return false; }
+static escape_option_T escape_option_from_value(const pm_node_t* value, bool ignores_nil) {
+  const pm_node_t* unwrapped = unwrap_parentheses(value);
+  if (!unwrapped || unwrapped->type == PM_NIL_NODE) { return ignores_nil ? ESCAPE_ENABLED : ESCAPE_DISABLED; }
+
+  switch (unwrapped->type) {
+    case PM_FALSE_NODE: return ESCAPE_DISABLED;
+    case PM_TRUE_NODE:
+    case PM_STRING_NODE:
+    case PM_SYMBOL_NODE:
+    case PM_INTEGER_NODE: return ESCAPE_ENABLED;
+    default: return ESCAPE_DYNAMIC;
+  }
+}
+
+escape_option_T extract_escape_option(pm_call_node_t* call_node, bool ignores_nil) {
+  if (!has_html_attributes_in_call(call_node)) { return ESCAPE_ENABLED; }
 
   pm_arguments_node_t* arguments = call_node->arguments;
   pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
-  if (last_argument->type != PM_KEYWORD_HASH_NODE) { return false; }
+  if (last_argument->type != PM_KEYWORD_HASH_NODE) { return ESCAPE_ENABLED; }
 
   pm_keyword_hash_node_t* keyword_hash = (pm_keyword_hash_node_t*) last_argument;
-  bool is_disabled = false;
+  escape_option_T escape_option = ESCAPE_ENABLED;
 
   for (size_t index = 0; index < keyword_hash->elements.size; index++) {
     pm_node_t* element = keyword_hash->elements.nodes[index];
+
+    if (element->type == PM_ASSOC_SPLAT_NODE) {
+      escape_option = ESCAPE_DYNAMIC;
+      continue;
+    }
+
     if (element->type != PM_ASSOC_NODE) { continue; }
 
     pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
-    if (!is_escape_option(assoc)) { continue; }
-
-    const pm_node_t* value = unwrap_parentheses(assoc->value);
-    is_disabled = value && (value->type == PM_FALSE_NODE || value->type == PM_NIL_NODE);
+    if (is_escape_option(assoc)) { escape_option = escape_option_from_value(assoc->value, ignores_nil); }
   }
 
-  return is_disabled;
+  return escape_option;
 }
 
 hb_array_T* extract_html_attributes_from_call_node(

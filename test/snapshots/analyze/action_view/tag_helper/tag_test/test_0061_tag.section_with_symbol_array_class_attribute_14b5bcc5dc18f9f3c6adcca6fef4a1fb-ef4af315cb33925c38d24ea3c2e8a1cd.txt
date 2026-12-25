@@ -14,6 +14,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:44)-(1:46))
     │   │       ├── tag_name: "section" (location: (1:8)-(1:15))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:16)-(1:43))
     │   │               ├── name:

@@ -22,6 +22,7 @@ options: {action_view_helpers: true}
         │       ├── tag_closing: ∅
         │       ├── tag_name: "" (location: (1:8)-(1:8))
         │       ├── escape_disabled: false
+        │       ├── escape_dynamic: false
         │       └── children: []
         │
         ├── tag_name: "" (location: (1:8)-(1:8))

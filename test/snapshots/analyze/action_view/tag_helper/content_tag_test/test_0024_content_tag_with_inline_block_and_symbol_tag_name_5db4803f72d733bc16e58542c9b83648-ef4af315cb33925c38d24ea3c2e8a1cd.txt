@@ -14,6 +14,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:34)-(1:36))
     │   │       ├── tag_name: "span" (location: (1:4)-(1:15))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: []
     │   │
     │   ├── tag_name: "span" (location: (1:4)-(1:15))

@@ -14,6 +14,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:43)-(1:45))
     │   │       ├── tag_name: "input" (location: (1:8)-(1:13))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (2 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:14)-(1:26))
     │   │           │   ├── name:

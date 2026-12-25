@@ -16,6 +16,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:61)-(1:63))
     │   │       ├── tag_name: "my-custom-element" (location: (1:8)-(1:25))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:34)-(1:55))
     │   │               ├── name:

@@ -854,5 +854,23 @@ module Analyze::ActionView::TagHelper
         <%= tag.div title: "&amp;", escape: false do %>Text<% end %>
       HTML
     end
+
+    test "tag.div with escape true option before a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: true, **attributes %>
+      HTML
+    end
+
+    test "tag.div with escape false option after a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div **attributes, title: "&amp;", escape: false %>
+      HTML
+    end
+
+    test "tag.div with a splat nested in data" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", data: { **attributes } %>
+      HTML
+    end
   end
 end

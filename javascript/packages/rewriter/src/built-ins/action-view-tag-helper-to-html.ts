@@ -1,4 +1,4 @@
-import { Visitor, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, LiteralNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
+import { Visitor, ERBOpenTagNode, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, LiteralNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
 import { isHTMLAttributeNode, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, Token } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
@@ -35,6 +35,16 @@ function escapeAttributeValue(content: string, escape: boolean): string {
   const escaped = escape ? content.replace(/&/g, "&amp;").replace(/</g, "&lt;") : content
 
   return escaped.replace(/"/g, "&quot;")
+}
+
+function dependsOnEscapeOption(openTag: ERBOpenTagNode): boolean {
+  if (!openTag.escape_dynamic) return false
+
+  return openTag.children.some(child =>
+    isHTMLAttributeNode(child) && child.value?.children.some(valueChild =>
+      isLiteralNode(valueChild) && escapeAttributeValue(valueChild.content, true) !== escapeAttributeValue(valueChild.content, false)
+    )
+  )
 }
 
 class ActionViewTagHelperToHTMLVisitor extends Visitor {
@@ -106,6 +116,14 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
 
     if (!tagName) {
       this.visitChildNodes(node)
+      return
+    }
+
+    if (dependsOnEscapeOption(openTag)) {
+      if (!this.shallow) {
+        this.visitChildNodes(node)
+      }
+
       return
     }
 

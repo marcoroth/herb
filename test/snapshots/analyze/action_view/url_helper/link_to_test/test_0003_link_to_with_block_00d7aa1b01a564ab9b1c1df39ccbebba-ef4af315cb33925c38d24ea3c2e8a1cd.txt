@@ -16,6 +16,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:19)-(1:21))
     │   │       ├── tag_name: "a" (location: (1:4)-(1:11))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:12)-(1:15))
     │   │               ├── name:

@@ -14,6 +14,7 @@ options: {action_view_helpers: true}
     │   │       ├── tag_closing: "%>" (location: (1:56)-(1:58))
     │   │       ├── tag_name: "script" (location: (1:4)-(1:26))
     │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (2 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:42)-(1:55))
     │   │           │   ├── name:
