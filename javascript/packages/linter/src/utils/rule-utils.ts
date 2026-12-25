@@ -789,7 +789,11 @@ function pairVisibleElements(nodes: Node[]): ElementBranch[] {
       if (end !== -1) {
         elements.push({ container: node, body: withoutHiddenContent(nodes.slice(index + 1, end - 1)) })
       }
-    } else if (!isHTMLElementNode(node)) {
+    } else if (isHTMLElementNode(node)) {
+      if (!isHiddenFromAccessibilityTree(node)) {
+        elements.push({ container: node, body: withoutHiddenContent(node.body) }, ...pairVisibleElements(node.body))
+      }
+    } else {
       elements.push(...pairVisibleElements(node.compactChildNodes()))
     }
 
@@ -801,7 +805,8 @@ function pairVisibleElements(nodes: Node[]): ElementBranch[] {
 
 /**
  * Returns the visible elements inside the branches of a conditional open tag. The parser keeps
- * the tags in a branch as a flat list, so these elements have no `HTMLElementNode`.
+ * the tags in a branch as a flat list, so only elements built by an Action View helper have an
+ * `HTMLElementNode` as their container.
  */
 export function getElementsInConditionalOpenTag(node: HTMLElementNode): ElementBranch[] {
   if (!isHTMLConditionalOpenTagNode(node.open_tag)) return []

@@ -3,7 +3,7 @@ import { BaseRuleVisitor, HEADING_TAGS, LABEL_ATTRIBUTES, attributeNameLocation,
 
 import { getAttribute, getTagLocalName, hasStaticAttributeValue } from "@herb-tools/core"
 
-import type { HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { HTMLAttributeNode, HTMLConditionalOpenTagNode, HTMLElementNode, HTMLOpenTagNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
@@ -18,6 +18,8 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
 
     super.visitHTMLElementNode(node)
   }
+
+  visitHTMLConditionalOpenTagNode(_node: HTMLConditionalOpenTagNode): void {}
 
   private checkHeading(node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): void {
     const tagName = getTagLocalName(node)
