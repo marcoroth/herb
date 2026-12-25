@@ -816,9 +816,13 @@ export function getElementsInConditionalOpenTag(node: HTMLElementNode): ElementB
   return getConditionalStatements(node.open_tag).flatMap(statements => {
     const index = findWrapperIndex(statements, tagName)
 
-    if (index === -1 || isHiddenFromAccessibilityTree(statements[index] as HTMLOpenTagNode)) return []
+    if (index === -1) return []
 
-    return pairVisibleElements(statements.slice(index + 1))
+    const elementsBefore = pairVisibleElements(statements.slice(0, index))
+
+    if (isHiddenFromAccessibilityTree(statements[index] as HTMLOpenTagNode)) return elementsBefore
+
+    return [...elementsBefore, ...pairVisibleElements(statements.slice(index + 1))]
   })
 }
 

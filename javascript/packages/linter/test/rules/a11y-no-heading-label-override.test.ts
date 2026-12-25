@@ -271,6 +271,21 @@ describe("a11y-no-heading-label-override", () => {
     expectOverride('<% if compact %><div><%= content_tag :section do %><h1 aria-label="Other">Title</h1><% end %><% else %><div><% end %>Outside</div>')
   })
 
+  test("fails for a helper heading before the wrapper in a branch of a conditional open tag", () => {
+    expectOverride('<% if compact %><%= content_tag :h1, "Title", "aria-label": "Other" %><div><% else %><div><% end %>Outside</div>')
+    expectOverride('<% if compact %><div><% else %><%= content_tag :h1, "Title", "aria-label": "Other" %><div><% end %>Outside</div>')
+    expectOverride('<% if compact %><%= content_tag :section do %><%= content_tag :h1, "Title", "aria-label": "Other" %><% end %><div><% else %><div><% end %>Outside</div>')
+  })
+
+  test("fails for a helper heading before a hidden wrapper in a branch of a conditional open tag", () => {
+    expectOverride('<% if compact %><%= content_tag :h1, "Title", "aria-label": "Other" %><div hidden><% else %><div><% end %>Outside</div>')
+    expectOverride('<% if compact %><%= content_tag :h1, "Title", "aria-label": "Other" %><div hidden><% else %><div hidden><% end %>Outside</div>')
+  })
+
+  test("passes for a hidden helper heading before the wrapper in a branch of a conditional open tag", () => {
+    expectNoOffenses('<% if compact %><%= content_tag :section, hidden: true do %><%= content_tag :h1, "Title", "aria-label": "Other" %><% end %><div><% else %><div><% end %>Outside</div>')
+  })
+
   test("passes for hidden helper headings nested in a branch of a conditional open tag", () => {
     expectNoOffenses('<% if compact %><div hidden><%= content_tag :h1, "Title", "aria-label": "Other" %><% else %><div><% end %>Outside</div>')
     expectNoOffenses('<% if compact %><div><section hidden>Text <%= content_tag :h1, "Title", "aria-label": "Other" %></section><% else %><div><% end %>Outside</div>')

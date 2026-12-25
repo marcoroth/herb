@@ -10,11 +10,11 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
     const branches = getElementBranches(node).filter(({ container }) => !isHiddenFromAccessibilityTree(container))
 
-    if (branches.length === 0) return
-
     for (const { container, body } of [...branches, ...getElementsInConditionalOpenTag(node)]) {
       this.checkHeading(container, body)
     }
+
+    if (branches.length === 0) return
 
     super.visitHTMLElementNode(node)
   }
