@@ -98,7 +98,7 @@ static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void
   return PM_VISIT_DESCEND;
 }
 
-static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
+pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
   if (!context || !context->extracted_ruby || !context->extracted_ruby->root) { return NULL; }
   if (to <= from) { return NULL; }
 

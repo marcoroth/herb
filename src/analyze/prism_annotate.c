@@ -359,6 +359,7 @@ static herb_prism_node_T find_prism_node_within_content(
   for (; index < hb_array_size(node_list) && prism_node_start(node_list, index) < content_range.to; index++) {
     pm_node_t* prism_node = hb_array_pointer_get(node_list, index);
 
+    if (node->type == AST_ERB_RENDER_NODE && !PM_NODE_TYPE_P(prism_node, PM_CALL_NODE)) { continue; }
     if (is_within_range(prism_node, content_range)) { return prism_node_reference(parser, prism_node, content_range); }
   }
 

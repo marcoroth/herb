@@ -36,8 +36,8 @@ module Herb
 
         STYLES: String
 
-        # : (untyped, ?dev_tools: (String | ^() -> String?)?, ?dev_server_port: (Integer | String | ^() -> untyped)?, ?enabled: bool) -> void
-        def initialize: (untyped, ?dev_tools: (String | ^() -> String?)?, ?dev_server_port: (Integer | String | ^() -> untyped)?, ?enabled: bool) -> void
+        # : (untyped, ?dev_tools: (String | ^() -> String?)?, ?dev_server_port: (Integer | String | ^() -> untyped)?, ?dev_server_url: (String | ^() -> String?)?, ?project_path: (String | ^() -> String?)?, ?enabled: bool) -> void
+        def initialize: (untyped, ?dev_tools: (String | ^() -> String?)?, ?dev_server_port: (Integer | String | ^() -> untyped)?, ?dev_server_url: (String | ^() -> String?)?, ?project_path: (String | ^() -> String?)?, ?enabled: bool) -> void
 
         # : (untyped) -> untyped
         def call: (untyped) -> untyped
@@ -86,8 +86,8 @@ module Herb
         # : () -> String?
         def dev_tools_path: () -> String?
 
-        # : () -> String
-        def dev_server_port_meta_tag: () -> String
+        # : (String, untyped) -> String
+        def meta_tag: (String, untyped) -> String
 
         # : (untyped) -> untyped
         def resolved: (untyped) -> untyped

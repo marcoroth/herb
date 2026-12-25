@@ -1,0 +1,62 @@
+---
+source: "Analyze::PostfixConditionalTest#test_0046_render call without arguments and postfix if"
+input: |2-
+<%= render if visible? %>
+options: {render_nodes: true, transform_conditionals: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(1:25))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:0))
+    │   ├── content: " if visible? " (location: (1:0)-(1:25))
+    │   ├── tag_closing: "%>" (location: (1:25)-(1:25))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ ERBRenderNode (location: (1:0)-(1:25))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ RenderNoArgumentsError (location: (1:0)-(1:25))
+    │   │       │       └── message: "No arguments passed to `render`. It needs a partial name, a keyword argument like `partial:`, `template:`, or `layout:`, or a renderable object."
+    │   │       │
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " render " (location: (1:3)-(1:11))
+    │   │       ├── tag_closing: "%>" (location: (1:23)-(1:25))
+    │   │       ├── keywords:
+    │   │       │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:25))
+    │   │       │       ├── partial: ∅
+    │   │       │       ├── template_path: ∅
+    │   │       │       ├── layout: ∅
+    │   │       │       ├── file: ∅
+    │   │       │       ├── inline_template: ∅
+    │   │       │       ├── body: ∅
+    │   │       │       ├── plain: ∅
+    │   │       │       ├── html: ∅
+    │   │       │       ├── renderable: ∅
+    │   │       │       ├── collection: ∅
+    │   │       │       ├── object: ∅
+    │   │       │       ├── as_name: ∅
+    │   │       │       ├── spacer_template: ∅
+    │   │       │       ├── formats: ∅
+    │   │       │       ├── variants: ∅
+    │   │       │       ├── handlers: ∅
+    │   │       │       ├── content_type: ∅
+    │   │       │       ├── locals: []
+    │   │       │       ├── state: []
+    │   │       │       └── state_location: ∅
+    │   │       │
+    │   │       ├── body: []
+    │   │       ├── block_arguments: []
+    │   │       ├── rescue_clause: ∅
+    │   │       ├── else_clause: ∅
+    │   │       ├── ensure_clause: ∅
+    │   │       └── end_node: ∅
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:25)-(1:25))
+    │           ├── tag_opening: "<%" (location: (1:25)-(1:25))
+    │           ├── content: " end " (location: (1:25)-(1:25))
+    │           └── tag_closing: "%>" (location: (1:25)-(1:25))
+    │
+    │
+    └── @ HTMLTextNode (location: (1:25)-(2:0))
+        └── content: "\n"
