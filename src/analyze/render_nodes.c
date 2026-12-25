@@ -1375,7 +1375,5 @@ bool transform_render_nodes(const AST_NODE_T* node, void* data) {
 
   transform_render_in_node(node, context);
 
-  herb_visit_child_nodes(node, transform_render_nodes, data);
-
-  return false;
+  return true;
 }

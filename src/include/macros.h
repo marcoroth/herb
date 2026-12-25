@@ -19,4 +19,12 @@
 
 #define unlikely(x) __builtin_expect(!!(x), 0)
 
+#ifndef HERB_WALK_RECURSION_LIMIT
+#  define HERB_WALK_RECURSION_LIMIT 128
+#endif
+
+#ifndef HERB_DEPTH_MAXIMUM
+#  define HERB_DEPTH_MAXIMUM 256
+#endif
+
 #endif

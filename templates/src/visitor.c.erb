@@ -1,17 +1,30 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "include/ast/ast_node.h"
 #include "include/ast/ast_nodes.h"
+#include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
+#include "include/macros.h"
 #include "include/visitor.h"
 
-void herb_visit_node(const AST_NODE_T* node, bool (*visitor)(const AST_NODE_T*, void*), void* data) {
-  if (visitor(node, data) && node != NULL) {
-    herb_visit_child_nodes(node, visitor, data);
-  }
-}
+#define HERB_VISIT_STACK_INLINE_CAPACITY 64
 
-void herb_visit_child_nodes(const AST_NODE_T *node, bool (*visitor)(const AST_NODE_T *node, void *data), void *data) {
+typedef struct {
+  const AST_NODE_T* node;
+  bool leaving;
+} herb_visit_frame_T;
+
+typedef struct {
+  herb_visit_frame_T* frames;
+  size_t size;
+  size_t capacity;
+  bool failed;
+  hb_allocator_T allocator;
+  herb_visit_frame_T inline_frames[HERB_VISIT_STACK_INLINE_CAPACITY];
+} herb_visit_stack_T;
+
+void herb_visit_each_child_node(const AST_NODE_T* node, void (*callback)(const AST_NODE_T* child, void* data), void* data) {
   if (node == NULL) {
     return;
   }
@@ -26,13 +39,13 @@ void herb_visit_child_nodes(const AST_NODE_T *node, bool (*visitor)(const AST_NO
       <%- case field -%>
       <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
       if (<%= node.human %>-><%= field.name %> != NULL) {
-        herb_visit_node((AST_NODE_T *) <%= node.human %>-><%= field.name %>, visitor, data);
+        callback((const AST_NODE_T *) <%= node.human %>-><%= field.name %>, data);
       }
 
       <%- when Herb::Template::ArrayField -%>
       if (<%= node.human %>-><%= field.name %> != NULL) {
         for (size_t index = 0; index < hb_array_size(<%= node.human %>-><%= field.name %>); index++) {
-          herb_visit_node(hb_array_pointer_get(<%= node.human %>-><%= field.name %>, index), visitor, data);
+          callback(hb_array_pointer_get(<%= node.human %>-><%= field.name %>, index), data);
         }
       }
 
@@ -44,4 +57,297 @@ void herb_visit_child_nodes(const AST_NODE_T *node, bool (*visitor)(const AST_NO
     <%- end -%>
     default: break;
   }
+}
+
+void herb_visit_each_child_node_in_reverse(
+  const AST_NODE_T* node,
+  void (*callback)(const AST_NODE_T* child, void* data),
+  void* data
+) {
+  if (node == NULL) {
+    return;
+  }
+
+  switch (node->type) {
+    <%- nodes.each do |node| -%>
+    <%- child_fields = node.fields.select { |field| [Herb::Template::NodeField, Herb::Template::BorrowedNodeField, Herb::Template::ArrayField].include?(field.class) } -%>
+    <%- if child_fields.any? -%>
+    case <%= node.type %>: {
+      const <%= node.struct_type %>* <%= node.human %> = ((const <%= node.struct_type %> *) node);
+
+      <%- child_fields.reverse.each do |field| -%>
+      <%- case field -%>
+      <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+      if (<%= node.human %>-><%= field.name %> != NULL) {
+        callback((const AST_NODE_T *) <%= node.human %>-><%= field.name %>, data);
+      }
+
+      <%- when Herb::Template::ArrayField -%>
+      if (<%= node.human %>-><%= field.name %> != NULL) {
+        for (size_t index = hb_array_size(<%= node.human %>-><%= field.name %>); index > 0; index--) {
+          callback(hb_array_pointer_get(<%= node.human %>-><%= field.name %>, index - 1), data);
+        }
+      }
+
+      <%- end -%>
+      <%- end -%>
+    } break;
+
+    <%- end -%>
+    <%- end -%>
+    default: break;
+  }
+}
+
+static bool herb_visit_stack_grow(herb_visit_stack_T* stack) {
+  size_t new_capacity = stack->capacity * 2;
+  herb_visit_frame_T* frames = NULL;
+
+  if (stack->frames == stack->inline_frames) {
+    frames = hb_allocator_alloc(&stack->allocator, new_capacity * sizeof(herb_visit_frame_T));
+    if (frames != NULL) { memcpy(frames, stack->inline_frames, stack->size * sizeof(herb_visit_frame_T)); }
+  } else {
+    frames = hb_allocator_realloc(
+      &stack->allocator,
+      stack->frames,
+      stack->capacity * sizeof(herb_visit_frame_T),
+      new_capacity * sizeof(herb_visit_frame_T)
+    );
+  }
+
+  if (frames == NULL) {
+    stack->failed = true;
+    return false;
+  }
+
+  stack->frames = frames;
+  stack->capacity = new_capacity;
+
+  return true;
+}
+
+static inline void herb_visit_stack_push(herb_visit_stack_T* stack, const AST_NODE_T* node, bool leaving) {
+  if (stack->size == stack->capacity && !herb_visit_stack_grow(stack)) { return; }
+
+  stack->frames[stack->size].node = node;
+  stack->frames[stack->size].leaving = leaving;
+  stack->size++;
+}
+
+static void herb_visit_stack_push_child(const AST_NODE_T* child, void* data) {
+  herb_visit_stack_push((herb_visit_stack_T*) data, child, false);
+}
+
+static void herb_visit_stack_push_children_in_reverse(herb_visit_stack_T* stack, const AST_NODE_T* node) {
+  switch (node->type) {
+    <%- nodes.each do |node| -%>
+    <%- child_fields = node.fields.select { |field| [Herb::Template::NodeField, Herb::Template::BorrowedNodeField, Herb::Template::ArrayField].include?(field.class) } -%>
+    <%- if child_fields.any? -%>
+    case <%= node.type %>: {
+      const <%= node.struct_type %>* <%= node.human %> = ((const <%= node.struct_type %> *) node);
+
+      <%- child_fields.reverse.each do |field| -%>
+      <%- case field -%>
+      <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+      if (<%= node.human %>-><%= field.name %> != NULL) {
+        herb_visit_stack_push(stack, (const AST_NODE_T *) <%= node.human %>-><%= field.name %>, false);
+      }
+
+      <%- when Herb::Template::ArrayField -%>
+      if (<%= node.human %>-><%= field.name %> != NULL) {
+        for (size_t index = hb_array_size(<%= node.human %>-><%= field.name %>); index > 0; index--) {
+          herb_visit_stack_push(stack, hb_array_pointer_get(<%= node.human %>-><%= field.name %>, index - 1), false);
+        }
+      }
+
+      <%- end -%>
+      <%- end -%>
+    } break;
+
+    <%- end -%>
+    <%- end -%>
+    default: break;
+  }
+}
+
+static void herb_visit_stack_push_children(
+  herb_visit_stack_T* stack,
+  const AST_NODE_T* node,
+  herb_each_child_node_T each_child
+) {
+  if (each_child == NULL) {
+    herb_visit_stack_push_children_in_reverse(stack, node);
+    return;
+  }
+
+  size_t first = stack->size;
+
+  each_child(node, herb_visit_stack_push_child, stack);
+
+  if (stack->failed) {
+    return;
+  }
+
+  for (size_t left = first, right = stack->size; left + 1 < right; left++, right--) {
+    herb_visit_frame_T swap = stack->frames[left];
+    stack->frames[left] = stack->frames[right - 1];
+    stack->frames[right - 1] = swap;
+  }
+}
+
+static void herb_walk(
+  const AST_NODE_T* root,
+  bool include_root,
+  herb_each_child_node_T each_child,
+  bool (*enter)(const AST_NODE_T* node, void* data),
+  void (*leave)(const AST_NODE_T* node, void* data),
+  void* data
+) {
+  herb_visit_stack_T stack;
+  stack.frames = stack.inline_frames;
+  stack.size = 0;
+  stack.capacity = HERB_VISIT_STACK_INLINE_CAPACITY;
+  stack.failed = false;
+  stack.allocator = hb_allocator_with_malloc();
+
+  if (include_root) {
+    herb_visit_stack_push(&stack, root, false);
+  } else {
+    herb_visit_stack_push_children(&stack, root, each_child);
+  }
+
+  while (!stack.failed && stack.size > 0) {
+    herb_visit_frame_T frame = stack.frames[--stack.size];
+
+    if (frame.leaving) {
+      leave(frame.node, data);
+      continue;
+    }
+
+    if (!enter(frame.node, data) || frame.node == NULL) {
+      continue;
+    }
+
+    if (leave != NULL) {
+      herb_visit_stack_push(&stack, frame.node, true);
+    }
+
+    herb_visit_stack_push_children(&stack, frame.node, each_child);
+  }
+
+  if (stack.frames != stack.inline_frames) { hb_allocator_dealloc(&stack.allocator, stack.frames); }
+}
+
+typedef struct {
+  herb_each_child_node_T each_child;
+  bool (*enter)(const AST_NODE_T* node, void* data);
+  void (*leave)(const AST_NODE_T* node, void* data);
+  void* data;
+} herb_walk_context_T;
+
+typedef struct {
+  size_t depth;
+  const herb_walk_context_T* context;
+} herb_walk_child_T;
+
+static void herb_walk_recursive(const AST_NODE_T* node, size_t depth, const herb_walk_context_T* context);
+
+static void herb_walk_recursive_child(const AST_NODE_T* child, void* data) {
+  const herb_walk_child_T* walk_child = (const herb_walk_child_T*) data;
+
+  herb_walk_recursive(child, walk_child->depth, walk_child->context);
+}
+
+static void herb_walk_recursive_children(const AST_NODE_T* node, size_t depth, const herb_walk_context_T* context) {
+  if (context->each_child != NULL) {
+    herb_walk_child_T walk_child = { .depth = depth, .context = context };
+    context->each_child(node, herb_walk_recursive_child, &walk_child);
+    return;
+  }
+
+  switch (node->type) {
+    <%- nodes.each do |node| -%>
+    <%- child_fields = node.fields.select { |field| [Herb::Template::NodeField, Herb::Template::BorrowedNodeField, Herb::Template::ArrayField].include?(field.class) } -%>
+    <%- if child_fields.any? -%>
+    case <%= node.type %>: {
+      const <%= node.struct_type %>* <%= node.human %> = ((const <%= node.struct_type %> *) node);
+
+      <%- child_fields.each do |field| -%>
+      <%- case field -%>
+      <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+      if (<%= node.human %>-><%= field.name %> != NULL) {
+        herb_walk_recursive((const AST_NODE_T *) <%= node.human %>-><%= field.name %>, depth, context);
+      }
+
+      <%- when Herb::Template::ArrayField -%>
+      if (<%= node.human %>-><%= field.name %> != NULL) {
+        for (size_t index = 0; index < hb_array_size(<%= node.human %>-><%= field.name %>); index++) {
+          herb_walk_recursive(hb_array_pointer_get(<%= node.human %>-><%= field.name %>, index), depth, context);
+        }
+      }
+
+      <%- end -%>
+      <%- end -%>
+    } break;
+
+    <%- end -%>
+    <%- end -%>
+    default: break;
+  }
+}
+
+static void herb_walk_recursive(const AST_NODE_T* node, size_t depth, const herb_walk_context_T* context) {
+  if (depth >= HERB_WALK_RECURSION_LIMIT) {
+    herb_walk(node, true, context->each_child, context->enter, context->leave, context->data);
+    return;
+  }
+
+  if (!context->enter(node, context->data) || node == NULL) {
+    return;
+  }
+
+  herb_walk_recursive_children(node, depth + 1, context);
+
+  if (context->leave != NULL) {
+    context->leave(node, context->data);
+  }
+}
+
+void herb_visit_node(const AST_NODE_T* node, bool (*visitor)(const AST_NODE_T*, void*), void* data) {
+  herb_walk_context_T context = { .each_child = NULL, .enter = visitor, .leave = NULL, .data = data };
+
+  herb_walk_recursive(node, 0, &context);
+}
+
+void herb_visit_child_nodes(const AST_NODE_T *node, bool (*visitor)(const AST_NODE_T *node, void *data), void *data) {
+  if (node == NULL) {
+    return;
+  }
+
+  herb_walk_context_T context = { .each_child = NULL, .enter = visitor, .leave = NULL, .data = data };
+
+  herb_walk_recursive_children(node, 1, &context);
+}
+
+void herb_walk_node(
+  const AST_NODE_T* node,
+  bool (*enter)(const AST_NODE_T* node, void* data),
+  void (*leave)(const AST_NODE_T* node, void* data),
+  void* data
+) {
+  herb_walk_context_T context = { .each_child = NULL, .enter = enter, .leave = leave, .data = data };
+
+  herb_walk_recursive(node, 0, &context);
+}
+
+void herb_walk_node_with_children(
+  const AST_NODE_T* node,
+  herb_each_child_node_T each_child,
+  bool (*enter)(const AST_NODE_T* node, void* data),
+  void (*leave)(const AST_NODE_T* node, void* data),
+  void* data
+) {
+  herb_walk_context_T context = { .each_child = each_child, .enter = enter, .leave = leave, .data = data };
+
+  herb_walk_recursive(node, 0, &context);
 }

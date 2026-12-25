@@ -58,6 +58,7 @@ typedef struct {
   hb_allocator_T* allocator;
   bool trees_identical;
   herb_diff_options_T options;
+  hb_array_T* pending;
 } herb_diff_result_T;
 
 herb_diff_path_T herb_diff_path_empty(void);
@@ -76,6 +77,16 @@ bool herb_diff_trees_identical(const herb_diff_result_T* result);
 const char* herb_diff_operation_type_to_string(herb_diff_operation_type_T type);
 
 void herb_diff_node(
+  const AST_NODE_T* old_node,
+  const AST_NODE_T* new_node,
+  herb_diff_path_T path,
+  const herb_hash_map_T* old_hashes,
+  const herb_hash_map_T* new_hashes,
+  bool preserve_whitespace,
+  herb_diff_result_T* result
+);
+
+void herb_diff_node_step(
   const AST_NODE_T* old_node,
   const AST_NODE_T* new_node,
   herb_diff_path_T path,
