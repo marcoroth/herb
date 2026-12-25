@@ -243,7 +243,7 @@ pub trait Printer: Visitor + Default {
 
     if !has_helper_call_body(node) {
       self.enter_indent();
-      self.visit_all(&node.body);
+      self.visit_all(source_body(node));
       self.exit_indent();
     }
 
@@ -618,6 +618,19 @@ fn has_helper_call_body(element: &HTMLElementNode) -> bool {
   match (open_tag.location, body_location) {
     (Some(open_tag_location), Some(body_location)) => open_tag_location.start == body_location.start,
     _ => false,
+  }
+}
+
+fn source_body(element: &HTMLElementNode) -> &[AnyNode] {
+  let (Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(open_tag)), [AnyNode::CDATANode(cdata)]) =
+    (&element.open_tag, element.body.as_slice())
+  else {
+    return &element.body;
+  };
+
+  match (open_tag.location, cdata.location) {
+    (Some(open_tag_location), Some(cdata_location)) if open_tag_location.start == cdata_location.start => &cdata.children,
+    _ => &element.body,
   }
 }
 
