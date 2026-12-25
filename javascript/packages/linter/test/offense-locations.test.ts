@@ -60,6 +60,9 @@ const CASES: [ruleName: string, source: string, expected: string[]][] = [
   ["html-aria-attribute-must-be-valid", '<div aria-foo="bar">Text</div>', ["aria-foo"]],
   ["a11y-no-aria-unsupported-elements", '<script aria-hidden="true"></script>', ["aria-hidden"]],
   ["a11y-no-aria-label-misuse", '<div aria-label="Card">Text</div>', ["aria-label"]],
+  ["a11y-no-aria-label-misuse", '<p aria-label="Intro">Text</p>', ["aria-label"]],
+  ["a11y-no-aria-label-misuse", '<h1 role="none" aria-label="Title">Text</h1>', ["aria-label"]],
+  ["a11y-no-aria-label-misuse", '<wbr aria-label="Break">', ["aria-label"]],
 
   ["html-no-duplicate-ids", '<p id="one">x</p>\n<p class="y" id="one">y</p>', ['"one"']],
   ["html-no-positive-tab-index", '<div tabindex="3">Text</div>', ['"3"']],

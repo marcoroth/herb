@@ -82,7 +82,7 @@ class NoAriaLabelMisuseVisitor extends BaseRuleVisitor {
       if (isNameProhibited && role === undefined) {
         this.addOffense(
           `The \`${attributeName}\` attribute must not be used on the \`<${tagName}>\` element without a \`role\` that supports naming. Use visible text content instead, or add a \`role\` that can be named (e.g. \`role="note"\` or \`role="img"\`).`,
-          attribute.location,
+          attributeNameLocation(attribute),
         )
 
         continue
