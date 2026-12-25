@@ -306,5 +306,11 @@ module Analyze::ActionView::TagHelper
         <%= content_tag(:br) { "content" } %>
       HTML
     end
+
+    test "content_tag with string-keyed escape attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", "escape" => "x" %>
+      HTML
+    end
   end
 end

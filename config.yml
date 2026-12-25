@@ -1055,6 +1055,12 @@ nodes:
         - name: "tag_name"
           type: "token"
 
+        - name: "escape_disabled"
+          type: "boolean"
+
+        - name: "escape_dynamic"
+          type: "boolean"
+
         - name: "children"
           type: "array"
           kind: "Node"
