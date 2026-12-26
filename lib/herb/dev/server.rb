@@ -25,7 +25,6 @@ module Herb
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
       DEFAULT_HOST = ServerEntry::DEFAULT_HOST #: String
       HOST_VARIABLE = "HERB_DEV_HOST" #: String
-      LOCALHOST_HOSTS = [DEFAULT_HOST, "0.0.0.0", "::", "::1"].freeze #: Array[String]
 
       Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
@@ -72,9 +71,7 @@ module Herb
 
       #: () -> String
       def url
-        return "ws://localhost:#{@port}" if LOCALHOST_HOSTS.include?(@host)
-
-        "ws://#{@host.include?(":") ? "[#{@host}]" : @host}:#{@port}"
+        ServerEntry.url(@host, @port)
       end
 
       #: () -> void

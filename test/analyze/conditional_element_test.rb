@@ -304,5 +304,90 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "conditional element inside case/when branch" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% when 1 %>
+          <% if condition %>
+            <div>
+          <% end %>
+          Content
+          <% if condition %>
+            </div>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "conditional element inside case/in branch" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in 1 %>
+          <% if condition %>
+            <div>
+          <% end %>
+          Content
+          <% if condition %>
+            </div>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "conditional elements inside multiple case/in branches" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in Integer %>
+          <% if condition %>
+            <div>
+          <% end %>
+          Integer
+          <% if condition %>
+            </div>
+          <% end %>
+        <% in String %>
+          <% unless condition %>
+            <span>
+          <% end %>
+          String
+          <% unless condition %>
+            </span>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "conditional element inside else branch of case/in" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in 1 %>
+          One
+        <% else %>
+          <% if condition %>
+            <div>
+          <% end %>
+          Content
+          <% if condition %>
+            </div>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "non-matching: different conditions inside case/in branch" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in 1 %>
+          <% if first %>
+            <div>
+          <% end %>
+          Content
+          <% if second %>
+            </div>
+          <% end %>
+        <% end %>
+      HTML
+    end
   end
 end

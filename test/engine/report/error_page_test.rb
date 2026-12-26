@@ -375,6 +375,25 @@ module Engine
 
         assert_snapshot_matches(without_version(body.first), "error_page_test-16")
       end
+
+      test "names the dev server url, so the tools reach a server on a specific address" do
+        _status, _headers, body = middleware(raising_app(parse_error), dev_server_port: 8592, dev_server_url: -> { "ws://192.0.2.1:8592" }).call(HTML_ENV)
+
+        assert_snapshot_matches(without_version(body.first), "error_page_test-17")
+      end
+
+      test "leaves the url out when localhost reaches the dev server" do
+        port_only = middleware(raising_app(parse_error), dev_server_port: 8592).call(HTML_ENV)
+        without_url = middleware(raising_app(parse_error), dev_server_port: 8592, dev_server_url: -> {}).call(HTML_ENV)
+
+        assert_equal port_only, without_url
+      end
+
+      test "names the project, so the tools ignore a dev server of another one" do
+        _status, _headers, body = middleware(raising_app(parse_error), project_path: "/projects/my \"blog\"").call(HTML_ENV)
+
+        assert_snapshot_matches(without_version(body.first), "error_page_test-18")
+      end
     end
 
     describe "when it should stay out of the way" do

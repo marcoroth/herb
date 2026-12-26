@@ -49,6 +49,8 @@ options: {action_view_helpers: true, render_nodes: true}
     │   │   │   │       ├── content: " link_to "Home", root_path " (location: (2:5)-(2:32))
     │   │   │   │       ├── tag_closing: "%>" (location: (2:32)-(2:34))
     │   │   │   │       ├── tag_name: "a" (location: (2:6)-(2:13))
+    │   │   │   │       ├── escape_disabled: false
+    │   │   │   │       ├── escape_dynamic: false
     │   │   │   │       └── children: (1 item)
     │   │   │   │           └── @ HTMLAttributeNode (location: (2:22)-(2:31))
     │   │   │   │               ├── name:
@@ -107,6 +109,8 @@ options: {action_view_helpers: true, render_nodes: true}
     │   │   │   │   │   │       ├── content: " link_to "more", about_path " (location: (4:12)-(4:40))
     │   │   │   │   │   │       ├── tag_closing: "%>" (location: (4:40)-(4:42))
     │   │   │   │   │   │       ├── tag_name: "a" (location: (4:13)-(4:20))
+    │   │   │   │   │   │       ├── escape_disabled: false
+    │   │   │   │   │   │       ├── escape_dynamic: false
     │   │   │   │   │   │       └── children: (1 item)
     │   │   │   │   │   │           └── @ HTMLAttributeNode (location: (4:29)-(4:39))
     │   │   │   │   │   │               ├── name:
