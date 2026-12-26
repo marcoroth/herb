@@ -146,7 +146,7 @@ module Engine
           ["app/views/posts/_unscoped.html.erb", "0"],
           ["app/views/posts/_chip.html.erb", "0"],
           ["app/views/posts/_fragment.html.erb", "#{scope}.0"],
-          ["app/views/posts/_chip.html.erb", "#{scope}.0"]
+          ["app/views/posts/_chip.html.erb", "#{scope}.fallback.#{Herb::Engine::Slots::RegionScope.namespace("app/views/posts/_fragment.html.erb")}.0"]
         ], occurrences(html)
 
         assert_nil view.instance_variable_get(:@_herb_region_scope)
@@ -204,6 +204,58 @@ module Engine
         assert_equal "post_7-reactions", Herb::Engine::Slots::RegionScope.key_for([Record.new(7), :reactions])
         assert_equal "a%3Ab%2Dc%20d%E2%9C%93", Herb::Engine::Slots::RegionScope.key_for("a:b-c d\u2713")
         assert_nil Herb::Engine::Slots::RegionScope.key_for("")
+      end
+
+      FALLBACK = <<~ERB.chomp
+        <%# herb:slots client %>
+        <%# herb:state (peek: "basel") %>
+        <Fragment><p><%= peek.upcase %></p><Fallback><%= render_chip(1) %></Fallback></Fragment>
+      ERB
+
+      FALLBACK_SCOPE = ".fallback.#{Herb::Engine::Slots::RegionScope.namespace("app/views/posts/_card.html.erb")}".freeze
+
+      test "a partial inside a parked fallback leaves the numbers of the page's own partials alone" do
+        view = View.new({ chip: compile(CHIP, "app/views/posts/_chip.html.erb"), card: compile(FALLBACK, "app/views/posts/_card.html.erb") })
+        html = view.render(:card) + view.render(:chip, count: 2)
+
+        assert_equal [
+          ["app/views/posts/_card.html.erb", "0"],
+          ["app/views/posts/_chip.html.erb", "#{FALLBACK_SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "0"]
+        ], occurrences(html)
+      end
+
+      test "the values program gives a partial after a parked fallback the number it has on the page" do
+        view = View.new({
+          chip: Herb::Engine::Slots::DynamicsCompiler.new(CHIP, filename: "app/views/posts/_chip.html.erb").src,
+          card: Herb::Engine::Slots::DynamicsCompiler.new(FALLBACK, filename: "app/views/posts/_card.html.erb").src,
+        })
+
+        view.render(:card)
+
+        assert_equal 0, view.render(:chip, count: 2)[:occurrence]
+      end
+
+      test "a partial with its own key inside a parked fallback has the region its values response names" do
+        fallback = FALLBACK.sub("render_chip(1)", "render(:reactions)")
+        page = View.new(html_templates.merge(card: compile(fallback, "app/views/posts/_card.html.erb"))).render(:card)
+
+        assert_equal [
+          ["app/views/posts/_card.html.erb", "0"],
+          ["app/views/posts/_reactions.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.0"],
+          ["app/views/posts/_chip.html.erb", "#{SCOPE}.1"]
+        ], occurrences(page)
+
+        assert_equal "#{SCOPE}.0", View.new(values_templates).render(:reactions)[:occurrence]
+      end
+
+      test "a key named fallback is not a parked fallback's scope" do
+        namespace = Herb::Engine::Slots::RegionScope.namespace("app/views/posts/_reactions.html.erb")
+
+        ["fallback", ".fallback"].zip(["fallback", "%2Efallback"]).each do |key, scope|
+          assert_equal "#{scope}.#{namespace}.0", View.new(values_templates, post: key).render(:reactions)[:occurrence]
+        end
       end
     end
   end

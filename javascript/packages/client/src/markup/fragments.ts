@@ -1,6 +1,6 @@
 import { asList } from "../shared/arrays"
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
-import { branchKey, branchMarker, branchOf, isItemClose, isItemOpen, parseMarker, slotOpenIndex } from "./markers"
+import { branchKey, branchMarker, branchOf, inFallbackScope, isItemClose, isItemOpen, parseMarker, regionOpenMarker, slotOpenIndex } from "./markers"
 import { anchoredSlots, closingFor, markers, slotOpeners } from "./anchors"
 
 import { DEFAULT_SLOT_TYPE, INTERPOLATED_SLOT_TYPES, PART_MARKER } from "./markers"
@@ -88,6 +88,20 @@ function enclosingRegions(fragment: DocumentFragment, identity: StaticsIdentity)
   }
 
   return found
+}
+
+export function renameFallbackRegions(fragment: DocumentFragment, suffix: string): void {
+  for (const marker of markers(fragment)) {
+    if (marker.nodeType !== Node.COMMENT_NODE) {
+      continue
+    }
+
+    const parsed = parseMarker((marker as Comment).data.trim())
+
+    if (parsed?.kind === "region-open" && inFallbackScope(parsed.occurrence)) {
+      (marker as Comment).data = regionOpenMarker(parsed.file, parsed.version, `${parsed.occurrence}-${suffix}`)
+    }
+  }
 }
 
 function ownSlotOpeners(fragment: DocumentFragment, nested: Set<Node>): Comment[] {

@@ -16,9 +16,17 @@ module Herb
       # the declaring template, so the partial gets the same occurrences on the page, in a stream, in a
       # frame and in a values response, and two templates with the same key never share a child region.
       #
+      # A `<Fallback>` a page parks is rendered inside a scope of its own too. The values program never
+      # renders it, so counting its partials with the page's would leave every later region of the same
+      # partial with a number no payload names. That scope extends the one around it with a `fallback`
+      # part, which no key can produce because a key never holds a dot. A partial in the fallback that
+      # declares its own key leaves the scope and keeps the occurrences its values response has.
+      #
       module RegionScope
         SCOPE = "@_herb_region_scope" #: String
         OUTER = "__herb_region_outer" #: String
+        FALLBACK = "fallback" #: String
+        FALLBACK_OUTER = "__herb_fallback_outer" #: String
         UNSAFE = /[^A-Za-z0-9_]/n #: Regexp
 
         #: (Array[untyped]) -> String?
@@ -51,9 +59,19 @@ module Herb
 
           return nil if key.nil?
 
+          replace_scope(view, occurrences, "#{key}.#{namespace}")
+        end
+
+        #: (untyped, String, String) -> [untyped, untyped]
+        def self.enter_fallback(view, occurrences, namespace)
+          replace_scope(view, occurrences, "#{view.instance_variable_get(SCOPE)}.#{FALLBACK}.#{namespace}")
+        end
+
+        #: (untyped, String, String) -> [untyped, untyped]
+        def self.replace_scope(view, occurrences, scope)
           outer = [view.instance_variable_get(SCOPE), view.instance_variable_get(occurrences)] #: [untyped, untyped]
 
-          view.instance_variable_set(SCOPE, "#{key}.#{namespace}")
+          view.instance_variable_set(SCOPE, scope)
           view.instance_variable_set(occurrences, ::Hash.new(0))
 
           outer
