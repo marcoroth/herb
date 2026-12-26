@@ -5,6 +5,7 @@ require_relative "../../visitor"
 require_relative "../../visitor/experimental"
 require_relative "../../visitor/context_aware"
 require_relative "../../visitor/context/origin"
+require_relative "../helpers"
 
 module Herb
   class Engine
@@ -35,9 +36,11 @@ module Herb
     # decided at render time rather than compiled in, adding a producer never means recompiling a
     # template, and Herb never has to ship a class per thing worth watching.
     #
-    # A tag that opens a block, or that assigns to a local, is framed from the outside rather than
-    # wrapped, because wrapping either one would change what the template means: a block would lose
-    # its body, and an assignment would bind inside the wrapper instead of the template.
+    # A tag that opens a block, or that assigns to a local, is framed instead of wrapped, because
+    # wrapping either one would change what the template means. A block would lose its body, and an
+    # assignment would bind inside the wrapper instead of the template. A block is framed inside its
+    # own opening and `end` tags, so the compiler trims the whitespace around them exactly as it
+    # would without instrumentation.
     #
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
@@ -143,10 +146,14 @@ module Herb
         return [node] if literal?(node)
 
         if framed?(node)
+          framed_block = framed_from_inside(node)
+
+          return [replacing(node, framed_block)] if framed_block
+
           [enter_node(node), node, leave_node(node)]
         elsif erb_outputs?(node)
           [replacing(node, wrapped_output(node))]
-        elsif erb_statement?(node)
+        elsif erb_statement?(node) && !split_comment?(node)
           [replacing(node, wrapped_statement(node))]
         else
           [node]
@@ -174,7 +181,7 @@ module Herb
 
       def assignment?(node)
         return false unless node.respond_to?(:parsed_prism_node)
-        return false unless defined?(::Prism)
+        return false unless Helpers.prism_available?
 
         parsed = node.parsed_prism_node
 
@@ -183,6 +190,64 @@ module Herb
         ASSIGNMENT_NODES.any? { |name| ::Prism.const_defined?(name) && parsed.is_a?(::Prism.const_get(name)) }
       rescue StandardError
         false
+      end
+
+      def framed_from_inside(node)
+        return nil unless node.content && node.tag_closing
+        return nil if block_comment?(node)
+
+        if erb_outputs?(node)
+          opening = "(#{SESSION}.enter(#{position(node)}); begin;"
+          closing = "; ensure; #{SESSION}.leave; end)"
+        else
+          opening = "#{SESSION}.enter(#{position(node)}); begin;"
+          closing = "; ensure; #{SESSION}.leave; end"
+        end
+
+        return framed_statement(node, opening, closing) unless block?(node)
+
+        end_node = node.end_node
+
+        return nil unless end_node.content && end_node.tag_closing
+        return nil if spans_lines?(code(end_node)) || block_comment?(end_node)
+
+        opened(node, opening).tap do |copy|
+          copy.instance_variable_set(:@end_node, closed(end_node, closing))
+        end
+      end
+
+      def framed_statement(node, opening, closing)
+        return nil if erb_outputs?(node) || spans_lines?(code(node))
+
+        closed(opened(node, opening), closing)
+      end
+
+      def opened(node, opening)
+        recoded(node, node.content.value.sub(/\A\s*/) { |space| "#{space}#{opening} " })
+      end
+
+      def closed(node, closing)
+        recoded(node, node.content.value.sub(/\s*\z/) { |space| "#{closing}#{space}" })
+      end
+
+      def block_comment?(node)
+        node.content.value.match?(/^=(begin|end)\b/)
+      end
+
+      def split_comment?(node)
+        value = node.content.value
+
+        return true if value.match?(/\A\s*^=end\b/)
+        return false unless value.match?(/^=begin\b/)
+        return value.scan(/^=(?:begin|end)\b/).last == "=begin" unless Helpers.prism_available?
+
+        types = ::Prism.lex(value).value.map { |token, _state| token.type }
+
+        types.grep(/\AEMBDOC_(BEGIN|END)\z/).last == :EMBDOC_BEGIN
+      end
+
+      def recoded(node, value)
+        node.dup.tap { |copy| copy.instance_variable_set(:@content, token("TOKEN_ERB_CONTENT", value, node.content)) }
       end
 
       def block?(node)
@@ -241,11 +306,11 @@ module Herb
       end
 
       def enter_node(node)
-        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)})")
+        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)}); begin")
       end
 
       def leave_node(node)
-        erb_node(node, "<%", "#{SESSION}.leave")
+        erb_node(node, "<%", "ensure; #{SESSION}.leave; end")
       end
 
       def enter_render_node(node, file)
@@ -285,17 +350,24 @@ module Herb
       end
 
       def rewrapped(node, code)
-        erb_node(node, node.tag_opening.value, code, closing: node.tag_closing&.value || "%>")
+        erb_node(node, node.tag_opening.value, code, closing: node.tag_closing&.value || "%>", tokens: node)
       end
 
-      def erb_node(node, opening, code, closing: "%>")
+      def erb_node(node, opening, code, closing: "%>", tokens: nil)
         Herb::AST::ERBContentNode.build(
-          tag_opening: Herb::Token.from("TOKEN_ERB_START", opening),
-          content: Herb::Token.from("TOKEN_ERB_CONTENT", " #{code} "),
-          tag_closing: Herb::Token.from("TOKEN_ERB_END", closing),
+          tag_opening: token("TOKEN_ERB_START", opening, tokens&.tag_opening),
+          content: token("TOKEN_ERB_CONTENT", " #{code} ", tokens&.content),
+          tag_closing: token("TOKEN_ERB_END", closing, tokens&.tag_closing),
           valid: true,
           location: node.location
         )
+      end
+
+      #: (String, String, Herb::Token?) -> Herb::Token
+      def token(type, value, original)
+        return Herb::Token.from(type, value) unless original
+
+        Herb::Token.from(type, value, location: original.location, range: original.range)
       end
     end
   end

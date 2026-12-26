@@ -6,6 +6,7 @@ require_relative "../../../lib/herb/engine"
 require_relative "../../../lib/herb/engine/inline_render/visitor"
 require_relative "../../../lib/herb/engine/scoped_style/visitor"
 require_relative "../../../lib/herb/engine/slots/visitor"
+require_relative "../../../lib/herb/engine/visitors/instrumentation_visitor"
 require_relative "../../../lib/herb/engine/runtime/middleware"
 
 module Engine
@@ -261,6 +262,16 @@ module Engine
 
       test "takes the block out and registers the CSS when told to hoist it" do
         assert_compiled_snapshot(%(<style scoped>.a { color: red; }</style><h1>Hi</h1>), options(deliver: :hoist))
+      end
+
+      test "renders the lines after a hoisted block the same with instrumentation" do
+        source = %(<style scoped>.a { color: red; }</style>\n<% if true %>\n<h1>Hi</h1>\n<% end %>\n)
+
+        outputs = [[], [Herb::Engine::InstrumentationVisitor.new]].map do |visitors|
+          eval(Herb::Engine.new(source, **options(visitors: visitors, deliver: :hoist)).src)
+        end
+
+        assert_equal outputs.first, outputs.last
       end
 
       test "registers a file's CSS once however many times the file renders" do
