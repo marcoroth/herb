@@ -237,6 +237,9 @@ module Herb
 
       def at_line_start?: () -> untyped
 
+      # : () -> bool
+      def follows_trimmed_dynamic?: () -> bool
+
       def preceding_token_ends_with_newline?: () -> untyped
 
       def left_trim?: (untyped node) -> untyped

@@ -102,7 +102,7 @@ module Herb
           if node.open_tag.is_a?(Herb::AST::ERBOpenTagNode) && tag_name && node.close_tag
             if node.close_tag.is_a?(Herb::AST::ERBEndNode)
               remove_trailing_whitespace_from_last_token! if @trim && left_trim?(node.close_tag)
-              trims_newline = @trim && at_line_start?
+              trims_newline = @trim && (at_line_start? || follows_trimmed_dynamic?)
               leading_space = trims_newline ? extract_and_remove_leading_space! : ""
               insert_index = @tokens.length
               add_text("</#{tag_name}>")
@@ -1095,6 +1095,11 @@ module Herb
         else
           last_value.end_with?("\n")
         end
+      end
+
+      #: () -> bool
+      def follows_trimmed_dynamic?
+        @last_trim_consumed_newline && @tokens.last[0] == :dynamic
       end
 
       def preceding_token_ends_with_newline?

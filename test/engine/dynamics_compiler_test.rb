@@ -642,5 +642,21 @@ module Engine
     test "a statement on its own line after a right-trimmed output leaves no whitespace" do
       assert_equal("[vZ]", dynamics("<%= wrapper do %><%= @value -%>\n  <% y = 1 %>\nZ<% end %>", value: "v").fetch(0))
     end
+
+    test "indentation before an output block is kept after a folded helper" do
+      source = "<%= wrapper do %><%= content_tag :p do %>x\n  <% end %><%= wrapper do %>\ny<% end %><% end %>"
+
+      assert_equal("[<p>x\n  </p>[\ny]]", dynamics(source).fetch(0))
+    end
+
+    test "indentation before an output block is kept after a comment" do
+      assert_equal("[\n  [\ny]]", dynamics("<%= wrapper do %>\n  <%# note %><%= wrapper do %>\ny<% end %><% end %>").fetch(0))
+    end
+
+    test "a folded helper's end tag on its own line after a right-trimmed output leaves no newline" do
+      source = "<%= wrapper do %><%= content_tag :p do %><%= @value -%>\n<% end %>\n<% end %>"
+
+      assert_equal("[<p>v</p>]", dynamics(source, value: "v").fetch(0))
+    end
   end
 end
