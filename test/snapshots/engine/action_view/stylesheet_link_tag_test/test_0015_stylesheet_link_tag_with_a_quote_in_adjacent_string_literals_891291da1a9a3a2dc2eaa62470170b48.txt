@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0015_stylesheet_link_tag with a quote in adjacent string literals"
+input: "{source: \"<%= stylesheet_link_tag 'a' '\\\"b' %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/stylesheets/a&quot;b.css" />

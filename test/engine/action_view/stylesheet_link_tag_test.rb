@@ -64,6 +64,10 @@ module Engine
       test "stylesheet_link_tag with a splat" do
         assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { media: "print" } })
       end
+
+      test "stylesheet_link_tag with a quote in adjacent string literals" do
+        assert_optimized_snapshot(%q(<%= stylesheet_link_tag 'a' '"b' %>))
+      end
     end
   end
 end

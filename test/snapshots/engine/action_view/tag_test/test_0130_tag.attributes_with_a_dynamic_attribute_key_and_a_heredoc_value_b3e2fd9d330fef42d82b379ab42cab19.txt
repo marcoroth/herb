@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0130_tag.attributes with a dynamic attribute key and a heredoc value"
+input: "{source: \"<div <%= tag.attributes key => <<~TEXT\\n  hello\\nTEXT\\n%>></div>\", locals: {key: \"title\"}, options: {action_view_helpers: true}}"
+---
+<div title="hello
+"></div>

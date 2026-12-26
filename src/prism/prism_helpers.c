@@ -93,18 +93,47 @@ bool herb_prism_is_static_string(const pm_node_t* node) {
   return node != NULL && static_string_length(node, &length);
 }
 
-char* herb_prism_static_string_value(const pm_node_t* node, hb_allocator_T* allocator) {
-  size_t length = 0;
+char* herb_prism_static_string_value_with_length(const pm_node_t* node, size_t* length, hb_allocator_T* allocator) {
+  *length = 0;
 
-  if (node == NULL || !static_string_length(node, &length)) { return NULL; }
+  if (node == NULL || !static_string_length(node, length)) { return NULL; }
 
-  char* value = hb_allocator_alloc(allocator, length + 1);
+  char* value = hb_allocator_alloc(allocator, *length + 1);
   if (!value) { return NULL; }
 
   char* end = append_static_string(node, value);
   *end = '\0';
 
   return value;
+}
+
+char* herb_prism_static_string_value(const pm_node_t* node, hb_allocator_T* allocator) {
+  size_t length = 0;
+
+  return herb_prism_static_string_value_with_length(node, &length, allocator);
+}
+
+char* herb_ruby_string_literal(const char* value, hb_allocator_T* allocator) {
+  if (!value) { return NULL; }
+
+  hb_buffer_T literal;
+  hb_buffer_init(&literal, strlen(value) + 8, allocator);
+  hb_buffer_append_char(&literal, '"');
+
+  for (const char* cursor = value; *cursor; cursor++) {
+    bool escape = *cursor == '\\' || *cursor == '"'
+               || (*cursor == '#' && (cursor[1] == '{' || cursor[1] == '@' || cursor[1] == '$'));
+
+    if (escape) { hb_buffer_append_char(&literal, '\\'); }
+    hb_buffer_append_char(&literal, *cursor);
+  }
+
+  hb_buffer_append_char(&literal, '"');
+
+  char* result = hb_allocator_strdup(allocator, hb_buffer_value(&literal));
+  hb_buffer_free(&literal);
+
+  return result;
 }
 
 void herb_prism_options_set_ruby_version(pm_options_t* options, const parser_options_T* parser_options) {

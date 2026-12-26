@@ -1,4 +1,4 @@
-import { Visitor, isERBOutputNode, createLiteral, createERBOutputNode, findParentArray, isPrismNodeType, staticStringValue, stringIndexFromByteOffset, substringFromByteOffset } from "@herb-tools/core"
+import { Visitor, isERBOutputNode, createLiteral, createERBOutputNode, findParentArray, isPrismNodeType, staticStringValue, substringFromByteOffset } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
 
@@ -160,15 +160,11 @@ export class ERBStringToDirectOutputRewriter extends ASTRewriter {
   }
 
   static extractExpressionSource(embeddedNode: PrismNode, source: string): string | null {
-    const openingLocation = embeddedNode.openingLoc
-    const closingLocation = embeddedNode.closingLoc
+    const location = embeddedNode.statements?.location
 
-    if (!openingLocation || !closingLocation) return null
+    if (!location) return null
 
-    const expressionStart = stringIndexFromByteOffset(source, openingLocation.startOffset + openingLocation.length)
-    const expressionEnd = stringIndexFromByteOffset(source, closingLocation.startOffset)
-
-    return source.substring(expressionStart, expressionEnd)
+    return substringFromByteOffset(source, location.startOffset, location.length)
   }
 
   static extractReplacementParts(prismNode: PrismNode, source: string): ReplacementPart[] | null {
@@ -203,8 +199,6 @@ export class ERBStringToDirectOutputRewriter extends ASTRewriter {
         replacementParts.push({ type: "expression", expression: substringFromByteOffset(source, startOffset, length) })
       } else if (isPrismNodeType(part, EMBEDDED_STATEMENTS_NODE_TYPE)) {
         const expression = this.extractExpressionSource(part, source)
-
-        if (expression === null) return false
 
         if (expression) {
           replacementParts.push({ type: "expression", expression })

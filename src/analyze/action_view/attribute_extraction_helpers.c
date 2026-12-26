@@ -5,6 +5,7 @@
 #include "../../include/lib/hb_buffer.h"
 #include "../../include/lib/hb_string.h"
 #include "../../include/prism/prism_helpers.h"
+#include "../../include/prism/prism_walk.h"
 #include "../../include/util/html_util.h"
 #include "../../include/util/util.h"
 
@@ -772,6 +773,92 @@ bool has_html_attributes_in_call(pm_call_node_t* call_node) {
   pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
 
   return last_argument && (last_argument->type == PM_KEYWORD_HASH_NODE || last_argument->type == PM_HASH_NODE);
+}
+
+typedef struct {
+  const uint8_t* source;
+  size_t slice_end;
+  bool found;
+} heredoc_search_T;
+
+static pm_visit_result_t search_heredoc_past_slice(const pm_node_t* node, void* data) {
+  heredoc_search_T* search = (heredoc_search_T*) data;
+  pm_location_t opening = { 0 };
+  pm_location_t closing = { 0 };
+
+  switch (node->type) {
+    case PM_STRING_NODE:
+      opening = ((const pm_string_node_t*) node)->opening_loc;
+      closing = ((const pm_string_node_t*) node)->closing_loc;
+      break;
+    case PM_INTERPOLATED_STRING_NODE:
+      opening = ((const pm_interpolated_string_node_t*) node)->opening_loc;
+      closing = ((const pm_interpolated_string_node_t*) node)->closing_loc;
+      break;
+    case PM_X_STRING_NODE:
+      opening = ((const pm_x_string_node_t*) node)->opening_loc;
+      closing = ((const pm_x_string_node_t*) node)->closing_loc;
+      break;
+    case PM_INTERPOLATED_X_STRING_NODE:
+      opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc;
+      closing = ((const pm_interpolated_x_string_node_t*) node)->closing_loc;
+      break;
+    default: return PM_VISIT_DESCEND;
+  }
+
+  bool is_heredoc = opening.length > 2 && memcmp(search->source + opening.start, "<<", 2) == 0;
+
+  if (!is_heredoc || herb_prism_location_end(closing) <= search->slice_end) { return PM_VISIT_DESCEND; }
+
+  search->found = true;
+
+  return PM_VISIT_STOP;
+}
+
+static bool elements_have_dynamic_key_with_heredoc(
+  const pm_node_list_t* elements,
+  const uint8_t* source,
+  bool is_nested
+) {
+  for (size_t index = 0; index < elements->size; index++) {
+    if (elements->nodes[index]->type != PM_ASSOC_NODE) { continue; }
+
+    const pm_assoc_node_t* assoc = (const pm_assoc_node_t*) elements->nodes[index];
+
+    if (assoc->key->type == PM_SYMBOL_NODE || herb_prism_is_static_string(assoc->key)) {
+      if (is_nested || assoc->value->type != PM_HASH_NODE) { continue; }
+
+      const pm_node_list_t* nested = &((const pm_hash_node_t*) assoc->value)->elements;
+      if (elements_have_dynamic_key_with_heredoc(nested, source, true)) { return true; }
+
+      continue;
+    }
+
+    heredoc_search_T search = {
+      .source = source,
+      .slice_end = herb_prism_location_end(assoc->base.location),
+      .found = false,
+    };
+
+    herb_prism_walk((const pm_node_t*) assoc, search_heredoc_past_slice, &search);
+
+    if (search.found) { return true; }
+  }
+
+  return false;
+}
+
+bool has_dynamic_key_with_heredoc(pm_call_node_t* call_node, const uint8_t* source) {
+  if (!has_html_attributes_in_call(call_node)) { return false; }
+
+  const pm_node_list_t* arguments = &call_node->arguments->arguments;
+  const pm_node_t* last_argument = arguments->nodes[arguments->size - 1];
+
+  const pm_node_list_t* elements = last_argument->type == PM_HASH_NODE
+                                   ? &((const pm_hash_node_t*) last_argument)->elements
+                                   : &((const pm_keyword_hash_node_t*) last_argument)->elements;
+
+  return elements_have_dynamic_key_with_heredoc(elements, source, false);
 }
 
 static escape_option_T escape_option_from_value(const pm_node_t* value, bool ignores_nil) {

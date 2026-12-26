@@ -300,4 +300,12 @@ describe("erb-prefer-direct-output", () => {
 
     assertOffenses('<%= "hello " "world #{name}" %>')
   })
+
+  test("fails for a comment-only interpolation next to a string literal without suggesting the comment", () => {
+    expectError(
+      'Avoid outputting interpolated string `"a " "#{# comment\n}"`. Use `a ` instead.',
+    )
+
+    assertOffenses('<%= "a " "#{# comment\n}" %>')
+  })
 })

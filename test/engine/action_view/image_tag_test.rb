@@ -41,6 +41,10 @@ module Engine
       test "image_tag with a splat" do
         assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { alt: "Logo", class: "logo" } })
       end
+
+      test "image_tag with a quote and literal interpolation syntax in adjacent string literals" do
+        assert_optimized_snapshot(%q(<%= image_tag 'a"' '#{1+1}.png' %>))
+      end
     end
   end
 end

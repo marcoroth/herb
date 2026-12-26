@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0009_javascript_include_tag with a quote in adjacent string literals"
+input: "{source: \"<%= javascript_include_tag 'a' '\\\"b' %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="/javascripts/a&quot;b.js"></script>

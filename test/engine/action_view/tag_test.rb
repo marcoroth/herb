@@ -587,6 +587,22 @@ module Engine
       test "link_to with an interpolated string between string literals" do
         assert_optimized_snapshot('<%= link_to("Home", "/", title: "a" "#{kind}" "c") %>', { kind: "b" })
       end
+
+      test "tag.div with a dynamic attribute key and a heredoc value" do
+        assert_optimized_snapshot("<%= tag.div key => <<~TEXT\n  hello\nTEXT\n%>", { key: "title" })
+      end
+
+      test "tag.div with a dynamic data key and a heredoc value" do
+        assert_optimized_snapshot("<%= tag.div data: { key => <<~TEXT }\n  hello\nTEXT\n%>", { key: "title" })
+      end
+
+      test "tag.attributes with a dynamic attribute key and a heredoc value" do
+        assert_optimized_snapshot("<div <%= tag.attributes key => <<~TEXT\n  hello\nTEXT\n%>></div>", { key: "title" })
+      end
+
+      test "tag.div with a dynamic attribute key and a heredoc inside an array" do
+        assert_optimized_snapshot("<%= tag.div key => [<<~TEXT\n  hello\nTEXT\n].first %>", { key: "title" })
+      end
     end
   end
 end

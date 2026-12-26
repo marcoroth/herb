@@ -139,6 +139,14 @@ describe("ERBStringToDirectOutputRewriter", () => {
       expect(transform('<p><%= "a #@x b" %></p>')).toBe("<p>a <%= @x %> b</p>")
     })
 
+    test("an interpolation with only a comment is dropped", () => {
+      expect(transform('<p><%= "a " "#{# comment\n}" %></p>')).toBe("<p>a </p>")
+    })
+
+    test("a comment after an interpolated expression is dropped", () => {
+      expect(transform('<p><%= "a " "#{x # comment\n}" %></p>')).toBe("<p>a <%= x %></p>")
+    })
+
     test("HTML-significant characters in a nested part are not inlined", () => {
       const template = '<p><%= "a " "<b> #{x}" %></p>'
 

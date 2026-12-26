@@ -42,6 +42,18 @@ module Engine
       test "javascript_include_tag with an interpolated source" do
         assert_optimized_snapshot('<%= javascript_include_tag "app#{name}" %>', { name: "2" })
       end
+
+      test "javascript_include_tag with a quote in adjacent string literals" do
+        assert_optimized_snapshot(%q(<%= javascript_include_tag 'a' '"b' %>))
+      end
+
+      test "javascript_include_tag with literal interpolation syntax in adjacent string literals" do
+        assert_optimized_snapshot(%q(<%= javascript_include_tag 'a' '#{1+1}' %>))
+      end
+
+      test "javascript_include_tag with literal interpolation syntax in several sources" do
+        assert_optimized_snapshot(%q(<%= javascript_include_tag 'a' '#{1+1}', 'b"c' %>))
+      end
     end
   end
 end

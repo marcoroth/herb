@@ -147,17 +147,10 @@ static void append_ruby_string_argument(
     return;
   }
 
-  hb_buffer_append_char(buffer, '"');
+  char* literal = herb_ruby_string_literal(value, allocator);
+  hb_buffer_append(buffer, literal);
 
-  for (const char* cursor = value; *cursor; cursor++) {
-    bool escape = *cursor == '\\' || *cursor == '"'
-               || (*cursor == '#' && (cursor[1] == '{' || cursor[1] == '@' || cursor[1] == '$'));
-
-    if (escape) { hb_buffer_append_char(buffer, '\\'); }
-    hb_buffer_append_char(buffer, *cursor);
-  }
-
-  hb_buffer_append_char(buffer, '"');
+  hb_allocator_dealloc(allocator, literal);
   hb_allocator_dealloc(allocator, value);
 }
 

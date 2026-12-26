@@ -37,7 +37,11 @@ describe("classifyDefault", () => {
       expect(classifyDefault(source)).toBe("string")
     }
 
-    for (const source of ['"a" "b#{c}"', '"a" b', '"a" + "b"']) {
+    for (const source of ['"a" "#"', '"a" "#1"', '"a" "#@1"', '"a" "\\#@b"', `"a" '#@b'`]) {
+      expect(classifyDefault(source)).toBe("string")
+    }
+
+    for (const source of ['"a" "b#{c}"', '"a" "#@b"', '"a" "#@@b"', '"a" "#$b"', '"a" "#$1"', '"a" b', '"a" + "b"']) {
       expect(classifyDefault(source)).toBe("seeded")
     }
   })

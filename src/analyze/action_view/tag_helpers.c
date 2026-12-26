@@ -263,8 +263,8 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   if (expression) { search_tag_helper_node(expression, &search); }
 
-  if (!search.found
-      || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)) {
+  if (!search.found || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)
+      || has_dynamic_key_with_heredoc(parse_context->info->call_node, parse_context->prism_source)) {
     tag_helper_info_free(&parse_context->info);
     pm_parser_free(parse_context->parser);
     pm_arena_free(parse_context->arena);
@@ -522,14 +522,9 @@ static hb_array_T* prepend_stylesheet_link_tag_attributes(
   char* href_value = source_value;
 
   if (source_is_string && !is_url) {
-    size_t quoted_length = source_length + 2;
-    char* quoted_source = hb_allocator_alloc(allocator, quoted_length + 1);
-    quoted_source[0] = '"';
-    memcpy(quoted_source + 1, source_value, source_length);
-    quoted_source[quoted_length - 1] = '"';
-    quoted_source[quoted_length] = '\0';
+    char* quoted_source = herb_ruby_string_literal(source_value, allocator);
 
-    href_value = wrap_in_stylesheet_path(quoted_source, quoted_length, path_options, allocator);
+    href_value = wrap_in_stylesheet_path(quoted_source, strlen(quoted_source), path_options, allocator);
     hb_allocator_dealloc(allocator, quoted_source);
   } else if (!source_is_string && !is_url && !source_is_path_helper) {
     href_value = wrap_in_stylesheet_path(source_value, source_length, path_options, allocator);
@@ -809,14 +804,9 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
 
       char* source_attribute_value = source_value;
       if (source_is_string && !is_url) {
-        size_t quoted_length = source_length + 2;
-        char* quoted_source = hb_allocator_alloc(allocator, quoted_length + 1);
-        quoted_source[0] = '"';
-        memcpy(quoted_source + 1, source_value, source_length);
-        quoted_source[quoted_length - 1] = '"';
-        quoted_source[quoted_length] = '\0';
+        char* quoted_source = herb_ruby_string_literal(source_value, allocator);
 
-        source_attribute_value = wrap_in_javascript_path(quoted_source, quoted_length, path_options, allocator);
+        source_attribute_value = wrap_in_javascript_path(quoted_source, strlen(quoted_source), path_options, allocator);
         hb_allocator_dealloc(allocator, quoted_source);
       } else if (!source_is_string && !is_url && !is_route_helper_node(first_argument, parse_context->parser)) {
         source_attribute_value = wrap_in_javascript_path(source_value, source_length, path_options, allocator);
@@ -853,14 +843,9 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       char* source_attribute_value = source_value;
 
       if (source_is_string && !is_url) {
-        size_t quoted_length = source_length + 2;
-        char* quoted_source = hb_allocator_alloc(allocator, quoted_length + 1);
-        quoted_source[0] = '"';
-        memcpy(quoted_source + 1, source_value, source_length);
-        quoted_source[quoted_length - 1] = '"';
-        quoted_source[quoted_length] = '\0';
+        char* quoted_source = herb_ruby_string_literal(source_value, allocator);
 
-        source_attribute_value = wrap_in_image_path(quoted_source, quoted_length, path_options, allocator);
+        source_attribute_value = wrap_in_image_path(quoted_source, strlen(quoted_source), path_options, allocator);
         hb_allocator_dealloc(allocator, quoted_source);
       } else if (!source_is_string && !is_url && !source_is_path_helper) {
         source_attribute_value = wrap_in_image_path(source_value, source_length, path_options, allocator);
@@ -1086,14 +1071,9 @@ static AST_NODE_T* create_javascript_include_tag_element(
 
   char* source_attribute_value = source_value;
   if (source_is_string && !is_url) {
-    size_t quoted_length = source_length + 2;
-    char* quoted_source = hb_allocator_alloc(allocator, quoted_length + 1);
-    quoted_source[0] = '"';
-    memcpy(quoted_source + 1, source_value, source_length);
-    quoted_source[quoted_length - 1] = '"';
-    quoted_source[quoted_length] = '\0';
+    char* quoted_source = herb_ruby_string_literal(source_value, allocator);
 
-    source_attribute_value = wrap_in_javascript_path(quoted_source, quoted_length, path_options, allocator);
+    source_attribute_value = wrap_in_javascript_path(quoted_source, strlen(quoted_source), path_options, allocator);
     hb_allocator_dealloc(allocator, quoted_source);
   } else if (!source_is_string && !is_url && !is_route_helper_node(source_argument, parse_context->parser)) {
     source_attribute_value = wrap_in_javascript_path(source_value, source_length, path_options, allocator);

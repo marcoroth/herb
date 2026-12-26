@@ -1286,10 +1286,11 @@ bool append_static_output_node(
   char* joined = NULL;
 
   if (literal->type == PM_INTERPOLATED_STRING_NODE) {
-    joined = herb_prism_static_string_value(literal, allocator);
+    size_t joined_length = 0;
+    joined = herb_prism_static_string_value_with_length(literal, &joined_length, allocator);
     if (!joined) { return false; }
 
-    content = hb_string_from_c_string(joined);
+    content = hb_string_from_data(joined, joined_length);
   } else if (!prism_node_static_output(parser_start, literal, &content)) {
     return false;
   }

@@ -184,5 +184,11 @@ module Analyze
         <%= cond ? 'a' '<b>' : 'c' %>
       HTML
     end
+
+    test "ternary with a null byte in adjacent string literals" do
+      assert_parsed_snapshot(<<~'HTML', transform_conditionals: true)
+        <%= cond ? "a" "\0b" : "c" %>
+      HTML
+    end
   end
 end

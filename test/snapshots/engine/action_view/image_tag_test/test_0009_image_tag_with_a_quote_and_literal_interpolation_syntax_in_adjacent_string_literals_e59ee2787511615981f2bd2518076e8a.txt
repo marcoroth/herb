@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with a quote and literal interpolation syntax in adjacent string literals"
+input: "{source: \"<%= image_tag 'a\\\"' '\\\#{1+1}.png' %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<img src="/images/a&quot;#{1+1}.png" />
