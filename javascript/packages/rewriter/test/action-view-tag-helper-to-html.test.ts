@@ -1206,7 +1206,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     })
 
     test("uses a literal escape option after a splat", () => {
-      expect(transform('<%= tag.div(**attributes, title: "&amp;", escape: false) %>')).toBe('<div <%= tag.attributes({**attributes}) %> title="&amp;"></div>')
+      expect(transform('<%= tag.div(**attributes, title: "&amp;", escape: false) %>')).toBe('<%= tag.div(**attributes, title: "&amp;", escape: false) %>')
       expect(transform('<%= tag.div(**attributes, title: "&amp;", escape: true) %>')).toBe('<div <%= tag.attributes({**attributes}) %> title="&amp;amp;"></div>')
     })
 
@@ -1223,6 +1223,118 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("omits nil attributes", () => {
       expect(transform('<%= tag.div(id: "menu", title: nil, data: { controller: nil }) %>')).toBe('<div id="menu"></div>')
+    })
+  })
+
+  describe("static text", () => {
+    test.each([
+      ['<%= tag.div "a<b" %>', "<div>a&lt;b</div>"],
+      ['<%= tag.div("a &amp; b") %>', "<div>a &amp;amp; b</div>"],
+      ['<%= tag.div { "a<b" } %>', "<div>a&lt;b</div>"],
+      ['<%= content_tag(:div, "a<b") %>', "<div>a&lt;b</div>"],
+      ['<%= link_to "Terms & Conditions", "/terms" %>', '<a href="/terms">Terms &amp; Conditions</a>'],
+      ['<%= link_to nil, "/search?a=1&b=2" %>', '<a href="/search?a=1&amp;b=2">/search?a=1&amp;b=2</a>'],
+    ])("escapes the text of `%s`", (template, expected) => {
+      expect(transform(template)).toBe(expected)
+    })
+
+    test("keeps quotes and closing angle brackets readable", () => {
+      expect(transform(`<%= tag.p("It's > \\"that\\"") %>`)).toBe(`<p>It's > "that"</p>`)
+    })
+
+    test.each(["script", "style"])("escapes every special character inside %s", (tagName) => {
+      expect(transform(`<%= content_tag(:${tagName}, "a > 'b' && c < \\"d\\"") %>`)).toBe(
+        `<${tagName}>a &gt; &#39;b&#39; &amp;&amp; c &lt; &quot;d&quot;</${tagName}>`
+      )
+    })
+
+    test("keeps the content of a block", () => {
+      const input = dedent`
+        <%= tag.div do %>
+          a &copy; b <%= tag.b "<" %>
+        <% end %>
+      `
+
+      const expected = dedent`
+        <div>
+          a &copy; b <b>&lt;</b>
+        </div>
+      `
+
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("keeps the text of javascript_tag", () => {
+      expect(transform('<%= javascript_tag "a < b && c" %>')).toBe("<script>\n//<![CDATA[\na < b && c\n//]]>\n</script>")
+    })
+
+    test("keeps the text when escaping is turned off", () => {
+      expect(transform('<%= tag.span("&times;", escape: false) %>')).toBe("<span>&times;</span>")
+      expect(transform('<%= content_tag(:span, "&times;", { class: "close" }, false) %>')).toBe('<span class="close">&times;</span>')
+    })
+
+    test.each([
+      '<%= tag.div("a<b", escape: @escape) %>',
+      '<%= tag.div("a<b", **attributes) %>',
+      '<%= content_tag(:div, "a<b", { title: "a" }, @escape) %>',
+    ])("keeps the helper when a runtime escape option changes the text in `%s`", (template) => {
+      expect(transform(template)).toBe(template)
+    })
+  })
+
+  describe("content_tag options", () => {
+    test.each([
+      ['<%= content_tag(:div, "x", { title: "&copy;" }, false) %>', '<div title="&copy;">x</div>'],
+      ['<%= content_tag(:div, "x", { title: "&copy;" }, nil) %>', '<div title="&copy;">x</div>'],
+      ['<%= content_tag(:div, "x", { title: "&copy;" }, true) %>', '<div title="&amp;copy;">x</div>'],
+      ['<%= content_tag(:div, nil, { title: "&copy;" }, false) do %>x<% end %>', '<div title="&copy;">x</div>'],
+      ['<%= content_tag(:div, { title: "a" }, { title: "b" }, false) do %>x<% end %>', '<div title="a">x</div>'],
+      ['<%= content_tag(:div, { title: "a" }, nil, true) { "x" } %>', '<div title="a">x</div>'],
+      ['<%= content_tag(:div, "x", nil, false) %>', "<div>x</div>"],
+    ])("reads the options before a positional escape argument in `%s`", (template, expected) => {
+      expect(transform(template)).toBe(expected)
+    })
+
+    test.each([
+      ['<%= content_tag(:div, "x", attributes) %>', "<div <%= tag.attributes({**attributes}) %>>x</div>"],
+      ['<%= content_tag(:div, "x", attributes, true) %>', "<div <%= tag.attributes({**attributes}) %>>x</div>"],
+      ["<%= content_tag(:div, attributes) do %>x<% end %>", "<div <%= tag.attributes({**attributes}) %>>x</div>"],
+    ])("keeps options built at render time in `%s`", (template, expected) => {
+      expect(transform(template)).toBe(expected)
+    })
+  })
+
+  describe("escape as an attribute", () => {
+    test.each([
+      ['<%= content_tag(:div, "x", title: "&copy;", escape: false) %>', '<div title="&amp;copy;" escape="false">x</div>'],
+      ['<%= link_to("x", "/a", title: "&copy;", escape: false) %>', '<a title="&amp;copy;" escape="false" href="/a">x</a>'],
+      ['<%= link_to("x", "/a", escape: nil) %>', '<a href="/a">x</a>'],
+      ['<p <%= tag.attributes(title: "&copy;", escape: false) %>></p>', '<p title="&amp;copy;" escape="false"></p>'],
+    ])("renders the escape attribute of `%s`", (template, expected) => {
+      expect(transform(template)).toBe(expected)
+    })
+  })
+
+  describe("runtime values without escaping", () => {
+    test.each([
+      "<%= tag.div(title: @title, escape: false) %>",
+      '<%= tag.div(title: "#{@title}", escape: false) %>',
+      "<%= tag.div(@content, escape: false) %>",
+      "<%= tag.div(title: @title, escape: @escape) %>",
+      '<%= content_tag(:script, data.to_json, { type: "application/json" }, false) %>',
+      '<%= content_tag(:div, "x", attributes, false) %>',
+    ])("keeps the helper in `%s`", (template) => {
+      expect(transform(template)).toBe(template)
+    })
+
+    test("converts runtime values next to a splat", () => {
+      expect(transform("<%= tag.div(@content, title: @title, **attributes) %>")).toBe(
+        '<div title="<%= @title %>" <%= tag.attributes({**attributes}) %>><%= @content %></div>'
+      )
+    })
+
+    test("converts a runtime block body when escaping is turned off", () => {
+      expect(transform('<%= tag.div(title: "a", escape: false) do %><%= @content %><% end %>')).toBe('<div title="a"><%= @content %></div>')
     })
   })
 

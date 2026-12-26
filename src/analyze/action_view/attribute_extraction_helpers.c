@@ -457,6 +457,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
+  bool skip_escape_option,
   hb_allocator_T* allocator
 ) {
   if (!assoc) { return NULL; }
@@ -464,7 +465,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
   char* name_string = extract_string_from_prism_node(assoc->key, allocator);
   if (!name_string) { return NULL; }
 
-  if (is_escape_option(assoc)) {
+  if (skip_escape_option && is_escape_option(assoc)) {
     hb_allocator_dealloc(allocator, name_string);
     return NULL;
   }
@@ -539,6 +540,7 @@ hb_array_T* extract_html_attributes_from_keyword_hash(
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
+  bool skip_escape_option,
   hb_allocator_T* allocator
 ) {
   if (!kw_hash) { return NULL; }
@@ -664,8 +666,14 @@ hb_array_T* extract_html_attributes_from_keyword_hash(
           }
         }
       } else {
-        AST_NODE_T* attribute =
-          extract_html_attribute_from_assoc(assoc, source, source_offsets, erb_content_offset, allocator);
+        AST_NODE_T* attribute = extract_html_attribute_from_assoc(
+          assoc,
+          source,
+          source_offsets,
+          erb_content_offset,
+          skip_escape_option,
+          allocator
+        );
 
         if (attribute) { hb_array_pointer_append(attributes, attribute); }
       }
@@ -688,7 +696,7 @@ bool has_html_attributes_in_call(pm_call_node_t* call_node) {
   return last_argument && (last_argument->type == PM_KEYWORD_HASH_NODE || last_argument->type == PM_HASH_NODE);
 }
 
-static escape_option_T escape_option_from_value(const pm_node_t* value, bool ignores_nil) {
+escape_option_T escape_option_from_value(const pm_node_t* value, bool ignores_nil) {
   const pm_node_t* unwrapped = unwrap_parentheses(value);
   if (!unwrapped || unwrapped->type == PM_NIL_NODE) { return ignores_nil ? ESCAPE_ENABLED : ESCAPE_DISABLED; }
 
@@ -729,30 +737,38 @@ escape_option_T extract_escape_option(pm_call_node_t* call_node, bool ignores_ni
   return escape_option;
 }
 
-hb_array_T* extract_html_attributes_from_call_node(
-  pm_call_node_t* call_node,
+hb_array_T* extract_html_attributes_from_options(
+  pm_node_t* options,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
+  bool skip_escape_option,
   hb_allocator_T* allocator
 ) {
-  if (!has_html_attributes_in_call(call_node)) { return NULL; }
+  if (!options) { return NULL; }
 
-  pm_arguments_node_t* arguments = call_node->arguments;
-  pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
-
-  if (last_argument->type == PM_HASH_NODE) {
-    pm_hash_node_t* hash_node = (pm_hash_node_t*) last_argument;
+  if (options->type == PM_HASH_NODE) {
+    pm_hash_node_t* hash_node = (pm_hash_node_t*) options;
     pm_keyword_hash_node_t synthetic = { .base = hash_node->base, .elements = hash_node->elements };
 
-    return extract_html_attributes_from_keyword_hash(&synthetic, source, source_offsets, erb_content_offset, allocator);
+    return extract_html_attributes_from_keyword_hash(
+      &synthetic,
+      source,
+      source_offsets,
+      erb_content_offset,
+      skip_escape_option,
+      allocator
+    );
   }
 
+  if (options->type != PM_KEYWORD_HASH_NODE) { return NULL; }
+
   return extract_html_attributes_from_keyword_hash(
-    (pm_keyword_hash_node_t*) last_argument,
+    (pm_keyword_hash_node_t*) options,
     source,
     source_offsets,
     erb_content_offset,
+    skip_escape_option,
     allocator
   );
 }

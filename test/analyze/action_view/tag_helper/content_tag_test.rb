@@ -312,5 +312,65 @@ module Analyze::ActionView::TagHelper
         <%= content_tag :div, "Content", "escape" => "x" %>
       HTML
     end
+
+    test "content_tag with positional escape false argument" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", { title: "&amp;" }, false %>
+      HTML
+    end
+
+    test "content_tag with positional escape nil argument" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", { title: "&amp;" }, nil %>
+      HTML
+    end
+
+    test "content_tag with positional escape true argument" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", { title: "&amp;" }, true %>
+      HTML
+    end
+
+    test "content_tag with positional escape argument from a variable" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", { title: "&amp;" }, @escape %>
+      HTML
+    end
+
+    test "content_tag with positional escape false argument and a block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, nil, { title: "&amp;" }, false do %>Content<% end %>
+      HTML
+    end
+
+    test "content_tag with options, positional escape argument and an inline block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag(:div, { title: "&amp;" }, nil, false) { "Content" } %>
+      HTML
+    end
+
+    test "content_tag with options from a variable" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", attributes %>
+      HTML
+    end
+
+    test "content_tag with options from a variable and a block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, attributes do %>Content<% end %>
+      HTML
+    end
+
+    test "content_tag with nil options" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", nil %>
+      HTML
+    end
+
+    test "content_tag with symbol escape attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :div, "Content", title: "&amp;", escape: false %>
+      HTML
+    end
   end
 end

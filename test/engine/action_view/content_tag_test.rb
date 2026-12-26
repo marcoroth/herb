@@ -121,6 +121,18 @@ module Engine
           { attrs: { id: "root", class: "primary", data: { controller: "hello" } } }
         )
       end
+
+      test "content_tag with positional escape argument" do
+        assert_optimized_snapshot('<%= content_tag(:div, "Content", { title: "Menu" }, false) %>')
+      end
+
+      test "content_tag with options from a variable" do
+        assert_optimized_snapshot('<%= content_tag(:div, "Content", @options) %>', { "@options": { title: "Menu" } })
+      end
+
+      test "content_tag with symbol escape attribute" do
+        assert_optimized_snapshot('<%= content_tag(:div, "Content", escape: false) %>')
+      end
     end
   end
 end
