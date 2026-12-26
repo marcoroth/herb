@@ -33,7 +33,9 @@ import {
   isHTMLCommentNode,
   isHTMLElementNode,
   isHTMLOpenTagNode,
+  isHTMLVirtualCloseTagNode,
   isERBOpenTagNode,
+  isCDATANode,
   isHTMLTextNode,
   isWhitespaceNode,
   isHTMLAttributeNameNode,
@@ -825,6 +827,41 @@ export function isEquivalentElement(first: HTMLElementNode, second: HTMLElementN
   if (!isHTMLOpenTagNode(first.open_tag) || !isHTMLOpenTagNode(second.open_tag)) return false
 
   return isEquivalentOpenTag(first.open_tag, second.open_tag)
+}
+
+/**
+ * Checks if the body of an Action View helper element comes from the call itself, like
+ * `<%= tag.div "hello" %>`, and not from the template source, like `<%= tag.div do %>hello<% end %>`.
+ */
+export function hasHelperCallBody(element: HTMLElementNode): boolean {
+  if (!isERBOpenTagNode(element.open_tag)) return false
+  if (isHTMLVirtualCloseTagNode(element.close_tag)) return true
+  if (!element.is_void) return false
+
+  const openTagStart = element.open_tag.location?.start
+  const bodyStart = element.body[0]?.location?.start
+
+  return !!openTagStart && !!bodyStart && isPositionEqual(openTagStart, bodyStart)
+}
+
+/**
+ * Returns the body of an element as it is written in the template. For an Action View helper element
+ * this leaves out a body that comes from the call itself, and the CDATA section the parser wraps
+ * around the block of a `javascript_tag` call.
+ */
+export function getSourceBody(element: HTMLElementNode): Node[] {
+  if (!isERBOpenTagNode(element.open_tag)) return element.body
+  if (hasHelperCallBody(element)) return []
+
+  const openTagStart = element.open_tag.location?.start
+
+  return element.body.flatMap(child => {
+    const childStart = child.location?.start
+
+    if (!isCDATANode(child) || !openTagStart || !childStart) return [child]
+
+    return isPositionEqual(openTagStart, childStart) ? child.children : [child]
+  })
 }
 
 // --- AST Mutation Utilities ---

@@ -3,6 +3,7 @@ import { IdentityPrinter } from "@herb-tools/printer"
 import {
   ERBContentNode,
   Token,
+  getSourceBody,
   getTagName,
   isERBOutputNode,
   isHTMLTextNode,
@@ -204,7 +205,7 @@ export class MinifyPrinter extends IdentityPrinter {
   }
 
   visitHTMLElementNode(node: Nodes.HTMLElementNode): void {
-    this.printElement(getTagName(node) ?? "", node.open_tag, node.body, node.close_tag)
+    this.printElement(getTagName(node) ?? "", node.open_tag, getSourceBody(node), node.close_tag)
   }
 
   visitHTMLConditionalElementNode(node: Nodes.HTMLConditionalElementNode): void {

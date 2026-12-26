@@ -1,4 +1,5 @@
 import { IdentityPrinter } from "./identity-printer.js"
+import { getSourceBody } from "@herb-tools/core"
 
 import type * as Nodes from "@herb-tools/core"
 
@@ -52,9 +53,9 @@ export class IndentPrinter extends IdentityPrinter {
       this.visit(node.open_tag)
     }
 
-    if (node.body && !this.isBodyInsideOpenTag(node)) {
+    if (node.body) {
       this.indentLevel++
-      node.body.forEach(child => this.visit(child))
+      getSourceBody(node).forEach(child => this.visit(child))
       this.indentLevel--
     }
 

@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeAll } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
+import { Token } from "@herb-tools/core"
 import { IdentityPrinter } from "../src/index.js"
 
 describe("IdentityPrinter", () => {
@@ -105,5 +106,105 @@ describe("IdentityPrinter", () => {
     expectPrintRoundTrip('<span></span><div></div>', 'multiple empty elements')
     expectPrintRoundTrip('<div>\n</div>', 'element with only newline')
     expectPrintRoundTrip('   \n   \t   ', 'only whitespace')
+  })
+
+  describe("Action View helpers", () => {
+    test.each([
+      `<%= tag.div "hello" %>`,
+      `<%= tag.div content %>`,
+      `<%= tag.div { "hello" } %>`,
+      `<%= tag.div do %>x<% end %>`,
+      `<%= tag.div do %><%= tag.p "x" %><% end %>`,
+      `<div><%= tag.b "x" %> y</div>`,
+      `<%= content_tag :p, "x", class: "a" %>`,
+      `<%= content_tag :p do %>x<% end %>`,
+      `<%= link_to "a", "/x" %>`,
+      `<%= link_to "/x" %>`,
+      `<%= link_to("/x") { "a" } %>`,
+      `<%= link_to "/x" do %>a<% end %>`,
+      `<%= javascript_tag "alert(1)" %>`,
+      `<%= javascript_tag do %>alert(1)<% end %>`,
+      `<%= javascript_tag do %>\n  let a = <%= b.to_json %>;\n<% end %>`,
+      `<%= javascript_tag do %><% end %>`,
+      `<%= javascript_tag do %>\n//<![CDATA[\nalert(1)\n//]]>\n<% end %>`,
+      `<%= javascript_tag do %>a<![CDATA[x]]><% end %>`,
+      `<%= javascript_include_tag "a" %>`,
+      `<%= javascript_include_tag "a", "b" %>`,
+      `<%= javascript_include_tag "a", "b", "c", defer: true %>`,
+      `<%= stylesheet_link_tag "a", "b" %>`,
+      `<%= stylesheet_link_tag "a", "b" %><%= stylesheet_link_tag "a", "b" %>`,
+      `<%= stylesheet_link_tag "a", "b" %>\n<%= stylesheet_link_tag "a", "b" %>\n`,
+      `<head>\n  <%= javascript_include_tag "a", "b" %>\n  <%= stylesheet_link_tag "c", "d" %>\n</head>`,
+      `<% if x %><%= javascript_include_tag "a", "b" %><% else %>y<% end %>`,
+      `<div data-x="<%= javascript_include_tag "a", "b" %>"></div>`,
+    ])("prints %s unchanged", (template) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(IdentityPrinter.print(parseResult.value)).toBe(template)
+    })
+
+    test("prints the same helper call again when a printer is reused", () => {
+      const template = `<%= javascript_include_tag "a", "b" %>`
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+      const printer = new IdentityPrinter()
+
+      expect(printer.print(parseResult.value)).toBe(template)
+      expect(printer.print(parseResult.value)).toBe(template)
+    })
+
+    test("prints every helper element of a list that repeats one", () => {
+      const template = `<%= tag.div "hello" %>`
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+      const [element] = parseResult.value.children
+
+      expect(IdentityPrinter.print([element, element])).toBe(`${template}${template}`)
+    })
+
+    test.each([
+      [[`<%= tag.div "x" %>`, `tail`]],
+      [[`<%= tag.div "x" %>`, `\n`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `tail`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `\n`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `<%= stylesheet_link_tag "c", "d" %>`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `<%= javascript_include_tag "a", "b" %>`]],
+      [[`<%= javascript_include_tag "a", "b", "c" %>`, `<%= javascript_include_tag "a", "b", "c" %>`, `tail`]],
+    ])("prints the nodes of separately parsed templates %j", (templates) => {
+      const nodes = templates.flatMap(template =>
+        Herb.parse(template, { track_whitespace: true, action_view_helpers: true }).value.children
+      )
+
+      expect(IdentityPrinter.print(nodes)).toBe(templates.join(""))
+    })
+
+    test.each([
+      `<%= tag.div "x" %>`,
+      `<%= javascript_include_tag "c", "d" %>`,
+      `<%= javascript_include_tag "a", "b" %>\n`,
+    ])("prints %j after a list that ends with the separator of another call", (template) => {
+      const options = { track_whitespace: true, action_view_helpers: true }
+      const scripts = Herb.parse(`<%= javascript_include_tag "a", "b" %>`, options).value.children
+      const nodes = Herb.parse(template, options).value.children
+
+      expect(IdentityPrinter.print([...scripts.slice(0, 2), ...nodes])).toBe(`<%= javascript_include_tag "a", "b" %>${template}`)
+    })
+
+    test("prints a helper call with several sources once when its first tag was edited", () => {
+      const parseResult = Herb.parse(`<%= javascript_include_tag "a", "b" %>`, { track_whitespace: true, action_view_helpers: true })
+      const [element] = parseResult.value.children as any[]
+
+      element.open_tag.content = Token.from("TOKEN_ERB_CONTENT", ` javascript_include_tag "c", "b" `)
+
+      expect(IdentityPrinter.print(parseResult.value)).toBe(`<%= javascript_include_tag "c", "b" %>`)
+    })
+
+    test.each([
+      [`<%= tag.br "x" %>`, `<%= tag.br "x" %>`],
+      [`<%= tag.br do %>x<% end %>`, `<%= tag.br do %>x`],
+      [`<%= tag.div do %>x`, `<%= tag.div do %>x`],
+    ])("prints %s with parse errors", (template, expected) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(IdentityPrinter.print(parseResult.value, { ignoreErrors: true })).toBe(expected)
+    })
   })
 })
