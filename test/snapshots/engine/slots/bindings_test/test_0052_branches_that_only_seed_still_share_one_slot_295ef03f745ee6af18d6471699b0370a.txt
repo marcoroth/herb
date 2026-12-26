@@ -1,0 +1,13 @@
+---
+source: "Engine::Slots::BindingsTest#test_0052_branches that only seed still share one slot"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><% if a %><%= render("shared/album_card", state: { label: "x" }) %><% else %><%= render("shared/album_card", state: { label: "y" }) %><% end %></div>
+---
+{
+  "slots": {
+    "0": "child"
+  },
+  "bindings": {}
+}

@@ -1,0 +1,30 @@
+---
+source: "Engine::Slots::BindingsTest#test_0046_branches binding different partials keep both bindings"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><% if a %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/other_card", state: { open: modal_open }) %><% end %></div>
+---
+{
+  "slots": {
+    "0": "conditional",
+    "1": "child",
+    "2": "child"
+  },
+  "bindings": {
+    "1": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "open": "modal_open"
+      }
+    },
+    "2": {
+      "identifier": "app/views/shared/_other_card.html.erb",
+      "partial": "shared/other_card",
+      "states": {
+        "open": "modal_open"
+      }
+    }
+  }
+}
