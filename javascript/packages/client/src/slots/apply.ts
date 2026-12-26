@@ -75,7 +75,7 @@ function applySlots(slots: Slots, payload: Payload, container: SlotMap, values: 
         continue
       }
 
-      if (slots.afterWrite(slot, () => applySlots(slots, payload, container, { [key]: value }, report, mode))) {
+      if (slots.afterWrite(slot, (live) => applySlots(slots, payload, owner(live), { [key]: value }, report, mode))) {
         continue
       }
 

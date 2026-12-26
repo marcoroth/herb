@@ -1119,6 +1119,33 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     this.seeds.valueFor(name, scope)
 
     scoped(this.scoped, scope).set(name, value)
+
+    this.carry(scope, name, value)
+  }
+
+  private carry(scope: StateScope, name: string, value: StateValue): void {
+    const slots = [...(scope.item?.slots ?? scope.region.slots).values()]
+    const slot = slots.find((candidate) => !candidate.parent) ?? slots[0]
+
+    if (!slot) {
+      return
+    }
+
+    this.slots.afterPending(slot, (live) => {
+      if (live.region !== scope.region) {
+        this.store(this.scopeAt(live, scope), name, value)
+      }
+    })
+  }
+
+  private scopeAt(slot: Slot, scope: StateScope): StateScope {
+    return scopeOf(slot.region, scope.item ? slot.item : null)
+  }
+
+  private whenPlaced(placed: PlacedSlot, write: (placed: PlacedSlot) => void): void {
+    if (!this.slots.afterPending(placed.slot, (live) => write({ slot: live, scope: this.scopeAt(live, placed.scope) }))) {
+      write(placed)
+    }
   }
 
   private departing(placed: PlacedSlot, manifest: StateManifest): boolean {
@@ -1149,19 +1176,17 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      for (const placed of this.placedSlots(scope, index)) {
-        if (placed.slot.type === "boolean_attribute") {
-          continue
-        }
+      for (const found of this.placedSlots(scope, index)) {
+        this.whenPlaced(found, (placed) => {
+          if (placed.slot.type === "boolean_attribute" || this.departing(placed, manifest)) {
+            return
+          }
 
-        if (this.departing(placed, manifest)) {
-          continue
-        }
+          const resolved = placed.scope === scope ? value : this.valueAt(name, placed.scope)
 
-        const resolved = placed.scope === scope ? value : this.valueAt(name, placed.scope)
-
-        this.write(placed.slot, printValue(resolved))
-        this.slots.claim(placed.slot)
+          this.write(placed.slot, printValue(resolved))
+          this.slots.claim(placed.slot)
+        })
       }
     }
   }
@@ -1172,15 +1197,17 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      for (const placed of this.placedSlots(scope, Number(indexKey))) {
-        if (this.departing(placed, manifest)) {
-          continue
-        }
+      for (const found of this.placedSlots(scope, Number(indexKey))) {
+        this.whenPlaced(found, (placed) => {
+          if (this.departing(placed, manifest)) {
+            return
+          }
 
-        const present = matches(entry, (name) => this.valueAt(name, placed.scope))
+          const present = matches(entry, (name) => this.valueAt(name, placed.scope))
 
-        this.slots.setBooleanAttribute(placed.slot, present)
-        this.slots.claim(placed.slot)
+          this.slots.setBooleanAttribute(placed.slot, present)
+          this.slots.claim(placed.slot)
+        })
       }
     }
   }
@@ -1191,13 +1218,15 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      for (const placed of this.placedSlots(scope, Number(indexKey))) {
-        if (this.departing(placed, manifest)) {
-          continue
-        }
+      for (const found of this.placedSlots(scope, Number(indexKey))) {
+        this.whenPlaced(found, (placed) => {
+          if (this.departing(placed, manifest)) {
+            return
+          }
 
-        this.write(placed.slot, printValue(evaluate(entry, (name) => this.valueAt(name, placed.scope))))
-        this.slots.claim(placed.slot)
+          this.write(placed.slot, printValue(evaluate(entry, (name) => this.valueAt(name, placed.scope))))
+          this.slots.claim(placed.slot)
+        })
       }
     }
   }
@@ -1208,44 +1237,47 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      for (const placed of this.placedSlots(scope, Number(indexKey))) {
-        const slot = placed.slot
-
-        if (this.fragments.holding(slot)) {
-          continue
-        }
-
-        const target = this.targetBranch(conditional, placed.scope)
-
-        this.slots.claim(slot)
-
-        if (slot.branch === target) {
-          continue
-        }
-
-        const held = this.slots.holdBranch(slot, target)
-
-        if (held) {
-          void held.then(() => {
-            if (connected(slot.anchor)) {
-              this.switchTo(slot, () => this.targetBranch(conditional, placed.scope), scope.region.file)
-            }
-          })
-
-          continue
-        }
-
-        this.switchTo(slot, () => this.targetBranch(conditional, placed.scope), scope.region.file)
+      for (const found of this.placedSlots(scope, Number(indexKey))) {
+        this.whenPlaced(found, (placed) => this.showBranch(conditional, placed, scope.region.file))
       }
     }
   }
 
-  private switchTo(slot: Slot, resolve: () => number | null, file: string): void {
-    if (this.slots.afterWrite(slot, () => this.switchTo(slot, resolve, file))) {
+  private showBranch(conditional: Conditional, { slot, scope }: PlacedSlot, file: string): void {
+    if (this.fragments.holding(slot)) {
       return
     }
 
-    const target = resolve()
+    const resolve = (live: Slot) => this.targetBranch(conditional, this.scopeAt(live, scope))
+    const target = resolve(slot)
+
+    this.slots.claim(slot)
+
+    if (slot.branch === target) {
+      return
+    }
+
+    const held = this.slots.holdBranch(slot, target)
+
+    if (held) {
+      void held.then(() => {
+        if (connected(slot.anchor)) {
+          this.switchTo(slot, resolve, file)
+        }
+      })
+
+      return
+    }
+
+    this.switchTo(slot, resolve, file)
+  }
+
+  private switchTo(slot: Slot, resolve: (slot: Slot) => number | null, file: string): void {
+    if (this.slots.afterWrite(slot, (live) => this.switchTo(live, resolve, file))) {
+      return
+    }
+
+    const target = resolve(slot)
 
     if (slot.branch === target) {
       return
@@ -1255,7 +1287,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
     if (host?.querySelector(TRANSITION_SELECTOR)) {
       void transitionMutation(() => {
-        const current = resolve()
+        const current = resolve(slot)
 
         if (slot.branch === current) {
           return
@@ -1495,8 +1527,6 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      const text = printValue(value)
-
       for (const index of indices) {
         const slot = item.slots.get(index)
 
@@ -1504,8 +1534,10 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
           continue
         }
 
-        this.write(slot, text)
-        this.slots.claim(slot)
+        this.whenPlaced({ slot, scope }, (placed) => {
+          this.write(placed.slot, printValue(placed.slot === slot ? value : this.valueAt(name, placed.scope)))
+          this.slots.claim(placed.slot)
+        })
       }
     }
 
@@ -1516,8 +1548,10 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      this.slots.setBooleanAttribute(slot, matches(entry, (name) => this.valueAt(name, at)))
-      this.slots.claim(slot)
+      this.whenPlaced({ slot, scope: at }, (placed) => {
+        this.slots.setBooleanAttribute(placed.slot, matches(entry, (name) => this.valueAt(name, placed.scope)))
+        this.slots.claim(placed.slot)
+      })
     }
 
     for (const [indexKey, entry] of Object.entries(manifest.computed ?? {})) {
@@ -1527,8 +1561,10 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      this.write(slot, printValue(evaluate(entry, (name) => this.valueAt(name, at))))
-      this.slots.claim(slot)
+      this.whenPlaced({ slot, scope: at }, (placed) => {
+        this.write(placed.slot, printValue(evaluate(entry, (name) => this.valueAt(name, placed.scope))))
+        this.slots.claim(placed.slot)
+      })
     }
   }
 }

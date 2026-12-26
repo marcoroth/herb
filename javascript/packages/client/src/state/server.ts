@@ -83,7 +83,7 @@ export class ServerState {
       this.values.set(name, next)
     }
 
-    this.restores.push(...this.slots.building("client", () => this.optimistic(changed)))
+    this.slots.building("client", () => this.optimistic(changed, this.restores))
 
     if (this.options.debounce <= 0) {
       return this.flush()
@@ -181,24 +181,26 @@ export class ServerState {
     return false
   }
 
-  private optimistic(changed: string[]): OptimisticWrite[] {
-    const restores: OptimisticWrite[] = []
-
+  private optimistic(changed: string[], restores: OptimisticWrite[]): void {
     for (const name of changed) {
       const value = this.values.get(name) ?? ""
 
       for (const entry of this.dependencies.get(this.stateName(name)) ?? []) {
         for (const slot of this.resolve(entry)) {
-          const was = this.slots.currentText(slot)
+          const write = (live: Slot) => {
+            const was = this.slots.currentText(live)
 
-          if (this.writeSlot(slot, value)) {
-            restores.push({ slot, value: was })
+            if (this.writeSlot(live, value)) {
+              restores.push({ slot: live, value: was })
+            }
+          }
+
+          if (!this.slots.afterPending(slot, write)) {
+            write(slot)
           }
         }
       }
     }
-
-    return restores
   }
 
   private restore(restores: OptimisticWrite[]): void {

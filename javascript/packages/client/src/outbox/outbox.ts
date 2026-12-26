@@ -36,13 +36,7 @@ export class Outbox {
 
     let inserted = false
 
-    const insert = () => {
-      inserted = true
-
-      if (!slot) {
-        return
-      }
-
+    const insertInto = (slot: Slot) => {
       const item = this.slots.addItem(slot, key, { values: options.values, text: true })
 
       if (item) {
@@ -50,6 +44,24 @@ export class Outbox {
         this.setStates(slot, item, { pending: true, failed: false })
 
         record.slot = slot
+      }
+    }
+
+    const insert = () => {
+      inserted = true
+
+      if (!slot) {
+        return
+      }
+
+      const later = (live: Slot) => {
+        if (this.records.get(key) === record) {
+          insertInto(live)
+        }
+      }
+
+      if (!this.slots.afterPending(slot, later)) {
+        insertInto(slot)
       }
     }
 
