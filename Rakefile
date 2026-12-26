@@ -7,8 +7,7 @@ require "rake/testtask"
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.libs << "lib"
-  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
-  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
+  t.test_files = FileList["test/**/*_test.rb"]
 end
 
 Rake::TestTask.new("test:engine") do |t|
@@ -26,8 +25,13 @@ end
 Rake::TestTask.new("test:all") do |t|
   t.libs << "test"
   t.libs << "lib"
-  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
-  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
+  t.test_files = FileList["test/**/*_test.rb"]
+end
+
+Rake::TestTask.new("test:rubocop_herb") do |t|
+  t.libs << "gems/rubocop-herb/test"
+  t.libs << "gems/rubocop-herb/lib"
+  t.test_files = FileList["gems/rubocop-herb/test/**/*_test.rb"]
 end
 
 task "make" do
