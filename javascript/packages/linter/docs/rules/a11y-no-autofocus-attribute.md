@@ -4,7 +4,7 @@
 
 **Default:** Disabled (opt-in)
 
-Enable this rule in your [`.herb.yml`](/configuration) by running:
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
 
 ::: code-group
 ```shell [npx]

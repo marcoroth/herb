@@ -123,6 +123,53 @@ describe("--enable", () => {
     expect(readFileSync(configPath, "utf-8")).toBe(content)
   })
 
+  test("warns when an enabled value is aliased elsewhere", () => {
+    writeFileSync(configPath, dedent`
+      version: 0.11.3
+      linter:
+        rules:
+          html-no-title-attribute: &disabled
+            enabled: false
+          html-no-style-elements: *disabled
+    ` + "\n")
+
+    const { stdout, status } = run(["--enable", "html-no-title-attribute"])
+
+    expect(status).toBe(0)
+    expect(stdout).toBe(dedent`
+      ✓ Enabled 1 rule in .herb.yml:
+
+        ✓ html-no-title-attribute
+
+      ! These values are aliased elsewhere in .herb.yml, so the keys using them changed too:
+
+        ! linter.rules.html-no-title-attribute.enabled
+
+        Run herb-lint --only html-no-title-attribute to see what it reports.
+    `)
+  })
+
+  test("finds custom rules in the project root when using --config-file", () => {
+    const explicitConfigPath = join(directory, "config/.herb.yml")
+
+    mkdirSync(join(directory, "config"))
+    mkdirSync(join(directory, ".herb/rules"), { recursive: true })
+    writeFileSync(explicitConfigPath, "version: 0.11.3\n")
+    writeFileSync(join(directory, ".herb/rules/my-rule.mjs"), dedent`
+      export default class MyRule {
+        static ruleName = "my-rule"
+        static type = "source"
+        check() { return [] }
+      }
+    `)
+
+    const { status } = run(["--config-file", "config/.herb.yml", "--enable", "my-rule"])
+
+    expect(status).toBe(0)
+    expect(readFileSync(explicitConfigPath, "utf-8")).toContain("my-rule:")
+    expect(existsSync(configPath)).toBe(false)
+  })
+
   test("rejects unknown rules and lists the disabled ones without writing a config", () => {
     const { stderr, status } = run(["--enable", "html-no-title-attribute,html-no-title"])
 

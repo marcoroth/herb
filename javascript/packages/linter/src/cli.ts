@@ -386,7 +386,7 @@ export class CLI {
     if (enable) {
       const config = await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
 
-      const context: ProcessingContext = { projectPath: config.projectPath, configPath: configFile, loadCustomRules }
+      const context: ProcessingContext = { projectPath: configFile ? this.projectPath : config.projectPath, configPath: configFile, loadCustomRules }
 
       await this.rejectUnknownRules(enable, "--enable", context, formatOption, async () => {
         const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)
@@ -396,7 +396,7 @@ export class CLI {
         return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
       })
 
-      const { enabled, alreadyEnabled, created } = await Config.enableRules(config.path, enable, version)
+      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(config.path, enable, version)
       const configPath = relative(process.cwd(), config.path)
 
       if (created) {
@@ -416,6 +416,14 @@ export class CLI {
 
         for (const ruleName of alreadyEnabled) {
           console.log(`  ${colorize("-", "gray")} ${colorize(ruleName, "white")}`)
+        }
+      }
+
+      if (aliasedTargets.length > 0) {
+        console.log(`\n${colorize("!", "yellow")} These values are aliased elsewhere in ${colorize(configPath, "cyan")}, so the keys using them changed too:\n`)
+
+        for (const target of aliasedTargets) {
+          console.log(`  ${colorize("!", "yellow")} ${colorize(target, "white")}`)
         }
       }
 

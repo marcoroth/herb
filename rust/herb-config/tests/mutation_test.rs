@@ -174,3 +174,65 @@ fn enable_rules_creates_a_missing_config_file_from_the_template() {
   assert_eq!(parsed["linter"]["rules"]["some-rule"]["enabled"].as_bool(), Some(true));
   assert_eq!(parsed["linter"]["rules"]["other-rule"]["enabled"].as_bool(), Some(true));
 }
+
+fn assert_enables_target(original: &str, expected: &str) {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  fs::write(&config_path, original).unwrap();
+
+  let result = enable_rules(&config_path, &["target"], None).unwrap();
+
+  assert_eq!(result.enabled, ["target"]);
+  assert_eq!(fs::read_to_string(&config_path).unwrap(), expected);
+}
+
+#[test]
+fn enable_rules_keeps_the_options_of_an_aliased_rule() {
+  assert_enables_target("version: 0.11.3\nlinter:\n  rules:\n    other: &disabled\n      enabled: false\n      severity: warning\n    target: *disabled\n", "version: 0.11.3\nlinter:\n  rules:\n    other: &disabled\n      enabled: false\n      severity: warning\n    target:\n      <<: *disabled\n      enabled: true\n");
+}
+
+#[test]
+fn enable_rules_supports_anchor_definitions() {
+  assert_enables_target(
+    "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target: *off\n",
+    "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target:\n      <<: *off\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_supports_empty_rules() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter:\n  rules:\n",
+    "version: 0.11.3\nlinter:\n  rules:\n    target:\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_keeps_the_options_of_a_flow_mapping() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter:\n  rules:\n    target: { severity: warning } # note\n",
+    "version: 0.11.3\nlinter:\n  rules:\n    target:\n      severity: warning # note\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_adds_a_rule_to_a_flow_mapping() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter:\n  rules: { other: { enabled: false } }\n",
+    "version: 0.11.3\nlinter:\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_supports_an_empty_flow_mapping() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter:\n  rules: {}\n",
+    "version: 0.11.3\nlinter:\n  rules:\n    target:\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_supports_a_file_with_only_comments() {
+  assert_enables_target("# hi\n", "# hi\nlinter:\n  rules:\n    target:\n      enabled: true\n");
+}

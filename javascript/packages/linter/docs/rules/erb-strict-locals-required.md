@@ -4,7 +4,7 @@
 
 **Default:** Disabled (opt-in)
 
-Enable this rule in your [`.herb.yml`](/configuration) by running:
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
 
 ::: code-group
 ```shell [npx]
@@ -39,7 +39,7 @@ This rule encourages partials to be explicit about what they expect. Partials th
 
 ## Configuration
 
-Strict locals is an Action View feature, but you don't have to set `framework: actionview` to use this rule. Enabling it by name, like the command above does, [runs it on any framework](/configuration#enabling-framework-specific-rules).
+Strict locals is an Action View feature, but you don't have to set `framework: actionview` to use this rule. Enabling it by name, like the command above does, [runs it on any framework](https://herb-tools.dev/configuration#enabling-framework-specific-rules).
 
 ## Autofix
 

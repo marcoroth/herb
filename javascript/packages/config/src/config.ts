@@ -4,9 +4,10 @@ import packageJson from "../package.json"
 import configTemplate from "./config-template.yml"
 import defaultsYaml from "../../../../lib/herb/defaults.yml"
 
-import { stringify, parse, parseDocument, isMap, isScalar, visit } from "yaml"
+import { stringify, parse, parseDocument, isAlias, isMap, isNode, visit, Pair, Scalar, YAMLMap } from "yaml"
 import { semverGreaterThan } from "@herb-tools/core"
 
+import type { Document } from "yaml"
 import type { ParseOptions } from "@herb-tools/core"
 import { promises as fs, accessSync, readFileSync, readdirSync, realpathSync, statSync } from "fs"
 import { fromZodError } from "zod-validation-error"
@@ -30,6 +31,7 @@ const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
 export interface EnableRulesResult {
   enabled: string[]
   alreadyEnabled: string[]
+  aliasedTargets: string[]
   created: boolean
 }
 
@@ -1444,8 +1446,8 @@ export class Config {
    * })
    */
   /**
-   * Find mutation targets whose value carries a YAML anchor that is aliased
-   * elsewhere in the config.
+   * Find mutation targets where the value, or a block containing it, carries a
+   * YAML anchor that is aliased elsewhere in the config.
    *
    * Writing to such a value also changes every key aliasing it. That is what
    * the alias asks for, but it is easy to miss, so callers can surface it.
@@ -1478,11 +1480,12 @@ export class Config {
 
     const affected: string[] = []
 
-    const walk = (value: any, pathParts: string[]) => {
-      if (value === null || typeof value !== "object" || Array.isArray(value)) {
-        const node = document.getIn(pathParts, true)
+    const walk = (value: any, pathParts: string[], insideAliased: boolean) => {
+      const node = document.getIn(pathParts, true)
+      const isAliased = insideAliased || (isNode(node) && !isAlias(node) && !!node.anchor && aliased.has(node.anchor))
 
-        if (isScalar(node) && node.anchor && aliased.has(node.anchor)) {
+      if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        if (isAliased) {
           affected.push(pathParts.join("."))
         }
 
@@ -1490,11 +1493,11 @@ export class Config {
       }
 
       for (const [key, nested] of Object.entries(value)) {
-        walk(nested, [...pathParts, key])
+        walk(nested, [...pathParts, key], isAliased)
       }
     }
 
-    walk(mutation, [])
+    walk(mutation, [], false)
 
     return affected
   }
@@ -1514,19 +1517,22 @@ export class Config {
 
         const document = parseDocument(existingContent)
 
-        const validation = HerbConfigSchema.safeParse(document.toJSON())
+        const parsed = stripAnchorDefinitions(parse(existingContent, { merge: true })) ?? {}
+        const validation = HerbConfigSchema.safeParse({ ...parsed, version: parsed.version || DEFAULT_VERSION })
 
         if (!validation.success) {
           const readableError = fromZodError(validation.error)
           throw new Error(`Invalid config file at ${configPath}: ${readableError.message}`)
         }
 
-        if (document.contents) {
-          this.applyMutationToDocument(document.contents, mutation)
+        if (!isMap(document.contents)) {
+          document.set("version", DEFAULT_VERSION)
+        }
 
-          if (!document.get('version')) {
-            document.set('version', DEFAULT_VERSION)
-          }
+        this.applyMutationToDocument(document, document.contents, mutation)
+
+        if (!document.get("version")) {
+          document.set("version", DEFAULT_VERSION)
         }
 
         yamlContent = document.toString()
@@ -1573,7 +1579,7 @@ export class Config {
    * @param configPath - Path to the .herb.yml file
    * @param ruleNames - Names of the rules to enable
    * @param version - The version to write when the file has to be created (defaults to package version)
-   * @returns The rules that were enabled, and the ones that already were
+   * @returns The rules that were enabled, the ones that already were, and the written paths that are aliased elsewhere
    */
   static async enableRules(
     configPath: string,
@@ -1590,6 +1596,7 @@ export class Config {
     const requested = [...new Set(ruleNames)]
     const alreadyEnabled = requested.filter(ruleName => existingRules[ruleName]?.enabled === true)
     const enabled = requested.filter(ruleName => !alreadyEnabled.includes(ruleName))
+    let aliasedTargets: string[] = []
 
     if (enabled.length > 0) {
       const mutation: Partial<HerbConfigOptions> = {
@@ -1601,11 +1608,11 @@ export class Config {
       if (created) {
         await fs.writeFile(configPath, this.createConfigYamlString(mutation, version), "utf-8")
       } else {
-        await this.mutateConfigFile(configPath, mutation)
+        aliasedTargets = await this.mutateConfigFile(configPath, mutation)
       }
     }
 
-    return { enabled, alreadyEnabled, created }
+    return { enabled, alreadyEnabled, aliasedTargets, created }
   }
 
   /**
@@ -1624,7 +1631,7 @@ export class Config {
     const document = parseDocument(yamlContent)
 
     if (document.contents) {
-      this.applyMutationToDocument(document.contents, mutation)
+      this.applyMutationToDocument(document, document.contents, mutation)
     }
 
     return document.toString()
@@ -1656,14 +1663,23 @@ export class Config {
 
   /**
    * Apply mutation to a YAML document while preserving comments
-   * Works recursively to handle nested objects
+   * Works recursively to handle nested objects. A mapping that is an alias is
+   * turned into one that merges the aliased mapping, so its values are kept.
    */
-  private static applyMutationToDocument(node: any, mutation: any): void {
+  private static applyMutationToDocument(document: Document, node: any, mutation: any): void {
     for (const key in mutation) {
       const value = mutation[key]
 
       if (value && typeof value === 'object' && !Array.isArray(value)) {
-        let nestedNode = node.get(key)
+        let nestedNode = node.get(key, true)
+
+        if (isAlias(nestedNode) && isMap(nestedNode.resolve(document))) {
+          const mergedNode = new YAMLMap()
+          mergedNode.items.push(new Pair(new Scalar("<<"), nestedNode))
+
+          node.set(key, mergedNode)
+          nestedNode = mergedNode
+        }
 
         if (!nestedNode || !isMap(nestedNode)) {
           node.set(key, {})
@@ -1671,7 +1687,7 @@ export class Config {
         }
 
         if (isMap(nestedNode)) {
-          this.applyMutationToDocument(nestedNode, value)
+          this.applyMutationToDocument(document, nestedNode, value)
         } else {
           node.set(key, value)
         }

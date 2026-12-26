@@ -625,7 +625,7 @@ linter:
 ```
 
 ::: warning Editing aliased values
-Commands that write to `.herb.yml`, such as the VS Code settings commands and `herb lint --disable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
+Commands that write to `.herb.yml`, such as the VS Code settings commands and `herb-lint --enable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
 :::
 
 Top-level keys that are not prefixed with `x-` are still validated, so a typo like `linterr:` is reported rather than silently ignored.
