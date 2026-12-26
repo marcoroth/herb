@@ -577,4 +577,268 @@ class TemplateDependenciesTest < Minitest::Spec
 
     assert_empty affected
   end
+
+  test "affected_nodes reaches into the body of a render block" do
+    path = write_template("posts/show.html.erb", '<%= render "card" do %><b><%= @post.name %></b><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0, 0, 0], :text_content, "@post.name"]], nodes
+  end
+
+  test "affected_nodes reaches into a render block inside a when branch" do
+    path = write_template("posts/show.html.erb", '<% case @view %><% when 1 %><%= render "card" do %><b><%= @post.name %></b><% end %><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0], :conditional, "case @view"], [[0, 0, 0, 0], :text_content, "@post.name"]], nodes
+  end
+
+  test "affected_nodes reaches into a render block inside an in branch" do
+    path = write_template("posts/show.html.erb", '<% case @view %><% in 1 %><%= render "card" do %><b><%= @post.name %></b><% end %><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0], :conditional, "case @view"], [[0, 0, 0, 0, 0], :text_content, "@post.name"]], nodes
+  end
+
+  test "affected_nodes reports the guard of an in branch" do
+    path = write_template("posts/show.html.erb", "<% case @view %><% in Integer if @enabled %>yes<% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@enabled", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0, 0], :expression, "in Integer if @enabled"]], nodes
+  end
+
+  test "affected_nodes follows a pattern variable of an in branch to the case subject" do
+    path = write_template("posts/show.html.erb", "<% case @post %><% in {name:} %><%= name %><% in [title, *rest] %><%= title %><%= rest %><% end %><%= name %>")
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [
+      [[0], :conditional, "case @post"],
+      [[0, 0, 0], :text_content, "name"],
+      [[0, 1, 0], :text_content, "title"],
+      [[0, 1, 1], :text_content, "rest"],
+      [[1], :text_content, "name"]
+    ], nodes
+  end
+
+  test "affected_nodes keeps the pattern variables of a nested case apart" do
+    path = write_template("posts/show.html.erb", "<% case @post %><% in {name:} %><% case @user %><% in {email:} %><%= email %><% end %><%= name %><% end %>")
+
+    nodes = ["@post", "@user"].map { |state|
+      analyzer.affected_nodes(path, state, conditions_only: true).map { |node| [node[:node_path], node[:expression]] }
+    }
+
+    assert_equal [
+      [[[0], "case @post"], [[0, 0, 1], "name"]],
+      [[[0, 0, 0], "case @user"], [[0, 0, 0, 0, 0], "email"]]
+    ], nodes
+  end
+
+  test "affected_nodes follows the variables of a pattern that pins a local" do
+    path = write_template("posts/show.html.erb", "<% kind = :list %><% case @post %><% in {name:, kind: ^kind} %><%= name %><% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@post", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[1], :conditional, "case @post"], [[1, 0, 0], :text_content, "name"]], nodes
+  end
+
+  test "affected_nodes reports a pinned expression of an in branch" do
+    path = write_template("posts/show.html.erb", "<% case @view %><% in ^(@current) %>yes<% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@current", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0, 0], :expression, "in ^(@current)"]], nodes
+  end
+
+  test "affected_nodes reports a guard that reads a pattern variable, but not the pattern alone" do
+    path = write_template("posts/show.html.erb", "<% case @post %><% in {tags:} if tags.any? %>a<% in {tags:} unless tags.none? %>b<% in {tags:} %>c<% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@post", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [
+      [[0], :conditional, "case @post"],
+      [[0, 0], :expression, "in {tags:} if tags.any?"],
+      [[0, 1], :expression, "in {tags:} unless tags.none?"]
+    ], nodes
+  end
+
+  test "affected_nodes doesn't mistake a pattern key for the local it shares a name with" do
+    path = write_template("posts/_show.html.erb", "<%# locals: (name:) %><% case @post %><% in {name: String} %>yes<% end %><%= name %>")
+
+    nodes = analyzer.affected_nodes(path, "name", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0], :expression, "locals: (name:)"], [[2], :text_content, "name"]], nodes
+  end
+
+  test "affected_nodes follows every kind of block parameter of a render block" do
+    path = write_template("posts/show.html.erb", '<%= render "card", post: @post do |first, second = nil, *rest, title:, size: 1, **options| %><%= first %><%= second %><%= rest %><%= title %><%= size %><%= options %><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| node[:expression] }
+
+    assert_equal ["first", "second", "rest", "title", "size", "options"], nodes.drop(1)
+  end
+
+  test "affected_nodes leaves a local out of the body that rebinds its name" do
+    [
+      '<%= render "card" do |title| %><%= title %><% end %>',
+      "<%= tag.div do |title| %><%= title %><% end %>",
+      "<% @rows.each do |title| %><%= title %><% end %>",
+      "<% for title in @rows %><%= title %><% end %>",
+      '<%= render "card" do |row; title| %><%= title %><% end %>',
+      '<% if @row %><%= tag.div do |title| %><p id="<%= title %>"></p><% end %><% end %>'
+    ].each do |template|
+      path = write_template("posts/_show.html.erb", "<%# locals: (title:) %>#{template}<%= title %>")
+
+      nodes = analyzer.affected_nodes(path, "title").map { |node| [node[:node_path], node[:expression]] }
+
+      assert_equal [[[0], "locals: (title:)"], [[2], "title"]], nodes, template
+    end
+  end
+
+  test "affected_nodes marks a local that is rebound from itself" do
+    path = write_template("posts/_show.html.erb", "<%# locals: (item:) %><% item.children.each do |item| %><%= item %><% end %><%= item %>")
+
+    nodes = analyzer.affected_nodes(path, "item").map { |node| [node[:node_path], node[:expression], node[:rebound]] }
+
+    assert_equal [
+      [[0], "locals: (item:)", nil],
+      [[1], "item.children.each do |item|", nil],
+      [[1, 0], "item", true],
+      [[2], "item", nil]
+    ], nodes
+  end
+
+  test "affected_nodes follows the variable of a for loop to its collection" do
+    path = write_template("posts/index.html.erb", "<% for post in @posts %><%= post.title %><% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@posts").map { |node| node[:expression] }
+
+    assert_equal ["for post in @posts", "post.title"], nodes
+  end
+
+  test "affected_nodes keeps the variables of a pattern after the case" do
+    template = "<% case @row %><% in {title:} %><%= title %><% end %><%= title %>"
+    path = write_template("posts/_show.html.erb", "<%# locals: (title:) %>#{template}")
+
+    nodes = ["@row", "title"].map { |state| analyzer.affected_nodes(path, state).map { |node| [node[:node_path], node[:expression]] } }
+
+    assert_equal [
+      [[[1], "case @row"], [[1, 0, 0], "title"], [[2], "title"]],
+      [[[0], "locals: (title:)"]]
+    ], nodes
+  end
+
+  test "affected_nodes joins what the branches of a case leave behind" do
+    template = "<% case @row %><% in {title:} %>a<% else %><%= title %><% end %><%= title %>"
+    path = write_template("posts/_show.html.erb", "<%# locals: (title:) %>#{template}")
+
+    nodes = analyzer.affected_nodes(path, "title").map { |node| [node[:node_path], node[:expression], node[:rebound]] }
+
+    assert_equal [[[0], "locals: (title:)", nil], [[1], "case @row", nil], [[1], "title", true], [[2], "title", true]], nodes
+  end
+
+  test "affected_nodes follows an assignment out of the markup or branch that holds it" do
+    [
+      "<div><% name = @post.name %></div>",
+      "<% if @admin %><% name = @post.name %><% end %>",
+      "<% case @view %><% when 1 %><% name = @post.name %><% else %>none<% end %>"
+    ].each do |template|
+      path = write_template("posts/show.html.erb", "#{template}<%= name %>")
+
+      node = analyzer.affected_nodes(path, "@post").last
+
+      assert_equal [[1], "name"], [node[:node_path], node[:expression]], template
+    end
+  end
+
+  test "affected_nodes follows an assignment out of a block when the local exists outside it" do
+    [
+      "<% name = nil %><%= tag.div do %><% name = @post.name %><% end %>",
+      "<%# locals: (name:) %><% @rows.each do |row| %><% name = @post.name %><% end %>"
+    ].each do |template|
+      path = write_template("posts/_show.html.erb", "#{template}<%= name %>")
+
+      node = analyzer.affected_nodes(path, "@post").last
+
+      assert_equal [[2], "name"], [node[:node_path], node[:expression]], template
+    end
+  end
+
+  test "affected_nodes keeps an outer local that only a block inside the tag rebinds" do
+    [
+      "<% case @row %><% in {items:} if items.any? { |title| title } %><%= title %><% end %>",
+      "<% for item in @rows.select { |title| title } %><%= title %><% end %>"
+    ].each do |template|
+      path = write_template("posts/_show.html.erb", "<%# locals: (title:) %>#{template}")
+
+      nodes = analyzer.affected_nodes(path, "title", conditions_only: true).map { |node| node[:expression] }
+
+      assert_equal ["locals: (title:)", "title"], nodes, template
+    end
+  end
+
+  test "affected_nodes doesn't take a guard on a pattern variable for a read of the outer local" do
+    path = write_template("posts/_show.html.erb", "<%# locals: (title:) %><% case @row %><% in {title:} if title.present? %>yes<% end %>")
+
+    nodes = analyzer.affected_nodes(path, "title", conditions_only: true).map { |node| node[:expression] }
+
+    assert_equal ["locals: (title:)"], nodes
+  end
+
+  test "affected_nodes reads every branch of a conditional collection or case subject" do
+    states = ["@enabled", "@left", "@right"]
+
+    [
+      "<% for item in @enabled ? @left : @right %><%= item %><% end %>",
+      "<% case @enabled ? @left : @right %><% in {item:} %><%= item %><% end %>"
+    ].each do |template|
+      path = write_template("posts/index.html.erb", template)
+
+      counts = states.map { |state| analyzer.affected_nodes(path, state, conditions_only: true).size }
+
+      assert_equal [2, 2, 2], counts, template
+    end
+  end
+
+  test "affected_nodes carries the variables of a pattern that failed into the branches after it" do
+    states = ["@row", "title"]
+
+    [
+      ["<% in {title:} if false %>a<% in Hash %><%= title %>", [0, 1, 0]],
+      ["<% in {title:, size: Integer} %>a<% in Hash %><%= title %>", [0, 1, 0]],
+      ["<% in {title:} if false %>a<% else %><%= title %>", [0]]
+    ].each do |branches, node_path|
+      path = write_template("posts/_show.html.erb", "<% case @row %>#{branches}<% end %>")
+
+      nodes = states.map { |state|
+        analyzer.affected_nodes(path, state, conditions_only: true).map { |node| [node[:node_path], node[:expression], node[:rebound]] }
+      }
+
+      assert_equal [
+        [[[0], "case @row", nil], [node_path, "title", nil]],
+        [[node_path, "title", true]]
+      ], nodes, branches
+    end
+  end
+
+  test "affected_nodes keeps an assignment in a branch out of the branches after it" do
+    path = write_template("posts/show.html.erb", "<% case @row %><% in Hash %><% name = @post.name %><% in Array %><%= name %><% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@post", conditions_only: true).map { |node| node[:expression] }
+
+    assert_equal ["name = @post.name"], nodes
+  end
+
+  test "nodes_in uses a source given after the same document was read without one" do
+    source = "<% case @data %><% in {items:} %><%= items %><% end %>"
+    document = Herb.parse(source).value
+    shared = analyzer
+
+    counts = [nil, source, nil].map { |given| shared.nodes_in(document, "@data", conditions_only: true, source: given).size }
+
+    assert_equal [1, 2, 1], counts
+  end
 end

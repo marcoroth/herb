@@ -4,7 +4,22 @@ module Herb
   module Analysis
     class TemplateDependencies
       class NodeDependencyCollector < ::Herb::Visitor
+        class Flow < Data
+          attr_reader aliases(): Set[String]
+
+          attr_reader rebound(): bool
+
+          def self.new: (Set[String] aliases, bool rebound) -> instance
+                      | (aliases: Set[String], rebound: bool) -> instance
+
+          def self.members: () -> [ :aliases, :rebound ]
+
+          def members: () -> [ :aliases, :rebound ]
+        end
+
         BRANCH_BODY_PROPERTIES: Array[Symbol]
+
+        EXCLUSIVE_BRANCH_NODES: Array[untyped]
 
         BRANCH_CONTINUATION_PROPERTIES: Array[Symbol]
 
@@ -12,7 +27,7 @@ module Herb
 
         attr_reader affected: untyped
 
-        def initialize: (untyped state, untyped helper_registry, untyped custom_helpers, ?conditions_only: untyped) -> untyped
+        def initialize: (untyped state, untyped helper_registry, untyped custom_helpers, ?conditions_only: untyped, ?tag_bindings: untyped) -> untyped
 
         def visit_document_node: (untyped node) -> untyped
 
@@ -27,6 +42,12 @@ module Herb
         def visit_erb_unless_node: (untyped node) -> untyped
 
         def visit_erb_case_node: (untyped node) -> untyped
+
+        def visit_erb_case_match_node: (untyped node) -> untyped
+
+        def visit_erb_in_node: (untyped node) -> untyped
+
+        def visit_erb_strict_locals_node: (untyped node) -> untyped
 
         def visit_erb_node: (untyped node) -> untyped
 
@@ -46,29 +67,70 @@ module Herb
 
         def visit_children_with_paths: (untyped children) -> untyped
 
+        def visit_child_with_path: (untyped child, untyped index) -> untyped
+
         def check_block_for_state: (untyped node, untyped type) -> untyped
 
         def visit_branching_node: (untyped node) -> untyped
 
+        def visit_branches: (untyped node) -> untyped
+
+        def body_outcomes: (untyped node, untyped entered) -> untyped
+
+        def condition_starts: (untyped node, untyped entered) -> untyped
+
+        def condition_outcomes: (untyped node, untyped starts) -> untyped
+
+        def conditions_of: (untyped node) -> untyped
+
+        def continuations_of: (untyped node) -> untyped
+
+        def exclusive_branches?: (untyped node) -> untyped
+
+        def always_enters_a_branch?: (untyped node, untyped continuations) -> untyped
+
+        # : () -> Flow
+        def flow: () -> Flow
+
+        # : (Flow) -> void
+        def resume: (Flow) -> void
+
+        # : (Array[Flow]) -> Flow
+        def join: (Array[Flow]) -> Flow
+
+        # : (Flow) { () -> untyped } -> Flow
+        def outcome_of: (Flow) { () -> untyped } -> Flow
+
+        # : (untyped) { () -> untyped } -> void
+        def within_block: (untyped) { () -> untyped } -> void
+
+        def bind_names: (untyped opener) -> untyped
+
+        def bound_names: (untyped node) -> untyped
+
+        def reads_state?: (untyped node) -> untyped
+
+        def guard_aliases: (untyped tag) -> untyped
+
+        def reads_any?: (untyped reads, untyped names) -> untyped
+
+        def opener_of: (untyped node) -> untyped
+
+        def reads_state_within?: (untyped node) -> untyped
+
         def bind_assignments: (untyped node) -> untyped
 
-        def assigned_names: (untyped code) -> untyped
-
-        def collect_assignments: (untyped node, untyped names) -> untyped
+        def assignments_in: (untyped code) -> untyped
 
         def right_hand_side: (untyped node) -> untyped
 
-        def bindings_for: (untyped node) -> untyped
-
-        def block_parameters: (untyped code) -> untyped
-
-        def collect_parameters: (untyped node, untyped names) -> untyped
-
         def own_expression: (untyped node) -> untyped
 
-        def collect_all_expressions: (untyped node) -> untyped
-
         def check_erb_expression: (untyped node, untyped type) -> untyped
+
+        def record_expression: (untyped node, untyped type) -> untyped
+
+        def record: (untyped node, untyped path, **untyped details) -> untyped
 
         def check_attribute: (untyped attribute_node, untyped path) -> untyped
 

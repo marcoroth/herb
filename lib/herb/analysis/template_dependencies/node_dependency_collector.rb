@@ -8,7 +8,18 @@ module Herb
   module Analysis
     class TemplateDependencies
       class NodeDependencyCollector < ::Herb::Visitor
-        BRANCH_BODY_PROPERTIES = [:statements, :body, :children, :conditions].freeze #: Array[Symbol]
+        Flow = Data.define(
+          :aliases, #: Set[String]
+          :rebound  #: bool
+        )
+
+        BRANCH_BODY_PROPERTIES = [:statements, :body].freeze #: Array[Symbol]
+        EXCLUSIVE_BRANCH_NODES = [
+          Herb::AST::ERBIfNode,
+          Herb::AST::ERBUnlessNode,
+          Herb::AST::ERBCaseNode,
+          Herb::AST::ERBCaseMatchNode
+        ].freeze #: Array[untyped]
         BRANCH_CONTINUATION_PROPERTIES = [:subsequent, :else_clause, :rescue_clause, :ensure_clause].freeze #: Array[Symbol]
         ASSIGNMENT_NODES = [
           Prism::LocalVariableWriteNode,
@@ -19,7 +30,7 @@ module Herb
 
         attr_reader :affected
 
-        def initialize(state, helper_registry, custom_helpers, conditions_only: false)
+        def initialize(state, helper_registry, custom_helpers, conditions_only: false, tag_bindings: nil)
           super()
 
           @state = state
@@ -30,6 +41,10 @@ module Herb
           @aliases = Set[state] #: Set[String]
           @path = [] #: Array[Integer]
           @child_index = [] #: Array[Integer]
+          @tag_bindings = tag_bindings
+          @subject_read = false #: bool
+          @rebound = false #: bool
+          @locals = Set.new #: Set[String]
         end
 
         def visit_document_node(node)
@@ -39,7 +54,9 @@ module Herb
         def visit_html_element_node(node)
           visit(node.open_tag) if node.open_tag
 
-          visit_children_with_paths(node.body)
+          return visit_children_with_paths(node.body) unless node.open_tag.is_a?(Herb::AST::ERBOpenTagNode)
+
+          within_block(node.open_tag) { visit_children_with_paths(node.body) }
         end
 
         def visit_html_open_tag_node(node)
@@ -66,12 +83,31 @@ module Herb
           check_block_for_state(node, :conditional)
         end
 
+        def visit_erb_case_match_node(node)
+          check_block_for_state(node, :conditional)
+        end
+
+        def visit_erb_in_node(node)
+          check_erb_expression(node, :expression)
+
+          bind_names(node)
+          visit_children_with_paths(node.statements)
+        end
+
+        def visit_erb_strict_locals_node(node)
+          node.locals.each { |local| @locals << local.name.value if local.name }
+
+          super
+        end
+
         def visit_erb_node(node)
           check_erb_expression(node, :expression)
         end
 
         def visit_erb_render_node(node)
           check_erb_expression(node, :render)
+
+          visit_branching_node(node)
         end
 
         def visit_erb_block_node(node)
@@ -109,81 +145,211 @@ module Herb
         def visit_children_with_paths(children)
           return unless children.is_a?(Array)
 
-          children.each_with_index do |child, index|
-            @path.push(index)
-            visit(child)
-            @path.pop
-          end
+          children.each_with_index { |child, index| visit_child_with_path(child, index) }
+        end
+
+        def visit_child_with_path(child, index)
+          @path.push(index)
+          visit(child)
+          @path.pop
         end
 
         def check_block_for_state(node, type)
-          all_content = @conditions_only ? Array(own_expression(node)) : collect_all_expressions(node)
-
-          if all_content.any? { |code| references_state?(code) }
-            location = node.location
-            condition = node.content&.value&.strip
-
-            @affected << {
-              node_path: @path.dup,
-              type: type,
-              expression: condition,
-              location: location ? "#{location.start.line}:#{location.start.column}" : nil
-            }
-          end
+          record_expression(node, type) if @conditions_only ? reads_state?(node) : reads_state_within?(node)
 
           visit_branching_node(node)
         end
 
         def visit_branching_node(node)
-          outer = @aliases.dup
+          return within_block(node) { visit_branches(node) } if node.respond_to?(:block_arguments)
 
-          @aliases.merge(bindings_for(node))
+          outer_subject = @subject_read
+          @subject_read = reads_state?(node) if node.is_a?(Herb::AST::ERBCaseMatchNode)
 
-          BRANCH_BODY_PROPERTIES.each do |property|
-            next unless node.respond_to?(property)
-
-            visit_children_with_paths(node.send(property))
-          end
-
-          BRANCH_CONTINUATION_PROPERTIES.each do |property|
-            next unless node.respond_to?(property)
-
-            child = node.send(property)
-            next unless child
-
-            visit(child)
-          end
+          visit_branches(node)
         ensure
-          @aliases.replace(outer) if outer
+          @subject_read = outer_subject unless outer_subject.nil?
+        end
+
+        def visit_branches(node)
+          before = flow
+
+          bind_names(node) if node.is_a?(Herb::AST::ERBForNode)
+          visit_children_with_paths(node.children) if node.respond_to?(:children)
+
+          entered = flow
+          starts = condition_starts(node, entered)
+          outcomes = body_outcomes(node, entered) + condition_outcomes(node, starts)
+          resumed = exclusive_branches?(node) ? starts.last : join([entered, *outcomes])
+
+          continuations = continuations_of(node)
+          outcomes += continuations.map { |child| outcome_of(resumed) { visit(child) } }
+          outcomes << before unless always_enters_a_branch?(node, continuations)
+
+          resume(join(outcomes))
+        end
+
+        def body_outcomes(node, entered)
+          BRANCH_BODY_PROPERTIES.filter_map do |property|
+            next unless node.respond_to?(property)
+
+            outcome_of(entered) { visit_children_with_paths(node.send(property)) }
+          end
+        end
+
+        def condition_starts(node, entered)
+          conditions_of(node).reduce([entered]) do |starts, condition|
+            unmatched = outcome_of(starts.last) { bind_names(condition) }
+
+            starts + [join([starts.last, unmatched])]
+          end
+        end
+
+        def condition_outcomes(node, starts)
+          conditions_of(node).each_with_index.map do |condition, index|
+            outcome_of(starts[index]) { visit_child_with_path(condition, index) }
+          end
+        end
+
+        def conditions_of(node)
+          node.respond_to?(:conditions) ? node.conditions : []
+        end
+
+        def continuations_of(node)
+          BRANCH_CONTINUATION_PROPERTIES.filter_map { |property| node.send(property) if node.respond_to?(property) }
+        end
+
+        def exclusive_branches?(node)
+          EXCLUSIVE_BRANCH_NODES.any? { |type| node.is_a?(type) }
+        end
+
+        def always_enters_a_branch?(node, continuations)
+          return true if node.is_a?(Herb::AST::ERBCaseMatchNode)
+
+          exclusive_branches?(node) && continuations.any?
+        end
+
+        #: () -> Flow
+        def flow
+          Flow.new(aliases: @aliases.dup, rebound: @rebound)
+        end
+
+        #: (Flow) -> void
+        def resume(flow)
+          @aliases = flow.aliases.dup
+          @rebound = flow.rebound
+        end
+
+        #: (Array[Flow]) -> Flow
+        def join(flows)
+          Flow.new(aliases: flows.map(&:aliases).reduce(Set.new, :|), rebound: flows.any?(&:rebound))
+        end
+
+        #: (Flow) { () -> untyped } -> Flow
+        def outcome_of(start)
+          resume(start)
+          yield
+
+          flow
+        end
+
+        #: (untyped) { () -> untyped } -> void
+        def within_block(opener)
+          before = flow
+          outer_locals = @locals.dup
+          names = bound_names(opener)
+
+          bind_names(opener)
+          yield
+
+          @aliases = before.aliases | (@aliases & (outer_locals - names))
+          @rebound = before.rebound || (@rebound && !names.include?(@state))
+          @locals = outer_locals
+        end
+
+        def bind_names(opener)
+          names = bound_names(opener)
+
+          return if names.empty?
+
+          @locals.merge(names)
+
+          read = opener.is_a?(Herb::AST::ERBInNode) ? @subject_read : reads_state?(opener)
+
+          @rebound = true if names.include?(@state)
+
+          read ? @aliases.merge(names) : @aliases.subtract(names)
+        end
+
+        def bound_names(node)
+          tag = @tag_bindings&.for(node)
+
+          return tag.names if tag
+
+          node.respond_to?(:block_arguments) ? node.block_arguments.filter_map { |argument| argument.name&.value } : []
+        end
+
+        def reads_state?(node)
+          tag = @tag_bindings&.for(node)
+
+          return references_state?(own_expression(node)) unless tag
+
+          return true if reads_any?(tag.reads, @aliases)
+
+          tag.guard_reads.any? && reads_any?(tag.guard_reads, guard_aliases(tag))
+        end
+
+        def guard_aliases(tag)
+          @subject_read ? @aliases | tag.names : @aliases - tag.names
+        end
+
+        def reads_any?(reads, names)
+          names.any? { |name| RubyReference.any_named?(reads, name) }
+        end
+
+        def opener_of(node)
+          return node unless node.is_a?(Herb::AST::HTMLElementNode)
+
+          node.open_tag.is_a?(Herb::AST::ERBOpenTagNode) ? node.open_tag : node
+        end
+
+        def reads_state_within?(node)
+          return true if reads_state?(node)
+          return false unless node.respond_to?(:child_nodes)
+          return true if node.is_a?(Herb::AST::HTMLElementNode) && node.open_tag && reads_state_within?(node.open_tag)
+
+          before = flow
+          outer_subject = @subject_read
+          @subject_read = reads_state?(node) if node.is_a?(Herb::AST::ERBCaseMatchNode)
+
+          bind_names(opener_of(node))
+
+          node.child_nodes.compact.any? { |child| reads_state_within?(child) }
+        ensure
+          resume(before) if before
+          @subject_read = outer_subject unless outer_subject.nil?
         end
 
         def bind_assignments(node)
-          code = node.content&.value&.strip
+          code = own_expression(node)
 
           return unless code
 
-          assigned_names(code).each { |name| @aliases.add(name) }
+          assignments_in(code).each do |assignment|
+            name = assignment.name.to_s
+            right = right_hand_side(assignment)
+
+            @locals << name
+            @aliases << name if right && references_state?(right)
+          end
         end
 
-        def assigned_names(code)
+        def assignments_in(code)
           result = Prism.parse(code)
 
           return [] if result.errors.any?
 
-          names = [] #: Array[String]
-          collect_assignments(result.value, names)
-
-          names
-        end
-
-        def collect_assignments(node, names)
-          if ASSIGNMENT_NODES.any? { |type| node.is_a?(type) }
-            right = right_hand_side(node)
-
-            names << node.name.to_s if right && references_state?(right)
-          end
-
-          node.child_nodes.compact.each { |child| collect_assignments(child, names) }
+          RubyReference.descendants(result.value).select { |node| ASSIGNMENT_NODES.any? { |type| node.is_a?(type) } }
         end
 
         def right_hand_side(node)
@@ -194,69 +360,35 @@ module Herb
           value&.slice
         end
 
-        def bindings_for(node)
-          code = node.respond_to?(:content) ? node.content&.value&.strip : nil
-
-          return [] unless code
-          return [] unless references_state?(code)
-
-          block_parameters(code) - @aliases.to_a
-        end
-
-        def block_parameters(code)
-          result = Prism.parse("#{code}\nend")
-
-          return [] if result.errors.any?
-
-          names = [] #: Array[String]
-          collect_parameters(result.value, names)
-
-          names
-        end
-
-        def collect_parameters(node, names)
-          names << node.name.to_s if node.is_a?(Prism::RequiredParameterNode) || node.is_a?(Prism::BlockParameterNode)
-
-          node.child_nodes.compact.each { |child| collect_parameters(child, names) }
-        end
-
         def own_expression(node)
           return nil unless node.respond_to?(:content)
 
-          value = node.content&.value&.strip
+          content = node.content
+          value = content.value&.strip if content.respond_to?(:value)
 
           value unless value.nil? || value.empty?
         end
 
-        def collect_all_expressions(node)
-          expressions = [] #: Array[String]
-
-          if node.respond_to?(:content) && node.content
-            value = node.content.respond_to?(:value) ? node.content.value&.strip : nil
-
-            expressions << value if value && !value.empty? # steep:ignore
-          end
-
-          children = node.respond_to?(:child_nodes) ? node.child_nodes.compact : [] # steep:ignore
-          children.each { |child| expressions.concat(collect_all_expressions(child)) }
-
-          expressions
+        def check_erb_expression(node, type)
+          record_expression(node, type) if reads_state?(node)
         end
 
-        def check_erb_expression(node, type)
-          code = node.content&.value&.strip
-          return unless code
+        def record_expression(node, type)
+          record(node, @path, type: type, expression: own_expression(node))
+        end
 
-          if references_state?(code)
-            location = node.location
+        def record(node, path, **details)
+          location = node.location
 
-            @affected << {
-              node_path: @path.dup,
-              type: type,
-              expression: code,
-              location: location ? "#{location.start.line}:#{location.start.column}" : nil
-            }
-          end
+          entry = {
+            node_path: path.dup,
+            **details,
+            location: location ? "#{location.start.line}:#{location.start.column}" : nil
+          } #: Hash[Symbol, untyped]
+
+          entry[:rebound] = true if @rebound
+
+          @affected << entry
         end
 
         def check_attribute(attribute_node, path)
@@ -281,15 +413,7 @@ module Herb
               code = (content.respond_to?(:value) ? content.value : content.to_s).strip
               next unless code && !code.empty? && references_state?(code)
 
-              location = value_child.location # steep:ignore
-
-              @affected << {
-                node_path: path.dup,
-                type: :attribute_value,
-                attribute: attribute_name,
-                expression: code,
-                location: location ? "#{location.start.line}:#{location.start.column}" : nil
-              }
+              record(value_child, path, type: :attribute_value, attribute: attribute_name, expression: code)
             end
           end
         end

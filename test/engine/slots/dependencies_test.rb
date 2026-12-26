@@ -611,6 +611,91 @@ module Engine
 
         assert_nil session.channel(Herb::Engine::Slots::Dependencies::Channel::NAME) { nil }
       end
+
+      test "tracks each slot inside a render block by its own state" do
+        block = %(<%= render "card" do %><b><%= @name %></b><i><%= @role %></i><% end %>)
+
+        [
+          block,
+          "<% if @view %>#{block}<% end %>",
+          "<% case @view %><% when 1 %>#{block}<% end %>",
+          "<% case @view %><% in 1 %>#{block}<% end %>"
+        ].each do |template|
+          states = dependencies_for(template).values.last(2).map { |slot| [slot[:state], slot[:mode]] }
+
+          assert_equal [[["@name"], :identity], [["@role"], :identity]], states, template
+        end
+      end
+
+      test "tracks each slot inside an in branch by its own state" do
+        states = dependencies_for("<% case @view %><% in 1 %><%= @name %><%= @role %><% end %>").values.map { |slot| [slot[:state], slot[:mode]] }
+
+        assert_equal [[["@name"], :identity], [["@role"], :identity]], states
+      end
+
+      test "tracks a value bound by an in pattern by the state of the case subject" do
+        states = dependencies_for("<% case @post %><% in {name:} %><%= name %><% end %>").values.map { |slot| [slot[:state], slot[:mode]] }
+
+        assert_equal [[["@post"], :derived]], states
+      end
+
+      test "asks for a collection bound by an in pattern when the case subject changes" do
+        entry = write("index.html.erb", "<% case @data %><% in {items:} %><% items.each do |item| %><p id=\"<%= item %>\"><%= item %></p><% end %><% end %>")
+
+        assert_equal([[0, :structural]], subject.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
+      end
+
+      test "asks for a collection bound by an in pattern that pins a local" do
+        entry = write("index.html.erb", "<% kind = :list %><% case @data %><% in {items:, kind: ^kind} %><% items.each do |item| %><p id=\"<%= item %>\"><%= item %></p><% end %><% end %>")
+
+        assert_equal([[0, :structural]], subject.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
+      end
+
+      test "never copies a local into a slot that shows a block parameter or a pattern variable of the same name" do
+        [
+          ['<%= render "card" do |title| %><%= title %><% end %>', []],
+          ["<%= tag.div do |title| %><%= title %><% end %>", []],
+          ["<%= content_tag :div do |title| %><%= title %><% end %>", []],
+          ['<% @rows.each do |title| %><p id="<%= title %>"><%= title %></p><% end %>', ["@rows"]],
+          ["<% for title in @rows %><p><%= title %></p><% end %>", ["@rows"]],
+          ["<% case @row %><% in {title:} %><%= title %><% end %>", ["@row"]]
+        ].each do |template, state|
+          slot = dependencies_for("<%# locals: (title:) %>#{template}").values.last
+
+          assert_equal [state, :derived], [slot[:state], slot[:mode]], template
+        end
+      end
+
+      test "derives a slot from a local that a block rebinds from itself" do
+        states = dependencies_for('<%# locals: (item:) %><% item.children.each do |item| %><p id="<%= item %>"><%= item %></p><% end %><%= item %>').values.map { |slot| [slot[:state], slot[:mode]] }
+
+        assert_equal [[["item"], :structural], [["item"], :derived], [["item"], :derived], [["item"], :identity]], states
+      end
+
+      test "copies a local again after the block that rebinds its name" do
+        slot = dependencies_for("<%# locals: (title:) %><%= tag.div do |title| %><%= title %><% end %><%= title %>").values.last
+
+        assert_equal [["title"], :identity], [slot[:state], slot[:mode]]
+      end
+
+      test "derives a slot after a case whose pattern may have replaced the local" do
+        slot = dependencies_for("<%# locals: (title:) %><% case @row %><% in {title:} %>a<% else %>b<% end %><%= title %>").values.last
+
+        assert_equal [["@row", "title"], :derived], [slot[:state], slot[:mode]]
+      end
+
+      test "follows a pattern when the document was compiled without a Prism program" do
+        compile = lambda do |source, path|
+          visitor = Herb::Engine::Slots::Visitor.new(mark: false)
+          Herb::Engine.new(source, visitors: [visitor], filename: path, parser_options: { prism_program: false })
+          visitor
+        end
+
+        entry = write("index.html.erb", "<% case @data %><% in {items:} %><% items.each do |item| %><p id=\"<%= item %>\"><%= item %></p><% end %><% end %>")
+        dependencies = Herb::Engine::Slots::Dependencies.new(@project_path, compile: compile)
+
+        assert_equal([[0, :structural]], dependencies.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
+      end
     end
   end
 end

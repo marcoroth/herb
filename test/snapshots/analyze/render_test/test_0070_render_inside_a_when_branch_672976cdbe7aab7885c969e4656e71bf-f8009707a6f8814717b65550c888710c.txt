@@ -1,0 +1,77 @@
+---
+source: "Analyze::RenderTest#test_0070_render inside a when branch"
+input: |2-
+<% case x %>
+<% when 1 %>
+  <%= render "a" %>
+<% end %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBCaseNode (location: (1:0)-(4:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case x " (location: (1:2)-(1:10))
+    │   ├── tag_closing: "%>" (location: (1:10)-(1:12))
+    │   ├── children: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:12)-(2:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── conditions: (1 item)
+    │   │   └── @ ERBWhenNode (location: (2:0)-(2:12))
+    │   │       ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   │       ├── content: " when 1 " (location: (2:2)-(2:10))
+    │   │       ├── tag_closing: "%>" (location: (2:10)-(2:12))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (2:12)-(3:2))
+    │   │           │   └── content: "\n  "
+    │   │           │
+    │   │           ├── @ ERBRenderNode (location: (3:2)-(3:19))
+    │   │           │   ├── tag_opening: "<%=" (location: (3:2)-(3:5))
+    │   │           │   ├── content: " render "a" " (location: (3:5)-(3:17))
+    │   │           │   ├── tag_closing: "%>" (location: (3:17)-(3:19))
+    │   │           │   ├── keywords:
+    │   │           │   │   └── @ RubyRenderKeywordsNode (location: (3:2)-(3:19))
+    │   │           │   │       ├── partial: "a" (location: (3:13)-(3:16))
+    │   │           │   │       ├── template_path: ∅
+    │   │           │   │       ├── layout: ∅
+    │   │           │   │       ├── file: ∅
+    │   │           │   │       ├── inline_template: ∅
+    │   │           │   │       ├── body: ∅
+    │   │           │   │       ├── plain: ∅
+    │   │           │   │       ├── html: ∅
+    │   │           │   │       ├── renderable: ∅
+    │   │           │   │       ├── collection: ∅
+    │   │           │   │       ├── object: ∅
+    │   │           │   │       ├── as_name: ∅
+    │   │           │   │       ├── spacer_template: ∅
+    │   │           │   │       ├── formats: ∅
+    │   │           │   │       ├── variants: ∅
+    │   │           │   │       ├── handlers: ∅
+    │   │           │   │       ├── content_type: ∅
+    │   │           │   │       ├── locals: []
+    │   │           │   │       ├── state: []
+    │   │           │   │       └── state_location: ∅
+    │   │           │   │
+    │   │           │   ├── body: []
+    │   │           │   ├── block_arguments: []
+    │   │           │   ├── rescue_clause: ∅
+    │   │           │   ├── else_clause: ∅
+    │   │           │   ├── ensure_clause: ∅
+    │   │           │   └── end_node: ∅
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (3:19)-(4:0))
+    │   │               └── content: "\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:0)-(4:9))
+    │           ├── tag_opening: "<%" (location: (4:0)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:7))
+    │           └── tag_closing: "%>" (location: (4:7)-(4:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

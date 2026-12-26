@@ -43,8 +43,8 @@ module Herb
       # The path indexes a document's children, an element's body, and the bodies of the ERB nodes
       # that branch or repeat. It does not descend into an open tag, so an attribute is not
       # addressable, and the body of an `else` or a `when` is indexed as part of the node it hangs
-      # off rather than on its own. Both match `Visitor`, and both are worth changing in the two
-      # places at once rather than in either alone.
+      # off rather than on its own. The body of an `in` is indexed on its own. All of these match
+      # `Visitor`, and are worth changing in the two places at once rather than in either alone.
       #
       class SubtreeCompiler < Herb::Engine
         BUFFER = "__herb_subtree" #: String
@@ -114,7 +114,22 @@ module Herb
           end
 
           #: (untyped) -> void
+          def visit_erb_case_match_node(node)
+            branching(node) { super }
+          end
+
+          #: (untyped) -> void
+          def visit_erb_in_node(node)
+            branching(node) { super }
+          end
+
+          #: (untyped) -> void
           def visit_erb_block_node(node)
+            branching(node) { super }
+          end
+
+          #: (untyped) -> void
+          def visit_erb_render_node(node)
             branching(node) { super }
           end
 

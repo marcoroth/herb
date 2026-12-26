@@ -344,7 +344,9 @@ static void transform_iteration_nodes_in_array(hb_array_T* array, analyze_ruby_c
 bool transform_iteration_nodes(const AST_NODE_T* node, void* data) {
   analyze_ruby_context_T* context = (analyze_ruby_context_T*) data;
 
-  if (node && context) { transform_iteration_nodes_in_array(get_node_children_array(node), context); }
+  if (node && context) {
+    transform_iteration_nodes_in_array(get_children_array_including_pattern_matching(node), context);
+  }
 
   herb_visit_child_nodes(node, transform_iteration_nodes, data);
 

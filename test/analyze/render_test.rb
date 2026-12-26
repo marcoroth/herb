@@ -421,5 +421,47 @@ module Analyze
         <%= render partial: "card", **options, title: @title %>
       HTML
     end
+
+    test "render inside a when branch" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <% case x %>
+        <% when 1 %>
+          <%= render "a" %>
+        <% end %>
+      HTML
+    end
+
+    test "render inside an in branch" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <% case x %>
+        <% in 1 %>
+          <%= render "a" %>
+        <% end %>
+      HTML
+    end
+
+    test "render inside every branch of a pattern matching case" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <% case x %>
+        <% in 1 %>
+          <%= render "a" %>
+        <% in { user: } %>
+          <%= render "b", user: user %>
+        <% else %>
+          <%= render "c" %>
+        <% end %>
+      HTML
+    end
+
+    test "render with a block inside an in branch" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <% case x %>
+        <% in 1 %>
+          <%= render "a" do %>
+            <p>Content</p>
+          <% end %>
+        <% end %>
+      HTML
+    end
   end
 end

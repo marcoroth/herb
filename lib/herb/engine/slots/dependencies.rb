@@ -128,9 +128,9 @@ module Herb
           slots.each do |slot|
             covered = [slot.node_path, *slot.merged_paths]
             state = reached.filter_map { |name, paths| name if covered.any? { |path| paths.key?(path) } }.sort
-            expressions = reached.values.flat_map { |paths| covered.filter_map { |path| paths[path] } }.flatten.uniq
+            nodes = reached.values.flat_map { |paths| covered.flat_map { |path| paths.fetch(path, []) } }
 
-            index[slot.index] = { state: state, mode: mode_for(slot, state, expressions, settable) }
+            index[slot.index] = { state: state, mode: mode_for(slot, state, nodes, settable) }
           end
 
           { version: visitor.version, identifier: visitor.identifier, slots: index }
@@ -222,25 +222,18 @@ module Herb
           visitor
         end
 
-        #: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        #: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[Hash[Symbol, untyped]]]]
         def reached_paths(visitor, source, names)
-          ast = visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
+          ast = visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, prism_program: true, track_whitespace: true).value
 
-          reached = {} #: Hash[String, Hash[Array[Integer], Array[String?]]]
+          reached = {} #: Hash[String, Hash[Array[Integer], Array[Hash[Symbol, untyped]]]]
 
           names.each do |name|
-            nodes = @dependencies.nodes_in(ast, name, conditions_only: true)
+            nodes = @dependencies.nodes_in(ast, name, conditions_only: true, source: source)
 
             next if nodes.empty?
 
-            paths = {} #: Hash[Array[Integer], Array[String?]]
-
-            nodes.each do |node|
-              entry = paths[node[:node_path]] ||= [] #: Array[String?]
-              entry << node[:expression]
-            end
-
-            reached[name] = paths
+            reached[name] = nodes.group_by { |node| node[:node_path] }
           end
 
           reached
@@ -251,15 +244,16 @@ module Herb
           analysis.instance_variables + analysis.constants + analysis.locals_declared
         end
 
-        #: (untyped, Array[String], Array[String?], Set[String]) -> Symbol
-        def mode_for(slot, state, expressions, settable)
+        #: (untyped, Array[String], Array[Hash[Symbol, untyped]], Set[String]) -> Symbol
+        def mode_for(slot, state, nodes, settable)
           return :structural if slot.structural?
           return :derived if slot.interpolated?
           return :derived unless slot.merged_paths.empty?
           return :derived unless state.one?
           return :derived unless settable.include?(state.first)
+          return :derived if nodes.any? { |node| node[:rebound] }
 
-          written = slot.expression ? [slot.expression] : expressions
+          written = slot.expression ? [slot.expression] : nodes.map { |node| node[:expression] }.uniq
 
           written.map { |expression| expression.to_s.strip } == [state.first] ? :identity : :derived
         end

@@ -16,6 +16,18 @@ module Herb
     # missed goes stale while one that is imagined only costs a rebuild.
     #
     class RubyReference
+      DECLARATIONS = [
+        Prism::LocalVariableTargetNode,
+        Prism::RequiredParameterNode,
+        Prism::OptionalParameterNode,
+        Prism::RestParameterNode,
+        Prism::RequiredKeywordParameterNode,
+        Prism::OptionalKeywordParameterNode,
+        Prism::KeywordRestParameterNode,
+        Prism::BlockParameterNode,
+        Prism::BlockLocalVariableNode
+      ].freeze #: Array[untyped]
+
       #: (String?, String?) -> bool
       def self.references?(code, name)
         source = code.to_s
@@ -31,6 +43,41 @@ module Herb
         nodes.any? { |node| names?(node, target) }
       end
 
+      #: (untyped, ?Array[String]) -> Array[untyped]
+      def self.reads_in(node, shadowed = [])
+        inner = scope?(node) ? shadowed | declared_in(node.parameters) : shadowed
+        hidden = declaration?(node) || (node.respond_to?(:name) && inner.include?(node.name.to_s))
+        reads = hidden ? [] : [node] #: Array[untyped]
+
+        reads + node.compact_child_nodes.flat_map { |child| reads_in(child, inner) }
+      end
+
+      #: (Array[untyped], String?) -> bool
+      def self.any_named?(nodes, name)
+        target = name.to_s.split(".").first.to_s
+
+        nodes.any? { |node| names?(node, target) }
+      end
+
+      #: (untyped) -> Array[String]
+      def self.declared_in(node)
+        return [] if node.nil? || scope?(node) || node.is_a?(Prism::PinnedExpressionNode)
+
+        names = declaration?(node) ? [node.name&.to_s].compact : [] #: Array[String]
+
+        names + node.compact_child_nodes.flat_map { |child| declared_in(child) }
+      end
+
+      #: (untyped) -> bool
+      def self.scope?(node)
+        node.is_a?(Prism::BlockNode) || node.is_a?(Prism::LambdaNode)
+      end
+
+      #: (untyped) -> bool
+      def self.declaration?(node)
+        DECLARATIONS.any? { |type| node.is_a?(type) }
+      end
+
       #: (String) -> Regexp
       def self.boundary(target)
         target.start_with?("@") ? /#{Regexp.escape(target)}\b/ : /\b#{Regexp.escape(target)}\b/
@@ -42,17 +89,22 @@ module Herb
 
         return nil if result.failure?
 
-        found = [] #: Array[untyped]
-        queue = [result.value] #: Array[untyped]
+        descendants(result.value)
+      rescue StandardError
+        nil
+      end
 
-        while (node = queue.shift)
-          found << node
-          queue.concat(node.compact_child_nodes)
+      #: (untyped) -> Array[untyped]
+      def self.descendants(node)
+        found = [] #: Array[untyped]
+        queue = [node] #: Array[untyped]
+
+        while (current = queue.shift)
+          found << current
+          queue.concat(current.compact_child_nodes)
         end
 
         found
-      rescue StandardError
-        nil
       end
 
       #: (untyped, String) -> bool

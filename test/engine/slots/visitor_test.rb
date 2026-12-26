@@ -520,6 +520,14 @@ module Engine
       test "gives a lowered helper's nil attribute no slot" do
         assert_slots_snapshot(%(<%= link_to "Static", "/p", class: nil, title: @title %>))
       end
+
+      test "gives a loop inside an in branch a collection slot" do
+        assert_slots_snapshot(%(<% case @x %><% in 1 %><% @items.each do |item| %><li id="<%= item %>"><%= item %></li><% end %><% end %>))
+      end
+
+      test "gives a render inside an in branch a child slot" do
+        assert_slots_snapshot(%(<% case @x %><% in 1 %><%= render "a" do %><b><%= @a %></b><% end %><% end %>))
+      end
     end
   end
 end

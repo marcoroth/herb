@@ -74,6 +74,28 @@ module Engine
 
         assert_equal visitor.schema[:version], subtree(COLLECTION).version
       end
+
+      test "renders a loop inside an in branch without its sibling branches" do
+        source = %(<div><% case @view %><% in :list %><% @items.each do |item| %><p><%= item %></p><% end %><% in :empty %>Nothing<% end %></div>)
+
+        assert_equal "<p>One</p><p>Two</p>", render(source, 0, view: :list, items: ["One", "Two"])
+        assert_equal "", render(source, 0, view: :empty, items: ["One", "Two"])
+      end
+
+      test "renders one slot of a render block without its siblings" do
+        source = %(<%= render "card" do %><p><% if @admin %>yes<% end %></p><p><% if @owner %>also<% end %></p><% end %>)
+        view = View.new(admin: true, owner: true)
+        view.define_singleton_method(:render) { |*, &block| block.call }
+
+        assert_equal "yes", view.instance_eval(subtree(source).source_for(1))
+        assert_equal "also", view.instance_eval(subtree(source).source_for(2))
+      end
+
+      test "renders a loop inside an in branch without the rest of the branch" do
+        source = %(<div><% case @view %><% in :list %>Header<% @items.each do |item| %><p><%= item %></p><% end %>Footer<% end %></div>)
+
+        assert_equal "<p>One</p><p>Two</p>", render(source, 0, view: :list, items: ["One", "Two"])
+      end
     end
   end
 end

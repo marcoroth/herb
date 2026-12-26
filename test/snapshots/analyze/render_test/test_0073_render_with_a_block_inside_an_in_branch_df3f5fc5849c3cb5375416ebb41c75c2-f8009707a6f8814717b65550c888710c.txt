@@ -1,0 +1,114 @@
+---
+source: "Analyze::RenderTest#test_0073_render with a block inside an in branch"
+input: |2-
+<% case x %>
+<% in 1 %>
+  <%= render "a" do %>
+    <p>Content</p>
+  <% end %>
+<% end %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(7:0))
+└── children: (2 items)
+    ├── @ ERBCaseMatchNode (location: (1:0)-(6:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case x " (location: (1:2)-(1:10))
+    │   ├── tag_closing: "%>" (location: (1:10)-(1:12))
+    │   ├── children: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:12)-(2:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── conditions: (1 item)
+    │   │   └── @ ERBInNode (location: (2:0)-(2:10))
+    │   │       ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   │       ├── content: " in 1 " (location: (2:2)-(2:8))
+    │   │       ├── tag_closing: "%>" (location: (2:8)-(2:10))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (2:10)-(3:2))
+    │   │           │   └── content: "\n  "
+    │   │           │
+    │   │           ├── @ ERBRenderNode (location: (3:2)-(5:11))
+    │   │           │   ├── tag_opening: "<%=" (location: (3:2)-(3:5))
+    │   │           │   ├── content: " render "a" do " (location: (3:5)-(3:20))
+    │   │           │   ├── tag_closing: "%>" (location: (3:20)-(3:22))
+    │   │           │   ├── keywords:
+    │   │           │   │   └── @ RubyRenderKeywordsNode (location: (3:2)-(5:11))
+    │   │           │   │       ├── partial: "a" (location: (3:13)-(3:16))
+    │   │           │   │       ├── template_path: ∅
+    │   │           │   │       ├── layout: ∅
+    │   │           │   │       ├── file: ∅
+    │   │           │   │       ├── inline_template: ∅
+    │   │           │   │       ├── body: ∅
+    │   │           │   │       ├── plain: ∅
+    │   │           │   │       ├── html: ∅
+    │   │           │   │       ├── renderable: ∅
+    │   │           │   │       ├── collection: ∅
+    │   │           │   │       ├── object: ∅
+    │   │           │   │       ├── as_name: ∅
+    │   │           │   │       ├── spacer_template: ∅
+    │   │           │   │       ├── formats: ∅
+    │   │           │   │       ├── variants: ∅
+    │   │           │   │       ├── handlers: ∅
+    │   │           │   │       ├── content_type: ∅
+    │   │           │   │       ├── locals: []
+    │   │           │   │       ├── state: []
+    │   │           │   │       └── state_location: ∅
+    │   │           │   │
+    │   │           │   ├── body: (3 items)
+    │   │           │   │   ├── @ HTMLTextNode (location: (3:22)-(4:4))
+    │   │           │   │   │   └── content: "\n    "
+    │   │           │   │   │
+    │   │           │   │   ├── @ HTMLElementNode (location: (4:4)-(4:18))
+    │   │           │   │   │   ├── open_tag:
+    │   │           │   │   │   │   └── @ HTMLOpenTagNode (location: (4:4)-(4:7))
+    │   │           │   │   │   │       ├── tag_opening: "<" (location: (4:4)-(4:5))
+    │   │           │   │   │   │       ├── tag_name: "p" (location: (4:5)-(4:6))
+    │   │           │   │   │   │       ├── tag_closing: ">" (location: (4:6)-(4:7))
+    │   │           │   │   │   │       ├── children: []
+    │   │           │   │   │   │       └── is_void: false
+    │   │           │   │   │   │
+    │   │           │   │   │   ├── tag_name: "p" (location: (4:5)-(4:6))
+    │   │           │   │   │   ├── body: (1 item)
+    │   │           │   │   │   │   └── @ HTMLTextNode (location: (4:7)-(4:14))
+    │   │           │   │   │   │       └── content: "Content"
+    │   │           │   │   │   │
+    │   │           │   │   │   ├── close_tag:
+    │   │           │   │   │   │   └── @ HTMLCloseTagNode (location: (4:14)-(4:18))
+    │   │           │   │   │   │       ├── tag_opening: "</" (location: (4:14)-(4:16))
+    │   │           │   │   │   │       ├── tag_name: "p" (location: (4:16)-(4:17))
+    │   │           │   │   │   │       ├── children: []
+    │   │           │   │   │   │       └── tag_closing: ">" (location: (4:17)-(4:18))
+    │   │           │   │   │   │
+    │   │           │   │   │   ├── is_void: false
+    │   │           │   │   │   └── element_source: "HTML"
+    │   │           │   │   │
+    │   │           │   │   └── @ HTMLTextNode (location: (4:18)-(5:2))
+    │   │           │   │       └── content: "\n  "
+    │   │           │   │
+    │   │           │   ├── block_arguments: []
+    │   │           │   ├── rescue_clause: ∅
+    │   │           │   ├── else_clause: ∅
+    │   │           │   ├── ensure_clause: ∅
+    │   │           │   └── end_node:
+    │   │           │       └── @ ERBEndNode (location: (5:2)-(5:11))
+    │   │           │           ├── tag_opening: "<%" (location: (5:2)-(5:4))
+    │   │           │           ├── content: " end " (location: (5:4)-(5:9))
+    │   │           │           └── tag_closing: "%>" (location: (5:9)-(5:11))
+    │   │           │
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (5:11)-(6:0))
+    │   │               └── content: "\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (6:0)-(6:9))
+    │           ├── tag_opening: "<%" (location: (6:0)-(6:2))
+    │           ├── content: " end " (location: (6:2)-(6:7))
+    │           └── tag_closing: "%>" (location: (6:7)-(6:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (6:9)-(7:0))
+        └── content: "\n"

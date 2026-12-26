@@ -332,6 +332,47 @@ module Engine
 
         refute values["slots"]["0"].key?("statics")
       end
+
+      test "a deferred block in a sibling in branch of a collection passes" do
+        source = <<~ERB
+          <%# herb:slots client %>
+          <% case @view %>
+          <% in :list %>
+            <% @tiles.each do |tile| %>
+              <p id="<%= tile %>"><%= tile %></p>
+            <% end %>
+          <% in :chart %>
+            <Async>
+              <p><%= @chart %></p>
+              <Fallback><p class="pulse">chart loading</p></Fallback>
+            </Async>
+          <% end %>
+        ERB
+
+        visitor, = compile(source)
+
+        assert_empty visitor.diagnostics
+      end
+
+      test "a deferred block next to a collection in the same in branch passes" do
+        source = <<~ERB
+          <%# herb:slots client %>
+          <% case @view %>
+          <% in :list %>
+            <% @tiles.each do |tile| %>
+              <p id="<%= tile %>"><%= tile %></p>
+            <% end %>
+            <Async>
+              <p><%= @chart %></p>
+              <Fallback><p class="pulse">chart loading</p></Fallback>
+            </Async>
+          <% end %>
+        ERB
+
+        visitor, = compile(source)
+
+        assert_empty visitor.diagnostics
+      end
     end
   end
 end

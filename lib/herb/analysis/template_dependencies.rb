@@ -7,6 +7,7 @@ require_relative "partial_index"
 require_relative "ruby_reference"
 require_relative "ruby_locals_index"
 require_relative "template_dependencies/dependency_collector"
+require_relative "template_dependencies/tag_bindings"
 require_relative "template_dependencies/node_dependency_collector"
 
 module Herb
@@ -30,6 +31,9 @@ module Herb
         @view_root = find_view_root
         @helper_registry = load_helper_registry
         @custom_helpers = Set.new
+        @tag_bindings = nil #: TagBindings?
+        @tag_bindings_document = nil #: untyped
+        @tag_bindings_source = nil #: String?
       end
 
       def analyze(file_path)
@@ -78,13 +82,13 @@ module Herb
         file_path = @project_path.join(file_path).to_s unless Pathname.new(file_path).absolute?
         source = File.read(file_path)
 
-        ast = ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true, iteration_nodes: true).value
+        ast = ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, prism_program: true, track_whitespace: true, iteration_nodes: true).value
 
-        nodes_in(ast, state, conditions_only: conditions_only)
+        nodes_in(ast, state, conditions_only: conditions_only, source: source)
       end
 
-      def nodes_in(ast, state, conditions_only: false)
-        collector = NodeDependencyCollector.new(state, @helper_registry, @custom_helpers, conditions_only: conditions_only)
+      def nodes_in(ast, state, conditions_only: false, source: nil)
+        collector = NodeDependencyCollector.new(state, @helper_registry, @custom_helpers, conditions_only: conditions_only, tag_bindings: tag_bindings_of(ast, source))
         ast.accept(collector)
 
         collector.affected
@@ -365,6 +369,14 @@ module Herb
         return name.chomp("s") if name.end_with?("s") && !name.end_with?("ss")
 
         name
+      end
+
+      def tag_bindings_of(ast, source)
+        return @tag_bindings if @tag_bindings_document.equal?(ast) && @tag_bindings_source == source
+
+        @tag_bindings_document = ast
+        @tag_bindings_source = source
+        @tag_bindings = TagBindings.new(ast, source)
       end
 
       def trace_state(entry_point, state)

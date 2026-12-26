@@ -325,7 +325,7 @@ static void transform_strict_locals_in_array(hb_array_T* array, analyze_ruby_con
 static void transform_strict_locals_in_node(const AST_NODE_T* node, analyze_ruby_context_T* context) {
   if (!node || !context) { return; }
 
-  transform_strict_locals_in_array(get_node_children_array(node), context);
+  transform_strict_locals_in_array(get_children_array_including_pattern_matching(node), context);
 }
 
 bool transform_strict_locals_nodes(const AST_NODE_T* node, void* data) {

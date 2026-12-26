@@ -1018,6 +1018,16 @@ hb_array_T* get_node_children_array(const AST_NODE_T* node) {
   }
 }
 
+hb_array_T* get_children_array_including_pattern_matching(const AST_NODE_T* node) {
+  if (!node) { return NULL; }
+
+  switch (node->type) {
+    case AST_ERB_CASE_MATCH_NODE: return ((AST_ERB_CASE_MATCH_NODE_T*) node)->children;
+    case AST_ERB_IN_NODE: return ((AST_ERB_IN_NODE_T*) node)->statements;
+    default: return get_node_children_array(node);
+  }
+}
+
 static AST_ERB_CONTENT_NODE_T* erb_content_part_node(
   token_T* tag_opening,
   token_T* content,

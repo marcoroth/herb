@@ -57,7 +57,7 @@ module Herb
 
       def affected_nodes: (untyped file_path, untyped state, ?conditions_only: untyped) -> untyped
 
-      def nodes_in: (untyped ast, untyped state, ?conditions_only: untyped) -> untyped
+      def nodes_in: (untyped ast, untyped state, ?conditions_only: untyped, ?source: untyped) -> untyped
 
       def dependency_index: (untyped file_path) -> untyped
 
@@ -94,6 +94,8 @@ module Herb
 
       # : (String) -> String
       def singularize: (String) -> String
+
+      def tag_bindings_of: (untyped ast, untyped source) -> untyped
 
       def trace_state: (untyped entry_point, untyped state) -> untyped
 

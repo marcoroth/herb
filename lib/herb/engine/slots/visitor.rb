@@ -960,7 +960,7 @@ module Herb
 
           record_slot(node, erb_outputs?(node) ? :child : nil)
 
-          super
+          visit_branching_node(node)
         end
 
         #: (untyped) -> void
@@ -1215,6 +1215,18 @@ module Herb
           record_slot(node, :conditional) unless continuation?(node)
 
           visit_branching_node(node)
+        end
+
+        def visit_erb_case_match_node(node)
+          visit_branching_node(node)
+        end
+
+        def visit_erb_in_node(node)
+          node.statements.each_with_index do |child, index|
+            @path.push(index)
+            visit(child)
+            @path.pop
+          end
         end
 
         def visit_erb_block_node(node)
