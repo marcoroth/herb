@@ -34,6 +34,8 @@ describe("herb:disable comments around multi-line tags", () => {
     ["in front of an ERB tag", '<%# herb:disable a11y-no-autofocus-attribute %><%= text_field_tag :q, nil,\n  class: "a",\n  autofocus: true\n%>'],
     ["behind a silent ERB tag", "<%\n  posts.touch(1)\n%> <%# herb:disable erb-no-silent-statement %>"],
     ["behind an inline conditional", "<%= link_to 'a',\n  b if c\n%> <%# herb:disable erb-prefer-explicit-conditionals %>"],
+    ["that trims the line break", "<%\n  posts.touch(1)\n%> <%# herb:disable erb-no-silent-statement -%>"],
+    ["that trims the line break without a space", "<%\n  posts.touch(1)\n%> <%# herb:disable erb-no-silent-statement-%>"],
     ["with every rule disabled", "<%\n  posts.touch(1)\n%> <%# herb:disable all %>"],
     ["on the first line of an open tag", '<div <%# herb:disable html-no-title-attribute %>\n  class="a"\n  title="b"\n>Text</div>'],
     ["on the last line of an open tag", '<div\n  class="a"\n  title="b"\n>Text</div> <%# herb:disable html-no-title-attribute %>'],

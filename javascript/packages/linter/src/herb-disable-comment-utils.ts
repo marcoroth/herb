@@ -259,7 +259,7 @@ export function parseHerbDisableLine(line: string): HerbDisableComment | null {
     endIndex = line.indexOf(endTag, startIndex)
     if (endIndex === -1) return null
 
-    content = line.substring(startIndex + startTag.length, endIndex).trim()
+    content = line.substring(startIndex + startTag.length, endIndex).replace(/-$/, "").trim()
   } while (!content.startsWith(HERB_DISABLE_PREFIX))
 
   const afterPrefix = content.substring(HERB_DISABLE_PREFIX.length).trimStart()

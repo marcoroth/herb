@@ -325,6 +325,18 @@ describe("CodeActionProvider", () => {
     ])
   })
 
+  it.each([
+    ["that trims the line break", "<DIV></DIV> <%# herb:disable foo -%>\n", "<DIV></DIV> <%# herb:disable foo, html-tag-name-lowercase -%>"],
+    ["with a non-breaking space", "<DIV></DIV> <%#\u00a0herb:disable foo %>\n", "<DIV></DIV> <%# herb:disable foo, html-tag-name-lowercase %>"],
+  ])("adds a rule to a comment %s", async (_description, source, newText) => {
+    const service = await createService()
+    const action = service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source).find(action => action.title === "Herb Linter: Disable `html-tag-name-lowercase` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, source.trimEnd().length), newText }
+    ])
+  })
+
   it("adds a rule to a comment behind emoji", async () => {
     const service = await createService()
     const source = "😀😀<DIV></DIV> <%# herb:disable foo %>😀"

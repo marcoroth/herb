@@ -3,17 +3,30 @@ import { Herb } from "@herb-tools/node-wasm"
 import { EnclosingTags, parseHerbDisableContent } from "@herb-tools/linter"
 import { Range, TextEdit } from "vscode-languageserver/node"
 
-import type { HerbDirectiveNode, ParseOptions } from "@herb-tools/core"
+import type { ERBCommentNode, HerbDirectiveNode, ParseOptions } from "@herb-tools/core"
 
-class DisableDirectiveCollector extends Visitor {
-  public readonly directives = new Map<number, HerbDirectiveNode>()
+interface DisableComment {
+  node: HerbDirectiveNode | ERBCommentNode
+  rules: string
+}
+
+class DisableCommentCollector extends Visitor {
+  public readonly comments = new Map<number, DisableComment>()
 
   visitHerbDirectiveNode(node: HerbDirectiveNode): void {
-    const { start, end } = node.location
+    if (node.key?.value === "disable") this.collect({ node, rules: node.arguments?.value ?? "" })
+  }
 
-    if (node.key?.value === "disable" && start.line === end.line && !this.directives.has(start.line)) {
-      this.directives.set(start.line, node)
-    }
+  visitERBCommentNode(node: ERBCommentNode): void {
+    const comment = parseHerbDisableContent(node.content?.value ?? "")
+
+    if (comment) this.collect({ node, rules: comment.rulesString })
+  }
+
+  private collect(comment: DisableComment): void {
+    const { start, end } = comment.node.location
+
+    if (start.line === end.line && !this.comments.has(start.line)) this.comments.set(start.line, comment)
   }
 }
 
@@ -25,18 +38,18 @@ export class DisableComments {
   private readonly lines: string[]
   private readonly offsets: SourceOffsets
   private readonly enclosingTags: EnclosingTags
-  private readonly directives: Map<number, HerbDirectiveNode>
+  private readonly comments: Map<number, DisableComment>
 
   constructor(source: string, parserOptions?: ParseOptions) {
     const parseResult = Herb.parse(source, { ...parserOptions, herb_directives: true })
-    const collector = new DisableDirectiveCollector()
+    const collector = new DisableCommentCollector()
     collector.visit(parseResult.value)
 
     this.source = source
     this.lines = source.split(/\r\n|\r|\n/)
     this.offsets = SourceOffsets.for(source)
     this.enclosingTags = new EnclosingTags(parseResult, Herb.lex(source, parserOptions))
-    this.directives = collector.directives
+    this.comments = collector.comments
   }
 
   /**
@@ -47,7 +60,7 @@ export class DisableComments {
 
     const candidates = this.enclosingTags.disableLinesFor(position)
 
-    return candidates.find(line => this.directives.has(line) || this.enclosingTags.allowsCommentAfter(line)) ?? null
+    return candidates.find(line => this.comments.has(line) || this.enclosingTags.allowsCommentAfter(line)) ?? null
   }
 
   /**
@@ -57,11 +70,11 @@ export class DisableComments {
   editFor(line: number, ruleName: string): TextEdit | null {
     const lineText = this.lines[line - 1]
     const range = Range.create(line - 1, 0, line - 1, lineText.length)
-    const directive = this.directives.get(line)
+    const comment = this.comments.get(line)
 
-    if (!directive) return TextEdit.replace(range, `${lineText} <%# herb:disable ${ruleName} %>`)
+    if (!comment) return TextEdit.replace(range, `${lineText} <%# herb:disable ${ruleName} %>`)
 
-    const entries = this.entriesOf(directive)
+    const entries = this.entriesOf(comment)
     const lineScopedNames = entries.flatMap(entry => entry.ruleNames)
     const fileScopedNames = entries.flatMap(entry => entry.fileScopedEntries.map(({ name }) => name))
 
@@ -72,20 +85,18 @@ export class DisableComments {
     const rules = [...keptEntries.map(entry => entry.rulesString), ruleName].join(", ")
 
     const lineStart = this.offsets.stringIndexFromPosition(new Position(line, 0))
-    const start = this.offsets.stringIndexFromCharacterPosition(directive.location.start)
-    const end = this.offsets.stringIndexFromCharacterPosition(directive.location.end)
+    const start = this.offsets.stringIndexFromCharacterPosition(comment.node.location.start)
+    const end = this.offsets.stringIndexFromCharacterPosition(comment.node.location.end)
 
     if (lineStart === null || start === null || end === null) return null
 
     const before = this.source.slice(lineStart, start)
     const after = this.source.slice(end, lineStart + lineText.length)
 
-    return TextEdit.replace(range, `${before}<%# herb:disable ${rules} %>${after}`)
+    return TextEdit.replace(range, `${before}<%# herb:disable ${rules} ${comment.node.tag_closing?.value ?? "%>"}${after}`)
   }
 
-  private entriesOf(directive: HerbDirectiveNode) {
-    const entries = directive.arguments?.value.split(",") ?? []
-
-    return entries.flatMap(entry => parseHerbDisableContent(`herb:disable ${entry}`) ?? [])
+  private entriesOf(comment: DisableComment) {
+    return comment.rules.split(",").flatMap(entry => parseHerbDisableContent(`herb:disable ${entry}`) ?? [])
   }
 }
