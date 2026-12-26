@@ -1,0 +1,57 @@
+---
+source: "Analyze::RenderTest#test_0091_render with a stray keyword already in locals and dynamic missing locals error"
+input: |2-
+<%= render partial: "card", locals: { title: "original" }, title: "new" %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:74))
+    │   ├── errors: (1 error)
+    │   │   └── @ RenderDynamicMissingLocalsError (location: (1:0)-(1:74))
+    │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Outside `locals:`, these keyword arguments are ignored. The full `render` call can't be suggested because of `title: \"new\"`."
+    │   │       ├── keywords: "title"
+    │   │       └── dynamic_argument: "title: \"new\""
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render partial: "card", locals: { title: "original" }, title: "new" " (location: (1:3)-(1:72))
+    │   ├── tag_closing: "%>" (location: (1:72)-(1:74))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:74))
+    │   │       ├── partial: "card" (location: (1:20)-(1:26))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: (1 item)
+    │   │       │   └── @ RubyRenderLocalNode (location: (1:38)-(1:55))
+    │   │       │       ├── name: "title" (location: (1:38)-(1:44))
+    │   │       │       └── value:
+    │   │       │           └── @ RubyLiteralNode (location: (1:45)-(1:55))
+    │   │       │               └── content: "\"original\""
+    │   │       │
+    │   │       │
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:74)-(2:0))
+        └── content: "\n"

@@ -1,0 +1,55 @@
+---
+source: "Analyze::RenderTest#test_0084_render with a repeated stray keyword and missing locals error uses the last one"
+input: |2-
+<%= render partial: "card", title: @title, title: @heading %>
+options: {render_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBRenderNode (location: (1:0)-(1:61))
+    │   ├── errors: (2 errors)
+    │   │   ├── @ RenderDuplicateKeywordError (location: (1:0)-(1:61))
+    │   │   │   ├── message: "`title:` is passed to `render` more than once. Only the last value, `@heading`, is used, so remove the others."
+    │   │   │   ├── keyword: "title"
+    │   │   │   └── value: "@heading"
+    │   │   │
+    │   │   └── @ RenderMissingLocalsError (location: (1:0)-(1:61))
+    │   │       ├── message: "Move `title` into `locals: { ... }` when using `partial:`. Use `render partial: \"card\", locals: { title: @heading }` instead. Outside `locals:`, these keyword arguments are ignored."
+    │   │       ├── keywords: "title"
+    │   │       └── suggestion: "partial: \"card\", locals: { title: @heading }"
+    │   │
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " render partial: "card", title: @title, title: @heading " (location: (1:3)-(1:59))
+    │   ├── tag_closing: "%>" (location: (1:59)-(1:61))
+    │   ├── keywords:
+    │   │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:61))
+    │   │       ├── partial: "card" (location: (1:20)-(1:26))
+    │   │       ├── template_path: ∅
+    │   │       ├── layout: ∅
+    │   │       ├── file: ∅
+    │   │       ├── inline_template: ∅
+    │   │       ├── body: ∅
+    │   │       ├── plain: ∅
+    │   │       ├── html: ∅
+    │   │       ├── renderable: ∅
+    │   │       ├── collection: ∅
+    │   │       ├── object: ∅
+    │   │       ├── as_name: ∅
+    │   │       ├── spacer_template: ∅
+    │   │       ├── formats: ∅
+    │   │       ├── variants: ∅
+    │   │       ├── handlers: ∅
+    │   │       ├── content_type: ∅
+    │   │       ├── locals: []
+    │   │       ├── state: []
+    │   │       └── state_location: ∅
+    │   │
+    │   ├── body: []
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node: ∅
+    │
+    └── @ HTMLTextNode (location: (1:61)-(2:0))
+        └── content: "\n"
