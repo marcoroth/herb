@@ -36,6 +36,19 @@ describe("RubyReferenceCollector", () => {
       expect(names(collector.localReads)).toEqual(["total"])
     })
 
+    it("leaves the colon out of a read in shorthand hash syntax", () => {
+      const collector = collect(`<% total = 1 %><%= render "summary", total: %>`)
+
+      expect(collector.localReads).toEqual([{ name: "total", startOffset: 37, length: 5 }])
+    })
+
+    it("collects a declared strict local as a read", () => {
+      const collector = collect(`<%# locals: (title:) %><%= title %><%= other %>`)
+
+      expect(names(collector.localReads)).toEqual(["title"])
+      expect(names(collector.bareCalls)).toEqual(["other"])
+    })
+
     it("collects block parameters as bindings", () => {
       const collector = collect(dedent`
         <% items.each do |item| %>

@@ -12,6 +12,8 @@ module Herb
 
         attr_reader assignments: Array[NamedReference]
 
+        attr_reader shadowed_offsets: Set[Integer]
+
         # : (Prism::Node) -> void
         def initialize: (Prism::Node) -> void
 
@@ -19,6 +21,12 @@ module Herb
 
         # : (Prism::Node) -> void
         def walk: (Prism::Node) -> void
+
+        # : (Prism::Node) -> untyped
+        def scope_parameters: (Prism::Node) -> untyped
+
+        # : (untyped) -> Array[String]
+        def parameter_names: (untyped) -> Array[String]
 
         # : (Prism::Node) -> void
         def record: (Prism::Node) -> void

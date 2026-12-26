@@ -94,17 +94,34 @@ fn encloses(outer: &Location, inner: &Location) -> bool {
 }
 
 fn strict_locals(document: &herb::nodes::DocumentNode, references: &ReferenceCollector, offsets: &OffsetTable) -> Vec<Local> {
+  let blocks = block_locations(document);
+
   declarations(document)
     .into_iter()
     .map(|(name, location)| {
-      let usages = references
-        .bare_calls
+      let claimed: BTreeSet<usize> = references
+        .parameters
         .iter()
-        .filter(|call| call.name == name)
-        .map(|call| offsets.location_for(call))
+        .chain(references.assignments.iter())
+        .filter(|binding| binding.name == name)
+        .flat_map(|binding| {
+          let scope = innermost_enclosing(&blocks, &offsets.location_for(binding));
+
+          reads_in_scope(binding, references, offsets, scope, true)
+        })
+        .map(|read| read.start_offset)
         .collect();
 
-      Local::new(name, location, usages)
+      let mut usages: Vec<&NamedReference> = references
+        .bare_calls
+        .iter()
+        .chain(references.local_reads.iter())
+        .filter(|usage| usage.name == name && !claimed.contains(&usage.start_offset))
+        .collect();
+
+      usages.sort_by_key(|usage| usage.start_offset);
+
+      Local::new(name, location, usages.into_iter().map(|usage| offsets.location_for(usage)).collect())
     })
     .collect()
 }
@@ -148,6 +165,7 @@ fn declaration_for(local: &AnyNode) -> Option<(String, Location)> {
 
 fn block_locals(document: &herb::nodes::DocumentNode, references: &ReferenceCollector, offsets: &OffsetTable) -> Vec<Local> {
   let blocks = block_locations(document);
+  let strict_names: BTreeSet<String> = declarations(document).into_iter().map(|(name, _)| name).collect();
 
   references
     .parameters
@@ -157,19 +175,37 @@ fn block_locals(document: &herb::nodes::DocumentNode, references: &ReferenceColl
       let location = offsets.location_for(reference);
       let scope = innermost_enclosing(&blocks, &location);
 
-      Local::new(reference.name.clone(), location, reads_in_scope(reference, references, offsets, scope))
+      let usages = reads_in_scope(reference, references, offsets, scope, strict_names.contains(&reference.name));
+
+      Local::new(
+        reference.name.clone(),
+        location,
+        usages.into_iter().map(|usage| offsets.location_for(usage)).collect(),
+      )
     })
     .collect()
 }
 
-fn reads_in_scope(reference: &NamedReference, references: &ReferenceCollector, offsets: &OffsetTable, scope: Option<&Location>) -> Vec<Location> {
+fn reads_in_scope<'a>(
+  binding: &NamedReference,
+  references: &'a ReferenceCollector,
+  offsets: &OffsetTable,
+  scope: Option<&Location>,
+  strict: bool,
+) -> Vec<&'a NamedReference> {
   references
     .local_reads
     .iter()
-    .filter(|read| read.name == reference.name)
-    .map(|read| offsets.location_for(read))
-    .filter(|usage| scope.is_none_or(|scope| encloses(scope, usage)))
+    .filter(|read| read.name == binding.name)
+    .filter(|read| !strict || reads_after(binding, read, references))
+    .filter(|read| scope.is_none_or(|scope| encloses(scope, &offsets.location_for(read))))
     .collect()
+}
+
+fn reads_after(binding: &NamedReference, read: &NamedReference, references: &ReferenceCollector) -> bool {
+  let shadowed = &references.shadowed_offsets;
+
+  read.start_offset > binding.start_offset && shadowed.contains(&read.start_offset) == shadowed.contains(&binding.start_offset)
 }
 
 fn block_locations(document: &herb::nodes::DocumentNode) -> Vec<Location> {

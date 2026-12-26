@@ -186,3 +186,28 @@ fn keeps_a_quoted_comma_inside_one_state_default() {
   assert!(index.find("open").is_some());
   assert!(index.find("b\"").is_none());
 }
+
+fn lines_of_every(index: &RubyLocalsIndex, name: &str) -> Vec<Vec<u32>> {
+  index.locals.iter().filter(|local| local.name == name).map(lines_of).collect()
+}
+
+#[test]
+fn pairs_a_strict_local_with_a_pin_in_a_pattern() {
+  let source = "<%# locals: (title:) %>\n<% case @row %>\n<% in { a: ^title } %>\nx\n<% end %>\n";
+
+  assert_eq!(vec![vec![1, 3]], lines_of_every(&index_for(source), "title"));
+}
+
+#[test]
+fn keeps_a_brace_block_parameter_that_shadows_a_strict_local_out_of_its_usages() {
+  let source = "<%# locals: (title:, items:) %>\n<%= items.map { |title| title } %>\n<%= title %>\n";
+
+  assert_eq!(vec![vec![1, 3], vec![2, 2]], lines_of_every(&index_for(source), "title"));
+}
+
+#[test]
+fn keeps_reads_after_a_reassigned_strict_local_with_the_assignment() {
+  let source = "<%# locals: (title:) %>\n<%= title %>\n<% title = 1 %>\n<%= title %>\n";
+
+  assert_eq!(vec![vec![1, 2], vec![3, 4]], lines_of_every(&index_for(source), "title"));
+}

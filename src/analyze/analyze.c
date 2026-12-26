@@ -1204,6 +1204,7 @@ hb_array_T* rewrite_node_array(AST_NODE_T* node, hb_array_T* array, analyze_ruby
 }
 
 static extracted_ruby_T* extracted_ruby_init(
+  const AST_DOCUMENT_NODE_T* document,
   const char* source,
   const lexer_erb_tokens_T* erb_tokens,
   const parser_options_T* options,
@@ -1245,6 +1246,7 @@ static extracted_ruby_T* extracted_ruby_init(
   scope->options = pm_options_new();
   pm_options_partial_script_set(scope->options, true);
   herb_prism_options_set_ruby_version(scope->options, options);
+  herb_prism_options_declare_strict_locals(scope->options, document, source, options);
   scope->parser = herb_prism_parser_new_with_options(
     scope->arena,
     (const uint8_t*) scope->buffer.value,
@@ -1292,7 +1294,7 @@ void herb_analyze_parse_tree(
   source_offsets_T source_offsets;
   bool source_offsets_ready = source_offsets_init(&source_offsets, source, &scratch_allocator);
 
-  extracted_ruby_T* extracted_ruby = extracted_ruby_init(source, erb_tokens, options, &scratch_allocator);
+  extracted_ruby_T* extracted_ruby = extracted_ruby_init(document, source, erb_tokens, options, &scratch_allocator);
 
   analyze_ruby_context_T context = {
     .document = document,
