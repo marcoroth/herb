@@ -154,7 +154,7 @@ impl ProjectIndex {
       graph.remove_document_root(file)
     };
 
-    graph.set_roots(file, collected.roots);
+    let roots_changed = graph.set_roots(file, collected.roots);
 
     let yields: Vec<_> = collected.yields.iter().map(|site| site.call_site(file)).collect();
 
@@ -164,7 +164,7 @@ impl ProjectIndex {
       graph.assign_layout_yields(&builder.files_using_layout(file, &graph.templates()), &yields)
     };
 
-    calls_changed || yields_changed || document_root_changed
+    calls_changed || yields_changed || document_root_changed || roots_changed
   }
 
   fn remove_call_sites(&mut self, file: &str) -> bool {
@@ -172,9 +172,9 @@ impl ProjectIndex {
       return false;
     };
 
-    let document_root_removed = graph.remove_roots(file);
+    let roots_removed = graph.remove_roots(file);
     let stopped_calling = graph.remove_calls_from(file);
 
-    graph.remove_calls_to(file) || stopped_calling || document_root_removed
+    graph.remove_calls_to(file) || stopped_calling || roots_removed
   }
 }

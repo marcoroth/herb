@@ -79,6 +79,19 @@ fn re_analyzes_only_the_changed_template() {
 }
 
 #[test]
+fn reports_a_change_when_only_the_root_tags_of_a_template_changed() {
+  let project = Project::new("root_tags_only");
+  let entry = project.write("app/views/posts/index.html.erb", "<div><%= yield :aside %></div>");
+
+  let mut indexed = project.indexed();
+
+  assert!(indexed.handle_change(&entry, Some("<section><%= yield :aside %></section>")));
+  assert!(!indexed.handle_change(&entry, Some(r#"<section class="wide"><%= yield :aside %></section>"#)));
+  assert!(indexed.remove(&entry));
+  assert!(!indexed.remove(&entry));
+}
+
+#[test]
 fn refreshes_the_root_tags_of_a_changed_template() {
   let project = Project::new("roots");
   let row = project.write("app/views/posts/_row.html.erb", "<tr></tr>");
