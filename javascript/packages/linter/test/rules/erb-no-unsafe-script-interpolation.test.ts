@@ -7,8 +7,31 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoUnsafeScriptInterpolationRule)
 
-const MESSAGE = "Unsafe ERB output in `<script>` tag. Use `.to_json` to safely serialize values into JavaScript."
-const ESCAPE_JS_MESSAGE = "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position."
+const HINT = " `framework` is not set in `.herb.yml`. Set `framework` and `template_engine` to get advice that matches how your templates escape output."
+
+const MESSAGE = `Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript.${HINT}`
+const ESCAPE_JS_MESSAGE = `Avoid \`j()\` / \`escape_javascript()\` in \`<script>\` tags. It is only safe inside quoted string literals. Use \`.to_json\` instead, which is safe in any position.${HINT}`
+
+const ACTIONVIEW = { context: { framework: "actionview" } }
+const HANAMI = { context: { framework: "hanami" } }
+const RUBY_ERUBI = { context: { framework: "ruby", templateEngine: "erubi" } }
+const RUBY_ERB = { context: { framework: "ruby", templateEngine: "erb" } }
+const RUBY = { context: { framework: "ruby", templateEngine: undefined } }
+const RUBY_HERB = { context: { framework: "ruby", templateEngine: "herb" } }
+const SINATRA_ERUBI = { context: { framework: "sinatra", templateEngine: "erubi" } }
+
+const ACTIONVIEW_UNSAFE_MESSAGE = "Unsafe ERB output in `<script>` tag. Use `<%== value.to_json %>` to safely serialize values into JavaScript."
+const ACTIONVIEW_ESCAPE_JS_MESSAGE = "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `<%== value.to_json %>` instead, which is safe in any position."
+const ACTIONVIEW_ESCAPED_MESSAGE = "`<%= ... %>` HTML-escapes serialized JSON in Action View, so it renders as `&quot;...&quot;` inside the `<script>` tag. Use `<%== value.to_json %>` instead."
+
+const HANAMI_UNSAFE_MESSAGE = "Unsafe ERB output in `<script>` tag. Use `<%== value.to_json(script_safe: true) %>` to safely serialize values into JavaScript."
+const HANAMI_ESCAPED_MESSAGE = "`<%= ... %>` HTML-escapes serialized JSON in Hanami, so it renders as `&quot;...&quot;` inside the `<script>` tag. Use `<%== value.to_json(script_safe: true) %>` instead."
+const HANAMI_SCRIPT_SAFE_MESSAGE = "`.to_json` only escapes `</script>` when ActiveSupport is loaded, so this value can end the `<script>` tag early. Use `<%== value.to_json(script_safe: true) %>` or `json_escape` instead."
+
+const RUBY_UNSAFE_MESSAGE = "Unsafe ERB output in `<script>` tag. Use `<%= value.to_json(script_safe: true) %>` to safely serialize values into JavaScript."
+const RUBY_SCRIPT_SAFE_MESSAGE = "`.to_json` only escapes `</script>` when ActiveSupport is loaded, so this value can end the `<script>` tag early. Use `<%= value.to_json(script_safe: true) %>` or `json_escape` instead."
+const ERUBI_RAW_MESSAGE = "`<%== ... %>` HTML-escapes the serialized JSON in Erubi, so it renders as `&quot;...&quot;` inside the `<script>` tag. Use `<%= ... %>` to output the serialized value."
+const ERB_RAW_MESSAGE = "`<%== ... %>` is not valid in ERB. Use `<%= ... %>` to output the serialized value."
 
 describe("ERBNoUnsafeScriptInterpolationRule", () => {
   describe("unsafe", () => {
@@ -19,6 +42,14 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <script>
           if (a < 1) { <%= unsafe %> }
         </script>
+      `)
+    })
+
+    test("json_escape on a value that is not JSON is not allowed", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <script>const data = '<%= json_escape(@data) %>';</script>
       `)
     })
 
@@ -261,11 +292,6 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
       `)
     })
 
-    test("json_escape() in script tag is allowed", () => {
-      expectNoOffenses(dedent`
-        <script>const data = '<%= json_escape(@data) %>';</script>
-      `)
-    })
 
     test("script tag with non-executable content type is ignored", () => {
       expectNoOffenses(dedent`
@@ -339,6 +365,212 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
           %>
         </script>
       `)
+    })
+  })
+
+  describe("framework actionview", () => {
+    test("bare to_json is HTML-escaped", () => {
+      expectError(ACTIONVIEW_ESCAPED_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>
+          i18n.locale = <%= I18n.locale.to_json %>;
+        </script>
+      `, ACTIONVIEW)
+    })
+
+    test("json_escape without raw output is HTML-escaped", () => {
+      expectError(ACTIONVIEW_ESCAPED_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= json_escape(data.to_json) %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("unserialized output recommends raw to_json", () => {
+      expectError(ACTIONVIEW_UNSAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var name = "<%= user.name %>";</script>
+      `, ACTIONVIEW)
+    })
+
+    test("j() recommends raw to_json", () => {
+      expectError(ACTIONVIEW_ESCAPE_JS_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var name = '<%= j user.name %>';</script>
+      `, ACTIONVIEW)
+    })
+
+    test("ternary with one raw branch is HTML-escaped", () => {
+      expectError(ACTIONVIEW_ESCAPED_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= admin? ? raw(a.to_json) : b.to_json %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("<%== with to_json is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>i18n.locale = <%== I18n.locale.to_json %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("raw to_json is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%= raw data.to_json %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("html_safe on to_json is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%= data.to_json.html_safe %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("to_json inside a quoted string is still HTML-escaped", () => {
+      expectError(ACTIONVIEW_ESCAPED_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var name = '<%= user.name.to_json %>';</script>
+      `, ACTIONVIEW)
+    })
+
+    test("json_escape on a value that is not JSON is not allowed", () => {
+      expectError(ACTIONVIEW_UNSAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%== json_escape(user.name) %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("<%== with json_escape is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%== json_escape(data.to_json) %>;</script>
+      `, ACTIONVIEW)
+    })
+
+    test("template_engine does not change the advice", () => {
+      expectError(ACTIONVIEW_ESCAPED_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= data.to_json %>;</script>
+      `, { context: { framework: "actionview", templateEngine: "herb" } })
+    })
+  })
+
+  describe("framework hanami", () => {
+    test("bare to_json is HTML-escaped", () => {
+      expectError(HANAMI_ESCAPED_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= data.to_json(script_safe: true) %>;</script>
+      `, HANAMI)
+    })
+
+    test("raw to_json without script_safe can end the script tag", () => {
+      expectError(HANAMI_SCRIPT_SAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%== data.to_json %>;</script>
+      `, HANAMI)
+    })
+
+    test("unserialized output recommends raw script-safe to_json", () => {
+      expectError(HANAMI_UNSAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%== data %>;</script>
+      `, HANAMI)
+    })
+
+    test("<%== with script-safe to_json is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%== data.to_json(script_safe: true) %>;</script>
+      `, HANAMI)
+    })
+
+    test("raw json_escape is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%= raw json_escape(data.to_json) %>;</script>
+      `, HANAMI)
+    })
+  })
+
+  describe("framework ruby", () => {
+    test("bare to_json can end the script tag", () => {
+      expectError(RUBY_SCRIPT_SAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= data.to_json %>;</script>
+      `, RUBY_ERUBI)
+    })
+
+    test("<%== with to_json is HTML-escaped by Erubi", () => {
+      expectError(ERUBI_RAW_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%== data.to_json(script_safe: true) %>;</script>
+      `, RUBY_ERUBI)
+    })
+
+    test("<%== with to_json is not valid in ERB", () => {
+      expectError(ERB_RAW_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%== data.to_json(script_safe: true) %>;</script>
+      `, RUBY_ERB)
+    })
+
+    test("unserialized output recommends script-safe to_json", () => {
+      expectError(RUBY_UNSAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var name = "<%= user.name %>";</script>
+      `, RUBY_ERUBI)
+    })
+
+    test("unset template_engine falls back to Erubi", () => {
+      expectError(RUBY_SCRIPT_SAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= data.to_json %>;</script>
+      `, RUBY)
+    })
+
+    test("script-safe to_json is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%= data.to_json(script_safe: true) %>;</script>
+      `, RUBY_ERUBI)
+    })
+
+    test("json_escape is allowed", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%= json_escape(data.to_json) %>;</script>
+      `, RUBY_ERUBI)
+    })
+
+    test("script_safe set to false is not script-safe", () => {
+      expectError(RUBY_SCRIPT_SAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= data.to_json(script_safe: false) %>;</script>
+      `, RUBY_ERUBI)
+    })
+
+    test("sinatra follows the same advice", () => {
+      expectError(RUBY_SCRIPT_SAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <script>var data = <%= data.to_json %>;</script>
+      `, SINATRA_ERUBI)
+    })
+
+    test("template_engine herb keeps the unconfigured checks", () => {
+      expectNoOffenses(dedent`
+        <script>var data = <%= data.to_json %>;</script>
+      `, RUBY_HERB)
     })
   })
 })
