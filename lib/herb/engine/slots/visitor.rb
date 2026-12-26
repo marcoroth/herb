@@ -1717,6 +1717,8 @@ module Herb
           source = "#{node.content&.value}\nend"
           return nil if Herb::Engine::Helpers.heredoc?(source)
 
+          require "prism"
+
           result = Prism.parse(source)
           return nil unless result.success?
 
