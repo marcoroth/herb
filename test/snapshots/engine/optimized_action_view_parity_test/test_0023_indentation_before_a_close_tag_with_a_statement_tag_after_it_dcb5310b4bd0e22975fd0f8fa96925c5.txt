@@ -1,0 +1,9 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0023_indentation before a close tag with a statement tag after it"
+input: "{source: \"<%= content_tag :li do %>x\\n  <% end %><% y = 1 %>\\nz\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<li>x
+  </li>'.freeze; y = 1; _buf << '
+z
+'.freeze;
+_buf.to_s

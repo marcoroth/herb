@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0021_indentation before a close tag at the end of the template"
+input: "{source: \"<%= content_tag :li do %>x\\n  <% end %>\", locals: {}, type: \"rendered\"}"
+---
+<li>x
+  </li>

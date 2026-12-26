@@ -323,6 +323,9 @@ module Herb
 
             return super if erb_escaped?(opening)
 
+            restore_pending_comment_trim!
+            settle_pending_span_extra!(false)
+
             rendering = node.is_a?(Herb::AST::ERBRenderNode)
             should_escape = !rendering && should_escape_output?(opening)
             index = claim(node)

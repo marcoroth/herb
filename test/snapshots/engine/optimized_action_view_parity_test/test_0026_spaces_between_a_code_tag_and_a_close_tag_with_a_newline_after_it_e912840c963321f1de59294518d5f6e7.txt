@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0026_spaces between a code tag and a close tag with a newline after it"
+input: "{source: \"<%= content_tag :li do %><% y = 1 %>  <% end %>\\nafter\\n\", locals: {}, type: \"rendered\"}"
+---
+<li>  </li>
+after

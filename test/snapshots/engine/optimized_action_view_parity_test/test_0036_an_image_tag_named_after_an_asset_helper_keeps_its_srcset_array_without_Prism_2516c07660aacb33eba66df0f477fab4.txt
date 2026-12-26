@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0036_an image tag named after an asset helper keeps its srcset array without Prism"
+input: "{source: \"<%= image_tag \\\"javascript_include_tag.png\\\", srcset: [\\\"a2.png 2x\\\"] %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (image_tag "javascript_include_tag.png", srcset: ["a2.png 2x"]).to_s;
+_buf.to_s

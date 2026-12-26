@@ -1,0 +1,8 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0035_two identical declined asset tags with several sources each render"
+input: "{source: \"<%= javascript_include_tag \\\"a\\\", \\\"b\\\", nonce: nonce, **options %>\\n<%= javascript_include_tag \\\"a\\\", \\\"b\\\", nonce: nonce, **options %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (javascript_include_tag "a", "b", nonce: nonce, **options).to_s; _buf << '
+'.freeze; _buf << (javascript_include_tag "a", "b", nonce: nonce, **options).to_s; _buf << '
+'.freeze;
+_buf.to_s

@@ -1,0 +1,8 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0024_indentation before a close tag nested in another helper"
+input: "{source: \"<%= content_tag :ul do %>\\n  <%= content_tag :li do %>x\\n  <% end %><% end %>\\nz\\n\", locals: {}, type: \"rendered\"}"
+---
+<ul>
+  <li>x
+  </li></ul>
+z

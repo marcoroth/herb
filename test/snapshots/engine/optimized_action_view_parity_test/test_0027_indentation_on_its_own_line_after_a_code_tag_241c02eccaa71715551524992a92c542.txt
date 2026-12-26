@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0027_indentation on its own line after a code tag"
+input: "{source: \"<%= content_tag :li do %>x<% y = 1 %>\\n  <% end %>\\nafter\\n\", locals: {}, type: \"rendered\"}"
+---
+<li>x
+</li>after

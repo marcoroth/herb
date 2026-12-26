@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0001_a block helper with a dynamic tag name"
+input: "{source: \"<%= content_tag name, class: \\\"x\\\" do %>hi<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (content_tag name, class: "x" do; _buf << 'hi'.freeze; end);
+_buf.to_s

@@ -1,0 +1,7 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0023_indentation before a close tag with a statement tag after it"
+input: "{source: \"<%= content_tag :li do %>x\\n  <% end %><% y = 1 %>\\nz\\n\", locals: {}, type: \"rendered\"}"
+---
+<li>x
+  </li>
+z

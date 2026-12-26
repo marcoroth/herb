@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0009_an image_tag srcset string still folds"
+input: "{source: \"<%= image_tag \\\"a.png\\\", srcset: \\\"a2.png 2x\\\" %>\", locals: {}, type: \"rendered\"}"
+---
+<img srcset="a2.png 2x" src="/images/a.png" />

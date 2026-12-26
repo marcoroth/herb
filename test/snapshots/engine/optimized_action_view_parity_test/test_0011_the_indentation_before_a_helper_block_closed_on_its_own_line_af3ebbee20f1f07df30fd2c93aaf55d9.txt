@@ -1,0 +1,10 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0011_the indentation before a helper block closed on its own line"
+input: "{source: \"<ul>\\n  <%= content_tag :li do %>\\n    Content\\n  <% end %>\\n  <%= content_tag :li do %>A<% end -%>\\n  x\\n</ul>\\n\", locals: {}, type: \"rendered\"}"
+---
+<ul>
+  <li>
+    Content
+</li>  <li>A</li>
+  x
+</ul>
