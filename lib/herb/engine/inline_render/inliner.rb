@@ -8,7 +8,6 @@ module Herb
       class Inliner
         VIRTUAL_PATH_DEPENDENT = /\bI18n\.[tl]\b|\b(?:t|l|translate|localize)\(|\bcache\b/
         STRICT_LOCALS = /<%#[-\s]*locals:/
-        REGION_DIRECTIVE = /<%#[-\s]*herb:region(?![A-Za-z0-9_])/
 
         attr_reader :filename
 
@@ -101,7 +100,6 @@ module Herb
           return false if source.include?("local_assigns")
           return false if source.match?(VIRTUAL_PATH_DEPENDENT)
           return false if source.match?(STRICT_LOCALS)
-          return false if source.match?(REGION_DIRECTIVE)
           return false if item && source.include?("#{item}_iteration")
 
           at_risk = shadowed - own_locals(source)

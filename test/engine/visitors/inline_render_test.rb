@@ -282,6 +282,12 @@ module Engine
       test "leaves a partial that declares a region key starting with a non-ASCII letter and no space" do
         refute_inlined(%(<%= render "shared/keyed_unicode" %>))
       end
+
+      test "inlines a partial that only mentions a region key where the engine ignores it" do
+        compiled = compile(%(<%= render "shared/keyed_nested" %>))
+
+        assert_snapshot_matches(compiled, "inline_render_test-keyed-nested")
+      end
     end
 
     describe "what an inlined partial still reports" do

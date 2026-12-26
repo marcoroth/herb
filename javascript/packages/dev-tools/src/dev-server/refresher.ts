@@ -1,7 +1,7 @@
 import { slotsRequest } from "@herb-tools/client"
 import { rebuildRegion, stateOwnedIndices } from "./rebuild"
 
-import type { ApplyReport, Runtime, TemplateManifest } from "@herb-tools/client"
+import type { ApplyReport, Payload, PayloadSlots, Runtime, TemplateManifest } from "@herb-tools/client"
 import type { SchemaEnvelope, SlotsResponse } from "@herb-tools/client"
 
 export interface RefreshRebuild {
@@ -19,6 +19,36 @@ export interface RefreshOptions {
   nodePath?: number[]
   signal?: AbortSignal
   rebuild?: RefreshRebuild
+}
+
+export interface RefreshReport extends ApplyReport {
+  missed: boolean
+}
+
+function payloadsIn(slots: PayloadSlots): Payload[] {
+  return Object.values(slots).flatMap((value) => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return []
+    }
+
+    if ("template" in value) {
+      return [value, ...payloadsIn(value.slots)]
+    }
+
+    if ("items" in value) {
+      return Object.values(value.items).flatMap(payloadsIn)
+    }
+
+    return payloadsIn(value.slots ?? {})
+  })
+}
+
+function missesRegion(response: SlotsResponse, report: ApplyReport, file: string): boolean {
+  const absent = report.deferred.filter((deferral) => deferral.reason === "no-region")
+
+  return [response, ...payloadsIn(response.slots)]
+    .filter((payload) => absent.some((deferral) => deferral.file === payload.template && deferral.occurrence === payload.occurrence))
+    .some((payload) => [payload, ...payloadsIn(payload.slots)].some((candidate) => candidate.template === file))
 }
 
 function adoptEnvelope(runtime: Runtime, envelope: SchemaEnvelope, file: string): void {
@@ -70,7 +100,7 @@ function rebuildRegions(runtime: Runtime, file: string, rebuild: RefreshRebuild)
   }
 }
 
-export async function refresh(runtime: Runtime, file: string, options: RefreshOptions = {}): Promise<ApplyReport> {
+export async function refresh(runtime: Runtime, file: string, options: RefreshOptions = {}): Promise<RefreshReport> {
   const response = await slotsRequest(window.location.href, {
     schema: options.needSchema,
     nodePath: options.nodePath,
@@ -98,5 +128,5 @@ export async function refresh(runtime: Runtime, file: string, options: RefreshOp
     }
   }
 
-  return report
+  return { ...report, missed: missesRegion(response, report, file) }
 }

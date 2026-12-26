@@ -763,7 +763,7 @@ module Herb
 
         def visit_document_node(node)
           @document = node
-          @region_key = region_directive_in(node.children)
+          @region_key = RegionScope.key_expression_in(node.children)
 
           if declares_slots?(node)
             transform_components(node)
@@ -1923,20 +1923,6 @@ module Herb
           return nil unless elements.one?
 
           elements.first.tag_name&.value&.downcase
-        end
-
-        #: (Array[untyped]) -> String?
-        def region_directive_in(children)
-          children.each do |child|
-            next unless child.is_a?(Herb::AST::HerbDirectiveNode)
-            next unless child.directive == "region"
-
-            expression = child.argument.to_s.strip
-
-            return expression unless expression.empty?
-          end
-
-          nil
         end
 
         #: (Array[untyped]) -> String?

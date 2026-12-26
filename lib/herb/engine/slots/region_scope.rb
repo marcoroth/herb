@@ -21,6 +21,20 @@ module Herb
         OUTER = "__herb_region_outer" #: String
         UNSAFE = /[^A-Za-z0-9_]/n #: Regexp
 
+        #: (Array[untyped]) -> String?
+        def self.key_expression_in(children)
+          children.each do |child|
+            next unless child.is_a?(Herb::AST::HerbDirectiveNode)
+            next unless child.directive == "region"
+
+            expression = child.argument.to_s.strip
+
+            return expression unless expression.empty?
+          end
+
+          nil
+        end
+
         #: (untyped, Integer) -> (Integer | String)
         def self.occurrence(scope, count)
           scope ? "#{scope}.#{count}" : count

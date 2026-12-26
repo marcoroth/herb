@@ -19,6 +19,9 @@ module Herb
 
         UNSAFE: Regexp
 
+        # : (Array[untyped]) -> String?
+        def self.key_expression_in: (Array[untyped]) -> String?
+
         # : (untyped, Integer) -> (Integer | String)
         def self.occurrence: (untyped, Integer) -> (Integer | String)
 

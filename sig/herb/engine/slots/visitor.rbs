@@ -599,9 +599,6 @@ module Herb
         def keyable_tag_name_for: (untyped) -> String?
 
         # : (Array[untyped]) -> String?
-        def region_directive_in: (Array[untyped]) -> String?
-
-        # : (Array[untyped]) -> String?
         def key_directive_in: (Array[untyped]) -> String?
 
         # : (untyped) -> String?
