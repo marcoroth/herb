@@ -5,6 +5,7 @@
 #include "../../include/lib/hb_buffer.h"
 #include "../../include/lib/hb_string.h"
 #include "../../include/prism/prism_helpers.h"
+#include "../../include/prism/prism_walk.h"
 #include "../../include/util/html_util.h"
 #include "../../include/util/util.h"
 
@@ -443,6 +444,43 @@ static pm_node_t* find_option_value(pm_call_node_t* call_node, const char* optio
   }
 
   return NULL;
+}
+
+typedef struct {
+  const uint8_t* source;
+  bool found;
+} heredoc_search_T;
+
+static pm_visit_result_t search_heredoc(const pm_node_t* node, void* data) {
+  heredoc_search_T* search = (heredoc_search_T*) data;
+  pm_location_t opening = { 0 };
+
+  switch (node->type) {
+    case PM_STRING_NODE: opening = ((const pm_string_node_t*) node)->opening_loc; break;
+    case PM_INTERPOLATED_STRING_NODE: opening = ((const pm_interpolated_string_node_t*) node)->opening_loc; break;
+    case PM_X_STRING_NODE: opening = ((const pm_x_string_node_t*) node)->opening_loc; break;
+    case PM_INTERPOLATED_X_STRING_NODE: opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc; break;
+    default: break;
+  }
+
+  if (opening.length > 2 && memcmp(search->source + opening.start, "<<", 2) == 0) { search->found = true; }
+
+  return search->found ? PM_VISIT_STOP : PM_VISIT_DESCEND;
+}
+
+bool option_contains_heredoc(
+  pm_call_node_t* call_node,
+  const uint8_t* source,
+  const char* option_name,
+  hb_allocator_T* allocator
+) {
+  pm_node_t* value = find_option_value(call_node, option_name, allocator);
+  if (!value) { return false; }
+
+  heredoc_search_T search = { .source = source, .found = false };
+  herb_prism_walk(value, search_heredoc, &search);
+
+  return search.found;
 }
 
 char* extract_dynamic_option_as_receiver(

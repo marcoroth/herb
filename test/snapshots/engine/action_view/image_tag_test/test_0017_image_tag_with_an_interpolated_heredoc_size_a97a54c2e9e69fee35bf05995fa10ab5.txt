@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0017_image_tag with an interpolated heredoc size"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: <<~SIZE.chomp\\n  \\\#{width}x32\\nSIZE\\n%>\\n\", locals: {width: 16}, options: {action_view_helpers: true}}"
+---
+<img src="/icon.png" width="16" height="32" />

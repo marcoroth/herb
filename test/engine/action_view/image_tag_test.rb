@@ -73,6 +73,24 @@ module Engine
       test "image_tag with an interpolated size in a braced hash" do
         assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", { size: "#{width}x32" } %>', { width: 16 })
       end
+
+      test "image_tag with an interpolated heredoc size" do
+        assert_optimized_snapshot(<<~'ERB', { width: 16 })
+          <%= image_tag "/icon.png", size: <<~SIZE.chomp
+            #{width}x32
+          SIZE
+          %>
+        ERB
+      end
+
+      test "image_tag with a heredoc nested in the size" do
+        assert_optimized_snapshot(<<~'ERB', { width: 16 })
+          <%= image_tag "/icon.png", size: format(<<~SIZE.chomp, width)
+            %dx32
+          SIZE
+          %>
+        ERB
+      end
     end
   end
 end

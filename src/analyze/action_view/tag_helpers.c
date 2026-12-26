@@ -576,6 +576,11 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   hb_allocator_T* allocator = context->allocator;
   const tag_helper_handler_T* handler = parse_context->matched_handler;
 
+  if (handler->name && strcmp(handler->name, "image_tag") == 0
+      && option_contains_heredoc(parse_context->info->call_node, parse_context->prism_source, "size", allocator)) {
+    return NULL;
+  }
+
   char* tag_name = parse_context->info->tag_name ? hb_allocator_strdup(allocator, parse_context->info->tag_name) : NULL;
 
   position_T tag_name_start, tag_name_end;

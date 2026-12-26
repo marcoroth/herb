@@ -155,5 +155,23 @@ module Analyze::ActionView::AssetTagHelper
         <%= image_tag "icon.png", { size: "#{width}x32" } %>
       HTML
     end
+
+    test "image_tag with an interpolated heredoc size" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: <<~SIZE
+          #{width}x32
+        SIZE
+        %>
+      HTML
+    end
+
+    test "image_tag with a heredoc nested in the size" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: format(<<~SIZE.chomp, width)
+          %dx32
+        SIZE
+        %>
+      HTML
+    end
   end
 end
