@@ -4,6 +4,7 @@ import { DEFAULT_FRAMEWORK, Location, ParseResult, ParserOptions, semverGreaterT
 import { IdentityPrinter, IndentPrinter } from "@herb-tools/printer"
 
 import { rules } from "./rules.js"
+import { EnclosingTags } from "./utils/enclosing-tags.js"
 import { findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
@@ -504,7 +505,8 @@ export class Linter {
     ruleName: string,
     ignoredOffensesByLine?: Map<number, Set<string>>,
     herbDisableCache?: Map<number, string[]>,
-    ignoreDisableComments?: boolean
+    ignoreDisableComments?: boolean,
+    enclosingTags?: EnclosingTags
   ): { kept: LintOffense[], ignored: LintOffense[], wouldBeIgnored: LintOffense[] } {
     const kept: LintOffense[] = []
     const ignored: LintOffense[] = []
@@ -514,51 +516,52 @@ export class Linter {
       return { kept: ruleOffenses, ignored: [], wouldBeIgnored: [] }
     }
 
-    if (ignoreDisableComments) {
-      for (const offense of ruleOffenses) {
-        const line = offense.location?.start?.line ?? null
-
-        if (line === null) continue
-
-        const disabledRules = herbDisableCache?.get(line) || []
-
-        if (disabledRules.includes(ruleName) || disabledRules.includes("all")) {
-          wouldBeIgnored.push(offense)
-        }
-      }
-
-      return { kept: ruleOffenses, ignored: [], wouldBeIgnored }
-    }
-
     for (const offense of ruleOffenses) {
-      const line = offense.location?.start?.line ?? null
+      const disabled = this.findDisableComment(offense, ruleName, herbDisableCache, enclosingTags)
 
-      if (line === null) {
+      if (!disabled) {
         kept.push(offense)
         continue
       }
 
-      const disabledRules = herbDisableCache?.get(line) || []
-
-      if (disabledRules.includes(ruleName) || disabledRules.includes("all")) {
-        ignored.push(offense)
-
-        if (ignoredOffensesByLine) {
-          if (!ignoredOffensesByLine.has(line)) {
-            ignoredOffensesByLine.set(line, new Set())
-          }
-
-          const usedRuleName = disabledRules.includes(ruleName) ? ruleName : "all"
-          ignoredOffensesByLine.get(line)!.add(usedRuleName)
-        }
-
+      if (ignoreDisableComments) {
+        kept.push(offense)
+        wouldBeIgnored.push(offense)
         continue
       }
 
-      kept.push(offense)
+      ignored.push(offense)
+
+      if (ignoredOffensesByLine) {
+        if (!ignoredOffensesByLine.has(disabled.line)) {
+          ignoredOffensesByLine.set(disabled.line, new Set())
+        }
+
+        ignoredOffensesByLine.get(disabled.line)!.add(disabled.name)
+      }
     }
 
-    return { kept, ignored, wouldBeIgnored: [] }
+    return { kept, ignored, wouldBeIgnored }
+  }
+
+  private findDisableComment(
+    offense: LintOffense,
+    ruleName: string,
+    herbDisableCache?: Map<number, string[]>,
+    enclosingTags?: EnclosingTags
+  ): { line: number, name: string } | null {
+    const start = offense.location?.start
+
+    if (!start || !herbDisableCache?.size) return null
+
+    for (const line of enclosingTags?.disableLinesFor(start) ?? [start.line]) {
+      const disabledRules = herbDisableCache.get(line) ?? []
+
+      if (disabledRules.includes(ruleName)) return { line, name: ruleName }
+      if (disabledRules.includes("all")) return { line, name: "all" }
+    }
+
+    return null
   }
 
   /**
@@ -737,6 +740,9 @@ export class Linter {
       }
     }
 
+    const hasLineComments = [...herbDisableCache.values()].some(ruleNames => ruleNames.length > 0)
+    const enclosingTags = hasLineComments ? new EnclosingTags(parseResult, lexResult) : undefined
+
     context = {
       ...context,
       validRuleNames: this.getAvailableRules().map(ruleClass => ruleClass.ruleName),
@@ -791,7 +797,8 @@ export class Linter {
         ruleClass.ruleName,
         ignoredOffensesByLine,
         herbDisableCache,
-        context?.ignoreDisableComments
+        context?.ignoreDisableComments,
+        enclosingTags
       )
 
       ignoredCount += ignored.length
