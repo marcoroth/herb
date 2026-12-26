@@ -148,6 +148,12 @@ describe("a11y-nested-interactive-elements", () => {
       enabled.assertOffenses(`<a href="/inner">Inner</a>`, renderedFrom(partial, ["html", "body", "button"], ["html", "body", "div"]))
     })
 
+    test("fails inside a block that only names a parameter like a detached helper", () => {
+      enabled.expectError("Found `<a>` nested inside of `<button>`. Every call site renders this file inside a `<button>`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls.")
+
+      enabled.assertOffenses(`<% tap do |capture| %><a href="/inner">Inner</a><% end %>`, renderedFrom(partial, ["html", "body", "button"]))
+    })
+
     test("passes when nothing renders the file", () => {
       enabled.expectNoOffenses(`<a href="/inner">Inner</a>`, renderedFromNowhere(partial))
     })

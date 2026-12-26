@@ -1,5 +1,5 @@
 import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, Position, SourceOffsets } from "@herb-tools/core"
-import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
+import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, isDetachedBlock, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
@@ -15,9 +15,6 @@ export enum ControlFlowType {
   CONDITIONAL,
   LOOP
 }
-
-const DETACHED_BLOCK_HELPERS = new Set(["content_for", "javascript_tag"])
-
 
 const NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS = new Set([
   "button",
@@ -54,19 +51,6 @@ export function isKeyboardFocusableElement(node: HTMLElementNode | HTMLOpenTagNo
   if (tagName === "a") return hasAttribute(node, "href")
 
   return NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS.has(tagName)
-}
-
-/**
- * Whether an ERB block opens with a call to one of the given helpers.
- *
- * A block node's content is its opening statement, so the helper being called
- * is the leading identifier. Anchoring there keeps `my_content_for` and
- * `helper.content_for` out without needing to guard the boundaries.
- */
-function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean {
-  const [call] = (node.content?.value ?? "").trim().split(/[\s(]/, 1)
-
-  return helpers.has(call)
 }
 
 /**
@@ -265,7 +249,7 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 
   visitERBBlockNode(node: Nodes.ERBBlockNode): void {
-    const isDetached = blockOpensWith(node, DETACHED_BLOCK_HELPERS)
+    const isDetached = isDetachedBlock(node)
     if (isDetached) this.detachedBlockDepth++
 
     super.visitERBBlockNode(node)

@@ -9,6 +9,7 @@ require_relative "render_graph/call_site_location"
 require_relative "render_graph/inferred_signature"
 require_relative "render_graph/partial_call_site"
 require_relative "render_graph/partial_context"
+require_relative "render_graph/placement"
 require_relative "render_graph/template_roots"
 
 module Herb
@@ -64,9 +65,22 @@ module Herb
         @roots[file] || NO_ROOTS
       end
 
-      #: (String, TemplateRoots) -> void
+      #: (String, TemplateRoots) -> bool
       def set_roots(file, roots)
+        changed = roots_of(file) != roots
+
         @roots[file] = roots
+
+        changed
+      end
+
+      #: (String) -> bool
+      def remove_roots(file)
+        roots_changed = set_roots(file, NO_ROOTS)
+
+        @roots.delete(file)
+
+        remove_document_root(file) || roots_changed
       end
 
       #: (String) -> Array[PartialCallSite]
@@ -74,9 +88,22 @@ module Herb
         @call_sites[partial_file] || []
       end
 
-      #: (String) -> void
+      #: (String) -> bool
       def add_document_root(file)
-        @document_roots.add(file)
+        return false unless @document_roots.add?(file)
+
+        @contexts.clear
+
+        true
+      end
+
+      #: (String) -> bool
+      def remove_document_root(file)
+        return false unless @document_roots.delete?(file)
+
+        @contexts.clear
+
+        true
       end
 
       #: (String) -> bool
@@ -230,7 +257,7 @@ module Herb
         resolved = true
 
         call_sites.each do |call_site|
-          parent = resolve_context(call_site.caller, visiting)
+          parent = call_site.detached ? UNRESOLVED : resolve_context(call_site.caller, visiting)
           resolved = false unless parent.resolved
 
           frame = frame_for(call_site)
@@ -240,7 +267,9 @@ module Herb
             tags = prefix.tags + call_site.ancestors
             empty = {} #: Hash[String, String]
             attributes = (prefix.attributes || prefix.tags.map { empty }) + (call_site.ancestor_attributes || call_site.ancestors.map { empty })
-            key = [tags, attributes].inspect
+            site_opaque_at = call_site.opaque_at #: Integer?
+            opaque_at = site_opaque_at ? prefix.tags.size + site_opaque_at : prefix.opaque_at
+            key = [tags, attributes, opaque_at].inspect
             existing = by_key[key]
 
             if existing
@@ -257,7 +286,8 @@ module Herb
               tags,
               attributes.any? { |attribute| attribute.any? } ? attributes : nil,
               prefix.frames + [frame],
-              prefix.occurrences
+              prefix.occurrences,
+              opaque_at: opaque_at
             )
 
             by_key[key] = chain

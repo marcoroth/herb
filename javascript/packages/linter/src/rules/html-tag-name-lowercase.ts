@@ -3,7 +3,7 @@ import { BaseRuleVisitor, ElementStackVisitor, findParent, SVG_CAMEL_CASE_ELEMEN
 import { getTagName, getOpenTag, isHTMLOpenTagNode, isHTMLElementNode, isKnownHTMLElement, isBuiltInComponent } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLOpenTagNode, HTMLCloseTagNode, ParseResult, XMLDeclarationNode, Node } from "@herb-tools/core"
+import type { HTMLOpenTagNode, HTMLCloseTagNode, ParseResult, ParserOptions, XMLDeclarationNode, Node } from "@herb-tools/core"
 
 interface TagNameAutofixContext extends BaseAutofixContext {
   node: Mutable<HTMLOpenTagNode | HTMLCloseTagNode>
@@ -101,6 +101,12 @@ export class HTMLTagNameLowercaseRule extends ParserRule<TagNameAutofixContext> 
       enabled: true,
       severity: "error",
       exclude: ["**/*.xml", "**/*.xml.erb"]
+    }
+  }
+
+  get parserOptions(): Partial<ParserOptions> {
+    return {
+      prism_nodes: true,
     }
   }
 

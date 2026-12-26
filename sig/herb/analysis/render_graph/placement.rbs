@@ -1,0 +1,27 @@
+# Generated from lib/herb/analysis/render_graph/placement.rb with RBS::Inline
+
+module Herb
+  module Analysis
+    class RenderGraph
+      # Where in its template a call site sits. `opaque_at` is the index into
+      # `ancestors` of the innermost wrapper whose markup isn't known, and
+      # `detached` marks a call site in a block that renders somewhere else.
+      class Placement < Data
+        attr_reader ancestors(): untyped
+
+        attr_reader ancestor_attributes(): untyped
+
+        attr_reader opaque_at(): untyped
+
+        attr_reader detached(): untyped
+
+        def self.new: (untyped ancestors, untyped ancestor_attributes, untyped opaque_at, untyped detached) -> instance
+                    | (ancestors: untyped, ancestor_attributes: untyped, opaque_at: untyped, detached: untyped) -> instance
+
+        def self.members: () -> [ :ancestors, :ancestor_attributes, :opaque_at, :detached ]
+
+        def members: () -> [ :ancestors, :ancestor_attributes, :opaque_at, :detached ]
+      end
+    end
+  end
+end

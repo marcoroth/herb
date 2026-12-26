@@ -144,6 +144,27 @@ describe("ProjectIndex", () => {
 
       expect(index.callers?.callersOf(created).map(site => site.caller)).toEqual([caller])
     })
+
+    test("keeps the unsaved ancestors of the views the layout wraps", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const ancestors = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.ancestors)
+
+      index.handleChange(uriFor("app/views/layouts/application.html.erb"), `<main><%= yield %></main>`)
+
+      expect(ancestors()).toEqual([["main"]])
+
+      const created = "app/views/posts/_card.html.erb"
+
+      writeFileSync(join(root, created), `<article></article>`, "utf-8")
+
+      await index.handleCreate(uriFor(created))
+
+      expect(ancestors()).toEqual([["main"]])
+    })
   })
 
   describe("forget", () => {
@@ -230,9 +251,70 @@ describe("ProjectIndex", () => {
 
       expect(index.handleChange(uriFor("app/views/posts/card.rb"), `class Card; end`)).toBe(false)
     })
+
+    test.each([
+      ["moves into a detached block", `<html></html>`, `<% content_for :aside do %><html></html><% end %>`],
+      ["is removed", `<html></html>`, `<p></p>`],
+      ["is added", `<p></p>`, `<html></html>`],
+    ])("lands in the same state as a full index when the document root %s", async (_change, before, after) => {
+      const card = "app/views/posts/_card.html.erb"
+      const entry = { "app/views/posts/index.html.erb": `<div><%= render "posts/card" %></div>` }
+
+      const index = await analyzerFor({ ...entry, [card]: before })
+      const contextBefore = index.callers?.contextOf(card)
+
+      writeFileSync(join(root, card), after, "utf-8")
+
+      const expected = new ProjectIndex({ root, backend: Herb, resolveLayouts: false })
+      await expected.indexAll()
+
+      expect(contextBefore).not.toEqual(expected.callers?.contextOf(card))
+
+      index.handleChange(uriFor(card), after)
+
+      expect(index.callers?.contextOf(card)).toEqual(expected.callers?.contextOf(card))
+      expect(index.callers?.toJSON()).toEqual(expected.callers?.toJSON())
+    })
+
+    test("reports a change when only the document root of a layout changed", async () => {
+      const layout = "app/views/layouts/application.html.erb"
+      const entry = "app/views/posts/index.html.erb"
+      const before = `<div><html></html><%= yield %></div>`
+      const after = `<div><span></span><%= yield %></div>`
+
+      const index = await analyzerFor({ [layout]: before, [entry]: `<p></p>` }, true)
+
+      expect(index.callers?.contextOf(entry).resolved).toBe(true)
+
+      expect(index.handleChange(uriFor(layout), after)).toBe(true)
+      expect(index.callers?.contextOf(entry).resolved).toBe(false)
+
+      expect(index.handleChange(uriFor(layout), after)).toBe(false)
+
+      expect(index.handleChange(uriFor(layout), before)).toBe(true)
+      expect(index.callers?.contextOf(entry).resolved).toBe(true)
+    })
   })
 
   describe("remove", () => {
+    test("drops the document root and the root tags of the template", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+        "app/views/posts/print.html.erb": `<html><%= yield :title %></html>`,
+      })
+
+      const print = "app/views/posts/print.html.erb"
+
+      rmSync(join(root, print))
+
+      const reindexed = new ProjectIndex({ root, backend: Herb })
+      await reindexed.indexAll()
+
+      expect(index.remove(uriFor(print))).toBe(true)
+      expect(index.callers?.toJSON()).toEqual(reindexed.callers?.toJSON())
+      expect(index.remove(uriFor(print))).toBe(false)
+    })
+
     test("drops the partial from the index", async () => {
       const index = await analyzerFor()
 
@@ -346,6 +428,57 @@ describe("ProjectIndex", () => {
 
       expect(index.handleChange(uriFor(layout), `<body class="two"><%= yield %></body>`)).toBe(true)
       expect(attributes()).toEqual([[{ class: "two" }]])
+    })
+
+    test("refreshes the known ancestors when a wrapper appears around the yield in the layout", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const placements = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(({ ancestors, opaqueAt, detached }) => ({ ancestors, opaqueAt, detached }))
+
+      expect(placements()).toEqual([{ ancestors: ["body"] }])
+
+      expect(index.handleChange(uriFor(layout), `<body><%= card do %><%= yield %><% end %></body>`)).toBe(true)
+      expect(placements()).toEqual([{ ancestors: ["body"], opaqueAt: 1 }])
+    })
+
+    test("refreshes the call site when the yield in the layout moves into a detached block", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const placements = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(({ ancestors, opaqueAt, detached }) => ({ ancestors, opaqueAt, detached }))
+
+      expect(placements()).toEqual([{ ancestors: ["body"] }])
+
+      expect(index.handleChange(uriFor(layout), `<body><% content_for :main do %><%= yield %><% end %></body>`)).toBe(true)
+      expect(placements()).toEqual([{ ancestors: [], detached: true }])
+    })
+
+    test("reports a change when only the root tags of a template changed", async () => {
+      const index = await analyzerFor({ "app/views/posts/index.html.erb": `<div><%= yield :aside %></div>` })
+      const uri = uriFor("app/views/posts/index.html.erb")
+
+      expect(index.handleChange(uri, `<section><%= yield :aside %></section>`)).toBe(true)
+      expect(index.handleChange(uri, `<section class="wide"><%= yield :aside %></section>`)).toBe(false)
+      expect(index.remove(uri)).toBe(true)
+      expect(index.remove(uri)).toBe(false)
+    })
+
+    test("refreshes the root tags of a changed template", async () => {
+      const index = await analyzerFor()
+      const card = "app/views/posts/_card.html.erb"
+
+      expect(index.callers?.rootsOf(card).tags).toEqual(["article"])
+
+      index.handleChange(uriFor(card), `<% content_for :aside do %><article></article><% end %><section></section>`)
+
+      expect(index.callers?.rootsOf(card).tags).toEqual(["section"])
     })
 
     test("says nothing changed for a file it never indexed", async () => {

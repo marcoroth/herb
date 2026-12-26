@@ -2,6 +2,7 @@
 
 require_relative "../partial_resolution"
 require_relative "../render_graph"
+require_relative "detached_block"
 
 module Herb
   module Analysis
@@ -10,24 +11,27 @@ module Herb
         RENDER_MARKER = "render" #: String
         YIELD_MARKER = "yield" #: String
         DOCUMENT_ROOT_TAG = "html" #: String
+        OUTPUT_TAGS = ["<%=", "<%=="].freeze #: Array[String]
         ANCESTOR_CONTEXT_ATTRIBUTES = ["class"].freeze #: Array[String]
 
         PARSER_OPTIONS = { render_nodes: true, prism_nodes: true, action_view_helpers: true }.freeze #: Hash[Symbol, bool]
 
         ScannedTemplate = Data.define(:sites, :yields, :document_root, :roots)
-        YieldSite = Data.define(:ancestors, :ancestor_attributes, :location)
-        RenderSite = Data.define(:node, :ancestors, :ancestor_attributes)
+        YieldSite = Data.define(:placement, :location)
+        RenderSite = Data.define(:node, :placement)
         CollectedCallSites = Data.define(:unresolved, :yields, :document_root, :roots)
         StackEntry = Data.define(:tag_name, :attributes)
 
         class ScanState
           attr_reader :sites #: Array[RenderSite]
           attr_reader :yields #: Array[YieldSite]
-          attr_reader :stack #: Array[StackEntry]
           attr_reader :tags #: Array[String]
           attr_reader :conditional_tags #: Array[String]
           attr_reader :renders #: Array[String]
 
+          attr_accessor :stack #: Array[StackEntry]
+          attr_accessor :opaque_at #: Integer?
+          attr_accessor :detached #: bool
           attr_accessor :document_root #: bool
           attr_accessor :conditional_depth #: Integer
           attr_accessor :roots_resolved #: bool
@@ -43,6 +47,31 @@ module Herb
             @document_root = false
             @conditional_depth = 0
             @roots_resolved = true
+            @opaque_at = nil
+            @detached = false
+          end
+
+          #: () -> bool
+          def at_root?
+            stack.empty? && !detached
+          end
+
+          #: () -> void
+          def mark_opaque
+            @roots_resolved = false if at_root?
+            @opaque_at = stack.size
+          end
+
+          #: () -> Placement
+          def placement
+            attributes = stack.map(&:attributes)
+
+            Placement.new(
+              ancestors: stack.map(&:tag_name),
+              ancestor_attributes: attributes.any? { |attribute| attribute.any? } ? attributes : nil,
+              opaque_at: opaque_at,
+              detached: detached
+            )
           end
         end
 
@@ -87,8 +116,10 @@ module Herb
             call_sites[declaration.file] << PartialCallSite.new(
               caller: file,
               locals: locals_passed_by(site.node),
-              ancestors: site.ancestors,
-              ancestor_attributes: site.ancestor_attributes,
+              ancestors: site.placement.ancestors,
+              ancestor_attributes: site.placement.ancestor_attributes,
+              opaque_at: site.placement.opaque_at,
+              detached: site.placement.detached,
               via: "render",
               location: call_site_location(site.node)
             )
@@ -185,8 +216,10 @@ module Herb
                 (call_sites[file] ||= []) << PartialCallSite.new(
                   caller: layout,
                   locals: [],
-                  ancestors: site.ancestors,
-                  ancestor_attributes: site.ancestor_attributes,
+                  ancestors: site.placement.ancestors,
+                  ancestor_attributes: site.placement.ancestor_attributes,
+                  opaque_at: site.placement.opaque_at,
+                  detached: site.placement.detached,
                   via: "layout",
                   location: site.location
                 )
@@ -230,41 +263,96 @@ module Herb
 
         #: (Herb::AST::Node, ScanState) -> void
         def walk(current, state)
+          if current.is_a?(AST::ERBBlockNode) && DetachedBlock.match?(current, output: output_node?(current))
+            within_detached_block(state) { walk_children(current, state) }
+          elsif current.is_a?(AST::ERBRenderNode) && !output_node?(current)
+            within_detached_block(state) { walk_node(current, state) }
+          else
+            walk_node(current, state)
+          end
+        end
+
+        #: (Herb::AST::Node, ScanState) -> void
+        def walk_node(current, state)
           element = current.is_a?(AST::HTMLElementNode) ? current : nil
           tag_name = element&.tag_name&.value
           conditional = conditional_node?(current)
 
           state.conditional_depth += 1 if conditional
 
-          collect_root(current, tag_name, state) if state.stack.empty?
+          collect_root(current, tag_name, state) if state.at_root? && state.opaque_at.nil?
 
-          state.document_root = true if tag_name == DOCUMENT_ROOT_TAG
+          state.document_root = true if tag_name == DOCUMENT_ROOT_TAG && !state.detached
 
+          state.sites << RenderSite.new(node: current, placement: state.placement) if current.is_a?(AST::ERBRenderNode)
+          state.yields << YieldSite.new(placement: state.placement, location: call_site_location(current)) if bare_yield?(current)
+
+          outer_opaque_at = state.opaque_at
+          unknown = unknown_wrapper?(current)
+
+          state.mark_opaque if unknown
           state.stack << StackEntry.new(tag_name: tag_name, attributes: static_ancestor_attributes(element)) if tag_name
 
-          if current.is_a?(AST::ERBRenderNode)
-            ancestors = state.stack.map(&:tag_name)
-            attributes = state.stack.map(&:attributes)
-
-            state.sites << RenderSite.new(
-              node: current,
-              ancestors: ancestors,
-              ancestor_attributes: attributes.any? { |attribute| attribute.any? } ? attributes : nil
-            )
-          end
-
-          if bare_yield?(current)
-            state.yields << YieldSite.new(
-              ancestors: state.stack.map(&:tag_name),
-              ancestor_attributes: ancestor_attributes_for(state),
-              location: call_site_location(current)
-            )
-          end
-
-          current.child_nodes.each { |child| walk(child, state) if child }
+          walk_children(current, state)
 
           state.stack.pop if tag_name
+          state.opaque_at = outer_opaque_at if unknown || element || current.is_a?(AST::HTMLConditionalOpenTagNode)
           state.conditional_depth -= 1 if conditional
+        end
+
+        #: (Herb::AST::Node, ScanState) -> void
+        def walk_children(current, state)
+          children = current.child_nodes
+          own_open_tag = current.is_a?(AST::HTMLElementNode) ? current.open_tag : nil
+
+          children.each_with_index do |child, index|
+            next unless child
+
+            stray_open_tag = child.is_a?(AST::HTMLOpenTagNode) && !child.equal?(own_open_tag)
+
+            state.mark_opaque if stray_open_tag || opens_dynamic_tag?(child, children[index + 1])
+
+            walk(child, state)
+          end
+        end
+
+        #: (ScanState) { () -> void } -> void
+        def within_detached_block(state)
+          outer = [state.stack, state.opaque_at, state.detached]
+
+          state.stack = []
+          state.opaque_at = nil
+          state.detached = true
+
+          yield
+
+          state.stack, state.opaque_at, state.detached = outer
+        end
+
+        #: (Herb::AST::Node) -> bool
+        def unknown_wrapper?(node)
+          case node
+          when AST::HTMLConditionalElementNode then true
+          when AST::HTMLElementNode then node.tag_name.nil?
+          when AST::ERBRenderNode then block_contents?(node)
+          when AST::ERBBlockNode then output_node?(node)
+          else false
+          end
+        end
+
+        #: (Herb::AST::ERBRenderNode) -> bool
+        def block_contents?(node)
+          node.body.any? || !node.rescue_clause.nil? || !node.else_clause.nil? || !node.ensure_clause.nil?
+        end
+
+        #: (Herb::AST::Node, Herb::AST::Node?) -> bool
+        def opens_dynamic_tag?(node, following)
+          node.is_a?(AST::HTMLTextNode) && node.content.to_s.end_with?("<") && output_node?(following)
+        end
+
+        #: (untyped) -> bool
+        def output_node?(node)
+          node.respond_to?(:tag_opening) && OUTPUT_TAGS.include?(node.tag_opening&.value)
         end
 
         #: (Herb::AST::Node, String?, ScanState) -> void
@@ -281,13 +369,6 @@ module Herb
               state.roots_resolved = false
             end
           end
-        end
-
-        #: (ScanState) -> Array[Hash[String, String]]?
-        def ancestor_attributes_for(state)
-          attributes = state.stack.map(&:attributes)
-
-          attributes.any? { |attribute| attribute.any? } ? attributes : nil
         end
 
         #: (Herb::AST::Node) -> bool
@@ -356,9 +437,21 @@ module Herb
 
         #: (Herb::AST::ERBRenderNode) -> String?
         def partial_name_rendered_by(node)
-          return nil unless node.static_partial?
+          return nil unless node.static_partial? && literal?(node.keywords&.partial)
 
           node.partial_path
+        end
+
+        #: (Herb::Token?) -> bool
+        def literal?(token)
+          return false unless token
+
+          start = token.location.start
+          stop = token.location.end
+
+          return !token.value.include?("\n") unless start.line == stop.line
+
+          stop.column - start.column > token.value.length
         end
 
         #: (Herb::AST::ERBRenderNode) -> Array[String]

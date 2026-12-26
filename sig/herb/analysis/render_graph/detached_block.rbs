@@ -1,0 +1,30 @@
+# Generated from lib/herb/analysis/render_graph/detached_block.rb with RBS::Inline
+
+module Herb
+  module Analysis
+    class RenderGraph
+      # Recognizes blocks whose contents render somewhere other than where the
+      # block is written, such as `content_for` or an assigned `capture`. The
+      # markup around the block says nothing about where its contents end up.
+      #
+      # The calls that own the blocks a tag leaves open are read from the Prism
+      # node, so the template has to be parsed with `prism_nodes`. A block that
+      # mentions one of the helpers counts as detached when no such call can be
+      # found.
+      module DetachedBlock
+        HELPERS: Array[String]
+
+        SILENT_HELPERS: Array[String]
+
+        # : (Herb::AST::ERBBlockNode, output: bool) -> bool
+        def self.match?: (Herb::AST::ERBBlockNode, output: bool) -> bool
+
+        # : (Herb::AST::ERBBlockNode) -> Array[untyped]
+        def self.open_block_owners: (Herb::AST::ERBBlockNode) -> Array[untyped]
+
+        # : (untyped, Herb::Range) -> bool
+        def self.left_open?: (untyped, Herb::Range) -> bool
+      end
+    end
+  end
+end

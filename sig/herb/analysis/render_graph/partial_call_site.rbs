@@ -16,15 +16,22 @@ module Herb
 
         attr_reader location(): untyped
 
-        def self.new: (untyped caller, untyped locals, untyped ancestors, untyped ancestor_attributes, untyped via, untyped location) -> instance
-                    | (caller: untyped, locals: untyped, ancestors: untyped, ancestor_attributes: untyped, via: untyped, location: untyped) -> instance
+        attr_reader opaque_at(): untyped
 
-        def self.members: () -> [ :caller, :locals, :ancestors, :ancestor_attributes, :via, :location ]
+        attr_reader detached(): untyped
 
-        def members: () -> [ :caller, :locals, :ancestors, :ancestor_attributes, :via, :location ]
+        def self.new: (untyped caller, untyped locals, untyped ancestors, untyped ancestor_attributes, untyped via, untyped location, untyped opaque_at, untyped detached) -> instance
+                    | (caller: untyped, locals: untyped, ancestors: untyped, ancestor_attributes: untyped, via: untyped, location: untyped, opaque_at: untyped, detached: untyped) -> instance
+
+        def self.members: () -> [ :caller, :locals, :ancestors, :ancestor_attributes, :via, :location, :opaque_at, :detached ]
+
+        def members: () -> [ :caller, :locals, :ancestors, :ancestor_attributes, :via, :location, :opaque_at, :detached ]
       end
 
       class PartialCallSite
+        # : (caller: String, locals: Array[String], ancestors: Array[String], ancestor_attributes: Array[Hash[String, String]]?, via: String?, location: CallSiteLocation?, ?opaque_at: Integer?, ?detached: bool) -> void
+        def initialize: (caller: String, locals: Array[String], ancestors: Array[String], ancestor_attributes: Array[Hash[String, String]]?, via: String?, location: CallSiteLocation?, ?opaque_at: Integer?, ?detached: bool) -> void
+
         # : (Hash[String, untyped]) -> PartialCallSite
         def self.from: (Hash[String, untyped]) -> PartialCallSite
 

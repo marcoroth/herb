@@ -79,6 +79,72 @@ fn re_analyzes_only_the_changed_template() {
 }
 
 #[test]
+fn reports_a_change_when_only_the_root_tags_of_a_template_changed() {
+  let project = Project::new("root_tags_only");
+  let entry = project.write("app/views/posts/index.html.erb", "<div><%= yield :aside %></div>");
+
+  let mut indexed = project.indexed();
+
+  assert!(indexed.handle_change(&entry, Some("<section><%= yield :aside %></section>")));
+  assert!(!indexed.handle_change(&entry, Some(r#"<section class="wide"><%= yield :aside %></section>"#)));
+  assert!(indexed.remove(&entry));
+  assert!(!indexed.remove(&entry));
+}
+
+#[test]
+fn refreshes_the_root_tags_of_a_changed_template() {
+  let project = Project::new("roots");
+  let row = project.write("app/views/posts/_row.html.erb", "<tr></tr>");
+
+  let mut indexed = project.indexed();
+
+  assert_eq!(indexed.graph().expect("graph").roots_of(&row).tags, vec!["tr".to_string()]);
+
+  indexed.handle_change(&row, Some("<% content_for :aside do %><tr></tr><% end %><section></section>"));
+
+  assert_eq!(indexed.graph().expect("graph").roots_of(&row).tags, vec!["section".to_string()]);
+}
+
+#[test]
+fn refreshes_the_document_root_of_a_changed_template() {
+  let detached = "<% content_for :aside do %><html></html><% end %>";
+
+  for (before, after, expected) in [
+    ("<html></html>", detached, false),
+    ("<html></html>", "<p></p>", false),
+    ("<p></p>", "<html></html>", true),
+  ] {
+    let project = Project::new("document_root");
+    let row = project.write("app/views/posts/_row.html.erb", before);
+
+    project.write("app/views/posts/index.html.erb", r#"<div><%= render "posts/row" %></div>"#);
+
+    let mut indexed = project.indexed();
+
+    assert_eq!(indexed.graph().expect("graph").is_document_root(&row), !expected);
+
+    indexed.handle_change(&row, Some(after));
+
+    assert_eq!(indexed.graph().expect("graph").is_document_root(&row), expected);
+  }
+}
+
+#[test]
+fn reports_a_change_when_only_the_document_root_changed() {
+  let before = "<html></html><%= yield %>";
+  let after = "<span></span><%= yield %>";
+
+  let project = Project::new("document_root_changed");
+  let entry = project.write("app/views/posts/index.html.erb", before);
+  let mut indexed = project.indexed();
+
+  assert!(!indexed.handle_change(&entry, Some(before)));
+  assert!(indexed.handle_change(&entry, Some(after)));
+  assert!(!indexed.handle_change(&entry, Some(after)));
+  assert!(indexed.handle_change(&entry, Some(before)));
+}
+
+#[test]
 fn accepts_source_for_a_template_that_has_not_been_written_to_disk() {
   let project = Project::new("buffer");
   let entry = project.write("app/views/posts/index.html.erb", r#"<html><table><%= render "posts/row" %></table></html>"#);
@@ -133,6 +199,23 @@ fn forgets_the_call_sites_of_a_deleted_template() {
 
   assert!(indexed.remove(&entry));
   assert!(indexed.graph().expect("graph").callers_of(&row).is_empty());
+}
+
+#[test]
+fn forgets_the_document_root_and_the_root_tags_of_a_deleted_template() {
+  let project = Project::new("removed_document_root");
+  project.write("app/views/posts/index.html.erb", "<h1></h1>");
+  let print = project.write("app/views/posts/print.html.erb", "<html><%= yield :title %></html>");
+
+  let mut indexed = project.indexed();
+
+  assert!(indexed.graph().expect("graph").is_document_root(&print));
+  assert_eq!(indexed.graph().expect("graph").roots_of(&print).tags, ["html"]);
+
+  assert!(indexed.remove(&print));
+  assert!(!indexed.graph().expect("graph").is_document_root(&print));
+  assert!(indexed.graph().expect("graph").roots_of(&print).tags.is_empty());
+  assert!(!indexed.remove(&print));
 }
 
 #[test]

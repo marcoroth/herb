@@ -270,4 +270,216 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal 1, graph.skipped_file_count
     refute graph.complete?
   end
+
+  def chains_for(source)
+    write_layout("application.html.erb", "<html><body><%= yield %></body></html>")
+    write("index.html.erb", source)
+    row = write("_row.html.erb", "<li></li>")
+    context = graph_for.context_of(row)
+
+    [context.resolved, context.chains.map { |chain| [chain.tags, chain.known_ancestors] }]
+  end
+
+  test "stops the known ancestors at an output block helper" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><%= sortable do %><%= render "posts/row" %><% end %></ul>')
+  end
+
+  test "stops the known ancestors at an output block helper with braces" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><%= sortable { %><%= render "posts/row" %><% } %></ul>')
+  end
+
+  test "stops the known ancestors at a component block" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><%= render ListComponent.new do %><%= render "posts/row" %><% end %></ul>')
+  end
+
+  test "stops the known ancestors at a render layout block" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><%= render layout: "posts/wrap" do %><%= render "posts/row" %><% end %></ul>')
+  end
+
+  test "stops the known ancestors at a content_tag with a dynamic name" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><%= content_tag @tag do %><%= render "posts/row" %><% end %></ul>')
+  end
+
+  test "stops the known ancestors at a tag with a dynamic name" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><<%= @tag %>><%= render "posts/row" %></<%= @tag %>></ul>')
+  end
+
+  test "stops the known ancestors at a conditional element" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><% if link? %><a href="/"><% end %><%= render "posts/row" %><% if link? %></a><% end %></ul>')
+  end
+
+  test "stops the known ancestors at branches opening different elements" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><% if a? %><div><% else %><span><% end %><%= render "posts/row" %><% if a? %></div><% else %></span><% end %></ul>')
+  end
+
+  test "stops the known ancestors at an unclosed element" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><section><%= render "posts/row" %></ul>')
+  end
+
+  test "keeps the known ancestors through an iteration block" do
+    assert_equal [true, [[["html", "body", "ul"], ["html", "body", "ul"]]]], chains_for('<ul><% @posts.each do |post| %><%= render "posts/row" %><% end %></ul>')
+  end
+
+  test "keeps the known ancestors through a conditional" do
+    assert_equal [true, [[["html", "body", "ul"], ["html", "body", "ul"]]]], chains_for('<ul><% if any? %><%= render "posts/row" %><% end %></ul>')
+  end
+
+  test "keeps the known ancestors through a closed wrapper" do
+    assert_equal [true, [[["html", "body", "ul"], ["html", "body", "ul"]]]], chains_for('<ul><%= sortable do %><b></b><% end %><%= render "posts/row" %></ul>')
+  end
+
+  test "keeps the known ancestors through a conditional open tag" do
+    assert_equal [true, [[["html", "body", "ul"], ["html", "body", "ul"]]]], chains_for('<% if a? %><ul class="a"><% else %><ul><% end %><%= render "posts/row" %></ul>')
+  end
+
+  test "drops the ancestors around content_for" do
+    assert_equal [false, [[[], []]]], chains_for('<div><% content_for :head do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "drops the ancestors around content_for with parentheses" do
+    assert_equal [false, [[[], []]]], chains_for('<div><% content_for(:head) do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "drops the ancestors around provide" do
+    assert_equal [false, [[[], []]]], chains_for('<div><% provide :head do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "drops the ancestors around provide with a splat" do
+    assert_equal [false, [[[], []]]], chains_for('<div><% provide *arguments do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  ['title = "Posts"; content_for :head', "content_for :head, posts.each", 'rows["posts"] = capture', "capture ! hidden", "content_for ! @hidden ? :head : :aside"].each do |call|
+    test "drops the ancestors around `#{call}`" do
+      assert_equal [false, [[[], []]]], chains_for("<div><% #{call} do %><%= render 'posts/row' %><% end %></div>")
+    end
+  end
+
+  test "drops the ancestors around a block opened inside a helper's block" do
+    assert_equal [false, [[[], []]]], chains_for('<div><% content_for(:head) { posts.each do %><%= render "posts/row" %><% end } %></div>')
+  end
+
+  test "drops the ancestors around an assigned capture" do
+    assert_equal [false, [[[], []]]], chains_for('<div><% row = capture do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "drops the ancestors around a memoized capture" do
+    assert_equal [false, [[[], []]]], chains_for('<div><% @row ||= capture do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "keeps the ancestors around a helper that only ends in the name" do
+    assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% my_content_for :head do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "keeps the ancestors around a call on a receiver" do
+    assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% capture.each do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "keeps the ancestors around an assignment to a variable named like a helper" do
+    assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% capture = posts.each do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  test "keeps the ancestors around an operator assignment to a variable named like a helper" do
+    assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% provide += posts.map do %><%= render "posts/row" %><% end %></div>')
+  end
+
+  ["- posts.each", "<< posts.map", "|| posts.each", "||posts.each", "&&posts.each", "!= posts.each", "!~ posts.each"].each do |operation|
+    test "keeps the ancestors around `capture #{operation}`" do
+      assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for("<div><% capture #{operation} do %><%= render 'posts/row' %><% end %></div>")
+    end
+  end
+
+  ["capture or posts.each", "capture and posts.each", "content_for(:head).then", "wrap content_for(:head)", "field :provider, hint: ->"].each do |call|
+    test "keeps the ancestors around `#{call}`" do
+      assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for("<div><% #{call} do %><%= render 'posts/row' %><% end %></div>")
+    end
+  end
+
+  test "knows the elements inside a wrapper again" do
+    assert_equal [true, [[["html", "body", "div", "ul"], ["ul"]]]], chains_for('<div><%= card do %><ul><%= render "posts/row" %></ul><% end %></div>')
+  end
+
+  test "keeps the ancestors inside a detached block" do
+    assert_equal [false, [[["ul"], ["ul"]]]], chains_for('<div><% content_for :head do %><ul><%= render "posts/row" %></ul><% end %></div>')
+  end
+
+  test "resumes with the surrounding ancestors after a detached block" do
+    assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% content_for :head do %><b></b><% end %><%= render "posts/row" %></div>')
+  end
+
+  test "keeps a wrapped and a direct call site apart" do
+    assert_equal [true, [[["html", "body", "ul"], ["html", "body", "ul"]], [["html", "body", "ul"], []]]], chains_for('<ul><%= render "posts/row" %><%= sortable do %><%= render "posts/row" %><% end %></ul>')
+  end
+
+  test "ignores elements inside unknown wrappers and detached blocks when collecting roots" do
+    entry = write("_row.html.erb", "")
+
+    _, wrapped = collect(entry, "<%= card do %><li></li><% end %>")
+    _, detached = collect(entry, "<% content_for :head do %><meta><% end %><p></p>")
+
+    assert_equal [[], false], [wrapped.roots.tags, wrapped.roots.resolved]
+    assert_equal [["p"], true], [detached.roots.tags, detached.roots.resolved]
+  end
+
+  test "keeps wrappers and detached blocks through a round trip" do
+    row = write("_row.html.erb", "<li></li>")
+    write("index.html.erb", '<div><% content_for :head do %><%= card do %><%= render "posts/row" %><% end %><% end %></div>')
+
+    graph = graph_for
+    restored = Herb::Analysis::RenderGraph.from(graph.to_h)
+
+    assert_equal graph.callers_of(row), restored.callers_of(row)
+    assert_equal([[0, true]], restored.callers_of(row).map { |site| [site.opaque_at, site.detached] })
+  end
+
+  test "a positional name wins over a local called partial" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for('<ul><%= render "posts/row", partial: "posts/card" %></ul>')
+  end
+
+  test "resolves a render with a block and a trailing if" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for('<ul><%= render "posts/row" do %>x<% end if a? %></ul>')
+  end
+
+  test "resolves a render with a block and a trailing unless" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for('<ul><%= render partial: "posts/row" do %>x<% end unless a? %></ul>')
+  end
+
+  test "records a render without output as detached" do
+    assert_equal [[[[], true]], [], 0], placements_for('<ul><% render "posts/row" %></ul>')
+  end
+
+  test "doesn't guess a partial from the name of a variable" do
+    assert_equal [[], [], 1], placements_for("<ul><%= render partial: row %></ul>")
+  end
+
+  test "resolves a partial name split across lines" do
+    assert_equal [[[["ul"], false]], [], 0], placements_for("<ul><%= render \"posts/\\\nrow\" %></ul>")
+  end
+
+  test "doesn't guess a partial from an expression split across lines" do
+    assert_equal [[], [], 1], placements_for("<ul><%= render partial: row_for(\n  post\n) %></ul>")
+  end
+
+  ["rescue", "else", "ensure"].each do |clause|
+    test "treats a render block with only #{clause} contents as an unknown wrapper" do
+      assert_equal [true, [[["html", "body", "div"], []]]], chains_for("<div><%= render layout: \"posts/box\" do %><% #{clause} %><%= render \"posts/row\" %><% end %></div>")
+    end
+  end
+
+  test "doesn't take a partial for a document when its html element is in a detached block" do
+    write("index.html.erb", '<ul><%= render "posts/row" %></ul>')
+    row = write("_row.html.erb", "<% content_for :frame do %><html></html><% end %><li></li>")
+
+    assert_equal([["ul"]], graph_for.context_of(row).chains.map(&:tags))
+  end
+
+  def placements_for(source)
+    write("index.html.erb", source)
+    row = write("_row.html.erb", "<li></li>")
+    card = write("_card.html.erb", "<b></b>")
+    graph = graph_for
+
+    placements = [row, card].map { |file| graph.callers_of(file).map { |site| [site.ancestors, site.detached] } }
+
+    [*placements, graph.unresolved_render_count]
+  end
 end

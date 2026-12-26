@@ -64,6 +64,7 @@ export class SVGTagNameCapitalizationRule extends ParserRule<SVGTagNameCapitaliz
   get parserOptions(): Partial<ParserOptions> {
     return {
       action_view_helpers: true,
+      prism_nodes: true,
     }
   }
 
