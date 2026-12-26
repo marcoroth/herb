@@ -220,6 +220,70 @@ describe("a payload for a region the page does not have", () => {
       runtime.stop()
     }
   })
+
+  test("keeps the page when every region of the edited template on it was updated", async () => {
+    document.body.innerHTML = `<!--herb-region:${FILE}:a571ac7d:post_3.27fa2a.0--><p data-herb-slot="0:child">before</p><!--/herb-region:${FILE}-->`
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: FILE,
+      version: "a571ac7d",
+      occurrence: "post_3.27fa2a.0",
+      slots: { "0": "after", "1": { template: FILE, version: "a571ac7d", occurrence: "post_4.27fa2a.0", slots: { "0": "removed" } } },
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        expect(document.querySelector("p")?.textContent).toBe("after")
+      })
+
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(reload).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
+
+  test("keeps the page when a row has a state called `template`", async () => {
+    document.body.innerHTML = COLLECTION_PAGE
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: FILE,
+      version: "a571ac7d",
+      occurrence: 0,
+      slots: { "0": { items: { a: { "2": "after", seeds: { template: "1" } } }, order: ["a"] } },
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        expect(document.querySelector("li")?.textContent).toBe("after")
+      })
+
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(reload).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
 })
 
 describe("a raising re-render", () => {

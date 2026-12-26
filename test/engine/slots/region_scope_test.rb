@@ -127,6 +127,31 @@ module Engine
         assert_nil view.instance_variable_get(:@_herb_region_scope)
       end
 
+      test "a partial inside a fallback gets its region from the key" do
+        fragment = <<~ERB.chomp
+          <%# herb:slots client %>
+          <%# herb:region post %>
+          <Fragment>
+            <p><%= post %></p>
+            <Fallback><%= render_chip(1) %></Fallback>
+          </Fragment>
+        ERB
+
+        templates = html_templates.merge(fragment: compile(fragment, "app/views/posts/_fragment.html.erb"))
+        view = View.new(templates)
+        html = view.render(:unscoped) + view.render(:fragment)
+        scope = "post_3.#{Herb::Engine::Slots::RegionScope.namespace("app/views/posts/_fragment.html.erb")}"
+
+        assert_equal [
+          ["app/views/posts/_unscoped.html.erb", "0"],
+          ["app/views/posts/_chip.html.erb", "0"],
+          ["app/views/posts/_fragment.html.erb", "#{scope}.0"],
+          ["app/views/posts/_chip.html.erb", "#{scope}.0"]
+        ], occurrences(html)
+
+        assert_nil view.instance_variable_get(:@_herb_region_scope)
+      end
+
       test "a nil key leaves the partial numbered by render order" do
         html = View.new(html_templates, post: nil).render(:reactions)
 

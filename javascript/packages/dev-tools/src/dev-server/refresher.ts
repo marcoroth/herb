@@ -1,7 +1,7 @@
 import { slotsRequest } from "@herb-tools/client"
 import { rebuildRegion, stateOwnedIndices } from "./rebuild"
 
-import type { ApplyReport, Payload, PayloadSlots, Runtime, TemplateManifest } from "@herb-tools/client"
+import type { ApplyReport, Payload, PayloadSlots, Runtime, SeededSlots, TemplateManifest } from "@herb-tools/client"
 import type { SchemaEnvelope, SlotsResponse } from "@herb-tools/client"
 
 export interface RefreshRebuild {
@@ -25,6 +25,12 @@ export interface RefreshReport extends ApplyReport {
   missed: boolean
 }
 
+function itemSlots(item: SeededSlots): PayloadSlots {
+  const { seeds: _seeds, ...slots } = item
+
+  return slots
+}
+
 function payloadsIn(slots: PayloadSlots): Payload[] {
   return Object.values(slots).flatMap((value) => {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -36,19 +42,28 @@ function payloadsIn(slots: PayloadSlots): Payload[] {
     }
 
     if ("items" in value) {
-      return Object.values(value.items).flatMap(payloadsIn)
+      return Object.values(value.items).flatMap((item) => payloadsIn(itemSlots(item)))
     }
 
     return payloadsIn(value.slots ?? {})
   })
 }
 
-function missesRegion(response: SlotsResponse, report: ApplyReport, file: string): boolean {
+function missesRegion(runtime: Runtime, response: SlotsResponse, report: ApplyReport, file: string): boolean {
   const absent = report.deferred.filter((deferral) => deferral.reason === "no-region")
+  const payloads = [response, ...payloadsIn(response.slots)]
 
-  return [response, ...payloadsIn(response.slots)]
+  const missed = payloads
     .filter((payload) => absent.some((deferral) => deferral.file === payload.template && deferral.occurrence === payload.occurrence))
-    .some((payload) => [payload, ...payloadsIn(payload.slots)].some((candidate) => candidate.template === file))
+    .flatMap((payload) => [payload, ...payloadsIn(payload.slots)])
+
+  if (!missed.some((payload) => payload.template === file)) {
+    return false
+  }
+
+  const reached = payloads.filter((payload) => payload.template === file && !missed.includes(payload))
+
+  return runtime.slots.regionsFor(file).some((region) => !reached.some((payload) => payload.occurrence === region.occurrence))
 }
 
 function adoptEnvelope(runtime: Runtime, envelope: SchemaEnvelope, file: string): void {
@@ -128,5 +143,5 @@ export async function refresh(runtime: Runtime, file: string, options: RefreshOp
     }
   }
 
-  return { ...report, missed: missesRegion(response, report, file) }
+  return { ...report, missed: missesRegion(runtime, response, report, file) }
 }

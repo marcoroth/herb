@@ -808,6 +808,12 @@ module Herb
 
           return unless @mark
 
+          mark_document(node)
+          scope_region(node)
+        end
+
+        #: (Herb::AST::DocumentNode) -> void
+        def mark_document(node)
           return wrap_region(node) if @degraded
 
           insert_markers(node)
@@ -2493,7 +2499,10 @@ module Herb
           )
 
           document_node.children.push(comment_node(@markers.region_close(identifier)))
+        end
 
+        #: (Herb::AST::DocumentNode) -> void
+        def scope_region(document_node)
           return unless region_key
 
           document_node.children.unshift(erb_code_node(region_enter_code))
