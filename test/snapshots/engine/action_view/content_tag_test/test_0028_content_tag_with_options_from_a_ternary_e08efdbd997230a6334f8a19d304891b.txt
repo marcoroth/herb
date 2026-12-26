@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0028_content_tag with options from a ternary"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", active ? nil : { title: \\\"Menu\\\" }) %>\", locals: {active: true}, options: {action_view_helpers: true}}"
+---
+<div>Content</div>

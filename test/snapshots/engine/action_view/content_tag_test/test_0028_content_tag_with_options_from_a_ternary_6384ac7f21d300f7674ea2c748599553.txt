@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0028_content_tag with options from a ternary"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", active ? nil : { title: \\\"Menu\\\" }) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {active: true}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(((active ? nil : { title: "Menu" }) || {}) || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '>Content</div>'.freeze;
+_buf.to_s

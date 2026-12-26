@@ -1,5 +1,5 @@
 import { Visitor, ERBOpenTagNode, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, HTMLTextNode, LiteralNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
-import { isHTMLAttributeNode, isHTMLTextNode, isHTMLVirtualCloseTagNode, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, RAW_TEXT_ELEMENTS, Token } from "@herb-tools/core"
+import { isHTMLAttributeNode, isHTMLTextNode, isHTMLVirtualCloseTagNode, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, HELPER_REGISTRY, RAW_TEXT_ELEMENTS, Token } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
 import { asMutable } from "../mutable.js"
@@ -69,11 +69,20 @@ function hasRubyValue(node: HTMLElementNode, openTag: ERBOpenTagNode): boolean {
   )
 }
 
+function hasERBOpening(node: HTMLElementNode, openTag: ERBOpenTagNode): boolean {
+  if (helperContent(node).some(child => isHTMLTextNode(child) && child.content.includes("<%"))) return true
+
+  return openTag.children.some(child =>
+    isHTMLAttributeNode(child) && child.value?.children.some(valueChild => isLiteralNode(valueChild) && valueChild.content.includes("<%"))
+  )
+}
+
 function requiresHelper(node: HTMLElementNode, openTag: ERBOpenTagNode, tagName: string): boolean {
   const hasSplat = openTag.children.some(child => isRubyHTMLAttributesSplatNode(child))
 
-  if (openTag.escape_disabled) return hasSplat || hasRubyValue(node, openTag)
+  if (openTag.escape_disabled) return hasSplat || hasRubyValue(node, openTag) || hasERBOpening(node, openTag)
   if (!openTag.escape_dynamic) return false
+  if (hasSplat && node.element_source === HELPER_REGISTRY["content_tag"].source) return true
   if (hasEscapableAttribute(openTag) || hasEscapableText(node, tagName)) return true
 
   return !hasSplat && hasRubyValue(node, openTag)

@@ -1296,9 +1296,10 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     })
 
     test.each([
-      ['<%= content_tag(:div, "x", attributes) %>', "<div <%= tag.attributes({**attributes}) %>>x</div>"],
-      ['<%= content_tag(:div, "x", attributes, true) %>', "<div <%= tag.attributes({**attributes}) %>>x</div>"],
-      ["<%= content_tag(:div, attributes) do %>x<% end %>", "<div <%= tag.attributes({**attributes}) %>>x</div>"],
+      ['<%= content_tag(:div, "x", attributes) %>', "<div <%= tag.attributes({**(attributes || {})}) %>>x</div>"],
+      ['<%= content_tag(:div, "x", attributes, true) %>', "<div <%= tag.attributes({**(attributes || {})}) %>>x</div>"],
+      ["<%= content_tag(:div, attributes) do %>x<% end %>", "<div <%= tag.attributes({**(attributes || {})}) %>>x</div>"],
+      ['<%= content_tag(:div, "x", active ? nil : attributes) %>', "<div <%= tag.attributes({**((active ? nil : attributes) || {})}) %>>x</div>"],
     ])("keeps options built at render time in `%s`", (template, expected) => {
       expect(transform(template)).toBe(expected)
     })
@@ -1323,7 +1324,18 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       "<%= tag.div(title: @title, escape: @escape) %>",
       '<%= content_tag(:script, data.to_json, { type: "application/json" }, false) %>',
       '<%= content_tag(:div, "x", attributes, false) %>',
+      '<%= content_tag(:div, "x", attributes, @escape) %>',
+      '<%= content_tag(:div, "x", { **attributes }, @escape) %>',
     ])("keeps the helper in `%s`", (template) => {
+      expect(transform(template)).toBe(template)
+    })
+
+    test.each([
+      '<%= tag.div("x", title: "<% y", escape: false) %>',
+      '<%= tag.div("<% x", escape: false) %>',
+      '<%= content_tag(:div, "x", { title: "<% y" }, false) %>',
+      '<%= content_tag(:div, "<% x", {}, false) %>',
+    ])("keeps the helper when the output of `%s` contains an ERB opening", (template) => {
       expect(transform(template)).toBe(template)
     })
 

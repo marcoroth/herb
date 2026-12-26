@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0027_content_tag with options from a nil variable"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", @options) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@options\": nil}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**((@options || {}) || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '>Content</div>'.freeze;
+_buf.to_s

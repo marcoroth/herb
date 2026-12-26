@@ -634,6 +634,22 @@ static escape_option_T escape_option_for_helper(const tag_helper_parse_context_T
   return escape_option_from_value(arguments->nodes[3], false);
 }
 
+static bool binds_tighter_than_or(const pm_node_t* node) {
+  switch (node->type) {
+    case PM_AND_NODE:
+    case PM_CALL_NODE:
+    case PM_CLASS_VARIABLE_READ_NODE:
+    case PM_CONSTANT_PATH_NODE:
+    case PM_CONSTANT_READ_NODE:
+    case PM_GLOBAL_VARIABLE_READ_NODE:
+    case PM_INSTANCE_VARIABLE_READ_NODE:
+    case PM_LOCAL_VARIABLE_READ_NODE:
+    case PM_OR_NODE:
+    case PM_PARENTHESES_NODE: return true;
+    default: return false;
+  }
+}
+
 static AST_NODE_T* create_attributes_splat_node(
   const tag_helper_parse_context_T* parse_context,
   const pm_node_t* expression,
@@ -646,9 +662,13 @@ static AST_NODE_T* create_attributes_splat_node(
 
   hb_buffer_T wrapped;
   hb_buffer_init(&wrapped, length + 32, allocator);
-  hb_buffer_append(&wrapped, "tag.attributes({**");
+  bool parenthesize = !binds_tighter_than_or(expression);
+
+  hb_buffer_append(&wrapped, "tag.attributes({**(");
+  if (parenthesize) { hb_buffer_append(&wrapped, "("); }
   hb_buffer_append(&wrapped, content);
-  hb_buffer_append(&wrapped, "})");
+  if (parenthesize) { hb_buffer_append(&wrapped, ")"); }
+  hb_buffer_append(&wrapped, " || {})})");
 
   position_T position = prism_location_to_position_with_offset(
     &expression->location,

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0027_content_tag with options from a nil variable"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", @options) %>\", locals: {\"@options\": nil}, options: {action_view_helpers: true}}"
+---
+<div>Content</div>

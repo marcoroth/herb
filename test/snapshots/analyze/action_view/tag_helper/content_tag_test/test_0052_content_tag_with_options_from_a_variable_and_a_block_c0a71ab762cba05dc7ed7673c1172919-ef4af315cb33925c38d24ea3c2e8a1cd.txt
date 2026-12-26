@@ -17,7 +17,7 @@ options: {action_view_helpers: true}
     │   │       ├── escape_dynamic: false
     │   │       └── children: (1 item)
     │   │           └── @ RubyHTMLAttributesSplatNode (location: (1:22)-(1:22))
-    │   │               ├── content: "tag.attributes({**attributes})"
+    │   │               ├── content: "tag.attributes({**(attributes || {})})"
     │   │               └── prefix: ""
     │   │
     │   │

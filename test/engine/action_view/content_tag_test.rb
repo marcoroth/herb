@@ -133,6 +133,14 @@ module Engine
       test "content_tag with symbol escape attribute" do
         assert_optimized_snapshot('<%= content_tag(:div, "Content", escape: false) %>')
       end
+
+      test "content_tag with options from a nil variable" do
+        assert_optimized_snapshot('<%= content_tag(:div, "Content", @options) %>', { "@options": nil })
+      end
+
+      test "content_tag with options from a ternary" do
+        assert_optimized_snapshot('<%= content_tag(:div, "Content", active ? nil : { title: "Menu" }) %>', { active: true })
+      end
     end
   end
 end
