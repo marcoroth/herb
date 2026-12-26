@@ -11,6 +11,8 @@ require_relative "../../../lib/herb/engine/slots/visitor"
 module Engine
   module Slots
     class BindingsTest < Minitest::Spec
+      include SnapshotUtils
+
       Bindings = Herb::Engine::Slots::Bindings
 
       CARD = <<~ERB
@@ -420,6 +422,66 @@ module Engine
           location = error.diagnostics.fetch(0).location
 
           assert_equal "count: 1.5", source.lines.fetch(location.start.line - 1)[location.start.column...location.end.column]
+        end
+      end
+
+      {
+        "a comment between the previous argument and the state argument" => [
+          %(render "shared/album_card", album: a, # why),
+          %(  state: { open: modal_open })
+        ],
+        "a comment with a comma ahead of the state argument" => [
+          %(render "shared/album_card", album: a, # why, though,),
+          %(  state: { open: modal_open })
+        ],
+        "several comments ahead of the state argument" => [
+          %(render "shared/album_card", album: a, # one,),
+          %(  # two),
+          %(  state: { open: modal_open })
+        ],
+        "a comment after the state argument" => [
+          %(render "shared/album_card", album: a, state: { open: modal_open } # why, though)
+        ],
+        "several comments after the state argument" => [
+          %(render "shared/album_card", album: a, state: { open: modal_open } # one,),
+          %(  # two)
+        ],
+        "a comment on both sides of the state argument" => [
+          %(render "shared/album_card", album: a, # why, though),
+          %(  state: { open: modal_open } # because)
+        ],
+        "a comment between a leading state argument and the locals" => [
+          %(render state: { open: modal_open }, # why, though),
+          %(  partial: "shared/album_card", locals: { album: a })
+        ],
+        "a comment on both sides of the state argument in parentheses" => [
+          %{render("shared/album_card", album: a, # why, though},
+          %(  state: { open: modal_open } # because),
+          %{)}
+        ],
+        "a comment ahead of the state argument and a modifier" => [
+          %(render "shared/album_card", album: a, # why),
+          %(  state: { open: modal_open } if a)
+        ],
+        "a hash sign and a comma in a multibyte string ahead of a comment" => [
+          %(render "shared/album_card", album: "Zürich, # 🎉", # wäs, 🎉),
+          %(  state: { open: modal_open })
+        ],
+      }.each do |description, lines|
+        test "#{description} compiles to a valid call" do
+          with_project do
+            source = CALLER.sub(%(render "shared/album_card", album: a, state: { open: modal_open })) { lines.join("\n") }
+            visitor, src = compile(source)
+
+            assert_empty Prism.parse(src).errors
+            assert_empty visitor.diagnostics
+            assert_snapshot_matches(src, source)
+
+            view = View.new("<partial/>")
+            view.instance_eval(src)
+
+            assert_equal [{ bound: { "open" => false }, seeded: {} }], view.frames
+          end
         end
       end
     end

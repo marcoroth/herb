@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 # typed: true
 
+require "prism"
+
 require_relative "state_kinds"
 
 module Herb
@@ -13,11 +15,13 @@ module Herb
       # candidate for a binding to one of the caller's states and anything else is a seed.
       # The splice works on the argument's location, turned into an index into the tag's
       # content, so the stripped call is the original source minus exactly the `state:`
-      # argument and the comma that carried it.
+      # argument, the comma that carried it and the comments next to that comma.
       #
       module RenderBindings
         BARE_IDENTIFIER = /\A[a-z_][a-zA-Z0-9_]*\z/ #: Regexp
         SPLAT = "**" #: String
+
+        TRIVIA = [:COMMENT, :EMBDOC_BEGIN, :EMBDOC_LINE, :EMBDOC_END, :NEWLINE, :IGNORED_NEWLINE, :EOF].freeze #: Array[Symbol]
 
         REFUSED = {
           float: "Ruby and JavaScript disagree on how to print a float, so the server and the client would render different text.",
@@ -103,16 +107,24 @@ module Herb
 
           return nil unless from && to && from <= to && to <= value.length
 
-          before = value[0...from].to_s
-          after = value[to..].to_s
+          tokens = significant_tokens(value)
+          leading = tokens.select { |found| found.location.end_character_offset <= from }
+          trailing = tokens.select { |found| found.location.start_character_offset >= to }
 
-          if after.match?(/\A\s*,/)
-            after = after.sub(/\A\s*,\s*/, "")
-          else
-            before = before.sub(/\s*,\s*\z/, "")
+          if trailing.first&.type == :COMMA
+            to = trailing[1]&.location&.start_character_offset || value.length
+          elsif leading.last&.type == :COMMA
+            from = leading.fetch(-2).location.end_character_offset
           end
 
-          before + after
+          value[0...from].to_s + value[to..].to_s
+        end
+
+        #: (String) -> Array[untyped]
+        def self.significant_tokens(source)
+          tokens = Prism.lex(source).value.map(&:first)
+
+          tokens.reject { |token| TRIVIA.include?(token.type) }.sort_by { |token| token.location.start_offset }
         end
 
         #: (untyped, Herb::Position) -> Integer?
@@ -134,7 +146,7 @@ module Herb
           lines.first(skipped).sum(&:length) + column
         end
 
-        private_class_method :collect, :strip, :index_in
+        private_class_method :collect, :strip, :significant_tokens, :index_in
       end
     end
   end

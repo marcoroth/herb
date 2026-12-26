@@ -10,11 +10,13 @@ module Herb
       # candidate for a binding to one of the caller's states and anything else is a seed.
       # The splice works on the argument's location, turned into an index into the tag's
       # content, so the stripped call is the original source minus exactly the `state:`
-      # argument and the comma that carried it.
+      # argument, the comma that carried it and the comments next to that comma.
       module RenderBindings
         BARE_IDENTIFIER: Regexp
 
         SPLAT: String
+
+        TRIVIA: Array[Symbol]
 
         REFUSED: Hash[Symbol, String]
 
@@ -60,6 +62,9 @@ module Herb
 
         # : (untyped, Herb::Location) -> String?
         def self.strip: (untyped, Herb::Location) -> String?
+
+        # : (String) -> Array[untyped]
+        def self.significant_tokens: (String) -> Array[untyped]
 
         # : (untyped, Herb::Position) -> Integer?
         def self.index_in: (untyped, Herb::Position) -> Integer?

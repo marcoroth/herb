@@ -1158,9 +1158,10 @@ module Herb
 
             bound = binding.fetch(:bound).map { |child, parent| "#{child.inspect} => #{parent}" }.join(", ")
             seeded = binding.fetch(:seeded).map { |child, expression| "#{child.inspect} => (#{expression})" }.join(", ")
-            call = token.value.strip
+            call = Helpers.strip_trailing_comment(token.value.strip).strip
+            ending = Helpers.comment?(call) || Helpers.ends_on_heredoc_terminator?(call) ? "\n" : " "
 
-            token.value.replace(" ::Herb::Engine::Slots::Bindings.with(#{binding.fetch(:identifier).inspect}, bound: { #{bound} }, seeded: { #{seeded} }) { #{call} } ")
+            token.value.replace(" ::Herb::Engine::Slots::Bindings.with(#{binding.fetch(:identifier).inspect}, bound: { #{bound} }, seeded: { #{seeded} }) { #{call}#{ending}} ")
           rescue FrozenError
             next
           end
