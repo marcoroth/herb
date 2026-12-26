@@ -124,6 +124,11 @@ module Herb
           end
 
           #: (untyped) -> void
+          def visit_erb_render_node(node)
+            branching(node) { super }
+          end
+
+          #: (untyped) -> void
           def visit_erb_iteration_block_node(node)
             branching(node) { super }
           end

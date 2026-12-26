@@ -960,7 +960,7 @@ module Herb
 
           record_slot(node, erb_outputs?(node) ? :child : nil)
 
-          super
+          visit_branching_node(node)
         end
 
         #: (untyped) -> void

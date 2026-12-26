@@ -611,6 +611,21 @@ module Engine
 
         assert_nil session.channel(Herb::Engine::Slots::Dependencies::Channel::NAME) { nil }
       end
+
+      test "tracks each slot inside a render block by its own state" do
+        block = %(<%= render "card" do %><b><%= @name %></b><i><%= @role %></i><% end %>)
+
+        [
+          block,
+          "<% if @view %>#{block}<% end %>",
+          "<% case @view %><% when 1 %>#{block}<% end %>",
+          "<% case @view %><% in 1 %>#{block}<% end %>"
+        ].each do |template|
+          states = dependencies_for(template).values.last(2).map { |slot| [slot[:state], slot[:mode]] }
+
+          assert_equal [[["@name"], :identity], [["@role"], :identity]], states, template
+        end
+      end
     end
   end
 end
