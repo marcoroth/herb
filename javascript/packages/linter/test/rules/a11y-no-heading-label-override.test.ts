@@ -312,4 +312,22 @@ describe("a11y-no-heading-label-override", () => {
     expectNoOffenses('<% if compact %><div><section hidden><h1 aria-label="Other">Title</h1></section><% else %><div><% end %>Outside</div>')
     expectNoOffenses('<% if compact %><div><h1 hidden aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>')
   })
+
+  test("passes for headings with only stored content", () => {
+    expectNoOffenses('<h1 aria-label="Other"><% content_for :head do %><%= title %><% end %></h1>')
+    expectNoOffenses('<h1 aria-label="Other"><%= content_for :head do %>Title<% end %></h1>')
+    expectNoOffenses('<h1 aria-label="Other"><% content_for(:head) { %>Title<% } %></h1>')
+    expectNoOffenses('<h1 aria-label="Other"><% provide :head do %>Title<% end %></h1>')
+    expectNoOffenses('<h1 aria-label="Other"><% label = capture do %>Title<% end %></h1>')
+    expectNoOffenses('<h1 aria-label="Other"><% if compact %><% content_for :head do %><%= title %><% end %><span><% else %><span><% end %></span></h1>')
+  })
+
+  test("fails for headings with content next to or inside a block that renders in place", () => {
+    expectOverride('<h1 aria-label="Other"><%= capture do %>Title<% end %></h1>')
+    expectOverride('<h1 aria-label="Other"><% cache title do %>Title<% end %></h1>')
+    expectOverride('<h1 aria-label="Other"><% helper.content_for :head do %>Title<% end %></h1>')
+    expectOverride('<h1 aria-label="Other"><% content_for :head do %>Other<% end %>Title</h1>')
+    expectOverride('<h1 aria-label="Other"><% label = capture do %>Title<% end %><%= label %></h1>')
+    expectOverride('<h1 aria-label="Other"><%= content_for :title %></h1>')
+  })
 })

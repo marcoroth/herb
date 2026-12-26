@@ -4,7 +4,7 @@ import { getAttribute, getTagLocalName } from "@herb-tools/core"
 
 import type { ElementBranch } from "../utils/rule-utils.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLElementNode, HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
+import type { HTMLElementNode, HTMLOpenTagNode, ParseResult, ParserOptions } from "@herb-tools/core"
 
 class NoEmptyHeadingsVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
@@ -53,6 +53,12 @@ export class HTMLNoEmptyHeadingsRule extends ParserRule {
       enabled: true,
       severity: "warning",
       environments: ["cli", "browser"],
+    }
+  }
+
+  get parserOptions(): Partial<ParserOptions> {
+    return {
+      prism_nodes: true,
     }
   }
 

@@ -5,6 +5,7 @@ import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElem
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
+import { isStoredBlockCall } from "./prism-rule-utils.js"
 import { staticAncestorAttributes } from "@herb-tools/analysis"
 
 import type * as Nodes from "@herb-tools/core"
@@ -977,6 +978,12 @@ class AccessibleContentVisitor extends Visitor {
     this.hasAccessibleContent = true
   }
 
+  visitERBBlockNode(node: Nodes.ERBBlockNode): void {
+    if (isStoredBlockCall(node.prismNode, isERBOutputNode(node))) return
+
+    super.visitERBBlockNode(node)
+  }
+
   visitERBNode(node: Nodes.ERBNode): void {
     if (isERBOutputNode(node)) {
       this.hasAccessibleContent = true
@@ -1000,7 +1007,9 @@ class AccessibleContentVisitor extends Visitor {
 
 /**
  * Whether any of the nodes provides content for assistive technologies: text, ERB output,
- * an image with `alt` text, or a labelled element, in any control flow branch.
+ * an image with `alt` text, or a labelled element, in any control flow branch. Content that a
+ * block stores for later, as in `content_for`, is only left out when the nodes were parsed with
+ * `prism_nodes`.
  */
 export function hasAccessibleContent(nodes: Node[]): boolean {
   const visitor = new AccessibleContentVisitor()

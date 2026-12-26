@@ -445,4 +445,49 @@ describe("html-no-empty-headings", () => {
     expectNoOffenses('<% if compact %><div role="heading">Title<% else %><div><% end %></div>')
     expectNoOffenses('<% if compact %><div role="heading"><% else %><div><% end %>Title</div>')
   })
+
+  test("fails for heading with only content stored by `content_for`", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><% content_for :head do %><%= title %><% end %></h1>')
+  })
+
+  test("fails for heading with only content stored by `content_for` in an output tag", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><%= content_for :head do %>Title<% end %></h1>')
+  })
+
+  test("fails for heading with only content stored by `content_for` with braces", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><% content_for(:head) { %>Title<% } %></h1>')
+  })
+
+  test("fails for heading with only content stored by `provide`", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><% provide :head do %>Title<% end %></h1>')
+  })
+
+  test("fails for heading with only content stored by `capture`", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><% label = capture do %>Title<% end %></h1>')
+  })
+
+  test("fails for heading with only content stored before a conditional open tag", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses('<h1><% if compact %><% content_for :head do %><%= title %><% end %><span><% else %><span><% end %></span></h1>')
+  })
+
+  test("passes for heading with content next to or inside a block that renders in place", () => {
+    expectNoOffenses('<h1><%= capture do %>Title<% end %></h1>')
+    expectNoOffenses('<h1><% cache title do %>Title<% end %></h1>')
+    expectNoOffenses('<h1><% helper.content_for :head do %>Title<% end %></h1>')
+    expectNoOffenses('<h1><% content_for :head do %>Other<% end %>Title</h1>')
+    expectNoOffenses('<h1><% label = capture do %>Title<% end %><%= label %></h1>')
+    expectNoOffenses('<h1><%= content_for :title %></h1>')
+  })
 })
