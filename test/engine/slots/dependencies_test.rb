@@ -611,6 +611,365 @@ module Engine
 
         assert_nil session.channel(Herb::Engine::Slots::Dependencies::Channel::NAME) { nil }
       end
+
+      test "compiles each template once across multiple state variables and repeat envelope requests" do
+        write("_meta.html.erb", "<span><%= author %></span><span><%= tag %></span>")
+        entry = write("index.html.erb", %(<h1><%= @title %></h1><p><%= @subtitle %></p><%= render "posts/meta", author: @author, tag: @tag %>))
+
+        compiles = Hash.new(0)
+        compile = lambda { |source, file|
+          compiles[file] += 1
+          visitor = Herb::Engine::Slots::Visitor.new(mark: false)
+          Herb::Engine.new(source, visitors: [visitor], filename: file, project_path: @project_path)
+          visitor
+        }
+
+        dependencies = Herb::Engine::Slots::Dependencies.new(@project_path, compile: compile)
+
+        first = dependencies.envelope(entry)
+        second = dependencies.envelope(entry)
+
+        assert_same first, second
+        assert_equal({ entry => 1, File.join(@view_root, "_meta.html.erb") => 1 }, compiles)
+        assert_nil dependencies.instance_variable_get(:@compiled)
+        assert_nil dependencies.instance_variable_get(:@dependencies).instance_variable_get(:@parsed_asts)
+      end
+
+      test "freezes cached across results so callers cannot mutate the cache" do
+        entry = page_with_partial
+        dependencies = subject
+
+        reached = dependencies.across(entry)
+
+        assert_predicate reached, :frozen?
+        assert_predicate reached["@query"], :frozen?
+        assert_predicate reached["@query"].first, :frozen?
+        assert_same reached, dependencies.across(entry)
+      end
+
+      test "evicts the oldest cached envelope when distinct params exceed the cap" do
+        entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
+        dependencies = subject
+        envelopes = dependencies.instance_variable_get(:@envelopes)
+
+        Herb::Engine::Slots::Dependencies::MAX_ENVELOPES.times do |i|
+          envelopes[[entry, { "k#{i}" => "@posts" }]] = "{}"
+        end
+
+        envelope = dependencies.envelope(entry, params: { "p" => "@posts" })
+
+        assert_equal Herb::Engine::Slots::Dependencies::MAX_ENVELOPES, envelopes.size
+        refute envelopes.key?([entry, { "k0" => "@posts" }])
+        assert envelopes.key?([entry, { "k1" => "@posts" }])
+        assert_equal({ "p" => "@posts" }, JSON.parse(envelope)["params"])
+      end
+
+      test "serves warm cached envelopes without waiting behind a cold build lock" do
+        entry = page_with_partial
+        dependencies = subject
+        warm = dependencies.envelope(entry)
+        mutex = dependencies.instance_variable_get(:@mutex)
+
+        cached = mutex.synchronize do
+          Thread.new { dependencies.envelope(File.join(@view_root, "..", "posts", "index.html.erb")) }.value
+        end
+
+        assert_same warm, cached
+      end
+
+      test "caches envelopes separately per declared params" do
+        entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
+        dependencies = subject
+
+        default_envelope = dependencies.envelope(entry)
+        aliased_envelope = dependencies.envelope(entry, params: { "p" => "@posts" })
+
+        refute_equal default_envelope, aliased_envelope
+        assert_equal({ "posts" => "@posts" }, JSON.parse(default_envelope)["params"])
+        assert_equal({ "p" => "@posts" }, JSON.parse(aliased_envelope)["params"])
+      end
+
+      test "returns the same cached envelope across concurrent callers" do
+        entry = page_with_partial
+        dependencies = subject
+        envelopes = Array.new(4) { Thread.new { dependencies.envelope(entry) } }.map(&:value)
+
+        assert_equal 1, envelopes.uniq.size
+        assert_equal dependencies.payload(entry), JSON.parse(envelopes.first)
+      end
+
+      test "snapshots params once so mutating params while waiting cannot poison the envelope cache" do
+        entry = write("index.html.erb", "<ul><% @posts.each do |post| %><li><%= post %></li><% end %></ul>")
+        dependencies = subject
+        mutex = dependencies.instance_variable_get(:@mutex)
+        mutable_entry = entry.dup
+        mutable_value = +"@posts"
+        shared_params = { "p" => mutable_value }
+
+        worker = mutex.synchronize do
+          thread = Thread.new { dependencies.envelope(mutable_entry, params: shared_params) }
+          sleep 0.001 until thread.status == "sleep" || !thread.alive?
+
+          assert_equal "sleep", thread.status
+          mutable_entry.replace("/tmp/other.html.erb")
+          mutable_value.replace("@other")
+          shared_params.replace("q" => "@posts")
+          thread
+        end
+
+        first_envelope = worker.value
+        cached_envelope = dependencies.envelope(entry, params: { "p" => "@posts" })
+
+        assert_equal({ "p" => "@posts" }, JSON.parse(first_envelope)["params"])
+        assert_same first_envelope, cached_envelope
+      end
+
+      test "releases ephemeral caches and does not poison cache when reading a missing template raises" do
+        missing = File.join(@view_root, "missing.html.erb")
+        dependencies = subject
+
+        assert_raises(Errno::ENOENT) { dependencies.envelope(missing) }
+        assert_nil dependencies.instance_variable_get(:@compiled)
+        assert_nil dependencies.instance_variable_get(:@dependencies).instance_variable_get(:@parsed_asts)
+
+        File.write(missing, "<div><%= @title %></div>")
+        envelope = dependencies.envelope(missing)
+
+        assert_equal({ "title" => "@title" }, JSON.parse(envelope)["params"])
+      end
+
+      test "returns a fresh payload hash so mutating payload output does not affect cached envelopes" do
+        entry = page_with_partial
+        dependencies = subject
+
+        first_payload = dependencies.payload(entry)
+        first_payload["state"]["@query"].clear
+        first_payload["params"]["injected"] = "@evil"
+
+        envelope = dependencies.envelope(entry)
+
+        refute_empty JSON.parse(envelope)["state"]["@query"]
+        refute JSON.parse(envelope)["params"].key?("injected")
+      end
+
+      test "allows a host compile hook to re-enter the same dependencies instance" do
+        other = write("other.html.erb", "<span><%= @other %></span>")
+        entry = write("index.html.erb", "<div><%= @query %></div>")
+        nested_version = nil
+        nested_slots = nil
+        dependencies = nil
+
+        compile = lambda { |source, file|
+          if file == entry
+            nested_version = dependencies.version_for(other)
+            nested_slots = dependencies.slots_for(other)
+          end
+
+          visitor = Herb::Engine::Slots::Visitor.new(mark: false)
+          Herb::Engine.new(source, visitors: [visitor], filename: file, project_path: @project_path)
+          visitor
+        }
+
+        dependencies = Herb::Engine::Slots::Dependencies.new(@project_path, compile: compile)
+        envelope = dependencies.envelope(entry)
+
+        refute_nil nested_version
+        refute_empty nested_slots
+        assert_equal({ "query" => "@query" }, JSON.parse(envelope)["params"])
+        assert_nil dependencies.instance_variable_get(:@compiled)
+        assert_nil dependencies.instance_variable_get(:@dependencies).instance_variable_get(:@parsed_asts)
+      end
+
+      test "deeply freezes cached slots_for results" do
+        entry = page_with_partial
+        dependencies = subject
+
+        slots = dependencies.slots_for(entry)
+
+        assert_predicate slots, :frozen?
+        assert_predicate slots[0], :frozen?
+        assert_predicate slots[0][:state], :frozen?
+        assert_same slots, dependencies.slots_for(entry)
+
+        plain_dependencies = Herb::Engine::Slots::Dependencies.new(@project_path, compile: ->(_source, _file) { Object.new })
+        empty_slots = plain_dependencies.slots_for(entry)
+
+        assert_empty empty_slots
+        assert_predicate empty_slots, :frozen?
+      end
+
+      test "invalidates a partial and entry points reaching it while keeping unrelated envelopes cached" do
+        partial = write("_footer.html.erb", "<footer>Static</footer>")
+        entry = write("index.html.erb", %(<div><%= @query %></div><%= render "posts/footer", text: @query %>))
+        unrelated = write("about.html.erb", "<h1><%= @title %></h1>")
+
+        dependencies = subject
+        before_entry = dependencies.envelope(entry)
+        before_unrelated = dependencies.envelope(unrelated)
+
+        assert_equal 1, JSON.parse(before_entry)["state"]["@query"].size
+
+        File.write(partial, "<footer><%= text %></footer>")
+        dependencies.invalidate(partial)
+
+        after_entry = dependencies.envelope(entry)
+
+        refute_same before_entry, after_entry
+        assert_equal 2, JSON.parse(after_entry)["state"]["@query"].size
+        assert_same before_unrelated, dependencies.envelope(unrelated)
+      end
+
+      test "invalidates multi-hop transitive partials and updates reachability when partial links change" do
+        card = write("_card.html.erb", "<span><%= item %></span>")
+        row = write("_row.html.erb", "<p>Static</p>")
+        list = write("_list.html.erb", %(<div><%= render "posts/card", item: items %></div>))
+        entry = write("index.html.erb", %(<h1><%= @query %></h1><%= render "posts/list", items: @query %>))
+        unrelated = write("about.html.erb", "<h1><%= @title %></h1>")
+
+        dependencies = subject
+        before_entry = dependencies.envelope(entry)
+        before_unrelated = dependencies.envelope(unrelated)
+
+        assert_equal 2, JSON.parse(before_entry)["state"]["@query"].size
+
+        File.write(card, "<span><%= item %></span><em><%= item %></em>")
+        dependencies.invalidate(card)
+
+        after_card_edit = dependencies.envelope(entry)
+
+        refute_same before_entry, after_card_edit
+        assert_equal 3, JSON.parse(after_card_edit)["state"]["@query"].size
+        assert_same before_unrelated, dependencies.envelope(unrelated)
+
+        File.write(list, %(<div><%= render "posts/row", item: items %></div>))
+        dependencies.invalidate(list)
+
+        after_rewire = dependencies.envelope(entry)
+
+        assert_equal 1, JSON.parse(after_rewire)["state"]["@query"].size
+
+        File.write(card, "<span>Changed</span>")
+        dependencies.invalidate(card)
+
+        assert_same after_rewire, dependencies.envelope(entry)
+
+        File.write(row, "<p><%= item %></p>")
+        dependencies.invalidate(row)
+
+        after_row_edit = dependencies.envelope(entry)
+
+        refute_same after_rewire, after_row_edit
+        assert_equal 2, JSON.parse(after_row_edit)["state"]["@query"].size
+      end
+
+      test "invalidates cached envelopes when a shadowing partial is created or deleted" do
+        fallback_dir = File.join(@project_path, "app", "views", "application")
+        FileUtils.mkdir_p(fallback_dir)
+        File.write(File.join(fallback_dir, "_badge.html.erb"), "<span>Static</span>")
+        entry = write("index.html.erb", %(<div><%= @label %></div><%= render "badge", label: @label %>))
+
+        dependencies = subject
+        before_envelope = dependencies.envelope(entry)
+
+        assert_equal 1, JSON.parse(before_envelope)["state"]["@label"].size
+
+        override = write("_badge.html.erb", "<strong><%= label %></strong>")
+        dependencies.invalidate(override)
+
+        shadowed_envelope = dependencies.envelope(entry)
+
+        refute_same before_envelope, shadowed_envelope
+        assert_equal 2, JSON.parse(shadowed_envelope)["state"]["@label"].size
+
+        File.delete(override)
+        dependencies.invalidate(override)
+
+        restored_envelope = dependencies.envelope(entry)
+
+        refute_same shadowed_envelope, restored_envelope
+        assert_equal 1, JSON.parse(restored_envelope)["state"]["@label"].size
+      end
+
+      test "invalidates slots_for with Pathname paths and leaves unrelated caches intact on missing paths" do
+        entry = write("index.html.erb", "<div><%= @title %></div>")
+        unrelated = write("about.html.erb", "<h1><%= @name %></h1>")
+
+        dependencies = subject
+        before_slots = dependencies.slots_for(entry)
+        before_unrelated = dependencies.envelope(unrelated)
+
+        assert_equal ["@title"], before_slots[0][:state]
+
+        dependencies.invalidate(File.join(@view_root, "nonexistent.html.erb"))
+
+        assert_same before_unrelated, dependencies.envelope(unrelated)
+
+        File.write(entry, "<div><%= @heading %></div>")
+        dependencies.invalidate(Pathname.new(entry))
+
+        after_slots = dependencies.slots_for(entry)
+
+        refute_same before_slots, after_slots
+        assert_equal ["@heading"], after_slots[0][:state]
+        assert_same before_unrelated, dependencies.envelope(unrelated)
+      end
+
+      test "invalidates sidecar component templates when a sibling .rb file changes" do
+        partial = write("_card.html.erb", "<%# locals: (item:) %><span><%= badge_label %></span><span><%= item %></span>")
+        sidecar = File.join(@view_root, "_card.rb")
+        entry = write("index.html.erb", %(<div><%= @query %></div><%= render "posts/card", item: @query %>))
+
+        dependencies = subject
+        before_envelope = dependencies.envelope(entry)
+        analyzer = dependencies.instance_variable_get(:@dependencies)
+
+        assert_equal ["badge_label"], analyzer.analyze(partial).unknown_calls
+
+        File.write(sidecar, "class Card\n  def badge_label; end\nend\n")
+        dependencies.invalidate(sidecar)
+
+        after_envelope = dependencies.envelope(entry)
+
+        refute_same before_envelope, after_envelope
+        assert_empty analyzer.analyze(partial).unknown_calls
+        assert_equal ["badge_label"], analyzer.analyze(partial).helper_calls
+      end
+
+      test "clears all cached slot state on clear_cache!" do
+        entry = write("index.html.erb", "<div><%= @title %></div>")
+        dependencies = subject
+        first = dependencies.envelope(entry)
+
+        File.write(entry, "<div><%= @heading %></div>")
+        dependencies.clear_cache!
+        updated = dependencies.envelope(entry)
+
+        refute_same first, updated
+        assert_equal({ "heading" => "@heading" }, JSON.parse(updated)["params"])
+      end
+
+      test "handles concurrent reads, invalidations, and clear_cache! calls without deadlocking" do
+        entry = page_with_partial
+        partial = File.join(@view_root, "_search.html.erb")
+        dependencies = subject
+
+        readers = Array.new(3) do
+          Thread.new do
+            10.times do
+              envelope = dependencies.envelope(entry)
+              assert JSON.parse(envelope).key?("state")
+              assert_predicate dependencies.slots_for(entry), :frozen?
+            end
+          end
+        end
+
+        invalidators = [
+          Thread.new { 10.times { dependencies.invalidate(partial) } },
+          Thread.new { 5.times { dependencies.clear_cache! } }
+        ]
+
+        (readers + invalidators).each(&:join)
+      end
     end
   end
 end
