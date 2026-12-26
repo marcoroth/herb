@@ -27,8 +27,8 @@ module Herb
 
         BINDING_NODES: Array[untyped]
 
-        # : (untyped) -> void
-        def initialize: (untyped) -> void
+        # : (untyped, String?) -> void
+        def initialize: (untyped, String?) -> void
 
         # : (untyped) -> Tag?
         def for: (untyped) -> Tag?
@@ -47,8 +47,17 @@ module Herb
         # : () -> RubyProgram?
         def ruby_program: () -> RubyProgram?
 
+        # : () -> RubyProgram?
+        def program_from_source: () -> RubyProgram?
+
         # : (Array[untyped]) -> Array[untyped]
         def guards_of: (Array[untyped]) -> Array[untyped]
+
+        # : (Array[untyped]) -> Array[untyped]
+        def without_guards: (Array[untyped]) -> Array[untyped]
+
+        # : (untyped) -> bool
+        def guarded?: (untyped) -> bool
 
         # : (untyped, Array[untyped]) -> Array[String]
         def names_bound_by: (untyped, Array[untyped]) -> Array[String]

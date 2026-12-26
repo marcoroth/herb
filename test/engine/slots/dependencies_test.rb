@@ -677,6 +677,25 @@ module Engine
 
         assert_equal [["title"], :identity], [slot[:state], slot[:mode]]
       end
+
+      test "derives a slot after a case whose pattern may have replaced the local" do
+        slot = dependencies_for("<%# locals: (title:) %><% case @row %><% in {title:} %>a<% else %>b<% end %><%= title %>").values.last
+
+        assert_equal [["@row", "title"], :derived], [slot[:state], slot[:mode]]
+      end
+
+      test "follows a pattern when the document was compiled without a Prism program" do
+        compile = lambda do |source, path|
+          visitor = Herb::Engine::Slots::Visitor.new(mark: false)
+          Herb::Engine.new(source, visitors: [visitor], filename: path, parser_options: { prism_program: false })
+          visitor
+        end
+
+        entry = write("index.html.erb", "<% case @data %><% in {items:} %><% items.each do |item| %><p id=\"<%= item %>\"><%= item %></p><% end %><% end %>")
+        dependencies = Herb::Engine::Slots::Dependencies.new(@project_path, compile: compile)
+
+        assert_equal([[0, :structural]], dependencies.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
+      end
     end
   end
 end

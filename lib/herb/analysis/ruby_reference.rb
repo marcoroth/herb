@@ -43,9 +43,13 @@ module Herb
         nodes.any? { |node| names?(node, target) }
       end
 
-      #: (untyped) -> Array[untyped]
-      def self.reads_in(node)
-        descendants(node).reject { |child| declaration?(child) }
+      #: (untyped, ?Array[String]) -> Array[untyped]
+      def self.reads_in(node, shadowed = [])
+        inner = scope?(node) ? shadowed | declared_in(node.parameters) : shadowed
+        hidden = declaration?(node) || (node.respond_to?(:name) && inner.include?(node.name.to_s))
+        reads = hidden ? [] : [node] #: Array[untyped]
+
+        reads + node.compact_child_nodes.flat_map { |child| reads_in(child, inner) }
       end
 
       #: (Array[untyped], String?) -> bool
@@ -57,7 +61,16 @@ module Herb
 
       #: (untyped) -> Array[String]
       def self.declared_in(node)
-        descendants(node).filter_map { |child| child.name&.to_s if declaration?(child) }
+        return [] if node.nil? || scope?(node) || node.is_a?(Prism::PinnedExpressionNode)
+
+        names = declaration?(node) ? [node.name&.to_s].compact : [] #: Array[String]
+
+        names + node.compact_child_nodes.flat_map { |child| declared_in(child) }
+      end
+
+      #: (untyped) -> bool
+      def self.scope?(node)
+        node.is_a?(Prism::BlockNode) || node.is_a?(Prism::LambdaNode)
       end
 
       #: (untyped) -> bool

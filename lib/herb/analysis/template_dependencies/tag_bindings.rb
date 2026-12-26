@@ -29,9 +29,10 @@ module Herb
           Herb::AST::ERBOpenTagNode
         ].freeze #: Array[untyped]
 
-        #: (untyped) -> void
-        def initialize(document)
+        #: (untyped, String?) -> void
+        def initialize(document, source)
           @document = document
+          @source = source
           @tags = {} #: Hash[untyped, Tag?]
           @tags.compare_by_identity
         end
@@ -57,11 +58,12 @@ module Herb
           return nil if ruby_nodes.empty?
 
           guards = guards_of(ruby_nodes)
+          unguarded = without_guards(ruby_nodes)
 
           Tag.new(
-            reads: ruby_nodes.flat_map { |ruby_node| RubyReference.reads_in(ruby_node) },
+            reads: unguarded.flat_map { |ruby_node| RubyReference.reads_in(ruby_node) },
             guard_reads: guards.flat_map { |guard| RubyReference.reads_in(guard) },
-            names: names_bound_by(node, ruby_nodes)
+            names: names_bound_by(node, unguarded)
           )
         end
 
@@ -76,17 +78,38 @@ module Herb
         def ruby_program
           return @ruby_program if defined?(@ruby_program)
 
-          @ruby_program = ::Herb::RubyProgram.for(@document)
+          @ruby_program = ::Herb::RubyProgram.for(@document) || program_from_source
+        end
+
+        #: () -> RubyProgram?
+        def program_from_source
+          source = @source
+
+          ::Herb::RubyProgram.for(::Herb.parse(source, prism_program: true).value) if source
         end
 
         #: (Array[untyped]) -> Array[untyped]
         def guards_of(patterns)
-          patterns.filter_map { |pattern| pattern.predicate if pattern.is_a?(Prism::IfNode) || pattern.is_a?(Prism::UnlessNode) }
+          patterns.filter_map { |pattern| pattern.predicate if guarded?(pattern) }
+        end
+
+        #: (Array[untyped]) -> Array[untyped]
+        def without_guards(patterns)
+          patterns.flat_map { |pattern| guarded?(pattern) ? pattern.statements.body : [pattern] }
+        end
+
+        #: (untyped) -> bool
+        def guarded?(pattern)
+          pattern.is_a?(Prism::IfNode) || pattern.is_a?(Prism::UnlessNode)
         end
 
         #: (untyped, Array[untyped]) -> Array[String]
         def names_bound_by(node, ruby_nodes)
-          binding_nodes = node.is_a?(Herb::AST::ERBInNode) || node.is_a?(Herb::AST::ERBForNode) ? ruby_nodes : ruby_nodes.grep(Prism::BlockParametersNode)
+          binding_nodes = case node
+                          when Herb::AST::ERBInNode then ruby_nodes
+                          when Herb::AST::ERBForNode then ruby_nodes.take(1)
+                          else ruby_nodes.grep(Prism::BlockParametersNode)
+                          end
 
           binding_nodes.flat_map { |binding_node| RubyReference.declared_in(binding_node) }
         end

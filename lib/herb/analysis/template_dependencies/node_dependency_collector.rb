@@ -8,7 +8,18 @@ module Herb
   module Analysis
     class TemplateDependencies
       class NodeDependencyCollector < ::Herb::Visitor
-        BRANCH_BODY_PROPERTIES = [:statements, :body, :children, :conditions].freeze #: Array[Symbol]
+        Flow = Data.define(
+          :aliases, #: Set[String]
+          :rebound  #: bool
+        )
+
+        BRANCH_BODY_PROPERTIES = [:statements, :body].freeze #: Array[Symbol]
+        EXCLUSIVE_BRANCH_NODES = [
+          Herb::AST::ERBIfNode,
+          Herb::AST::ERBUnlessNode,
+          Herb::AST::ERBCaseNode,
+          Herb::AST::ERBCaseMatchNode
+        ].freeze #: Array[untyped]
         BRANCH_CONTINUATION_PROPERTIES = [:subsequent, :else_clause, :rescue_clause, :ensure_clause].freeze #: Array[Symbol]
         ASSIGNMENT_NODES = [
           Prism::LocalVariableWriteNode,
@@ -33,6 +44,7 @@ module Herb
           @tag_bindings = tag_bindings
           @subject_read = false #: bool
           @rebound = false #: bool
+          @locals = Set.new #: Set[String]
         end
 
         def visit_document_node(node)
@@ -42,7 +54,9 @@ module Herb
         def visit_html_element_node(node)
           visit(node.open_tag) if node.open_tag
 
-          with_bindings(node) { visit_children_with_paths(node.body) }
+          return visit_children_with_paths(node.body) unless node.open_tag.is_a?(Herb::AST::ERBOpenTagNode)
+
+          within_block(node.open_tag) { visit_children_with_paths(node.body) }
         end
 
         def visit_html_open_tag_node(node)
@@ -76,7 +90,14 @@ module Herb
         def visit_erb_in_node(node)
           check_erb_expression(node, :expression)
 
-          visit_branching_node(node)
+          bind_names(node)
+          visit_children_with_paths(node.statements)
+        end
+
+        def visit_erb_strict_locals_node(node)
+          node.locals.each { |local| @locals << local.name.value if local.name }
+
+          super
         end
 
         def visit_erb_node(node)
@@ -124,11 +145,13 @@ module Herb
         def visit_children_with_paths(children)
           return unless children.is_a?(Array)
 
-          children.each_with_index do |child, index|
-            @path.push(index)
-            visit(child)
-            @path.pop
-          end
+          children.each_with_index { |child, index| visit_child_with_path(child, index) }
+        end
+
+        def visit_child_with_path(child, index)
+          @path.push(index)
+          visit(child)
+          @path.pop
         end
 
         def check_block_for_state(node, type)
@@ -138,41 +161,99 @@ module Herb
         end
 
         def visit_branching_node(node)
-          with_bindings(node) do
-            BRANCH_BODY_PROPERTIES.each do |property|
-              next unless node.respond_to?(property)
+          return within_block(node) { visit_branches(node) } if node.respond_to?(:block_arguments)
 
-              visit_children_with_paths(node.send(property))
-            end
+          outer_subject = @subject_read
+          @subject_read = reads_state?(node) if node.is_a?(Herb::AST::ERBCaseMatchNode)
 
-            BRANCH_CONTINUATION_PROPERTIES.each do |property|
-              next unless node.respond_to?(property)
+          visit_branches(node)
+        ensure
+          @subject_read = outer_subject unless outer_subject.nil?
+        end
 
-              child = node.send(property)
-              next unless child
+        def visit_branches(node)
+          before = flow
 
-              visit(child)
-            end
+          bind_names(node) if node.is_a?(Herb::AST::ERBForNode)
+          visit_children_with_paths(node.children) if node.respond_to?(:children)
+
+          entered = flow
+          outcomes = body_outcomes(node) + condition_outcomes(node, entered)
+          resumed = exclusive_branches?(node) ? entered : join([entered, *outcomes])
+
+          continuations = continuations_of(node)
+          outcomes += continuations.map { |child| outcome_of(resumed) { visit(child) } }
+          outcomes << before unless always_enters_a_branch?(node, continuations)
+
+          resume(join(outcomes))
+        end
+
+        def body_outcomes(node)
+          BRANCH_BODY_PROPERTIES.filter_map do |property|
+            next unless node.respond_to?(property)
+
+            outcome_of(flow) { visit_children_with_paths(node.send(property)) }
           end
         end
 
-        #: (untyped) { () -> untyped } -> untyped
-        def with_bindings(node)
-          outer = [@aliases.dup, @rebound, @subject_read]
+        def condition_outcomes(node, entered)
+          return [] unless node.respond_to?(:conditions)
 
-          @subject_read = reads_state?(node) if node.is_a?(Herb::AST::ERBCaseMatchNode)
-
-          bind_names(opener_of(node))
-
-          yield
-        ensure
-          @aliases, @rebound, @subject_read = outer if outer
+          node.conditions.each_with_index.map do |condition, index|
+            outcome_of(entered) { visit_child_with_path(condition, index) }
+          end
         end
 
-        def opener_of(node)
-          return node unless node.is_a?(Herb::AST::HTMLElementNode)
+        def continuations_of(node)
+          BRANCH_CONTINUATION_PROPERTIES.filter_map { |property| node.send(property) if node.respond_to?(property) }
+        end
 
-          node.open_tag.is_a?(Herb::AST::ERBOpenTagNode) ? node.open_tag : node
+        def exclusive_branches?(node)
+          EXCLUSIVE_BRANCH_NODES.any? { |type| node.is_a?(type) }
+        end
+
+        def always_enters_a_branch?(node, continuations)
+          return true if node.is_a?(Herb::AST::ERBCaseMatchNode)
+
+          exclusive_branches?(node) && continuations.any?
+        end
+
+        #: () -> Flow
+        def flow
+          Flow.new(aliases: @aliases.dup, rebound: @rebound)
+        end
+
+        #: (Flow) -> void
+        def resume(flow)
+          @aliases = flow.aliases.dup
+          @rebound = flow.rebound
+        end
+
+        #: (Array[Flow]) -> Flow
+        def join(flows)
+          Flow.new(aliases: flows.map(&:aliases).reduce(Set.new, :|), rebound: flows.any?(&:rebound))
+        end
+
+        #: (Flow) { () -> untyped } -> Flow
+        def outcome_of(start)
+          resume(start)
+          yield
+
+          flow
+        end
+
+        #: (untyped) { () -> untyped } -> void
+        def within_block(opener)
+          before = flow
+          outer_locals = @locals.dup
+          names = bound_names(opener)
+
+          bind_names(opener)
+          yield
+
+          @aliases = before.aliases | (@aliases & (outer_locals - names))
+          @rebound = before.rebound || (@rebound && !names.include?(@state))
+          @locals = outer_locals
         end
 
         def bind_names(opener)
@@ -180,9 +261,11 @@ module Herb
 
           return if names.empty?
 
+          @locals.merge(names)
+
           read = opener.is_a?(Herb::AST::ERBInNode) ? @subject_read : reads_state?(opener)
 
-          @rebound = read if names.include?(@state)
+          @rebound = true if names.include?(@state)
 
           read ? @aliases.merge(names) : @aliases.subtract(names)
         end
@@ -199,13 +282,24 @@ module Herb
           tag = @tag_bindings&.for(node)
 
           return references_state?(own_expression(node)) unless tag
+
           return true if reads_any?(tag.reads, @aliases)
 
-          @subject_read && node.is_a?(Herb::AST::ERBInNode) && reads_any?(tag.guard_reads, tag.names)
+          tag.guard_reads.any? && reads_any?(tag.guard_reads, guard_aliases(tag))
+        end
+
+        def guard_aliases(tag)
+          @subject_read ? @aliases | tag.names : @aliases - tag.names
         end
 
         def reads_any?(reads, names)
           names.any? { |name| RubyReference.any_named?(reads, name) }
+        end
+
+        def opener_of(node)
+          return node unless node.is_a?(Herb::AST::HTMLElementNode)
+
+          node.open_tag.is_a?(Herb::AST::ERBOpenTagNode) ? node.open_tag : node
         end
 
         def reads_state_within?(node)
@@ -213,36 +307,38 @@ module Herb
           return false unless node.respond_to?(:child_nodes)
           return true if node.is_a?(Herb::AST::HTMLElementNode) && node.open_tag && reads_state_within?(node.open_tag)
 
-          with_bindings(node) { node.child_nodes.compact.any? { |child| reads_state_within?(child) } }
+          before = flow
+          outer_subject = @subject_read
+          @subject_read = reads_state?(node) if node.is_a?(Herb::AST::ERBCaseMatchNode)
+
+          bind_names(opener_of(node))
+
+          node.child_nodes.compact.any? { |child| reads_state_within?(child) }
+        ensure
+          resume(before) if before
+          @subject_read = outer_subject unless outer_subject.nil?
         end
 
         def bind_assignments(node)
-          code = node.content&.value&.strip
+          code = own_expression(node)
 
           return unless code
 
-          assigned_names(code).each { |name| @aliases.add(name) }
+          assignments_in(code).each do |assignment|
+            name = assignment.name.to_s
+            right = right_hand_side(assignment)
+
+            @locals << name
+            @aliases << name if right && references_state?(right)
+          end
         end
 
-        def assigned_names(code)
+        def assignments_in(code)
           result = Prism.parse(code)
 
           return [] if result.errors.any?
 
-          names = [] #: Array[String]
-          collect_assignments(result.value, names)
-
-          names
-        end
-
-        def collect_assignments(node, names)
-          if ASSIGNMENT_NODES.any? { |type| node.is_a?(type) }
-            right = right_hand_side(node)
-
-            names << node.name.to_s if right && references_state?(right)
-          end
-
-          node.child_nodes.compact.each { |child| collect_assignments(child, names) }
+          RubyReference.descendants(result.value).select { |node| ASSIGNMENT_NODES.any? { |type| node.is_a?(type) } }
         end
 
         def right_hand_side(node)

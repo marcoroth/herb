@@ -229,7 +229,7 @@ module Herb
           reached = {} #: Hash[String, Hash[Array[Integer], Array[Hash[Symbol, untyped]]]]
 
           names.each do |name|
-            nodes = @dependencies.nodes_in(ast, name, conditions_only: true)
+            nodes = @dependencies.nodes_in(ast, name, conditions_only: true, source: source)
 
             next if nodes.empty?
 

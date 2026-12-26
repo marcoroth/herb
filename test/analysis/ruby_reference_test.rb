@@ -66,6 +66,20 @@ class RubyReferenceTest < Minitest::Spec
 
     assert_equal true, Herb::Analysis::RubyReference.any_named?(Herb::Analysis::RubyReference.reads_in(block), "title")
     assert_equal false, Herb::Analysis::RubyReference.any_named?(Herb::Analysis::RubyReference.reads_in(block.block), "title")
-    assert_equal ["title", "size"], Herb::Analysis::RubyReference.declared_in(block.block)
+    assert_equal ["title", "size"], Herb::Analysis::RubyReference.declared_in(block.block.parameters)
+  end
+
+  test "a block parameter hides the outer name inside its own block only" do
+    call = Prism.parse("title.select { |title| title.ok? }.map { |item| title }").value.statements.body.first
+    names = ->(node) { Herb::Analysis::RubyReference.reads_in(node).count { |read| Herb::Analysis::RubyReference.names?(read, "title") } }
+
+    assert_equal 1, names.call(call.receiver)
+    assert_equal 2, names.call(call)
+  end
+
+  test "a parameter of a nested block is not declared by the code around it" do
+    pattern = Prism.parse("items.any? { |title| title }").value
+
+    assert_equal [], Herb::Analysis::RubyReference.declared_in(pattern)
   end
 end

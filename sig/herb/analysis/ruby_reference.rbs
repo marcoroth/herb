@@ -17,14 +17,17 @@ module Herb
       # : (String?, String?) -> bool
       def self.references?: (String?, String?) -> bool
 
-      # : (untyped) -> Array[untyped]
-      def self.reads_in: (untyped) -> Array[untyped]
+      # : (untyped, ?Array[String]) -> Array[untyped]
+      def self.reads_in: (untyped, ?Array[String]) -> Array[untyped]
 
       # : (Array[untyped], String?) -> bool
       def self.any_named?: (Array[untyped], String?) -> bool
 
       # : (untyped) -> Array[String]
       def self.declared_in: (untyped) -> Array[String]
+
+      # : (untyped) -> bool
+      def self.scope?: (untyped) -> bool
 
       # : (untyped) -> bool
       def self.declaration?: (untyped) -> bool

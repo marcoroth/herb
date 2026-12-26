@@ -83,11 +83,11 @@ module Herb
 
         ast = ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, prism_program: true, track_whitespace: true, iteration_nodes: true).value
 
-        nodes_in(ast, state, conditions_only: conditions_only)
+        nodes_in(ast, state, conditions_only: conditions_only, source: source)
       end
 
-      def nodes_in(ast, state, conditions_only: false)
-        collector = NodeDependencyCollector.new(state, @helper_registry, @custom_helpers, conditions_only: conditions_only, tag_bindings: tag_bindings_of(ast))
+      def nodes_in(ast, state, conditions_only: false, source: nil)
+        collector = NodeDependencyCollector.new(state, @helper_registry, @custom_helpers, conditions_only: conditions_only, tag_bindings: tag_bindings_of(ast, source))
         ast.accept(collector)
 
         collector.affected
@@ -370,11 +370,11 @@ module Herb
         name
       end
 
-      def tag_bindings_of(ast)
+      def tag_bindings_of(ast, source)
         return @tag_bindings if @tag_bindings_document.equal?(ast)
 
         @tag_bindings_document = ast
-        @tag_bindings = TagBindings.new(ast)
+        @tag_bindings = TagBindings.new(ast, source)
       end
 
       def trace_state(entry_point, state)
