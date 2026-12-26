@@ -653,7 +653,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
         AST_NODE_T* value_node = (AST_NODE_T*) hb_array_pointer_get(size_attribute_node->value->children, 0);
         position_T position = size_attribute_node->base.location.start;
 
-        char* size_expression = extract_interpolated_string_option_source(
+        char* size_expression = extract_dynamic_option_as_receiver(
           parse_context->info->call_node,
           parse_context->prism_source,
           "size",

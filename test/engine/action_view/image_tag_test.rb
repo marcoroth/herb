@@ -61,6 +61,18 @@ module Engine
       test "image_tag with an interpolation after a digit" do
         assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: "1#{digit}x32" %>', { digit: 6 })
       end
+
+      test "image_tag with a ternary size" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: large ? "32x32" : "16x16" %>', { large: true })
+      end
+
+      test "image_tag with an operator in the size" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: width + "x32" %>', { width: "16" })
+      end
+
+      test "image_tag with an interpolated size in a braced hash" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", { size: "#{width}x32" } %>', { width: 16 })
+      end
     end
   end
 end

@@ -125,5 +125,35 @@ module Analyze::ActionView::AssetTagHelper
         <%= image_tag "icon.png", size: "1#{digit}x32" %>
       HTML
     end
+
+    test "image_tag with a ternary size" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: large ? "32x32" : "16x16" %>
+      HTML
+    end
+
+    test "image_tag with an operator in the size" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: width + "x32" %>
+      HTML
+    end
+
+    test "image_tag with a method call size" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: icon.size %>
+      HTML
+    end
+
+    test "image_tag with a ternary size in a braced hash" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", { size: large ? "32x32" : "16x16" } %>
+      HTML
+    end
+
+    test "image_tag with an interpolated size in a braced hash" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", { size: "#{width}x32" } %>
+      HTML
+    end
   end
 end
