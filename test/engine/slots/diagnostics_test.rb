@@ -16,7 +16,7 @@ module Engine
       THREE_BAD_STATES = <<~ERB
         <h1>Report</h1>
         <%# herb:state (rate: 1.0, draft: { title: "" }, tally: []) %>
-        <div><%= rate %><%= draft %><%= tally %></div>
+        <div><%= rate %><%= draft.to_a %><%= tally %></div>
       ERB
 
       THREE_FAMILIES = <<~ERB

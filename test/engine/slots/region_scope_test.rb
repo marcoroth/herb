@@ -115,7 +115,7 @@ module Engine
         payload = View.new(values_templates).render(:reactions)
 
         assert_equal "#{SCOPE}.0", payload[:occurrence]
-        assert_equal(["#{SCOPE}.0", "#{SCOPE}.1"], payload[:slots].values_at(0, 1).map { |chip| chip[/occurrence: "([^"]+)"/, 1] })
+        assert_equal(["#{SCOPE}.0", "#{SCOPE}.1"], payload[:slots].values_at(0, 1).map { |chip| chip[/occurrence(?:: |=>)"([^"]+)"/, 1] })
       end
 
       test "the scope ends when the partial raises" do

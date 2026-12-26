@@ -33,8 +33,8 @@ module Engine
       engine = Herb::Engine.new(template, escape: false, visitors: [Herb::Engine::OptimizeVisitor.new])
       herb_result = action_view_eval(engine.src, locals)
       rails_result = render_with_action_view(template, locals)
-      herb_snapshot_key = { source: template, type: "herb_output", action_view_helpers: true }.to_s
-      rails_snapshot_key = { source: template, type: "rails_output", action_view_helpers: true }.to_s
+      herb_snapshot_key = stable_inspect({ source: template, type: "herb_output", action_view_helpers: true })
+      rails_snapshot_key = stable_inspect({ source: template, type: "rails_output", action_view_helpers: true })
 
       assert_snapshot_matches(herb_result, herb_snapshot_key)
       assert_snapshot_matches(rails_result, rails_snapshot_key)
@@ -70,11 +70,11 @@ module Engine
 
       result = action_view_eval(engine.src, locals)
 
-      snapshot_key = {
+      snapshot_key = stable_inspect({
         source: template,
         locals: locals,
         options: { action_view_helpers: true },
-      }.to_s
+      })
 
       assert_snapshot_matches(result, snapshot_key)
     end

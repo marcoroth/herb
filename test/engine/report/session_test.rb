@@ -234,7 +234,7 @@ module Engine
         [reached, refused, klass.current.diagnostics.map(&:code)]
       end
 
-      reached, refused, collected = ractor.value
+      reached, refused, collected = ractor.respond_to?(:value) ? ractor.value : ractor.take
 
       assert reached, "expected fiber storage to still be inherited into the ractor"
       assert refused, "expected the inherited session to be refused"
