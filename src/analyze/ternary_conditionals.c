@@ -285,6 +285,7 @@ static void transform_ternary_array(
 
     pm_node_t* ternary_node = find_ternary_statement(erb_node->analyzed_ruby);
     if (!ternary_node) { continue; }
+    if (prism_node_contains_heredoc(ternary_node, pm_parser_start(erb_node->analyzed_ruby->parser))) { continue; }
 
     AST_NODE_T* replacement = transform_ternary_expression(
       erb_node,

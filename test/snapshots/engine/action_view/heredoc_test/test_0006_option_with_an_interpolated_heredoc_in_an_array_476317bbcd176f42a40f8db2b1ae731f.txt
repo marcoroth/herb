@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0006_option with an interpolated heredoc in an array"
+input: "{source: \"<%= tag.div \\\"Content\\\", class: [<<~TEXT, \\\"card\\\"]\\n  \\\#{size}\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {size: \"box\"}}}"
+---
+_buf = ::String.new; _buf << (tag.div "Content", class: [<<~TEXT, "card"]
+  #{size}
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

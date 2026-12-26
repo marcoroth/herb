@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0007_path option with a direct heredoc"
+input: "{source: \"<%= javascript_include_tag \\\"/application.js\\\", host: <<~TEXT\\n  example.com\\nTEXT\\n%>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="//example.com
+/application.js"></script>

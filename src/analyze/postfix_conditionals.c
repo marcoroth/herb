@@ -367,6 +367,7 @@ static void transform_conditional_array(
 
     pm_node_t* conditional_node = find_postfix_conditional_statement(erb_node->analyzed_ruby);
     if (!conditional_node) { continue; }
+    if (prism_node_contains_heredoc(conditional_node, pm_parser_start(erb_node->analyzed_ruby->parser))) { continue; }
 
     AST_NODE_T* replacement =
       transform_conditional(erb_node, conditional_node, static_node_type, context->source_offsets, context->allocator);

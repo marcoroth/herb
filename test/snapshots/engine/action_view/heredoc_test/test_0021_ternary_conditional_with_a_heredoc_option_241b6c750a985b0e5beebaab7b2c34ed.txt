@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0021_ternary conditional with a heredoc option"
+input: "{source: \"<%= show ? tag.div(\\\"Content\\\", title: <<~TEXT) : tag.p(\\\"Hidden\\\")\\n  Title\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {show: true}}}"
+---
+_buf = ::String.new; _buf << (show ? tag.div("Content", title: <<~TEXT) : tag.p("Hidden")
+  Title
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

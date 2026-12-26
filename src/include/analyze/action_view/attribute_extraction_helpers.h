@@ -29,12 +29,7 @@ hb_array_T* extract_html_attributes_from_keyword_hash(
   hb_allocator_T* allocator
 );
 
-bool option_contains_heredoc(
-  pm_call_node_t* call_node,
-  const uint8_t* source,
-  const char* option_name,
-  hb_allocator_T* allocator
-);
+bool attributes_lose_heredoc(const pm_node_t* hash, const uint8_t* source, const char** source_copied_options);
 
 char* extract_dynamic_option_as_receiver(
   pm_call_node_t* call_node,

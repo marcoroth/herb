@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0019_stylesheet_link_tag with multiple sources and a heredoc nested in an option"
+input: "{source: \"<%= stylesheet_link_tag \\\"/application.css\\\", \\\"/print.css\\\", title: format(<<~TEXT, name)\\n  Title %s\\nTEXT\\n%>\\n\", locals: {name: \"One\"}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/application.css" title="Title One
+" />
+<link rel="stylesheet" href="/print.css" title="Title One
+" />

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0020_javascript_include_tag with multiple sources"
+input: "{source: \"<%= javascript_include_tag(\\\"/one.js\\\", \\\"/two.js\\\", { type: \\\"module\\\" }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="/one.js" type="module"></script>
+<script src="/two.js" type="module"></script>

@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0007_path option with a direct heredoc"
+input: "{source: \"<%= javascript_include_tag \\\"/application.js\\\", host: <<~TEXT\\n  example.com\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (javascript_include_tag "/application.js", host: <<~TEXT
+  example.com
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

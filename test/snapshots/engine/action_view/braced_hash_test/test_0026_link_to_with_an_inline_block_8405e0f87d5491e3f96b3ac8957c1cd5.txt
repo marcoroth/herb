@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0026_link_to with an inline block"
+input: "{source: \"<%= link_to(\\\"/about\\\", { class: \\\"box\\\" }) { \\\"About\\\" } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a class="box" href="/about">About</a>
+'.freeze

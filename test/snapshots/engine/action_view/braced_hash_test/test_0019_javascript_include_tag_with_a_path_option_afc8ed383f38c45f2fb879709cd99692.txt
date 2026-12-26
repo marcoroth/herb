@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0019_javascript_include_tag with a path option"
+input: "{source: \"<%= javascript_include_tag(\\\"/app\\\", { extname: false }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="/app"></script>

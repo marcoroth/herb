@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0017_turbo_frame_tag with a heredoc nested in an option"
+input: "{source: \"<%= turbo_frame_tag \\\"post\\\", src: format(<<~TEXT.chomp, id)\\n  /posts/%s\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {id: 1}}}"
+---
+_buf = ::String.new; _buf << (turbo_frame_tag "post", src: format(<<~TEXT.chomp, id)
+  /posts/%s
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

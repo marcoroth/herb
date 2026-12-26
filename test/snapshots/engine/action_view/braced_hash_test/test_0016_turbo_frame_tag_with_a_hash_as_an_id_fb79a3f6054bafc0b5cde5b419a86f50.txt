@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0016_turbo_frame_tag with a hash as an id"
+input: "{source: \"<%= turbo_frame_tag(\\\"frame\\\", { class: \\\"box\\\" }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="frame_{class: &quot;box&quot;}"></turbo-frame>

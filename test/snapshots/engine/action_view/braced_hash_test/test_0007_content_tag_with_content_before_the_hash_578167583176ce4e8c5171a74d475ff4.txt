@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0007_content_tag with content before the hash"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", { class: \\\"box\\\" }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div class="box">Content</div>

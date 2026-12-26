@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0016_link_to with a heredoc nested in an option"
+input: "{source: \"<%= link_to \\\"Post\\\", \\\"/posts/1\\\", title: format(<<~TEXT, name)\\n  Post %s\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+_buf = ::String.new; _buf << (link_to "Post", "/posts/1", title: format(<<~TEXT, name)
+  Post %s
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

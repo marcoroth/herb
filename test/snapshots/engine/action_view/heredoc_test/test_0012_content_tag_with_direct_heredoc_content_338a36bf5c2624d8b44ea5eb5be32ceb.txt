@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0012_content_tag with direct heredoc content"
+input: "{source: \"<%= content_tag :div, <<~TEXT\\n  Content\\nTEXT\\n%>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>Content
+</div>

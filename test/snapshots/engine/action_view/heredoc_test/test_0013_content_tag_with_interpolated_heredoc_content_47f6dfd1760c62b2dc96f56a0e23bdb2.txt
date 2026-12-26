@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0013_content_tag with interpolated heredoc content"
+input: "{source: \"<%= content_tag :div, <<~TEXT\\n  Content \\\#{name}\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+_buf = ::String.new; _buf << (content_tag :div, <<~TEXT
+  Content #{name}
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

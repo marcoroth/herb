@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0014_tag with a hash and an inline block"
+input: "{source: \"<%= tag.div({ class: \\\"box\\\" }) { \\\"Content\\\" } %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>Content</div>

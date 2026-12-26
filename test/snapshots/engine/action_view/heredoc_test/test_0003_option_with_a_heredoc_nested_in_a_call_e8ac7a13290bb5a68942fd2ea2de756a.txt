@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0003_option with a heredoc nested in a call"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", alt: format(<<~TEXT, name)\\n  Icon %s\\nTEXT\\n%>\\n\", locals: {name: \"One\"}, options: {action_view_helpers: true}}"
+---
+<img alt="Icon One
+" src="/icon.png" />

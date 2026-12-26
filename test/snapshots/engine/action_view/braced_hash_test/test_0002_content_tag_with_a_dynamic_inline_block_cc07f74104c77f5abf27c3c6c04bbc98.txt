@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0002_content_tag with a dynamic inline block"
+input: "{source: \"<%= content_tag(:div, { class: \\\"box\\\" }) { name } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+_buf = ::String.new; _buf << '<div class="box">'.freeze; _buf << (name).to_s; _buf << '</div>
+'.freeze;
+_buf.to_s

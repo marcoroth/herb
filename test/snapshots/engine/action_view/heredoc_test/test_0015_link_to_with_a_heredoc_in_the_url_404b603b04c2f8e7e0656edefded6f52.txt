@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0015_link_to with a heredoc in the url"
+input: "{source: \"<%= link_to \\\"Post\\\", <<~TEXT.chomp\\n  /posts/1\\nTEXT\\n%>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a href="/posts/1">Post</a>

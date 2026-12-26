@@ -421,3 +421,32 @@ void herb_prism_node_serialize(herb_prism_node_T prism_node, pm_buffer_t* buffer
 
   free(comments);
 }
+
+typedef struct {
+  const uint8_t* source;
+  bool found;
+} heredoc_search_T;
+
+static pm_visit_result_t search_heredoc(const pm_node_t* node, void* data) {
+  heredoc_search_T* search = (heredoc_search_T*) data;
+  pm_location_t opening = { 0 };
+
+  switch (node->type) {
+    case PM_STRING_NODE: opening = ((const pm_string_node_t*) node)->opening_loc; break;
+    case PM_INTERPOLATED_STRING_NODE: opening = ((const pm_interpolated_string_node_t*) node)->opening_loc; break;
+    case PM_X_STRING_NODE: opening = ((const pm_x_string_node_t*) node)->opening_loc; break;
+    case PM_INTERPOLATED_X_STRING_NODE: opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc; break;
+    default: break;
+  }
+
+  if (opening.length > 2 && memcmp(search->source + opening.start, "<<", 2) == 0) { search->found = true; }
+
+  return search->found ? PM_VISIT_STOP : PM_VISIT_DESCEND;
+}
+
+bool prism_node_contains_heredoc(const pm_node_t* node, const uint8_t* source) {
+  heredoc_search_T search = { .source = source, .found = false };
+  herb_prism_walk(node, search_heredoc, &search);
+
+  return search.found;
+}

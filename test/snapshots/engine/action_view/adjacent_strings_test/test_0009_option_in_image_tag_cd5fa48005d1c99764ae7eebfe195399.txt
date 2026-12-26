@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0009_option in image_tag"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", alt: \\\"Icon \\\" \\\"size-\\\#{size}\\\" %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {size: 1}}}"
+---
+_buf = ::String.new; _buf << '<img alt="Icon size-'.freeze; _buf << ::Herb::Engine.attr((size)); _buf << '"'.freeze; unless (__herb_attribute = (image_path("/icon.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />
+'.freeze;
+_buf.to_s

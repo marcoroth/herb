@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0003_option with a heredoc nested in a call"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", alt: format(<<~TEXT, name)\\n  Icon %s\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+_buf = ::String.new; _buf << (image_tag "/icon.png", alt: format(<<~TEXT, name)
+  Icon %s
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

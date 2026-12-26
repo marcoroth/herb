@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0005_only static strings"
+input: "{source: \"<%= tag.div \\\"Content\\\", class: \\\"box \\\" \\\"large\\\" %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div class="box large">Content</div>

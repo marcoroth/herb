@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0020_javascript_include_tag with multiple sources"
+input: "{source: \"<%= javascript_include_tag(\\\"/one.js\\\", \\\"/two.js\\\", { type: \\\"module\\\" }) %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<script'.freeze; unless (__herb_attribute = (javascript_path("/one.js"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' type="module"></script>
+<script'.freeze; unless (__herb_attribute = (javascript_path("/two.js"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' type="module"></script>
+'.freeze;
+_buf.to_s

@@ -1,0 +1,44 @@
+---
+source: "Analyze::ActionView::HeredocTest#test_0021_tag.attributes with a heredoc nested in an option"
+input: |2-
+<div <%= tag.attributes title: format(<<~TITLE, name)
+  Title %s
+TITLE
+%>></div>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(4:9))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(4:3))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   │       ├── tag_closing: ">" (location: (4:2)-(4:3))
+    │   │       ├── children: (1 item)
+    │   │       │   └── @ ERBContentNode (location: (1:5)-(4:2))
+    │   │       │       ├── tag_opening: "<%=" (location: (1:5)-(1:8))
+    │   │       │       ├── content: " tag.attributes title: format(<<~TITLE, name)
+    │   │       │         Title %s
+    │   │       │       TITLE
+    │   │       │       " (location: (1:8)-(4:0))
+    │   │       │       ├── tag_closing: "%>" (location: (4:0)-(4:2))
+    │   │       │       ├── parsed: true
+    │   │       │       └── valid: true
+    │   │       │
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   ├── body: []
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (4:3)-(4:9))
+    │   │       ├── tag_opening: "</" (location: (4:3)-(4:5))
+    │   │       ├── tag_name: "div" (location: (4:5)-(4:8))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (4:8)-(4:9))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

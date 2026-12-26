@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0004_static, interpolated and single quoted strings"
+input: "{source: \"<%= tag.div \\\"Content\\\", title: \\\"a\\\" \\\"b\\\" \\\"c\\\#{size}\\\" 'd\\\#{size}' %>\\n\", locals: {size: 1}, options: {action_view_helpers: true}}"
+---
+<div title="abc1d#{size}">Content</div>

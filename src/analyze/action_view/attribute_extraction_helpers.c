@@ -5,7 +5,6 @@
 #include "../../include/lib/hb_buffer.h"
 #include "../../include/lib/hb_string.h"
 #include "../../include/prism/prism_helpers.h"
-#include "../../include/prism/prism_walk.h"
 #include "../../include/util/html_util.h"
 #include "../../include/util/util.h"
 
@@ -446,41 +445,83 @@ static pm_node_t* find_option_value(pm_call_node_t* call_node, const char* optio
   return NULL;
 }
 
-typedef struct {
-  const uint8_t* source;
-  bool found;
-} heredoc_search_T;
+static bool option_key_equals(const pm_node_t* key, const char* name) {
+  const pm_string_t* unescaped = NULL;
 
-static pm_visit_result_t search_heredoc(const pm_node_t* node, void* data) {
-  heredoc_search_T* search = (heredoc_search_T*) data;
-  pm_location_t opening = { 0 };
-
-  switch (node->type) {
-    case PM_STRING_NODE: opening = ((const pm_string_node_t*) node)->opening_loc; break;
-    case PM_INTERPOLATED_STRING_NODE: opening = ((const pm_interpolated_string_node_t*) node)->opening_loc; break;
-    case PM_X_STRING_NODE: opening = ((const pm_x_string_node_t*) node)->opening_loc; break;
-    case PM_INTERPOLATED_X_STRING_NODE: opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc; break;
-    default: break;
+  if (key->type == PM_SYMBOL_NODE) {
+    unescaped = &((const pm_symbol_node_t*) key)->unescaped;
+  } else if (key->type == PM_STRING_NODE) {
+    unescaped = &((const pm_string_node_t*) key)->unescaped;
+  } else {
+    return false;
   }
 
-  if (opening.length > 2 && memcmp(search->source + opening.start, "<<", 2) == 0) { search->found = true; }
+  size_t length = pm_string_length(unescaped);
 
-  return search->found ? PM_VISIT_STOP : PM_VISIT_DESCEND;
+  return length == strlen(name) && memcmp(pm_string_source(unescaped), name, length) == 0;
 }
 
-bool option_contains_heredoc(
-  pm_call_node_t* call_node,
+static bool attribute_value_loses_heredoc(const pm_node_t* value, const uint8_t* source, bool is_nested) {
+  if (value->type == PM_STRING_NODE) { return false; }
+
+  if (value->type == PM_INTERPOLATED_STRING_NODE) {
+    const pm_node_list_t* parts = &((const pm_interpolated_string_node_t*) value)->parts;
+
+    for (size_t index = 0; index < parts->size; index++) {
+      const pm_node_t* part = parts->nodes[index];
+      if (part->type != PM_STRING_NODE && prism_node_contains_heredoc(part, source)) { return true; }
+    }
+
+    return false;
+  }
+
+  if (value->type == PM_ARRAY_NODE && !is_nested && is_static_string_array((pm_array_node_t*) value)) { return false; }
+
+  return prism_node_contains_heredoc(value, source);
+}
+
+static bool attribute_loses_heredoc(
+  const pm_node_t* element,
   const uint8_t* source,
-  const char* option_name,
-  hb_allocator_T* allocator
+  const char** source_copied_options,
+  bool is_nested
 ) {
-  pm_node_t* value = find_option_value(call_node, option_name, allocator);
-  if (!value) { return false; }
+  if (element->type != PM_ASSOC_NODE) { return prism_node_contains_heredoc(element, source); }
 
-  heredoc_search_T search = { .source = source, .found = false };
-  herb_prism_walk(value, search_heredoc, &search);
+  const pm_assoc_node_t* assoc = (const pm_assoc_node_t*) element;
 
-  return search.found;
+  if (prism_node_contains_heredoc(assoc->key, source)) { return true; }
+
+  if (!is_nested) {
+    for (const char** option = source_copied_options; option && *option; option++) {
+      if (option_key_equals(assoc->key, *option)) { return prism_node_contains_heredoc(assoc->value, source); }
+    }
+
+    if (assoc->value->type == PM_HASH_NODE
+        && (option_key_equals(assoc->key, "data") || option_key_equals(assoc->key, "aria"))) {
+      const pm_node_list_t* elements = &((const pm_hash_node_t*) assoc->value)->elements;
+
+      for (size_t index = 0; index < elements->size; index++) {
+        if (attribute_loses_heredoc(elements->nodes[index], source, NULL, true)) { return true; }
+      }
+
+      return false;
+    }
+  }
+
+  return attribute_value_loses_heredoc(assoc->value, source, is_nested);
+}
+
+bool attributes_lose_heredoc(const pm_node_t* hash, const uint8_t* source, const char** source_copied_options) {
+  const pm_node_list_t* elements = hash->type == PM_KEYWORD_HASH_NODE
+                                   ? &((const pm_keyword_hash_node_t*) hash)->elements
+                                   : &((const pm_hash_node_t*) hash)->elements;
+
+  for (size_t index = 0; index < elements->size; index++) {
+    if (attribute_loses_heredoc(elements->nodes[index], source, source_copied_options, false)) { return true; }
+  }
+
+  return false;
 }
 
 char* extract_dynamic_option_as_receiver(

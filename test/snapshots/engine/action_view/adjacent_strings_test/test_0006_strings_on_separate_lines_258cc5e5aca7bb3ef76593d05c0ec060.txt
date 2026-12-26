@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0006_strings on separate lines"
+input: "{source: \"<%= tag.div \\\"Content\\\",\\n      class: \\\"box \\\" \\\\\\n             \\\"size-\\\#{size}\\\" %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {size: 1}}}"
+---
+_buf = ::String.new; _buf << '<div class="box size-'.freeze; _buf << ::Herb::Engine.attr((size)); _buf << '">Content</div>
+'.freeze;
+_buf.to_s

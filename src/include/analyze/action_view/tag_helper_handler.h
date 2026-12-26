@@ -11,6 +11,7 @@
 typedef struct {
   char* tag_name;
   pm_call_node_t* call_node;
+  pm_keyword_hash_node_t options_hash;
   hb_array_T* attributes;
   char* content;
   bool content_is_ruby_expression;
@@ -39,6 +40,7 @@ void tag_helper_info_free(tag_helper_info_T** info);
 const tag_helper_handler_T* const* get_tag_helper_handlers(void);
 size_t get_tag_helper_handlers_count(void);
 
+const pm_node_t* inline_block_expression(const pm_call_node_t* call_node);
 char* extract_inline_block_content(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator);
 
 struct AST_NODE_STRUCT;

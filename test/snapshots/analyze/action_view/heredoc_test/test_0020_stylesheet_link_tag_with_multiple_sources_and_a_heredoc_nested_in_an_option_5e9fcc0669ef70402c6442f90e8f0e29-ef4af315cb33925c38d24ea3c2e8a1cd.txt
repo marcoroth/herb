@@ -1,0 +1,23 @@
+---
+source: "Analyze::ActionView::HeredocTest#test_0020_stylesheet_link_tag with multiple sources and a heredoc nested in an option"
+input: |2-
+<%= stylesheet_link_tag "application", "print", title: format(<<~TITLE, name)
+  Title %s
+TITLE
+%>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(4:2))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " stylesheet_link_tag "application", "print", title: format(<<~TITLE, name)
+    │     Title %s
+    │   TITLE
+    │   " (location: (1:3)-(4:0))
+    │   ├── tag_closing: "%>" (location: (4:0)-(4:2))
+    │   ├── parsed: true
+    │   └── valid: true
+    │
+    └── @ HTMLTextNode (location: (4:2)-(5:0))
+        └── content: "\n"

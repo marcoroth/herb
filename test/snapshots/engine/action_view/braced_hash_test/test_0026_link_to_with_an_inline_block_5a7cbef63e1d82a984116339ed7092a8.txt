@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0026_link_to with an inline block"
+input: "{source: \"<%= link_to(\\\"/about\\\", { class: \\\"box\\\" }) { \\\"About\\\" } %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a class="box" href="/about">About</a>

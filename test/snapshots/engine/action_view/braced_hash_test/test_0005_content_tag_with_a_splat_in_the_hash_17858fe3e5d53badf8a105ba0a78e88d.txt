@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0005_content_tag with a splat in the hash"
+input: "{source: \"<%= content_tag(:div, { **options, class: \\\"box\\\" }) { \\\"Content\\\" } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {options: {id: \"one\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(options || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["class", false]], [], keys: nil)))).to_s; _buf << ' class="box">Content</div>
+'.freeze;
+_buf.to_s

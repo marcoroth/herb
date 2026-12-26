@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0013_turbo_frame_tag id with an ERB block"
+input: "{source: \"<%= turbo_frame_tag \\\"frame-\\\" \\\"one\\\" do %>Content<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<turbo-frame'.freeze; unless (__herb_attribute = ("frame-" "one")).nil?; _buf << ' id="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '>Content</turbo-frame>'.freeze;
+_buf.to_s

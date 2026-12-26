@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0015_link_to with a heredoc in the url"
+input: "{source: \"<%= link_to \\\"Post\\\", <<~TEXT.chomp\\n  /posts/1\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (link_to "Post", <<~TEXT.chomp
+  /posts/1
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

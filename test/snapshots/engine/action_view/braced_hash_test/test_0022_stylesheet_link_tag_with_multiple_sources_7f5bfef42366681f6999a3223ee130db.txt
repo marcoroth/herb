@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0022_stylesheet_link_tag with multiple sources"
+input: "{source: \"<%= stylesheet_link_tag(\\\"/one.css\\\", \\\"/two.css\\\", { media: \\\"print\\\" }) %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("/one.css"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' media="print" />
+<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("/two.css"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' media="print" />
+'.freeze;
+_buf.to_s

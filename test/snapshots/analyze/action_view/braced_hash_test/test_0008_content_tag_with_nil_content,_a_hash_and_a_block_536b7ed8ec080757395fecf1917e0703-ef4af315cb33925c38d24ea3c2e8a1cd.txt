@@ -1,0 +1,53 @@
+---
+source: "Analyze::ActionView::BracedHashTest#test_0008_content_tag with nil content, a hash and a block"
+input: |2-
+<%= content_tag(:div, nil, { class: "box" }) { "Content" } %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:61))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:61))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " content_tag(:div, nil, { class: "box" }) { "Content" } " (location: (1:3)-(1:59))
+    │   │       ├── tag_closing: "%>" (location: (1:59)-(1:61))
+    │   │       ├── tag_name: "div" (location: (1:4)-(1:15))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (1 item)
+    │   │           └── @ HTMLAttributeNode (location: (1:29)-(1:41))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:29)-(1:34))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:29)-(1:34))
+    │   │               │               └── content: "class"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ": " (location: (1:34)-(1:36))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:36)-(1:41))
+    │   │                       ├── open_quote: """ (location: (1:36)-(1:37))
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ LiteralNode (location: (1:37)-(1:40))
+    │   │                       │       └── content: "box"
+    │   │                       │
+    │   │                       ├── close_quote: """ (location: (1:40)-(1:41))
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "div" (location: (1:4)-(1:15))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:0)-(1:61))
+    │   │       └── content: "Content"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (1:61)-(1:61))
+    │   │       └── tag_name: "div" (location: (1:4)-(1:15))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::TagHelper#content_tag"
+    │
+    └── @ HTMLTextNode (location: (1:61)-(2:0))
+        └── content: "\n"

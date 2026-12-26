@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0011_splat with a heredoc"
+input: "{source: \"<%= tag.div \\\"Content\\\", **{ title: <<~TEXT }\\n  Title\\nTEXT\\n%>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="Title
+">Content</div>

@@ -316,21 +316,27 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal(
   return create_html_attribute_with_ruby_literal_precise(name_string, ruby_content, &positions, allocator);
 }
 
-static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
+static void append_interpolated_string_parts(
+  hb_array_T* value_children,
   pm_interpolated_string_node_t* interpolated_node,
   const uint8_t* source,
   position_T start_position,
   position_T end_position,
   hb_allocator_T* allocator
 ) {
-  if (!interpolated_node) { return NULL; }
-
-  hb_array_T* value_children = hb_array_pointer_new(8, allocator);
-
   for (size_t i = 0; i < interpolated_node->parts.size; i++) {
     pm_node_t* part = interpolated_node->parts.nodes[i];
 
-    if (part->type == PM_STRING_NODE) {
+    if (part->type == PM_INTERPOLATED_STRING_NODE) {
+      append_interpolated_string_parts(
+        value_children,
+        (pm_interpolated_string_node_t*) part,
+        source,
+        start_position,
+        end_position,
+        allocator
+      );
+    } else if (part->type == PM_STRING_NODE) {
       pm_string_node_t* string_part = (pm_string_node_t*) part;
       size_t content_length = pm_string_length(&string_part->unescaped);
 
@@ -373,6 +379,20 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
       }
     }
   }
+}
+
+static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
+  pm_interpolated_string_node_t* interpolated_node,
+  const uint8_t* source,
+  position_T start_position,
+  position_T end_position,
+  hb_allocator_T* allocator
+) {
+  if (!interpolated_node) { return NULL; }
+
+  hb_array_T* value_children = hb_array_pointer_new(8, allocator);
+
+  append_interpolated_string_parts(value_children, interpolated_node, source, start_position, end_position, allocator);
 
   token_T* open_quote = create_synthetic_token(allocator, "\"", TOKEN_QUOTE, start_position, start_position);
   token_T* close_quote = create_synthetic_token(allocator, "\"", TOKEN_QUOTE, end_position, end_position);

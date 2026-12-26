@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0009_nested data option with a heredoc nested in a call"
+input: "{source: \"<%= tag.div \\\"Content\\\", data: { label: format(<<~TEXT, name) }\\n  Label %s\\nTEXT\\n%>\\n\", locals: {name: \"One\"}, options: {action_view_helpers: true}}"
+---
+<div data-label="Label One
+">Content</div>

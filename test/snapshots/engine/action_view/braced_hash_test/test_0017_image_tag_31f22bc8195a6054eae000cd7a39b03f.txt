@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0017_image_tag"
+input: "{source: \"<%= image_tag(\\\"/icon.png\\\", { alt: \\\"Icon\\\", skip_pipeline: true }) %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<img alt="Icon"'.freeze; unless (__herb_attribute = (image_path("/icon.png", skip_pipeline: true))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />
+'.freeze;
+_buf.to_s

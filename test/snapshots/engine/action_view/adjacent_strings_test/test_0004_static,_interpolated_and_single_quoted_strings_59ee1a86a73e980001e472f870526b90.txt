@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0004_static, interpolated and single quoted strings"
+input: "{source: \"<%= tag.div \\\"Content\\\", title: \\\"a\\\" \\\"b\\\" \\\"c\\\#{size}\\\" 'd\\\#{size}' %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {size: 1}}}"
+---
+_buf = ::String.new; _buf << '<div title="abc'.freeze; _buf << ::Herb::Engine.attr((size)); _buf << 'd#{size}">Content</div>
+'.freeze;
+_buf.to_s

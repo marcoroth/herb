@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0011_splat with a heredoc"
+input: "{source: \"<%= tag.div \\\"Content\\\", **{ title: <<~TEXT }\\n  Title\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (tag.div "Content", **{ title: <<~TEXT }
+  Title
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

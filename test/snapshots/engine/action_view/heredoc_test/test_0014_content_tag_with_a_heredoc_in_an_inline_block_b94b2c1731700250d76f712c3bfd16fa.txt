@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0014_content_tag with a heredoc in an inline block"
+input: "{source: \"<%= content_tag(:div) { format(<<~TEXT, name) }\\n  Content %s\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+_buf = ::String.new; _buf << (content_tag(:div) { format(<<~TEXT, name) }
+  Content %s
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

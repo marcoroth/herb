@@ -1,0 +1,17 @@
+---
+source: "Analyze::ActionView::BracedHashTest#test_0011_content_tag with a hash and a block argument"
+input: |2-
+<%= content_tag(:div, { class: "box" }, &-> { "Content" }) %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(1:61))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " content_tag(:div, { class: "box" }, &-> { "Content" }) " (location: (1:3)-(1:59))
+    │   ├── tag_closing: "%>" (location: (1:59)-(1:61))
+    │   ├── parsed: true
+    │   └── valid: true
+    │
+    └── @ HTMLTextNode (location: (1:61)-(2:0))
+        └── content: "\n"

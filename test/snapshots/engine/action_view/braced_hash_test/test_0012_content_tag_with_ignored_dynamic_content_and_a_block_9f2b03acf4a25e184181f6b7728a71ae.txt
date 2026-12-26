@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0012_content_tag with ignored dynamic content and a block"
+input: "{source: \"<%= content_tag(:div, name) { \\\"Content\\\" } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+'<div>Content</div>
+'.freeze

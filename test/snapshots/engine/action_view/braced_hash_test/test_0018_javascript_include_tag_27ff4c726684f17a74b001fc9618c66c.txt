@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0018_javascript_include_tag"
+input: "{source: \"<%= javascript_include_tag(\\\"/app.js\\\", { type: \\\"module\\\" }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script type="module" src="/app.js"></script>

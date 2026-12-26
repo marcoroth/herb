@@ -1,0 +1,12 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0023_content_tag block with a heredoc nested in an option"
+input: "{source: \"<%= content_tag :div, title: format(<<~TEXT, name) do\\n  Title %s\\nTEXT\\n%>\\n  Content\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (content_tag :div, title: format(<<~TEXT, name) do
+  Title %s
+TEXT
+;
+ _buf << '
+  Content
+'.freeze; end )
+_buf.to_s

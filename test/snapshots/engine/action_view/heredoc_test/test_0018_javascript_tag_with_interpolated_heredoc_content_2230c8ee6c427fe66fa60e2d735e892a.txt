@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0018_javascript_tag with interpolated heredoc content"
+input: "{source: \"<%= javascript_tag <<~TEXT\\n  console.log(\\\#{id})\\nTEXT\\n%>\\n\", locals: {id: 1}, options: {action_view_helpers: true}}"
+---
+<script>
+//<![CDATA[
+console.log(1)
+
+//]]>
+</script>

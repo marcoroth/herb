@@ -1,0 +1,29 @@
+---
+source: "Analyze::ActionView::BracedHashTest#test_0015_tag with a hash and an ERB block"
+input: |2-
+<%= tag.div({ class: "box" }) do %>Content<% end %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBBlockNode (location: (1:0)-(1:51))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " tag.div({ class: "box" }) do " (location: (1:3)-(1:33))
+    │   ├── tag_closing: "%>" (location: (1:33)-(1:35))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:35)-(1:42))
+    │   │       └── content: "Content"
+    │   │
+    │   ├── block_arguments: []
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:42)-(1:51))
+    │           ├── tag_opening: "<%" (location: (1:42)-(1:44))
+    │           ├── content: " end " (location: (1:44)-(1:49))
+    │           └── tag_closing: "%>" (location: (1:49)-(1:51))
+    │
+    │
+    └── @ HTMLTextNode (location: (1:51)-(2:0))
+        └── content: "\n"

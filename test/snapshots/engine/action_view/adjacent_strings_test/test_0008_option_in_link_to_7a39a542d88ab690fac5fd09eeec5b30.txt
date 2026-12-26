@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0008_option in link_to"
+input: "{source: \"<%= link_to \\\"About\\\", \\\"/about\\\", class: \\\"box \\\" \\\"size-\\\#{size}\\\" %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {size: 1}}}"
+---
+_buf = ::String.new; _buf << '<a class="box size-'.freeze; _buf << ::Herb::Engine.attr((size)); _buf << '" href="/about">About</a>
+'.freeze;
+_buf.to_s

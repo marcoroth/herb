@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0002_option with a direct interpolated heredoc"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", alt: <<~TEXT\\n  Icon \\\#{name}\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+_buf = ::String.new; _buf << '<img alt="Icon '.freeze; _buf << ::Herb::Engine.attr((name)); _buf << '
+"'.freeze; unless (__herb_attribute = (image_path("/icon.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />
+'.freeze;
+_buf.to_s

@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0021_stylesheet_link_tag"
+input: "{source: \"<%= stylesheet_link_tag(\\\"/app.css\\\", { media: \\\"print\\\" }) %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("/app.css"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' media="print" />
+'.freeze;
+_buf.to_s

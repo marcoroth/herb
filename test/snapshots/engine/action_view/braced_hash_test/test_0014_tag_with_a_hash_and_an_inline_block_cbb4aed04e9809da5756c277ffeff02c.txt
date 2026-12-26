@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0014_tag with a hash and an inline block"
+input: "{source: \"<%= tag.div({ class: \\\"box\\\" }) { \\\"Content\\\" } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (tag.div({ class: "box" }) { "Content" }).to_s; _buf << '
+'.freeze;
+_buf.to_s

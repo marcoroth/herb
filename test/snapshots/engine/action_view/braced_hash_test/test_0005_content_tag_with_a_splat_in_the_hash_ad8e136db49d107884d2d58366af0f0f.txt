@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0005_content_tag with a splat in the hash"
+input: "{source: \"<%= content_tag(:div, { **options, class: \\\"box\\\" }) { \\\"Content\\\" } %>\\n\", locals: {options: {id: \"one\"}}, options: {action_view_helpers: true}}"
+---
+<div id="one" class="box">Content</div>

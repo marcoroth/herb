@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0019_javascript_include_tag with a path option"
+input: "{source: \"<%= javascript_include_tag(\\\"/app\\\", { extname: false }) %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<script'.freeze; unless (__herb_attribute = (javascript_path("/app", extname: false))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '></script>
+'.freeze;
+_buf.to_s

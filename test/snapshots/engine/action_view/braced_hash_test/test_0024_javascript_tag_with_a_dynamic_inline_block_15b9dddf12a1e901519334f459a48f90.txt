@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0024_javascript_tag with a dynamic inline block"
+input: "{source: \"<%= javascript_tag({ type: \\\"module\\\" }) { code } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {code: \"run()\"}}}"
+---
+_buf = ::String.new; _buf << '<script type="module">'.freeze; _buf << ::Herb::Engine.raw("\n//<![CDATA[\n".freeze); _buf << ::Herb::Engine.js((code)); _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>
+'.freeze;
+_buf.to_s

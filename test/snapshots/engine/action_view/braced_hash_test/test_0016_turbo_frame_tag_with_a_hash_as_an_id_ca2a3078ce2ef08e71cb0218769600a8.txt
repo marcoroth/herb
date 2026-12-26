@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0016_turbo_frame_tag with a hash as an id"
+input: "{source: \"<%= turbo_frame_tag(\\\"frame\\\", { class: \\\"box\\\" }) %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (turbo_frame_tag("frame", { class: "box" })).to_s; _buf << '
+'.freeze;
+_buf.to_s

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0009_content_tag with a hash and no block"
+input: "{source: \"<%= content_tag(:div, { class: \\\"box\\\" }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>{class: &quot;box&quot;}</div>

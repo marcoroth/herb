@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0018_javascript_tag with interpolated heredoc content"
+input: "{source: \"<%= javascript_tag <<~TEXT\\n  console.log(\\\#{id})\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {id: 1}}}"
+---
+_buf = ::String.new; _buf << (javascript_tag <<~TEXT
+  console.log(#{id})
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0002_interpolated string before a static string"
+input: "{source: \"<%= tag.div \\\"Content\\\", class: \\\"size-\\\#{size}\\\" \\\" box\\\" %>\\n\", locals: {size: 1}, options: {action_view_helpers: true}}"
+---
+<div class="size-1 box">Content</div>

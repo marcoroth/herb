@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0001_option with a direct heredoc"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", alt: <<~TEXT\\n  Icon\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<img alt="Icon
+"'.freeze; unless (__herb_attribute = (image_path("/icon.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />
+'.freeze;
+_buf.to_s

@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0009_nested data option with a heredoc nested in a call"
+input: "{source: \"<%= tag.div \\\"Content\\\", data: { label: format(<<~TEXT, name) }\\n  Label %s\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"One\"}}}"
+---
+_buf = ::String.new; _buf << (tag.div "Content", data: { label: format(<<~TEXT, name) }
+  Label %s
+TEXT
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

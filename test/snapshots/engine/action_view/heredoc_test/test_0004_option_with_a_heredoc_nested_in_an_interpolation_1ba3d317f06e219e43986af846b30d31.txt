@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0004_option with a heredoc nested in an interpolation"
+input: "{source: \"<%= tag.div \\\"Content\\\", title: \\\"Icon \\\#{format(<<~TEXT, name)}\\\"\\n  %s\\nTEXT\\n%>\\n\", locals: {name: \"One\"}, options: {action_view_helpers: true}}"
+---
+<div title="Icon One
+">Content</div>

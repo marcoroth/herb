@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0015_tag with a hash and an ERB block"
+input: "{source: \"<%= tag.div({ class: \\\"box\\\" }) do %>Content<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (tag.div({ class: "box" }) do; _buf << 'Content'.freeze; end);
+_buf.to_s

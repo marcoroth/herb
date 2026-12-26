@@ -1,0 +1,79 @@
+---
+source: "Analyze::ActionView::HeredocTest#test_0018_link_to with a direct heredoc option"
+input: |2-
+<%= link_to "Post", "/posts/1", title: <<~TITLE
+  Post
+TITLE
+%>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(4:2))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(4:2))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " link_to "Post", "/posts/1", title: <<~TITLE
+    │   │         Post
+    │   │       TITLE
+    │   │       " (location: (1:3)-(4:0))
+    │   │       ├── tag_closing: "%>" (location: (4:0)-(4:2))
+    │   │       ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (2 items)
+    │   │           ├── @ HTMLAttributeNode (location: (1:32)-(4:0))
+    │   │           │   ├── name:
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:32)-(1:37))
+    │   │           │   │       └── children: (1 item)
+    │   │           │   │           └── @ LiteralNode (location: (1:32)-(1:37))
+    │   │           │   │               └── content: "title"
+    │   │           │   │
+    │   │           │   │
+    │   │           │   ├── equals: ": " (location: (1:37)-(1:39))
+    │   │           │   └── value:
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:39)-(4:0))
+    │   │           │           ├── open_quote: """ (location: (1:39)-(1:47))
+    │   │           │           ├── children: (1 item)
+    │   │           │           │   └── @ LiteralNode (location: (1:47)-(3:0))
+    │   │           │           │       └── content: "Post\n"
+    │   │           │           │
+    │   │           │           ├── close_quote: """ (location: (3:0)-(4:0))
+    │   │           │           └── quoted: true
+    │   │           │
+    │   │           │
+    │   │           └── @ HTMLAttributeNode (location: (1:20)-(1:30))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:20)-(1:30))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:20)-(1:30))
+    │   │               │               └── content: "href"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: "=" (location: (1:20)-(1:30))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:20)-(1:30))
+    │   │                       ├── open_quote: """ (location: (1:20)-(1:20))
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ LiteralNode (location: (1:20)-(1:30))
+    │   │                       │       └── content: "/posts/1"
+    │   │                       │
+    │   │                       ├── close_quote: """ (location: (1:30)-(1:30))
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:0)-(4:2))
+    │   │       └── content: "Post"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (4:2)-(4:2))
+    │   │       └── tag_name: "a" (location: (1:4)-(1:11))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::UrlHelper#link_to"
+    │
+    └── @ HTMLTextNode (location: (4:2)-(5:0))
+        └── content: "\n"

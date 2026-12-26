@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0017_image_tag"
+input: "{source: \"<%= image_tag(\\\"/icon.png\\\", { alt: \\\"Icon\\\", skip_pipeline: true }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<img alt="Icon" src="/icon.png" />

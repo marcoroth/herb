@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0013_turbo_frame_tag id with an ERB block"
+input: "{source: \"<%= turbo_frame_tag \\\"frame-\\\" \\\"one\\\" do %>Content<% end %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="frame-one">Content</turbo-frame>

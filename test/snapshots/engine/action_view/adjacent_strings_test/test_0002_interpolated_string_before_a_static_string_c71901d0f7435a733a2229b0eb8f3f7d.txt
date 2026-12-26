@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0002_interpolated string before a static string"
+input: "{source: \"<%= tag.div \\\"Content\\\", class: \\\"size-\\\#{size}\\\" \\\" box\\\" %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {size: 1}}}"
+---
+_buf = ::String.new; _buf << '<div class="size-'.freeze; _buf << ::Herb::Engine.attr((size)); _buf << ' box">Content</div>
+'.freeze;
+_buf.to_s

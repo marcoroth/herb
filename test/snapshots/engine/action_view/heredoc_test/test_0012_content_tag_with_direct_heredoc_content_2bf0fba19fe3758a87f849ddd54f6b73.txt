@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0012_content_tag with direct heredoc content"
+input: "{source: \"<%= content_tag :div, <<~TEXT\\n  Content\\nTEXT\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div>Content
+</div>
+'.freeze

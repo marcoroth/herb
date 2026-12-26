@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0005_option with a heredoc in a static array"
+input: "{source: \"<%= tag.div \\\"Content\\\", class: [<<~TEXT, \\\"card\\\"]\\n  box\\nTEXT\\n%>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div class="box
+ card">Content</div>

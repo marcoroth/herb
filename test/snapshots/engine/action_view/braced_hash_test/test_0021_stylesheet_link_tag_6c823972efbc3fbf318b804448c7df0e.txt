@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0021_stylesheet_link_tag"
+input: "{source: \"<%= stylesheet_link_tag(\\\"/app.css\\\", { media: \\\"print\\\" }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/app.css" media="print" />

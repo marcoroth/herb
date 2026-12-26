@@ -27,6 +27,10 @@ char* extract_turbo_frame_tag_id(pm_call_node_t* call_node, pm_parser_t* parser,
   size_t source_length = first_argument->location.length;
   const char* source = (const char*) (pm_parser_start(parser) + first_argument->location.start);
 
+  if (first_argument->type == PM_INTERPOLATED_STRING_NODE) {
+    return hb_allocator_strndup(allocator, source, source_length);
+  }
+
   if (first_argument->type == PM_CALL_NODE) {
     pm_call_node_t* call = (pm_call_node_t*) first_argument;
     const pm_constant_t* call_constant = pm_parser_constant(parser, call->name);

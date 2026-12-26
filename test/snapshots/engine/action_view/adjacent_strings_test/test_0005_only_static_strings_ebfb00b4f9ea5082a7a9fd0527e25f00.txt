@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0005_only static strings"
+input: "{source: \"<%= tag.div \\\"Content\\\", class: \\\"box \\\" \\\"large\\\" %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div class="box large">Content</div>
+'.freeze

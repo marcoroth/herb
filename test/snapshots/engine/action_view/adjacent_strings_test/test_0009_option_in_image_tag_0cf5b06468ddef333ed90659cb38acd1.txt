@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0009_option in image_tag"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", alt: \\\"Icon \\\" \\\"size-\\\#{size}\\\" %>\\n\", locals: {size: 1}, options: {action_view_helpers: true}}"
+---
+<img alt="Icon size-1" src="/icon.png" />

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0022_tag.attributes with a heredoc nested in an option"
+input: "{source: \"<div <%= tag.attributes title: format(<<~TEXT, name)\\n  Title %s\\nTEXT\\n%>></div>\\n\", locals: {name: \"One\"}, options: {action_view_helpers: true}}"
+---
+<div title="Title One
+"></div>

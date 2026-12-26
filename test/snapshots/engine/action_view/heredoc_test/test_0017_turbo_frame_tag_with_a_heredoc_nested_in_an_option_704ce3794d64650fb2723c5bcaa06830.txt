@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0017_turbo_frame_tag with a heredoc nested in an option"
+input: "{source: \"<%= turbo_frame_tag \\\"post\\\", src: format(<<~TEXT.chomp, id)\\n  /posts/%s\\nTEXT\\n%>\\n\", locals: {id: 1}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="post" src="/posts/1"></turbo-frame>

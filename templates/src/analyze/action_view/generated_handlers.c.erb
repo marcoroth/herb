@@ -115,6 +115,9 @@ static char* extract_<%= helper.safe_name %>_content(pm_call_node_t* _call_node,
 <%- elsif content.first_arg? -%>
 
 static char* extract_<%= helper.safe_name %>_content(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
+  char* block_content = extract_inline_block_content(call_node, parser, allocator);
+  if (block_content) { return block_content; }
+
   if (!call_node || !call_node->arguments) { return NULL; }
 
   pm_arguments_node_t* arguments = call_node->arguments;

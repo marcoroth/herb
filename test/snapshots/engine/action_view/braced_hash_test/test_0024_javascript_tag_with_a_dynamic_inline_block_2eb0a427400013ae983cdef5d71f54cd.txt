@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0024_javascript_tag with a dynamic inline block"
+input: "{source: \"<%= javascript_tag({ type: \\\"module\\\" }) { code } %>\\n\", locals: {code: \"run()\"}, options: {action_view_helpers: true}}"
+---
+<script type="module">
+//<![CDATA[
+run()
+//]]>
+</script>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AdjacentStringsTest#test_0012_single interpolated turbo_frame_tag id"
+input: "{source: \"<%= turbo_frame_tag \\\"frame-\\\#{size}\\\" %>\\n\", locals: {size: 1}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="frame-1"></turbo-frame>

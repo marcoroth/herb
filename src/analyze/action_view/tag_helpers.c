@@ -138,6 +138,10 @@ pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, 
   return options;
 }
 
+static const char* JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
+static const char* STYLESHEET_LINK_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
+static const char* IMAGE_TAG_PATH_OPTIONS[] = { "skip_pipeline", NULL };
+
 static bool symbol_node_equals(pm_node_t* node, const char* name) {
   if (!node || node->type != PM_SYMBOL_NODE) { return false; }
 
@@ -176,6 +180,115 @@ static bool asset_tag_resolves_at_render_time(pm_call_node_t* call_node, const c
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
 
       if (symbol_node_equals(assoc->key, "integrity") && assoc->value->type != PM_STRING_NODE) { return true; }
+    }
+  }
+
+  return false;
+}
+
+static const char** source_copied_options(const char* helper_name) {
+  static const char* image_tag_options[] = { "size", "skip_pipeline", NULL };
+
+  if (string_equals(helper_name, "image_tag")) { return image_tag_options; }
+  if (string_equals(helper_name, "javascript_include_tag")) { return JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS; }
+  if (string_equals(helper_name, "stylesheet_link_tag")) { return STYLESHEET_LINK_TAG_PATH_OPTIONS; }
+
+  return NULL;
+}
+
+static bool has_literal_block(const pm_call_node_t* call_node) {
+  return call_node->block && call_node->block->type == PM_BLOCK_NODE;
+}
+
+static bool braced_hash_is_options(
+  const pm_call_node_t* call_node,
+  size_t index,
+  const char* helper_name,
+  const char* tag_name
+) {
+  bool has_block = has_literal_block(call_node);
+
+  if (string_equals(helper_name, "content_tag")) { return index == 2 || (index == 1 && has_block); }
+  if (string_equals(helper_name, "javascript_tag")) { return index == 1 || (index == 0 && has_block); }
+  if (string_equals(helper_name, "image_tag")) { return index == 1; }
+  if (string_equals(helper_name, "tag")) { return index == 0 && tag_name && string_equals(tag_name, "attributes"); }
+
+  return index >= 1
+      && (string_equals(helper_name, "javascript_include_tag") || string_equals(helper_name, "stylesheet_link_tag"));
+}
+
+static void convert_braced_options_to_keyword_hash(tag_helper_info_T* info, const char* helper_name) {
+  if (!info->call_node->arguments) { return; }
+
+  pm_node_list_t* arguments = &info->call_node->arguments->arguments;
+  if (arguments->size == 0) { return; }
+
+  size_t last_index = arguments->size - 1;
+  if (arguments->nodes[last_index]->type != PM_HASH_NODE) { return; }
+  if (!braced_hash_is_options(info->call_node, last_index, helper_name, info->tag_name)) { return; }
+
+  const pm_hash_node_t* hash = (const pm_hash_node_t*) arguments->nodes[last_index];
+
+  info->options_hash = (pm_keyword_hash_node_t) { .base = hash->base, .elements = hash->elements };
+  info->options_hash.base.type = PM_KEYWORD_HASH_NODE;
+  info->options_hash.base.flags = 0;
+
+  arguments->nodes[last_index] = (pm_node_t*) &info->options_hash;
+}
+
+static bool has_braced_hash_argument(const pm_call_node_t* call_node, const char* helper_name) {
+  if (!call_node || !call_node->arguments || string_equals(helper_name, "link_to")) { return false; }
+
+  const pm_node_list_t* arguments = &call_node->arguments->arguments;
+
+  for (size_t index = 0; index < arguments->size; index++) {
+    if (arguments->nodes[index]->type == PM_HASH_NODE) { return true; }
+  }
+
+  return false;
+}
+
+static bool argument_is_attributes_hash(const pm_call_node_t* call_node, size_t index, const char* helper_name) {
+  const pm_node_list_t* arguments = &call_node->arguments->arguments;
+  const pm_node_t* argument = arguments->nodes[index];
+
+  if (index != arguments->size - 1) { return false; }
+  if (argument->type != PM_KEYWORD_HASH_NODE && argument->type != PM_HASH_NODE) { return false; }
+
+  if (string_equals(helper_name, "link_to")) { return index >= (has_literal_block(call_node) ? 1 : 2); }
+
+  return argument->type == PM_KEYWORD_HASH_NODE;
+}
+
+static bool block_loses_heredoc(const pm_node_t* block, const uint8_t* source) {
+  if (block->type == PM_BLOCK_NODE) {
+    const pm_node_t* body = ((const pm_block_node_t*) block)->body;
+
+    if (body && body->type == PM_STATEMENTS_NODE) {
+      const pm_node_list_t* statements = &((const pm_statements_node_t*) body)->body;
+      if (statements->size == 1 && statements->nodes[0]->type == PM_STRING_NODE) { return false; }
+    }
+  }
+
+  return prism_node_contains_heredoc(block, source);
+}
+
+static bool tag_helper_loses_heredoc(const pm_call_node_t* call_node, const uint8_t* source, const char* helper_name) {
+  if (!call_node) { return false; }
+  if (call_node->block && block_loses_heredoc(call_node->block, source)) { return true; }
+  if (!call_node->arguments) { return false; }
+
+  const pm_node_list_t* arguments = &call_node->arguments->arguments;
+
+  for (size_t index = 0; index < arguments->size; index++) {
+    const pm_node_t* argument = arguments->nodes[index];
+
+    if (argument->type == PM_STRING_NODE) { continue; }
+
+    if (argument_is_attributes_hash(call_node, index, helper_name)) {
+      if (attributes_lose_heredoc(argument, source, source_copied_options(helper_name))) { return true; }
+    } else if (prism_node_contains_heredoc(argument, source)) {
+      return true;
     }
   }
 
@@ -263,8 +376,13 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   if (expression) { search_tag_helper_node(expression, &search); }
 
-  if (!search.found
-      || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)) {
+  if (!search.found || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)
+      || has_braced_hash_argument(parse_context->info->call_node, search.matched_handler->name)
+      || tag_helper_loses_heredoc(
+        parse_context->info->call_node,
+        parse_context->prism_source,
+        search.matched_handler->name
+      )) {
     tag_helper_info_free(&parse_context->info);
     pm_parser_free(parse_context->parser);
     pm_arena_free(parse_context->arena);
@@ -316,6 +434,7 @@ pm_visit_result_t search_tag_helper_node(const pm_node_t* node, void* data) {
 
           search_data->info->call_node = call_node;
           search_data->info->tag_name = handlers[i]->extract_tag_name(call_node, search_data->parser, info_allocator);
+          convert_braced_options_to_keyword_hash(search_data->info, handlers[i]->name);
           search_data->info->content = handlers[i]->extract_content(call_node, search_data->parser, info_allocator);
           search_data->info->has_block = handlers[i]->supports_block();
         }
@@ -384,10 +503,6 @@ static void calculate_tag_name_positions(
     prism_node_location_to_positions(&parse_context->info->call_node->message_loc, parse_context, out_start, out_end);
   }
 }
-
-static const char* JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
-static const char* STYLESHEET_LINK_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
-static const char* IMAGE_TAG_PATH_OPTIONS[] = { "skip_pipeline", NULL };
 
 static char* extract_path_options_from_keyword_hash(
   pm_call_node_t* call_node,
@@ -576,11 +691,6 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   hb_allocator_T* allocator = context->allocator;
   const tag_helper_handler_T* handler = parse_context->matched_handler;
 
-  if (handler->name && strcmp(handler->name, "image_tag") == 0
-      && option_contains_heredoc(parse_context->info->call_node, parse_context->prism_source, "size", allocator)) {
-    return NULL;
-  }
-
   char* tag_name = parse_context->info->tag_name ? hb_allocator_strdup(allocator, parse_context->info->tag_name) : NULL;
 
   position_T tag_name_start, tag_name_end;
@@ -741,25 +851,17 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     if (helper_content) {
       pm_call_node_t* call = parse_context->info->call_node;
 
-      if (call->arguments) {
+      const pm_node_t* block_expression = inline_block_expression(call);
+
+      if (block_expression) {
+        content_is_ruby_expression = block_expression->type != PM_STRING_NODE;
+      } else if (call->arguments) {
         if (strcmp(handler->name, "content_tag") == 0 && call->arguments->arguments.size >= 2
             && call->arguments->arguments.nodes[1]->type != PM_KEYWORD_HASH_NODE) {
           content_is_ruby_expression = (call->arguments->arguments.nodes[1]->type != PM_STRING_NODE);
         } else if (strcmp(handler->name, "content_tag") != 0 && call->arguments->arguments.size >= 1
                    && call->arguments->arguments.nodes[0]->type != PM_KEYWORD_HASH_NODE) {
           content_is_ruby_expression = (call->arguments->arguments.nodes[0]->type != PM_STRING_NODE);
-        }
-      }
-
-      if (!content_is_ruby_expression && call->block && call->block->type == PM_BLOCK_NODE) {
-        pm_block_node_t* block_node = (pm_block_node_t*) call->block;
-
-        if (block_node->body && block_node->body->type == PM_STATEMENTS_NODE) {
-          pm_statements_node_t* statements = (pm_statements_node_t*) block_node->body;
-
-          if (statements->body.size == 1) {
-            content_is_ruby_expression = (statements->body.nodes[0]->type != PM_STRING_NODE);
-          }
         }
       }
     }

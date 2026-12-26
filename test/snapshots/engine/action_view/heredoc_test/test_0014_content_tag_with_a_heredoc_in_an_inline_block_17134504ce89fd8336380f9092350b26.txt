@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0014_content_tag with a heredoc in an inline block"
+input: "{source: \"<%= content_tag(:div) { format(<<~TEXT, name) }\\n  Content %s\\nTEXT\\n%>\\n\", locals: {name: \"One\"}, options: {action_view_helpers: true}}"
+---
+<div>Content One
+</div>

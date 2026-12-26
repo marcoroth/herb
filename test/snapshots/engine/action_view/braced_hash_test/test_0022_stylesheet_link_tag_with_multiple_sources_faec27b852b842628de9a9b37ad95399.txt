@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0022_stylesheet_link_tag with multiple sources"
+input: "{source: \"<%= stylesheet_link_tag(\\\"/one.css\\\", \\\"/two.css\\\", { media: \\\"print\\\" }) %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/one.css" media="print" />
+<link rel="stylesheet" href="/two.css" media="print" />

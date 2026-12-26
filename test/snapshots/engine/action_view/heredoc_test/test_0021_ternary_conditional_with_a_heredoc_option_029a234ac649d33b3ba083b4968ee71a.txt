@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0021_ternary conditional with a heredoc option"
+input: "{source: \"<%= show ? tag.div(\\\"Content\\\", title: <<~TEXT) : tag.p(\\\"Hidden\\\")\\n  Title\\nTEXT\\n%>\\n\", locals: {show: true}, options: {action_view_helpers: true}}"
+---
+<div title="Title
+">Content</div>

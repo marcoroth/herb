@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0023_javascript_tag with a static inline block"
+input: "{source: \"<%= javascript_tag({ type: \\\"module\\\" }) { \\\"run()\\\" } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<script type="module">
+//<![CDATA[
+run()
+//]]>
+</script>
+'.freeze

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocTest#test_0013_content_tag with interpolated heredoc content"
+input: "{source: \"<%= content_tag :div, <<~TEXT\\n  Content \\\#{name}\\nTEXT\\n%>\\n\", locals: {name: \"One\"}, options: {action_view_helpers: true}}"
+---
+<div>Content One
+</div>

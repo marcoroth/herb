@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0018_javascript_include_tag"
+input: "{source: \"<%= javascript_include_tag(\\\"/app.js\\\", { type: \\\"module\\\" }) %>\\n\", type: \"rails_output\", action_view_helpers: true}"
+---
+<script src="/app.js" type="module"></script>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0004_content_tag with string keys and nested data"
+input: "{source: \"<%= content_tag(:div, { \\\"class\\\" => \\\"box\\\", data: { id: 1 } }) { \\\"Content\\\" } %>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div class="box" data-id="1">Content</div>

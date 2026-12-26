@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::BracedHashTest#test_0006_content_tag with an empty hash"
+input: "{source: \"<%= content_tag(:div, {}) { \\\"Content\\\" } %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div>Content</div>
+'.freeze
