@@ -4,6 +4,7 @@ require_relative "../test_helper"
 require_relative "../snapshot_utils"
 require "action_view"
 require "herb/engine/visitors/optimize_visitor"
+require "herb/engine/slots/visitor"
 
 module Engine
   class OptimizedHelpersTest < Minitest::Spec
@@ -138,6 +139,20 @@ module Engine
         end
 
         assert_equal [1, 1, 1], counts
+      end
+    end
+
+    describe "with slots" do
+      def assert_slots_snapshot(source)
+        assert_compiled_snapshot(source, filename: FILENAME, visitors: [Herb::Engine::Slots::Visitor.new, Herb::Engine::OptimizeVisitor.new])
+      end
+
+      test "keeps the slot marker on a helper with a splat" do
+        assert_slots_snapshot(%(<%= image_tag "a.png", alt: @alt, **@options %>))
+      end
+
+      test "keeps the slot marker on a block helper with a splat" do
+        assert_slots_snapshot(%(<%= content_tag :p, class: name, **@options do %><%= @body %><% end %>))
       end
     end
   end

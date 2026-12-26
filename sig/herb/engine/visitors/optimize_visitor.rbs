@@ -14,6 +14,8 @@ module Herb
     # A helper call whose markup cannot be settled at compile time stays the call it was written as.
     # That covers a tag name given as an expression, a `**` splat that follows an argument which
     # could change what the splat holds, and an `image_tag` whose `srcset` is anything but a string.
+    # A visitor that marks elements, like `Slots::Visitor`, needs the resolved markup to put its
+    # markers on, so with one in the stack only an expression as the tag name keeps the call.
     #
     # An output tag whose Ruby is a single string, integer, or float literal renders the same text
     # every time, so the visitor folds it into the template text around it. `<%= "hello" %>`
@@ -117,6 +119,8 @@ module Herb
       # : () -> bool
       def self.rewrites_erb_source?: () -> bool
 
+      attr_writer keep_elements: bool
+
       # : (?helpers: bool, ?conditionals: bool, ?literals: bool, ?collapse: bool, ?subtrees: bool, ?verify: bool) -> void
       def initialize: (?helpers: bool, ?conditionals: bool, ?literals: bool, ?collapse: bool, ?subtrees: bool, ?verify: bool) -> void
 
@@ -179,8 +183,8 @@ module Herb
       # : (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
       def declined_helper: (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
 
-      # : (Herb::AST::ERBOpenTagNode, bool) -> bool
-      def unsafe_helper?: (Herb::AST::ERBOpenTagNode, bool) -> bool
+      # : (Herb::AST::ERBOpenTagNode, bool, String) -> bool
+      def unsafe_helper?: (Herb::AST::ERBOpenTagNode, bool, String) -> bool
 
       # : (Prism::CallNode) -> Array[Prism::Node]
       def call_arguments: (Prism::CallNode) -> Array[Prism::Node]

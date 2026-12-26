@@ -638,5 +638,9 @@ module Engine
         )
       end
     end
+
+    test "a statement on its own line after a right-trimmed output leaves no whitespace" do
+      assert_equal("[vZ]", dynamics("<%= wrapper do %><%= @value -%>\n  <% y = 1 %>\nZ<% end %>", value: "v").fetch(0))
+    end
   end
 end

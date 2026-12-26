@@ -1102,7 +1102,7 @@ module Herb
         return true if index.negative?
 
         preceding = @tokens[index]
-        return @last_trim_consumed_newline if EXPRESSION_TOKEN_TYPES.include?(preceding[0])
+        return @last_trim_consumed_newline if preceding[0] == :dynamic || EXPRESSION_TOKEN_TYPES.include?(preceding[0])
         return true if preceding[0] == :code && (preceding[3] == :generated || @last_trim_consumed_newline)
 
         preceding[1].end_with?("\n")

@@ -21,6 +21,8 @@ module Herb
     # A helper call whose markup cannot be settled at compile time stays the call it was written as.
     # That covers a tag name given as an expression, a `**` splat that follows an argument which
     # could change what the splat holds, and an `image_tag` whose `srcset` is anything but a string.
+    # A visitor that marks elements, like `Slots::Visitor`, needs the resolved markup to put its
+    # markers on, so with one in the stack only an expression as the tag name keeps the call.
     #
     # An output tag whose Ruby is a single string, integer, or float literal renders the same text
     # every time, so the visitor folds it into the template text around it. `<%= "hello" %>`
@@ -124,6 +126,8 @@ module Herb
         true
       end
 
+      attr_writer :keep_elements #: bool
+
       #: (?helpers: bool, ?conditionals: bool, ?literals: bool, ?collapse: bool, ?subtrees: bool, ?verify: bool) -> void
       def initialize(helpers: true, conditionals: true, literals: true, collapse: true, subtrees: false, verify: false)
         super()
@@ -134,6 +138,7 @@ module Herb
         @collapse = collapse
         @subtrees = subtrees
         @verify = verify
+        @keep_elements = false
         @sources = {} #: Hash[String, Herb::Location?]
         @output_contexts = [] #: Array[Symbol]
       end
@@ -364,7 +369,8 @@ module Herb
         close_tag = node.close_tag
         end_node = close_tag.is_a?(Herb::AST::ERBEndNode) ? close_tag : nil
 
-        return unless unsafe_helper?(open_tag, !end_node.nil?)
+        return if @keep_elements && open_tag.tag_name
+        return unless unsafe_helper?(open_tag, !end_node.nil?, node.element_source.to_s)
 
         if end_node
           Herb::AST::ERBBlockNode.build(
@@ -387,14 +393,14 @@ module Herb
         end
       end
 
-      #: (Herb::AST::ERBOpenTagNode, bool) -> bool
-      def unsafe_helper?(open_tag, block)
+      #: (Herb::AST::ERBOpenTagNode, bool, String) -> bool
+      def unsafe_helper?(open_tag, block, source)
         return true unless open_tag.tag_name
 
         code = open_tag.content&.value.to_s
 
         unless Helpers.prism_available?
-          return false if MULTI_SOURCE_HELPERS.any? { |name| code.include?(name.to_s) }
+          return false if MULTI_SOURCE_HELPERS.any? { |name| source.end_with?("##{name}") }
 
           return code.include?("**") || code.include?("srcset")
         end

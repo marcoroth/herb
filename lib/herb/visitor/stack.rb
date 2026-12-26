@@ -68,6 +68,11 @@ module Herb
         nil
       end
 
+      #: () -> bool
+      def marks_elements?
+        any? { |visitor| answers?(visitor, :marks_elements?) }
+      end
+
       private
 
       #: (untyped, Integer) -> void

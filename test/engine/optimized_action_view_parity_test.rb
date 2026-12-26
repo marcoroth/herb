@@ -214,5 +214,11 @@ module Engine
         <%= javascript_include_tag "a", "b", nonce: nonce, **options %>
       ERB
     end
+
+    test "an image tag named after an asset helper keeps its srcset array without Prism" do
+      Herb::Engine::Helpers.stub(:prism_available?, false) do
+        assert_matches_erubi(%(<%= image_tag "javascript_include_tag.png", srcset: ["a2.png 2x"] %>))
+      end
+    end
   end
 end
