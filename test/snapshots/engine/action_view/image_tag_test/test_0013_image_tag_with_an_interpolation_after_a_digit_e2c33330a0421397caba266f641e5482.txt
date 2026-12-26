@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0013_image_tag with an interpolation after a digit"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: \\\"1\\\#{digit}x32\\\" %>\", type: \"rails_output\", action_view_helpers: true}"
+---
+<img src="/icon.png" width="16" height="32" />

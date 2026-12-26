@@ -95,5 +95,35 @@ module Analyze::ActionView::AssetTagHelper
         <%= image_tag "icon.png", size: "1234567890123456789012345678901234567890" %>
       HTML
     end
+
+    test "image_tag with an interpolated width" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: "#{width}x32" %>
+      HTML
+    end
+
+    test "image_tag with an interpolated height" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: "32x#{height}" %>
+      HTML
+    end
+
+    test "image_tag with an interpolated width and height" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: "#{width}x#{height}" %>
+      HTML
+    end
+
+    test "image_tag with an interpolated size" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: "#{size}" %>
+      HTML
+    end
+
+    test "image_tag with an interpolation after a digit" do
+      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+        <%= image_tag "icon.png", size: "1#{digit}x32" %>
+      HTML
+    end
   end
 end

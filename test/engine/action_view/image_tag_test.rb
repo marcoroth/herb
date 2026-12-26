@@ -41,6 +41,26 @@ module Engine
       test "image_tag with a splat" do
         assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { alt: "Logo", class: "logo" } })
       end
+
+      test "image_tag with an interpolated width" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: "#{width}x32" %>', { width: 16 })
+      end
+
+      test "image_tag with an interpolated height" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: "32x#{height}" %>', { height: 16 })
+      end
+
+      test "image_tag with an interpolated width and height" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: "#{width}x#{height}" %>', { width: 16, height: 32 })
+      end
+
+      test "image_tag with an interpolated size" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: "#{size}" %>', { size: "16x32" })
+      end
+
+      test "image_tag with an interpolation after a digit" do
+        assert_optimized_mismatch_snapshot('<%= image_tag "/icon.png", size: "1#{digit}x32" %>', { digit: 6 })
+      end
     end
   end
 end

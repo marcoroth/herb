@@ -384,6 +384,46 @@ static const char* get_attribute_name_string(AST_HTML_ATTRIBUTE_NODE_T* attribut
   return (const char*) literal->content.data;
 }
 
+char* extract_interpolated_string_option_source(
+  pm_call_node_t* call_node,
+  const uint8_t* source,
+  const char* option_name,
+  hb_allocator_T* allocator
+) {
+  if (!call_node || !call_node->arguments) { return NULL; }
+
+  pm_arguments_node_t* arguments = call_node->arguments;
+  if (arguments->arguments.size == 0) { return NULL; }
+
+  pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
+  if (last_argument->type != PM_KEYWORD_HASH_NODE) { return NULL; }
+
+  pm_keyword_hash_node_t* hash = (pm_keyword_hash_node_t*) last_argument;
+
+  for (size_t index = 0; index < hash->elements.size; index++) {
+    pm_node_t* element = hash->elements.nodes[index];
+    if (element->type != PM_ASSOC_NODE) { continue; }
+
+    pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
+    char* key = extract_string_from_prism_node(assoc->key, allocator);
+    if (!key) { continue; }
+
+    bool matches = strcmp(key, option_name) == 0;
+    hb_allocator_dealloc(allocator, key);
+
+    if (!matches) { continue; }
+    if (assoc->value->type != PM_INTERPOLATED_STRING_NODE) { return NULL; }
+
+    return hb_allocator_strndup(
+      allocator,
+      (const char*) (source + assoc->value->location.start),
+      assoc->value->location.length
+    );
+  }
+
+  return NULL;
+}
+
 void resolve_nonce_attribute(hb_array_T* attributes, hb_allocator_T* allocator) {
   if (!attributes) { return; }
 

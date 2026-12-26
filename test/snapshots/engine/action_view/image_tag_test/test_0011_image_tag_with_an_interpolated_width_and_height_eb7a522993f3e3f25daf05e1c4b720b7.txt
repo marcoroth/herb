@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0011_image_tag with an interpolated width and height"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: \\\"\\\#{width}x\\\#{height}\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<img'.freeze; unless (__herb_attribute = ("#{width}x#{height}".to_s.split("x", 2)[0])).nil?; _buf << ' width="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; unless (__herb_attribute = ("#{width}x#{height}".to_s.split("x", 2)[-1])).nil?; _buf << ' height="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; unless (__herb_attribute = (image_path("/icon.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
+_buf.to_s
