@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0038_link_to with a false options variable"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", options %>\", locals: {options: false}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

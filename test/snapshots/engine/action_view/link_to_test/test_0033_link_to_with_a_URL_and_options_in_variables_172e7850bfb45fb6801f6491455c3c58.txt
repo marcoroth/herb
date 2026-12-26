@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0033_link_to with a URL and options in variables"
+input: "{source: \"<%= link_to \\\"Home\\\", url, options %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {url: \"/home\", options: {class: \"nav\"}}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; _herb_attributes_1 = convert_options_to_data_attributes(nil, {**((options || {}) || {})}); _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["href", false, true]], [], keys: :string)))).to_s; unless ::Herb::Engine.attribute_overridden?("href", [[_herb_attributes_1, nil]], grouped: false, keys: :string, truthy: true); unless (__herb_attribute = (url_for(url))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; end; _buf << '>Home</a>'.freeze;
+_buf.to_s

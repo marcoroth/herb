@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0039_link_to with options from a ternary"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", active ? { class: \\\"active\\\" } : nil %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {active: true}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; _herb_attributes_1 = convert_options_to_data_attributes(nil, {**(((active ? { class: "active" } : nil) || {}) || {})}); _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["href", false, true]], [], keys: :string)))).to_s; unless ::Herb::Engine.attribute_overridden?("href", [[_herb_attributes_1, nil]], grouped: false, keys: :string, truthy: true); _buf << ' href="/"'.freeze; end; _buf << '>Home</a>'.freeze;
+_buf.to_s

@@ -365,5 +365,47 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "Click me", "/path", title: "&amp;", escape: false %>
       HTML
     end
+
+    test "link_to with options in a variable" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Home", "/", options %>
+      HTML
+    end
+
+    test "link_to with a URL and options in variables" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Home", url, options %>
+      HTML
+    end
+
+    test "link_to with options from a ternary" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Home", "/", active ? options : nil %>
+      HTML
+    end
+
+    test "link_to with nil options" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Home", "/", nil %>
+      HTML
+    end
+
+    test "link_to with a block and options in a variable" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/", options do %>Home<% end %>
+      HTML
+    end
+
+    test "link_to with a block, options in a variable and a third argument" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to("/", options, { id: "ignored" }) do %>Home<% end %>
+      HTML
+    end
+
+    test "link_to with a block and a path helper as second argument" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Devices", sessions_path do %>Home<% end %>
+      HTML
+    end
   end
 end

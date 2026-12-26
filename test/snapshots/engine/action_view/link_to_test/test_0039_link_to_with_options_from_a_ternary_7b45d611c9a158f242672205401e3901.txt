@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0039_link_to with options from a ternary"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", active ? { class: \\\"active\\\" } : nil %>\", locals: {active: true}, options: {action_view_helpers: true}}"
+---
+<a class="active" href="/">Home</a>
