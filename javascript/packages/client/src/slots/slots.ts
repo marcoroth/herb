@@ -1110,6 +1110,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     if (item) {
       this.leaving.delete(item)
     }
+
+    this.afterPending(slot, (live) => this.keepItem(live, key))
   }
 
   isLeaving(item: Item): boolean {

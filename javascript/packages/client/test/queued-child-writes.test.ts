@@ -371,6 +371,20 @@ describe("a collection changed after a queued change to the slot around it", () 
     expect(changing((index, collection) => expect(index.dismissItem(collection, "a")).toBe(true))).toEqual(["b=b", "c=c"])
   })
 
+  test("keeps an item that is dismissed and then kept", async () => {
+    let live: Slots | null = null
+
+    changing((index, collection) => {
+      live = index
+      index.subscribe({ holdItem: () => Promise.resolve() })
+      index.dismissItem(collection, "a")
+      index.keepItem(collection, "a")
+    })
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(live!.itemsInOrder(live!.slot(FILE, 1)!).map((row) => row.key)).toEqual(["a", "b", "c"])
+  })
+
   test("keeps an item rekeyed", () => {
     expect(changing((index, collection) => expect(index.rekeyItem(collection, "a", "z")).toBe(true))).toEqual(["z=a", "b=b", "c=c"])
   })
@@ -519,5 +533,113 @@ describe("a payload that keeps writing after a listener queued a newer change", 
     index.apply(payload({ 0: { branch: 1, slots: { 1: "older" } } }))
 
     expect(text(index)).toBe("newest")
+  })
+})
+
+describe("a server state that is set after a queued change to the slot around the one it writes", () => {
+  async function rejected(content: (value: string) => string, dependency: number, shown: () => string): Promise<string[]> {
+    const index = mounted(`<div><!--herb-slot:0-->${content("first")}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const state = new State(index, { transport: () => Promise.reject(new Error("offline")) })
+    const seen: string[] = []
+
+    let report: ReturnType<State["set"]> | null = null
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({ state: { query: [{ file: FILE, version: "aaaaaaaa", index: dependency }] } })}</template>`,
+    )
+    state.adopt()
+
+    once(index, "valueWritten", () => {
+      index.update(parent, content("again"))
+      report = state.set("query", "optimistic")
+    })
+    index.update(parent, content("outer"))
+    seen.push(shown())
+
+    expect(await report).toEqual({ applied: 0, deferred: [], written: 1, restored: 1, stale: false, failed: true })
+    seen.push(shown())
+
+    return seen
+  }
+
+  test("restores the text it replaced when the request fails", async () => {
+    expect(await rejected(child, 1, () => document.querySelector("div")!.textContent!)).toEqual(["optimistic", "again"])
+  })
+
+  test("restores the attribute it replaced when the request fails", async () => {
+    const link = (value: string) => `<a data-herb-slot="1:attribute:class" class="${value}">link</a>`
+
+    expect(await rejected(link, 1, () => document.querySelector("a")!.className)).toEqual(["optimistic", "again"])
+  })
+})
+
+describe("a state set in a partial after a queued change that renders the partial again", () => {
+  const partial =
+    `<!--herb-region:${PARTIAL}:aaaaaaaa:0-->` +
+    `<!--herb-slot:0:conditional--><!--herb-branch:0:0-->closed<!--/herb-slot:0-->` +
+    ` <!--herb-slot:1-->false<!--/herb-slot:1-->` +
+    ` <!--herb-slot:2-->false<!--/herb-slot:2-->` +
+    ` <!--herb-slot:4-->false<!--/herb-slot:4-->` +
+    `<button data-herb-slot="3:boolean_attribute:disabled"></button>` +
+    `<!--/herb-region:${PARTIAL}-->`
+
+  function shown(condition: unknown, before: (state: State, index: Slots) => void): unknown {
+    const index = mounted(
+      `<div><!--herb-slot:0-->${partial}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${PARTIAL}:aaaaaaaa"><!--herb-branch:0:0-->closed<!--herb-branch:0:1-->open</template>`,
+    )
+    const parent = index.slot(FILE, 0)!
+    const state = new State(index, { refetch: "off" })
+    const scope = () => ({ region: index.region(PARTIAL)!, item: null })
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [PARTIAL]: {
+            version: "aaaaaaaa",
+            declarations: ["open", "admin"].map((name) => ({ name, kind: "boolean", default: "false", value: false, scope: "region" })),
+            reads: { open: [1], admin: [4] },
+            presence: { 3: ["open", null] },
+            computed: { 2: ["open", { value: true }] },
+            conditionals: { 0: { arms: [{ branch: 1, condition }], else: 0 } },
+          },
+        },
+      })}</template>`,
+    )
+    state.adopt()
+
+    once(index, "valueWritten", () => {
+      before(state, index)
+      index.subscribe({ valueWritten: () => void state.getState("open", { scope: scope() }) })
+      index.update(parent, `again ${partial}`)
+      state.setState({ open: true }, { scope: scope() })
+    })
+    index.update(parent, `outer ${partial}`)
+
+    return {
+      open: state.getState("open", { scope: scope() }),
+      admin: state.getState("admin", { scope: scope() }),
+      branch: index.slot(PARTIAL, 0)!.branch,
+      text: index.rangeOf(parent).toString().trim(),
+      disabled: document.querySelector("button")!.disabled,
+    }
+  }
+
+  test("holds for the new partial", () => {
+    expect(shown(["open", null], () => {})).toEqual({ open: true, admin: false, branch: 1, text: "again open true true false", disabled: true })
+  })
+
+  test("picks the branch from the other states of the new partial", () => {
+    const condition = { all: [["open", null], ["admin", null]] }
+
+    expect(
+      shown(condition, (state, index) => {
+        state.setState({ admin: true }, { scope: { region: index.region(PARTIAL)!, item: null } })
+      }),
+    ).toEqual({ open: true, admin: false, branch: 0, text: "again closed true true false", disabled: true })
   })
 })
