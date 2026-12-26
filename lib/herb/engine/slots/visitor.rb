@@ -3,6 +3,7 @@
 
 require "digest"
 
+require_relative "../../analysis/ruby_locals_index"
 require_relative "../../ruby_program"
 require_relative "../../visitor"
 require_relative "../../visitor/context_aware"
@@ -751,6 +752,8 @@ module Herb
         def visit_document_node(node)
           @document = node
 
+          refuse_nested_render_states(node)
+
           if declares_slots?(node)
             transform_components(node)
             detect_keyed_elements(node)
@@ -950,8 +953,6 @@ module Herb
         end
 
         def visit_erb_content_node(node)
-          refuse_nested_render_states(node)
-
           record_slot(node, erb_outputs?(node) ? :child : nil)
 
           super
@@ -1056,34 +1057,69 @@ module Herb
         end
 
         #: (untyped) -> void
-        def refuse_nested_render_states(node)
-          source = node.content&.value
+        def refuse_nested_render_states(document)
+          return unless document.source
 
-          return unless source&.include?("render") && source.include?("state")
-          return unless ruby_at(node.content.location)&.nodes&.any? { |ruby| render_with_state?(ruby) }
+          renders = renders_with_state(document.deserialized_prism_node)
 
-          slot_error("`state:` cannot bind a render nested inside a larger expression, since the binding wraps the whole tag.", node.location, :binding, suggestion: "Give the render a tag of its own, like `<% if condition %><%= render \"shared/card\", state: { ... } %><% end %>`.")
+          return if renders.empty?
+
+          standalone = standalone_state_positions(document)
+          offsets = Herb::Analysis::RubyLocalsIndex::OffsetTable.new(document.source)
+
+          renders.each do |call, argument|
+            next if standalone.include?(offsets.position_at(argument.location.start_offset))
+
+            slot_error("`state:` cannot bind a render nested inside a larger expression, since the binding wraps the whole tag.", offsets.location_for(call.location), :binding, suggestion: "Give the render a tag of its own, like `<% if condition %><%= render \"shared/card\", state: { ... } %><% end %>`.")
+          end
         end
 
-        #: (untyped) -> bool
-        def render_with_state?(ruby)
-          return true if ruby.is_a?(Prism::CallNode) && ruby.name == :render && own_receiver?(ruby) && state_argument?(ruby)
+        #: (untyped) -> Array[[Integer, Integer]]
+        def standalone_state_positions(document)
+          positions = [] #: Array[[Integer, Integer]]
+          pending = [document] #: Array[untyped]
 
-          ruby.compact_child_nodes.any? { |child| render_with_state?(child) }
+          until pending.empty?
+            node = pending.shift
+            moved = context.origin.of(node)
+            render = moved ? moved.from : node
+
+            start = render.is_a?(Herb::AST::ERBRenderNode) ? render.keywords&.state_location&.start : nil
+
+            positions << [start.line, start.column] if start
+
+            pending.concat(node.compact_child_nodes) unless moved
+          end
+
+          positions
         end
 
-        #: (untyped) -> bool
-        def own_receiver?(call)
-          call.receiver.nil? || call.receiver.is_a?(Prism::SelfNode)
+        #: (untyped) -> Array[[untyped, untyped]]
+        def renders_with_state(program)
+          found = [] #: Array[[untyped, untyped]]
+          pending = [program].compact #: Array[untyped]
+
+          until pending.empty?
+            ruby = pending.shift
+            argument = state_argument(ruby)
+
+            found << [ruby, argument] if argument
+            pending.concat(ruby.compact_child_nodes)
+          end
+
+          found
         end
 
-        #: (untyped) -> bool
-        def state_argument?(call)
-          keywords = call.arguments&.arguments&.last
+        #: (untyped) -> untyped
+        def state_argument(ruby)
+          return nil unless ruby.is_a?(Prism::CallNode) && ruby.name == :render
+          return nil unless ruby.receiver.nil? || ruby.receiver.is_a?(Prism::SelfNode)
 
-          return false unless keywords.is_a?(Prism::KeywordHashNode)
+          keywords = ruby.arguments&.arguments&.last
 
-          keywords.elements.any? do |element|
+          return nil unless keywords.is_a?(Prism::KeywordHashNode)
+
+          keywords.elements.find do |element|
             next false unless element.is_a?(Prism::AssocNode) && element.value.is_a?(Prism::HashNode)
 
             key = element.key

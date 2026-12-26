@@ -1,0 +1,11 @@
+---
+source: "Engine::Slots::BindingsTest#test_0069_a nested render with an escaped state key is refused"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><%= a && render("shared/album_card", :"sta\x74e" => { open: modal_open }) %></div>
+---
+herb-state-binding
+render("shared/album_card", :"sta\x74e" => { open: modal_open })
+`state:` cannot bind a render nested inside a larger expression, since the binding wraps the whole tag.
+Give the render a tag of its own, like `<% if condition %><%= render "shared/card", state: { ... } %><% end %>`.

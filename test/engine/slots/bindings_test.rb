@@ -8,6 +8,7 @@ require_relative "../../test_helper"
 require_relative "../../snapshot_utils"
 require_relative "../../../lib/herb/engine"
 require_relative "../../../lib/herb/engine/slots/visitor"
+require_relative "../../../lib/herb/engine/inline_render/visitor"
 
 module Engine
   module Slots
@@ -93,11 +94,15 @@ module Engine
         end
       end
 
+      def marked(source, location)
+        source.lines.fetch(location.start.line - 1)[location.start.column...location.end.column]
+      end
+
       def assert_refusal_snapshot(tag)
         with_project do
           source = caller_tag(tag)
           error = assert_raises(Herb::Engine::CompilationError) { compile(source) }
-          diagnostics = error.diagnostics.map { |diagnostic| [diagnostic.code, diagnostic.message, diagnostic.suggestion].join("\n") }
+          diagnostics = error.diagnostics.map { |diagnostic| [diagnostic.code, marked(source, diagnostic.location), diagnostic.message, diagnostic.suggestion].join("\n") }
 
           assert_snapshot_matches(diagnostics.join("\n\n"), source)
         end
@@ -463,7 +468,7 @@ module Engine
       end
 
       test "a render in each branch of a ternary is bound" do
-        assert_binding_snapshot('<%= a ? render("shared/album_card", state: { open: modal_open }) : render("shared/album_card", state: { label: title }) %>')
+        assert_binding_snapshot('<%= a ? render("shared/album_card", state: { open: modal_open }) : render("shared/album_card", album: b, state: { open: modal_open }) %>')
       end
 
       test "a render in a ternary under a postfix if is bound" do
@@ -512,6 +517,81 @@ module Engine
 
       test "a nested render with state inside its locals keeps it" do
         assert_binding_snapshot('<%= a && render("shared/album_card", locals: { state: { open: modal_open } }) %>')
+      end
+
+      test "a render in the arguments of another render is refused" do
+        assert_refusal_snapshot('<%= render "shared/layout", body: render("shared/album_card", state: { open: modal_open }) %>')
+      end
+
+      test "a render in the arguments of a bound render is refused" do
+        assert_refusal_snapshot('<%= render "shared/album_card", album: render("shared/album_card", state: { open: modal_open }), state: { open: modal_open } %>')
+      end
+
+      test "a render in the arguments of a render with a block is refused" do
+        assert_refusal_snapshot('<%= render "shared/layout", body: render("shared/album_card", state: { open: modal_open }) do %>inside<% end %>')
+      end
+
+      test "a render in the inline block of another render is refused" do
+        assert_refusal_snapshot('<%= render(layout: "shared/layout") { render("shared/album_card", state: { open: modal_open }) } %>')
+      end
+
+      test "a render in the opening tag of a block is refused" do
+        assert_refusal_snapshot('<%= wrap(render("shared/album_card", state: { open: modal_open })) do %>inside<% end %>')
+      end
+
+      test "a render in the arguments of a tag helper is refused" do
+        assert_refusal_snapshot('<%= tag.div(render("shared/album_card", state: { open: modal_open })) %>')
+      end
+
+      test "a render in an attribute of a tag helper is refused" do
+        assert_refusal_snapshot('<%= tag.div("Zürich", title: render("shared/album_card", state: { open: modal_open })) %>')
+      end
+
+      test "a render in an elsif condition is refused" do
+        assert_refusal_snapshot('<% if a %>one<% elsif render("shared/album_card", state: { open: modal_open }) %>two<% end %>')
+      end
+
+      test "a render in the arguments of a yield is refused" do
+        assert_refusal_snapshot('<%= yield(render("shared/album_card", state: { open: modal_open })) %>')
+      end
+
+      test "a nested render with an escaped state key is refused" do
+        assert_refusal_snapshot('<%= a && render("shared/album_card", :"sta\x74e" => { open: modal_open }) %>')
+      end
+
+      test "a render replaced by its inlined partial is not refused" do
+        with_project do
+          write("app/views/shared/_album_card.html.erb", "<b>card</b>")
+
+          inline = Herb::Engine::InlineRender::Visitor.new
+          slots = Herb::Engine::Slots::Visitor.new(mode: :client)
+          engine = Herb::Engine.new(CALLER, visitors: [inline, slots], filename: File.join(@root, "app/views/overlays/show.html.erb"), project_path: @root)
+
+          assert_empty slots.diagnostics
+          assert_snapshot_matches(engine.src, CALLER)
+        end
+      end
+
+      test "a render nested in the arguments of an inlined render is refused" do
+        with_project do
+          write("app/views/shared/_plain.html.erb", "<b>plain</b>")
+
+          source = caller_tag('<%= render "shared/plain", card: render("shared/album_card", state: { open: modal_open }) %>')
+          visitors = [Herb::Engine::InlineRender::Visitor.new, Herb::Engine::Slots::Visitor.new(mode: :client)]
+          error = assert_raises(Herb::Engine::CompilationError) do
+            Herb::Engine.new(source, visitors: visitors, filename: File.join(@root, "app/views/overlays/show.html.erb"), project_path: @root)
+          end
+
+          assert_equal ["herb-state-binding"], error.diagnostics.map(&:code)
+        end
+      end
+
+      test "a render in a fragment fallback is not refused as nested" do
+        with_project do
+          visitor, = compile(caller_tag('<Fragment><p><%= title.upcase %></p><Fallback><%= render("shared/album_card", state: { open: modal_open }) %></Fallback></Fragment>'))
+
+          assert_empty visitor.diagnostics
+        end
       end
     end
   end

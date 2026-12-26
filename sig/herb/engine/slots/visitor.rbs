@@ -420,14 +420,14 @@ module Herb
         # : (untyped) -> void
         def refuse_nested_render_states: (untyped) -> void
 
-        # : (untyped) -> bool
-        def render_with_state?: (untyped) -> bool
+        # : (untyped) -> Array[[Integer, Integer]]
+        def standalone_state_positions: (untyped) -> Array[[ Integer, Integer ]]
 
-        # : (untyped) -> bool
-        def own_receiver?: (untyped) -> bool
+        # : (untyped) -> Array[[untyped, untyped]]
+        def renders_with_state: (untyped) -> Array[[ untyped, untyped ]]
 
-        # : (untyped) -> bool
-        def state_argument?: (untyped) -> bool
+        # : (untyped) -> untyped
+        def state_argument: (untyped) -> untyped
 
         # : (Herb::Token) -> void
         def drop_branch_padding: (Herb::Token) -> void

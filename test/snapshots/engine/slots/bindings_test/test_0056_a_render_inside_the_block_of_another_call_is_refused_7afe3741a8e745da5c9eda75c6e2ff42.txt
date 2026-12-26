@@ -6,5 +6,6 @@ input: |2-
 <div><%= capture { render("shared/album_card", state: { open: modal_open }) } %></div>
 ---
 herb-state-binding
+render("shared/album_card", state: { open: modal_open })
 `state:` cannot bind a render nested inside a larger expression, since the binding wraps the whole tag.
 Give the render a tag of its own, like `<% if condition %><%= render "shared/card", state: { ... } %><% end %>`.
