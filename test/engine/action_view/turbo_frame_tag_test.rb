@@ -54,6 +54,10 @@ module Engine
       test "turbo_frame_tag with a splat" do
         assert_optimized_mismatch_snapshot('<%= turbo_frame_tag "tray", **attrs do %>x<% end %>', { attrs: { src: "/tray", loading: "lazy" } })
       end
+
+      test "turbo_frame_tag with a method call on a heredoc id" do
+        assert_optimized_snapshot("<%= turbo_frame_tag <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
     end
   end
 end

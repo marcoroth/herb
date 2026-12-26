@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0137_tag.div with a heredoc inside a data splat"
+input: "{source: \"<%= tag.div data: { **{ x: <<~TEXT } }\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div data-x="hello
+"></div>

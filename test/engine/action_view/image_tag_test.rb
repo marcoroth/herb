@@ -45,6 +45,14 @@ module Engine
       test "image_tag with a quote and literal interpolation syntax in adjacent string literals" do
         assert_optimized_snapshot(%q(<%= image_tag 'a"' '#{1+1}.png' %>))
       end
+
+      test "image_tag with a method call on a heredoc source" do
+        assert_optimized_snapshot("<%= image_tag <<~TEXT.strip, alt: \"x\"\n  hello\nTEXT\n%>")
+      end
+
+      test "image_tag with a method call on a heredoc value" do
+        assert_optimized_snapshot("<%= image_tag \"a.png\", alt: <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
     end
   end
 end

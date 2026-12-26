@@ -182,6 +182,40 @@ static bool asset_tag_resolves_at_render_time(pm_call_node_t* call_node, const c
   return false;
 }
 
+static const char* const JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS[] = { "protocol",
+                                                                   "extname",
+                                                                   "host",
+                                                                   "skip_pipeline",
+                                                                   NULL };
+static const char* const STYLESHEET_LINK_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
+static const char* const IMAGE_TAG_PATH_OPTIONS[] = { "skip_pipeline", NULL };
+
+static const char* const* path_options_for_helper(const char* helper_name) {
+  if (string_equals(helper_name, "javascript_include_tag")) { return JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS; }
+  if (string_equals(helper_name, "stylesheet_link_tag")) { return STYLESHEET_LINK_TAG_PATH_OPTIONS; }
+  if (string_equals(helper_name, "image_tag")) { return IMAGE_TAG_PATH_OPTIONS; }
+
+  return NULL;
+}
+
+static bool is_transformable_call(
+  const tag_helper_parse_context_T* parse_context,
+  const char* helper_name,
+  hb_allocator_T* allocator
+) {
+  pm_call_node_t* call_node = parse_context->info->call_node;
+
+  if (asset_tag_resolves_at_render_time(call_node, helper_name)) { return false; }
+
+  return !has_heredoc_split_by_copied_slice(
+    call_node,
+    helper_name,
+    path_options_for_helper(helper_name),
+    parse_context->prism_source,
+    allocator
+  );
+}
+
 static const pm_node_t* sole_top_level_expression(const pm_node_t* root) {
   if (!root || root->type != PM_PROGRAM_NODE) { return NULL; }
 
@@ -263,8 +297,7 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   if (expression) { search_tag_helper_node(expression, &search); }
 
-  if (!search.found || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)
-      || has_dynamic_key_with_heredoc(parse_context->info->call_node, parse_context->prism_source)) {
+  if (!search.found || !is_transformable_call(parse_context, search.matched_handler->name, allocator)) {
     tag_helper_info_free(&parse_context->info);
     pm_parser_free(parse_context->parser);
     pm_arena_free(parse_context->arena);
@@ -385,14 +418,10 @@ static void calculate_tag_name_positions(
   }
 }
 
-static const char* JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
-static const char* STYLESHEET_LINK_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
-static const char* IMAGE_TAG_PATH_OPTIONS[] = { "skip_pipeline", NULL };
-
 static char* extract_path_options_from_keyword_hash(
   pm_call_node_t* call_node,
   const uint8_t* source,
-  const char** option_names,
+  const char* const* option_names,
   hb_allocator_T* allocator
 ) {
   if (!call_node || !call_node->arguments) { return NULL; }
@@ -424,7 +453,7 @@ static char* extract_path_options_from_keyword_hash(
 
     bool is_path_option = false;
 
-    for (const char** option = option_names; *option != NULL; option++) {
+    for (const char* const* option = option_names; *option != NULL; option++) {
       if (key_length == strlen(*option) && strncmp(key_source, *option, key_length) == 0) {
         is_path_option = true;
         break;

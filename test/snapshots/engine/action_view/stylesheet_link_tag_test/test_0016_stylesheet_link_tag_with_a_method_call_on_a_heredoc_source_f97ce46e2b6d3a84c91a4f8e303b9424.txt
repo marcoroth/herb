@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0016_stylesheet_link_tag with a method call on a heredoc source"
+input: "{source: \"<%= stylesheet_link_tag <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/stylesheets/hello.css" />

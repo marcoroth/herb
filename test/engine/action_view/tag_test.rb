@@ -603,6 +603,70 @@ module Engine
       test "tag.div with a dynamic attribute key and a heredoc inside an array" do
         assert_optimized_snapshot("<%= tag.div key => [<<~TEXT\n  hello\nTEXT\n].first %>", { key: "title" })
       end
+
+      test "tag.div with a method call on a heredoc value" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc inside a splat" do
+        assert_optimized_snapshot("<%= tag.div **{ title: <<~TEXT }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with an interpolated heredoc as content" do
+        assert_optimized_snapshot("<%= tag.div <<~TEXT\n  hello \#{name}\nTEXT\n%>", { name: "Herb" })
+      end
+
+      test "tag.div with a method call on a heredoc as content" do
+        assert_optimized_snapshot("<%= tag.div <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a method call on a heredoc in a data hash" do
+        assert_optimized_snapshot("<%= tag.div data: { x: <<~TEXT.strip }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc inside a data splat" do
+        assert_optimized_snapshot("<%= tag.div data: { **{ x: <<~TEXT } }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc inside an interpolated value" do
+        assert_optimized_snapshot("<%= tag.div title: \"a\#{<<~TEXT}b\"\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc body inside another value" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT, id: [1,\n  hello\nTEXT\n2].join %>")
+      end
+
+      test "tag.div with a method call on a heredoc in an inline block" do
+        assert_optimized_snapshot("<%= tag.div { <<~TEXT.strip }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.input with a method call on a heredoc in a boolean attribute" do
+        assert_optimized_snapshot("<%= tag.input disabled: <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.attributes with a method call on a heredoc value" do
+        assert_optimized_snapshot("<div <%= tag.attributes title: <<~TEXT.strip\n  hello\nTEXT\n%>></div>")
+      end
+
+      test "tag.div with a plain heredoc value stays optimized" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with an interpolated heredoc value stays optimized" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT\n  hello \#{name}\nTEXT\n%>", { name: "Herb" })
+      end
+
+      test "tag.div with a plain heredoc in a data hash stays optimized" do
+        assert_optimized_snapshot("<%= tag.div data: { x: <<~TEXT }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a plain heredoc as content stays optimized" do
+        assert_optimized_snapshot("<%= tag.div <<~TEXT\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc closed inside its content stays optimized" do
+        assert_optimized_snapshot("<%= tag.div [<<~TEXT\n  hello\nTEXT\n].first %>")
+      end
     end
   end
 end

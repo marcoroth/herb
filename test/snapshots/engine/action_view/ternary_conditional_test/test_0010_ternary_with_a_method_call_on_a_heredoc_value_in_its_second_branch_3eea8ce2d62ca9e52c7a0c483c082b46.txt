@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TernaryConditionalTest#test_0010_ternary with a method call on a heredoc value in its second branch"
+input: "{source: \"<%= condition ? \\\"a\\\" : tag.div(title: <<~TEXT.strip)\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: false}}}"
+---
+_buf = ::String.new; _buf << (condition ? "a" : tag.div(title: <<~TEXT.strip)
+  hello
+TEXT
+).to_s;
+_buf.to_s

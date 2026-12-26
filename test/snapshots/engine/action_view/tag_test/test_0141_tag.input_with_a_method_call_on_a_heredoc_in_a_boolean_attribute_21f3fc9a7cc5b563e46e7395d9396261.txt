@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0141_tag.input with a method call on a heredoc in a boolean attribute"
+input: "{source: \"<%= tag.input disabled: <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<input disabled="disabled">

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0142_tag.attributes with a method call on a heredoc value"
+input: "{source: \"<div <%= tag.attributes title: <<~TEXT.strip\\n  hello\\nTEXT\\n%>></div>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="hello"></div>

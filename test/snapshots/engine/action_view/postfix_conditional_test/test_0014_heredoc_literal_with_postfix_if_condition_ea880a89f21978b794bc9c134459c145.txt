@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0014_heredoc literal with postfix if condition"
+input: "{source: \"<%= <<~TEXT if condition\\n  hello\\nTEXT\\n%>\", locals: {condition: true}, options: {action_view_helpers: true}}"
+---
+hello

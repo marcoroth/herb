@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TernaryConditionalTest#test_0011_ternary with a heredoc in its condition"
+input: "{source: \"<%= condition == <<~TEXT.strip ? tag.div(\\\"a\\\") : \\\"b\\\"\\n  hello\\nTEXT\\n%>\", locals: {condition: \"hello\"}, options: {action_view_helpers: true}}"
+---
+<div>a</div>

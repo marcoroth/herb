@@ -121,6 +121,14 @@ module Engine
           { attrs: { id: "root", class: "primary", data: { controller: "hello" } } }
         )
       end
+
+      test "content_tag with a method call on a heredoc as content" do
+        assert_optimized_snapshot("<%= content_tag :div, <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "content_tag with a method call on a heredoc value" do
+        assert_optimized_snapshot("<%= content_tag :div, \"Content\", title: <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
     end
   end
 end

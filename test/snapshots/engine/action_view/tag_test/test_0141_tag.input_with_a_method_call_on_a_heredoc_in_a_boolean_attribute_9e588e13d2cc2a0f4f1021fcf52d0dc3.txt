@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TagTest#test_0141_tag.input with a method call on a heredoc in a boolean attribute"
+input: "{source: \"<%= tag.input disabled: <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (tag.input disabled: <<~TEXT.strip
+  hello
+TEXT
+).to_s;
+_buf.to_s

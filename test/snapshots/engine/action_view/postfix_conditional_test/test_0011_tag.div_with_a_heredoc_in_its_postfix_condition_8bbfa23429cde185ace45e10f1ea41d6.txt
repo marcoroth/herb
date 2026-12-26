@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0011_tag.div with a heredoc in its postfix condition"
+input: "{source: \"<%= tag.div \\\"a\\\" if condition == <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: \"hello\"}}}"
+---
+_buf = ::String.new; _buf << (tag.div "a" if condition == <<~TEXT.strip
+  hello
+TEXT
+).to_s;
+_buf.to_s

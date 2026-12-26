@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0010_turbo_frame_tag with a method call on a heredoc id"
+input: "{source: \"<%= turbo_frame_tag <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="hello"></turbo-frame>

@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0013_method call on a heredoc with postfix if condition"
+input: "{source: \"<%= <<~TEXT.strip if condition\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: true}}}"
+---
+_buf = ::String.new; _buf << (<<~TEXT.strip if condition
+  hello
+TEXT
+).to_s;
+_buf.to_s

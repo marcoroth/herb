@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0145_tag.div with a plain heredoc in a data hash stays optimized"
+input: "{source: \"<%= tag.div data: { x: <<~TEXT }\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div data-x="hello
+"></div>'.freeze

@@ -32,7 +32,13 @@ hb_array_T* extract_html_attributes_from_keyword_hash(
 void resolve_nonce_attribute(hb_array_T* attributes, hb_allocator_T* allocator);
 
 bool has_html_attributes_in_call(pm_call_node_t* call_node);
-bool has_dynamic_key_with_heredoc(pm_call_node_t* call_node, const uint8_t* source);
+bool has_heredoc_split_by_copied_slice(
+  const pm_call_node_t* call_node,
+  const char* helper_name,
+  const char* const* path_options,
+  const uint8_t* source,
+  hb_allocator_T* allocator
+);
 escape_option_T extract_escape_option(pm_call_node_t* call_node, bool ignores_nil);
 
 hb_array_T* extract_html_attributes_from_call_node(

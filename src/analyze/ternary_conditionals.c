@@ -64,8 +64,15 @@ static body_info_T extract_statements_body_info(
   if (body_start > parser_start && *(body_start - 1) == ' ') { body_start--; }
   if (body_end < parser_start + source_length && *body_end == ' ') { body_end++; }
 
-  info.offset_in_content = (size_t) (body_start - parser_start);
-  info.length = (size_t) (body_end - body_start);
+  pm_location_t slice = {
+    .start = (uint32_t) (body_start - parser_start),
+    .length = (uint32_t) (body_end - body_start),
+  };
+
+  if (herb_prism_tree_splits_heredoc(analyzed->root, parser_start, slice, allocator)) { return info; }
+
+  info.offset_in_content = slice.start;
+  info.length = slice.length;
 
   bool has_leading_space = info.length > 0 && *body_start == ' ';
   bool has_trailing_space = info.length > 0 && *(body_end - 1) == ' ';
@@ -84,10 +91,16 @@ static body_info_T extract_statements_body_info(
   return info;
 }
 
-static char* extract_condition_source(const uint8_t* source, pm_if_node_t* if_node, hb_allocator_T* allocator) {
+static char* extract_condition_source(
+  const analyzed_ruby_T* analyzed,
+  pm_if_node_t* if_node,
+  hb_allocator_T* allocator
+) {
+  const uint8_t* source = pm_parser_start(analyzed->parser);
   pm_node_t* predicate = if_node->predicate;
 
   if (!predicate) { return NULL; }
+  if (herb_prism_tree_splits_heredoc(analyzed->root, source, predicate->location, allocator)) { return NULL; }
 
   return hb_allocator_strndup(
     allocator,
@@ -159,8 +172,7 @@ AST_NODE_T* transform_ternary_expression(
   pm_else_node_t* else_node = (pm_else_node_t*) if_node->subsequent;
   if (!else_node) { return NULL; }
 
-  char* condition_source =
-    extract_condition_source(pm_parser_start(erb_node->analyzed_ruby->parser), if_node, allocator);
+  char* condition_source = extract_condition_source(erb_node->analyzed_ruby, if_node, allocator);
   if (!condition_source) { return NULL; }
 
   position_T start = erb_node->base.location.start;
@@ -181,25 +193,26 @@ AST_NODE_T* transform_ternary_expression(
   hb_array_T* true_statements = hb_array_pointer_new(1, allocator);
   hb_array_T* false_statements = hb_array_pointer_new(1, allocator);
 
-  if (!append_branch_statement(
-        true_statements,
-        if_node->statements,
-        erb_node,
-        static_node_type,
-        source_offsets,
-        allocator
-      )) {
-    return NULL;
-  }
+  bool appended =
+    append_branch_statement(true_statements, if_node->statements, erb_node, static_node_type, source_offsets, allocator)
+    && append_branch_statement(
+      false_statements,
+      else_node->statements,
+      erb_node,
+      static_node_type,
+      source_offsets,
+      allocator
+    );
 
-  if (!append_branch_statement(
-        false_statements,
-        else_node->statements,
-        erb_node,
-        static_node_type,
-        source_offsets,
-        allocator
-      )) {
+  if (!appended) {
+    for (size_t index = 0; index < hb_array_size(true_statements); index++) {
+      ast_node_free(hb_array_pointer_get(true_statements, index), allocator);
+    }
+
+    hb_array_free(&true_statements);
+    hb_array_free(&false_statements);
+    hb_allocator_dealloc(allocator, condition_source);
+
     return NULL;
   }
 

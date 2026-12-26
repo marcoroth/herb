@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0134_tag.div with an interpolated heredoc as content"
+input: "{source: \"<%= tag.div <<~TEXT\\n  hello \\\#{name}\\nTEXT\\n%>\", locals: {name: \"Herb\"}, options: {action_view_helpers: true}}"
+---
+<div>hello Herb
+</div>

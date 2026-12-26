@@ -48,6 +48,10 @@ module Engine
           <p><%= @after %></p>
         ERB
       end
+
+      test "javascript_tag with a method call on a heredoc as content" do
+        assert_optimized_snapshot("<%= javascript_tag <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
     end
   end
 end

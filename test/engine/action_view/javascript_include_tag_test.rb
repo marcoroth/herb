@@ -54,6 +54,14 @@ module Engine
       test "javascript_include_tag with literal interpolation syntax in several sources" do
         assert_optimized_snapshot(%q(<%= javascript_include_tag 'a' '#{1+1}', 'b"c' %>))
       end
+
+      test "javascript_include_tag with a method call on a heredoc in several sources" do
+        assert_optimized_snapshot("<%= javascript_include_tag \"a\", <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "javascript_include_tag with a heredoc path option" do
+        assert_optimized_snapshot("<%= javascript_include_tag \"a\", host: <<~TEXT\n  hello\nTEXT\n%>")
+      end
     end
   end
 end

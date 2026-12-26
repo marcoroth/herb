@@ -172,6 +172,22 @@ module Engine
       test "button_to with a splat" do
         assert_optimized_snapshot('<%= button_to "Delete", "/posts/1", **attrs %>', { attrs: { class: "btn", form: { id: "delete" } } })
       end
+
+      test "link_to with a method call on a heredoc value" do
+        assert_optimized_snapshot("<%= link_to \"a\", \"/\", title: <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "link_to with a method call on a heredoc as content" do
+        assert_optimized_snapshot("<%= link_to <<~TEXT.strip, \"/\"\n  hello\nTEXT\n%>")
+      end
+
+      test "link_to with a method call on a heredoc as href" do
+        assert_optimized_snapshot("<%= link_to \"a\", <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "link_to with a plain heredoc value stays optimized" do
+        assert_optimized_snapshot("<%= link_to \"a\", \"/\", title: <<~TEXT\n  hello\nTEXT\n%>")
+      end
     end
   end
 end

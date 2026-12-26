@@ -104,6 +104,11 @@ static body_info_T extract_body_info(
     info.offset_in_content = 0;
 
     hb_allocator_dealloc(allocator, (void*) info.source);
+    info.source = NULL;
+
+    pm_location_t slice = { .start = 0, .length = (uint32_t) info.length };
+    const uint8_t* source = pm_parser_start(analyzed->parser);
+    if (herb_prism_tree_splits_heredoc(analyzed->root, source, slice, allocator)) { return info; }
 
     info.source = hb_allocator_strndup(allocator, (const char*) pm_parser_start(analyzed->parser), info.length);
   }
@@ -111,7 +116,12 @@ static body_info_T extract_body_info(
   return info;
 }
 
-static char* extract_condition_source(const uint8_t* source, pm_node_t* conditional_node, hb_allocator_T* allocator) {
+static char* extract_condition_source(
+  const analyzed_ruby_T* analyzed,
+  pm_node_t* conditional_node,
+  hb_allocator_T* allocator
+) {
+  const uint8_t* source = pm_parser_start(analyzed->parser);
   pm_node_t* predicate = NULL;
 
   if (conditional_node->type == PM_IF_NODE) {
@@ -121,6 +131,7 @@ static char* extract_condition_source(const uint8_t* source, pm_node_t* conditio
   }
 
   if (!predicate) { return NULL; }
+  if (herb_prism_tree_splits_heredoc(analyzed->root, source, predicate->location, allocator)) { return NULL; }
 
   return hb_allocator_strndup(
     allocator,
@@ -245,8 +256,7 @@ static AST_NODE_T* transform_conditional(
   const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
-  char* condition_source =
-    extract_condition_source(pm_parser_start(erb_node->analyzed_ruby->parser), conditional_node, allocator);
+  char* condition_source = extract_condition_source(erb_node->analyzed_ruby, conditional_node, allocator);
   if (!condition_source) { return NULL; }
 
   const char* keyword = condition_keyword(conditional_node);
@@ -279,6 +289,8 @@ static AST_NODE_T* transform_conditional(
                source_offsets,
                allocator
              )) {
+    hb_array_free(&statements);
+    hb_allocator_dealloc(allocator, condition_source);
     return NULL;
   }
 

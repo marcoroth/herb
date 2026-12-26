@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0010_image_tag with a method call on a heredoc source"
+input: "{source: \"<%= image_tag <<~TEXT.strip, alt: \\\"x\\\"\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (image_tag <<~TEXT.strip, alt: "x"
+  hello
+TEXT
+).to_s;
+_buf.to_s

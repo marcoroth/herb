@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0012_ternary with a heredoc value and postfix if condition"
+input: "{source: \"<%= (condition ? tag.div(title: <<~TEXT) : \\\"b\\\") if condition\\n  hello\\nTEXT\\n%>\", locals: {condition: true}, options: {action_view_helpers: true}}"
+---
+<div title="hello
+"></div>

@@ -1,6 +1,7 @@
 #include "../include/prism/prism_helpers.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
+#include "../include/lib/hb_array.h"
 #include "../include/lib/hb_buffer.h"
 #include "../include/lib/hb_string.h"
 #include "../include/location/location.h"
@@ -111,6 +112,87 @@ char* herb_prism_static_string_value(const pm_node_t* node, hb_allocator_T* allo
   size_t length = 0;
 
   return herb_prism_static_string_value_with_length(node, &length, allocator);
+}
+
+typedef struct {
+  pm_location_t opening;
+  pm_location_t closing;
+} heredoc_T;
+
+typedef struct {
+  const uint8_t* source;
+  hb_array_T* heredocs;
+} heredoc_search_T;
+
+static pm_visit_result_t collect_heredoc(const pm_node_t* node, void* data) {
+  heredoc_search_T* search = (heredoc_search_T*) data;
+  heredoc_T heredoc = { 0 };
+
+  switch (node->type) {
+    case PM_STRING_NODE:
+      heredoc.opening = ((const pm_string_node_t*) node)->opening_loc;
+      heredoc.closing = ((const pm_string_node_t*) node)->closing_loc;
+      break;
+    case PM_INTERPOLATED_STRING_NODE:
+      heredoc.opening = ((const pm_interpolated_string_node_t*) node)->opening_loc;
+      heredoc.closing = ((const pm_interpolated_string_node_t*) node)->closing_loc;
+      break;
+    case PM_X_STRING_NODE:
+      heredoc.opening = ((const pm_x_string_node_t*) node)->opening_loc;
+      heredoc.closing = ((const pm_x_string_node_t*) node)->closing_loc;
+      break;
+    case PM_INTERPOLATED_X_STRING_NODE:
+      heredoc.opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc;
+      heredoc.closing = ((const pm_interpolated_x_string_node_t*) node)->closing_loc;
+      break;
+    default: return PM_VISIT_DESCEND;
+  }
+
+  bool is_heredoc = heredoc.opening.length > 2 && memcmp(search->source + heredoc.opening.start, "<<", 2) == 0;
+  if (is_heredoc) { hb_array_append(search->heredocs, &heredoc); }
+
+  return PM_VISIT_DESCEND;
+}
+
+void herb_prism_collect_heredocs(
+  const pm_node_t* root,
+  const uint8_t* source,
+  hb_array_T* heredocs,
+  hb_allocator_T* allocator
+) {
+  hb_array_init(heredocs, sizeof(heredoc_T), 0, allocator);
+
+  heredoc_search_T search = { .source = source, .heredocs = heredocs };
+  herb_prism_walk(root, collect_heredoc, &search);
+}
+
+static bool location_contains(pm_location_t outer, pm_location_t inner) {
+  return inner.start >= outer.start && herb_prism_location_end(inner) <= herb_prism_location_end(outer);
+}
+
+bool herb_prism_slice_splits_heredoc(pm_location_t slice, const hb_array_T* heredocs) {
+  for (size_t index = 0; index < hb_array_size(heredocs); index++) {
+    const heredoc_T* heredoc = hb_array_get(heredocs, index);
+
+    if (location_contains(slice, heredoc->opening) != location_contains(slice, heredoc->closing)) { return true; }
+  }
+
+  return false;
+}
+
+bool herb_prism_tree_splits_heredoc(
+  const pm_node_t* root,
+  const uint8_t* source,
+  pm_location_t slice,
+  hb_allocator_T* allocator
+) {
+  hb_array_T heredocs;
+  herb_prism_collect_heredocs(root, source, &heredocs, allocator);
+
+  bool is_split = herb_prism_slice_splits_heredoc(slice, &heredocs);
+  hb_array_deinit(&heredocs);
+
+  return is_split;
 }
 
 char* herb_ruby_string_literal(const char* value, hb_allocator_T* allocator) {
