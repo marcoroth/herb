@@ -1217,6 +1217,10 @@ module Herb
           visit_branching_node(node)
         end
 
+        def visit_erb_case_match_node(node)
+          visit_branching_node(node)
+        end
+
         def visit_erb_block_node(node)
           record_slot(node, :block) if erb_outputs?(node)
 

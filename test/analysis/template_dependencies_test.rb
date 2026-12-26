@@ -577,4 +577,28 @@ class TemplateDependenciesTest < Minitest::Spec
 
     assert_empty affected
   end
+
+  test "affected_nodes reaches into the body of a render block" do
+    path = write_template("posts/show.html.erb", '<%= render "card" do %><b><%= @post.name %></b><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0, 0, 0], :text_content, "@post.name"]], nodes
+  end
+
+  test "affected_nodes reaches into a render block inside a when branch" do
+    path = write_template("posts/show.html.erb", '<% case @view %><% when 1 %><%= render "card" do %><b><%= @post.name %></b><% end %><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0], :conditional, "case @view"], [[0, 0, 0, 0], :text_content, "@post.name"]], nodes
+  end
+
+  test "affected_nodes reaches into a render block inside an in branch" do
+    path = write_template("posts/show.html.erb", '<% case @view %><% in 1 %><%= render "card" do %><b><%= @post.name %></b><% end %><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0], :conditional, "case @view"], [[0, 0, 0, 0], :text_content, "@post.name"]], nodes
+  end
 end

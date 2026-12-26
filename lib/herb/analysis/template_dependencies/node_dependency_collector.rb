@@ -66,12 +66,18 @@ module Herb
           check_block_for_state(node, :conditional)
         end
 
+        def visit_erb_case_match_node(node)
+          check_block_for_state(node, :conditional)
+        end
+
         def visit_erb_node(node)
           check_erb_expression(node, :expression)
         end
 
         def visit_erb_render_node(node)
           check_erb_expression(node, :render)
+
+          visit_branching_node(node)
         end
 
         def visit_erb_block_node(node)

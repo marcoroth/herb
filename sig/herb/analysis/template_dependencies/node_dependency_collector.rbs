@@ -28,6 +28,8 @@ module Herb
 
         def visit_erb_case_node: (untyped node) -> untyped
 
+        def visit_erb_case_match_node: (untyped node) -> untyped
+
         def visit_erb_node: (untyped node) -> untyped
 
         def visit_erb_render_node: (untyped node) -> untyped

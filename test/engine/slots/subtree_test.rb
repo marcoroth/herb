@@ -74,6 +74,13 @@ module Engine
 
         assert_equal visitor.schema[:version], subtree(COLLECTION).version
       end
+
+      test "renders a loop inside an in branch without its sibling branches" do
+        source = %(<div><% case @view %><% in :list %><% @items.each do |item| %><p><%= item %></p><% end %><% in :empty %>Nothing<% end %></div>)
+
+        assert_equal "<p>One</p><p>Two</p>", render(source, 0, view: :list, items: ["One", "Two"])
+        assert_equal "", render(source, 0, view: :empty, items: ["One", "Two"])
+      end
     end
   end
 end

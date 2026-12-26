@@ -114,6 +114,11 @@ module Herb
           end
 
           #: (untyped) -> void
+          def visit_erb_case_match_node(node)
+            branching(node) { super }
+          end
+
+          #: (untyped) -> void
           def visit_erb_block_node(node)
             branching(node) { super }
           end

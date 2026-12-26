@@ -79,6 +79,9 @@ module Herb
           def visit_erb_case_node: (untyped) -> void
 
           # : (untyped) -> void
+          def visit_erb_case_match_node: (untyped) -> void
+
+          # : (untyped) -> void
           def visit_erb_block_node: (untyped) -> void
 
           # : (untyped) -> void
