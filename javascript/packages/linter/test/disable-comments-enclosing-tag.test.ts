@@ -73,7 +73,7 @@ describe("herb:disable comments around multi-line tags", () => {
       >Text</div>
     `
 
-    expect(reported(source)).toEqual(["html-no-title-attribute:3"])
+    expect(reported(source)).toEqual(["html-no-title-attribute:3", "herb-disable-comment-unnecessary:2"])
   })
 
   test("a comment behind a tag doesn't cover a neighboring tag", () => {
