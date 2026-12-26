@@ -84,6 +84,13 @@ module Herb
           end
 
           source = state.default_value&.content.to_s
+
+          if Helpers.heredoc?(source)
+            problems << ["`state:` seeds `#{name}` with a heredoc, and the compiled binding cannot carry its body.", "Assign the text to a local variable first and pass that, like `#{name}: text`.", location]
+
+            return
+          end
+
           bare = state.kind == "bare" && BARE_IDENTIFIER.match?(source)
           refused = state.kind.to_s.to_sym
 

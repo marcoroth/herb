@@ -530,6 +530,40 @@ module Engine
           end
         end
       end
+
+      {
+        "a heredoc as a state value" => [
+          %(state: { label: <<~TEXT }),
+          %(  body),
+          %(TEXT),
+          ""
+        ],
+        "a heredoc as a state value with its body inside the hash" => [
+          %(state: {),
+          %(  label: <<~TEXT.strip,),
+          %(    body),
+          %(  TEXT),
+          %(  open: modal_open),
+          %(})
+        ],
+      }.each do |description, lines|
+        test "#{description} is refused" do
+          with_project do
+            source = CALLER.sub("state: { open: modal_open }") { lines.join("\n") }
+            error = assert_raises(Herb::Engine::CompilationError) { compile(source) }
+
+            assert_snapshot_matches(error.diagnostics.map { |found| [found.message, found.suggestion, found.location.inspect].join("\n") }.join("\n\n"), source)
+          end
+        end
+      end
+
+      test "a shift operator in a state value is kept" do
+        with_project do
+          _, src = compile(caller_with("{ open: modal_open, count: 1 << 2 }"))
+
+          assert_match(/seeded: \{ "count" => \(1 << 2\) \}/, src)
+        end
+      end
     end
   end
 end
