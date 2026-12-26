@@ -1,7 +1,7 @@
-import { descendantsOf, link } from "./tree"
+import { ancestorsOf, descendantsOf, link } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
-import { anchorEntries, anchorKind, anchorNodeOf, connected, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
+import { anchorEntries, anchorKind, anchorNodeOf, connected, elementOf, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
@@ -206,6 +206,42 @@ export class RegionIndex {
     }
 
     return owner.get(address.index) ?? null
+  }
+
+  enclosing(slot: Slot): Slot[] {
+    const containers = this.containersOf(slot)
+
+    return [...new Set([...ancestorsOf(slot), ...containers, ...containers.flatMap(ancestorsOf)])]
+  }
+
+  private containersOf(slot: Slot): Slot[] {
+    const found: Slot[] = []
+
+    for (let element = anchorNodeOf(slot).parentElement; element; element = element.parentElement) {
+      for (const { index, type } of anchorEntries(element)) {
+        const container = anchorKind(type) === "content" ? this.anchoredAt(element, index, slot) : null
+
+        if (container) {
+          found.push(container)
+        }
+      }
+    }
+
+    return found
+  }
+
+  private anchoredAt(element: Element, index: number, within: Slot): Slot | null {
+    for (let item = within.item; item; item = item.collection.item) {
+      const slot = item.slots.get(index)
+
+      if (slot && elementOf(slot.anchor) === element) {
+        return slot
+      }
+    }
+
+    const slot = within.region.slots.get(index)
+
+    return slot && elementOf(slot.anchor) === element ? slot : null
   }
 
   private owner(slot: Slot): SlotMap {

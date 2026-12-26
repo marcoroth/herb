@@ -253,6 +253,32 @@ describe("deferred blocks", () => {
     expect(transport).toHaveBeenCalledTimes(1)
   })
 
+  test("a lazy block kept by a keyed rebuild requests with the state of its new region", async () => {
+    const page = "app/views/chat/show.html.erb"
+
+    document.body.innerHTML =
+      `<div id="wrap" hidden><!--herb-region:${page}:aaaaaaaa:0--><!--herb-slot:0:keyed:chat:1-->` +
+      deferredPage("lazy").replace("<div>", `<div id="stats_panel" data-herb-permanent>`) +
+      `<!--/herb-slot:0--><!--/herb-region:${page}--></div>`
+
+    const calls: Array<Record<string, Record<string, unknown>>> = []
+    const transport = vi.fn(async (state: Record<string, Record<string, unknown>>) => {
+      calls.push(state)
+
+      return PRIMARY
+    })
+
+    const live = start({ state: { refetchTransport: transport, refetchDebounce: 0 } })
+
+    live.slots.rebuildKeyed(live.slots.slot(page, 0)!, "chat:2")
+
+    document.getElementById("wrap")!.hidden = false
+
+    await vi.waitFor(() => expect(transport).toHaveBeenCalled())
+
+    expect(calls[0][FILE]._herb_block_0).toBe(true)
+  })
+
   test("a lazy block inside a hidden container waits for it to show", async () => {
     document.body.innerHTML = `<div id="wrap" hidden>${deferredPage("lazy")}</div>`
 
