@@ -77,5 +77,23 @@ module Analyze::ActionView::AssetTagHelper
         <%= image_tag "logo.png", **attrs %>
       HTML
     end
+
+    test "image_tag with static size and a long width" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon.png", size: "1234567890123456789012345678901234567890x1" %>
+      HTML
+    end
+
+    test "image_tag with static size and a long height" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon.png", size: "1x1234567890123456789012345678901234567890" %>
+      HTML
+    end
+
+    test "image_tag with static size and a long single dimension" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon.png", size: "1234567890123456789012345678901234567890" %>
+      HTML
+    end
   end
 end

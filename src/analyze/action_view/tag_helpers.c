@@ -658,25 +658,16 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
           char* size_string = hb_allocator_strndup(allocator, literal->content.data, literal->content.length);
 
           if (size_string) {
-            const char* x_position = strchr(size_string, 'x');
-            char width_string[32];
-            char height_string[32];
+            char* x_position = strchr(size_string, 'x');
+            const char* height_string = size_string;
 
             if (x_position) {
-              size_t width_length = (size_t) (x_position - size_string);
-              strncpy(width_string, size_string, width_length);
-              width_string[width_length] = '\0';
-              strncpy(height_string, x_position + 1, sizeof(height_string) - 1);
-              height_string[sizeof(height_string) - 1] = '\0';
-            } else {
-              strncpy(width_string, size_string, sizeof(width_string) - 1);
-              width_string[sizeof(width_string) - 1] = '\0';
-              strncpy(height_string, size_string, sizeof(height_string) - 1);
-              height_string[sizeof(height_string) - 1] = '\0';
+              *x_position = '\0';
+              height_string = x_position + 1;
             }
 
             AST_HTML_ATTRIBUTE_NODE_T* width_attribute =
-              create_html_attribute_node("width", width_string, position, position, allocator);
+              create_html_attribute_node("width", size_string, position, position, allocator);
             AST_HTML_ATTRIBUTE_NODE_T* height_attribute =
               create_html_attribute_node("height", height_string, position, position, allocator);
 
