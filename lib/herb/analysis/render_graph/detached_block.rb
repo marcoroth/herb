@@ -9,7 +9,7 @@ module Herb
       module DetachedBlock
         HELPERS = ["content_for", "javascript_tag", "provide"].freeze #: Array[String]
         CAPTURE_HELPER = "capture" #: String
-        HELPER_CALL_PATTERN = /\A(?:@{0,2}[a-z_]\w*\s*(?:\|\|)?=\s*)?([a-z_]\w*)(?=[\s({]|\z)(?!\s*(?:[-+*\/|&]*=|[-+*\/%|&^<>=!~?]+\s))/ #: Regexp
+        HELPER_CALL_PATTERN = /\A(?:@{0,2}[a-z_]\w*\s*(?:\|\|)?=\s*)?([a-z_]\w*)(?=[\s({]|\z)(?!\s*(?:[-+*\/|&]*=|\|\||&&|![=~]|[-+*\/%|&^<>=?]+\s))/ #: Regexp
 
         #: (Herb::AST::ERBBlockNode, output: bool) -> bool
         def self.match?(node, output:)

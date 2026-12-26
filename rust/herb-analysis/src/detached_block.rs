@@ -1,7 +1,8 @@
 const DETACHED_BLOCK_HELPERS: [&str; 3] = ["content_for", "javascript_tag", "provide"];
 const CAPTURE_HELPER: &str = "capture";
 const ASSIGNMENT_OPERATORS: [char; 6] = ['-', '+', '*', '/', '|', '&'];
-const BINARY_OPERATORS: [char; 14] = ['-', '+', '*', '/', '%', '|', '&', '^', '<', '>', '=', '!', '~', '?'];
+const BINARY_OPERATORS: [char; 12] = ['-', '+', '*', '/', '%', '|', '&', '^', '<', '>', '=', '?'];
+const UNSPACED_OPERATORS: [&str; 4] = ["||", "&&", "!=", "!~"];
 
 /// Whether the contents of a block render somewhere other than where the block
 /// is written, such as `content_for` or an assigned `capture`. The markup around
@@ -34,6 +35,10 @@ fn helper_called_by(content: &str) -> Option<&str> {
 
 fn is_operator_ahead(rest: &str) -> bool {
   if rest.trim_start_matches(ASSIGNMENT_OPERATORS).starts_with('=') {
+    return true;
+  }
+
+  if UNSPACED_OPERATORS.iter().any(|operator| rest.starts_with(operator)) {
     return true;
   }
 

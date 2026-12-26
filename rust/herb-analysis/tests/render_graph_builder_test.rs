@@ -469,6 +469,18 @@ fn drops_the_ancestors_around_provide_with_a_splat() {
 }
 
 #[test]
+fn drops_the_ancestors_around_a_helper_with_a_spaced_negation() {
+  for call in ["capture ! hidden", "content_for ! @hidden ? :head : :aside"] {
+    let source = format!(r#"<div><% {call} do %><%= render "posts/row" %><% end %></div>"#);
+
+    assert_eq!(
+      chains_for("drops_the_ancestors_around_a_helper_with_a_spaced_negation", &source),
+      (false, vec![chain(&[], &[])])
+    );
+  }
+}
+
+#[test]
 fn drops_the_ancestors_around_an_assigned_capture() {
   let source = r#"<div><% row = capture do %><%= render "posts/row" %><% end %></div>"#;
 
@@ -520,7 +532,15 @@ fn keeps_the_ancestors_around_an_assignment_to_a_variable_named_like_a_helper() 
 
 #[test]
 fn keeps_the_ancestors_around_an_operator_on_a_variable_named_like_a_helper() {
-  for operation in ["- posts.each", "<< posts.map", "|| posts.each"] {
+  for operation in [
+    "- posts.each",
+    "<< posts.map",
+    "|| posts.each",
+    "||posts.each",
+    "&&posts.each",
+    "!= posts.each",
+    "!~ posts.each",
+  ] {
     let source = format!(r#"<div><% capture {operation} do %><%= render "posts/row" %><% end %></div>"#);
 
     assert_eq!(

@@ -378,6 +378,8 @@ describe("detached blocks", () => {
     ["content_for with parentheses", `<div><% content_for(:head) do %><%= render "shared/meta" %><% end %></div>`],
     ["provide", `<div><% provide :head do %><%= render "shared/meta" %><% end %></div>`],
     ["provide with a splat", `<div><% provide *arguments do %><%= render "shared/meta" %><% end %></div>`],
+    ["capture with a spaced negation", `<div><% capture ! hidden do %><%= render "shared/meta" %><% end %></div>`],
+    ["content_for with a spaced negation", `<div><% content_for ! @hidden ? :head : :aside do %><%= render "shared/meta" %><% end %></div>`],
     ["an assigned capture", `<div><% meta = capture do %><%= render "shared/meta" %><% end %></div>`],
     ["a memoized capture", `<div><% @meta ||= capture do %><%= render "shared/meta" %><% end %></div>`],
   ])("drops the ancestors around %s", async (_name, source) => {
@@ -409,6 +411,10 @@ describe("detached blocks", () => {
     ["a subtraction on a variable named like a helper", `<div><% capture - posts.each do %><%= render "shared/meta" %><% end %></div>`],
     ["an append on a variable named like a helper", `<div><% capture << posts.map do %><%= render "shared/meta" %><% end %></div>`],
     ["a logical or on a variable named like a helper", `<div><% capture || posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["a logical or without a space on a variable named like a helper", `<div><% capture ||posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["a logical and without a space on a variable named like a helper", `<div><% capture &&posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["an inequality on a variable named like a helper", `<div><% capture != posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["a negated match on a variable named like a helper", `<div><% capture !~ posts.each do %><%= render "shared/meta" %><% end %></div>`],
   ])("keeps the ancestors around %s", async (_name, source) => {
     const { context } = await contextFor(source)
 

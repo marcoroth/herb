@@ -71,15 +71,21 @@ export class RenderGraph {
     this.roots.set(file, roots)
   }
 
-  addDocumentRoot(file: string): void {
-    if (this.documentRoots.has(file)) return
+  addDocumentRoot(file: string): boolean {
+    if (this.documentRoots.has(file)) return false
 
     this.documentRoots.add(file)
     this.contexts.clear()
+
+    return true
   }
 
-  removeDocumentRoot(file: string): void {
-    if (this.documentRoots.delete(file)) this.contexts.clear()
+  removeDocumentRoot(file: string): boolean {
+    if (!this.documentRoots.delete(file)) return false
+
+    this.contexts.clear()
+
+    return true
   }
 
   callersOf(partialFile: string): PartialCallSite[] {

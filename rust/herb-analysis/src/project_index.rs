@@ -145,16 +145,17 @@ impl ProjectIndex {
     let mut sites = BTreeMap::new();
     let collected = Builder::with_layouts(partials, self.resolve_layouts).collect_call_sites(file, &contents, &mut sites);
 
-    let changed = graph.replace_calls_from(file, sites, collected.unresolved);
+    let calls_changed = graph.replace_calls_from(file, sites, collected.unresolved);
+
+    let document_root_changed = if collected.document_root {
+      graph.add_document_root(file)
+    } else {
+      graph.remove_document_root(file)
+    };
+
     graph.set_roots(file, collected.roots);
 
-    if collected.document_root {
-      graph.add_document_root(file);
-    } else {
-      graph.remove_document_root(file);
-    }
-
-    changed
+    calls_changed || document_root_changed
   }
 
   fn remove_call_sites(&mut self, file: &str) -> bool {

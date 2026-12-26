@@ -117,6 +117,21 @@ fn refreshes_the_document_root_of_a_changed_template() {
 }
 
 #[test]
+fn reports_a_change_when_only_the_document_root_changed() {
+  let before = "<html></html><%= yield %>";
+  let after = "<span></span><%= yield %>";
+
+  let project = Project::new("document_root_changed");
+  let entry = project.write("app/views/posts/index.html.erb", before);
+  let mut indexed = project.indexed();
+
+  assert!(!indexed.handle_change(&entry, Some(before)));
+  assert!(indexed.handle_change(&entry, Some(after)));
+  assert!(!indexed.handle_change(&entry, Some(after)));
+  assert!(indexed.handle_change(&entry, Some(before)));
+}
+
+#[test]
 fn accepts_source_for_a_template_that_has_not_been_written_to_disk() {
   let project = Project::new("buffer");
   let entry = project.write("app/views/posts/index.html.erb", r#"<html><table><%= render "posts/row" %></table></html>"#);

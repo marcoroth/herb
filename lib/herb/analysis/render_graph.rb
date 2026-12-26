@@ -75,14 +75,22 @@ module Herb
         @call_sites[partial_file] || []
       end
 
-      #: (String) -> void
+      #: (String) -> bool
       def add_document_root(file)
-        @contexts.clear if @document_roots.add?(file)
+        return false unless @document_roots.add?(file)
+
+        @contexts.clear
+
+        true
       end
 
-      #: (String) -> void
+      #: (String) -> bool
       def remove_document_root(file)
-        @contexts.clear if @document_roots.delete?(file)
+        return false unless @document_roots.delete?(file)
+
+        @contexts.clear
+
+        true
       end
 
       #: (String) -> bool

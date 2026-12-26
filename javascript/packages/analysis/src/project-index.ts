@@ -189,14 +189,11 @@ export class ProjectIndex {
     const collected = this.callSitesIn(file, contents)
     if (!collected) return false
 
-    const changed = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
-    this.callerIndex.setRoots(file, collected.roots)
+    const callsChanged = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
+    const documentRootChanged = collected.isDocumentRoot ? this.callerIndex.addDocumentRoot(file) : this.callerIndex.removeDocumentRoot(file)
+    const changed = callsChanged || documentRootChanged
 
-    if (collected.isDocumentRoot) {
-      this.callerIndex.addDocumentRoot(file)
-    } else {
-      this.callerIndex.removeDocumentRoot(file)
-    }
+    this.callerIndex.setRoots(file, collected.roots)
 
     if (!sourceChanged) return changed
 

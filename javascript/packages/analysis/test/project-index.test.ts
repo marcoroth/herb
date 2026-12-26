@@ -254,6 +254,25 @@ describe("ProjectIndex", () => {
       expect(index.callers?.contextOf(card)).toEqual(expected.callers?.contextOf(card))
       expect(index.callers?.toJSON()).toEqual(expected.callers?.toJSON())
     })
+
+    test("reports a change when only the document root of a layout changed", async () => {
+      const layout = "app/views/layouts/application.html.erb"
+      const entry = "app/views/posts/index.html.erb"
+      const before = `<div><html></html><%= yield %></div>`
+      const after = `<div><span></span><%= yield %></div>`
+
+      const index = await analyzerFor({ [layout]: before, [entry]: `<p></p>` }, true)
+
+      expect(index.callers?.contextOf(entry).resolved).toBe(true)
+
+      expect(index.handleChange(uriFor(layout), after)).toBe(true)
+      expect(index.callers?.contextOf(entry).resolved).toBe(false)
+
+      expect(index.handleChange(uriFor(layout), after)).toBe(false)
+
+      expect(index.handleChange(uriFor(layout), before)).toBe(true)
+      expect(index.callers?.contextOf(entry).resolved).toBe(true)
+    })
   })
 
   describe("remove", () => {

@@ -89,6 +89,18 @@ class ProjectIndexTest < Minitest::Spec
     end
   end
 
+  test "reports a change when only the document root changed" do
+    before = "<html></html><%= yield %>"
+    after = "<span></span><%= yield %>"
+    entry = write("index.html.erb", before)
+    project = indexed
+
+    refute project.handle_change(entry, before)
+    assert project.handle_change(entry, after)
+    refute project.handle_change(entry, after)
+    assert project.handle_change(entry, before)
+  end
+
   test "lands in the same state as a full reindex after a change" do
     entry = write("index.html.erb", '<table><%= render "posts/row", post: post %></table>')
     write("_row.html.erb", "<tr></tr>")

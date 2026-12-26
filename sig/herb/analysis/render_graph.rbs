@@ -35,11 +35,11 @@ module Herb
       # : (String) -> Array[PartialCallSite]
       def callers_of: (String) -> Array[PartialCallSite]
 
-      # : (String) -> void
-      def add_document_root: (String) -> void
+      # : (String) -> bool
+      def add_document_root: (String) -> bool
 
-      # : (String) -> void
-      def remove_document_root: (String) -> void
+      # : (String) -> bool
+      def remove_document_root: (String) -> bool
 
       # : (String) -> bool
       def document_root?: (String) -> bool

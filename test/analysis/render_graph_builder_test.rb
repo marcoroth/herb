@@ -348,6 +348,12 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal [false, [[[], []]]], chains_for('<div><% provide *arguments do %><%= render "posts/row" %><% end %></div>')
   end
 
+  ["capture ! hidden", "content_for ! @hidden ? :head : :aside"].each do |call|
+    test "drops the ancestors around `#{call}`" do
+      assert_equal [false, [[[], []]]], chains_for("<div><% #{call} do %><%= render 'posts/row' %><% end %></div>")
+    end
+  end
+
   test "drops the ancestors around an assigned capture" do
     assert_equal [false, [[[], []]]], chains_for('<div><% row = capture do %><%= render "posts/row" %><% end %></div>')
   end
@@ -372,7 +378,7 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for('<div><% provide += posts.map do %><%= render "posts/row" %><% end %></div>')
   end
 
-  ["- posts.each", "<< posts.map", "|| posts.each"].each do |operation|
+  ["- posts.each", "<< posts.map", "|| posts.each", "||posts.each", "&&posts.each", "!= posts.each", "!~ posts.each"].each do |operation|
     test "keeps the ancestors around `capture #{operation}`" do
       assert_equal [true, [[["html", "body", "div"], ["html", "body", "div"]]]], chains_for("<div><% capture #{operation} do %><%= render 'posts/row' %><% end %></div>")
     end

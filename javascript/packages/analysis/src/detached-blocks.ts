@@ -4,7 +4,7 @@ import type { ERBBlockNode } from "@herb-tools/core"
 
 const DETACHED_BLOCK_HELPERS = new Set(["content_for", "javascript_tag", "provide"])
 const CAPTURE_HELPER = "capture"
-const HELPER_CALL_PATTERN = /^(?:@{0,2}[a-z_]\w*\s*(?:\|\|)?=\s*)?([a-z_]\w*)(?=[\s({]|$)(?!\s*(?:[-+*/|&]*=|[-+*/%|&^<>=!~?]+\s))/
+const HELPER_CALL_PATTERN = /^(?:@{0,2}[a-z_]\w*\s*(?:\|\|)?=\s*)?([a-z_]\w*)(?=[\s({]|$)(?!\s*(?:[-+*/|&]*=|\|\||&&|![=~]|[-+*/%|&^<>=?]+\s))/
 
 /**
  * Whether the contents of a block render somewhere other than where the block
