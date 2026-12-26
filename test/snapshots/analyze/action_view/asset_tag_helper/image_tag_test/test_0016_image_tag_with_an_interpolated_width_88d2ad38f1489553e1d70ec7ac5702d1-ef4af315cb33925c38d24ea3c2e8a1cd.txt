@@ -1,7 +1,7 @@
 ---
-source: "Analyze::ActionView::AssetTagHelper::ImageTagTest#test_0013_image_tag with adjacent string literals"
+source: "Analyze::ActionView::AssetTagHelper::ImageTagTest#test_0016_image_tag with an interpolated width"
 input: |2-
-<%= image_tag "icon" ".png", size: "16" "x16" %>
+<%= image_tag "icon.png", size: "#{width}x32" %>
 options: {action_view_helpers: true}
 ---
 @ DocumentNode (location: (1:0)-(2:0))
@@ -10,66 +10,66 @@ options: {action_view_helpers: true}
     │   ├── open_tag:
     │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:48))
     │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
-    │   │       ├── content: " image_tag "icon" ".png", size: "16" "x16" " (location: (1:3)-(1:46))
+    │   │       ├── content: " image_tag "icon.png", size: "#{width}x32" " (location: (1:3)-(1:46))
     │   │       ├── tag_closing: "%>" (location: (1:46)-(1:48))
     │   │       ├── tag_name: "img" (location: (1:4)-(1:13))
     │   │       ├── escape_disabled: false
     │   │       ├── escape_dynamic: false
     │   │       └── children: (3 items)
-    │   │           ├── @ HTMLAttributeNode (location: (1:29)-(1:29))
+    │   │           ├── @ HTMLAttributeNode (location: (1:26)-(1:26))
     │   │           │   ├── name:
-    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:29)-(1:29))
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:26)-(1:26))
     │   │           │   │       └── children: (1 item)
-    │   │           │   │           └── @ LiteralNode (location: (1:29)-(1:29))
+    │   │           │   │           └── @ LiteralNode (location: (1:26)-(1:26))
     │   │           │   │               └── content: "width"
     │   │           │   │
     │   │           │   │
-    │   │           │   ├── equals: "=" (location: (1:29)-(1:29))
+    │   │           │   ├── equals: ":" (location: (1:26)-(1:26))
     │   │           │   └── value:
-    │   │           │       └── @ HTMLAttributeValueNode (location: (1:29)-(1:29))
-    │   │           │           ├── open_quote: """ (location: (1:29)-(1:29))
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:26)-(1:26))
+    │   │           │           ├── open_quote: ∅
     │   │           │           ├── children: (1 item)
-    │   │           │           │   └── @ LiteralNode (location: (1:29)-(1:29))
-    │   │           │           │       └── content: "16"
+    │   │           │           │   └── @ RubyLiteralNode (location: (1:26)-(1:26))
+    │   │           │           │       └── content: "\"\#{width}x32\".to_s.split(\"x\", 2)[0]"
     │   │           │           │
-    │   │           │           ├── close_quote: """ (location: (1:29)-(1:29))
+    │   │           │           ├── close_quote: ∅
     │   │           │           └── quoted: true
     │   │           │
     │   │           │
-    │   │           ├── @ HTMLAttributeNode (location: (1:29)-(1:29))
+    │   │           ├── @ HTMLAttributeNode (location: (1:26)-(1:26))
     │   │           │   ├── name:
-    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:29)-(1:29))
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:26)-(1:26))
     │   │           │   │       └── children: (1 item)
-    │   │           │   │           └── @ LiteralNode (location: (1:29)-(1:29))
+    │   │           │   │           └── @ LiteralNode (location: (1:26)-(1:26))
     │   │           │   │               └── content: "height"
     │   │           │   │
     │   │           │   │
-    │   │           │   ├── equals: "=" (location: (1:29)-(1:29))
+    │   │           │   ├── equals: ":" (location: (1:26)-(1:26))
     │   │           │   └── value:
-    │   │           │       └── @ HTMLAttributeValueNode (location: (1:29)-(1:29))
-    │   │           │           ├── open_quote: """ (location: (1:29)-(1:29))
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:26)-(1:26))
+    │   │           │           ├── open_quote: ∅
     │   │           │           ├── children: (1 item)
-    │   │           │           │   └── @ LiteralNode (location: (1:29)-(1:29))
-    │   │           │           │       └── content: "16"
+    │   │           │           │   └── @ RubyLiteralNode (location: (1:26)-(1:26))
+    │   │           │           │       └── content: "\"\#{width}x32\".to_s.split(\"x\", 2)[-1]"
     │   │           │           │
-    │   │           │           ├── close_quote: """ (location: (1:29)-(1:29))
+    │   │           │           ├── close_quote: ∅
     │   │           │           └── quoted: true
     │   │           │
     │   │           │
-    │   │           └── @ HTMLAttributeNode (location: (1:14)-(1:27))
+    │   │           └── @ HTMLAttributeNode (location: (1:14)-(1:24))
     │   │               ├── name:
-    │   │               │   └── @ HTMLAttributeNameNode (location: (1:14)-(1:27))
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:14)-(1:24))
     │   │               │       └── children: (1 item)
-    │   │               │           └── @ LiteralNode (location: (1:14)-(1:27))
+    │   │               │           └── @ LiteralNode (location: (1:14)-(1:24))
     │   │               │               └── content: "src"
     │   │               │
     │   │               │
-    │   │               ├── equals: ":" (location: (1:14)-(1:27))
+    │   │               ├── equals: ":" (location: (1:14)-(1:24))
     │   │               └── value:
-    │   │                   └── @ HTMLAttributeValueNode (location: (1:14)-(1:27))
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:14)-(1:24))
     │   │                       ├── open_quote: ∅
     │   │                       ├── children: (1 item)
-    │   │                       │   └── @ RubyLiteralNode (location: (1:14)-(1:27))
+    │   │                       │   └── @ RubyLiteralNode (location: (1:14)-(1:24))
     │   │                       │       └── content: "image_path(\"icon.png\")"
     │   │                       │
     │   │                       ├── close_quote: ∅

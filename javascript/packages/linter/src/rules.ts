@@ -109,6 +109,7 @@ import { HerbDisableCommentOutOfDateRule } from "./rules/herb-disable-comment-ou
 import { HerbDisableCommentUnnecessaryRule } from "./rules/herb-disable-comment-unnecessary.js"
 import { HerbDisableCommentValidRuleNameRule } from "./rules/herb-disable-comment-valid-rule-name.js"
 import { HerbIntoRequiresCollectionRule } from "./rules/herb-into-requires-collection.js"
+import { HerbRegionValidDirectiveRule } from "./rules/herb-region-valid-directive.js"
 import { HerbSlotsSingleDirectiveRule } from "./rules/herb-slots-single-directive.js"
 import { HerbSlotsValidComponentsRule } from "./rules/herb-slots-valid-components.js"
 import { HerbSlotsValidModeRule } from "./rules/herb-slots-valid-mode.js"
@@ -302,6 +303,7 @@ export const rules: RuleClass[] = [
   HerbDisableCommentUnnecessaryRule,
   HerbDisableCommentValidRuleNameRule,
   HerbIntoRequiresCollectionRule,
+  HerbRegionValidDirectiveRule,
   HerbSlotsSingleDirectiveRule,
   HerbSlotsValidComponentsRule,
   HerbSlotsValidModeRule,

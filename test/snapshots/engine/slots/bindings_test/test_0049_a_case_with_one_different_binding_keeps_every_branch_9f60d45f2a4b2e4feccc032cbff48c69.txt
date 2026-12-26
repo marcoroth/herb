@@ -1,0 +1,38 @@
+---
+source: "Engine::Slots::BindingsTest#test_0049_a case with one different binding keeps every branch"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><% case a %><% when 1 %><%= render("shared/album_card", state: { open: modal_open }) %><% when 2 %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { label: title }) %><% end %></div>
+---
+{
+  "slots": {
+    "0": "conditional",
+    "1": "child",
+    "2": "child",
+    "3": "child"
+  },
+  "bindings": {
+    "1": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "open": "modal_open"
+      }
+    },
+    "2": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "open": "modal_open"
+      }
+    },
+    "3": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "label": "title"
+      }
+    }
+  }
+}

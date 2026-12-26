@@ -584,6 +584,8 @@ module Herb
         def local_kind(source)
           return :seeded if source.nil? || source.to_s.strip.empty?
 
+          require "prism"
+
           result = Prism.parse(source.to_s.strip)
 
           return :seeded if result.failure?

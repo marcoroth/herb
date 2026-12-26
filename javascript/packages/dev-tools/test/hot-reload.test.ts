@@ -121,6 +121,171 @@ describe("a static edit with live collection items", () => {
   })
 })
 
+describe("a payload for a region the page does not have", () => {
+  test("reloads when the edited template no longer matches its region on the page", async () => {
+    document.body.innerHTML = COLLECTION_PAGE
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: FILE, version: "a571ac7d", occurrence: "post_3.ab12cd.0", slots: {},
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        if (reload.mock.calls.length === 0) {
+          throw new Error("still waiting")
+        }
+      })
+
+      expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
+
+  test("reloads when the edited partial sits inside a region the page does not have", async () => {
+    const parent = "app/views/posts/_post.html.erb"
+
+    document.body.innerHTML = `<!--herb-region:${parent}:0f060f8a:post_3.27fa2a.0--><!--herb-region:${FILE}:a571ac7d:post_3.27fa2a.0--><p data-herb-slot="0:child">three</p><!--/herb-region:${FILE}--><!--/herb-region:${parent}-->`
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: parent,
+      version: "0f060f8a",
+      occurrence: "post_4.27fa2a.0",
+      slots: {
+        "0": { branch: 0, slots: { "1": { template: FILE, version: "a571ac7d", occurrence: "post_4.27fa2a.0", slots: { "0": "four" } } } },
+      },
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        if (reload.mock.calls.length === 0) {
+          throw new Error("still waiting")
+        }
+      })
+
+      expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
+
+  test("keeps the page when a missing region does not contain the edited template", async () => {
+    const other = "app/views/shared/_banner.html.erb"
+
+    document.body.innerHTML = `<!--herb-region:${FILE}:a571ac7d:0--><p data-herb-slot="0:child">before</p><!--/herb-region:${FILE}-->`
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: FILE,
+      version: "a571ac7d",
+      occurrence: 0,
+      slots: { "0": "after", "1": { template: other, version: "8ce73ec0", occurrence: "banner_2.ab12cd.0", slots: { "0": "new" } } },
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        expect(document.querySelector("p")?.textContent).toBe("after")
+      })
+
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(reload).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
+
+  test("keeps the page when every region of the edited template on it was updated", async () => {
+    document.body.innerHTML = `<!--herb-region:${FILE}:a571ac7d:post_3.27fa2a.0--><p data-herb-slot="0:child">before</p><!--/herb-region:${FILE}-->`
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: FILE,
+      version: "a571ac7d",
+      occurrence: "post_3.27fa2a.0",
+      slots: { "0": "after", "1": { template: FILE, version: "a571ac7d", occurrence: "post_4.27fa2a.0", slots: { "0": "removed" } } },
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        expect(document.querySelector("p")?.textContent).toBe("after")
+      })
+
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(reload).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
+
+  test("keeps the page when a row has a state called `template`", async () => {
+    document.body.innerHTML = COLLECTION_PAGE
+
+    const runtime = Runtime.start()
+    const reload = vi.fn()
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      template: FILE,
+      version: "a571ac7d",
+      occurrence: 0,
+      slots: { "0": { items: { a: { "2": "after", seeds: { template: "1" } } }, order: ["a"] } },
+    }), { status: 200 })))
+
+    try {
+      const hotReload = new HotReload({ runtime: () => runtime, reload })
+
+      hotReload.onSchema(schema({ version: { from: "a571ac7d", to: "a571ac7d" } }))
+      hotReload.onInvalidate(invalidate({ version: "a571ac7d", scope: "fetch" }))
+
+      await vi.waitFor(() => {
+        expect(document.querySelector("li")?.textContent).toBe("after")
+      })
+
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(reload).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      runtime.stop()
+    }
+  })
+})
+
 describe("a raising re-render", () => {
   test("reports the Ruby error class to the panel and holds the page", async () => {
     document.body.innerHTML = COLLECTION_PAGE

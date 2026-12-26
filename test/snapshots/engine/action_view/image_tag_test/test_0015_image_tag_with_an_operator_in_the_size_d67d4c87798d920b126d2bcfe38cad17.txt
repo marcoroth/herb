@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0015_image_tag with an operator in the size"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: width + \\\"x32\\\" %>\", type: \"herb_output\", action_view_helpers: true}"
+---
+<img width="16" height="32" src="/icon.png" />

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with an interpolated width"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: \\\"\\\#{width}x32\\\" %>\", type: \"rails_output\", action_view_helpers: true}"
+---
+<img src="/icon.png" width="16" height="32" />

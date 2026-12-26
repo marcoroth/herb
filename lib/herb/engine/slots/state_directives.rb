@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 # typed: true
 
-require "prism"
-
 require_relative "state_anchor"
 require_relative "state_kinds"
 require_relative "state_operators"
@@ -297,6 +295,8 @@ module Herb
 
           #: (String) -> FoldIncrement?
           def fold_increment(source)
+            require "prism"
+
             result = Prism.parse(source.to_s.strip)
 
             return nil if result.failure?
@@ -339,6 +339,8 @@ module Herb
 
           #: (String, Hash[String, Declaration]) -> Array[String]
           def assigned_state_names(source, states)
+            require "prism"
+
             result = Prism.parse(source)
 
             return [] if result.failure?
@@ -362,6 +364,8 @@ module Herb
 
           #: (String, Declaration) -> (Array[String] | Symbol)
           def when_comparands(list, subject)
+            require "prism"
+
             result = Prism.parse("[#{list}]")
 
             return :computed if result.failure?
@@ -514,6 +518,8 @@ module Herb
 
           #: (String) -> Array[untyped]
           def expression_nodes(source)
+            require "prism"
+
             Prism.parse(source).value.statements.body.compact.flat_map { |node| descendants(node) }
           end
 
@@ -652,6 +658,8 @@ module Herb
 
           #: (String) -> untyped
           def expression_node(source)
+            require "prism"
+
             result = Prism.parse(source)
 
             return nil if result.failure?

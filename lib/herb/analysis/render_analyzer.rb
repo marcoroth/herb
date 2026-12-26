@@ -2,7 +2,6 @@
 # typed: false
 
 require "pathname"
-require "prism"
 
 require_relative "../colors"
 require_relative "../configuration"
@@ -1282,6 +1281,8 @@ module Herb
       #: (String) -> untyped
       def conditional_node(expression)
         return nil unless expression.include?("?")
+
+        require "prism"
 
         result = Prism.parse(expression)
 

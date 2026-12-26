@@ -113,6 +113,8 @@ When the value is a state of the calling template, the two are one state. Toggli
 
 The same partial rendered without `state:` keeps its own `open`. The compiler opens the partial to check each binding, so the partial is named by its literal path with its directory, like `"shared/album_card"`. A name the partial does not declare, a kind that does not match, and a binding to a derived or counted state are compile errors at the render call.
 
+A partial that a Turbo Stream or a Turbo Frame renders on its own declares [`herb:region`](/language/keys#herb-region), so its states stay with the copy they belong to.
+
 ```
 app/views/albums/index.html.erb:7:58: `shared/album_card` declares no state `opened`, so `state:` has nothing to bind it to.
 ```

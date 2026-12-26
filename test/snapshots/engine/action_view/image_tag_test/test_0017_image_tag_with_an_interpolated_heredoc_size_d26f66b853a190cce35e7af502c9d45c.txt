@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0017_image_tag with an interpolated heredoc size"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: <<~SIZE.chomp\\n  \\\#{width}x32\\nSIZE\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {width: 16}}}"
+---
+_buf = ::String.new; _buf << (image_tag "/icon.png", size: <<~SIZE.chomp
+  #{width}x32
+SIZE
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

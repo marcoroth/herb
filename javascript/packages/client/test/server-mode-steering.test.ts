@@ -2,7 +2,7 @@ import { describe, test, expect, afterEach, vi } from "vitest"
 
 import { Runtime } from "../src/runtime"
 
-import type { Payload } from "../src/types"
+import type { Occurrence, Payload } from "../src/types"
 
 type Steering = Record<string, Record<string, unknown>>
 
@@ -54,7 +54,7 @@ const CARD_STATES = {
   computed: {},
 }
 
-function card(occurrence: number): string {
+function card(occurrence: Occurrence): string {
   return (
     `<!--herb-region:${CARD}:bbbbbbbb:${occurrence}-->` +
     `<article id="card-${occurrence}"><button>Open</button><!--herb-slot:0:conditional--><!--/herb-slot:0--></article>` +
@@ -158,5 +158,28 @@ describe("server mode steering", () => {
     await settled()
 
     expect(calls).toEqual([{ [CARD]: { open: true, "@occurrences": { 1: { open: false }, 2: { open: false } } } }])
+  })
+
+  test("the occurrence keys count toward the size of the state header", async () => {
+    const keys = Array.from({ length: 300 }, (_, position) => `post_${position}_${"x".repeat(80)}.ab12cd.0`)
+
+    document.body.innerHTML = card(0) + keys.map(card).join("") + `<template data-herb-dependencies>${JSON.stringify({ state: {}, states: { [CARD]: CARD_STATES } })}</template>`
+
+    const calls: Steering[] = []
+    const transport = vi.fn(async (state: Steering) => {
+      calls.push(state)
+
+      return cardPayload(0, true)
+    })
+
+    runtime = Runtime.start({ state: { refetchTransport: transport, refetchDebounce: 0 } })
+
+    runtime.state.setState({ open: true }, { scope: document.querySelector("#card-0 button")! })
+    await settled()
+
+    const occurrences = calls[0][CARD]["@occurrences"] as Record<string, unknown>
+
+    expect(Object.keys(occurrences)).toEqual(keys.slice(0, 33))
+    expect(JSON.stringify(calls[0]).length).toBeLessThanOrEqual(4096)
   })
 })
