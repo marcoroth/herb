@@ -1,19 +1,28 @@
 import { Visitor } from "@herb-tools/core"
 
-import type { HTMLOpenTagNode, LexResult, Location, ParseResult, Position } from "@herb-tools/core"
+import type { HTMLAttributeValueNode, HTMLOpenTagNode, LexResult, Location, ParseResult, Position } from "@herb-tools/core"
 
 interface TagRange {
   start: Position
   end: Position
 }
 
-class MultiLineOpenTagCollector extends Visitor {
-  public readonly ranges: TagRange[] = []
+class MultiLineRangeCollector extends Visitor {
+  public readonly openTags: TagRange[] = []
+  public readonly attributeValues: TagRange[] = []
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     const { start, end } = node.location
 
-    if (start.line < end.line) this.ranges.push({ start, end })
+    if (start.line < end.line) this.openTags.push({ start, end })
+
+    this.visitChildNodes(node)
+  }
+
+  visitHTMLAttributeValueNode(node: HTMLAttributeValueNode): void {
+    const { start, end } = node.location
+
+    if (start.line < end.line) this.attributeValues.push({ start, end })
 
     this.visitChildNodes(node)
   }
@@ -41,13 +50,15 @@ function innermostRange(ranges: TagRange[], position: Position): TagRange | null
 export class EnclosingTags {
   private readonly erbTags: TagRange[] = []
   private readonly openTags: TagRange[]
+  private readonly attributeValues: TagRange[]
   private readonly unclosedERBTagLine: number | null
 
   constructor(parseResult: ParseResult, lexResult: LexResult) {
-    const collector = new MultiLineOpenTagCollector()
+    const collector = new MultiLineRangeCollector()
     collector.visit(parseResult.value)
 
-    this.openTags = collector.ranges
+    this.openTags = collector.openTags
+    this.attributeValues = collector.attributeValues
 
     let opening: Location | null = null
 
@@ -85,11 +96,12 @@ export class EnclosingTags {
   }
 
   /**
-   * Whether the end of a line is inside an ERB tag, where a comment would break the template.
+   * Whether a comment can be added at the end of a line. Inside an ERB tag it would break the
+   * template, and inside an attribute value it would add whitespace to the value.
    */
-  endsInsideERBTag(line: number): boolean {
-    if (this.unclosedERBTagLine !== null && line >= this.unclosedERBTagLine) return true
+  allowsCommentAfter(line: number): boolean {
+    if (this.unclosedERBTagLine !== null && line >= this.unclosedERBTagLine) return false
 
-    return this.erbTags.some(({ start, end }) => start.line <= line && line < end.line)
+    return ![...this.erbTags, ...this.attributeValues].some(({ start, end }) => start.line <= line && line < end.line)
   }
 }
