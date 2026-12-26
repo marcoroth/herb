@@ -64,21 +64,29 @@ module Herb
 
         def bindings_for: (untyped node) -> untyped
 
+        def block_parameters: (untyped node) -> untyped
+
         def pattern_bindings_for: (untyped node) -> untyped
 
-        def pattern_variables: (untyped code) -> untyped
+        def pattern_variables: (untyped pattern) -> untyped
 
-        def collect_pattern_variables: (untyped node, untyped names) -> untyped
+        def pattern_of: (untyped node) -> untyped
 
-        def block_parameters: (untyped code) -> untyped
+        def ruby_program: () -> untyped
 
-        def collect_parameters: (untyped node, untyped names) -> untyped
+        def guard_of: (untyped pattern) -> untyped
+
+        def check_pattern: (untyped node) -> untyped
+
+        def reads_any?: (untyped ruby_node, untyped names) -> untyped
 
         def own_expression: (untyped node) -> untyped
 
         def collect_all_expressions: (untyped node) -> untyped
 
         def check_erb_expression: (untyped node, untyped type) -> untyped
+
+        def record_expression: (untyped node, untyped type) -> untyped
 
         def check_attribute: (untyped attribute_node, untyped path) -> untyped
 

@@ -224,7 +224,7 @@ module Herb
 
         #: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
         def reached_paths(visitor, source, names)
-          ast = visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, track_whitespace: true).value
+          ast = visitor.document || ::Herb.parse(source, render_nodes: true, strict_locals: true, prism_nodes: true, prism_program: true, track_whitespace: true).value
 
           reached = {} #: Hash[String, Hash[Array[Integer], Array[String?]]]
 

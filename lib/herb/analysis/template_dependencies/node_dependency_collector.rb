@@ -2,6 +2,7 @@
 
 require "prism"
 
+require_relative "../../ruby_program"
 require_relative "../ruby_reference"
 
 module Herb
@@ -31,9 +32,12 @@ module Herb
           @path = [] #: Array[Integer]
           @child_index = [] #: Array[Integer]
           @subject = nil #: String?
+          @document = nil #: untyped
         end
 
         def visit_document_node(node)
+          @document = node
+
           visit_children_with_paths(node.children)
         end
 
@@ -77,7 +81,7 @@ module Herb
         end
 
         def visit_erb_in_node(node)
-          check_erb_expression(node, :expression)
+          check_pattern(node)
 
           visit_branching_node(node)
         end
@@ -214,53 +218,60 @@ module Herb
 
         def bindings_for(node)
           return pattern_bindings_for(node) if node.is_a?(Herb::AST::ERBInNode)
+          return [] unless references_state?(own_expression(node))
 
-          code = node.respond_to?(:content) ? node.content&.value&.strip : nil
+          block_parameters(node) - @aliases.to_a
+        end
 
-          return [] unless code
-          return [] unless references_state?(code)
+        def block_parameters(node)
+          return [] unless node.respond_to?(:block_arguments)
 
-          block_parameters(code) - @aliases.to_a
+          node.block_arguments.filter_map { |argument| argument.name&.value }
         end
 
         def pattern_bindings_for(node)
           return [] unless references_state?(@subject)
 
-          pattern_variables(own_expression(node)) - @aliases.to_a
+          pattern_variables(pattern_of(node)) - @aliases.to_a
         end
 
-        def pattern_variables(code)
-          result = Prism.parse("case _\n#{code}\nend")
+        def pattern_variables(pattern)
+          return [] unless pattern
 
-          return [] if result.errors.any?
-
-          names = [] #: Array[String]
-          collect_pattern_variables(result.value, names)
-
-          names
+          RubyReference.descendants(pattern).grep(Prism::LocalVariableTargetNode).map { |target| target.name.to_s }
         end
 
-        def collect_pattern_variables(node, names)
-          names << node.name.to_s if node.is_a?(Prism::LocalVariableTargetNode)
+        def pattern_of(node)
+          resolved = ruby_program&.resolve(node.content&.location)&.nodes&.first
 
-          node.child_nodes.compact.each { |child| collect_pattern_variables(child, names) }
+          resolved.is_a?(Prism::InNode) ? resolved.pattern : resolved
         end
 
-        def block_parameters(code)
-          result = Prism.parse("#{code}\nend")
+        def ruby_program
+          return @ruby_program if defined?(@ruby_program)
 
-          return [] if result.errors.any?
-
-          names = [] #: Array[String]
-          collect_parameters(result.value, names)
-
-          names
+          @ruby_program = @document && ::Herb::RubyProgram.for(@document)
         end
 
-        def collect_parameters(node, names)
-          names << node.name.to_s if node.is_a?(Prism::RequiredParameterNode) || node.is_a?(Prism::BlockParameterNode)
+        def guard_of(pattern)
+          pattern.predicate if pattern.is_a?(Prism::IfNode) || pattern.is_a?(Prism::UnlessNode)
+        end
 
-          node.child_nodes.compact.each { |child| collect_parameters(child, names) }
+        def check_pattern(node)
+          pattern = pattern_of(node)
+
+          return check_erb_expression(node, :expression) unless pattern
+
+          guard = guard_of(pattern)
+          bound = @aliases | pattern_bindings_for(node)
+
+          return unless reads_any?(pattern, @aliases) || (guard && reads_any?(guard, bound))
+
+          record_expression(node, :expression)
+        end
+
+        def reads_any?(ruby_node, names)
+          names.any? { |name| RubyReference.read_in?(ruby_node, name) }
         end
 
         def own_expression(node)
@@ -290,16 +301,18 @@ module Herb
           code = node.content&.value&.strip
           return unless code
 
-          if references_state?(code)
-            location = node.location
+          record_expression(node, type) if references_state?(code)
+        end
 
-            @affected << {
-              node_path: @path.dup,
-              type: type,
-              expression: code,
-              location: location ? "#{location.start.line}:#{location.start.column}" : nil
-            }
-          end
+        def record_expression(node, type)
+          location = node.location
+
+          @affected << {
+            node_path: @path.dup,
+            type: type,
+            expression: own_expression(node),
+            location: location ? "#{location.start.line}:#{location.start.column}" : nil
+          }
         end
 
         def check_attribute(attribute_node, path)

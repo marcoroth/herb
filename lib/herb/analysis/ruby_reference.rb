@@ -31,6 +31,13 @@ module Herb
         nodes.any? { |node| names?(node, target) }
       end
 
+      #: (untyped, String?) -> bool
+      def self.read_in?(node, name)
+        target = name.to_s.split(".").first.to_s
+
+        descendants(node).any? { |child| !child.is_a?(Prism::LocalVariableTargetNode) && names?(child, target) }
+      end
+
       #: (String) -> Regexp
       def self.boundary(target)
         target.start_with?("@") ? /#{Regexp.escape(target)}\b/ : /\b#{Regexp.escape(target)}\b/
@@ -42,17 +49,22 @@ module Herb
 
         return nil if result.failure?
 
-        found = [] #: Array[untyped]
-        queue = [result.value] #: Array[untyped]
+        descendants(result.value)
+      rescue StandardError
+        nil
+      end
 
-        while (node = queue.shift)
-          found << node
-          queue.concat(node.compact_child_nodes)
+      #: (untyped) -> Array[untyped]
+      def self.descendants(node)
+        found = [] #: Array[untyped]
+        queue = [node] #: Array[untyped]
+
+        while (current = queue.shift)
+          found << current
+          queue.concat(current.compact_child_nodes)
         end
 
         found
-      rescue StandardError
-        nil
       end
 
       #: (untyped, String) -> bool

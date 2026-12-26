@@ -15,11 +15,17 @@ module Herb
       # : (String?, String?) -> bool
       def self.references?: (String?, String?) -> bool
 
+      # : (untyped, String?) -> bool
+      def self.read_in?: (untyped, String?) -> bool
+
       # : (String) -> Regexp
       def self.boundary: (String) -> Regexp
 
       # : (String) -> Array[untyped]?
       def self.nodes_in: (String) -> Array[untyped]?
+
+      # : (untyped) -> Array[untyped]
+      def self.descendants: (untyped) -> Array[untyped]
 
       # : (untyped, String) -> bool
       def self.names?: (untyped, String) -> bool

@@ -644,6 +644,12 @@ module Engine
 
         assert_equal([[0, :structural]], subject.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
       end
+
+      test "asks for a collection bound by an in pattern that pins a local" do
+        entry = write("index.html.erb", "<% kind = :list %><% case @data %><% in {items:, kind: ^kind} %><% items.each do |item| %><p id=\"<%= item %>\"><%= item %></p><% end %><% end %>")
+
+        assert_equal([[0, :structural]], subject.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
+      end
     end
   end
 end

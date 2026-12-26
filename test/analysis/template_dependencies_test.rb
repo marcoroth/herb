@@ -635,4 +635,48 @@ class TemplateDependenciesTest < Minitest::Spec
       [[[0, 0, 0], "case @user"], [[0, 0, 0, 0, 0], "email"]]
     ], nodes
   end
+
+  test "affected_nodes follows the variables of a pattern that pins a local" do
+    path = write_template("posts/show.html.erb", "<% kind = :list %><% case @post %><% in {name:, kind: ^kind} %><%= name %><% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@post", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[1], :conditional, "case @post"], [[1, 0, 0], :text_content, "name"]], nodes
+  end
+
+  test "affected_nodes reports a pinned expression of an in branch" do
+    path = write_template("posts/show.html.erb", "<% case @view %><% in ^(@current) %>yes<% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@current", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0, 0], :expression, "in ^(@current)"]], nodes
+  end
+
+  test "affected_nodes reports a guard that reads a pattern variable, but not the pattern alone" do
+    path = write_template("posts/show.html.erb", "<% case @post %><% in {tags:} if tags.any? %>a<% in {tags:} unless tags.none? %>b<% in {tags:} %>c<% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@post", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [
+      [[0], :conditional, "case @post"],
+      [[0, 0], :expression, "in {tags:} if tags.any?"],
+      [[0, 1], :expression, "in {tags:} unless tags.none?"]
+    ], nodes
+  end
+
+  test "affected_nodes doesn't mistake a pattern key for the local it shares a name with" do
+    path = write_template("posts/_show.html.erb", "<%# locals: (name:) %><% case @post %><% in {name: String} %>yes<% end %><%= name %>")
+
+    nodes = analyzer.affected_nodes(path, "name", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0], :expression, "locals: (name:)"], [[2], :text_content, "name"]], nodes
+  end
+
+  test "affected_nodes follows every kind of block parameter of a render block" do
+    path = write_template("posts/show.html.erb", '<%= render "card", post: @post do |first, second = nil, *rest, title:, size: 1, **options| %><%= first %><%= second %><%= rest %><%= title %><%= size %><%= options %><% end %>')
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| node[:expression] }
+
+    assert_equal ["first", "second", "rest", "title", "size", "options"], nodes.drop(1)
+  end
 end
