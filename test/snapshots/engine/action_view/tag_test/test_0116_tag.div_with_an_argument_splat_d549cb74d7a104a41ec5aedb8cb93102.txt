@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0116_tag.div with an argument splat"
+input: "{source: \"<%= tag.div(*args, class: \\\"card\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {args: [\"Content\"]}}}"
+---
+_buf = ::String.new; _buf << (tag.div(*args, class: "card")).to_s;
+_buf.to_s

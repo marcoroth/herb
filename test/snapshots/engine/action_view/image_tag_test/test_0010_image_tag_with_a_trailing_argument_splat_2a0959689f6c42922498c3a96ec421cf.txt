@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0010_image_tag with a trailing argument splat"
+input: "{source: \"<%= image_tag(\\\"logo.png\\\", *rest) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {rest: [{alt: \"Logo\"}]}}}"
+---
+_buf = ::String.new; _buf << (image_tag("logo.png", *rest)).to_s;
+_buf.to_s

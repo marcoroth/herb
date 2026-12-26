@@ -219,6 +219,26 @@ module Engine
       test "link_to with an inline block ignores a third argument" do
         assert_optimized_snapshot('<%= link_to("/", options, { id: "ignored" }) { "Home" } %>', { options: { class: "nav" } })
       end
+
+      test "link_to with only an argument splat" do
+        assert_optimized_snapshot("<%= link_to(*args) %>", { args: ["Home", "/", { class: "nav" }] })
+      end
+
+      test "link_to with a trailing argument splat" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", *rest %>', { rest: [{ class: "nav" }] })
+      end
+
+      test "link_to with a block argument" do
+        assert_optimized_snapshot('<%= link_to("/", &block) %>', { block: BlockArgument.new("Home") })
+      end
+
+      test "link_to with options and a block argument" do
+        assert_optimized_snapshot('<%= link_to("/", options, &block) %>', { options: { class: "nav" }, block: BlockArgument.new("Home") })
+      end
+
+      test "link_to with an argument splat and an inline block" do
+        assert_optimized_snapshot('<%= link_to(*args) { "Home" } %>', { args: ["/", { class: "nav" }] })
+      end
     end
   end
 end

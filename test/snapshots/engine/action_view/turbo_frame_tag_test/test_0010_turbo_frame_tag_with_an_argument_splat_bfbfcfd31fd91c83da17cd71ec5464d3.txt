@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0010_turbo_frame_tag with an argument splat"
+input: "{source: \"<%= turbo_frame_tag(\\\"tray\\\", *rest) %>\", locals: {rest: [\"items\"]}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="tray_items"></turbo-frame>

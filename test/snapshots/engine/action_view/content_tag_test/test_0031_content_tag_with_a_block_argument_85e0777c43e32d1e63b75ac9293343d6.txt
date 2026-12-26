@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0031_content_tag with a block argument"
+input: "{source: \"<%= content_tag(:div, class: \\\"card\\\", &block) %>\", locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"Content\">}, options: {action_view_helpers: true}}"
+---
+<div class="card">Content</div>

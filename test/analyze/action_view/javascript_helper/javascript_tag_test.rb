@@ -167,5 +167,13 @@ module Analyze::ActionView::JavaScriptHelper
     test "javascript_tag with type attribute CDATA matches ActionView output" do
       assert_evaluated_actionview_snapshot('<%= javascript_tag "alert(1)", type: "application/javascript" %>')
     end
+
+    test "javascript_tag with an argument splat is not transformed" do
+      assert_parsed_snapshot("<%= javascript_tag(*args) %>", action_view_helpers: true)
+    end
+
+    test "javascript_tag with a block argument is not transformed" do
+      assert_parsed_snapshot("<%= javascript_tag(&block) %>", action_view_helpers: true)
+    end
   end
 end

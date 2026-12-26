@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0029_content_tag with only an argument splat"
+input: "{source: \"<%= content_tag(*args) %>\", locals: {args: [:div, \"Content\", {class: \"card\"}]}, options: {action_view_helpers: true}}"
+---
+<div class="card">Content</div>

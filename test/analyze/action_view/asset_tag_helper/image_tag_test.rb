@@ -77,5 +77,13 @@ module Analyze::ActionView::AssetTagHelper
         <%= image_tag "logo.png", **attrs %>
       HTML
     end
+
+    test "image_tag with only an argument splat is not transformed" do
+      assert_parsed_snapshot("<%= image_tag(*args) %>", action_view_helpers: true)
+    end
+
+    test "image_tag with a trailing argument splat is not transformed" do
+      assert_parsed_snapshot('<%= image_tag("logo.png", *rest) %>', action_view_helpers: true)
+    end
   end
 end

@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0007_javascript_tag with an argument splat"
+input: "{source: \"<%= javascript_tag(*args) %>\", locals: {args: [\"alert(1)\", {type: \"module\"}]}, options: {action_view_helpers: true}}"
+---
+<script type="module">
+//<![CDATA[
+alert(1)
+//]]>
+</script>

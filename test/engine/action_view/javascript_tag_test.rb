@@ -48,6 +48,14 @@ module Engine
           <p><%= @after %></p>
         ERB
       end
+
+      test "javascript_tag with an argument splat" do
+        assert_optimized_snapshot("<%= javascript_tag(*args) %>", { args: ["alert(1)", { type: "module" }] })
+      end
+
+      test "javascript_tag with a block argument" do
+        assert_optimized_snapshot("<%= javascript_tag(&block) %>", { block: BlockArgument.new("alert(1)") })
+      end
     end
   end
 end

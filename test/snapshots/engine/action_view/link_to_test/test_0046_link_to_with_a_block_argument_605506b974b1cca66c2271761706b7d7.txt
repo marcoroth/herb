@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0046_link_to with a block argument"
+input: "{source: \"<%= link_to(\\\"/\\\", &block) %>\", locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"Home\">}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

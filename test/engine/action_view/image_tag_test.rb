@@ -41,6 +41,14 @@ module Engine
       test "image_tag with a splat" do
         assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { alt: "Logo", class: "logo" } })
       end
+
+      test "image_tag with only an argument splat" do
+        assert_optimized_snapshot("<%= image_tag(*args) %>", { args: ["logo.png", { alt: "Logo" }] })
+      end
+
+      test "image_tag with a trailing argument splat" do
+        assert_optimized_snapshot('<%= image_tag("logo.png", *rest) %>', { rest: [{ alt: "Logo" }] })
+      end
     end
   end
 end

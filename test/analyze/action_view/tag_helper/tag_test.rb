@@ -878,5 +878,17 @@ module Analyze::ActionView::TagHelper
         <div <%= tag.attributes(title: "&amp;", escape: false) %>></div>
       HTML
     end
+
+    test "tag.div with an argument splat is not transformed" do
+      assert_parsed_snapshot('<%= tag.div(*args, class: "card") %>', action_view_helpers: true)
+    end
+
+    test "tag.div with a block argument is not transformed" do
+      assert_parsed_snapshot('<%= tag.div(class: "card", &block) %>', action_view_helpers: true)
+    end
+
+    test "tag.br with an argument splat is not transformed" do
+      assert_parsed_snapshot("<%= tag.br(*args) %>", action_view_helpers: true)
+    end
   end
 end

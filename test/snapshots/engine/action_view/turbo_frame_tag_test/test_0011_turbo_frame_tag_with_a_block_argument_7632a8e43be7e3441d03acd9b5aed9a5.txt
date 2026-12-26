@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0011_turbo_frame_tag with a block argument"
+input: "{source: \"<%= turbo_frame_tag(\\\"tray\\\", &block) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"Content\">}}}"
+---
+_buf = ::String.new; _buf << (turbo_frame_tag("tray", &block)).to_s;
+_buf.to_s

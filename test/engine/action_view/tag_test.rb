@@ -539,6 +539,18 @@ module Engine
       test "link_to with a class from a nil local and a splat" do
         assert_optimized_snapshot('<%= link_to "Home", "/", class: css_class, **attrs %>', { attrs: { id: "b" }, css_class: nil })
       end
+
+      test "tag.div with an argument splat" do
+        assert_optimized_snapshot('<%= tag.div(*args, class: "card") %>', { args: ["Content"] })
+      end
+
+      test "tag.div with a block argument" do
+        assert_optimized_snapshot('<%= tag.div(class: "card", &block) %>', { block: BlockArgument.new("Content") })
+      end
+
+      test "tag.br with an empty argument splat" do
+        assert_optimized_snapshot("<%= tag.br(*args) %>", { args: [] })
+      end
     end
   end
 end

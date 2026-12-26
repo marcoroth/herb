@@ -155,5 +155,9 @@ module Analyze::ActionView::AssetTagHelper
         <%= stylesheet_link_tag "application", integrity: "sha256-abc" %>
       HTML
     end
+
+    test "stylesheet_link_tag with a trailing argument splat is not transformed" do
+      assert_parsed_snapshot('<%= stylesheet_link_tag("application", *rest) %>', action_view_helpers: true)
+    end
   end
 end

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0118_tag.br with an empty argument splat"
+input: "{source: \"<%= tag.br(*args) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {args: []}}}"
+---
+_buf = ::String.new; _buf << (tag.br(*args)).to_s;
+_buf.to_s

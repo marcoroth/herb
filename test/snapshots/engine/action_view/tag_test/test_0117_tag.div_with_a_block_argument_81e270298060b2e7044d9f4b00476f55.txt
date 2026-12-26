@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0117_tag.div with a block argument"
+input: "{source: \"<%= tag.div(class: \\\"card\\\", &block) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"Content\">}}}"
+---
+_buf = ::String.new; _buf << (tag.div(class: "card", &block)).to_s;
+_buf.to_s

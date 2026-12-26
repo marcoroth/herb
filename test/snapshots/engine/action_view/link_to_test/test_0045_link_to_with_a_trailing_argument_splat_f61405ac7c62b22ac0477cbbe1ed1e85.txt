@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0045_link_to with a trailing argument splat"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", *rest %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {rest: [{class: \"nav\"}]}}}"
+---
+_buf = ::String.new; _buf << (link_to "Home", "/", *rest).to_s;
+_buf.to_s

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0048_link_to with an argument splat and an inline block"
+input: "{source: \"<%= link_to(*args) { \\\"Home\\\" } %>\", locals: {args: [\"/\", {class: \"nav\"}]}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/">Home</a>

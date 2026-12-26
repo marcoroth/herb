@@ -141,6 +141,18 @@ module Engine
       test "content_tag with options from a ternary" do
         assert_optimized_snapshot('<%= content_tag(:div, "Content", active ? nil : { title: "Menu" }) %>', { active: true })
       end
+
+      test "content_tag with only an argument splat" do
+        assert_optimized_snapshot("<%= content_tag(*args) %>", { args: [:div, "Content", { class: "card" }] })
+      end
+
+      test "content_tag with an argument splat before keywords" do
+        assert_optimized_snapshot('<%= content_tag(:div, *rest, class: "card") %>', { rest: ["Content"] })
+      end
+
+      test "content_tag with a block argument" do
+        assert_optimized_snapshot('<%= content_tag(:div, class: "card", &block) %>', { block: BlockArgument.new("Content") })
+      end
     end
   end
 end

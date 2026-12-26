@@ -372,5 +372,21 @@ module Analyze::ActionView::TagHelper
         <%= content_tag :div, "Content", title: "&amp;", escape: false %>
       HTML
     end
+
+    test "content_tag with only an argument splat is not transformed" do
+      assert_parsed_snapshot("<%= content_tag(*args) %>", action_view_helpers: true)
+    end
+
+    test "content_tag with an argument splat before keywords is not transformed" do
+      assert_parsed_snapshot('<%= content_tag(:div, *rest, class: "card") %>', action_view_helpers: true)
+    end
+
+    test "content_tag with a block argument is not transformed" do
+      assert_parsed_snapshot('<%= content_tag(:div, class: "card", &block) %>', action_view_helpers: true)
+    end
+
+    test "content_tag with an argument splat and a block is not transformed" do
+      assert_parsed_snapshot("<%= content_tag(*args) do %>Content<% end %>", action_view_helpers: true)
+    end
   end
 end

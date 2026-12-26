@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0015_stylesheet_link_tag with a trailing argument splat"
+input: "{source: \"<%= stylesheet_link_tag(\\\"application\\\", *rest) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {rest: [\"admin\"]}}}"
+---
+_buf = ::String.new; _buf << (stylesheet_link_tag("application", *rest)).to_s;
+_buf.to_s

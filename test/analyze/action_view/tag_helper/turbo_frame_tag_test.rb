@@ -107,5 +107,17 @@ module Analyze::ActionView::TagHelper
         <%= turbo_frame_tag "tray", title: "&amp;", escape: @escape %>
       HTML
     end
+
+    test "turbo_frame_tag with an argument splat is not transformed" do
+      assert_parsed_snapshot('<%= turbo_frame_tag("tray", *rest) %>', action_view_helpers: true)
+    end
+
+    test "turbo_frame_tag with a block argument is not transformed" do
+      assert_parsed_snapshot('<%= turbo_frame_tag("tray", &block) %>', action_view_helpers: true)
+    end
+
+    test "turbo_frame_tag with an argument splat and a block is not transformed" do
+      assert_parsed_snapshot("<%= turbo_frame_tag(*ids) do %>Content<% end %>", action_view_helpers: true)
+    end
   end
 end

@@ -1417,6 +1417,24 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     })
   })
 
+  describe("splat and block arguments", () => {
+    test.each([
+      "<%= link_to(*args) %>",
+      '<%= link_to("Home", "/", *rest) %>',
+      '<%= link_to("/", options, &block) %>',
+      "<%= link_to(*args) do %>Home<% end %>",
+      '<%= content_tag(:div, *rest, class: "card") %>',
+      "<%= content_tag(*args) do %>Content<% end %>",
+      '<%= tag.div(class: "card", &block) %>',
+      '<%= turbo_frame_tag("tray", *rest) %>',
+      '<%= image_tag("logo.png", *rest) %>',
+      '<%= javascript_include_tag("application", *rest) %>',
+      '<%= stylesheet_link_tag("application", *rest) %>',
+    ])("keeps `%s`", (template) => {
+      expect(transform(template)).toBe(template)
+    })
+  })
+
   describe("non-ActionView elements", () => {
     test("regular HTML elements are not modified", () => {
       expect(transform('<div class="content">Hello</div>')).toBe(

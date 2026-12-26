@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0007_javascript_include_tag with a trailing argument splat"
+input: "{source: \"<%= javascript_include_tag(\\\"application\\\", *rest) %>\", locals: {rest: [\"admin\"]}, options: {action_view_helpers: true}}"
+---
+<script src="/javascripts/application.js"></script>
+<script src="/javascripts/admin.js"></script>

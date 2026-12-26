@@ -407,5 +407,33 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "Devices", sessions_path do %>Home<% end %>
       HTML
     end
+
+    test "link_to with only an argument splat is not transformed" do
+      assert_parsed_snapshot("<%= link_to(*args) %>", action_view_helpers: true)
+    end
+
+    test "link_to with a trailing argument splat is not transformed" do
+      assert_parsed_snapshot('<%= link_to "Home", "/", *rest %>', action_view_helpers: true)
+    end
+
+    test "link_to with a block argument is not transformed" do
+      assert_parsed_snapshot('<%= link_to("/", &block) %>', action_view_helpers: true)
+    end
+
+    test "link_to with options and a block argument is not transformed" do
+      assert_parsed_snapshot('<%= link_to("/", options, &block) %>', action_view_helpers: true)
+    end
+
+    test "link_to with an argument splat and a block is not transformed" do
+      assert_parsed_snapshot("<%= link_to(*args) do %>Home<% end %>", action_view_helpers: true)
+    end
+
+    test "link_to with an argument splat and an inline block is not transformed" do
+      assert_parsed_snapshot('<%= link_to(*args) { "Home" } %>', action_view_helpers: true)
+    end
+
+    test "link_to with an argument splat and a postfix conditional is not transformed" do
+      assert_parsed_snapshot("<%= link_to(*args) if active %>", action_view_helpers: true)
+    end
   end
 end

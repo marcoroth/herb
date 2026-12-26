@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0007_javascript_tag with an argument splat"
+input: "{source: \"<%= javascript_tag(*args) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {args: [\"alert(1)\", {type: \"module\"}]}}}"
+---
+_buf = ::String.new; _buf << (javascript_tag(*args)).to_s;
+_buf.to_s

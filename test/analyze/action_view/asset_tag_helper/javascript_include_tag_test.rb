@@ -149,5 +149,9 @@ module Analyze::ActionView::AssetTagHelper
         <%= javascript_include_tag "application", **attrs %>
       HTML
     end
+
+    test "javascript_include_tag with a trailing argument splat is not transformed" do
+      assert_parsed_snapshot('<%= javascript_include_tag("application", *rest) %>', action_view_helpers: true)
+    end
   end
 end

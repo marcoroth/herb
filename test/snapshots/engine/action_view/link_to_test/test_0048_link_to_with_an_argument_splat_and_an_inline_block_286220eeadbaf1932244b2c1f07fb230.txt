@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0048_link_to with an argument splat and an inline block"
+input: "{source: \"<%= link_to(*args) { \\\"Home\\\" } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {args: [\"/\", {class: \"nav\"}]}}}"
+---
+_buf = ::String.new; _buf << (link_to(*args) { "Home" }).to_s;
+_buf.to_s
