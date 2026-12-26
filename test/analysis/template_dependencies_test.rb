@@ -601,4 +601,38 @@ class TemplateDependenciesTest < Minitest::Spec
 
     assert_equal [[[0], :conditional, "case @view"], [[0, 0, 0, 0, 0], :text_content, "@post.name"]], nodes
   end
+
+  test "affected_nodes reports the guard of an in branch" do
+    path = write_template("posts/show.html.erb", "<% case @view %><% in Integer if @enabled %>yes<% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@enabled", conditions_only: true).map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [[[0, 0], :expression, "in Integer if @enabled"]], nodes
+  end
+
+  test "affected_nodes follows a pattern variable of an in branch to the case subject" do
+    path = write_template("posts/show.html.erb", "<% case @post %><% in {name:} %><%= name %><% in [title, *rest] %><%= title %><%= rest %><% end %><%= name %>")
+
+    nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
+
+    assert_equal [
+      [[0], :conditional, "case @post"],
+      [[0, 0, 0], :text_content, "name"],
+      [[0, 1, 0], :text_content, "title"],
+      [[0, 1, 1], :text_content, "rest"]
+    ], nodes
+  end
+
+  test "affected_nodes keeps the pattern variables of a nested case apart" do
+    path = write_template("posts/show.html.erb", "<% case @post %><% in {name:} %><% case @user %><% in {email:} %><%= email %><% end %><%= name %><% end %>")
+
+    nodes = ["@post", "@user"].map { |state|
+      analyzer.affected_nodes(path, state, conditions_only: true).map { |node| [node[:node_path], node[:expression]] }
+    }
+
+    assert_equal [
+      [[[0], "case @post"], [[0, 0, 1], "name"]],
+      [[[0, 0, 0], "case @user"], [[0, 0, 0, 0, 0], "email"]]
+    ], nodes
+  end
 end

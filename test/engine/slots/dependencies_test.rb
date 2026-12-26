@@ -632,6 +632,18 @@ module Engine
 
         assert_equal [[["@name"], :identity], [["@role"], :identity]], states
       end
+
+      test "tracks a value bound by an in pattern by the state of the case subject" do
+        states = dependencies_for("<% case @post %><% in {name:} %><%= name %><% end %>").values.map { |slot| [slot[:state], slot[:mode]] }
+
+        assert_equal [[["@post"], :derived]], states
+      end
+
+      test "asks for a collection bound by an in pattern when the case subject changes" do
+        entry = write("index.html.erb", "<% case @data %><% in {items:} %><% items.each do |item| %><p id=\"<%= item %>\"><%= item %></p><% end %><% end %>")
+
+        assert_equal([[0, :structural]], subject.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
+      end
     end
   end
 end

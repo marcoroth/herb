@@ -64,6 +64,12 @@ module Herb
 
         def bindings_for: (untyped node) -> untyped
 
+        def pattern_bindings_for: (untyped node) -> untyped
+
+        def pattern_variables: (untyped code) -> untyped
+
+        def collect_pattern_variables: (untyped node, untyped names) -> untyped
+
         def block_parameters: (untyped code) -> untyped
 
         def collect_parameters: (untyped node, untyped names) -> untyped

@@ -30,6 +30,7 @@ module Herb
           @aliases = Set[state] #: Set[String]
           @path = [] #: Array[Integer]
           @child_index = [] #: Array[Integer]
+          @subject = nil #: String?
         end
 
         def visit_document_node(node)
@@ -67,10 +68,17 @@ module Herb
         end
 
         def visit_erb_case_match_node(node)
+          outer = @subject
+          @subject = own_expression(node)
+
           check_block_for_state(node, :conditional)
+        ensure
+          @subject = outer
         end
 
         def visit_erb_in_node(node)
+          check_erb_expression(node, :expression)
+
           visit_branching_node(node)
         end
 
@@ -205,12 +213,37 @@ module Herb
         end
 
         def bindings_for(node)
+          return pattern_bindings_for(node) if node.is_a?(Herb::AST::ERBInNode)
+
           code = node.respond_to?(:content) ? node.content&.value&.strip : nil
 
           return [] unless code
           return [] unless references_state?(code)
 
           block_parameters(code) - @aliases.to_a
+        end
+
+        def pattern_bindings_for(node)
+          return [] unless references_state?(@subject)
+
+          pattern_variables(own_expression(node)) - @aliases.to_a
+        end
+
+        def pattern_variables(code)
+          result = Prism.parse("case _\n#{code}\nend")
+
+          return [] if result.errors.any?
+
+          names = [] #: Array[String]
+          collect_pattern_variables(result.value, names)
+
+          names
+        end
+
+        def collect_pattern_variables(node, names)
+          names << node.name.to_s if node.is_a?(Prism::LocalVariableTargetNode)
+
+          node.child_nodes.compact.each { |child| collect_pattern_variables(child, names) }
         end
 
         def block_parameters(code)
