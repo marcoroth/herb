@@ -10,6 +10,13 @@ fn call_site(caller: &str, ancestors: &[&str], locals: &[&str]) -> PartialCallSi
   )
 }
 
+fn layout_call_site(caller: &str) -> PartialCallSite {
+  PartialCallSite {
+    via: "layout".to_string(),
+    ..call_site(caller, &[], &[])
+  }
+}
+
 struct Builder {
   graph: RenderGraph,
 }
@@ -247,4 +254,42 @@ fn reports_unknown_for_a_descendant_when_the_roots_are_unresolved() {
   let graph = Builder::new().roots("_row.html.erb", roots(&[], &[], &[], false)).build();
 
   assert_eq!(graph.descendant_verdict(&["_row.html.erb".to_string()], &["td"]), Verdict::Unknown);
+}
+
+#[test]
+fn replaces_the_layout_call_sites_of_a_caller_without_duplicating_them() {
+  let layout = "layouts/application.html.erb";
+  let sites = BTreeMap::from([("index.html.erb".to_string(), vec![layout_call_site(layout)])]);
+  let mut graph = RenderGraph::new();
+
+  graph.replace_calls_from(layout, sites.clone(), 0);
+  graph.replace_calls_from(layout, sites, 0);
+
+  assert_eq!(graph.callers_of("index.html.erb"), &[layout_call_site(layout)]);
+}
+
+#[test]
+fn drops_the_render_and_layout_call_sites_of_a_caller_when_replacing_its_calls() {
+  let layout = "layouts/application.html.erb";
+  let mut graph = Builder::new()
+    .calls("_nav.html.erb", vec![call_site(layout, &[], &[]), call_site("show.html.erb", &[], &[])])
+    .build();
+
+  graph.assign_layout_yields(&["index.html.erb".to_string()], &[layout_call_site(layout)]);
+
+  assert!(graph.replace_calls_from(layout, BTreeMap::new(), 0));
+  assert_eq!(graph.callers_of("_nav.html.erb"), &[call_site("show.html.erb", &[], &[])]);
+  assert!(graph.callers_of("index.html.erb").is_empty());
+}
+
+#[test]
+fn keeps_the_layout_call_sites_of_a_caller_when_replacing_its_render_calls() {
+  let layout = "layouts/application.html.erb";
+  let mut graph = Builder::new().calls("_nav.html.erb", vec![call_site(layout, &[], &[])]).build();
+
+  graph.assign_layout_yields(&["index.html.erb".to_string()], &[layout_call_site(layout)]);
+
+  assert!(graph.replace_render_calls_from(layout, BTreeMap::new(), 0));
+  assert!(graph.callers_of("_nav.html.erb").is_empty());
+  assert_eq!(graph.callers_of("index.html.erb"), &[layout_call_site(layout)]);
 }

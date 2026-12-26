@@ -8,9 +8,14 @@ const CARD = "app/views/posts/_card.html.erb"
 const BADGE = "app/views/posts/_badge.html.erb"
 const INDEX = "app/views/posts/index.html.erb"
 const SHOW = "app/views/posts/show.html.erb"
+const LAYOUT = "app/views/layouts/application.html.erb"
 
 function callSite(caller: string, ancestors: string[] = []): PartialCallSite {
   return { caller, locals: [], ancestors, via: "render" }
+}
+
+function layoutCallSite(caller: string): PartialCallSite {
+  return { caller, locals: [], ancestors: [], via: "layout" }
 }
 
 function index(callSites: Record<string, PartialCallSite[]>, documentRoots: string[] = []): RenderGraph {
@@ -109,6 +114,32 @@ describe("RenderGraph", () => {
       callers.replaceCallsFrom(INDEX, new Map([[CARD, [callSite(INDEX, ["aside"])]]]))
 
       expect(callers.contextOf(CARD).chains[0].tags).toEqual(["aside"])
+    })
+
+    test("replaces the layout call sites of a caller without duplicating them", () => {
+      const callers = index({})
+
+      callers.replaceCallsFrom(LAYOUT, new Map([[INDEX, [layoutCallSite(LAYOUT)]]]))
+      callers.replaceCallsFrom(LAYOUT, new Map([[INDEX, [layoutCallSite(LAYOUT)]]]))
+
+      expect(callers.callersOf(INDEX)).toEqual([layoutCallSite(LAYOUT)])
+    })
+
+    test("drops the render and layout call sites of a caller", () => {
+      const callers = index({ [CARD]: [callSite(LAYOUT)], [INDEX]: [layoutCallSite(LAYOUT)] })
+
+      expect(callers.replaceCallsFrom(LAYOUT, new Map())).toBe(true)
+      expect(callers.size).toBe(0)
+    })
+  })
+
+  describe("replaceRenderCallsFrom", () => {
+    test("keeps the layout call sites of the caller", () => {
+      const callers = index({ [CARD]: [callSite(LAYOUT)], [INDEX]: [layoutCallSite(LAYOUT)] })
+
+      expect(callers.replaceRenderCallsFrom(LAYOUT, new Map())).toBe(true)
+      expect(callers.callersOf(CARD)).toEqual([])
+      expect(callers.callersOf(INDEX)).toEqual([layoutCallSite(LAYOUT)])
     })
   })
 

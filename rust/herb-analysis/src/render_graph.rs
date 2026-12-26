@@ -283,20 +283,11 @@ impl RenderGraph {
   }
 
   pub fn replace_calls_from(&mut self, caller: &str, sites: BTreeMap<String, Vec<PartialCallSite>>, unresolved: usize) -> bool {
-    let mut changed = self.replace_unresolved_from(caller, unresolved);
+    self.replace_matching_calls_from(caller, sites, unresolved, |_| true)
+  }
 
-    changed |= self.drop_calls_from(caller, |call_site| !call_site.is_layout());
-
-    for (partial_file, call_sites) in sites {
-      if call_sites.is_empty() {
-        continue;
-      }
-
-      changed = true;
-      self.call_sites.entry(partial_file).or_default().extend(call_sites);
-    }
-
-    changed
+  pub fn replace_render_calls_from(&mut self, caller: &str, sites: BTreeMap<String, Vec<PartialCallSite>>, unresolved: usize) -> bool {
+    self.replace_matching_calls_from(caller, sites, unresolved, |call_site| !call_site.is_layout())
   }
 
   pub fn replace_layout_yields_from(&mut self, layout: &str, yields: &[PartialCallSite]) -> bool {
@@ -340,10 +331,27 @@ impl RenderGraph {
     !files.is_empty()
   }
 
-  pub fn remove_calls_from(&mut self, caller: &str) -> bool {
-    let unresolved_changed = self.replace_unresolved_from(caller, 0);
+  fn replace_matching_calls_from(
+    &mut self,
+    caller: &str,
+    sites: BTreeMap<String, Vec<PartialCallSite>>,
+    unresolved: usize,
+    matches: impl Fn(&PartialCallSite) -> bool,
+  ) -> bool {
+    let mut changed = self.replace_unresolved_from(caller, unresolved);
 
-    self.drop_calls_from(caller, |_| true) || unresolved_changed
+    changed |= self.drop_calls_from(caller, matches);
+
+    for (partial_file, call_sites) in sites {
+      if call_sites.is_empty() {
+        continue;
+      }
+
+      changed = true;
+      self.call_sites.entry(partial_file).or_default().extend(call_sites);
+    }
+
+    changed
   }
 
   fn drop_calls_from(&mut self, caller: &str, matches: impl Fn(&PartialCallSite) -> bool) -> bool {
