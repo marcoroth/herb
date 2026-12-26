@@ -25,7 +25,7 @@ import { Statics } from "./statics"
 import { Manifests } from "./manifests"
 import { Collections } from "./collections"
 import { RegionIndex } from "./region-index"
-import { WriteQueue } from "./write-queue"
+import { sameSlot, WriteQueue } from "./write-queue"
 import { ElementObserver } from "../shared/element-observer"
 
 import { applyPayload } from "./apply"
@@ -44,7 +44,7 @@ import type { RegionIndexDelegate } from "./region-index"
 import type { JournalDelegate, SlotFinder } from "./journal"
 import type { Place } from "./write-queue"
 
-import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, Inverse, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
+import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, Inverse, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, ShownKey, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
 
 export class Slots implements ElementObserverDelegate, JournalDelegate, CollectionsDelegate, RegionIndexDelegate {
   private journal = new Journal(this)
@@ -678,7 +678,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return this.afterPending(slot, write)
     }
 
-    const deferred = this.journal.deferred(write)
+    const deferred = this.journal.deferred(this.built ? this.withinBuild(write) : write)
 
     this.queue.add({
       places: [{ address: this.positionOf(slot), within: [] }],
@@ -705,7 +705,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    const deferred = this.journal.deferred(write)
+    const keys = this.keysAround(slot)
+    const deferred = this.journal.deferred(this.built ? this.withinBuild(write) : write)
     const find = () => this.index.follow(place.address)
 
     this.queue.add({
@@ -719,7 +720,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       write: () => {
         const live = find()
 
-        if (live && connected(live.anchor)) {
+        if (live && connected(live.anchor) && this.shows(live, keys)) {
           deferred(live)
         }
       },
@@ -734,7 +735,15 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void {
     const shown = new Set(inverses.map((inverse) => inverse.address.region).filter((region) => this.index.shown(region)))
-    const find: SlotFinder = (address) => this.slotAt(shown.has(address.region) ? { ...address, region: this.index.rendering(address.region) } : address)
+    const find: SlotFinder = ({ address, keys }) => {
+      if (!shown.has(address.region)) {
+        return this.slotAt(address)
+      }
+
+      const live = this.slotAt({ ...address, region: this.index.rendering(address.region) })
+
+      return live && this.shows(live, keys) ? live : null
+    }
 
     this.queue.add({
       places: inverses.map((inverse) => this.placeOfInverse(inverse)),
@@ -742,6 +751,22 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       ready: () => !inverses.some((inverse) => this.isBusy(inverse.address)),
       write: () => this.queue.outside(() => write(find)),
     })
+  }
+
+  keysAround(slot: Slot): ShownKey[] {
+    return this.index.keyedAround(slot).map(({ collection, key }) => ({ address: this.positionOf(collection), key }))
+  }
+
+  private shows(slot: Slot, keys: ShownKey[]): boolean {
+    const shown = this.keysAround(slot)
+
+    return keys.every(({ address, key }) => shown.some((live) => live.key === key && sameSlot(live.address, address)))
+  }
+
+  private withinBuild(write: (live: Slot) => void): (live: Slot) => void {
+    const cause = this.cause
+
+    return (live) => this.building(cause, () => write(live))
   }
 
   private placeOf(slot: Slot): Place {

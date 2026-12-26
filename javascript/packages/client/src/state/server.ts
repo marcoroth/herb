@@ -23,6 +23,7 @@ export class ServerState {
 
   private pending = new Map<string, string>()
   private restores: OptimisticWrite[] = []
+  private failed = new WeakSet<OptimisticWrite[]>()
   private previous = new Map<string, string | undefined>()
   private waiting: StateWaiter[] = []
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -133,6 +134,7 @@ export class ServerState {
         return this.settle({ ...IDLE, written: restores.length, stale: true }, waiting)
       }
 
+      this.failed.add(restores)
       this.slots.building("client", () => this.restore(restores))
 
       for (const [name, was] of previous) {
@@ -188,6 +190,10 @@ export class ServerState {
       for (const entry of this.dependencies.get(this.stateName(name)) ?? []) {
         for (const slot of this.resolve(entry)) {
           const write = (live: Slot) => {
+            if (this.failed.has(restores)) {
+              return
+            }
+
             const was = this.slots.currentText(live)
 
             if (this.writeSlot(live, value)) {

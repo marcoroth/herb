@@ -278,6 +278,24 @@ export class RegionIndex {
     return [...found]
   }
 
+  keyedAround(slot: Slot): Pick<Item, "collection" | "key">[] {
+    const around = this.surrounding(slot)
+    const held = [slot, ...around, ...this.placements(anchorNodeOf(slot))].map((holder) => holder.item)
+    const items = new Set<Item>()
+
+    for (const start of held) {
+      for (let item = start; item; item = item.collection.item) {
+        if (item.collection.type !== "keyed") {
+          items.add(item)
+        }
+      }
+    }
+
+    const keyed = around.filter((outer) => outer.type === "keyed").map((outer) => ({ collection: outer, key: outer.key ?? "" }))
+
+    return [...keyed, ...items]
+  }
+
   private containersOf(node: Node, within: Holder): Slot[] {
     const found: Slot[] = []
 

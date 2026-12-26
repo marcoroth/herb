@@ -1133,7 +1133,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
     this.slots.afterPending(slot, (live) => {
       if (live.region !== scope.region) {
-        this.store(this.scopeAt(live, scope), name, value)
+        this.setState({ [name]: value }, { scope: this.scopeAt(live, scope) })
       }
     })
   }
