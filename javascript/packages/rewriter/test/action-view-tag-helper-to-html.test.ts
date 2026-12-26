@@ -1268,6 +1268,113 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     })
   })
 
+  describe("tag.attributes in control flow", () => {
+    test.each([
+      ['<div <% if x %><%= tag.attributes(data: { a: "b" }) %><% end %>></div>', '<div <% if x %>data-a="b"<% end %>></div>'],
+      ['<div <% if x %><%= tag.attributes(id: @id) %><% end %>></div>', '<div <% if x %>id="<%= @id %>"<% end %>></div>'],
+      ['<div <% if x %><%= tag.attributes(id: "a", hidden: true, title: @title) %><% end %>></div>', '<div <% if x %>id="a" hidden title="<%= @title %>"<% end %>></div>'],
+      ['<div <% if x %><%= tag.attributes(data: { x: @id }) %><% end %>></div>', '<div <% if x %>data-x="<%= ::Herb::Engine.nested_attribute_value(@id) %>"<% end %>></div>'],
+      ['<div <% unless x %><%= tag.attributes(id: "a") %><% end %>></div>', '<div <% unless x %>id="a"<% end %>></div>'],
+      ['<div <% unless x %><%= tag.attributes(id: "a", title: @title) %><% end %>></div>', '<div <% unless x %>id="a" title="<%= @title %>"<% end %>></div>'],
+      ['<div <% xs.each do |x| %><%= tag.attributes(id: "a", title: x) %><% end %>></div>', '<div <% xs.each do |x| %>id="a" title="<%= x %>"<% end %>></div>'],
+    ])("converts %s", (input, expected) => {
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("if, elsif and else", () => {
+      const input = dedent`
+        <div
+          <% if x %>
+            <%= tag.attributes(id: "a", title: @title) %>
+          <% elsif y %>
+            <%= tag.attributes(id: @id) %>
+          <% else %>
+            <%= tag.attributes(id: "c", class: "d") %>
+          <% end %>
+        ></div>
+      `
+
+      const expected = dedent`
+        <div
+          <% if x %>
+            id="a" title="<%= @title %>"
+          <% elsif y %>
+            id="<%= @id %>"
+          <% else %>
+            id="c" class="d"
+          <% end %>
+        ></div>
+      `
+
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("unless with else", () => {
+      expect(transform('<div <% unless x %><%= tag.attributes(id: "a") %><% else %><%= tag.attributes(id: @id, title: "b") %><% end %>></div>')).toBe(
+        '<div <% unless x %>id="a"<% else %>id="<%= @id %>" title="b"<% end %>></div>'
+      )
+    })
+
+    test("case with when and else", () => {
+      expect(transform('<div <% case x %><% when 1 %><%= tag.attributes(id: "a", title: @title) %><% else %><%= tag.attributes(id: "b") %><% end %>></div>')).toBe(
+        '<div <% case x %><% when 1 %>id="a" title="<%= @title %>"<% else %>id="b"<% end %>></div>'
+      )
+    })
+
+    test("nested conditionals", () => {
+      expect(transform('<div <% if x %><% if y %><%= tag.attributes(id: "a", title: @title) %><% end %><% end %>></div>')).toBe(
+        '<div <% if x %><% if y %>id="a" title="<%= @title %>"<% end %><% end %>></div>'
+      )
+    })
+
+    test("postfix conditional", () => {
+      expect(transform('<span class="author" <%= tag.attributes(itemprop: "author", itemscope: true, itemtype: "http://schema.org/Person") if x %>></span>')).toBe(
+        '<span class="author" <% if x %>itemprop="author" itemscope itemtype="http://schema.org/Person"<% end %>></span>'
+      )
+    })
+
+    test("ternary", () => {
+      expect(transform('<div <%= x ? tag.attributes(id: "a", title: "b") : tag.attributes(id: @id) %>></div>')).toBe(
+        '<div <% if x %>id="a" title="b"<% else %>id="<%= @id %>"<% end %>></div>'
+      )
+    })
+
+    test("escapes helper values and keeps handwritten ones", () => {
+      expect(transform(`<div <% if x %>title="a &amp; b" <%= tag.attributes(id: 'c & "d"') %><% end %>></div>`)).toBe(
+        '<div <% if x %>title="a &amp; b" id="c &amp; &quot;d&quot;"<% end %>></div>'
+      )
+    })
+
+    test("omits nil attributes", () => {
+      expect(transform('<div <% if x %><%= tag.attributes(title: nil) %><% end %>></div>')).toBe('<div <% if x %><% end %>></div>')
+      expect(transform('<div <% if x %><%= tag.attributes(title: nil, id: "a") %><% end %>></div>')).toBe('<div <% if x %>id="a"<% end %>></div>')
+      expect(transform('<div class="b"<% if x %> <%= tag.attributes(title: nil, id: "a") %><% end %>></div>')).toBe('<div class="b"<% if x %> id="a"<% end %>></div>')
+      expect(transform('<div <% if x %>class="b" <%= tag.attributes(title: nil) %> id="a"<% end %>></div>')).toBe('<div <% if x %>class="b" id="a"<% end %>></div>')
+    })
+
+    test("separates dynamic boolean attributes", () => {
+      expect(transform('<option <% if x %><%= tag.attributes(id: "a", selected: b == c, hidden: true) %><% end %>></option>')).toBe(
+        '<option <% if x %>id="a" <% if (b == c) %>selected<% end %> hidden<% end %>></option>'
+      )
+    })
+
+    test("keeps splatted attributes as tag.attributes", () => {
+      expect(transform('<div <% if x %><%= tag.attributes(id: "a", **options) %><% end %>></div>')).toBe(
+        '<div <% if x %>id="a" <%= tag.attributes({**options}) %><% end %>></div>'
+      )
+
+      expect(transform('<div <%= tag.attributes(id: "a", **options) %>></div>')).toBe(
+        '<div id="a" <%= tag.attributes({**options}) %>></div>'
+      )
+    })
+
+    test("does not change conditional attribute values", () => {
+      const input = '<div class="a <% if x %>b<% end %><%= "c" if y %>" <% if z %>id="d"<% end %>></div>'
+
+      expect(transform(input)).toBe('<div class="a <% if x %>b<% end %><% if y %>c<% end %>" <% if z %>id="d"<% end %>></div>')
+    })
+  })
+
   describe("non-ActionView elements", () => {
     test("regular HTML elements are not modified", () => {
       expect(transform('<div class="content">Hello</div>')).toBe(
