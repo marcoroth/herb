@@ -12,21 +12,14 @@ interface RegionDirective {
 
 class RegionValidDirectiveVisitor extends BaseRuleVisitor {
   public directives: RegionDirective[] = []
-  public declaresSlots = false
   public topLevel = new Set<Node>()
 
   visitHerbDirectiveNode(node: HerbDirectiveNode): void {
-    const directive = node.key?.value
+    if (node.key?.value !== "region") return
 
-    if (directive === "region") {
-      const key = (node.arguments?.value ?? "").trim()
+    const key = (node.arguments?.value ?? "").trim()
 
-      this.directives.push({ node, key, topLevel: this.topLevel.has(node) })
-    }
-
-    if (directive === "slots") {
-      this.declaresSlots = true
-    }
+    this.directives.push({ node, key, topLevel: this.topLevel.has(node) })
   }
 
   report(): void {
@@ -50,13 +43,6 @@ class RegionValidDirectiveVisitor extends BaseRuleVisitor {
           directive.node.location,
         )
       }
-    }
-
-    if (first && !this.declaresSlots) {
-      this.addOffense(
-        "`herb:region` keys the regions of a template with slots, but this template never opts into slots, so the directive does nothing. Add `<%# herb:slots client %>` or `<%# herb:slots server %>`, or remove the directive.",
-        first.node.location,
-      )
     }
   }
 }
