@@ -70,6 +70,13 @@ module Herb
         @roots[file] = roots
       end
 
+      #: (String) -> bool
+      def remove_roots(file)
+        @roots.delete(file)
+
+        remove_document_root(file)
+      end
+
       #: (String) -> Array[PartialCallSite]
       def callers_of(partial_file)
         @call_sites[partial_file] || []

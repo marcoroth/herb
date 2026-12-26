@@ -558,6 +558,16 @@ describe("html-head-only-elements", () => {
       assertOffenses(`<meta charset="UTF-8">`, renderedFrom(partial, ["html", "body", "footer"]))
     })
 
+    test("passes inside a `content_for` block when the only call site renders the partial into the body", () => {
+      expectNoOffenses(`<% content_for :head do %><meta charset="UTF-8"><% end %>`, renderedFrom(partial, ["html", "body", "footer"]))
+    })
+
+    test("fails inside a block that belongs to a call chained onto `content_for`", () => {
+      expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+
+      assertOffenses(`<% content_for(:head).then do |head| %><meta charset="UTF-8"><% end %>`, renderedFrom(partial, ["html", "body", "footer"]))
+    })
+
     test("fails when only some call sites render the partial into the body", () => {
       expectError("Element `<meta>` must be placed inside the `<head>` tag. At least one call site renders this file inside the `<body>`.")
 

@@ -242,6 +242,12 @@ impl RenderGraph {
     self.roots.insert(file.to_string(), roots);
   }
 
+  pub fn remove_roots(&mut self, file: &str) -> bool {
+    self.roots.remove(file);
+
+    self.remove_document_root(file)
+  }
+
   pub fn callers_of(&self, partial_file: &str) -> &[PartialCallSite] {
     self.call_sites.get(partial_file).map(|sites| sites.as_slice()).unwrap_or(&[])
   }

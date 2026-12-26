@@ -71,6 +71,12 @@ export class RenderGraph {
     this.roots.set(file, roots)
   }
 
+  removeRoots(file: string): boolean {
+    this.roots.delete(file)
+
+    return this.removeDocumentRoot(file)
+  }
+
   addDocumentRoot(file: string): boolean {
     if (this.documentRoots.has(file)) return false
 
