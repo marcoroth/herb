@@ -273,6 +273,20 @@ describe("CodeActionProvider", () => {
     ])
   })
 
+  it.each([
+    ["replaces the rules of an existing comment", "<DIV></DIV> <%# herb:disable foo, bar %>", 0, 0, "<DIV></DIV> <%# herb:disable all %>"],
+    ["keeps the counted rules of an existing comment", "<DIV></DIV> <%# herb:disable foo, bar 2, baz all %>", 0, 0, "<DIV></DIV> <%# herb:disable bar 2, baz all, all %>"],
+    ["keeps the counted rules of a comment behind a multi-line tag", "<%\n  foo\n%> <%# herb:disable bar 2 %>", 1, 2, "%> <%# herb:disable bar 2, all %>"],
+  ])("disables all rules and %s", async (_description, source, line, commentLine, newText) => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("html-tag-name-lowercase"), range: Range.create(line, 0, line, 1) }
+    const action = service.createCodeActions(URI, [diagnostic], source).find(action => action.title === "Herb Linter: Disable all linter rules for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(commentLine, 0, commentLine, source.split("\n")[commentLine].length), newText }
+    ])
+  })
+
   it("handles a long run of whitespace in an unclosed comment quickly", async () => {
     const service = await createService()
     const source = `<%#herb:disable${"\t".repeat(4000)}`

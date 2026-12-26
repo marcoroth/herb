@@ -248,9 +248,12 @@ export class CodeActionProvider {
           return null
         }
 
+        const fileScopedRules = existingRules.filter(rule => /\s/.test(rule))
+        const newRules = [...fileScopedRules, "all"].join(", ")
+
         textEdit = TextEdit.replace(
           Range.create(line, 0, line, lineText.length),
-          lineText.replace(HERB_DISABLE_COMMENT, "<%# herb:disable all %>")
+          lineText.replace(HERB_DISABLE_COMMENT, `<%# herb:disable ${newRules} %>`)
         )
       } else {
         if (existingRules.includes(ruleName)) {
