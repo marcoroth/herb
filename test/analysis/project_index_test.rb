@@ -282,6 +282,19 @@ class ProjectIndexTest < Minitest::Spec
     assert_empty project.graph.callers_of(row)
   end
 
+  test "forgets the document root and the root tags of a deleted template" do
+    write("index.html.erb", "<h1></h1>")
+    print = write("print.html.erb", "<html><%= yield :title %></html>")
+
+    project = indexed
+
+    File.delete(print)
+
+    assert project.remove(print)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+    refute project.remove(print)
+  end
+
   test "reports no change for a file that is not a template" do
     write("index.html.erb", "<table></table>")
 

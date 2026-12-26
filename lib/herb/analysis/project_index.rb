@@ -146,10 +146,10 @@ module Herb
 
         return false unless graph
 
+        document_root_removed = graph.remove_roots(file)
         stopped_calling = graph.remove_calls_from(file)
-        graph.remove_roots(file) unless PartialResolution.partial_path?(file)
 
-        graph.remove_calls_to(file) || stopped_calling
+        graph.remove_calls_to(file) || stopped_calling || document_root_removed
       end
 
       #: (String) -> String?

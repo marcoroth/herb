@@ -469,15 +469,31 @@ fn drops_the_ancestors_around_provide_with_a_splat() {
 }
 
 #[test]
-fn drops_the_ancestors_around_a_helper_with_a_spaced_negation() {
-  for call in ["capture ! hidden", "content_for ! @hidden ? :head : :aside"] {
+fn drops_the_ancestors_around_a_call_to_a_helper() {
+  for call in [
+    r#"title = "Posts"; content_for :head"#,
+    "content_for :head, posts.each",
+    r#"rows["posts"] = capture"#,
+    "capture ! hidden",
+    "content_for ! @hidden ? :head : :aside",
+  ] {
     let source = format!(r#"<div><% {call} do %><%= render "posts/row" %><% end %></div>"#);
 
     assert_eq!(
-      chains_for("drops_the_ancestors_around_a_helper_with_a_spaced_negation", &source),
+      chains_for("drops_the_ancestors_around_a_call_to_a_helper", &source),
       (false, vec![chain(&[], &[])])
     );
   }
+}
+
+#[test]
+fn drops_the_ancestors_around_a_block_opened_inside_a_block_of_a_helper() {
+  let source = r#"<div><% content_for(:head) { posts.each do %><%= render "posts/row" %><% end } %></div>"#;
+
+  assert_eq!(
+    chains_for("drops_the_ancestors_around_a_block_opened_inside_a_block_of_a_helper", source),
+    (false, vec![chain(&[], &[])])
+  );
 }
 
 #[test]
@@ -558,6 +574,24 @@ fn keeps_the_ancestors_around_an_operator_assignment_to_a_variable_named_like_a_
     chains_for("keeps_the_ancestors_around_an_operator_assignment_to_a_variable_named_like_a_helper", source),
     (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
   );
+}
+
+#[test]
+fn keeps_the_ancestors_around_a_block_that_belongs_to_another_call() {
+  for call in [
+    "capture or posts.each",
+    "capture and posts.each",
+    "content_for(:head).then",
+    "wrap content_for(:head)",
+    "field :provider, hint: ->",
+  ] {
+    let source = format!(r#"<div><% {call} do %><%= render "posts/row" %><% end %></div>"#);
+
+    assert_eq!(
+      chains_for("keeps_the_ancestors_around_a_block_that_belongs_to_another_call", &source),
+      (true, vec![chain(&["html", "body", "div"], &["html", "body", "div"])])
+    );
+  }
 }
 
 #[test]

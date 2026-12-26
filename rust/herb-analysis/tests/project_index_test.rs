@@ -357,6 +357,23 @@ fn forgets_the_call_sites_of_a_deleted_template() {
 }
 
 #[test]
+fn forgets_the_document_root_and_the_root_tags_of_a_deleted_template() {
+  let project = Project::new("removed_document_root");
+  project.write("app/views/posts/index.html.erb", "<h1></h1>");
+  let print = project.write("app/views/posts/print.html.erb", "<html><%= yield :title %></html>");
+
+  let mut indexed = project.indexed();
+
+  assert!(indexed.graph().expect("graph").is_document_root(&print));
+  assert_eq!(indexed.graph().expect("graph").roots_of(&print).tags, ["html"]);
+
+  assert!(indexed.remove(&print));
+  assert!(!indexed.graph().expect("graph").is_document_root(&print));
+  assert!(indexed.graph().expect("graph").roots_of(&print).tags.is_empty());
+  assert!(!indexed.remove(&print));
+}
+
+#[test]
 fn reports_no_change_for_a_file_that_is_not_a_template() {
   let project = Project::new("not_template");
   project.write("app/views/posts/index.html.erb", "<table></table>");

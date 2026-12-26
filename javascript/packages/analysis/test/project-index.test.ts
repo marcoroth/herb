@@ -144,6 +144,44 @@ describe("ProjectIndex", () => {
 
       expect(index.callers?.callersOf(created).map(site => site.caller)).toEqual([caller])
     })
+
+    test("keeps the layout edges of an unsaved yield", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const created = "app/views/posts/_card.html.erb"
+
+      index.handleChange(uriFor(layout), `<main><%= yield %></main>`)
+      writeFileSync(join(root, created), `<article></article>`, "utf-8")
+
+      await index.handleCreate(uriFor(created))
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
+    })
+
+    test("keeps the unsaved ancestors of the views the layout wraps", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const ancestors = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.ancestors)
+
+      index.handleChange(uriFor("app/views/layouts/application.html.erb"), `<main><%= yield %></main>`)
+
+      expect(ancestors()).toEqual([["main"]])
+
+      const created = "app/views/posts/_card.html.erb"
+
+      writeFileSync(join(root, created), `<article></article>`, "utf-8")
+
+      await index.handleCreate(uriFor(created))
+
+      expect(ancestors()).toEqual([["main"]])
+    })
   })
 
   describe("forget", () => {
@@ -276,6 +314,24 @@ describe("ProjectIndex", () => {
   })
 
   describe("remove", () => {
+    test("drops the document root and the root tags of the template", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+        "app/views/posts/print.html.erb": `<html><%= yield :title %></html>`,
+      })
+
+      const print = "app/views/posts/print.html.erb"
+
+      rmSync(join(root, print))
+
+      const reindexed = new ProjectIndex({ root, backend: Herb })
+      await reindexed.indexAll()
+
+      expect(index.remove(uriFor(print))).toBe(true)
+      expect(index.callers?.toJSON()).toEqual(reindexed.callers?.toJSON())
+      expect(index.remove(uriFor(print))).toBe(false)
+    })
+
     test("drops the partial from the index", async () => {
       const index = await analyzerFor()
 

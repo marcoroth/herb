@@ -70,9 +70,11 @@ module Herb
         @roots[file] = roots
       end
 
-      #: (String) -> void
+      #: (String) -> bool
       def remove_roots(file)
         @roots.delete(file)
+
+        remove_document_root(file)
       end
 
       #: () -> Array[String]

@@ -246,8 +246,10 @@ impl RenderGraph {
     self.roots.insert(file.to_string(), roots);
   }
 
-  pub fn remove_roots(&mut self, file: &str) {
+  pub fn remove_roots(&mut self, file: &str) -> bool {
     self.roots.remove(file);
+
+    self.remove_document_root(file)
   }
 
   pub fn templates(&self) -> Vec<String> {

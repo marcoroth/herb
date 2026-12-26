@@ -71,8 +71,10 @@ export class RenderGraph {
     this.roots.set(file, roots)
   }
 
-  removeRoots(file: string): void {
+  removeRoots(file: string): boolean {
     this.roots.delete(file)
+
+    return this.removeDocumentRoot(file)
   }
 
   get templates(): string[] {

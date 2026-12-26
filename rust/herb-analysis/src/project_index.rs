@@ -172,12 +172,9 @@ impl ProjectIndex {
       return false;
     };
 
+    let document_root_removed = graph.remove_roots(file);
     let stopped_calling = graph.remove_calls_from(file);
 
-    if !partial_path(file) {
-      graph.remove_roots(file);
-    }
-
-    graph.remove_calls_to(file) || stopped_calling
+    graph.remove_calls_to(file) || stopped_calling || document_root_removed
   }
 }

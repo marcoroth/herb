@@ -433,9 +433,8 @@ impl Visitor for Scanner {
 
   fn visit_erb_block_node(&mut self, node: &ERBBlockNode) {
     let output = is_output_tag(node.tag_opening.as_ref());
-    let content = node.content.as_ref().map(|token| token.value.as_str()).unwrap_or_default();
 
-    if is_detached_block(content, output) {
+    if is_detached_block(node, output) {
       self.within_detached_block(|scanner| scanner.walk_erb_block_node(node));
     } else if output {
       self.within_unknown_wrapper(|scanner| scanner.walk_erb_block_node(node));

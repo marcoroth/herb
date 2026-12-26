@@ -381,6 +381,11 @@ describe("detached blocks", () => {
     ["capture with a spaced negation", `<div><% capture ! hidden do %><%= render "shared/meta" %><% end %></div>`],
     ["content_for with a spaced negation", `<div><% content_for ! @hidden ? :head : :aside do %><%= render "shared/meta" %><% end %></div>`],
     ["an assigned capture", `<div><% meta = capture do %><%= render "shared/meta" %><% end %></div>`],
+    ["a helper after another statement", `<div><% title = "Posts"; content_for :head do %><%= render "shared/meta" %><% end %></div>`],
+    ["a helper with an iterator in its arguments", `<div><% content_for :head, posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["a block opened inside a helper's block", `<div><% content_for(:head) { posts.each do %><%= render "shared/meta" %><% end } %></div>`],
+    ["a capture assigned to an index", `<div><% metas["shared"] = capture do %><%= render "shared/meta" %><% end %></div>`],
+    ["a capture passed as an argument", `<div><% card :posts, meta: capture { %><%= render "shared/meta" %><% } %></div>`],
     ["a memoized capture", `<div><% @meta ||= capture do %><%= render "shared/meta" %><% end %></div>`],
   ])("drops the ancestors around %s", async (_name, source) => {
     const { context } = await contextFor(source)
@@ -413,6 +418,11 @@ describe("detached blocks", () => {
     ["a logical or on a variable named like a helper", `<div><% capture || posts.each do %><%= render "shared/meta" %><% end %></div>`],
     ["a logical or without a space on a variable named like a helper", `<div><% capture ||posts.each do %><%= render "shared/meta" %><% end %></div>`],
     ["a logical and without a space on a variable named like a helper", `<div><% capture &&posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["an or on a variable named like a helper", `<div><% capture or posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["an and on a variable named like a helper", `<div><% capture and posts.each do %><%= render "shared/meta" %><% end %></div>`],
+    ["a call chained onto a helper", `<div><% content_for(:head).then do %><%= render "shared/meta" %><% end %></div>`],
+    ["a lambda in a call that mentions a name starting like a helper", `<div><% field :provider, hint: -> do %><%= render "shared/meta" %><% end %></div>`],
+    ["a helper in the arguments of the call", `<div><% wrap content_for(:head) do %><%= render "shared/meta" %><% end %></div>`],
     ["an inequality on a variable named like a helper", `<div><% capture != posts.each do %><%= render "shared/meta" %><% end %></div>`],
     ["a negated match on a variable named like a helper", `<div><% capture !~ posts.each do %><%= render "shared/meta" %><% end %></div>`],
   ])("keeps the ancestors around %s", async (_name, source) => {
