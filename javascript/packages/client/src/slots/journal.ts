@@ -1,4 +1,3 @@
-import { ancestorsOf } from "./tree"
 import { sameSlot } from "./write-queue"
 
 import type { Inverse, Restore, RevertToken, Slot, SlotAddress, TransactionResult } from "../types"
@@ -10,6 +9,7 @@ export type SlotFinder = (address: SlotAddress) => Slot | null
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
   slotAt(address: SlotAddress): Slot | null
+  enclosing(slot: Slot): Slot[]
   mustWait(inverse: Inverse): boolean
   afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void
 }
@@ -169,7 +169,7 @@ export class Journal {
     this.recording.push({
       restore: capture(),
       address: this.delegate.addressOf(slot),
-      within: ancestorsOf(slot).map((ancestor) => this.delegate.addressOf(ancestor)),
+      within: this.delegate.enclosing(slot).map((outer) => this.delegate.addressOf(outer)),
     })
   }
 }

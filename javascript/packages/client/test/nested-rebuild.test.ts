@@ -569,6 +569,49 @@ describe("a transaction that is reverted while a slot it wrote is being written"
   })
 })
 
+describe("a transaction that wrote an element's content and a slot inside it", () => {
+  test("restores the slot after the element", () => {
+    const index = mounted(`<section data-herb-slot="0:child"><b><!--herb-slot:1-->first<!--/herb-slot:1--></b></section>`)
+    const container = index.slot(FILE, 0)!
+    const { token } = index.transaction(() => {
+      index.update(index.slot(FILE, 1)!, "changed")
+      index.update(container, "replaced")
+    })
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        index.revert(token!)
+      },
+    })
+
+    index.update(container, "outer")
+
+    expect(document.querySelector("section")!.textContent).toBe("first")
+  })
+
+  test("restores the slot after an element in a collection item", () => {
+    const index = mounted(
+      `<ul><!--herb-slot:0:collection--><!--herb-item:0:a--><li data-herb-slot="1:child"><b><!--herb-slot:2-->first<!--/herb-slot:2--></b></li><!--/herb-item:0--><!--/herb-slot:0--></ul>`,
+    )
+    const { slots } = index.slot(FILE, 0)!.items.get("a")!
+    const container = slots.get(1)!
+    const { token } = index.transaction(() => {
+      index.update(slots.get(2)!, "changed")
+      index.update(container, "replaced")
+    })
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        index.revert(token!)
+      },
+    })
+
+    index.update(container, "outer")
+
+    expect(document.querySelector("li")!.textContent).toBe("first")
+  })
+})
+
 describe("a slot that shares a transaction with one being written", () => {
   const PAGE = `<div><p><!--herb-slot:0-->first<!--/herb-slot:0--></p><p><!--herb-slot:1-->second<!--/herb-slot:1--></p></div>`
 

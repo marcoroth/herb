@@ -198,18 +198,36 @@ describe("thousands of writes to a child slot after a queued change to its paren
   })
 })
 
-describe("a slot that is written directly after a queued change to it", () => {
-  test("keeps the text that was set last", () => {
+describe("a slot that gets text after a queued update while it is being written", () => {
+  test("ends with the text", () => {
     const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
     const slot = index.slot(FILE, 0)!
 
     once(index, "valueWritten", () => {
-      index.update(slot, "again")
-      index.setText(slot, "latest")
+      index.update(slot, "older")
+      index.setText(slot, "newer")
     })
     index.update(slot, "outer")
 
-    expect(text(index)).toBe("latest")
+    expect(text(index)).toBe("newer")
+  })
+})
+
+describe("a collection that gets an item after a queued update while it is being written", () => {
+  test("keeps the items in order", () => {
+    const items = (...keys: string[]) => keys.map((key) => `<!--herb-item:0:${key}--><li>${key}</li><!--/herb-item:0-->`).join("")
+    const index = mounted(`<ul><!--herb-slot:0:collection-->${items("a")}<!--/herb-slot:0--></ul>`)
+    const slot = index.slot(FILE, 0)!
+
+    once(index, "valueWritten", () => {
+      index.update(slot, items("a", "b"))
+      index.addItem(slot, "c")
+    })
+    index.update(slot, items("b", "a"))
+
+    expect(index.itemsInOrder(slot).map((item) => item.key)).toEqual(["a", "b", "c"])
+    expect([...slot.items.keys()]).toEqual(["a", "b", "c"])
+    expect(document.querySelectorAll("li")).toHaveLength(3)
   })
 })
 
@@ -409,6 +427,31 @@ describe("a write to a partial made after a queued change to the slot around it"
     index.update(parent, partial("outer"))
 
     expect(text(index)).toBe("outer")
+  })
+})
+
+describe("a write to a slot inside an element made after a queued change to the element's content", () => {
+  const partial = (content: string) => `<!--herb-region:${PARTIAL}:aaaaaaaa:0--><!--herb-slot:0-->${content}<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
+
+  function writing(content: (value: string) => string, inner: (index: Slots) => Slot): string {
+    const index = mounted(`<div data-herb-slot="0:child">${content("first")}</div>`)
+    const parent = index.slot(FILE, 0)!
+
+    once(index, "valueWritten", () => {
+      index.update(parent, content("again"))
+      index.update(inner(index), "latest")
+    })
+    index.update(parent, content("outer"))
+
+    return document.querySelector("div")!.textContent!
+  }
+
+  test("stays", () => {
+    expect(writing(child, (index) => index.slot(FILE, 1)!)).toBe("latest")
+  })
+
+  test("stays when a partial holds the slot", () => {
+    expect(writing(partial, (index) => index.slot(PARTIAL, 0)!)).toBe("latest")
   })
 })
 

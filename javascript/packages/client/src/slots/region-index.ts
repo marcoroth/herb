@@ -1,7 +1,7 @@
-import { descendantsOf, link } from "./tree"
+import { ancestorsOf, descendantsOf, link } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
-import { anchorEntries, anchorKind, anchorNodeOf, connected, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
+import { anchorEntries, anchorKind, anchorNodeOf, connected, elementOf, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
@@ -15,6 +15,8 @@ function depth(state: ParseState): string {
 function rangeAround(region: Region, node: Node): RegionRange | null {
   return region.ranges.find((range) => withinRegionRange(range, node)) ?? null
 }
+
+type Holder = Pick<Slot, "region" | "item">
 
 export interface RegionIndexDelegate {
   pruneItems(slot: Slot): void
@@ -258,6 +260,52 @@ export class RegionIndex {
 
   shown(region: Region): boolean {
     return region.ranges.some((range) => range.start.isConnected)
+  }
+
+  enclosing(slot: Slot): Slot[] {
+    const containers = this.containersOf(anchorNodeOf(slot), slot)
+
+    return [...new Set([...ancestorsOf(slot), ...containers, ...containers.flatMap(ancestorsOf)])]
+  }
+
+  surrounding(slot: Slot): Slot[] {
+    const node = anchorNodeOf(slot)
+    const holders = this.placements(node).flatMap((placement) => [...(placement.slot ? [placement.slot] : []), ...this.containersOf(node, placement)])
+    const found = new Set([...this.enclosing(slot), ...holders, ...holders.flatMap(ancestorsOf)])
+
+    found.delete(slot)
+
+    return [...found]
+  }
+
+  private containersOf(node: Node, within: Holder): Slot[] {
+    const found: Slot[] = []
+
+    for (let element = node.parentElement; element; element = element.parentElement) {
+      for (const { index, type } of anchorEntries(element)) {
+        const container = anchorKind(type) === "content" ? this.anchoredAt(element, index, within) : null
+
+        if (container) {
+          found.push(container)
+        }
+      }
+    }
+
+    return found
+  }
+
+  private anchoredAt(element: Element, index: number, within: Holder): Slot | null {
+    for (let item = within.item; item; item = item.collection.item) {
+      const slot = item.slots.get(index)
+
+      if (slot && elementOf(slot.anchor) === element) {
+        return slot
+      }
+    }
+
+    const slot = within.region.slots.get(index)
+
+    return slot && elementOf(slot.anchor) === element ? slot : null
   }
 
   private owner(slot: Slot): SlotMap {

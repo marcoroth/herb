@@ -33,7 +33,7 @@ import { applyPayload } from "./apply"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
-import { anchorNodeOf, anchoredSlots, connected, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { anchoredSlots, connected, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
 import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
@@ -244,6 +244,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
   slotAt(address: SlotAddress): Slot | null {
     return this.index.slotAt(address)
+  }
+
+  enclosing(slot: Slot): Slot[] {
+    return this.index.enclosing(slot)
   }
 
   get size(): number {
@@ -741,12 +745,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private placeOf(slot: Slot): Place {
-    const enclosing = this.index.placements(anchorNodeOf(slot)).flatMap((placement) => (placement.slot ? [placement.slot, ...ancestorsOf(placement.slot)] : []))
-    const within = new Set([...ancestorsOf(slot), ...enclosing])
-
-    within.delete(slot)
-
-    return { address: this.positionOf(slot), within: [...within].map((outer) => this.positionOf(outer)) }
+    return { address: this.positionOf(slot), within: this.index.surrounding(slot).map((outer) => this.positionOf(outer)) }
   }
 
   private placeOfInverse(inverse: Inverse): Place {
