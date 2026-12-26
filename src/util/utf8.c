@@ -45,3 +45,19 @@ uint32_t utf8_sequence_length(hb_string_T value) {
 
   return expected_length;
 }
+
+hb_string_T utf8_truncate(hb_string_T value, uint32_t max_length) {
+  if (value.length <= max_length) { return value; }
+
+  uint32_t character_start = max_length;
+
+  while (character_start > 0 && max_length - character_start < UTF8_MAX_CHARACTER_LENGTH - 1
+         && utf8_is_valid_continuation_byte((unsigned char) value.data[character_start])) {
+    character_start--;
+  }
+
+  uint32_t character_length = utf8_sequence_length(hb_string_slice(value, character_start));
+  bool splits_character = character_length > max_length - character_start;
+
+  return hb_string_truncate(value, splits_character ? character_start : max_length);
+}

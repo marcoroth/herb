@@ -4,6 +4,7 @@
 #include "include/location/position.h"
 #include "include/ast/pretty_print.h"
 #include "include/lexer/token.h"
+#include "include/util/utf8.h"
 #include "include/util/util.h"
 #include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
@@ -43,7 +44,7 @@ void error_init(ERROR_T* error, const error_type_T type, position_T start, posit
 
   <%- error.message_arguments.each_with_index do |argument, i| -%>
   <%- if error.message_template.scan(/%(?:zu|llu|lf|ld|[sdulf])/)[i] == "%s" -%>
-  hb_string_T truncated_argument_<%= i %> = hb_string_truncate(<%= argument %>, ERROR_MESSAGES_TRUNCATED_LENGTH);
+  hb_string_T truncated_argument_<%= i %> = utf8_truncate(<%= argument %>, ERROR_MESSAGES_TRUNCATED_LENGTH);
   char* truncated_c_string_<%= i %> = hb_string_to_c_string_using_malloc(truncated_argument_<%= i %>);
 
   <%- end -%>
