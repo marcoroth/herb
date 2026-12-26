@@ -1,11 +1,12 @@
 import { ancestorsOf, descendantsOf, link } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
-import { anchorEntries, anchorKind, anchorNodeOf, connected, elementOf, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
+import { anchorEntries, anchorKind, anchorNodeOf, connected, encloses, holdsContent, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
+import { itemPath, samePath } from "./address"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
-import type { Item, ItemMap, ParseState, Placement, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
+import type { Item, ItemMap, OpenSlot, ParseState, Placement, PlaceStep, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
 import type { BranchMarker, ItemCloseMarker, ItemOpenMarker, MarkerData, RegionCloseMarker, RegionOpenMarker, SeedsMarker, SlotCloseMarker, SlotOpenMarker } from "../markup/markers"
 
 function depth(state: ParseState): string {
@@ -15,8 +16,6 @@ function depth(state: ParseState): string {
 function rangeAround(region: Region, node: Node): RegionRange | null {
   return region.ranges.find((range) => withinRegionRange(range, node)) ?? null
 }
-
-type Holder = Pick<Slot, "region" | "item">
 
 export interface RegionIndexDelegate {
   pruneItems(slot: Slot): void
@@ -43,6 +42,10 @@ export class RegionIndex {
     let seeded = ""
 
     for (const root of list) {
+      if (state) {
+        this.leaveElements(state, root)
+      }
+
       if (!state || depth(state) === seeded) {
         state = this.seed(context ?? this.locate(root) ?? {})
         seeded = depth(state)
@@ -195,7 +198,7 @@ export class RegionIndex {
   }
 
   slotAt(address: SlotAddress): Slot | null {
-    let owner = address.region.slots
+    let owner = this.regionAtPlace(address).slots
 
     for (const step of address.path) {
       const items = owner.get(step.collection)?.items.get(step.key)
@@ -207,7 +210,44 @@ export class RegionIndex {
       owner = items.slots
     }
 
-    return owner.get(address.index) ?? null
+    const slot = owner.get(address.index)
+
+    return slot && anchorNodeOf(slot).parentNode ? slot : null
+  }
+
+  private regionAtPlace({ region, place }: SlotAddress): Region {
+    if (this.shown(region)) {
+      return region
+    }
+
+    return this.held.find((candidate) => sameRendering(candidate, region) && this.shown(candidate) && samePlace(this.placeOf(candidate), place)) ?? region
+  }
+
+  placeOf(region: Region): PlaceStep[] {
+    const place: PlaceStep[] = []
+
+    for (let inner = region; inner.parent; inner = inner.parent) {
+      const range = inner.ranges.find((candidate) => candidate.start.isConnected)
+
+      if (!range) {
+        break
+      }
+
+      const { slot, item } = this.placementIn(inner.parent, range.start)
+
+      place.push({ slot: slot?.index ?? null, path: itemPath(item) })
+    }
+
+    return place
+  }
+
+  enclosing(slot: Slot): Slot[] {
+    const around = this.placements(anchorNodeOf(slot)).flatMap((placement) => (placement.slot ? [placement.slot, ...ancestorsOf(placement.slot)] : []))
+    const found = new Set([...ancestorsOf(slot), ...around])
+
+    found.delete(slot)
+
+    return [...found]
   }
 
   follow(address: SlotAddress): Slot | null {
@@ -262,52 +302,6 @@ export class RegionIndex {
     return region.ranges.some((range) => range.start.isConnected)
   }
 
-  enclosing(slot: Slot): Slot[] {
-    const containers = this.containersOf(anchorNodeOf(slot), slot)
-
-    return [...new Set([...ancestorsOf(slot), ...containers, ...containers.flatMap(ancestorsOf)])]
-  }
-
-  surrounding(slot: Slot): Slot[] {
-    const node = anchorNodeOf(slot)
-    const holders = this.placements(node).flatMap((placement) => [...(placement.slot ? [placement.slot] : []), ...this.containersOf(node, placement)])
-    const found = new Set([...this.enclosing(slot), ...holders, ...holders.flatMap(ancestorsOf)])
-
-    found.delete(slot)
-
-    return [...found]
-  }
-
-  private containersOf(node: Node, within: Holder): Slot[] {
-    const found: Slot[] = []
-
-    for (let element = node.parentElement; element; element = element.parentElement) {
-      for (const { index, type } of anchorEntries(element)) {
-        const container = anchorKind(type) === "content" ? this.anchoredAt(element, index, within) : null
-
-        if (container) {
-          found.push(container)
-        }
-      }
-    }
-
-    return found
-  }
-
-  private anchoredAt(element: Element, index: number, within: Holder): Slot | null {
-    for (let item = within.item; item; item = item.collection.item) {
-      const slot = item.slots.get(index)
-
-      if (slot && elementOf(slot.anchor) === element) {
-        return slot
-      }
-    }
-
-    const slot = within.region.slots.get(index)
-
-    return slot && elementOf(slot.anchor) === element ? slot : null
-  }
-
   private owner(slot: Slot): SlotMap {
     return slot.item?.slots ?? slot.region.slots
   }
@@ -343,10 +337,14 @@ export class RegionIndex {
 
   private scanMarkers(root: Node, result: ScanResult, state: ParseState): void {
     for (const marker of markers(root)) {
+      this.leaveElements(state, marker)
+
       if (marker.nodeType === Node.ELEMENT_NODE) {
         const element = marker as Element
 
         if (this.visited.has(element)) {
+          this.enterElement(element, state)
+
           continue
         }
 
@@ -461,7 +459,7 @@ export class RegionIndex {
       }
 
       case "slot-close": {
-        const open = popMatching(state.openSlots, (candidate) => candidate.index === marker.index)
+        const open = this.popRange(state, marker.index)
 
         if (open?.slot.type === "keyed") {
           popMatching(state.openItems, (candidate) => candidate.slot === marker.index)
@@ -558,7 +556,7 @@ export class RegionIndex {
     const item = this.itemAt(state, region)
     const enclosing = this.slotOpenIn(state, region)
 
-    const slot: Slot = {
+    const scanned: Slot = {
       index: marker.index,
       type: marker.type,
       attribute: null,
@@ -576,11 +574,13 @@ export class RegionIndex {
       provisional: false,
     }
 
+    const slot = this.attach(region, scanned, result, enclosing, item)
+
     state.openSlots.push({ index: slot.index, slot })
 
-    this.attach(region, slot, result, enclosing, item)
-
     if (slot.type === "keyed") {
+      slot.items.clear()
+
       const held: Item = { key: slot.key ?? "", start: comment, end: comment, slots: new Map(), collection: slot }
 
       slot.items.set(held.key, held)
@@ -590,7 +590,7 @@ export class RegionIndex {
   }
 
   private closeSlot(marker: SlotCloseMarker, comment: Comment, state: ParseState): void {
-    const open = popMatching(state.openSlots, (candidate) => candidate.index === marker.index)
+    const open = this.popRange(state, marker.index)
 
     if (open?.slot.anchor.kind === "range") {
       open.slot.anchor.end = comment
@@ -735,23 +735,40 @@ export class RegionIndex {
 
       this.attach(region, slot, result, enclosing, item)
     }
+
+    this.enterElement(element, state)
   }
 
-  private attach(region: Region | null, slot: Slot, result: ScanResult, parent: Slot | null = null, item: Item | null = null): void {
-    if (!region) {
-      return
-    }
+  private enterElement(element: Element, state: ParseState): void {
+    for (const { index } of anchorEntries(element)) {
+      const slot = this.holderAt(state)?.slots.get(index)
 
+      if (slot && holdsContent(slot) && anchorNodeOf(slot) === element) {
+        state.openSlots.push({ index, slot })
+      }
+    }
+  }
+
+  private leaveElements(state: ParseState, node: Node): void {
+    state.openSlots = state.openSlots.filter(({ slot }) => slot.anchor.kind === "range" || encloses(slot, node))
+  }
+
+  private popRange(state: ParseState, index: number): OpenSlot | null {
+    return popMatching(state.openSlots, (candidate) => candidate.index === index && candidate.slot.anchor.kind === "range")
+  }
+
+  private attach(region: Region, slot: Slot, result: ScanResult, parent: Slot | null, item: Item | null): Slot {
     const target = item?.slots ?? region.slots
     const existing = target.get(slot.index)
 
     if (existing) {
       existing.anchor = slot.anchor
       existing.type = slot.type
+      existing.key = slot.key
 
       link(parent, existing)
 
-      return
+      return existing
     }
 
     link(parent, slot)
@@ -759,6 +776,8 @@ export class RegionIndex {
     target.set(slot.index, slot)
 
     result.slots.push(slot)
+
+    return slot
   }
 
   forget(slot: Slot): void {
@@ -907,11 +926,11 @@ export class RegionIndex {
       let holder: Item | null = null
 
       for (const candidate of slots.values()) {
-        if (candidate.anchor.kind !== "range" || !withinBounds(candidate.anchor, node)) {
+        if (!encloses(candidate, node)) {
           continue
         }
 
-        if (!inner || (inner.anchor.kind === "range" && withinBounds(inner.anchor, candidate.anchor.start))) {
+        if (!inner || encloses(inner, anchorNodeOf(candidate))) {
           inner = candidate
         }
 
@@ -952,4 +971,11 @@ export class RegionIndex {
 
 function sameRendering(region: Region, other: Region): boolean {
   return region.file === other.file && region.version === other.version && region.occurrence === other.occurrence
+}
+
+function samePlace(place: PlaceStep[], other: PlaceStep[]): boolean {
+  return (
+    place.length === other.length &&
+    place.every((step, position) => step.slot === other[position].slot && samePath(step.path, other[position].path))
+  )
 }
