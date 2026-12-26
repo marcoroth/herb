@@ -13,8 +13,8 @@ const REASON = "since `params` does not hold the values of the original request 
 
 export class ActionViewNoParamsInPartialsRule extends ParserRule {
   static ruleName = "actionview-no-params-in-partials"
-  static introducedIn = this.version("unreleased")
-  static defaultEnabledIn = this.version("unreleased")
+  static introducedIn = this.version("0.12.0")
+  static defaultEnabledIn = this.version("0.12.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

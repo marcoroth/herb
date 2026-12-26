@@ -19,7 +19,7 @@ GIT
 PATH
   remote: .
   specs:
-    herb (0.11.3)
+    herb (0.12.0)
 
 GEM
   remote: https://rubygems.org/

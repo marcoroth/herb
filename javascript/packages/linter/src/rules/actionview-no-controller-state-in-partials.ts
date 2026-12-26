@@ -12,8 +12,8 @@ const REASON = "since the partial otherwise changes depending on which action re
 
 export class ActionViewNoControllerStateInPartialsRule extends ParserRule {
   static ruleName = "actionview-no-controller-state-in-partials"
-  static introducedIn = this.version("unreleased")
-  static defaultEnabledIn = this.version("unreleased")
+  static introducedIn = this.version("0.12.0")
+  static defaultEnabledIn = this.version("0.12.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
