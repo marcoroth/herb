@@ -22,6 +22,7 @@ TEST(utf8_truncate_keeps_values_within_the_limit)
   ck_assert_uint_eq(utf8_truncate(hb_string(""), 5).length, 0);
   ck_assert_uint_eq(utf8_truncate(HB_STRING_NULL, 5).length, 0);
   ck_assert(hb_string_is_null(utf8_truncate(HB_STRING_NULL, 5)));
+  ck_assert(hb_string_is_null(utf8_truncate((hb_string_T) { .data = NULL, .length = 200 }, 128)));
 
   ck_assert_uint_eq(truncated_length("hello", 5, 5), 5);
   ck_assert_uint_eq(truncated_length("hello", 5, 6), 5);

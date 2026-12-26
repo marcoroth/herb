@@ -47,6 +47,7 @@ uint32_t utf8_sequence_length(hb_string_T value) {
 }
 
 hb_string_T utf8_truncate(hb_string_T value, uint32_t max_length) {
+  if (hb_string_is_null(value)) { return HB_STRING_NULL; }
   if (value.length <= max_length) { return value; }
 
   uint32_t character_start = max_length;
