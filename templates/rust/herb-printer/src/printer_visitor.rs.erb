@@ -1,6 +1,10 @@
 macro_rules! impl_printer_visitor {
   ($printer:ty) => {
     impl herb::Visitor for $printer {
+      fn visit_all(&mut self, nodes: &[herb::nodes::AnyNode]) {
+        $crate::printer::Printer::emit_nodes(self, nodes);
+      }
+
       <%- nodes.each do |node| -%>
       fn visit_<%= node.human %>(&mut self, node: &herb::nodes::<%= node.name %>) {
         $crate::printer::Printer::emit_<%= node.human.delete_suffix("_node") %>(self, node);
