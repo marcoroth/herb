@@ -1,11 +1,10 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, HEADING_TAGS, tagNameLocation } from "../utils/rule-utils.js"
-import { getTagLocalName } from "@herb-tools/core"
-import { isLiteralNode, isHTMLTextNode, isHTMLElementNode, isERBOutputNode, isERBControlFlowNode, getStaticAttributeValue } from "@herb-tools/core"
+import { BaseRuleVisitor, HEADING_TAGS, getElementBranches, getRoleToken, hasAccessibleContent, hasLabel, tagNameLocation } from "../utils/rule-utils.js"
+import { getAttribute, getTagLocalName } from "@herb-tools/core"
 
-import type { Node } from "@herb-tools/core"
+import type { ElementBranch } from "../utils/rule-utils.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLElementNode, ParseResult } from "@herb-tools/core"
+import type { HTMLElementNode, HTMLOpenTagNode, ParseResult, ParserOptions } from "@herb-tools/core"
 
 class NoEmptyHeadingsVisitor extends BaseRuleVisitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
@@ -21,13 +20,9 @@ class NoEmptyHeadingsVisitor extends BaseRuleVisitor {
     if (!tagName) return
 
     const isStandardHeading = HEADING_TAGS.has(tagName)
-    const isAriaHeading = this.hasHeadingRole(node)
+    const branches = getElementBranches(node).filter(({ container }) => isStandardHeading || this.hasHeadingRole(container))
 
-    if (!isStandardHeading && !isAriaHeading) {
-      return
-    }
-
-    if (this.isEmptyHeading(node)) {
+    if (branches.some(branch => this.isEmptyBranch(branch))) {
       const elementDescription = isStandardHeading
         ? `\`<${tagName}>\``
         : `\`<${tagName} role="heading">\``
@@ -39,68 +34,12 @@ class NoEmptyHeadingsVisitor extends BaseRuleVisitor {
     }
   }
 
-  private isEmptyHeading(node: HTMLElementNode): boolean {
-    if (!node.body || node.body.length === 0) {
-      return true
-    }
-
-    return !this.hasAccessibleContent(node.body)
+  private isEmptyBranch({ container, body }: ElementBranch): boolean {
+    return !hasLabel(container) && !hasAccessibleContent(body)
   }
 
-  private hasAccessibleContent(nodes: Node[]): boolean {
-    for (const child of nodes) {
-      if (isLiteralNode(child) || isHTMLTextNode(child)) {
-        if (child.content.trim().length > 0) {
-          return true
-        }
-      } else if (isHTMLElementNode(child)) {
-        if (this.isElementAccessible(child)) {
-          return true
-        }
-      } else if (isERBOutputNode(child)) {
-        return true
-      } else if (isERBControlFlowNode(child)) {
-        if (this.hasAccessibleContentInControlFlow(child)) {
-          return true
-        }
-      }
-    }
-
-    return false
-  }
-
-  private hasAccessibleContentInControlFlow(node: Node): boolean {
-    const nodeWithStatements = node as { statements?: Node[], body?: Node[], subsequent?: Node }
-
-    if (nodeWithStatements.statements && this.hasAccessibleContent(nodeWithStatements.statements)) {
-      return true
-    }
-
-    if (nodeWithStatements.body && this.hasAccessibleContent(nodeWithStatements.body)) {
-      return true
-    }
-
-    if (nodeWithStatements.subsequent) {
-      return this.hasAccessibleContentInControlFlow(nodeWithStatements.subsequent)
-    }
-
-    return false
-  }
-
-  private hasHeadingRole(node: HTMLElementNode): boolean {
-    return getStaticAttributeValue(node, "role") === "heading"
-  }
-
-  private isElementAccessible(node: HTMLElementNode): boolean {
-    if (getStaticAttributeValue(node, "aria-hidden") === "true") {
-      return false
-    }
-
-    if (!node.body || node.body.length === 0) {
-      return false
-    }
-
-    return this.hasAccessibleContent(node.body)
+  private hasHeadingRole(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+    return getRoleToken(getAttribute(node, "role")) === "heading"
   }
 }
 
@@ -114,6 +53,12 @@ export class HTMLNoEmptyHeadingsRule extends ParserRule {
       enabled: true,
       severity: "warning",
       environments: ["cli", "browser"],
+    }
+  }
+
+  get parserOptions(): Partial<ParserOptions> {
+    return {
+      prism_nodes: true,
     }
   }
 
