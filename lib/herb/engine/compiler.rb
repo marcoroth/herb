@@ -25,6 +25,7 @@ module Herb
         @tokens = [] #: Array[untyped]
         @empty_text_skip = nil #: Hash[Integer, Integer]?
         @padding_before = nil #: Hash[Integer, Integer]?
+        @body_starts = [] #: Array[Integer]
         @element_stack = [] #: Array[String]
         @context_stack = [:html_content]
         @trim_next_whitespace = false
@@ -486,6 +487,46 @@ module Herb
 
       def visit_erb_content_node(node)
         process_erb_tag(node)
+
+        defer_body_text! if opens_item?(node)
+      end
+
+      #: (untyped) -> bool
+      def opens_item?(node)
+        @item_openers ||= @engine.visitors.select { |visitor| visitor.respond_to?(:opens_item?) }
+        @item_openers.any? { |visitor| visitor.opens_item?(node) }
+      end
+
+      #: () -> void
+      def defer_body_text!
+        start = @body_starts.last
+        index = @tokens.rindex { |token| token[0] == :code }
+        return unless start && index && index >= start
+
+        deferred = +""
+
+        (start...index).each do |position|
+          type, text, context = @tokens[position]
+          next unless type == :text && !text.empty?
+
+          deferred << text
+          newlines = text.count("\n")
+
+          if newlines.positive?
+            @padding_before ||= Hash.new(0)
+            @padding_before[position] += newlines
+          end
+
+          @tokens[position] = [:text, +"", context]
+        end
+
+        return if deferred.empty?
+
+        code = @tokens[index][1]
+        statement = code.rstrip
+        literal = @engine.send(:escaped_string_literal, deferred)
+
+        @tokens[index][1] = "#{statement}; #{@engine.bufvar} << ::Herb::Engine.raw(#{literal})#{code[statement.length..]}"
       end
 
       def visit_erb_comment_node(node)
@@ -518,7 +559,11 @@ module Herb
           end
         end
 
-        yield if block_given?
+        return unless block_given?
+
+        @body_starts.push(@tokens.length)
+        yield
+        @body_starts.pop
       end
 
       def visit_erb_if_node(node)
@@ -615,7 +660,9 @@ module Herb
           @last_trim_consumed_newline = false
           @trim_next_whitespace = true if right_trim?(node)
 
+          @body_starts.push(@tokens.length)
           visit_all(node.body)
+          @body_starts.pop
           visit_erb_block_end_node(node.end_node, escaped: should_escape)
         else
           visit_erb_control_node(node) do

@@ -1,0 +1,51 @@
+# Generated from lib/herb/engine/slots/item_key.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Slots
+      # Where a keyed collection evaluates its key. Every item opens with a marker carrying the key,
+      # so the key is written before anything in the item renders. A key that reads a local the loop
+      # body assigns needs that assignment to run first:
+      #
+      #     <% items.each do |item| %>
+      #       <% record = item.record %>
+      #       <li id="row-<%= record.id %>">...</li>
+      #     <% end %>
+      #
+      # Assignments that lead the body render nothing, so the item opens after them and the key reads
+      # what they assigned. Whitespace before them still renders inside the item, and every line keeps
+      # its number. An assignment after the item has started rendering comes too late, and a key
+      # reading it is refused at compile time.
+      module ItemKey
+        ASSIGNMENTS: Array[Class]
+
+        # : (String) -> Array[String]
+        def self.reads: (String) -> Array[String]
+
+        # : (Prism::Node?, Integer?, Array[[Integer, Symbol, String]]) -> void
+        def self.collect_accesses: (Prism::Node?, Integer?, Array[[ Integer, Symbol, String ]]) -> void
+
+        # : (String) -> Array[String]
+        def self.writes: (String) -> Array[String]
+
+        # : (Prism::Node?, Array[String], Array[String]) -> void
+        def self.collect_writes: (Prism::Node?, Array[String], Array[String]) -> void
+
+        # : (Prism::Node?) -> Array[String]
+        def self.parameters: (Prism::Node?) -> Array[String]
+
+        # : (String) -> bool
+        def self.assignment?: (String) -> bool
+
+        # : (Prism::Node) -> bool
+        def self.assignment_statement?: (Prism::Node) -> bool
+
+        # : (Prism::Node) -> bool
+        def self.heredoc?: (Prism::Node) -> bool
+
+        # : (Prism::Node?) { (Prism::Node) -> void } -> void
+        def self.walk: (Prism::Node?) { (Prism::Node) -> void } -> void
+      end
+    end
+  end
+end
