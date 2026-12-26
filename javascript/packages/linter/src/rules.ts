@@ -7,6 +7,7 @@ import { A11yNoAccesskeyAttributeRule } from "./rules/a11y-no-accesskey-attribut
 import { A11yNoAriaLabelMisuseRule } from "./rules/a11y-no-aria-label-misuse.js"
 import { A11yNoAriaUnsupportedElementsRule } from "./rules/a11y-no-aria-unsupported-elements.js"
 import { A11yNoAutofocusAttributeRule } from "./rules/a11y-no-autofocus-attribute.js"
+import { A11yNoHeadingLabelOverrideRule } from "./rules/a11y-no-heading-label-override.js"
 import { A11yNoRedundantImageAltRule } from "./rules/a11y-no-redundant-image-alt.js"
 import { A11yNoVisuallyHiddenInteractiveElementsRule } from "./rules/a11y-no-visually-hidden-interactive-elements.js"
 import { A11ySVGHasAccessibleTextRule } from "./rules/a11y-svg-has-accessible-text.js"
@@ -109,6 +110,7 @@ import { HerbDisableCommentOutOfDateRule } from "./rules/herb-disable-comment-ou
 import { HerbDisableCommentUnnecessaryRule } from "./rules/herb-disable-comment-unnecessary.js"
 import { HerbDisableCommentValidRuleNameRule } from "./rules/herb-disable-comment-valid-rule-name.js"
 import { HerbIntoRequiresCollectionRule } from "./rules/herb-into-requires-collection.js"
+import { HerbRegionValidDirectiveRule } from "./rules/herb-region-valid-directive.js"
 import { HerbSlotsSingleDirectiveRule } from "./rules/herb-slots-single-directive.js"
 import { HerbSlotsValidComponentsRule } from "./rules/herb-slots-valid-components.js"
 import { HerbSlotsValidModeRule } from "./rules/herb-slots-valid-mode.js"
@@ -200,6 +202,7 @@ export const rules: RuleClass[] = [
   A11yNoAriaLabelMisuseRule,
   A11yNoAriaUnsupportedElementsRule,
   A11yNoAutofocusAttributeRule,
+  A11yNoHeadingLabelOverrideRule,
   A11yNoRedundantImageAltRule,
   A11yNoVisuallyHiddenInteractiveElementsRule,
   A11ySVGHasAccessibleTextRule,
@@ -302,6 +305,7 @@ export const rules: RuleClass[] = [
   HerbDisableCommentUnnecessaryRule,
   HerbDisableCommentValidRuleNameRule,
   HerbIntoRequiresCollectionRule,
+  HerbRegionValidDirectiveRule,
   HerbSlotsSingleDirectiveRule,
   HerbSlotsValidComponentsRule,
   HerbSlotsValidModeRule,

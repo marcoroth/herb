@@ -280,6 +280,24 @@ TEST(hb_string_equals_collapsing_whitespace_tests)
   ck_assert(!hb_string_equals_collapsing_whitespace(hb_string("a  b"), hb_string("a  c")));
 END
 
+static char* failing_strndup(hb_allocator_T* self, const char* string, size_t length) {
+  return NULL;
+}
+
+TEST(hb_string_copy_tests)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  hb_string_T copy = hb_string_copy(hb_string("hello"), &allocator);
+  ck_assert(hb_string_equals(copy, hb_string("hello")));
+  hb_allocator_dealloc(&allocator, copy.data);
+
+  allocator.strndup = failing_strndup;
+
+  hb_string_T failed_copy = hb_string_copy(hb_string("hello"), &allocator);
+  ck_assert(hb_string_is_null(failed_copy));
+  ck_assert_uint_eq(failed_copy.length, 0);
+END
+
 TCase *hb_string_tests(void) {
   TCase *tags = tcase_create("Herb String");
 
@@ -292,6 +310,7 @@ TCase *hb_string_tests(void) {
   tcase_add_test(tags, hb_string_contains_tests);
   tcase_add_test(tags, hb_string_truncate_tests);
   tcase_add_test(tags, hb_string_range_tests);
+  tcase_add_test(tags, hb_string_copy_tests);
 
   return tags;
 }

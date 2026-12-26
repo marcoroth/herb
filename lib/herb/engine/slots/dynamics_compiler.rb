@@ -695,7 +695,9 @@ module Herb
 
         #: (String) -> void
         def add_postamble(_postamble)
-          super("{ template: #{@slot_visitor.identifier.inspect}, " \
+          leave = @slot_visitor.region_key ? "#{@slot_visitor.region_leave_code}\n" : ""
+
+          super("#{leave}{ template: #{@slot_visitor.identifier.inspect}, " \
                 "version: #{@slot_visitor.version.inspect}, " \
                 "occurrence: #{OCCURRENCE_BUFFER}#{region_seeds}, " \
                 "slots: #{BUFFER} }\n")
@@ -714,6 +716,7 @@ module Herb
 
         #: () -> void
         def capture_occurrence
+          @src << "; #{@slot_visitor.region_enter_code}" if @slot_visitor.region_key
           @src << "; #{OCCURRENCE_BUFFER} = #{@slot_visitor.occurrence_expression};"
         end
 

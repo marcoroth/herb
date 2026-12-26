@@ -402,7 +402,7 @@ erb.prismNode.constructor.name
 
 The JavaScript packages bundle their own Prism deserializer. In Ruby, reading the nodes needs the `prism` gem, which ships with Ruby 3.3 and later. Without it, `deserialized_prism_node` prints a warning and returns `nil`.
 
-### Using a different `prism` gem <Badge type="tip" text="^0.11.4" />
+### Using a different `prism` gem <Badge type="tip" text="^0.12.0" />
 
 Herb serializes Prism nodes with the Prism it was built with, which `Herb.prism_version` reports. `Prism.load` only reads a serialization written by that exact release, so a bundle with another `prism` version cannot load the nodes directly. In that case `deserialized_prism_node` parses the same Ruby again with the loaded gem and returns the matching node from that parse. The result is the same node, with locations and slices in the template, at the cost of one extra parse per template.
 

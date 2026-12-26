@@ -524,6 +524,63 @@ describe("a write to a partial made after a queued change to the slot around it"
   })
 })
 
+describe("partials with a stable identity that a queued change renders again in another order", () => {
+  const partial = (identity: string, content: string) =>
+    `<!--herb-region:${PARTIAL}:aaaaaaaa:${identity}--><!--herb-slot:0-->${content}<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
+  const row = (identity: string, content: string) => `<!--herb-item:1:${identity}-->${partial(identity, content)}<!--/herb-item:1-->`
+  const list = (rows: string) => `<!--herb-slot:1:collection-->${rows}<!--/herb-slot:1-->`
+
+  function reordered(first: string, outer: string, again: string, work: (index: Slots, queue: () => void) => void): string[] {
+    const index = mounted(`<div><!--herb-slot:0-->${first}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+
+    once(index, "valueWritten", () => work(index, () => void index.update(parent, again)))
+    index.update(parent, outer)
+
+    return ["post_1", "post_2"].map((identity) => `${identity}=${index.rangeOf(index.slot(PARTIAL, 0, identity)!).toString()}`)
+  }
+
+  const write = (index: Slots, queue: () => void) => {
+    queue()
+    index.update(index.slot(PARTIAL, 0, "post_1")!, "latest")
+  }
+
+  const revert = (index: Slots, queue: () => void) => {
+    const { token } = index.transaction(() => index.update(index.slot(PARTIAL, 0, "post_1")!, "changed"))
+
+    queue()
+    index.revert(token!)
+  }
+
+  const plain = [
+    partial("post_1", "first 1") + partial("post_2", "first 2"),
+    partial("post_1", "outer 1") + partial("post_2", "outer 2"),
+    partial("post_2", "again 2") + partial("post_1", "again 1"),
+  ] as const
+
+  const rows = [
+    list(row("post_1", "first 1") + row("post_2", "first 2")),
+    list(row("post_1", "outer 1") + row("post_2", "outer 2")),
+    list(row("post_2", "again 2") + row("post_1", "again 1")),
+  ] as const
+
+  test("keep a waiting write with its partial", () => {
+    expect(reordered(...plain, write)).toEqual(["post_1=latest", "post_2=again 2"])
+  })
+
+  test("keep a waiting write with its partial inside items", () => {
+    expect(reordered(...rows, write)).toEqual(["post_1=latest", "post_2=again 2"])
+  })
+
+  test("restore the partial that a queued revert changed", () => {
+    expect(reordered(...plain, revert)).toEqual(["post_1=outer 1", "post_2=again 2"])
+  })
+
+  test("restore the partial that a queued revert changed inside items", () => {
+    expect(reordered(...rows, revert)).toEqual(["post_1=outer 1", "post_2=again 2"])
+  })
+})
+
 describe("a write to a slot inside an element made after a queued change to the element's content", () => {
   const partial = (content: string) => `<!--herb-region:${PARTIAL}:aaaaaaaa:0--><!--herb-slot:0-->${content}<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
 
