@@ -679,4 +679,42 @@ class TemplateDependenciesTest < Minitest::Spec
 
     assert_equal ["first", "second", "rest", "title", "size", "options"], nodes.drop(1)
   end
+
+  test "affected_nodes leaves a local out of the body that rebinds its name" do
+    [
+      '<%= render "card" do |title| %><%= title %><% end %>',
+      "<%= tag.div do |title| %><%= title %><% end %>",
+      "<% @rows.each do |title| %><%= title %><% end %>",
+      "<% for title in @rows %><%= title %><% end %>",
+      "<% case @row %><% in {title:} %><%= title %><% end %>",
+      '<% if @row %><%= tag.div do |title| %><p id="<%= title %>"></p><% end %><% end %>'
+    ].each do |template|
+      path = write_template("posts/_show.html.erb", "<%# locals: (title:) %>#{template}<%= title %>")
+
+      nodes = analyzer.affected_nodes(path, "title").map { |node| [node[:node_path], node[:expression]] }
+
+      assert_equal [[[0], "locals: (title:)"], [[2], "title"]], nodes, template
+    end
+  end
+
+  test "affected_nodes marks a local that is rebound from itself" do
+    path = write_template("posts/_show.html.erb", "<%# locals: (item:) %><% item.children.each do |item| %><%= item %><% end %><%= item %>")
+
+    nodes = analyzer.affected_nodes(path, "item").map { |node| [node[:node_path], node[:expression], node[:rebound]] }
+
+    assert_equal [
+      [[0], "locals: (item:)", nil],
+      [[1], "item.children.each do |item|", nil],
+      [[1, 0], "item", true],
+      [[2], "item", nil]
+    ], nodes
+  end
+
+  test "affected_nodes follows the variable of a for loop to its collection" do
+    path = write_template("posts/index.html.erb", "<% for post in @posts %><%= post.title %><% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@posts").map { |node| node[:expression] }
+
+    assert_equal ["for post in @posts", "post.title"], nodes
+  end
 end

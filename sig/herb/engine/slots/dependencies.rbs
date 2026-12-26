@@ -80,14 +80,14 @@ module Herb
         # : (String, String) -> untyped
         def visitor_for: (String, String) -> untyped
 
-        # : (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
-        def reached_paths: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        # : (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[Hash[Symbol, untyped]]]]
+        def reached_paths: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[Hash[Symbol, untyped]]]]
 
         # : (untyped) -> Array[String]
         def state_names: (untyped) -> Array[String]
 
-        # : (untyped, Array[String], Array[String?], Set[String]) -> Symbol
-        def mode_for: (untyped, Array[String], Array[String?], Set[String]) -> Symbol
+        # : (untyped, Array[String], Array[Hash[Symbol, untyped]], Set[String]) -> Symbol
+        def mode_for: (untyped, Array[String], Array[Hash[Symbol, untyped]], Set[String]) -> Symbol
       end
     end
   end

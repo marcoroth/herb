@@ -650,6 +650,33 @@ module Engine
 
         assert_equal([[0, :structural]], subject.subtree_slots(entry, ["@data"]).map { |slot| [slot[:index], slot[:mode]] })
       end
+
+      test "never copies a local into a slot that shows a block parameter or a pattern variable of the same name" do
+        [
+          ['<%= render "card" do |title| %><%= title %><% end %>', []],
+          ["<%= tag.div do |title| %><%= title %><% end %>", []],
+          ["<%= content_tag :div do |title| %><%= title %><% end %>", []],
+          ['<% @rows.each do |title| %><p id="<%= title %>"><%= title %></p><% end %>', ["@rows"]],
+          ["<% for title in @rows %><p><%= title %></p><% end %>", ["@rows"]],
+          ["<% case @row %><% in {title:} %><%= title %><% end %>", ["@row"]]
+        ].each do |template, state|
+          slot = dependencies_for("<%# locals: (title:) %>#{template}").values.last
+
+          assert_equal [state, :derived], [slot[:state], slot[:mode]], template
+        end
+      end
+
+      test "derives a slot from a local that a block rebinds from itself" do
+        states = dependencies_for('<%# locals: (item:) %><% item.children.each do |item| %><p id="<%= item %>"><%= item %></p><% end %><%= item %>').values.map { |slot| [slot[:state], slot[:mode]] }
+
+        assert_equal [[["item"], :structural], [["item"], :derived], [["item"], :derived], [["item"], :identity]], states
+      end
+
+      test "copies a local again after the block that rebinds its name" do
+        slot = dependencies_for("<%# locals: (title:) %><%= tag.div do |title| %><%= title %><% end %><%= title %>").values.last
+
+        assert_equal [["title"], :identity], [slot[:state], slot[:mode]]
+      end
     end
   end
 end

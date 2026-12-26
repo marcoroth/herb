@@ -60,4 +60,12 @@ class RubyReferenceTest < Minitest::Spec
     assert_equal false, references?(nil, "title")
     assert_equal false, references?("title", nil)
   end
+
+  test "a declaration is not a read" do
+    block = Prism.parse("title.each { |title, size: 1| }").value.statements.body.first
+
+    assert_equal true, Herb::Analysis::RubyReference.any_named?(Herb::Analysis::RubyReference.reads_in(block), "title")
+    assert_equal false, Herb::Analysis::RubyReference.any_named?(Herb::Analysis::RubyReference.reads_in(block.block), "title")
+    assert_equal ["title", "size"], Herb::Analysis::RubyReference.declared_in(block.block)
+  end
 end

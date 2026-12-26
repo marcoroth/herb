@@ -7,6 +7,7 @@ require_relative "partial_index"
 require_relative "ruby_reference"
 require_relative "ruby_locals_index"
 require_relative "template_dependencies/dependency_collector"
+require_relative "template_dependencies/tag_bindings"
 require_relative "template_dependencies/node_dependency_collector"
 
 module Herb
@@ -30,6 +31,8 @@ module Herb
         @view_root = find_view_root
         @helper_registry = load_helper_registry
         @custom_helpers = Set.new
+        @tag_bindings = nil #: TagBindings?
+        @tag_bindings_document = nil #: untyped
       end
 
       def analyze(file_path)
@@ -84,7 +87,7 @@ module Herb
       end
 
       def nodes_in(ast, state, conditions_only: false)
-        collector = NodeDependencyCollector.new(state, @helper_registry, @custom_helpers, conditions_only: conditions_only)
+        collector = NodeDependencyCollector.new(state, @helper_registry, @custom_helpers, conditions_only: conditions_only, tag_bindings: tag_bindings_of(ast))
         ast.accept(collector)
 
         collector.affected
@@ -365,6 +368,13 @@ module Herb
         return name.chomp("s") if name.end_with?("s") && !name.end_with?("ss")
 
         name
+      end
+
+      def tag_bindings_of(ast)
+        return @tag_bindings if @tag_bindings_document.equal?(ast)
+
+        @tag_bindings_document = ast
+        @tag_bindings = TagBindings.new(ast)
       end
 
       def trace_state(entry_point, state)

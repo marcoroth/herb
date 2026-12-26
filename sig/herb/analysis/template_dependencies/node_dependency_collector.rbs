@@ -12,7 +12,7 @@ module Herb
 
         attr_reader affected: untyped
 
-        def initialize: (untyped state, untyped helper_registry, untyped custom_helpers, ?conditions_only: untyped) -> untyped
+        def initialize: (untyped state, untyped helper_registry, untyped custom_helpers, ?conditions_only: untyped, ?tag_bindings: untyped) -> untyped
 
         def visit_document_node: (untyped node) -> untyped
 
@@ -54,6 +54,21 @@ module Herb
 
         def visit_branching_node: (untyped node) -> untyped
 
+        # : (untyped) { () -> untyped } -> untyped
+        def with_bindings: (untyped) { () -> untyped } -> untyped
+
+        def opener_of: (untyped node) -> untyped
+
+        def bind_names: (untyped opener) -> untyped
+
+        def bound_names: (untyped node) -> untyped
+
+        def reads_state?: (untyped node) -> untyped
+
+        def reads_any?: (untyped reads, untyped names) -> untyped
+
+        def reads_state_within?: (untyped node) -> untyped
+
         def bind_assignments: (untyped node) -> untyped
 
         def assigned_names: (untyped code) -> untyped
@@ -62,31 +77,13 @@ module Herb
 
         def right_hand_side: (untyped node) -> untyped
 
-        def bindings_for: (untyped node) -> untyped
-
-        def block_parameters: (untyped node) -> untyped
-
-        def pattern_bindings_for: (untyped node) -> untyped
-
-        def pattern_variables: (untyped pattern) -> untyped
-
-        def pattern_of: (untyped node) -> untyped
-
-        def ruby_program: () -> untyped
-
-        def guard_of: (untyped pattern) -> untyped
-
-        def check_pattern: (untyped node) -> untyped
-
-        def reads_any?: (untyped ruby_node, untyped names) -> untyped
-
         def own_expression: (untyped node) -> untyped
-
-        def collect_all_expressions: (untyped node) -> untyped
 
         def check_erb_expression: (untyped node, untyped type) -> untyped
 
         def record_expression: (untyped node, untyped type) -> untyped
+
+        def record: (untyped node, untyped path, **untyped details) -> untyped
 
         def check_attribute: (untyped attribute_node, untyped path) -> untyped
 

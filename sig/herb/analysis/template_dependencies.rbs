@@ -95,6 +95,8 @@ module Herb
       # : (String) -> String
       def singularize: (String) -> String
 
+      def tag_bindings_of: (untyped ast) -> untyped
+
       def trace_state: (untyped entry_point, untyped state) -> untyped
 
       def flow_node: (untyped trace, untyped file, untyped via, untyped path) -> untyped

@@ -1,0 +1,58 @@
+# Generated from lib/herb/analysis/template_dependencies/tag_bindings.rb with RBS::Inline
+
+module Herb
+  module Analysis
+    class TemplateDependencies
+      # Says which names the opening tag of a body reads and which it binds for that body:
+      #
+      #     <% posts.each do |post| %>        reads `posts`, binds `post`
+      #     <% in {tags:} if tags.any? %>     binds `tags`, and its guard reads `tags`
+      #
+      # Every state of a template asks about the same tags, so an answer is kept per node.
+      class TagBindings
+        class Tag < Data
+          attr_reader reads(): Array[untyped]
+
+          attr_reader guard_reads(): Array[untyped]
+
+          attr_reader names(): Array[String]
+
+          def self.new: (Array[untyped] reads, Array[untyped] guard_reads, Array[String] names) -> instance
+                      | (reads: Array[untyped], guard_reads: Array[untyped], names: Array[String]) -> instance
+
+          def self.members: () -> [ :reads, :guard_reads, :names ]
+
+          def members: () -> [ :reads, :guard_reads, :names ]
+        end
+
+        BINDING_NODES: Array[untyped]
+
+        # : (untyped) -> void
+        def initialize: (untyped) -> void
+
+        # : (untyped) -> Tag?
+        def for: (untyped) -> Tag?
+
+        private
+
+        # : (untyped) -> bool
+        def binding?: (untyped) -> bool
+
+        # : (untyped) -> Tag?
+        def build: (untyped) -> Tag?
+
+        # : (untyped) -> Array[untyped]
+        def ruby_in: (untyped) -> Array[untyped]
+
+        # : () -> RubyProgram?
+        def ruby_program: () -> RubyProgram?
+
+        # : (Array[untyped]) -> Array[untyped]
+        def guards_of: (Array[untyped]) -> Array[untyped]
+
+        # : (untyped, Array[untyped]) -> Array[String]
+        def names_bound_by: (untyped, Array[untyped]) -> Array[String]
+      end
+    end
+  end
+end

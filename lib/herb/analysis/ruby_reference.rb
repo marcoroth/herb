@@ -16,6 +16,18 @@ module Herb
     # missed goes stale while one that is imagined only costs a rebuild.
     #
     class RubyReference
+      DECLARATIONS = [
+        Prism::LocalVariableTargetNode,
+        Prism::RequiredParameterNode,
+        Prism::OptionalParameterNode,
+        Prism::RestParameterNode,
+        Prism::RequiredKeywordParameterNode,
+        Prism::OptionalKeywordParameterNode,
+        Prism::KeywordRestParameterNode,
+        Prism::BlockParameterNode,
+        Prism::BlockLocalVariableNode
+      ].freeze #: Array[untyped]
+
       #: (String?, String?) -> bool
       def self.references?(code, name)
         source = code.to_s
@@ -31,11 +43,26 @@ module Herb
         nodes.any? { |node| names?(node, target) }
       end
 
-      #: (untyped, String?) -> bool
-      def self.read_in?(node, name)
+      #: (untyped) -> Array[untyped]
+      def self.reads_in(node)
+        descendants(node).reject { |child| declaration?(child) }
+      end
+
+      #: (Array[untyped], String?) -> bool
+      def self.any_named?(nodes, name)
         target = name.to_s.split(".").first.to_s
 
-        descendants(node).any? { |child| !child.is_a?(Prism::LocalVariableTargetNode) && names?(child, target) }
+        nodes.any? { |node| names?(node, target) }
+      end
+
+      #: (untyped) -> Array[String]
+      def self.declared_in(node)
+        descendants(node).filter_map { |child| child.name&.to_s if declaration?(child) }
+      end
+
+      #: (untyped) -> bool
+      def self.declaration?(node)
+        DECLARATIONS.any? { |type| node.is_a?(type) }
       end
 
       #: (String) -> Regexp
