@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeAll } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
+import { Token } from "@herb-tools/core"
 import { IdentityPrinter } from "../src/index.js"
 
 describe("IdentityPrinter", () => {
@@ -173,6 +174,23 @@ describe("IdentityPrinter", () => {
       )
 
       expect(IdentityPrinter.print(nodes)).toBe(templates.join(""))
+    })
+
+    test("prints a helper call after a list that ends with the separator of another call", () => {
+      const options = { track_whitespace: true, action_view_helpers: true }
+      const scripts = Herb.parse(`<%= javascript_include_tag "a", "b" %>`, options).value.children
+      const element = Herb.parse(`<%= tag.div "x" %>`, options).value.children
+
+      expect(IdentityPrinter.print([...scripts.slice(0, 2), ...element])).toBe(`<%= javascript_include_tag "a", "b" %><%= tag.div "x" %>`)
+    })
+
+    test("prints a helper call with several sources once when its first tag was edited", () => {
+      const parseResult = Herb.parse(`<%= javascript_include_tag "a", "b" %>`, { track_whitespace: true, action_view_helpers: true })
+      const [element] = parseResult.value.children as any[]
+
+      element.open_tag.content = Token.from("TOKEN_ERB_CONTENT", ` javascript_include_tag "c", "b" `)
+
+      expect(IdentityPrinter.print(parseResult.value)).toBe(`<%= javascript_include_tag "c", "b" %>`)
     })
 
     test.each([

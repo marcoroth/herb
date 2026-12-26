@@ -72,11 +72,11 @@ export class IdentityPrinter extends Printer {
    * are separated by a zero-width line break that sits at the start of that tag.
    */
   private isRepeatedHelperCall(node: Nodes.Node): boolean {
-    const start = this.printedHelperCall?.start
+    const printed = this.printedHelperCall
 
-    if (!start) return false
+    if (!printed) return false
 
-    if (isHTMLTextNode(node) && node.location && isZeroWidth(node.location) && isPositionEqual(node.location.start, start)) {
+    if (isHTMLTextNode(node) && node.location && isZeroWidth(node.location) && isPositionEqual(node.location.start, printed.start)) {
       this.afterHelperCallSeparator = true
 
       return true
@@ -88,7 +88,7 @@ export class IdentityPrinter extends Printer {
 
     const location = helperCallLocation(node)
 
-    return !!location && isPositionEqual(location.start, start)
+    return !!location && isPositionEqual(location.start, printed.start) && isPositionEqual(location.end, printed.end)
   }
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
