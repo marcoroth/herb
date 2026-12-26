@@ -1,5 +1,3 @@
-import { ancestorsOf } from "./tree"
-
 import type { Inverse, Restore, RevertToken, Slot, SlotAddress, TransactionResult } from "../types"
 
 const MAX_KEPT = 50
@@ -7,6 +5,7 @@ const MAX_KEPT = 50
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
   slotAt(address: SlotAddress): Slot | null
+  enclosing(slot: Slot): Slot[]
   isBusy(address: SlotAddress): boolean
   afterWrites(addresses: SlotAddress[], write: () => void): void
 }
@@ -175,7 +174,7 @@ export class Journal {
     this.recording.push({
       restore: capture(),
       address: this.delegate.addressOf(slot),
-      within: ancestorsOf(slot).map((ancestor) => this.delegate.addressOf(ancestor)),
+      within: this.delegate.enclosing(slot).map((outer) => this.delegate.addressOf(outer)),
     })
   }
 }

@@ -241,6 +241,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.index.slotAt(address)
   }
 
+  enclosing(slot: Slot): Slot[] {
+    return this.index.enclosing(slot)
+  }
+
   get size(): number {
     return this.index.size
   }
