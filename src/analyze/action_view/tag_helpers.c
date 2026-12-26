@@ -147,6 +147,20 @@ static bool symbol_node_equals(pm_node_t* node, const char* name) {
   return length == strlen(name) && strncmp((const char*) pm_string_source(&symbol->unescaped), name, length) == 0;
 }
 
+static bool arguments_resolve_at_render_time(pm_call_node_t* call_node) {
+  if (!call_node) { return false; }
+  if (call_node->block && call_node->block->type == PM_BLOCK_ARGUMENT_NODE) { return true; }
+  if (!call_node->arguments) { return false; }
+
+  pm_node_list_t* arguments = &call_node->arguments->arguments;
+
+  for (size_t i = 0; i < arguments->size; i++) {
+    if (arguments->nodes[i]->type == PM_SPLAT_NODE) { return true; }
+  }
+
+  return false;
+}
+
 static bool asset_tag_resolves_at_render_time(pm_call_node_t* call_node, const char* helper_name) {
   bool is_stylesheet_link_tag = string_equals(helper_name, "stylesheet_link_tag");
 
@@ -158,7 +172,7 @@ static bool asset_tag_resolves_at_render_time(pm_call_node_t* call_node, const c
   for (size_t i = 0; i < arguments->size; i++) {
     pm_node_t* argument = arguments->nodes[i];
 
-    if (argument->type == PM_SPLAT_NODE || argument->type == PM_ARRAY_NODE) { return true; }
+    if (argument->type == PM_ARRAY_NODE) { return true; }
 
     if (is_stylesheet_link_tag && i == 0
         && (symbol_node_equals(argument, "all") || symbol_node_equals(argument, "app"))) {
@@ -263,7 +277,7 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   if (expression) { search_tag_helper_node(expression, &search); }
 
-  if (!search.found
+  if (!search.found || arguments_resolve_at_render_time(parse_context->info->call_node)
       || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)) {
     tag_helper_info_free(&parse_context->info);
     pm_parser_free(parse_context->parser);
@@ -561,14 +575,6 @@ static bool is_hash_argument(const pm_node_t* node) {
   return node->type == PM_KEYWORD_HASH_NODE || node->type == PM_HASH_NODE;
 }
 
-static bool has_splat_argument(const pm_node_list_t* arguments) {
-  for (size_t index = 0; index < arguments->size; index++) {
-    if (arguments->nodes[index]->type == PM_SPLAT_NODE) { return true; }
-  }
-
-  return false;
-}
-
 static bool is_runtime_options(const pm_node_t* node) {
   switch (node->type) {
     case PM_HASH_NODE:
@@ -594,8 +600,6 @@ static pm_node_t* content_tag_options(pm_call_node_t* call_node) {
   pm_node_list_t* arguments = &call_node->arguments->arguments;
   pm_node_t* last_argument = arguments->nodes[arguments->size - 1];
 
-  if (has_splat_argument(arguments)) { return is_hash_argument(last_argument) ? last_argument : NULL; }
-
   bool has_block = call_node->block && call_node->block->type == PM_BLOCK_NODE;
 
   if (has_block && arguments->size >= 2 && is_hash_argument(arguments->nodes[1])) { return arguments->nodes[1]; }
@@ -607,12 +611,6 @@ static pm_node_t* content_tag_options(pm_call_node_t* call_node) {
 
 static pm_node_t* link_to_options(pm_call_node_t* call_node, pm_parser_t* parser) {
   pm_node_list_t* arguments = &call_node->arguments->arguments;
-
-  if (has_splat_argument(arguments)) {
-    pm_node_t* last_argument = arguments->nodes[arguments->size - 1];
-
-    return is_hash_argument(last_argument) ? last_argument : NULL;
-  }
 
   bool has_block = call_node->block && call_node->block->type == PM_BLOCK_NODE;
   size_t options_index = has_block ? 1 : 2;
@@ -648,7 +646,7 @@ static escape_option_T escape_option_for_helper(const tag_helper_parse_context_T
 
   pm_node_list_t* arguments = &call_node->arguments->arguments;
 
-  if (arguments->size < 4 || has_splat_argument(arguments)) { return ESCAPE_ENABLED; }
+  if (arguments->size < 4) { return ESCAPE_ENABLED; }
 
   return escape_option_from_value(arguments->nodes[3], false);
 }

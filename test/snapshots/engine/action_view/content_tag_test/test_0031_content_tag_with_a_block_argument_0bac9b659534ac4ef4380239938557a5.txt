@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0031_content_tag with a block argument"
+input: "{source: \"<%= content_tag(:div, class: \\\"card\\\", &block) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"Content\">}}}"
+---
+_buf = ::String.new; _buf << (content_tag(:div, class: "card", &block)).to_s;
+_buf.to_s

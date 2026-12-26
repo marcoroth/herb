@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0044_link_to with only an argument splat"
+input: "{source: \"<%= link_to(*args) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {args: [\"Home\", \"/\", {class: \"nav\"}]}}}"
+---
+_buf = ::String.new; _buf << (link_to(*args)).to_s;
+_buf.to_s

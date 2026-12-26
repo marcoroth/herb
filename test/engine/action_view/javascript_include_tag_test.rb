@@ -34,6 +34,10 @@ module Engine
       test "javascript_include_tag with a splat" do
         assert_optimized_mismatch_snapshot('<%= javascript_include_tag "/app.js", **attrs %>', { attrs: { defer: true, nonce: "abc" } })
       end
+
+      test "javascript_include_tag with a trailing argument splat" do
+        assert_optimized_snapshot('<%= javascript_include_tag("application", *rest) %>', { rest: ["admin"] })
+      end
     end
   end
 end

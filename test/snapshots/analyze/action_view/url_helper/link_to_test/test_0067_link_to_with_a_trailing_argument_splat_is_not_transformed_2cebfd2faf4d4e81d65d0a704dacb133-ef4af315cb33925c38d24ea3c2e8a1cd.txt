@@ -1,0 +1,13 @@
+---
+source: "Analyze::ActionView::UrlHelper::LinkToTest#test_0067_link_to with a trailing argument splat is not transformed"
+input: "<%= link_to \"Home\", \"/\", *rest %>"
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(1:33))
+└── children: (1 item)
+    └── @ ERBContentNode (location: (1:0)-(1:33))
+        ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        ├── content: " link_to "Home", "/", *rest " (location: (1:3)-(1:31))
+        ├── tag_closing: "%>" (location: (1:31)-(1:33))
+        ├── parsed: true
+        └── valid: true

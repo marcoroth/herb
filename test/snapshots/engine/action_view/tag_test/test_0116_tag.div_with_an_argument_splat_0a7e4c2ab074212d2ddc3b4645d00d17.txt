@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0116_tag.div with an argument splat"
+input: "{source: \"<%= tag.div(*args, class: \\\"card\\\") %>\", locals: {args: [\"Content\"]}, options: {action_view_helpers: true}}"
+---
+<div class="card">Content</div>

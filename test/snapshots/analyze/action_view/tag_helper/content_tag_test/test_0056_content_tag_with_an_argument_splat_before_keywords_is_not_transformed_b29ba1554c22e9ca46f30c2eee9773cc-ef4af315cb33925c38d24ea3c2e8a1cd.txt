@@ -1,0 +1,13 @@
+---
+source: "Analyze::ActionView::TagHelper::ContentTagTest#test_0056_content_tag with an argument splat before keywords is not transformed"
+input: "<%= content_tag(:div, *rest, class: \"card\") %>"
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(1:46))
+└── children: (1 item)
+    └── @ ERBContentNode (location: (1:0)-(1:46))
+        ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        ├── content: " content_tag(:div, *rest, class: "card") " (location: (1:3)-(1:44))
+        ├── tag_closing: "%>" (location: (1:44)-(1:46))
+        ├── parsed: true
+        └── valid: true

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0030_content_tag with an argument splat before keywords"
+input: "{source: \"<%= content_tag(:div, *rest, class: \\\"card\\\") %>\", locals: {rest: [\"Content\"]}, options: {action_view_helpers: true}}"
+---
+<div class="card">Content</div>

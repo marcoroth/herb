@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with only an argument splat"
+input: "{source: \"<%= image_tag(*args) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {args: [\"logo.png\", {alt: \"Logo\"}]}}}"
+---
+_buf = ::String.new; _buf << (image_tag(*args)).to_s;
+_buf.to_s

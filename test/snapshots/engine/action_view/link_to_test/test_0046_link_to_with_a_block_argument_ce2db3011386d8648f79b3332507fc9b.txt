@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0046_link_to with a block argument"
+input: "{source: \"<%= link_to(\\\"/\\\", &block) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"Home\">}}}"
+---
+_buf = ::String.new; _buf << (link_to("/", &block)).to_s;
+_buf.to_s

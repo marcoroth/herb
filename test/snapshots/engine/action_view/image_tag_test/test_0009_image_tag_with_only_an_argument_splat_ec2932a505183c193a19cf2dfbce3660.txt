@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0009_image_tag with only an argument splat"
+input: "{source: \"<%= image_tag(*args) %>\", locals: {args: [\"logo.png\", {alt: \"Logo\"}]}, options: {action_view_helpers: true}}"
+---
+<img alt="Logo" src="/images/logo.png" />

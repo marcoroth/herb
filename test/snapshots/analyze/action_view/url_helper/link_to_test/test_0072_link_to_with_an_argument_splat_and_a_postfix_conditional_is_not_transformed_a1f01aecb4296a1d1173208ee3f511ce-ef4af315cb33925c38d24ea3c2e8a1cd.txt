@@ -1,0 +1,26 @@
+---
+source: "Analyze::ActionView::UrlHelper::LinkToTest#test_0072_link_to with an argument splat and a postfix conditional is not transformed"
+input: "<%= link_to(*args) if active %>"
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(1:31))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(1:31))
+        ├── tag_opening: "<%" (location: (1:0)-(1:0))
+        ├── content: " if active " (location: (1:0)-(1:31))
+        ├── tag_closing: "%>" (location: (1:31)-(1:31))
+        ├── then_keyword: ∅
+        ├── statements: (1 item)
+        │   └── @ ERBContentNode (location: (1:0)-(1:31))
+        │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        │       ├── content: " link_to(*args) " (location: (1:3)-(1:19))
+        │       ├── tag_closing: "%>" (location: (1:29)-(1:31))
+        │       ├── parsed: false
+        │       └── valid: true
+        │
+        ├── subsequent: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:31)-(1:31))
+                ├── tag_opening: "<%" (location: (1:31)-(1:31))
+                ├── content: " end " (location: (1:31)-(1:31))
+                └── tag_closing: "%>" (location: (1:31)-(1:31))

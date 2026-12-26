@@ -9,6 +9,10 @@ module Engine
   module ActionViewTestHelper
     include SnapshotUtils
 
+    BlockArgument = Data.define(:content) do
+      def to_proc = ->(*) { content }
+    end
+
     private
 
     def assert_optimized_snapshot(template, locals = {}, evaluate: true)

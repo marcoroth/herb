@@ -1,0 +1,13 @@
+---
+source: "Analyze::ActionView::AssetTagHelper::ImageTagTest#test_0013_image_tag with only an argument splat is not transformed"
+input: "<%= image_tag(*args) %>"
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(1:23))
+└── children: (1 item)
+    └── @ ERBContentNode (location: (1:0)-(1:23))
+        ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        ├── content: " image_tag(*args) " (location: (1:3)-(1:21))
+        ├── tag_closing: "%>" (location: (1:21)-(1:23))
+        ├── parsed: true
+        └── valid: true

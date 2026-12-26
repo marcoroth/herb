@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0010_turbo_frame_tag with an argument splat"
+input: "{source: \"<%= turbo_frame_tag(\\\"tray\\\", *rest) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {rest: [\"items\"]}}}"
+---
+_buf = ::String.new; _buf << (turbo_frame_tag("tray", *rest)).to_s;
+_buf.to_s

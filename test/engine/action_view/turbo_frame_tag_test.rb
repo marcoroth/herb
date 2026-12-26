@@ -54,6 +54,14 @@ module Engine
       test "turbo_frame_tag with a splat" do
         assert_optimized_mismatch_snapshot('<%= turbo_frame_tag "tray", **attrs do %>x<% end %>', { attrs: { src: "/tray", loading: "lazy" } })
       end
+
+      test "turbo_frame_tag with an argument splat" do
+        assert_optimized_snapshot('<%= turbo_frame_tag("tray", *rest) %>', { rest: ["items"] })
+      end
+
+      test "turbo_frame_tag with a block argument" do
+        assert_optimized_snapshot('<%= turbo_frame_tag("tray", &block) %>', { block: BlockArgument.new("Content") })
+      end
     end
   end
 end

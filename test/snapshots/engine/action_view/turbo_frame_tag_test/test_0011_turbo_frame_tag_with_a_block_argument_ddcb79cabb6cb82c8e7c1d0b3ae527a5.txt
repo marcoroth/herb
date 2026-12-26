@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TurboFrameTagTest#test_0011_turbo_frame_tag with a block argument"
+input: "{source: \"<%= turbo_frame_tag(\\\"tray\\\", &block) %>\", locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"Content\">}, options: {action_view_helpers: true}}"
+---
+<turbo-frame id="tray">Content</turbo-frame>

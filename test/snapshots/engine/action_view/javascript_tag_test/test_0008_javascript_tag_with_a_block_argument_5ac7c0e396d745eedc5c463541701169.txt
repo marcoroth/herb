@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0008_javascript_tag with a block argument"
+input: "{source: \"<%= javascript_tag(&block) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {block: #<data Engine::ActionViewTestHelper::BlockArgument content=\"alert(1)\">}}}"
+---
+_buf = ::String.new; _buf << (javascript_tag(&block)).to_s;
+_buf.to_s

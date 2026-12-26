@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0118_tag.br with an empty argument splat"
+input: "{source: \"<%= tag.br(*args) %>\", locals: {args: []}, options: {action_view_helpers: true}}"
+---
+<br>

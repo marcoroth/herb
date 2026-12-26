@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0007_javascript_include_tag with a trailing argument splat"
+input: "{source: \"<%= javascript_include_tag(\\\"application\\\", *rest) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {rest: [\"admin\"]}}}"
+---
+_buf = ::String.new; _buf << (javascript_include_tag("application", *rest)).to_s;
+_buf.to_s

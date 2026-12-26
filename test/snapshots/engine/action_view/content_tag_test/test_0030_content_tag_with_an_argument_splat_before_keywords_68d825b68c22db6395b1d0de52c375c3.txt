@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0030_content_tag with an argument splat before keywords"
+input: "{source: \"<%= content_tag(:div, *rest, class: \\\"card\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {rest: [\"Content\"]}}}"
+---
+_buf = ::String.new; _buf << (content_tag(:div, *rest, class: "card")).to_s;
+_buf.to_s

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0045_link_to with a trailing argument splat"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", *rest %>\", locals: {rest: [{class: \"nav\"}]}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/">Home</a>
