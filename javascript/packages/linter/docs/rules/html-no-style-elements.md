@@ -2,6 +2,20 @@
 
 **Rule:** `html-no-style-elements`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable html-no-style-elements
+```
+
+```shell [herb]
+bundle exec herb lint --enable html-no-style-elements
+```
+:::
+
 ## Description
 
 Disallow the use of inline `<style>` tags in HTML templates. All styling should be applied via external stylesheets.

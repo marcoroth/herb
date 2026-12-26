@@ -324,6 +324,20 @@ Without the flag, Herb still only builds the indexes when an enabled rule needs 
 
 When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
 
+**Enabling Rules**
+
+Some rules are disabled by default. Use `--enable` to turn them on in your `.herb.yml`:
+
+```bash
+# Enable a single rule
+npx @herb-tools/linter --enable html-no-title-attribute
+
+# Enable multiple rules
+npx @herb-tools/linter --enable html-no-title-attribute,html-no-style-elements
+```
+
+This writes `enabled: true` for each rule and keeps the rest of the file as it is, including comments. If your project doesn't have a `.herb.yml` yet, Herb creates one, like `--init` does. The command only updates the configuration and doesn't lint any files.
+
 **Autofix:**
 
 Automatically fix auto-correctable offenses:

@@ -27,6 +27,12 @@ const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
 const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
 const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
 
+export interface EnableRulesResult {
+  enabled: string[]
+  alreadyEnabled: string[]
+  created: boolean
+}
+
 /**
  * The preferences an editor owns rather than the project. Whether the linter
  * runs is a decision a team makes in `.herb.yml`, but whether fixes apply on
@@ -1554,6 +1560,52 @@ export class Config {
     await fs.writeFile(configPath, yamlContent, 'utf-8')
 
     return aliasedTargets
+  }
+
+  /**
+   * Opt in to linter rules by setting `enabled: true` for each of them in the
+   * given config file. A missing config file is created from the default template.
+   *
+   * Rules that already set `enabled: true` are left alone. A rule that is only
+   * enabled by default is still written, since the explicit value also opts it in
+   * regardless of the configured `version` and `framework`.
+   *
+   * @param configPath - Path to the .herb.yml file
+   * @param ruleNames - Names of the rules to enable
+   * @param version - The version to write when the file has to be created (defaults to package version)
+   * @returns The rules that were enabled, and the ones that already were
+   */
+  static async enableRules(
+    configPath: string,
+    ruleNames: string[],
+    version: string = DEFAULT_VERSION
+  ): Promise<EnableRulesResult> {
+    let existingRules: Record<string, RuleConfig> = {}
+    const created = !this.exists(configPath)
+
+    if (!created) {
+      existingRules = parse(this.readRawYaml(configPath), { merge: true })?.linter?.rules ?? {}
+    }
+
+    const requested = [...new Set(ruleNames)]
+    const alreadyEnabled = requested.filter(ruleName => existingRules[ruleName]?.enabled === true)
+    const enabled = requested.filter(ruleName => !alreadyEnabled.includes(ruleName))
+
+    if (enabled.length > 0) {
+      const mutation: Partial<HerbConfigOptions> = {
+        linter: {
+          rules: Object.fromEntries(enabled.map(ruleName => [ruleName, { enabled: true }]))
+        }
+      }
+
+      if (created) {
+        await fs.writeFile(configPath, this.createConfigYamlString(mutation, version), "utf-8")
+      } else {
+        await this.mutateConfigFile(configPath, mutation)
+      }
+    }
+
+    return { enabled, alreadyEnabled, created }
   }
 
   /**

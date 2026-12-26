@@ -2,6 +2,20 @@
 
 **Rule:** `html-navigation-has-label`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable html-navigation-has-label
+```
+
+```shell [herb]
+bundle exec herb lint --enable html-navigation-has-label
+```
+:::
+
 ## Description
 
 Ensure that navigation landmarks have a unique accessible name via `aria-label` or `aria-labelledby` attributes. This applies to both `<nav>` elements and elements with `role="navigation"`.

@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-no-visually-hidden-interactive-elements`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-visually-hidden-interactive-elements
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-visually-hidden-interactive-elements
+```
+:::
+
 ## Description
 
 Prevent keyboard-focusable elements from remaining visually hidden while they have focus.

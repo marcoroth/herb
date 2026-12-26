@@ -196,6 +196,20 @@ export class CLI {
     return []
   }
 
+  protected async rejectUnknownRules(ruleNames: string[], flag: string, context: ProcessingContext, formatOption: FormatOption): Promise<void> {
+    const unknownRules = await this.fileProcessor.findUnknownRules(ruleNames, context, formatOption, this.additionalRuleNames())
+
+    if (unknownRules.length === 0) return
+
+    const messages = unknownRules.map(({ name, suggestion }) => {
+      const suggestionText = suggestion ? ` Did you mean ${colorize(suggestion, "cyan")}?` : ""
+
+      return `✗ Unknown rule ${colorize(name, "cyan")} passed to ${flag}.${suggestionText}`
+    })
+
+    this.exitWithError(messages.join("\n"), formatOption)
+  }
+
   protected async afterProcess(_results: any, _outputOptions: any): Promise<void> {
     // Hook for subclasses to add custom output after processing
   }
@@ -227,7 +241,7 @@ export class CLI {
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
 
     this.outputs = outputs
     this.determineProjectPath(patterns)
@@ -359,6 +373,42 @@ export class CLI {
 
       if (skippedByVersion.length === 0) {
         console.log(`\n${colorize("✓", "brightGreen")} No new rules to configure.`)
+      }
+
+      console.log("")
+      process.exit(0)
+    }
+
+    if (enable) {
+      const config = await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
+
+      await this.rejectUnknownRules(enable, "--enable", { projectPath: config.projectPath, configPath: configFile, loadCustomRules }, formatOption)
+
+      const { enabled, alreadyEnabled, created } = await Config.enableRules(config.path, enable, version)
+      const configPath = relative(process.cwd(), config.path)
+
+      if (created) {
+        console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)
+      }
+
+      if (enabled.length > 0) {
+        console.log(`\n${colorize("✓", "brightGreen")} Enabled ${colorize(String(enabled.length), "bold")} ${enabled.length === 1 ? "rule" : "rules"} in ${colorize(configPath, "cyan")}:\n`)
+
+        for (const ruleName of enabled) {
+          console.log(`  ${colorize("✓", "brightGreen")} ${colorize(ruleName, "white")}`)
+        }
+      }
+
+      if (alreadyEnabled.length > 0) {
+        console.log(`\n${colorize("✓", "brightGreen")} Already enabled in ${colorize(configPath, "cyan")}:\n`)
+
+        for (const ruleName of alreadyEnabled) {
+          console.log(`  ${colorize("-", "gray")} ${colorize(ruleName, "white")}`)
+        }
+      }
+
+      if (enabled.length > 0) {
+        console.log(`\n  Run ${colorize(`herb-lint --only ${enabled.join(",")}`, "cyan")} to see what ${enabled.length === 1 ? "it reports" : "they report"}.`)
       }
 
       console.log("")
@@ -538,17 +588,7 @@ export class CLI {
       }
 
       if (only) {
-        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption, this.additionalRuleNames())
-
-        if (unknownRules.length > 0) {
-          const messages = unknownRules.map(({ name, suggestion }) => {
-            const suggestionText = suggestion ? ` Did you mean ${colorize(suggestion, "cyan")}?` : ""
-
-            return `✗ Unknown rule ${colorize(name, "cyan")} passed to --only.${suggestionText}`
-          })
-
-          this.exitWithError(messages.join("\n"), formatOption)
-        }
+        await this.rejectUnknownRules(only, "--only", { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
       }
 
       let files: string[]

@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-nested-interactive-elements`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-nested-interactive-elements
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-nested-interactive-elements
+```
+:::
+
 ## Description
 
 Disallow nesting interactive elements inside other interactive elements. Interactive controls such as `<button>`, `<summary>`, `<input>`, `<select>`, `<textarea>`, or `<a>` must not contain other interactive elements.

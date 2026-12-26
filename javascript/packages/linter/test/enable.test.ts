@@ -1,0 +1,145 @@
+import dedent from "dedent"
+
+import { describe, test, expect, beforeEach, afterEach } from "vitest"
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+
+import { version } from "../package.json"
+
+const binary = resolve(__dirname, "../bin/herb-lint")
+
+describe("--enable", () => {
+  let directory: string
+  let configPath: string
+
+  beforeEach(() => {
+    directory = realpathSync(mkdtempSync(join(tmpdir(), "herb-lint-enable-")))
+    configPath = join(directory, ".herb.yml")
+  })
+
+  afterEach(() => {
+    rmSync(directory, { recursive: true, force: true })
+  })
+
+  function run(args: string[], cwd = directory) {
+    const { stdout, stderr, status } = spawnSync(binary, args, {
+      cwd,
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+    })
+
+    return { stdout: stdout.trim(), stderr: stderr.trim(), status }
+  }
+
+  test("enables a rule and keeps the rest of the config", () => {
+    writeFileSync(configPath, dedent`
+      # project config
+      version: 0.11.3
+
+      linter:
+        rules:
+          html-no-style-elements:
+            enabled: false # not yet
+            severity: warning
+    ` + "\n")
+
+    const { stdout, status } = run(["--enable", "html-no-style-elements,html-no-title-attribute"])
+
+    expect(status).toBe(0)
+    expect(stdout).toBe(dedent`
+      ✓ Enabled 2 rules in .herb.yml:
+
+        ✓ html-no-style-elements
+        ✓ html-no-title-attribute
+
+        Run herb-lint --only html-no-style-elements,html-no-title-attribute to see what they report.
+    `)
+
+    expect(readFileSync(configPath, "utf-8")).toBe(dedent`
+      # project config
+      version: 0.11.3
+
+      linter:
+        rules:
+          html-no-style-elements:
+            enabled: true # not yet
+            severity: warning
+          html-no-title-attribute:
+            enabled: true
+    ` + "\n")
+  })
+
+  test("creates a .herb.yml and the enabled rule reports offenses", () => {
+    writeFileSync(join(directory, "index.html.erb"), `<div title="Hello">Hello</div>\n`)
+
+    expect(run(["index.html.erb", "--simple"]).stdout).not.toContain("html-no-title-attribute")
+
+    const { stdout, status } = run(["--enable", "html-no-title-attribute"])
+
+    expect(status).toBe(0)
+    expect(stdout).toContain("✓ Created .herb.yml")
+    expect(readFileSync(configPath, "utf-8")).toContain(`version: ${version}`)
+
+    expect(run(["index.html.erb", "--simple"]).stdout).toContain("html-no-title-attribute")
+  })
+
+  test("runs a framework-specific rule without setting the framework", () => {
+    writeFileSync(join(directory, "_card.html.erb"), `<div><%= title %></div>\n`)
+
+    run(["--enable", "erb-strict-locals-required"])
+
+    expect(run(["_card.html.erb", "--simple"]).stdout).toContain("erb-strict-locals-required")
+  })
+
+  test("updates the project config when run from a subdirectory", () => {
+    const subdirectory = join(directory, "app/views")
+
+    mkdirSync(subdirectory, { recursive: true })
+    writeFileSync(configPath, "version: 0.11.3\n")
+
+    const { status } = run(["--enable", "html-no-title-attribute"], subdirectory)
+
+    expect(status).toBe(0)
+    expect(readFileSync(configPath, "utf-8")).toContain("html-no-title-attribute")
+    expect(existsSync(join(subdirectory, ".herb.yml"))).toBe(false)
+  })
+
+  test("reports rules that are already enabled without touching the file", () => {
+    const content = "version: 0.11.3\nlinter:\n  rules:\n    html-no-title-attribute: { enabled: true }   # inline\n"
+
+    writeFileSync(configPath, content)
+
+    const { stdout, status } = run(["--enable", "html-no-title-attribute"])
+
+    expect(status).toBe(0)
+    expect(stdout).toBe(dedent`
+      ✓ Already enabled in .herb.yml:
+
+        - html-no-title-attribute
+    `)
+    expect(readFileSync(configPath, "utf-8")).toBe(content)
+  })
+
+  test("rejects unknown rules without writing a config", () => {
+    const { stdout, stderr, status } = run(["--enable", "html-no-title-attribute,html-no-title"])
+
+    expect(status).toBe(1)
+    expect([stdout, stderr].filter(Boolean).join("\n")).toBe("✗ Unknown rule html-no-title passed to --enable. Did you mean html-no-title-attribute?")
+    expect(existsSync(configPath)).toBe(false)
+  })
+
+  test.each([
+    [["--enable", ","], "Error: --enable requires at least one rule name."],
+    [["--enable", "html-no-title-attribute", "--fix"], "Error: --enable and --fix can't be combined."],
+    [["--enable", "html-no-title-attribute", "--init"], "Error: --enable and --init can't be combined."],
+    [["--enable", "html-no-title-attribute", "html-no-style-elements"], `Error: "html-no-style-elements" doesn't exist. To enable multiple rules, separate them with commas (e.g., --enable html-no-title-attribute,html-no-style-elements).`],
+  ])("rejects %j", (args, message) => {
+    const { stderr, status } = run(args)
+
+    expect(status).toBe(1)
+    expect(stderr).toBe(message)
+    expect(existsSync(configPath)).toBe(false)
+  })
+})

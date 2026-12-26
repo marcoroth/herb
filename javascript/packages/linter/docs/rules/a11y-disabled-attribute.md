@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-disabled-attribute`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-disabled-attribute
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-disabled-attribute
+```
+:::
+
 ## Description
 
 The `disabled` attribute is only valid on certain HTML elements. Using it on other elements has no effect and may confuse users or assistive technologies.

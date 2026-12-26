@@ -2,6 +2,20 @@
 
 **Rule:** `actionview-strict-locals-first-line`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable actionview-strict-locals-first-line
+```
+
+```shell [herb]
+bundle exec herb lint --enable actionview-strict-locals-first-line
+```
+:::
+
 ## Description
 
 Requires that the strict locals declaration:
@@ -71,11 +85,7 @@ The same placement is required in a layout:
 
 ## Configuration
 
-This rule only applies to Action View projects, so it needs `framework` to be set:
-
-```yaml
-framework: actionview
-```
+Strict locals is an Action View feature, but you don't have to set `framework: actionview` to use this rule. Enabling it by name, like the command above does, [runs it on any framework](/configuration#enabling-framework-specific-rules).
 
 ## References
 

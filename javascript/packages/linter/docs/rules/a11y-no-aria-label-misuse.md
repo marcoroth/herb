@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-no-aria-label-misuse`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-aria-label-misuse
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-aria-label-misuse
+```
+:::
+
 ## Description
 
 Enforce that `aria-label` and `aria-labelledby` are only used on interactive elements or elements with a permitted ARIA role.

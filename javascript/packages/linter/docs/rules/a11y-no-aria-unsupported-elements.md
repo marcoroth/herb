@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-no-aria-unsupported-elements`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-aria-unsupported-elements
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-aria-unsupported-elements
+```
+:::
+
 ## Description
 
 Prevent usage of ARIA roles, states, and properties on certain DOM elements that do not support them.

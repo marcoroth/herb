@@ -4,6 +4,18 @@
 
 **Default:** Disabled (opt-in)
 
+Enable this rule in your [`.herb.yml`](/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable erb-strict-locals-required
+```
+
+```shell [herb]
+bundle exec herb lint --enable erb-strict-locals-required
+```
+:::
+
 ## Description
 
 Requires that every Rails partial template includes a strict locals declaration comment using the supported syntax:
@@ -27,20 +39,7 @@ This rule encourages partials to be explicit about what they expect. Partials th
 
 ## Configuration
 
-Strict locals is an Action View feature, so this rule only applies to Action View projects and needs `framework` to be set:
-
-```yaml
-framework: actionview
-```
-
-This rule is disabled by default. To enable it, add to your [`.herb.yml`](/configuration):
-
-```yaml [.herb.yml]
-linter:
-  rules:
-    erb-strict-locals-required:
-      enabled: true
-```
+Strict locals is an Action View feature, but you don't have to set `framework: actionview` to use this rule. Enabling it by name, like the command above does, [runs it on any framework](/configuration#enabling-framework-specific-rules).
 
 ## Autofix
 

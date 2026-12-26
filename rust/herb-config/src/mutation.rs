@@ -135,6 +135,81 @@ pub fn mutate_config_file(config_path: &Path, mutation: &HerbConfigOptions, vers
   std::fs::write(config_path, contents).map_err(|error| format!("failed to write {}: {}", config_path.display(), error))
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EnableRulesResult {
+  pub enabled: Vec<String>,
+  pub already_enabled: Vec<String>,
+  pub created: bool,
+}
+
+fn explicitly_enabled_rules(yaml: &str) -> Result<Vec<String>, String> {
+  let mut document: Value = serde_yaml::from_str(yaml).map_err(|error| format!("failed to parse YAML: {}", error))?;
+  document.apply_merge().map_err(|error| format!("failed to parse YAML: {}", error))?;
+
+  let rules = document
+    .get("linter")
+    .and_then(|linter| linter.get("rules"))
+    .and_then(Value::as_mapping)
+    .cloned()
+    .unwrap_or_default();
+
+  Ok(
+    rules
+      .iter()
+      .filter(|(_, rule)| rule.get("enabled").and_then(Value::as_bool) == Some(true))
+      .filter_map(|(name, _)| name.as_str().map(String::from))
+      .collect(),
+  )
+}
+
+/// Opts in to linter rules by setting `enabled: true` for each of them in the
+/// given config file. A missing config file is created from the default template.
+///
+/// Rules that already set `enabled: true` are left alone. A rule that is only
+/// enabled by default is still written, since the explicit value also opts it in
+/// regardless of the configured `version` and `framework`.
+pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&str>) -> Result<EnableRulesResult, String> {
+  let created = !config_path.exists();
+
+  let existing = if created {
+    Vec::new()
+  } else {
+    let contents = std::fs::read_to_string(config_path).map_err(|error| format!("failed to read {}: {}", config_path.display(), error))?;
+
+    explicitly_enabled_rules(&contents)?
+  };
+
+  let mut result = EnableRulesResult { created, ..Default::default() };
+
+  for rule_name in rule_names {
+    let rule_name = rule_name.to_string();
+
+    if result.enabled.contains(&rule_name) || result.already_enabled.contains(&rule_name) {
+      continue;
+    }
+
+    if existing.contains(&rule_name) {
+      result.already_enabled.push(rule_name);
+    } else {
+      result.enabled.push(rule_name);
+    }
+  }
+
+  if !result.enabled.is_empty() {
+    let rules: serde_json::Map<String, serde_json::Value> = result
+      .enabled
+      .iter()
+      .map(|rule_name| (rule_name.clone(), serde_json::json!({ "enabled": true })))
+      .collect();
+
+    let mutation: HerbConfigOptions = serde_json::from_value(serde_json::json!({ "linter": { "rules": rules } })).map_err(|error| error.to_string())?;
+
+    mutate_config_file(config_path, &mutation, version)?;
+  }
+
+  Ok(result)
+}
+
 pub fn add_yaml_spacing(yaml: &str) -> String {
   let lines: Vec<&str> = yaml.split('\n').collect();
   let mut result: Vec<String> = Vec::new();

@@ -1,6 +1,6 @@
 import dedent from "dedent"
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest"
-import { mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync } from "fs"
+import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, symlinkSync } from "fs"
 import { join, sep } from "path"
 import { tmpdir } from "os"
 
@@ -2503,6 +2503,62 @@ describe("@herb-tools/config", () => {
 
       expect(config.linter?.rules?.["existing-rule"]?.enabled).toBe(false)
       expect(config.linter?.rules?.["new-rule"]?.enabled).toBe(false)
+    })
+
+    test("enableRules enables rules and keeps the rest of the file", async () => {
+      const configPath = createTestFile(testDir, ".herb.yml", dedent`
+        # project config
+        version: 0.8.0
+
+        linter:
+          rules:
+            # keep this note
+            existing-rule:
+              enabled: false
+              severity: warning
+      ` + "\n")
+
+      const result = await Config.enableRules(configPath, ["existing-rule", "new-rule", "new-rule"])
+
+      expect(result).toEqual({ enabled: ["existing-rule", "new-rule"], alreadyEnabled: [], created: false })
+      expect(readFileSync(configPath, "utf-8")).toBe(dedent`
+        # project config
+        version: 0.8.0
+
+        linter:
+          rules:
+            # keep this note
+            existing-rule:
+              enabled: true
+              severity: warning
+            new-rule:
+              enabled: true
+      ` + "\n")
+    })
+
+    test("enableRules leaves the file untouched when every rule is already enabled", async () => {
+      const content = "version: 0.8.0\nlinter:\n  rules:\n    some-rule: { enabled: true }   # inline\n"
+      const configPath = createTestFile(testDir, ".herb.yml", content)
+
+      const result = await Config.enableRules(configPath, ["some-rule"])
+
+      expect(result).toEqual({ enabled: [], alreadyEnabled: ["some-rule"], created: false })
+      expect(readFileSync(configPath, "utf-8")).toBe(content)
+    })
+
+    test("enableRules creates a missing config file from the template", async () => {
+      const configPath = join(testDir, ".herb.yml")
+
+      const result = await Config.enableRules(configPath, ["some-rule"], "0.12.0")
+      const content = readFileSync(configPath, "utf-8")
+
+      expect(result).toEqual({ enabled: ["some-rule"], alreadyEnabled: [], created: true })
+      expect(content).toContain("# This file configures Herb for your project and team.")
+
+      const config = await Config.load(testDir, { version: "0.12.0", silent: true })
+
+      expect(config.configVersion).toBe("0.12.0")
+      expect(config.linter?.rules?.["some-rule"]?.enabled).toBe(true)
     })
 
     test("version can be updated via file content replacement", async () => {
