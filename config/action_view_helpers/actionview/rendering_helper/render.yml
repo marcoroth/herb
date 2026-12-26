@@ -26,6 +26,7 @@ arguments:
 options:
   - name: "partial"
     type: "string"
+    exclusive: true
     description: |-
       Partial template to render.
 
@@ -66,36 +67,43 @@ options:
 
   - name: "template"
     type: "string"
+    exclusive: true
     description: |-
       Template to render instead of a partial.
 
   - name: "file"
     type: "string"
+    exclusive: true
     description: |-
       Absolute path of a file to render.
 
   - name: "inline"
     type: "string"
+    exclusive: true
     description: |-
       Template source to render inline.
 
   - name: "plain"
     type: "string"
+    exclusive: true
     description: |-
       Plain text to render without a template.
 
   - name: "html"
     type: "string"
+    exclusive: true
     description: |-
       HTML-safe string to render without a template.
 
   - name: "body"
     type: "string"
+    exclusive: true
     description: |-
       Raw body to render without a template.
 
   - name: "renderable"
     type: "object"
+    exclusive: true
     description: |-
       Object responding to `render_in` to render.
 

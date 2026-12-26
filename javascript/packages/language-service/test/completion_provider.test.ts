@@ -960,6 +960,44 @@ describe("CompletionProvider", () => {
         expect(labels).toContain("spacer_template")
       })
 
+      it("does not offer render targets once `partial:` is written", () => {
+        const labels = labelsIn(`<%= render partial: "posts/card", `)
+
+        expect(labels).not.toContain("template")
+        expect(labels).not.toContain("file")
+        expect(labels).not.toContain("inline")
+        expect(labels).not.toContain("body")
+        expect(labels).not.toContain("plain")
+        expect(labels).not.toContain("html")
+        expect(labels).not.toContain("renderable")
+        expect(labels).toContain("layout")
+      })
+
+      it("does not offer `partial:` or another target once a render target is written", () => {
+        const labels = labelsIn(`<%= render template: "posts/show", `)
+
+        expect(labels).not.toContain("partial")
+        expect(labels).not.toContain("body")
+        expect(labels).toContain("layout")
+        expect(labels).toContain("locals")
+      })
+
+      it("still offers render targets when only a `locals:` hash names one", () => {
+        expect(labelsIn(`<%= render locals: { html: "x" }, te`)).toEqual(["template"])
+      })
+
+      it("still offers render targets when only a string value names one", () => {
+        expect(labelsIn(`<%= render layout: "html: x", te`)).toEqual(["template"])
+      })
+
+      it("does not offer another render target after a top-level one that follows a `locals:` hash", () => {
+        expect(labelsIn(`<%= render locals: { title: "x" }, html: "x", te`)).toEqual([])
+      })
+
+      it("does not offer a render target that matches the prefix after `partial:`", () => {
+        expect(labelsIn(`<%= render partial: "posts/card", te`)).toEqual([])
+      })
+
       it("filters the options by prefix", () => {
         expect(labelsIn(`<%= render partial: "posts/card", spa`)).toEqual(["spacer_template"])
       })
@@ -1006,9 +1044,9 @@ describe("CompletionProvider", () => {
       })
 
       it("puts the cursor between the quotes of a string option", () => {
-        const [item] = completeIn(`<%= render partial: "posts/card", tem`)!.items
+        const [item] = completeIn(`<%= render partial: "posts/card", lay`)!.items
 
-        expect(item.textEdit).toHaveProperty("newText", `template: "$0"`)
+        expect(item.textEdit).toHaveProperty("newText", `layout: "$0"`)
       })
 
       it("expands a string option with the quotes and the cursor between them", () => {
@@ -1135,7 +1173,7 @@ describe("CompletionProvider", () => {
       })
 
       it("does not offer variables for a string option", () => {
-        const content = `<% @posts = 1 %>\n<%= render partial: "posts/card", template: `
+        const content = `<% @posts = 1 %>\n<%= render partial: "posts/card", layout: `
 
         expect(labelsIn(content)).not.toContain("@posts")
       })
