@@ -189,7 +189,7 @@ export class ProjectIndex {
     const collected = this.callSitesIn(file, contents)
     if (!collected) return false
 
-    const callsChanged = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
+    const callsChanged = this.callerIndex.replaceRenderCallsFrom(file, collected.sites, collected.unresolved)
     const documentRootChanged = collected.isDocumentRoot ? this.callerIndex.addDocumentRoot(file) : this.callerIndex.removeDocumentRoot(file)
     const rootsChanged = this.callerIndex.setRoots(file, collected.roots)
     const yieldsChanged = this.updateLayoutYields(file, collected.yields)
@@ -229,7 +229,7 @@ export class ProjectIndex {
     }
 
     const rootsRemoved = this.callerIndex.removeRoots(file)
-    const stoppedCalling = this.callerIndex.removeCallsFrom(file)
+    const stoppedCalling = this.callerIndex.replaceCallsFrom(file, new Map())
 
     return this.callerIndex.removeCallsTo(file) || stoppedCalling || rootsRemoved
   }

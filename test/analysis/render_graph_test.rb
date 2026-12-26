@@ -4,13 +4,13 @@ require_relative "../test_helper"
 require_relative "../../lib/herb/analysis/render_graph"
 
 class RenderGraphTest < Minitest::Spec
-  def call_site(caller, ancestors: [], locals: [], attributes: nil)
+  def call_site(caller, ancestors: [], locals: [], attributes: nil, via: "render")
     Herb::Analysis::RenderGraph::PartialCallSite.new(
       caller: caller,
       locals: locals,
       ancestors: ancestors,
       ancestor_attributes: attributes,
-      via: "render",
+      via: via,
       location: nil
     )
   end
@@ -186,5 +186,40 @@ class RenderGraphTest < Minitest::Spec
 
     assert_equal graph.to_h, restored.to_h
     assert_equal :always, restored.context_of("_row.html.erb").ancestor_verdict([], "table")
+  end
+
+  test "replaces the layout call sites of a caller without duplicating them" do
+    call_sites = { "index.html.erb" => [call_site("layouts/application.html.erb", via: "layout")] }
+    graph = graph_with({})
+
+    2.times { graph.replace_calls_from("layouts/application.html.erb", call_sites) }
+
+    assert_equal call_sites["index.html.erb"], graph.callers_of("index.html.erb")
+  end
+
+  test "drops the render and layout call sites of a caller when replacing its calls" do
+    graph = graph_with(
+      {
+        "_nav.html.erb" => [call_site("layouts/application.html.erb")],
+        "index.html.erb" => [call_site("layouts/application.html.erb", via: "layout")],
+      }
+    )
+
+    assert_equal true, graph.replace_calls_from("layouts/application.html.erb", {})
+    assert_equal 0, graph.size
+  end
+
+  test "keeps the layout call sites of a caller when replacing its render calls" do
+    layout_call_site = call_site("layouts/application.html.erb", via: "layout")
+    graph = graph_with(
+      {
+        "_nav.html.erb" => [call_site("layouts/application.html.erb")],
+        "index.html.erb" => [layout_call_site],
+      }
+    )
+
+    assert_equal true, graph.replace_render_calls_from("layouts/application.html.erb", {})
+    assert_equal [], graph.callers_of("_nav.html.erb")
+    assert_equal [layout_call_site], graph.callers_of("index.html.erb")
   end
 end

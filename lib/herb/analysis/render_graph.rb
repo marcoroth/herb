@@ -123,20 +123,12 @@ module Herb
 
       #: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
       def replace_calls_from(caller, sites, unresolved = 0)
-        changed = replace_unresolved_from(caller, unresolved)
-        changed = true if drop_calls_from(caller) { |call_site| !call_site.layout? }
+        replace_matching_calls_from(caller, sites, unresolved) { true }
+      end
 
-        sites.each do |partial_file, call_sites|
-          next if call_sites.empty?
-
-          changed = true
-
-          @call_sites[partial_file] = callers_of(partial_file) + call_sites
-        end
-
-        @contexts.clear if changed
-
-        changed
+      #: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
+      def replace_render_calls_from(caller, sites, unresolved = 0)
+        replace_matching_calls_from(caller, sites, unresolved) { |call_site| !call_site.layout? }
       end
 
       #: (String, Array[PartialCallSite]) -> bool
@@ -176,16 +168,6 @@ module Herb
         @contexts.clear
 
         true
-      end
-
-      #: (String) -> bool
-      def remove_calls_from(caller)
-        changed = replace_unresolved_from(caller, 0)
-        changed = true if drop_calls_from(caller) { true }
-
-        @contexts.clear if changed
-
-        changed
       end
 
       #: (String) -> bool
@@ -245,6 +227,24 @@ module Herb
       end
 
       private
+
+      #: (String, Hash[String, Array[PartialCallSite]], Integer) { (PartialCallSite) -> bool } -> bool
+      def replace_matching_calls_from(caller, sites, unresolved, &)
+        changed = replace_unresolved_from(caller, unresolved)
+        changed = true if drop_calls_from(caller, &)
+
+        sites.each do |partial_file, call_sites|
+          next if call_sites.empty?
+
+          changed = true
+
+          @call_sites[partial_file] = callers_of(partial_file) + call_sites
+        end
+
+        @contexts.clear if changed
+
+        changed
+      end
 
       #: (String) { (PartialCallSite) -> bool } -> bool
       def drop_calls_from(caller)
