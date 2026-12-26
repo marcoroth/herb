@@ -252,6 +252,18 @@ export function withinBounds(bounds: Bounds, node: Node): boolean {
   return Boolean(after && before)
 }
 
+export function holdsContent(slot: { type: SlotType }): boolean {
+  return slot.type === "element" || CONTENT_SLOT_TYPES.includes(slot.type)
+}
+
+export function encloses(slot: { type: SlotType; anchor: SlotAnchor }, node: Node): boolean {
+  if (slot.anchor.kind === "range") {
+    return withinBounds(slot.anchor, node)
+  }
+
+  return holdsContent(slot) && slot.anchor.element !== node && slot.anchor.element.contains(node)
+}
+
 export function withinRegionRange(range: RegionRange, node: Node): boolean {
   const after = range.start.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
 

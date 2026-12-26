@@ -30,6 +30,7 @@ import { ElementObserver } from "../shared/element-observer"
 
 import { applyPayload } from "./apply"
 
+import { itemPath } from "./address"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
@@ -41,7 +42,7 @@ import type { BindingEntry, TemplateManifest } from "./manifests"
 import type { ElementObserverDelegate } from "../shared/element-observer"
 import type { CollectionsDelegate } from "./collections"
 import type { RegionIndexDelegate } from "./region-index"
-import type { JournalDelegate, SlotFinder } from "./journal"
+import type { JournalDelegate } from "./journal"
 import type { Place } from "./write-queue"
 
 import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, Inverse, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
@@ -315,17 +316,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   addressOf(slot: Slot): SlotAddress {
-    const path: ItemStep[] = []
-
-    let item = slot.item
-
-    while (item) {
-      path.unshift({ collection: item.collection.index, key: item.key })
-
-      item = item.collection.item
-    }
-
-    return { region: slot.region, path, index: slot.index }
+    return { region: slot.region, path: itemPath(slot.item), index: slot.index, place: this.index.placeOf(slot.region) }
   }
 
   private swapBranch(slot: Slot, branch: number | null, dynamics: SlotValues): boolean {
@@ -732,20 +723,17 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.isBusy(inverse.address) || (!this.queue.empty && this.queue.blocks(this.placeOfInverse(inverse)))
   }
 
-  afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void {
-    const shown = new Set(inverses.map((inverse) => inverse.address.region).filter((region) => this.index.shown(region)))
-    const find: SlotFinder = (address) => this.slotAt(shown.has(address.region) ? { ...address, region: this.index.rendering(address.region) } : address)
-
+  afterWrites(inverses: Inverse[], write: () => void): void {
     this.queue.add({
       places: inverses.map((inverse) => this.placeOfInverse(inverse)),
       follows: true,
       ready: () => !inverses.some((inverse) => this.isBusy(inverse.address)),
-      write: () => this.queue.outside(() => write(find)),
+      write: () => this.queue.outside(write),
     })
   }
 
   private placeOf(slot: Slot): Place {
-    return { address: this.positionOf(slot), within: this.index.surrounding(slot).map((outer) => this.positionOf(outer)) }
+    return { address: this.positionOf(slot), within: this.enclosing(slot).map((outer) => this.positionOf(outer)) }
   }
 
   private placeOfInverse(inverse: Inverse): Place {
@@ -763,7 +751,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     }
 
-    return { region: slot.region, path, index: slot.index }
+    return { region: slot.region, path, index: slot.index, place: [] }
   }
 
   private ordered<T>(slot: Slot, later: (live: Slot) => void, queued: T, write: () => T): T {

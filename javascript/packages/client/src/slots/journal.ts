@@ -4,14 +4,12 @@ import type { Inverse, Restore, RevertToken, Slot, SlotAddress, TransactionResul
 
 const MAX_KEPT = 50
 
-export type SlotFinder = (address: SlotAddress) => Slot | null
-
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
   slotAt(address: SlotAddress): Slot | null
   enclosing(slot: Slot): Slot[]
   mustWait(inverse: Inverse): boolean
-  afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void
+  afterWrites(inverses: Inverse[], write: () => void): void
 }
 
 function dependent(left: Inverse, right: Inverse): boolean {
@@ -110,7 +108,7 @@ export class Journal {
     const waiting = inverses.filter((inverse) => held.has(inverse))
 
     if (waiting.length > 0) {
-      const undo = (find: SlotFinder) => this.undo(inverses, waiting, find)
+      const undo = () => this.undo(inverses, waiting)
 
       this.delegate.afterWrites(waiting, this.recording === inverses ? undo : this.deferred(undo))
     }
@@ -134,7 +132,7 @@ export class Journal {
     return waiting
   }
 
-  private undo(inverses: Inverse[], undone: Inverse[], find: SlotFinder = (address) => this.delegate.slotAt(address)): void {
+  private undo(inverses: Inverse[], undone: Inverse[]): void {
     const previous = this.recording
     const errors: unknown[] = []
 
@@ -144,7 +142,7 @@ export class Journal {
 
     for (const { address, restore } of [...undone].reverse()) {
       try {
-        const live = find(address)
+        const live = this.delegate.slotAt(address)
 
         if (live) {
           restore(live)
