@@ -57,6 +57,12 @@ pub struct YieldSite {
   pub location: Option<CallSiteLocation>,
 }
 
+impl YieldSite {
+  pub fn call_site(&self, layout: &str) -> PartialCallSite {
+    self.placement.call_site(layout, Vec::new(), "layout", self.location)
+  }
+}
+
 struct StackEntry {
   tag_name: String,
   attributes: StaticAttributeMap,
@@ -246,13 +252,7 @@ impl<'a> Builder<'a> {
 
         let mut additions = BTreeMap::new();
 
-        additions.insert(
-          file.clone(),
-          sites
-            .iter()
-            .map(|site| site.placement.call_site(layout, Vec::new(), "layout", site.location))
-            .collect(),
-        );
+        additions.insert(file.clone(), sites.iter().map(|site| site.call_site(layout)).collect());
 
         merge_call_sites(graph, additions);
 

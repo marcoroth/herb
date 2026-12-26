@@ -132,6 +132,87 @@ fn reports_a_change_when_only_the_document_root_changed() {
 }
 
 #[test]
+fn keeps_the_layout_call_sites_of_an_unchanged_layout() {
+  let project = Project::new("layout_unchanged");
+  let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+  let mut indexed = project.indexed();
+  let before = indexed.graph().expect("graph").callers_of(&index).to_vec();
+
+  assert_eq!(before.len(), 1);
+  assert!(!indexed.handle_change(&layout, None));
+  assert_eq!(indexed.graph().expect("graph").callers_of(&index), before);
+}
+
+#[test]
+fn lands_in_the_same_state_as_a_full_reindex_when_a_layout_changed() {
+  for after in [
+    "<body><main><%= yield %></main></body>",
+    r#"<body class="wide"><%= yield %></body>"#,
+    "<body>\n  <%= yield %>\n</body>",
+    "<body><%= content_tag wrapper do %><%= yield %><% end %></body>",
+    "<body><% content_for :main do %><%= yield %><% end %></body>",
+    "<body><%= yield %><main><%= yield %></main></body>",
+    "<body></body>",
+  ] {
+    let project = Project::new("layout_changed");
+    let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+    let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+    let mut indexed = project.indexed();
+
+    fs::write(&layout, after).expect("rewrite");
+
+    assert!(indexed.handle_change(&layout, None), "{after}");
+    assert!(!indexed.handle_change(&layout, None), "{after}");
+
+    let reindexed = project.indexed();
+    let (graph, expected) = (indexed.graph().expect("graph"), reindexed.graph().expect("graph"));
+
+    assert_eq!(graph.size(), expected.size(), "{after}");
+    assert_eq!(graph.callers_of(&index), expected.callers_of(&index), "{after}");
+    assert_eq!(graph.context_of(&index), expected.context_of(&index), "{after}");
+    assert_eq!(graph.roots_of(&layout), expected.roots_of(&layout), "{after}");
+  }
+}
+
+#[test]
+fn keeps_the_layout_call_sites_when_the_partials_rendered_by_the_layout_changed() {
+  let project = Project::new("layout_renders");
+  let layout = project.write(
+    "app/views/layouts/application.html.erb",
+    r#"<body><%= render "posts/row" %><%= yield %></body>"#,
+  );
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+  let row = project.write("app/views/posts/_row.html.erb", "<tr></tr>");
+
+  let mut indexed = project.indexed();
+
+  assert!(indexed.handle_change(&layout, Some("<body><%= yield %></body>")));
+
+  let graph = indexed.graph().expect("graph");
+
+  assert_eq!(
+    graph.callers_of(&index).iter().map(|call_site| &call_site.caller).collect::<Vec<_>>(),
+    [&layout]
+  );
+  assert!(graph.callers_of(&row).is_empty());
+}
+
+#[test]
+fn forgets_the_layout_call_sites_of_a_deleted_layout() {
+  let project = Project::new("layout_removed");
+  let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+  let mut indexed = project.indexed();
+
+  assert!(indexed.remove(&layout));
+  assert!(indexed.graph().expect("graph").callers_of(&index).is_empty());
+}
+
+#[test]
 fn accepts_source_for_a_template_that_has_not_been_written_to_disk() {
   let project = Project::new("buffer");
   let entry = project.write("app/views/posts/index.html.erb", r#"<html><table><%= render "posts/row" %></table></html>"#);

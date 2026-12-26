@@ -89,6 +89,11 @@ module Herb
           def members: () -> [ :tag_name, :attributes ]
         end
 
+        class YieldSite
+          # : (String) -> PartialCallSite
+          def call_site: (String) -> PartialCallSite
+        end
+
         class ScanState
           attr_reader sites: Array[RenderSite]
 

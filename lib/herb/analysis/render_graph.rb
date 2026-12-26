@@ -106,21 +106,7 @@ module Herb
       #: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
       def replace_calls_from(caller, sites, unresolved = 0)
         changed = replace_unresolved_from(caller, unresolved)
-
-        @call_sites.keys.each do |partial_file|
-          call_sites = @call_sites[partial_file]
-          remaining = call_sites.reject { |call_site| call_site.caller == caller }
-
-          next if remaining.size == call_sites.size
-
-          changed = true
-
-          if remaining.any?
-            @call_sites[partial_file] = remaining
-          else
-            @call_sites.delete(partial_file)
-          end
-        end
+        changed = true if drop_calls_from(caller) { |call_site| !call_site.layout? }
 
         sites.each do |partial_file, call_sites|
           next if call_sites.empty?
@@ -129,6 +115,35 @@ module Herb
 
           @call_sites[partial_file] = callers_of(partial_file) + call_sites
         end
+
+        @contexts.clear if changed
+
+        changed
+      end
+
+      #: (String, Array[PartialCallSite]) -> bool
+      def replace_layout_yields_from(layout, yields)
+        changed = false
+
+        @call_sites.keys.each do |file|
+          previous, kept = callers_of(file).partition { |call_site| call_site.caller == layout && call_site.layout? }
+
+          next if previous.empty? || previous == yields
+
+          changed = true
+
+          replace_callers_of(file, kept + yields)
+        end
+
+        @contexts.clear if changed
+
+        changed
+      end
+
+      #: (String) -> bool
+      def remove_calls_from(caller)
+        changed = replace_unresolved_from(caller, 0)
+        changed = true if drop_calls_from(caller) { true }
 
         @contexts.clear if changed
 
@@ -192,6 +207,33 @@ module Herb
       end
 
       private
+
+      #: (String) { (PartialCallSite) -> bool } -> bool
+      def drop_calls_from(caller)
+        changed = false
+
+        @call_sites.keys.each do |file|
+          call_sites = callers_of(file)
+          remaining = call_sites.reject { |call_site| call_site.caller == caller && yield(call_site) }
+
+          next if remaining.size == call_sites.size
+
+          changed = true
+
+          replace_callers_of(file, remaining)
+        end
+
+        changed
+      end
+
+      #: (String, Array[PartialCallSite]) -> void
+      def replace_callers_of(file, call_sites)
+        if call_sites.any?
+          @call_sites[file] = call_sites
+        else
+          @call_sites.delete(file)
+        end
+      end
 
       #: (String, Integer) -> bool
       def replace_unresolved_from(caller, unresolved)

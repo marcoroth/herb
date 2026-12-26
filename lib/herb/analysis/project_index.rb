@@ -124,11 +124,12 @@ module Herb
         collected = graph_builder.collect_call_sites(file, contents, sites)
 
         calls_changed = graph.replace_calls_from(file, sites, collected.unresolved)
+        yields_changed = graph.replace_layout_yields_from(file, collected.yields.map { |site| site.call_site(file) })
         document_root_changed = collected.document_root ? graph.add_document_root(file) : graph.remove_document_root(file)
 
         graph.set_roots(file, collected.roots)
 
-        calls_changed || document_root_changed
+        calls_changed || yields_changed || document_root_changed
       end
 
       #: (String) -> bool
@@ -137,7 +138,7 @@ module Herb
 
         return false unless graph
 
-        stopped_calling = graph.replace_calls_from(file, {})
+        stopped_calling = graph.remove_calls_from(file)
 
         graph.remove_calls_to(file) || stopped_calling
       end

@@ -22,6 +22,22 @@ module Herb
         CollectedCallSites = Data.define(:unresolved, :yields, :document_root, :roots)
         StackEntry = Data.define(:tag_name, :attributes)
 
+        class YieldSite
+          #: (String) -> PartialCallSite
+          def call_site(layout)
+            PartialCallSite.new(
+              caller: layout,
+              locals: [],
+              ancestors: placement.ancestors,
+              ancestor_attributes: placement.ancestor_attributes,
+              opaque_at: placement.opaque_at,
+              detached: placement.detached,
+              via: "layout",
+              location: location
+            )
+          end
+        end
+
         class ScanState
           attr_reader :sites #: Array[RenderSite]
           attr_reader :yields #: Array[YieldSite]
@@ -213,16 +229,7 @@ module Herb
               next if layout.nil? || layout == file
 
               (layout_yields[layout] || []).each do |site|
-                (call_sites[file] ||= []) << PartialCallSite.new(
-                  caller: layout,
-                  locals: [],
-                  ancestors: site.placement.ancestors,
-                  ancestor_attributes: site.placement.ancestor_attributes,
-                  opaque_at: site.placement.opaque_at,
-                  detached: site.placement.detached,
-                  via: "layout",
-                  location: site.location
-                )
+                (call_sites[file] ||= []) << site.call_site(layout)
               end
 
               break

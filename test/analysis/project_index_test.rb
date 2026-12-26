@@ -24,6 +24,13 @@ class ProjectIndexTest < Minitest::Spec
     path
   end
 
+  def write_layout(content)
+    path = File.join(@project_path, "app", "views", "layouts", "application.html.erb")
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, content)
+    path
+  end
+
   def indexed
     project = Herb::Analysis::ProjectIndex.new(@project_path)
     project.index_all
@@ -110,6 +117,66 @@ class ProjectIndexTest < Minitest::Spec
     project.handle_change(entry)
 
     assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "keeps the layout call sites of an unchanged layout" do
+    layout = write_layout("<body><%= yield %></body>")
+    index = write("index.html.erb", "<p></p>")
+    project = indexed
+
+    refute project.handle_change(layout)
+    assert_equal [layout], project.graph.callers_of(index).map(&:caller)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  {
+    "ancestors" => "<body><main><%= yield %></main></body>",
+    "ancestor attributes" => '<body class="wide"><%= yield %></body>',
+    "location" => "<body>\n  <%= yield %>\n</body>",
+    "opaque wrapper" => "<body><%= content_tag wrapper do %><%= yield %><% end %></body>",
+    "detached block" => "<body><% content_for :main do %><%= yield %><% end %></body>",
+    "number of yields" => "<body><%= yield %><main><%= yield %></main></body>",
+    "last yield" => "<body></body>",
+  }.each do |change, after|
+    test "lands in the same state as a full reindex when the #{change} of a layout changed" do
+      layout = write_layout("<body><%= yield %></body>")
+      index = write("index.html.erb", "<p></p>")
+      project = indexed
+
+      project.graph.context_of(index)
+      File.write(layout, after)
+
+      assert project.handle_change(layout)
+      refute project.handle_change(layout)
+
+      expected = reindexed.graph
+
+      assert_equal expected.to_h, project.graph.to_h
+      assert_equal expected.context_of(index).chains.map(&:tags), project.graph.context_of(index).chains.map(&:tags)
+    end
+  end
+
+  test "keeps the layout call sites when the partials rendered by the layout changed" do
+    layout = write_layout('<body><%= render "posts/row" %><%= yield %></body>')
+    index = write("index.html.erb", "<p></p>")
+    row = write("_row.html.erb", "<tr></tr>")
+    project = indexed
+
+    File.write(layout, "<body><%= yield %></body>")
+
+    assert project.handle_change(layout)
+    assert_equal [layout], project.graph.callers_of(index).map(&:caller)
+    assert_empty project.graph.callers_of(row)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "forgets the layout call sites of a deleted layout" do
+    layout = write_layout("<body><%= yield %></body>")
+    index = write("index.html.erb", "<p></p>")
+    project = indexed
+
+    assert project.remove(layout)
+    assert_empty project.graph.callers_of(index)
   end
 
   test "accepts source for a template that has not been written to disk" do

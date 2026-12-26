@@ -50,6 +50,12 @@ module Herb
       # : (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
       def replace_calls_from: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
 
+      # : (String, Array[PartialCallSite]) -> bool
+      def replace_layout_yields_from: (String, Array[PartialCallSite]) -> bool
+
+      # : (String) -> bool
+      def remove_calls_from: (String) -> bool
+
       # : (String) -> bool
       def remove_calls_to: (String) -> bool
 
@@ -69,6 +75,12 @@ module Herb
       def to_h: () -> Hash[String, untyped]
 
       private
+
+      # : (String) { (PartialCallSite) -> bool } -> bool
+      def drop_calls_from: (String) { (PartialCallSite) -> bool } -> bool
+
+      # : (String, Array[PartialCallSite]) -> void
+      def replace_callers_of: (String, Array[PartialCallSite]) -> void
 
       # : (String, Integer) -> bool
       def replace_unresolved_from: (String, Integer) -> bool
