@@ -1,0 +1,63 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0064_disable directive between the attributes of an open tag"
+input: |2-
+<div
+  class="a" <%# herb:disable html-no-title-attribute %>
+>T</div>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(4:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(3:8))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(3:1))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   │       ├── tag_closing: ">" (location: (3:0)-(3:1))
+    │   │       ├── children: (2 items)
+    │   │       │   ├── @ HTMLAttributeNode (location: (2:2)-(2:11))
+    │   │       │   │   ├── name:
+    │   │       │   │   │   └── @ HTMLAttributeNameNode (location: (2:2)-(2:7))
+    │   │       │   │   │       └── children: (1 item)
+    │   │       │   │   │           └── @ LiteralNode (location: (2:2)-(2:7))
+    │   │       │   │   │               └── content: "class"
+    │   │       │   │   │
+    │   │       │   │   │
+    │   │       │   │   ├── equals: "=" (location: (2:7)-(2:8))
+    │   │       │   │   └── value:
+    │   │       │   │       └── @ HTMLAttributeValueNode (location: (2:8)-(2:11))
+    │   │       │   │           ├── open_quote: """ (location: (2:8)-(2:9))
+    │   │       │   │           ├── children: (1 item)
+    │   │       │   │           │   └── @ LiteralNode (location: (2:9)-(2:10))
+    │   │       │   │           │       └── content: "a"
+    │   │       │   │           │
+    │   │       │   │           ├── close_quote: """ (location: (2:10)-(2:11))
+    │   │       │   │           └── quoted: true
+    │   │       │   │
+    │   │       │   │
+    │   │       │   └── @ HerbDirectiveNode (location: (2:12)-(2:55))
+    │   │       │       ├── tag_opening: "<%#" (location: (2:12)-(2:15))
+    │   │       │       ├── content: " herb:disable html-no-title-attribute " (location: (2:15)-(2:53))
+    │   │       │       ├── tag_closing: "%>" (location: (2:53)-(2:55))
+    │   │       │       ├── key: "disable" (location: (2:21)-(2:28))
+    │   │       │       └── arguments: "html-no-title-attribute" (location: (2:29)-(2:52))
+    │   │       │
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (3:1)-(3:2))
+    │   │       └── content: "T"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (3:2)-(3:8))
+    │   │       ├── tag_opening: "</" (location: (3:2)-(3:4))
+    │   │       ├── tag_name: "div" (location: (3:4)-(3:7))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (3:7)-(3:8))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (3:8)-(4:0))
+        └── content: "\n"

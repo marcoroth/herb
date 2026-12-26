@@ -69,6 +69,14 @@ describe("ERBNoOutputInAttributePositionRule", () => {
       `)
     })
 
+    test("attributes called on another tag object is not allowed", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <div <%= user.tag.attributes(id: "main") %>></div>
+      `)
+    })
+
     test("tag.attributes with inline if is not allowed", () => {
       expectError(CONDITIONAL_MESSAGE)
 
@@ -137,6 +145,12 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     test("tag.attributes in attribute position", () => {
       expectNoOffenses(dedent`
         <input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>
+      `)
+    })
+
+    test("tag.attributes called on self", () => {
+      expectNoOffenses(dedent`
+        <input <%= self.tag.attributes(id: "main") %>>
       `)
     })
 

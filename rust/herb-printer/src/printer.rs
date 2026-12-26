@@ -231,9 +231,11 @@ pub trait Printer: Visitor + Default {
       }
     }
 
-    self.enter_indent();
-    self.visit_all(&node.body);
-    self.exit_indent();
+    if !has_helper_call_body(node) {
+      self.enter_indent();
+      self.visit_all(&node.body);
+      self.exit_indent();
+    }
 
     if let Some(ref close_tag) = node.close_tag {
       match close_tag {
@@ -583,6 +585,30 @@ pub trait Printer: Visitor + Default {
   fn emit_ruby_render_keywords(&mut self, _node: &RubyRenderKeywordsNode) {}
   fn emit_ruby_parameter(&mut self, _node: &RubyParameterNode) {}
   fn emit_herb_state_declaration(&mut self, _node: &HerbStateDeclarationNode) {}
+}
+
+fn has_helper_call_body(element: &HTMLElementNode) -> bool {
+  let Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(ref open_tag)) = element.open_tag else {
+    return false;
+  };
+
+  if matches!(
+    element.close_tag,
+    Some(ERBEndNodeOrHTMLCloseTagNodeOrHTMLOmittedCloseTagNodeOrHTMLVirtualCloseTagNode::HTMLVirtualCloseTagNode(_))
+  ) {
+    return true;
+  }
+
+  if !element.is_void {
+    return false;
+  }
+
+  let body_location = element.body.first().and_then(|child| child.location());
+
+  match (open_tag.location, body_location) {
+    (Some(open_tag_location), Some(body_location)) => open_tag_location.start == body_location.start,
+    _ => false,
+  }
 }
 
 fn ensure_locations(tracked_locations: bool, node_type: &str) -> Result<(), PrintError> {

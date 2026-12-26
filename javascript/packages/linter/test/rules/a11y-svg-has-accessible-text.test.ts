@@ -172,11 +172,16 @@ describe("a11y-svg-has-accessible-text", () => {
   })
 
   test("passes for tag.svg with aria-label", () => {
-    expectNoOffenses('<%= tag.svg aria_label: "Icon" %>')
+    expectNoOffenses('<%= tag.svg "aria-label": "Icon" %>')
   })
 
   test("passes for tag.svg with aria-hidden", () => {
-    expectNoOffenses('<%= tag.svg aria_hidden: true %>')
+    expectNoOffenses('<%= tag.svg "aria-hidden": true %>')
+  })
+
+  test("fails for tag.svg with an underscored aria_label key", () => {
+    expectWarning(offenseMessage)
+    assertOffenses('<%= tag.svg aria_label: "Icon" %>')
   })
 
   test("fails for content_tag :svg without accessible text", () => {
