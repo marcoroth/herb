@@ -57,6 +57,16 @@ class ProjectIndexTest < Minitest::Spec
     assert_equal :always, project.graph.context_of(row).ancestor_verdict([], "form")
   end
 
+  test "reports a change when only the root tags of a template changed" do
+    entry = write("index.html.erb", "<div><%= yield :aside %></div>")
+    project = indexed
+
+    assert project.handle_change(entry, "<section><%= yield :aside %></section>")
+    refute project.handle_change(entry, '<section class="wide"><%= yield :aside %></section>')
+    assert project.remove(entry)
+    refute project.remove(entry)
+  end
+
   test "refreshes the root tags of a changed template" do
     row = write("_row.html.erb", "<tr></tr>")
     project = indexed

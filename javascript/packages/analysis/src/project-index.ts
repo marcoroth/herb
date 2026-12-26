@@ -191,11 +191,10 @@ export class ProjectIndex {
 
     const callsChanged = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
     const documentRootChanged = collected.isDocumentRoot ? this.callerIndex.addDocumentRoot(file) : this.callerIndex.removeDocumentRoot(file)
-    const changed = callsChanged || documentRootChanged
+    const rootsChanged = this.callerIndex.setRoots(file, collected.roots)
+    const yieldsChanged = this.callerIndex.replaceLayoutYieldsFrom(file, collected.yields)
 
-    this.callerIndex.setRoots(file, collected.roots)
-
-    return this.callerIndex.replaceLayoutYieldsFrom(file, collected.yields) || changed
+    return callsChanged || documentRootChanged || rootsChanged || yieldsChanged
   }
 
   private removePartial(uri: string): boolean {
@@ -217,10 +216,10 @@ export class ProjectIndex {
       return false
     }
 
-    const documentRootRemoved = this.callerIndex.removeRoots(file)
+    const rootsRemoved = this.callerIndex.removeRoots(file)
     const stoppedCalling = this.callerIndex.removeCallsFrom(file)
 
-    return this.callerIndex.removeCallsTo(file) || stoppedCalling || documentRootRemoved
+    return this.callerIndex.removeCallsTo(file) || stoppedCalling || rootsRemoved
   }
 
   private callSitesIn(file: string, source: string): { sites: Map<string, PartialCallSite[]>, unresolved: number, yields: YieldSite[], isDocumentRoot: boolean, roots: TemplateRoots } | null {

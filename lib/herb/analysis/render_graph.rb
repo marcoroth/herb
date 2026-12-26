@@ -65,16 +65,22 @@ module Herb
         @roots[file] || NO_ROOTS
       end
 
-      #: (String, TemplateRoots) -> void
+      #: (String, TemplateRoots) -> bool
       def set_roots(file, roots)
+        changed = roots_of(file) != roots
+
         @roots[file] = roots
+
+        changed
       end
 
       #: (String) -> bool
       def remove_roots(file)
+        roots_changed = set_roots(file, NO_ROOTS)
+
         @roots.delete(file)
 
-        remove_document_root(file)
+        remove_document_root(file) || roots_changed
       end
 
       #: (String) -> Array[PartialCallSite]

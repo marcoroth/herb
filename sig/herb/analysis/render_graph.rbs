@@ -29,8 +29,8 @@ module Herb
       # : (String) -> TemplateRoots
       def roots_of: (String) -> TemplateRoots
 
-      # : (String, TemplateRoots) -> void
-      def set_roots: (String, TemplateRoots) -> void
+      # : (String, TemplateRoots) -> bool
+      def set_roots: (String, TemplateRoots) -> bool
 
       # : (String) -> bool
       def remove_roots: (String) -> bool

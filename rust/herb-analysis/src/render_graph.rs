@@ -238,14 +238,20 @@ impl RenderGraph {
     self.roots.get(file).cloned().unwrap_or_default()
   }
 
-  pub fn set_roots(&mut self, file: &str, roots: TemplateRoots) {
+  pub fn set_roots(&mut self, file: &str, roots: TemplateRoots) -> bool {
+    let changed = self.roots_of(file) != roots;
+
     self.roots.insert(file.to_string(), roots);
+
+    changed
   }
 
   pub fn remove_roots(&mut self, file: &str) -> bool {
+    let roots_changed = self.set_roots(file, TemplateRoots::default());
+
     self.roots.remove(file);
 
-    self.remove_document_root(file)
+    self.remove_document_root(file) || roots_changed
   }
 
   pub fn callers_of(&self, partial_file: &str) -> &[PartialCallSite] {

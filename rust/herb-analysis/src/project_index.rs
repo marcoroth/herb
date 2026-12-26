@@ -153,9 +153,9 @@ impl ProjectIndex {
       graph.remove_document_root(file)
     };
 
-    graph.set_roots(file, collected.roots);
+    let roots_changed = graph.set_roots(file, collected.roots);
 
-    calls_changed || document_root_changed
+    calls_changed || document_root_changed || roots_changed
   }
 
   fn remove_call_sites(&mut self, file: &str) -> bool {
@@ -163,9 +163,9 @@ impl ProjectIndex {
       return false;
     };
 
-    let document_root_removed = graph.remove_roots(file);
+    let roots_removed = graph.remove_roots(file);
     let stopped_calling = graph.replace_calls_from(file, BTreeMap::new(), 0);
 
-    graph.remove_calls_to(file) || stopped_calling || document_root_removed
+    graph.remove_calls_to(file) || stopped_calling || roots_removed
   }
 }

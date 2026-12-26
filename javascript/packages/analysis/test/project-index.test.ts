@@ -460,6 +460,16 @@ describe("ProjectIndex", () => {
       expect(placements()).toEqual([{ ancestors: [], detached: true }])
     })
 
+    test("reports a change when only the root tags of a template changed", async () => {
+      const index = await analyzerFor({ "app/views/posts/index.html.erb": `<div><%= yield :aside %></div>` })
+      const uri = uriFor("app/views/posts/index.html.erb")
+
+      expect(index.handleChange(uri, `<section><%= yield :aside %></section>`)).toBe(true)
+      expect(index.handleChange(uri, `<section class="wide"><%= yield :aside %></section>`)).toBe(false)
+      expect(index.remove(uri)).toBe(true)
+      expect(index.remove(uri)).toBe(false)
+    })
+
     test("refreshes the root tags of a changed template", async () => {
       const index = await analyzerFor()
       const card = "app/views/posts/_card.html.erb"
