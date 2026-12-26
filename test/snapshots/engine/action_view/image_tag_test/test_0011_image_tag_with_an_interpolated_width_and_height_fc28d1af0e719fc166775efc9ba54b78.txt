@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0011_image_tag with an interpolated width and height"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: \\\"\\\#{width}x\\\#{height}\\\" %>\", locals: {width: 16, height: 32}, options: {action_view_helpers: true}}"
+---
+<img width="16" height="32" src="/icon.png" />

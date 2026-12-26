@@ -78,8 +78,11 @@ module Herb
         # : (Array[Herb::AST::Node]) -> void
         def inline_nested: (Array[Herb::AST::Node]) -> void
 
-        # : (String) -> Herb::AST::DocumentNode?
-        def parse: (String) -> Herb::AST::DocumentNode?
+        # : (String) -> bool
+        def declares_region?: (String) -> bool
+
+        # : (String, **untyped) -> Herb::AST::DocumentNode?
+        def parse: (String, **untyped) -> Herb::AST::DocumentNode?
 
         # : (Herb::AST::Node, Array[String]) -> String
         def opening_for: (Herb::AST::Node, Array[String]) -> String

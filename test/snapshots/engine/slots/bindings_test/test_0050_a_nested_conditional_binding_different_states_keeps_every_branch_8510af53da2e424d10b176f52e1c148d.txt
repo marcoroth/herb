@@ -1,0 +1,39 @@
+---
+source: "Engine::Slots::BindingsTest#test_0050_a nested conditional binding different states keeps every branch"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><% if a %><% if b %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { label: title }) %><% end %><% else %><%= render("shared/album_card", state: { open: modal_open }) %><% end %></div>
+---
+{
+  "slots": {
+    "0": "conditional",
+    "1": "conditional",
+    "2": "child",
+    "3": "child",
+    "4": "child"
+  },
+  "bindings": {
+    "2": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "open": "modal_open"
+      }
+    },
+    "3": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "label": "title"
+      }
+    },
+    "4": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "open": "modal_open"
+      }
+    }
+  }
+}

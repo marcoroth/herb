@@ -1,4 +1,4 @@
-import type { ApplyReport, ItemValues, Payload, Slot } from "../types"
+import type { ApplyReport, ItemValues, Occurrence, Payload, Slot } from "../types"
 
 export type MutationStatus = "confirmed" | "failed" | "stale" | "detached"
 export type MutationTransport = (request: MutationRequest, signal: AbortSignal) => Promise<Payload | null>
@@ -12,7 +12,7 @@ export interface MutationTarget {
   file: string
   index?: number
   name?: string
-  occurrence?: number
+  occurrence?: Occurrence
 }
 
 export interface SubmitOptions {
@@ -49,5 +49,6 @@ export interface Sending {
   options: SubmitOptions
   key: string
   slot: Slot | null
+  targeted: boolean
   inserted?: Promise<void>
 }

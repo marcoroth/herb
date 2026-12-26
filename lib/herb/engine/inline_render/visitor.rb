@@ -4,6 +4,7 @@
 require_relative "../../visitor"
 require_relative "../../visitor/context_aware"
 require_relative "../../visitor/experimental"
+require_relative "../slots/region_scope"
 
 module Herb
   class Engine
@@ -160,6 +161,7 @@ module Herb
           partial = parse(source)
 
           return [node] unless partial
+          return [node] if declares_region?(source)
 
           @inlining.push(path.to_s)
 
@@ -189,12 +191,19 @@ module Herb
           nil
         end
 
-        #: (String) -> Herb::AST::DocumentNode?
-        def parse(source)
+        #: (String) -> bool
+        def declares_region?(source)
+          document = parse(source, herb_directives: true)
+
+          !document.nil? && !Slots::RegionScope.key_expression_in(document.children).nil?
+        end
+
+        #: (String, **untyped) -> Herb::AST::DocumentNode?
+        def parse(source, **overrides)
           configured = context.options[:parser_options] || {} #: Hash[Symbol, untyped]
           options = Herb::Visitor.parser_options_for([self], configured)
 
-          result = ::Herb.parse(source, **options, track_whitespace: true)
+          result = ::Herb.parse(source, **options, track_whitespace: true, **overrides)
 
           return nil if result.errors.any?
 
