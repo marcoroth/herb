@@ -35,6 +35,9 @@ module Herb
         # : (Hash[String, untyped]) -> PartialCallSite
         def self.from: (Hash[String, untyped]) -> PartialCallSite
 
+        # : () -> bool
+        def layout?: () -> bool
+
         # : () -> Hash[String, untyped]
         def to_h: () -> Hash[String, untyped]
       end
