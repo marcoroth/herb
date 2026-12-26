@@ -439,6 +439,10 @@ impl Config {
     let version = options.version.unwrap_or(DEFAULT_VERSION);
 
     if path_or_file.ends_with(CONFIG_PATH) {
+      if options.create_if_missing && !path_or_file.exists() {
+        return Self::create_default_config(path_or_file.parent().unwrap_or(Path::new(".")), options.silent, version);
+      }
+
       if !options.silent {
         Self::warn_about_misnamed_config_files(path_or_file.parent().unwrap_or(Path::new(".")), &[]);
       }

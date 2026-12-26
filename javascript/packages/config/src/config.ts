@@ -1359,6 +1359,12 @@ export class Config {
 
     try {
       if (pathOrFile.endsWith(this.configPath)) {
+        if (createIfMissing && !this.exists(pathOrFile)) {
+          const configPath = path.resolve(pathOrFile)
+
+          return await this.createDefaultConfig(path.dirname(configPath), silent, notify, version, configPath)
+        }
+
         return await this.loadFromExplicitPath(pathOrFile, silent, notify, version, exitOnError)
       }
 
@@ -1606,6 +1612,7 @@ export class Config {
       }
 
       if (created) {
+        await fs.mkdir(path.dirname(configPath), { recursive: true })
         await fs.writeFile(configPath, this.createConfigYamlString(mutation, version), "utf-8")
       } else {
         aliasedTargets = await this.mutateConfigFile(configPath, mutation)
@@ -1949,11 +1956,11 @@ export class Config {
     projectRoot: string,
     silent: boolean,
     notify: boolean,
-    version: string
+    version: string,
+    configPath: string = this.configPathFromProjectPath(projectRoot)
   ): Promise<Config> {
-    const configPath = this.configPathFromProjectPath(projectRoot)
-
     try {
+      await fs.mkdir(path.dirname(configPath), { recursive: true })
       await this.mutateConfigFile(configPath, {})
 
       if (notify) {

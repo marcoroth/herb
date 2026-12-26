@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use herb_config::{apply_mutation_to_yaml_string, create_config_yaml_string, enable_rules, mutate_config_file, HerbConfigOptions};
+use herb_config::{apply_mutation_to_yaml_string, create_config_yaml_string, enable_rules, mutate_config_file, Config, HerbConfigOptions};
 
 fn disable(rule_name: &str) -> HerbConfigOptions {
   serde_yaml::from_str(&format!("linter:\n  rules:\n    {}:\n      enabled: false\n", rule_name)).unwrap()
@@ -235,4 +235,16 @@ fn enable_rules_supports_an_empty_flow_mapping() {
 #[test]
 fn enable_rules_supports_a_file_with_only_comments() {
   assert_enables_target("# hi\n", "# hi\nlinter:\n  rules:\n    target:\n      enabled: true\n");
+}
+
+#[test]
+fn load_for_cli_creates_a_missing_explicit_config_file() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join("config/.herb.yml");
+
+  Config::load_for_cli(&config_path, None, true).unwrap();
+
+  assert!(fs::read_to_string(&config_path)
+    .unwrap()
+    .contains("# This file configures Herb for your project and team."));
 }

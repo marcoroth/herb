@@ -2589,6 +2589,23 @@ describe("@herb-tools/config", () => {
       expect(config.linter?.rules?.["target"]?.enabled).toBe(true)
     })
 
+    test("load creates a missing explicit config file when createIfMissing is set", async () => {
+      const configPath = join(testDir, "config/.herb.yml")
+
+      const config = await Config.load(configPath, { version: "0.11.3", silent: true, createIfMissing: true })
+
+      expect(config.path).toBe(configPath)
+      expect(readFileSync(configPath, "utf-8")).toContain("# This file configures Herb for your project and team.")
+      expect(existsSync(join(testDir, ".herb.yml"))).toBe(false)
+    })
+
+    test("load rejects a missing explicit config file by default", async () => {
+      const configPath = join(testDir, "config/.herb.yml")
+
+      await expect(Config.load(configPath, { version: "0.11.3", silent: true })).rejects.toThrow("Config file not found")
+      expect(existsSync(configPath)).toBe(false)
+    })
+
     test("enableRules reports values that are aliased elsewhere", async () => {
       const configPath = createTestFile(testDir, ".herb.yml", dedent`
         version: 0.11.3

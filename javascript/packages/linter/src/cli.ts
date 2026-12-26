@@ -3,7 +3,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from "@herb-tools/config"
 
 import { existsSync, statSync } from "fs"
-import { resolve, relative } from "path"
+import { dirname, resolve, relative } from "path"
 import { setFlagsFromString } from "node:v8"
 import { colorize } from "@herb-tools/highlighter"
 import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
@@ -384,7 +384,13 @@ export class CLI {
     }
 
     if (enable) {
-      const config = await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
+      const explicitConfigPath = configFile?.endsWith(Config.configPath) ? resolve(configFile) : undefined
+
+      const config = explicitConfigPath && !existsSync(explicitConfigPath)
+        ? Config.fromObject({}, { projectPath: dirname(explicitConfigPath), version })
+        : await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
+
+      const targetPath = explicitConfigPath ?? config.path
 
       const context: ProcessingContext = { projectPath: configFile ? this.projectPath : config.projectPath, configPath: configFile, loadCustomRules }
 
@@ -396,8 +402,8 @@ export class CLI {
         return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
       })
 
-      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(config.path, enable, version)
-      const configPath = relative(process.cwd(), config.path)
+      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(targetPath, enable, version)
+      const configPath = relative(process.cwd(), targetPath)
 
       if (created) {
         console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)

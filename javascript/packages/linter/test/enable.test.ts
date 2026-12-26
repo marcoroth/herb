@@ -149,6 +149,31 @@ describe("--enable", () => {
     `)
   })
 
+  test("creates a missing --config-file", () => {
+    const { stdout, status } = run(["--config-file", "config/.herb.yml", "--enable", "html-no-title-attribute"])
+
+    expect(status).toBe(0)
+    expect(stdout).toContain("✓ Created config/.herb.yml")
+    expect(readFileSync(join(directory, "config/.herb.yml"), "utf-8")).toContain("html-no-title-attribute:")
+    expect(existsSync(configPath)).toBe(false)
+  })
+
+  test("doesn't create a missing --config-file for an unknown rule", () => {
+    const { status } = run(["--config-file", "config/.herb.yml", "--enable", "zzzzzzzzzzzz"])
+
+    expect(status).toBe(1)
+    expect(existsSync(join(directory, "config"))).toBe(false)
+  })
+
+  test("--init creates a missing --config-file", () => {
+    const { stdout, status } = run(["--config-file", "config/.herb.yml", "--init"])
+
+    expect(status).toBe(0)
+    expect(stdout).toContain(`✓ Configuration initialized at ${join(directory, "config/.herb.yml")}`)
+    expect(existsSync(join(directory, "config/.herb.yml"))).toBe(true)
+    expect(existsSync(configPath)).toBe(false)
+  })
+
   test("finds custom rules in the project root when using --config-file", () => {
     const explicitConfigPath = join(directory, "config/.herb.yml")
 
