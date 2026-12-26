@@ -317,3 +317,38 @@ fn enable_rules_keeps_a_config_with_chained_merges_loadable() {
   assert_eq!(rules["other"].enabled, Some(false));
   assert_eq!(rules["target"].enabled, Some(true));
 }
+
+#[test]
+fn enable_rules_keeps_the_comments_of_a_flow_mapping() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter:\n  rules: { # first\n    # second\n    other: { enabled: false }, # third, still third\n    # fourth\n    another: { severity: '#x' } # fifth\n    # sixth\n  } # last\n",
+    "version: 0.11.3\nlinter:\n  rules: # first\n    # second\n    other: { enabled: false } # third, still third\n    # fourth\n    another: { severity: '#x' } # fifth\n    target:\n      enabled: true\n    # sixth # last\n",
+  );
+}
+
+#[test]
+fn enable_rules_keeps_the_comments_of_an_empty_flow_mapping() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter:\n  rules: &rules { # first\n    # second\n  }\n",
+    "version: 0.11.3\nlinter:\n  rules: &rules # first\n    # second\n    target:\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_reports_values_that_are_aliased_elsewhere() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  fs::write(
+    &config_path,
+    "version: 0.11.3\nlinter:\n  rules:\n    scalar-anchor:\n      enabled: &flag false\n    block-anchor: &disabled\n      enabled: false\n    unused-anchor: &unused\n      enabled: false\n    scalar-alias:\n      enabled: *flag\n    block-alias:\n      <<: [*disabled]\n",
+  )
+  .unwrap();
+
+  let result = enable_rules(&config_path, &["scalar-anchor", "block-anchor", "unused-anchor", "block-alias"], None).unwrap();
+
+  assert_eq!(
+    result.aliased_targets,
+    ["linter.rules.scalar-anchor.enabled", "linter.rules.block-anchor.enabled"]
+  );
+}

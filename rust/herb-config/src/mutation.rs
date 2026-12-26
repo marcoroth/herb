@@ -63,16 +63,22 @@ fn prepare_mapping(document: &mut yerba::Document, path: &str, mutation: &Value)
     return replace_value(document, path, &format!("<<: {}", source));
   }
 
-  let properties = node_properties(&source);
+  let is_flow = document.get_collection_style(path) == Some("flow");
 
   if document.keys_at(path).is_empty() {
-    return replace_value(document, path, &format!("{}\n{}", properties, yaml_text(document, path, mutation)?));
+    let lines = if is_flow {
+      flow_mapping_lines(document, path)?
+    } else {
+      vec![node_properties(&source)]
+    };
+
+    return replace_value(document, path, &format!("{}\n{}", lines.join("\n"), yaml_text(document, path, mutation)?));
   }
 
-  if document.get_collection_style(path) == Some("flow") && adds_entries(document, path, mutation) {
-    let entries = flow_entries(document, path)?;
+  if is_flow && adds_entries(document, path, mutation) {
+    let lines = flow_mapping_lines(document, path)?;
 
-    return replace_value(document, path, &format!("{}\n{}", properties, entries));
+    return replace_value(document, path, &lines.join("\n"));
   }
 
   Ok(())
@@ -96,32 +102,58 @@ fn node_properties(source: &str) -> String {
     .join(" ")
 }
 
-/// The entries of the flow mapping at `path`, one per line. Keys and values are
-/// taken from the source, so aliases, anchors and quotes are kept.
-fn flow_entries(document: &yerba::Document, path: &str) -> Result<String, String> {
+/// The lines of the flow mapping at `path` in block style, starting with what
+/// stays next to its key. Keys, values and comments are taken from the source, so
+/// aliases, anchors and quotes are kept.
+fn flow_mapping_lines(document: &yerba::Document, path: &str) -> Result<Vec<String>, String> {
+  let fail = || format!("failed to update `{}`: could not read its entries", path);
   let source = document.to_string();
+  let records = document.node_records();
+  let index = records.iter().position(|record| record.selector == path).ok_or_else(fail)?;
+  let mapping = &records[index].location;
+  let text = source.get(mapping.start_offset..mapping.end_offset).ok_or_else(fail)?;
 
-  let entries = document
-    .keys_at(path)
-    .iter()
-    .map(|key| {
-      let info = document.get_node_info(&format!("{}.{}", path, key));
-      let name = source.get(info.key_location.start_offset..info.key_location.end_offset).unwrap_or_default();
-      let value = source.get(info.location.start_offset..info.location.end_offset).unwrap_or_default();
+  let mut lines = vec![node_properties(text)];
+  let mut position = mapping.start_offset + text.find('{').ok_or_else(fail)? + 1;
 
-      if name.is_empty() {
-        return Err(format!("failed to update `{}`: could not read `{}`", path, key));
-      }
+  for entry in records.iter().filter(|record| record.parent == Some(index)) {
+    let (key, value) = (&entry.key_location, &entry.location);
+    let name = source.get(key.start_offset..key.end_offset).ok_or_else(fail)?;
 
-      Ok(format!("{}: {}", name, value.replace('\n', "\n  ")).trim_end().to_string())
-    })
-    .collect::<Result<Vec<_>, _>>()?;
+    push_comments(&mut lines, source.get(position..key.start_offset).ok_or_else(fail)?);
 
-  Ok(entries.join("\n"))
+    if entry.has_value {
+      let value = source.get(value.start_offset..value.end_offset).ok_or_else(fail)?;
+
+      lines.push(format!("{}: {}", name, value.replace('\n', "\n  ")));
+    } else {
+      lines.push(format!("{}:", name));
+    }
+
+    position = value.end_offset;
+  }
+
+  push_comments(&mut lines, source.get(position..mapping.end_offset - 1).ok_or_else(fail)?);
+
+  Ok(lines)
+}
+
+/// Adds the comments between two entries of a flow mapping. A comment on the same
+/// line as the previous entry stays next to it.
+fn push_comments(lines: &mut Vec<String>, separator: &str) {
+  for (index, line) in separator.lines().enumerate() {
+    let Some(start) = line.find('#') else { continue };
+    let comment = line[start..].trim_end();
+
+    match lines.last_mut() {
+      Some(previous) if index == 0 => *previous = format!("{} {}", previous, comment).trim_start().to_string(),
+      _ => lines.push(comment.to_string()),
+    }
+  }
 }
 
 /// Replaces the value at `path` in place. The first line of `value` holds the
-/// anchor and tag, the mapping follows on the lines after it.
+/// anchor, tag and comment next to the key, the mapping follows on the lines after it.
 fn replace_value(document: &mut yerba::Document, path: &str, value: &str) -> Result<(), String> {
   let source = document.to_string();
   let info = document.get_node_info(path);
@@ -266,6 +298,8 @@ pub fn mutate_config_file(config_path: &Path, mutation: &HerbConfigOptions, vers
 pub struct EnableRulesResult {
   pub enabled: Vec<String>,
   pub already_enabled: Vec<String>,
+  /// The written paths that are aliased elsewhere, so the keys using them changed too.
+  pub aliased_targets: Vec<String>,
   pub created: bool,
 }
 
@@ -293,6 +327,41 @@ fn explicitly_enabled_rules(yaml: &str) -> Result<Vec<String>, String> {
   )
 }
 
+/// The `enabled` paths of the given rules where the value, or a block containing
+/// it, carries an anchor that is aliased elsewhere in the config.
+fn aliased_rule_targets(yaml: &str, rule_names: &[String]) -> Result<Vec<String>, String> {
+  let document = yerba::parse(yaml).map_err(|error| format!("failed to parse YAML: {}", error))?;
+  let records = document.node_records();
+  let source_of = |location: &yerba::Location| yaml.get(location.start_offset..location.end_offset).unwrap_or_default().trim();
+
+  let aliased: Vec<&str> = records
+    .iter()
+    .filter(|record| record.node_type == yerba::NodeType::NotFound)
+    .filter_map(|record| source_of(&record.location).strip_prefix('*'))
+    .collect();
+
+  let is_aliased = |path: &str| {
+    records.iter().filter(|record| record.selector == path).any(|record| {
+      node_properties(source_of(&record.location))
+        .split(' ')
+        .filter_map(|property| property.strip_prefix('&'))
+        .any(|anchor| aliased.contains(&anchor))
+    })
+  };
+
+  Ok(
+    rule_names
+      .iter()
+      .filter(|rule_name| {
+        let rule = format!("linter.rules.{}", rule_name);
+
+        is_aliased("linter") || is_aliased("linter.rules") || is_aliased(&rule) || is_aliased(&format!("{}.enabled", rule))
+      })
+      .map(|rule_name| format!("linter.rules.{}.enabled", rule_name))
+      .collect(),
+  )
+}
+
 /// Opts in to linter rules by setting `enabled: true` for each of them in the
 /// given config file. A missing config file is created from the default template.
 ///
@@ -302,13 +371,13 @@ fn explicitly_enabled_rules(yaml: &str) -> Result<Vec<String>, String> {
 pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&str>) -> Result<EnableRulesResult, String> {
   let created = !config_path.exists();
 
-  let existing = if created {
-    Vec::new()
+  let contents = if created {
+    String::new()
   } else {
-    let contents = std::fs::read_to_string(config_path).map_err(|error| format!("failed to read {}: {}", config_path.display(), error))?;
-
-    explicitly_enabled_rules(&contents)?
+    std::fs::read_to_string(config_path).map_err(|error| format!("failed to read {}: {}", config_path.display(), error))?
   };
+
+  let existing = explicitly_enabled_rules(&contents)?;
 
   let mut result = EnableRulesResult { created, ..Default::default() };
 
@@ -334,6 +403,8 @@ pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&st
       .collect();
 
     let mutation: HerbConfigOptions = serde_json::from_value(serde_json::json!({ "linter": { "rules": rules } })).map_err(|error| error.to_string())?;
+
+    result.aliased_targets = aliased_rule_targets(&contents, &result.enabled)?;
 
     mutate_config_file(config_path, &mutation, version)?;
   }

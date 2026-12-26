@@ -204,6 +204,11 @@ export class CLI {
 
         const config = await Config.loadForCLI(configPath, version, true)
 
+        if (!Config.exists(config.path)) {
+          console.error(`\n✗ Configuration could not be created at ${config.path}\n`)
+          process.exit(1)
+        }
+
         await Config.mutateConfigFile(config.path, {
           formatter: {
             enabled: true

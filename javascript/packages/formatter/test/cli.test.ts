@@ -70,6 +70,17 @@ describe("CLI Binary", () => {
     await rm("test-dir", { recursive: true }).catch(() => {})
   }
 
+  it("should fail when --init can't create the config file", async () => {
+    await mkdir("test-dir")
+    await writeFile("test-dir/blocked", "")
+
+    const result = await execBinary(["--init", "--config-file", "test-dir/blocked/.herb.yml"])
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toBe("")
+    expect(result.stderr).toContain(`✗ Configuration could not be created at ${resolve("test-dir/blocked/.herb.yml")}`)
+  })
+
   it("should show help when --help flag is provided", async () => {
     const result = await execBinary(["--help"])
 

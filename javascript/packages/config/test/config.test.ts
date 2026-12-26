@@ -2612,6 +2612,25 @@ describe("@herb-tools/config", () => {
       expect(Config.applyMutationToYamlString("", mutation)).toBe("linter:\n  rules:\n    target:\n      enabled: true\n")
     })
 
+    test("enableRules keeps a version that is inherited through a merge key", async () => {
+      const original = "x-base: &base\n  version: 0.8.0\n<<: *base\n"
+      const configPath = createTestFile(testDir, ".herb.yml", original)
+
+      await Config.enableRules(configPath, ["target"])
+
+      expect(readFileSync(configPath, "utf-8")).toBe(`${original}linter:\n  rules:\n    target:\n      enabled: true\n`)
+    })
+
+    test("load writes the given version to a created config file", async () => {
+      const configPath = join(testDir, ".herb.yml")
+
+      await Config.load(configPath, { version: "0.9.0", silent: true, createIfMissing: true })
+
+      const config = await Config.load(configPath, { version: "0.11.3", silent: true })
+
+      expect(config.configVersion).toBe("0.9.0")
+    })
+
     test("load creates a missing explicit config file when createIfMissing is set", async () => {
       const configPath = join(testDir, "config/.herb.yml")
 

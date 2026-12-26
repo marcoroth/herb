@@ -261,6 +261,12 @@ export class CLI {
       }
 
       const config = await Config.loadForCLI(configPath, version, true)
+
+      if (!Config.exists(config.path)) {
+        console.error(`\n✗ Configuration could not be created at ${config.path}\n`)
+        process.exit(1)
+      }
+
       const extensionAdded = addHerbExtensionRecommendation(this.projectPath)
 
       console.log(`\n✓ Configuration initialized at ${config.path}`)
@@ -402,8 +408,12 @@ export class CLI {
         return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
       })
 
-      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(targetPath, enable, version)
       const configPath = relative(process.cwd(), targetPath)
+
+      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(targetPath, enable, version).catch((error: Error) => {
+        console.error(`\n✗ Could not update ${configPath}: ${error.message}\n`)
+        process.exit(1)
+      })
 
       if (created) {
         console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)

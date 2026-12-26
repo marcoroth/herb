@@ -1538,7 +1538,7 @@ export class Config {
 
         this.applyMutationToDocument(document, document.contents, mutation, effective)
 
-        if (!document.get("version")) {
+        if (!document.get("version") && !effective?.version) {
           document.set("version", DEFAULT_VERSION)
         }
 
@@ -1987,7 +1987,7 @@ export class Config {
   ): Promise<Config> {
     try {
       await fs.mkdir(path.dirname(configPath), { recursive: true })
-      await this.mutateConfigFile(configPath, {})
+      await fs.writeFile(configPath, this.createConfigYamlString({}, version), "utf-8")
 
       if (notify) {
         console.error(`✓ Created default configuration at ${configPath}`)

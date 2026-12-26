@@ -174,6 +174,27 @@ describe("--enable", () => {
     expect(existsSync(configPath)).toBe(false)
   })
 
+  test("--init fails when the config file can't be created", () => {
+    writeFileSync(join(directory, "blocked"), "")
+
+    const { stdout, stderr, status } = run(["--config-file", "blocked/.herb.yml", "--init"])
+
+    expect(status).toBe(1)
+    expect(stdout).toBe("")
+    expect(stderr).toContain(`✗ Configuration could not be created at ${join(directory, "blocked/.herb.yml")}`)
+    expect(existsSync(join(directory, ".vscode"))).toBe(false)
+  })
+
+  test("fails without a stack trace when the config file can't be created", () => {
+    writeFileSync(join(directory, "blocked"), "")
+
+    const { stderr, status } = run(["--config-file", "blocked/.herb.yml", "--enable", "html-no-title-attribute"])
+
+    expect(status).toBe(1)
+    expect(stderr).toContain("✗ Could not update blocked/.herb.yml:")
+    expect(stderr).not.toContain("    at ")
+  })
+
   test("finds custom rules in the project root when using --config-file", () => {
     const explicitConfigPath = join(directory, "config/.herb.yml")
 
