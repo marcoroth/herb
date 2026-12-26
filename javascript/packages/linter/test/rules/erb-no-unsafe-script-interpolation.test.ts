@@ -453,5 +453,33 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <% end %>
       `)
     })
+
+    test("second options hash is ignored when the first argument is a hash", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag({ type: "text/javascript" }, { type: "text/html" }) do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("options after a variable first argument do not skip javascript_tag block", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(opts, type: "text/html") do %>
+          const name = <%= @name %>;
+        <% end %>
+      `)
+    })
+
+    test("options after a nil first argument skip javascript_tag block with type text/html", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag(nil, type: "text/html") do %>
+          <div><%= @name %></div>
+        <% end %>
+      `)
+    })
   })
 })
