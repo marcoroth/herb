@@ -160,6 +160,22 @@ describe("IdentityPrinter", () => {
     })
 
     test.each([
+      [[`<%= tag.div "x" %>`, `tail`]],
+      [[`<%= tag.div "x" %>`, `\n`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `tail`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `\n`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `<%= stylesheet_link_tag "c", "d" %>`]],
+      [[`<%= javascript_include_tag "a", "b" %>`, `<%= javascript_include_tag "a", "b" %>`]],
+      [[`<%= javascript_include_tag "a", "b", "c" %>`, `<%= javascript_include_tag "a", "b", "c" %>`, `tail`]],
+    ])("prints the nodes of separately parsed templates %j", (templates) => {
+      const nodes = templates.flatMap(template =>
+        Herb.parse(template, { track_whitespace: true, action_view_helpers: true }).value.children
+      )
+
+      expect(IdentityPrinter.print(nodes)).toBe(templates.join(""))
+    })
+
+    test.each([
       [`<%= tag.br "x" %>`, `<%= tag.br "x" %>`],
       [`<%= tag.br do %>x<% end %>`, `<%= tag.br do %>x`],
       [`<%= tag.div do %>x`, `<%= tag.div do %>x`],

@@ -4,12 +4,16 @@ import { getNodesBeforePosition, getNodesAfterPosition, getSourceBody, isERBOpen
 import type * as Nodes from "@herb-tools/core"
 import type { Location } from "@herb-tools/core"
 
+function isZeroWidth(location: Location): boolean {
+  return isPositionEqual(location.start, location.end)
+}
+
 function helperCallLocation(node: Nodes.Node): Location | null {
   if (!isHTMLElementNode(node) || !isERBOpenTagNode(node.open_tag)) return null
 
   const location = node.open_tag.location
 
-  return location && !isPositionEqual(location.start, location.end) ? location : null
+  return location && !isZeroWidth(location) ? location : null
 }
 
 /**
@@ -65,22 +69,26 @@ export class IdentityPrinter extends Printer {
   /**
    * An asset helper call with several sources, like `<%= javascript_include_tag "a", "b" %>`, is
    * parsed into one element per source. Every element carries the whole ERB tag, and the elements
-   * are separated by a line break that sits at the start of that tag.
+   * are separated by a zero-width line break that sits at the start of that tag.
    */
   private isRepeatedHelperCall(node: Nodes.Node): boolean {
     const start = this.printedHelperCall?.start
 
     if (!start) return false
 
-    if (isHTMLTextNode(node) && node.location && isPositionEqual(node.location.start, start)) {
+    if (isHTMLTextNode(node) && node.location && isZeroWidth(node.location) && isPositionEqual(node.location.start, start)) {
       this.afterHelperCallSeparator = true
 
       return true
     }
 
+    if (!this.afterHelperCallSeparator) return false
+
+    this.afterHelperCallSeparator = false
+
     const location = helperCallLocation(node)
 
-    return this.afterHelperCallSeparator && !!location && isPositionEqual(location.start, start)
+    return !!location && isPositionEqual(location.start, start)
   }
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
