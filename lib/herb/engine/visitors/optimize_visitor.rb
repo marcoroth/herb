@@ -24,6 +24,10 @@ module Herb
     # A visitor that marks elements, like `Slots::Visitor`, needs the resolved markup to put its
     # markers on, so with one in the stack only an expression as the tag name keeps the call.
     #
+    # Action View writes the tag for a helper that stays a call, so nothing another visitor adds to
+    # an element reaches it. The rules of a `<style scoped>` block don't match that tag, and
+    # `SourceAttributionVisitor` leaves it without a `data-herb-source`.
+    #
     # An output tag whose Ruby is a single string, integer, or float literal renders the same text
     # every time, so the visitor folds it into the template text around it. `<%= "hello" %>`
     # compiles to the text `hello`, with nothing left to evaluate when the template renders. The
