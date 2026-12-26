@@ -291,6 +291,37 @@ describe("Outbox", () => {
     expect(document.querySelector("#message_9")?.textContent).toContain("Sent")
   })
 
+  test("a throwing `confirmKey` rejects after the response is applied, and retry does not send the write again", async () => {
+    let sent = 0
+
+    const outbox = build(() => {
+      sent += 1
+
+      return Promise.resolve(confirmPayload("message_2", "from the server"))
+    })
+
+    const submitted = outbox.submit({
+      url: "/messages",
+      body: {},
+      key: "temporary",
+      into: { file: FILE, index: 0 },
+      values: { body: "draft" },
+      confirmKey: () => {
+        throw new Error("no key in the response")
+      },
+    })
+
+    await expect(submitted).rejects.toThrow("no key in the response")
+
+    const slot = slots.slot(FILE, 0, 0)!
+
+    expect([...slot.items.keys()]).toEqual(["message_1", "temporary", "message_2"])
+    expect(document.querySelector("#message_2 span")?.textContent).toBe("from the server")
+    expect(document.querySelectorAll("em")[1].textContent).toBe("Sent")
+    expect(outbox.retry("temporary")).toBeNull()
+    expect(sent).toBe(1)
+  })
+
   test("a failed row survives a refetch that does not list it, and retry and discard still reach it", async () => {
     let attempts = 0
     const outbox = build(() => {
@@ -630,6 +661,40 @@ describe("a submit that names no occurrence", () => {
     expect(outcome.key).toBe("message_9")
     expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
     expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "before"])
+  })
+
+  test("a throwing `confirmKey` still applies the confirm when several copies hold the collection", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    let sent = 0
+
+    const outbox = build(() => {
+      sent += 1
+
+      return Promise.resolve({
+        template: PARTIAL,
+        version: "cccccccc",
+        occurrence: "conversation_8.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } } },
+      })
+    })
+
+    const submitted = outbox.submit({
+      url: "/messages",
+      body: {},
+      key: "temporary",
+      into: { file: PARTIAL, name: "messages" },
+      values: {},
+      confirmKey: () => {
+        throw new Error("no key in the response")
+      },
+    })
+
+    await expect(submitted).rejects.toThrow("no key in the response")
+
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+    expect(outbox.retry("temporary")).toBeNull()
+    expect(sent).toBe(1)
   })
 
   test("takes the key from the named collection when the confirm lists another one first", async () => {

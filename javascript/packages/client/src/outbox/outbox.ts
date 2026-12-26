@@ -275,13 +275,20 @@ export class Outbox {
 
     let confirmed = key
     let narrowed = payload
+    let rejection: { error: unknown } | null = null
 
     if (record.targeted) {
       const index = this.respondingIndex(record, payload)
 
       narrowed = this.narrow(payload, index)
 
-      const real = options.confirmKey ? options.confirmKey(payload, key) : this.realKey(payload, index, key)
+      let real: string | null = null
+
+      try {
+        real = options.confirmKey ? options.confirmKey(payload, key) : this.realKey(payload, index, key)
+      } catch (error) {
+        rejection = { error }
+      }
 
       if (real && real !== key) {
         if (!slot || this.slots.rekeyItem(slot, key, real)) {
@@ -298,15 +305,16 @@ export class Outbox {
       report = this.slots.apply(narrowed, { items: "merge" })
     }, (record.slot && hostOf(record.slot.anchor)) || document)
 
-    if (report.applied === 0 && report.deferred.some((deferred) => deferred.reason === "stale-version")) {
-      this.settle(record, confirmed)
-      this.records.delete(key)
-
-      return { status: "stale", key: confirmed, report }
-    }
-
     this.settle(record, confirmed)
     this.records.delete(key)
+
+    if (rejection) {
+      throw rejection.error
+    }
+
+    if (report.applied === 0 && report.deferred.some((deferred) => deferred.reason === "stale-version")) {
+      return { status: "stale", key: confirmed, report }
+    }
 
     return { status: statusOf(slot, "confirmed"), key: confirmed, report }
   }
