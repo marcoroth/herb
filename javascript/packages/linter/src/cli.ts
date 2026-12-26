@@ -196,7 +196,7 @@ export class CLI {
     return []
   }
 
-  protected async rejectUnknownRules(ruleNames: string[], flag: string, context: ProcessingContext, formatOption: FormatOption): Promise<void> {
+  protected async rejectUnknownRules(ruleNames: string[], flag: string, context: ProcessingContext, formatOption: FormatOption, details?: () => Promise<string>): Promise<void> {
     const unknownRules = await this.fileProcessor.findUnknownRules(ruleNames, context, formatOption, this.additionalRuleNames())
 
     if (unknownRules.length === 0) return
@@ -207,7 +207,11 @@ export class CLI {
       return `✗ Unknown rule ${colorize(name, "cyan")} passed to ${flag}.${suggestionText}`
     })
 
-    this.exitWithError(messages.join("\n"), formatOption)
+    if (details) {
+      messages.push(await details())
+    }
+
+    this.exitWithError(messages.filter(Boolean).join("\n"), formatOption)
   }
 
   protected async afterProcess(_results: any, _outputOptions: any): Promise<void> {
@@ -382,7 +386,15 @@ export class CLI {
     if (enable) {
       const config = await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
 
-      await this.rejectUnknownRules(enable, "--enable", { projectPath: config.projectPath, configPath: configFile, loadCustomRules }, formatOption)
+      const context: ProcessingContext = { projectPath: config.projectPath, configPath: configFile, loadCustomRules }
+
+      await this.rejectUnknownRules(enable, "--enable", context, formatOption, async () => {
+        const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)
+
+        if (disabledRules.length === 0) return ""
+
+        return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
+      })
 
       const { enabled, alreadyEnabled, created } = await Config.enableRules(config.path, enable, version)
       const configPath = relative(process.cwd(), config.path)

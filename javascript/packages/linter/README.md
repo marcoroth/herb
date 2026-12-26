@@ -336,7 +336,7 @@ npx @herb-tools/linter --enable html-no-title-attribute
 npx @herb-tools/linter --enable html-no-title-attribute,html-no-style-elements
 ```
 
-This writes `enabled: true` for each rule and keeps the rest of the file as it is, including comments. If your project doesn't have a `.herb.yml` yet, Herb creates one, like `--init` does. The command only updates the configuration and doesn't lint any files.
+This writes `enabled: true` for each rule and keeps the rest of the file as it is, including comments. If your project doesn't have a `.herb.yml` yet, Herb creates one, like `--init` does. The command only updates the configuration and doesn't lint any files. If a rule name isn't recognized, Herb lists the rules that are currently disabled in your project.
 
 **Autofix:**
 

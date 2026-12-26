@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
+import { rules } from "../src/rules.js"
 import { version } from "../package.json"
 
 const binary = resolve(__dirname, "../bin/herb-lint")
@@ -122,12 +123,47 @@ describe("--enable", () => {
     expect(readFileSync(configPath, "utf-8")).toBe(content)
   })
 
-  test("rejects unknown rules without writing a config", () => {
-    const { stdout, stderr, status } = run(["--enable", "html-no-title-attribute,html-no-title"])
+  test("rejects unknown rules and lists the disabled ones without writing a config", () => {
+    const { stderr, status } = run(["--enable", "html-no-title-attribute,html-no-title"])
+
+    const disabledRules = rules
+      .filter(ruleClass => new ruleClass().defaultConfig?.enabled === false)
+      .map(ruleClass => `  ${ruleClass.ruleName}`)
+      .sort()
 
     expect(status).toBe(1)
-    expect([stdout, stderr].filter(Boolean).join("\n")).toBe("✗ Unknown rule html-no-title passed to --enable. Did you mean html-no-title-attribute?")
+    expect(stderr).toBe([
+      "✗ Unknown rule html-no-title passed to --enable. Did you mean html-no-title-attribute?",
+      "",
+      "Disabled rules you can enable:",
+      "",
+      ...disabledRules
+    ].join("\n"))
     expect(existsSync(configPath)).toBe(false)
+  })
+
+  test("lists disabled rules based on the project config", () => {
+    writeFileSync(configPath, dedent`
+      version: ${version}
+
+      linter:
+        rules:
+          all:
+            enabled: true
+          html-img-require-alt:
+            enabled: false
+    ` + "\n")
+
+    const { stderr, status } = run(["--enable", "zzzzzzzzzzzz"])
+
+    expect(status).toBe(1)
+    expect(stderr).toBe(dedent`
+      ✗ Unknown rule zzzzzzzzzzzz passed to --enable.
+
+      Disabled rules you can enable:
+
+        html-img-require-alt
+    `)
   })
 
   test.each([
