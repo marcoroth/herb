@@ -10,7 +10,7 @@ position_T position_from_source_with_offset(const char* source, size_t offset) {
     } else if (is_newline(source[i])) {
       position.line++;
       position.column = 0;
-    } else {
+    } else if (((unsigned char) source[i] & 0xC0) != 0x80) {
       position.column++;
     }
   }

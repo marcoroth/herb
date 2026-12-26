@@ -1,0 +1,21 @@
+---
+source: "Parser::ERBTest#test_0088_then keyword after non-ASCII characters"
+input: "<% if \"éééé\" then %>x<% end %>"
+---
+@ DocumentNode (location: (1:0)-(1:30))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(1:30))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " if "éééé" then " (location: (1:2)-(1:18))
+        ├── tag_closing: "%>" (location: (1:18)-(1:20))
+        ├── then_keyword: (location: (1:13)-(1:17))
+        ├── statements: (1 item)
+        │   └── @ HTMLTextNode (location: (1:20)-(1:21))
+        │       └── content: "x"
+        │
+        ├── subsequent: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:21)-(1:30))
+                ├── tag_opening: "<%" (location: (1:21)-(1:23))
+                ├── content: " end " (location: (1:23)-(1:28))
+                └── tag_closing: "%>" (location: (1:28)-(1:30))
