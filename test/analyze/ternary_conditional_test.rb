@@ -114,5 +114,63 @@ module Analyze
         <%= cond ? 1_000 : 0x1f %>
       HTML
     end
+
+    test "ternary with render calls in both branches" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= user ? render("card", user: user) : render("empty") %>
+      HTML
+    end
+
+    test "ternary with a render call in parentheses" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= user ? "User" : (render "empty", title: "None") %>
+      HTML
+    end
+
+    test "ternary with render calls without spaces around the branches" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= user ?render("card"):render("empty") %>
+      HTML
+    end
+
+    test "ternary with render calls on their own lines after multibyte characters" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        é <%= user ?
+        render("é", user: user) :
+        render("empty") %>
+      HTML
+    end
+
+    test "ternary with render calls in a block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <% users.each do |user| %>
+          <%= user.active? ? render("card", user: user) : render("empty") %>
+        <% end %>
+      HTML
+    end
+
+    test "ternary with render calls and postfix if" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= (user ? render("card") : render("empty")) if visible? %>
+      HTML
+    end
+
+    test "ternary with a render call as an argument remains a content node" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= user ? wrap(render("card")) : "None" %>
+      HTML
+    end
+
+    test "ternary with a local variable named render remains a content node" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true, prism_nodes: true)
+        <%= (render = title) ? render : "None" %>
+      HTML
+    end
+
+    test "ternary with a render call with layout and an inline block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true, transform_conditionals: true)
+        <%= visible? ? render(layout: "wrapper") { "body" } : "None" %>
+      HTML
+    end
   end
 end

@@ -1,0 +1,25 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0071_disable directive inside an XML declaration"
+input: |2-
+<?xml version="1.0" <%# herb:disable herb-test %>?>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ XMLDeclarationNode (location: (1:0)-(1:51))
+    │   ├── tag_opening: "<?xml" (location: (1:0)-(1:5))
+    │   ├── children: (2 items)
+    │   │   ├── @ LiteralNode (location: (1:5)-(1:20))
+    │   │   │   └── content: " version=\"1.0\" "
+    │   │   │
+    │   │   └── @ HerbDirectiveNode (location: (1:20)-(1:49))
+    │   │       ├── tag_opening: "<%#" (location: (1:20)-(1:23))
+    │   │       ├── content: " herb:disable herb-test " (location: (1:23)-(1:47))
+    │   │       ├── tag_closing: "%>" (location: (1:47)-(1:49))
+    │   │       ├── key: "disable" (location: (1:29)-(1:36))
+    │   │       └── arguments: "herb-test" (location: (1:37)-(1:46))
+    │   │
+    │   └── tag_closing: "?>" (location: (1:49)-(1:51))
+    │
+    └── @ HTMLTextNode (location: (1:51)-(2:0))
+        └── content: "\n"

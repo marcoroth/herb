@@ -15,13 +15,15 @@ options: {action_view_helpers: true}
     │   │       ├── content: " tag.div data_controller_name: "content", data_user_id: 123 do " (location: (1:3)-(1:66))
     │   │       ├── tag_closing: "%>" (location: (1:66)-(1:68))
     │   │       ├── tag_name: "div" (location: (1:8)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (2 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:12)-(1:43))
     │   │           │   ├── name:
     │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:12)-(1:32))
     │   │           │   │       └── children: (1 item)
     │   │           │   │           └── @ LiteralNode (location: (1:12)-(1:32))
-    │   │           │   │               └── content: "data-controller-name"
+    │   │           │   │               └── content: "data_controller_name"
     │   │           │   │
     │   │           │   │
     │   │           │   ├── equals: ": " (location: (1:32)-(1:34))
@@ -41,7 +43,7 @@ options: {action_view_helpers: true}
     │   │               │   └── @ HTMLAttributeNameNode (location: (1:45)-(1:57))
     │   │               │       └── children: (1 item)
     │   │               │           └── @ LiteralNode (location: (1:45)-(1:57))
-    │   │               │               └── content: "data-user-id"
+    │   │               │               └── content: "data_user_id"
     │   │               │
     │   │               │
     │   │               ├── equals: ": " (location: (1:57)-(1:59))

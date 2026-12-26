@@ -114,7 +114,17 @@ describe("RewriteCodeActionProvider", () => {
       const changes = convertAction!.edit!.changes!["file:///test.html.erb"]
 
       expect(actions).toHaveLength(1)
-      expect(changes[0].newText).toContain('<%= tag.span "text" %>')
+      expect(changes[0].newText).toBe(dedent`
+        <div>
+          <%= tag.span "text" %>
+        </div>
+      `)
+    })
+
+    it("offers nothing when a runtime escape option could change a value", () => {
+      const content = '<%= tag.div "text", title: "&amp;", escape: @escape %>'
+
+      expect(getCodeActions(content, 0, 0, 0, content.length)).toEqual([])
     })
   })
 
