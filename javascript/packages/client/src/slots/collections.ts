@@ -2,7 +2,7 @@ import { ITEM_STATICS } from "../markup/markers"
 
 import { buildSubtree } from "./build"
 import { connected, markers, outerRange } from "../markup/anchors"
-import { attributeNames, blankSeeds, blankSlots } from "../markup/fragments"
+import { attributeNames, blankSeeds, blankSlots, unkeySlots } from "../markup/fragments"
 import { itemMarker, itemStaticsKey, parseMarker } from "../markup/markers"
 
 import type { Journal } from "./journal"
@@ -16,6 +16,8 @@ export interface CollectionsDelegate {
   building<T>(cause: BuildCause, work: () => T): T
   scan(roots: Node | Node[], context?: ScanContext): ScanResult
   recordBuilt(slot: Slot, item: Item): void
+  keepRegions(item: Item): void
+  renumber(fragment: DocumentFragment): void
   announceItemAdded(slot: Slot, key: string, item: Item | null): void
   announceItemRemoved(slot: Slot, key: string, item: Item | null): void
   announceItemRekeyed(slot: Slot, key: string, previousKey: string, item: Item | null): void
@@ -128,7 +130,7 @@ export class Collections {
   private rowTemplate(slot: Slot): DocumentFragment | null {
     const statics = this.statics.parked(slot.region.file, itemStaticsKey(slot.index))
 
-    if (statics) {
+    if (statics && this.statics.version(slot.region.file) === slot.region.version) {
       return statics
     }
 
@@ -148,6 +150,7 @@ export class Collections {
 
     blankSlots(fragment, false, slot.region, (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index))
     blankSeeds(fragment)
+    unkeySlots(fragment)
 
     return fragment
   }
@@ -276,6 +279,9 @@ export class Collections {
         }
 
         const copy = fragment.cloneNode(true) as DocumentFragment
+
+        this.delegate.renumber(copy)
+
         const added = [...copy.childNodes]
 
         target.parentNode?.insertBefore(copy, target)
@@ -287,6 +293,7 @@ export class Collections {
     })
 
     this.keepItem(slot, item)
+    this.delegate.keepRegions(item)
     this.delegate.announceItemRemoved(slot, item.key, item)
 
     outerRange(item).deleteContents()

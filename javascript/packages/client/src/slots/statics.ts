@@ -11,7 +11,7 @@
 
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
 
-import { blankSlots, fillSlots, parkedBranches } from "../markup/fragments"
+import { blankSlots, fillSlots, parkedBranches, unkeySlots } from "../markup/fragments"
 import { parseStaticsKey } from "../markup/markers"
 import { staticsElements } from "../markup/anchors"
 import { parseStaticsIdentity } from "../markup/markers"
@@ -93,6 +93,10 @@ export class Statics {
     return held !== undefined && held.version === identity.version && held.fragments.has(key) && !held.provisional.has(key)
   }
 
+  version(file: string): string | null {
+    return this.held.get(file)?.version ?? null
+  }
+
   parked(file: string, key: string): DocumentFragment | null {
     return this.held.get(file)?.fragments.get(key) ?? null
   }
@@ -145,6 +149,7 @@ export class Statics {
 
   blanked(fragment: DocumentFragment, identity?: StaticsIdentity, parts?: (identity: StaticsIdentity) => PartsResolver): DocumentFragment {
     blankSlots(fragment, false, identity, parts)
+    unkeySlots(fragment)
 
     return fragment
   }

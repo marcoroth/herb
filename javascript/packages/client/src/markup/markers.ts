@@ -13,6 +13,7 @@ const STATICS_REGION = /^(.*):([0-9a-f]+)$/
 const NUMERIC = /^\d+$/
 
 export const ITEM_STATICS = "item"
+export const REGION_STATICS = "region"
 export const PARTS_STATICS = "parts"
 export const PART_MARKER = "herb-part"
 export const DEFAULT_SLOT_TYPE: SlotType = "child"
@@ -188,7 +189,11 @@ export function branchMarker(index: number, branch: number | string): string {
   return `herb-branch:${index}:${branch}`
 }
 
-export function keyedSlotMarker(index: number, key: string): string {
+export function keyedSlotMarker(index: number, key: string | null): string {
+  if (key === null) {
+    return `herb-slot:${index}:keyed`
+  }
+
   return `herb-slot:${index}:keyed:${key}`
 }
 
