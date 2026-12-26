@@ -178,8 +178,9 @@ module Herb
           visit_children_with_paths(node.children) if node.respond_to?(:children)
 
           entered = flow
-          outcomes = body_outcomes(node) + condition_outcomes(node, entered)
-          resumed = exclusive_branches?(node) ? entered : join([entered, *outcomes])
+          starts = condition_starts(node, entered)
+          outcomes = body_outcomes(node, entered) + condition_outcomes(node, starts)
+          resumed = exclusive_branches?(node) ? starts.last : join([entered, *outcomes])
 
           continuations = continuations_of(node)
           outcomes += continuations.map { |child| outcome_of(resumed) { visit(child) } }
@@ -188,20 +189,30 @@ module Herb
           resume(join(outcomes))
         end
 
-        def body_outcomes(node)
+        def body_outcomes(node, entered)
           BRANCH_BODY_PROPERTIES.filter_map do |property|
             next unless node.respond_to?(property)
 
-            outcome_of(flow) { visit_children_with_paths(node.send(property)) }
+            outcome_of(entered) { visit_children_with_paths(node.send(property)) }
           end
         end
 
-        def condition_outcomes(node, entered)
-          return [] unless node.respond_to?(:conditions)
+        def condition_starts(node, entered)
+          conditions_of(node).reduce([entered]) do |starts, condition|
+            unmatched = outcome_of(starts.last) { bind_names(condition) }
 
-          node.conditions.each_with_index.map do |condition, index|
-            outcome_of(entered) { visit_child_with_path(condition, index) }
+            starts + [join([starts.last, unmatched])]
           end
+        end
+
+        def condition_outcomes(node, starts)
+          conditions_of(node).each_with_index.map do |condition, index|
+            outcome_of(starts[index]) { visit_child_with_path(condition, index) }
+          end
+        end
+
+        def conditions_of(node)
+          node.respond_to?(:conditions) ? node.conditions : []
         end
 
         def continuations_of(node)

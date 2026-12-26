@@ -737,7 +737,7 @@ class TemplateDependenciesTest < Minitest::Spec
 
     nodes = analyzer.affected_nodes(path, "title").map { |node| [node[:node_path], node[:expression], node[:rebound]] }
 
-    assert_equal [[[0], "locals: (title:)", nil], [[1], "case @row", nil], [[1], "title", nil], [[2], "title", true]], nodes
+    assert_equal [[[0], "locals: (title:)", nil], [[1], "case @row", nil], [[1], "title", true], [[2], "title", true]], nodes
   end
 
   test "affected_nodes follows an assignment out of the markup or branch that holds it" do
@@ -786,5 +786,59 @@ class TemplateDependenciesTest < Minitest::Spec
     nodes = analyzer.affected_nodes(path, "title", conditions_only: true).map { |node| node[:expression] }
 
     assert_equal ["locals: (title:)"], nodes
+  end
+
+  test "affected_nodes reads every branch of a conditional collection or case subject" do
+    states = ["@enabled", "@left", "@right"]
+
+    [
+      "<% for item in @enabled ? @left : @right %><%= item %><% end %>",
+      "<% case @enabled ? @left : @right %><% in {item:} %><%= item %><% end %>"
+    ].each do |template|
+      path = write_template("posts/index.html.erb", template)
+
+      counts = states.map { |state| analyzer.affected_nodes(path, state, conditions_only: true).size }
+
+      assert_equal [2, 2, 2], counts, template
+    end
+  end
+
+  test "affected_nodes carries the variables of a pattern that failed into the branches after it" do
+    states = ["@row", "title"]
+
+    [
+      ["<% in {title:} if false %>a<% in Hash %><%= title %>", [0, 1, 0]],
+      ["<% in {title:, size: Integer} %>a<% in Hash %><%= title %>", [0, 1, 0]],
+      ["<% in {title:} if false %>a<% else %><%= title %>", [0]]
+    ].each do |branches, node_path|
+      path = write_template("posts/_show.html.erb", "<% case @row %>#{branches}<% end %>")
+
+      nodes = states.map { |state|
+        analyzer.affected_nodes(path, state, conditions_only: true).map { |node| [node[:node_path], node[:expression], node[:rebound]] }
+      }
+
+      assert_equal [
+        [[[0], "case @row", nil], [node_path, "title", nil]],
+        [[node_path, "title", true]]
+      ], nodes, branches
+    end
+  end
+
+  test "affected_nodes keeps an assignment in a branch out of the branches after it" do
+    path = write_template("posts/show.html.erb", "<% case @row %><% in Hash %><% name = @post.name %><% in Array %><%= name %><% end %>")
+
+    nodes = analyzer.affected_nodes(path, "@post", conditions_only: true).map { |node| node[:expression] }
+
+    assert_equal ["name = @post.name"], nodes
+  end
+
+  test "nodes_in uses a source given after the same document was read without one" do
+    source = "<% case @data %><% in {items:} %><%= items %><% end %>"
+    document = Herb.parse(source).value
+    shared = analyzer
+
+    counts = [nil, source, nil].map { |given| shared.nodes_in(document, "@data", conditions_only: true, source: given).size }
+
+    assert_equal [1, 2, 1], counts
   end
 end

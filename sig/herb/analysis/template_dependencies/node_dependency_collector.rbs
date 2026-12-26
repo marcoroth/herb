@@ -75,9 +75,13 @@ module Herb
 
         def visit_branches: (untyped node) -> untyped
 
-        def body_outcomes: (untyped node) -> untyped
+        def body_outcomes: (untyped node, untyped entered) -> untyped
 
-        def condition_outcomes: (untyped node, untyped entered) -> untyped
+        def condition_starts: (untyped node, untyped entered) -> untyped
+
+        def condition_outcomes: (untyped node, untyped starts) -> untyped
+
+        def conditions_of: (untyped node) -> untyped
 
         def continuations_of: (untyped node) -> untyped
 

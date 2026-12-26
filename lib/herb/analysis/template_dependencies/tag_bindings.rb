@@ -57,8 +57,8 @@ module Herb
 
           return nil if ruby_nodes.empty?
 
-          guards = guards_of(ruby_nodes)
-          unguarded = without_guards(ruby_nodes)
+          guards = node.is_a?(Herb::AST::ERBInNode) ? guards_of(ruby_nodes) : [] #: Array[untyped]
+          unguarded = guards.any? ? without_guards(ruby_nodes) : ruby_nodes
 
           Tag.new(
             reads: unguarded.flat_map { |ruby_node| RubyReference.reads_in(ruby_node) },

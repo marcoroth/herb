@@ -33,6 +33,7 @@ module Herb
         @custom_helpers = Set.new
         @tag_bindings = nil #: TagBindings?
         @tag_bindings_document = nil #: untyped
+        @tag_bindings_source = nil #: String?
       end
 
       def analyze(file_path)
@@ -371,9 +372,10 @@ module Herb
       end
 
       def tag_bindings_of(ast, source)
-        return @tag_bindings if @tag_bindings_document.equal?(ast)
+        return @tag_bindings if @tag_bindings_document.equal?(ast) && @tag_bindings_source == source
 
         @tag_bindings_document = ast
+        @tag_bindings_source = source
         @tag_bindings = TagBindings.new(ast, source)
       end
 
