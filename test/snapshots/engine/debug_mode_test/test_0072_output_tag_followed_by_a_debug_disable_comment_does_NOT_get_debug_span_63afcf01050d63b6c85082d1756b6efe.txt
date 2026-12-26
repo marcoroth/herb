@@ -1,0 +1,7 @@
+---
+source: "Engine::DebugModeTest#test_0072_output tag followed by a debug disable comment does NOT get debug span"
+input: "{source: \"<%= tag.td \\\"Ada\\\", id: \\\"cell_1\\\" %><%# herb:debug disable %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>], filename: \"app/views/people/_cell.html.erb\"}}"
+---
+_buf = ::String.new; _buf << (tag.td "Ada", id: "cell_1").to_s; _buf << '
+'.freeze;
+_buf.to_s

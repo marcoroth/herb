@@ -6,7 +6,7 @@ use herb::nodes::{AnyNode, ERBCaseNode, ERBIfNode, ERBRenderNode, ERBUnlessNode,
 use herb::visitor::Visitor;
 
 use crate::partial_index::PartialIndex;
-use crate::partial_resolution::{layout_candidates_for, outranks_template, partial_path, template_name_for, LAYOUTS_DIRECTORY};
+use crate::partial_resolution::{candidate_rank, format_compatible, layout_candidates_for_roots, partial_path, template_name_for_roots, LAYOUTS_DIRECTORY};
 use crate::render_graph::{CallSiteLocation, PartialCallSite, RenderGraph, StaticAttributeMap, TemplateRoots};
 
 const RENDER_MARKER: &str = "render";
@@ -179,32 +179,33 @@ impl<'a> Builder<'a> {
   }
 
   fn add_layout_call_sites(&self, files: &[String], layout_yields: &BTreeMap<String, Vec<YieldSite>>, graph: &mut RenderGraph) {
-    let Some(view_root) = self.partials.view_root().to_str() else {
-      return;
-    };
+    let view_roots: Vec<String> = self.partials.view_roots().iter().filter_map(|root| root.to_str().map(str::to_string)).collect();
 
-    let mut layouts: BTreeMap<String, String> = BTreeMap::new();
+    let mut layouts: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
     for file in files {
-      let Some(name) = template_name_for(file, view_root) else {
+      let Some(name) = template_name_for_roots(file, &view_roots) else {
         continue;
       };
 
-      if !layout_yields.contains_key(file) {
+      if !name.starts_with(&format!("{}/", LAYOUTS_DIRECTORY)) {
         continue;
       }
 
-      match layouts.get(&name) {
-        Some(existing) if !outranks_template(file, existing) => continue,
-        _ => {
-          layouts.insert(name, file.clone());
-        }
-      }
+      layouts.entry(name).or_default().push(file.clone());
     }
 
     for file in files {
-      for candidate in layout_candidates_for(file, view_root) {
-        let Some(layout) = layouts.get(&candidate) else {
+      for candidate in layout_candidates_for_roots(file, &view_roots) {
+        let Some(available) = layouts.get(&candidate) else {
+          continue;
+        };
+
+        let Some(layout) = available
+          .iter()
+          .filter(|layout| format_compatible(layout, Some(file)))
+          .min_by_key(|layout| (candidate_rank(layout, Some(file), &view_roots), (*layout).clone()))
+        else {
           continue;
         };
 
@@ -213,7 +214,7 @@ impl<'a> Builder<'a> {
         }
 
         let Some(sites) = layout_yields.get(layout) else {
-          continue;
+          break;
         };
 
         let mut additions = BTreeMap::new();
@@ -338,9 +339,9 @@ impl Visitor for Scanner {
       locals: locals_passed_by(node),
       ancestors: self.ancestors(),
       ancestor_attributes: self.ancestor_attributes(),
-      location: Some(CallSiteLocation {
-        line: node.location.start.line as usize,
-        column: node.location.start.column as usize,
+      location: node.location.map(|location| CallSiteLocation {
+        line: location.start.line as usize,
+        column: location.start.column as usize,
       }),
     });
 
@@ -354,9 +355,9 @@ impl Visitor for Scanner {
       self.state.yields.push(YieldSite {
         ancestors: self.ancestors(),
         ancestor_attributes: self.ancestor_attributes(),
-        location: Some(CallSiteLocation {
-          line: node.location.start.line as usize,
-          column: node.location.start.column as usize,
+        location: node.location.map(|location| CallSiteLocation {
+          line: location.start.line as usize,
+          column: location.start.column as usize,
         }),
       });
     }

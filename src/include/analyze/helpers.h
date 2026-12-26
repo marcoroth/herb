@@ -34,7 +34,12 @@ bool has_then_keyword(analyzed_ruby_T* analyzed);
 bool has_inline_case_condition(analyzed_ruby_T* analyzed);
 bool has_inline_pattern_match(analyzed_ruby_T* analyzed, hb_string_T content);
 bool inline_condition_keyword_offset(const analyzed_ruby_T* analyzed, uint32_t* offset);
-bool control_role_split_offset(const analyzed_ruby_T* analyzed, uint32_t* offset);
+bool control_role_split_offset(
+  const analyzed_ruby_T* analyzed,
+  const parser_options_T* options,
+  hb_allocator_T* allocator,
+  uint32_t* offset
+);
 
 bool has_error_message(analyzed_ruby_T* anlayzed, const char* message);
 
@@ -66,11 +71,17 @@ typedef enum {
   STATIC_OUTPUT_NODE_LITERAL,
 } static_output_node_type_T;
 
+position_T erb_content_position_at(
+  const AST_ERB_CONTENT_NODE_T* erb_node,
+  const source_offsets_T* source_offsets,
+  size_t offset_in_content
+);
+
 bool append_static_output_node(
   hb_array_T* statements,
   const pm_statements_node_t* body,
-  const analyzed_ruby_T* analyzed,
-  position_T content_start,
+  const AST_ERB_CONTENT_NODE_T* erb_node,
+  const source_offsets_T* source_offsets,
   static_output_node_type_T node_type,
   hb_allocator_T* allocator
 );

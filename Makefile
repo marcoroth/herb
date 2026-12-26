@@ -39,7 +39,9 @@ prism_include = $(prism_path)/include
 prism_build = $(prism_path)/build
 
 prism_flags = -I$(prism_include)
-prism_ldflags = $(prism_build)/libprism.a
+prism_static_lib = $(prism_build)/libprism.a
+prism_vendor_stamp = vendor/prism/.vendored-from
+prism_ldflags = $(prism_static_lib)
 
 # Enable strict warnings
 warning_flags = -Wall -Wextra -Werror -pedantic
@@ -84,7 +86,10 @@ ifeq ($(os),Darwin)
 endif
 
 .PHONY: all
-all: templates prism $(exec) $(lib_name) $(static_lib_name) test wasm clangd_config
+all: native wasm
+
+.PHONY: native
+native: templates prism $(exec) $(lib_name) $(static_lib_name) test clangd_config
 
 $(exec): $(objects)
 	$(cc) $(objects) $(flags) $(ldflags) $(prism_ldflags) -o $(exec)
@@ -137,8 +142,13 @@ templates: bundle_install
 
 .PHONY: prism
 prism: bundle_install
+	$(MAKE) $(prism_static_lib)
+	@if [ "$$(cat $(prism_vendor_stamp) 2>/dev/null)" != "$(prism_path)" ]; then \
+		rake prism:vendor && echo "$(prism_path)" > $(prism_vendor_stamp); \
+	fi
+
+$(prism_static_lib):
 	cd $(prism_path) && ruby templates/template.rb && make static && cd -
-	rake prism:vendor
 
 .PHONY: format
 format:

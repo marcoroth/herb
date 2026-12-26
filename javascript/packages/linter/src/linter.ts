@@ -8,6 +8,7 @@ import { findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
 import { ParseCache } from "./parse-cache.js"
+import { contextForRule } from "./cross-file-guard.js"
 import { domToAST, sourcePathsIn, domNodesIn } from "./browser/dom-to-ast.js"
 import { browserRules } from "./browser/rules.js"
 
@@ -18,7 +19,7 @@ import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
 import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
 
-import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift } from "./types.js"
+import type { RuleClass, ParserRuleClass, LexerRuleClass, SourceRuleClass, Rule, ParserRule, LexerRule, SourceRule, LintResult, LintOffense, UnboundLintOffense, LintContext, AutofixResult, RuleVersion, LinterMode, Framework, FullRuleConfig, HerbCounterCacheEntry, HerbCounterDrift, LinterRule } from "./types.js"
 import type { DocumentNode, LexResult, HerbBackend } from "@herb-tools/core"
 import type { Environment } from "@herb-tools/config"
 import type { RuleConfig, Config } from "@herb-tools/config"
@@ -128,6 +129,25 @@ export class Linter {
     this.rules = rules !== undefined ? rules : this.getDefaultRules()
     this.allAvailableRules = allAvailableRules !== undefined ? allAvailableRules : this.rules
     this.offenses = []
+  }
+
+  /**
+   * Whether a rule reads the partial index or the render graph, so a run
+   * without them would see only part of its offenses.
+   */
+  static needsCrossFileIndexes(ruleClass: RuleClass): boolean {
+    return ruleClass.needsPartialIndex === true || ruleClass.needsPartialCallerIndex === true
+  }
+
+  /**
+   * Which cross-file indexes the given rules need. The render graph is built
+   * from the partial index, so needing it implies needing both.
+   */
+  static crossFileIndexesFor(ruleClasses: RuleClass[]): { partials: boolean, partialCallers: boolean } {
+    const partialCallers = ruleClasses.some(ruleClass => ruleClass.needsPartialCallerIndex === true)
+    const partials = partialCallers || ruleClasses.some(ruleClass => ruleClass.needsPartialIndex === true)
+
+    return { partials, partialCallers }
   }
 
   /**
@@ -316,6 +336,10 @@ export class Linter {
    * unset `framework` means `ruby`, a rule scoped to `actionview` stays quiet
    * until a project sets `framework: actionview` in its `.herb.yml`.
    *
+   * Setting `enabled: true` on the rule itself opts it in on any framework, unless
+   * the rule's configuration also sets `frameworks`. Enabling every rule through
+   * `all` doesn't, since that doesn't name the rule.
+   *
    * `--only` and `--all-rules` skip this the same way they skip the path
    * filters, since asking for a rule by name is answer enough about whether it
    * should run.
@@ -325,8 +349,11 @@ export class Linter {
    * @returns true when the rule applies to the framework
    */
   protected appliesToFramework(rule: Rule, framework: Framework | undefined): boolean {
-    const userFrameworks = this.config?.linter?.rules?.[rule.ruleName]?.frameworks
-    const frameworks = userFrameworks ?? rule.defaultConfig?.frameworks
+    const userRuleConfig = this.config?.linter?.rules?.[rule.ruleName]
+
+    if (userRuleConfig?.enabled === true && !userRuleConfig.frameworks) return true
+
+    const frameworks = userRuleConfig?.frameworks ?? rule.defaultConfig?.frameworks
 
     if (!frameworks) return true
 
@@ -378,6 +405,30 @@ export class Linter {
   }
 
   /**
+   * Check whether a rule runs on a file, from its configured path patterns and its default excludes.
+   * Without a config only the default excludes apply, and an absolute file name has no project to be
+   * relative to, so `**` is allowed to cross dot directories in it, UNC paths included. A leading `./`
+   * is dropped, since picomatch does not match it against `**`. On Windows the file name may use
+   * backslashes, which picomatch only accepts as separators when told it runs on Windows, so a
+   * leading `.\` is dropped there too.
+   */
+  private isRuleEnabledForFile(rule: Rule, fileName: string): boolean {
+    const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude ?? []
+
+    if (this.config) {
+      const explicitlySelected = !!this.onlyRules || this.allRules
+
+      return this.config.isRuleEnabledForPath(rule.ruleName, fileName, { defaultExclude, explicitlySelected })
+    }
+
+    const windows = typeof process !== "undefined" && process.platform === "win32"
+    const matchPath = fileName.replace(windows ? /^(?:\.[\\/])+/ : /^(?:\.\/)+/, "")
+    const dot = /^(?:\/|\\\\|[A-Za-z]:[\\/])/.test(matchPath)
+
+    return !defaultExclude.some(pattern => picomatch.isMatch(matchPath, pattern, { dot, windows }))
+  }
+
+  /**
    * Execute a single rule and return its unbound offenses.
    * Handles rule type checking (Lexer/Parser/Source) and isEnabled checks.
    */
@@ -389,8 +440,6 @@ export class Linter {
     source: string,
     context?: Partial<LintContext>
   ): UnboundLintOffense[] {
-    const ruleName = rule.ruleName
-
     if (!this.onlyRules && !this.allRules && !this.appliesToFramework(rule, context?.framework)) {
       return []
     }
@@ -399,23 +448,11 @@ export class Linter {
       return []
     }
 
-    if (this.config && context?.fileName && !this.onlyRules && !this.allRules) {
-      if (!this.config.isRuleEnabledForPath(ruleName, context.fileName)) {
-        return []
-      }
+    if (context?.fileName && !this.isRuleEnabledForFile(rule, context.fileName)) {
+      return []
     }
 
-    if (context?.fileName && !this.config?.linter?.rules?.[ruleName]?.exclude) {
-      const defaultExclude = rule.defaultConfig?.exclude ?? DEFAULT_RULE_CONFIG.exclude
-
-      if (defaultExclude && defaultExclude.length > 0) {
-        const isExcluded = defaultExclude.some(pattern => picomatch.isMatch(context.fileName!, pattern))
-
-        if (isExcluded) {
-          return []
-        }
-      }
-    }
+    context = contextForRule(ruleClass, context)
 
     let isEnabled = true
     let ruleOffenses: UnboundLintOffense[]
@@ -538,11 +575,13 @@ export class Linter {
    *   - Comment, N > 0 and E == 0: nothing to suppress; drift map triggers
    *     `herb-disable-comment-out-of-date` with the "remove the count" variant.
    *   - Comment, `all`: suppress every offense, never emit drift.
+   *   - Rule in `incompleteRuleNames`: the count is an upper bound, since a
+   *     caller or partial may hold the rest. Suppress up to E, never emit drift.
    *
    * Drift is recorded on `counterDriftByRule` for the file-scoped meta-rule
    * to consume after the main rule loop.
    */
-  private applyCounterSuppression(offenses: LintOffense[], ruleName: string, herbCounterCache: Map<string, HerbCounterCacheEntry>, counterDriftByRule: Map<string, HerbCounterDrift>, ignoreCounterComments?: boolean): { kept: LintOffense[], suppressed: LintOffense[] } {
+  private applyCounterSuppression(offenses: LintOffense[], ruleName: string, herbCounterCache: Map<string, HerbCounterCacheEntry>, context: Partial<LintContext>): { kept: LintOffense[], suppressed: LintOffense[] } {
     if (this.nonExcludableRules.includes(ruleName)) {
       return { kept: offenses, suppressed: [] }
     }
@@ -552,6 +591,8 @@ export class Linter {
       return { kept: offenses, suppressed: [] }
     }
 
+    const ignoreCounterComments = context.ignoreCounterComments || context.ignoreDisableComments
+    const incomplete = context.incompleteRuleNames?.has(ruleName) ?? false
     const actual = offenses.length
 
     if (entry.count === "all") {
@@ -562,17 +603,19 @@ export class Linter {
 
     const expected = entry.count
 
-    counterDriftByRule.set(ruleName, {
-      ruleName,
-      expected,
-      actual,
-      line: entry.line,
-      column: entry.column,
-      raw: entry.raw,
-      countOffset: entry.countOffset,
-      countLength: entry.countLength,
-      measurable: true,
-    })
+    if (!incomplete) {
+      context.counterDriftByRule?.set(ruleName, {
+        ruleName,
+        expected,
+        actual,
+        line: entry.line,
+        column: entry.column,
+        raw: entry.raw,
+        countOffset: entry.countOffset,
+        countLength: entry.countLength,
+        measurable: true,
+      })
+    }
 
     if (ignoreCounterComments) {
       return { kept: offenses, suppressed: [] }
@@ -581,7 +624,7 @@ export class Linter {
     if (actual === 0) return { kept: [], suppressed: [] }
     if (expected === 0) return { kept: offenses, suppressed: [] }
 
-    if (expected > actual) {
+    if (expected > actual && !incomplete) {
       return { kept: offenses, suppressed: [] }
     }
 
@@ -619,10 +662,11 @@ export class Linter {
 
     const regularRules = this.rules.filter(ruleClass => !deferredRuleNames.has(ruleClass.ruleName))
     const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: new ruleClass() }))
+    const framework = context?.framework ?? this.config?.framework
 
     const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share([
       {},
-      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, context?.framework ?? this.config?.framework)),
+      ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, framework)),
     ])
 
     const parseResult = this.parseCache.get(source, baseParserOptions)
@@ -640,11 +684,14 @@ export class Linter {
 
     const lexResult = this.herb.lex(source)
     const hasParserErrors = parseResult.recursiveErrors().length > 0
-    const sourceLines = source.split("\n")
+    const sourceLines = source.split(/\r\n|\r|\n/)
     const ignoredOffensesByLine = new Map<number, Set<string>>()
     const herbDisableCache = new Map<number, string[]>()
     const herbCounterCache = new Map<string, HerbCounterCacheEntry>()
     const counterDriftByRule = new Map<string, HerbCounterDrift>()
+    const incompleteRuleNames = context?.crossFile === false
+      ? new Set(this.rules.filter(ruleClass => Linter.needsCrossFileIndexes(ruleClass)).map(ruleClass => ruleClass.ruleName))
+      : undefined
 
     let counterSuppressedCount = 0
 
@@ -695,12 +742,14 @@ export class Linter {
       validRuleNames: this.getAvailableRules().map(ruleClass => ruleClass.ruleName),
       ignoredOffensesByLine,
       counterDriftByRule,
+      incompleteRuleNames,
       ignoreCounterComments: context?.ignoreCounterComments,
       indentWidth: context?.indentWidth ?? this.config?.formatter?.indentWidth,
       indentStyle: context?.indentStyle ?? this.config?.formatter?.indentStyle,
-      framework: context?.framework ?? this.config?.framework,
+      framework,
       templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? this.backendEnvironment,
+      projectPath: context?.projectPath ?? this.config?.projectPath,
       herb: context?.herb ?? this.herb
     }
 
@@ -752,8 +801,7 @@ export class Linter {
         kept,
         ruleClass.ruleName,
         herbCounterCache,
-        counterDriftByRule,
-        context?.ignoreCounterComments || context?.ignoreDisableComments,
+        context,
       )
 
       counterSuppressedCount += suppressed.length
@@ -767,13 +815,13 @@ export class Linter {
       const deferredRule = new deferredRuleClass() as Rule
 
       if (this.isSourceRuleClass(deferredRuleClass)) {
-        const unboundOffenses = (deferredRule as SourceRule).check(source, context)
+        const unboundOffenses = (deferredRule as SourceRule).check(source, contextForRule(deferredRuleClass, context))
         const boundOffenses = this.bindSeverity(unboundOffenses, deferredRuleClass.ruleName)
         this.offenses.push(...boundOffenses)
       } else {
         const parserRule = deferredRule as ParserRule
         const deferredParseResult = this.parseCache.get(source, parserRule.parserOptions)
-        const unboundOffenses = parserRule.check(deferredParseResult, context)
+        const unboundOffenses = parserRule.check(deferredParseResult, contextForRule(deferredRuleClass, context))
         const boundOffenses = this.bindSeverity(unboundOffenses, deferredRuleClass.ruleName)
         this.offenses.push(...boundOffenses)
       }
@@ -930,6 +978,8 @@ export class Linter {
     if (!ruleClass && !rule) {
       return unboundOffenses.map(offense => ({
         ...offense,
+        rule: offense.rule || ruleName as LinterRule,
+        code: offense.code || ruleName,
         severity: "error" as const
       }))
     }
@@ -944,6 +994,8 @@ export class Linter {
 
     return unboundOffenses.map(offense => ({
       ...offense,
+      rule: offense.rule || ruleName as LinterRule,
+      code: offense.code || ruleName,
       severity: offense.severity ?? severity
     }))
   }
@@ -1045,7 +1097,7 @@ export class Linter {
           }
         }
 
-        const fixedResult = rule.autofix(offense, parseResult, context)
+        const fixedResult = rule.autofix(offense, parseResult, contextForRule(ruleClass, context))
 
         if (fixedResult) {
           fixed.push(offense)
@@ -1103,7 +1155,7 @@ export class Linter {
           continue
         }
 
-        const correctedSource = rule.autofix(offense, currentSource, context)
+        const correctedSource = rule.autofix(offense, currentSource, contextForRule(ruleClass, context))
 
         if (correctedSource) {
           currentSource = correctedSource
@@ -1141,13 +1193,13 @@ export class Linter {
    * were inserted, rewritten, or deleted.
    */
   updateCounters(source: string, context?: Partial<LintContext>): { source: string, inserted: number, rewritten: number, deleted: number } {
-    const lines = source.split("\n")
+    const segments = source.split(/(\r\n|\r|\n)/)
+    const lines = segments.filter((_segment, index) => index % 2 === 0)
 
     interface ExistingEntry {
       line: number
       raw: string
       count: number
-      countRaw: string
     }
 
     const existing = new Map<string, ExistingEntry>()
@@ -1166,7 +1218,6 @@ export class Linter {
           line: i + 1,
           raw: parsed.match,
           count: entry.count,
-          countRaw: entry.countRaw,
         })
       }
     }
@@ -1193,7 +1244,7 @@ export class Linter {
     let rewritten = 0
     let deleted = 0
 
-    const rewriteOps: Array<{ line: number, ruleName: string, oldRaw: string, newRaw: string }> = []
+    const rewriteOps: Array<{ line: number, ruleName: string, count: number }> = []
     const deleteOps: Array<{ line: number, ruleName: string, oldRaw: string }> = []
 
     for (const [ruleName, current] of existing) {
@@ -1208,23 +1259,22 @@ export class Linter {
 
       if (actual === current.count) continue
 
-      const pattern = new RegExp(`(\\b${ruleName}\\s+)${current.countRaw}\\b`)
-      const newRaw = current.raw.replace(pattern, `$1${actual}`)
-
-      if (newRaw !== current.raw) {
-        rewriteOps.push({ line: current.line, ruleName, oldRaw: current.raw, newRaw })
-        rewritten++
-      }
+      rewriteOps.push({ line: current.line, ruleName, count: actual })
+      rewritten++
     }
 
     for (const op of rewriteOps) {
-      const idx = op.line - 1
-      lines[idx] = lines[idx].replace(op.oldRaw, op.newRaw)
+      const index = (op.line - 1) * 2
+      const original = segments[index]
+      const entry = parseHerbDisableLine(original)?.fileScopedEntries.find(entry => entry.name === op.ruleName && entry.count !== "all")
+      if (!entry) continue
+
+      segments[index] = original.slice(0, entry.countOffset) + op.count + original.slice(entry.countOffset + entry.countLength)
     }
 
     for (const op of [...deleteOps].sort((a, b) => b.line - a.line)) {
-      const index = op.line - 1
-      const original = lines[index]
+      const index = (op.line - 1) * 2
+      const original = segments[index]
       const parsed = parseHerbDisableLine(original)
       if (!parsed) continue
 
@@ -1235,9 +1285,19 @@ export class Linter {
         const stripped = original.replace(parsed.match, "").replace(/[ \t]+$/, "")
 
         if (stripped.trim().length === 0) {
-          lines.splice(index, 1)
+          const joinsLineBreaks = segments[index - 1] === "\r" && segments[index + 2] === "" && segments[index + 3] === "\n"
+
+          if (joinsLineBreaks && segments[index + 1] === "\n") {
+            segments.splice(index - 1, 3, "\r\n")
+          } else if (index + 1 < segments.length && !joinsLineBreaks) {
+            segments.splice(index, 2)
+          } else if (index > 0) {
+            segments.splice(index - 1, 2)
+          } else {
+            segments[index] = ""
+          }
         } else {
-          lines[index] = stripped
+          segments[index] = stripped
         }
       } else {
         const entry = parsed.fileScopedEntries.find(e => e.name === op.ruleName)
@@ -1260,10 +1320,10 @@ export class Linter {
         const newRulesString = kept.join(", ")
         const newRaw = parsed.match.replace(parsed.rulesString, newRulesString)
 
-        lines[index] = original.replace(parsed.match, newRaw)
+        segments[index] = original.replace(parsed.match, newRaw)
       }
     }
 
-    return { source: lines.join("\n"), inserted: 0, rewritten, deleted }
+    return { source: segments.join(""), inserted: 0, rewritten, deleted }
   }
 }

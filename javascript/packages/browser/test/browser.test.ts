@@ -17,7 +17,7 @@ describe("@herb-tools/browser", () => {
   test("version() returns a string", async () => {
     const version = Herb.version
     expect(typeof version).toBe("string")
-    expect(version).toBe("@herb-tools/browser@0.11.3, @herb-tools/core@0.11.3, libprism@2.1.0+4691667, libherb@0.11.3 (WebAssembly)")
+    expect(version).toBe("@herb-tools/browser@0.11.3, @herb-tools/core@0.11.3, libprism@2.3.0, libherb@0.11.3 (WebAssembly)")
   })
 
   test("parse() can process a simple template", async () => {
@@ -28,6 +28,15 @@ describe("@herb-tools/browser", () => {
     expect(result.source).toBeDefined()
     expect(result.errors).toHaveLength(0)
     expect(result.warnings).toHaveLength(0)
+  })
+
+  test("parse() handles a long command call chain in an ERB tag", async () => {
+    const words = (count: number) => Array(count).fill("x").join(" ")
+
+    expect(Herb.parse(`<% ${words(200)} %>`).recursiveErrors()).toHaveLength(0)
+    expect(Herb.parse(`<%# ${words(500)} %>`).recursiveErrors()).toHaveLength(0)
+    expect(Herb.parse(`<% ${words(500)} %>`).recursiveErrors()[0].message).toBe("stack_exhausted: stack level too deep")
+    expect(Herb.parse("<div><%= user.name %></div>").recursiveErrors()).toHaveLength(0)
   })
 
   test("extractRuby() extracts embedded Ruby code", async () => {

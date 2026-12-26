@@ -1,6 +1,8 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { isERBCommentNode, isERBOutputNode, isNode, HTMLTextNode } from "@herb-tools/core"
+import { isStaticPartialPath } from "../utils/prism-rule-utils.js"
+import { renderPartialExpression } from "@herb-tools/analysis"
+import { isERBCommentNode, isERBOutputNode, isNode, isPrismNodeType, HTMLTextNode } from "@herb-tools/core"
 
 import type { ERBIterationBlockNode, ERBRenderNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
@@ -29,7 +31,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `Prefer \`${suggestion}\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.`,
-      node.location,
+      node.message!.location,
     )
   }
 
@@ -65,18 +67,15 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const keywords = render.keywords
 
     if (!keywords) return null
-    if (keywords.object?.value === blockArgument) return `<%= render ${receiver} %>`
 
     const partial = keywords.partial?.value
     if (!partial) return null
+    const expression = render.prismNode && renderPartialExpression(render.prismNode)
+    if (!expression || !isStaticPartialPath(expression.node)) return null
+    if (isPrismNodeType(expression.node, "IfNode")) return null
+    if (this.hasKeywordSplat(render)) return null
 
-    const locals = keywords.locals ?? []
-    if (locals.length !== 1) return null
-
-    const [local] = locals as Array<{ name?: { value?: string }, value?: { content?: string } }>
-    if (local.value?.content !== blockArgument) return null
-
-    const localName = local.name?.value
+    const localName = this.blockArgumentLocalName(render, keywords, partial, blockArgument)
     if (!localName) return null
 
     if (/^(["'%]|<<)/.test(partial)) return null
@@ -86,6 +85,52 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
     const quoted = partial.replace(/\\|"|#(?=[{@$])/g, "\\$&")
 
     return `<%= render partial: "${quoted}", collection: ${receiver}${as} %>`
+  }
+
+  private blockArgumentLocalName(render: ERBRenderNode, keywords: NonNullable<ERBRenderNode["keywords"]>, partial: string, blockArgument: string): string | null {
+    const locals = keywords.locals ?? []
+
+    if (keywords.object?.value === blockArgument) {
+      if (locals.length !== 0) return null
+      if (!keywords.as_name) return this.collectionLocalNameFor(partial)
+
+      return this.literalAsName(render, keywords.as_name.value)
+    }
+
+    if (locals.length !== 1) return null
+
+    const [local] = locals as Array<{ name?: { value?: string }, value?: { content?: string } }>
+    if (local.value?.content !== blockArgument) return null
+
+    return local.name?.value ?? null
+  }
+
+  private hasKeywordSplat(render: ERBRenderNode): boolean {
+    const call = render.prismNode
+    if (!isPrismNodeType(call, "CallNode")) return false
+
+    return (call.arguments_?.arguments_ ?? []).some(argument =>
+      isPrismNodeType(argument, "KeywordHashNode") && argument.elements.some(element => isPrismNodeType(element, "AssocSplatNode")),
+    )
+  }
+
+  private literalAsName(render: ERBRenderNode, name: string): string | null {
+    if (!/^[a-z_]\w*$/.test(name)) return null
+
+    const call = render.prismNode
+    if (!isPrismNodeType(call, "CallNode")) return null
+    for (const argument of call.arguments_?.arguments_ ?? []) {
+      if (!isPrismNodeType(argument, "KeywordHashNode")) continue
+      for (const element of argument.elements ?? []) {
+        if (!isPrismNodeType(element, "AssocNode")) continue
+        if (!isPrismNodeType(element.key, "SymbolNode") || element.key.unescaped?.value !== "as") continue
+        const value = element.value
+        if (!isPrismNodeType(value, "SymbolNode") && !isPrismNodeType(value, "StringNode")) return null
+        return value.unescaped?.value === name ? name : null
+      }
+    }
+
+    return null
   }
 
   private collectionLocalNameFor(partial: string): string {
@@ -112,6 +157,7 @@ export class ActionViewPreferCollectionRenderRule extends ParserRule {
     return {
       iteration_nodes: true,
       render_nodes: true,
+      prism_nodes: true,
     }
   }
 

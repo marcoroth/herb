@@ -175,7 +175,7 @@ errors:
 
     - name: "ERBCaseWithConditionsError"
       message:
-        template: "A `case` statement with `when`/`in` conditions in a single ERB tag cannot be reliably parsed, compiled, and formatted. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% when y %>`), or set `strict: false` to allow this."
+        template: "A `case` statement and its first `when`/`in` condition share a single ERB tag. Keep them in separate tags (e.g., `<% case x %>` followed by `<% when y %>`), or set `strict: false` to accept the tag as written."
         arguments: []
 
       fields: []
@@ -680,6 +680,20 @@ errors:
         - name: "timeout_ms"
           type: "size_t"
 
+    - name: "SourceTooLargeError"
+      message:
+        template: "Source is %zu bytes, but Herb can parse at most %zu bytes."
+        arguments:
+          - "length"
+          - "max_length"
+
+      fields:
+        - name: "length"
+          type: "size_t"
+
+        - name: "max_length"
+          type: "size_t"
+
 warnings:
   fields: []
   types: []
@@ -1000,6 +1014,7 @@ nodes:
             - "LiteralNode"
             - "ERBContentNode"
             - "ERBCommentNode"
+            - "HerbDirectiveNode"
 
     - name: "HTMLAttributeNode"
       fields:
@@ -1040,6 +1055,12 @@ nodes:
 
         - name: "tag_name"
           type: "token"
+
+        - name: "escape_disabled"
+          type: "boolean"
+
+        - name: "escape_dynamic"
+          type: "boolean"
 
         - name: "children"
           type: "array"
@@ -1320,6 +1341,9 @@ nodes:
         #   type: array
         #   kind: prism_node
 
+        - name: "prism_node"
+          type: "prism_node"
+
         - name: "statements"
           type: "array"
           kind: "Node"
@@ -1485,6 +1509,9 @@ nodes:
 
         # - name: reference
         #   type: prism_node
+
+        - name: "prism_node"
+          type: "prism_node"
 
         - name: "statements"
           type: "array"
@@ -1760,6 +1787,9 @@ nodes:
 
         - name: "then_keyword"
           type: "location"
+
+        - name: "prism_node"
+          type: "prism_node"
 
         - name: "statements"
           type: "array"

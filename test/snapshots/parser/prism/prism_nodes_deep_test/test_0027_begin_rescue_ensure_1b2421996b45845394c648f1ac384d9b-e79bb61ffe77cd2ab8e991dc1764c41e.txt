@@ -122,6 +122,41 @@ options: {prism_nodes: true, prism_nodes_deep: true}
         │       ├── tag_opening: "<%" (location: (1:23)-(1:25))
         │       ├── content: " rescue => e " (location: (1:25)-(1:38))
         │       ├── tag_closing: "%>" (location: (1:38)-(1:40))
+        │       ├── prism_node:
+        │       │   └── @ RescueNode (location: (1:26)-(1:53))
+        │       │       ├── keyword_loc: (1:26)-(1:32)
+        │       │       ├── exceptions: []
+        │       │       ├── operator_loc: (1:33)-(1:35)
+        │       │       ├── reference:
+        │       │       │   └── @ LocalVariableTargetNode (location: (1:36)-(1:37))
+        │       │       │       ├── name: :e
+        │       │       │       └── depth: 0
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements:
+        │       │       │   └── @ StatementsNode (location: (1:44)-(1:53))
+        │       │       │       └── body: (1 item)
+        │       │       │           └── @ CallNode (location: (1:44)-(1:53))
+        │       │       │               ├── receiver:
+        │       │       │               │   └── @ LocalVariableReadNode (location: (1:44)-(1:45))
+        │       │       │               │       ├── name: :e
+        │       │       │               │       └── depth: 0
+        │       │       │               ├── call_operator_loc: (1:45)-(1:46)
+        │       │       │               ├── name: :message
+        │       │       │               ├── message_loc: (1:46)-(1:53)
+        │       │       │               ├── opening_loc: ∅
+        │       │       │               ├── arguments: ∅
+        │       │       │               ├── closing_loc: ∅
+        │       │       │               ├── equal_loc: ∅
+        │       │       │               ├── block: ∅
+        │       │       │               ├── call_operator: "."
+        │       │       │               ├── message: "message"
+        │       │       │               ├── opening: ∅
+        │       │       │               ├── closing: ∅
+        │       │       │               └── equal: ∅
+        │       │       ├── subsequent: ∅
+        │       │       ├── keyword: "rescue"
+        │       │       ├── operator: "=>"
+        │       │       └── then_keyword: ∅
         │       ├── statements: (1 item)
         │       │   └── @ ERBContentNode (location: (1:40)-(1:56))
         │       │       ├── tag_opening: "<%=" (location: (1:40)-(1:43))

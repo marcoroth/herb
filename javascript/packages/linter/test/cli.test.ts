@@ -68,6 +68,37 @@ describe("CLI Output Formatting", () => {
     return output.split("\u23AF".repeat(10))[0].trim()
   }
 
+  test("lints Action View helpers using the project config", () => {
+    const { spawnSync } = require("child_process")
+    const { writeFileSync } = require("fs")
+    const { join, resolve } = require("path")
+    const cwd = outputDirectory()
+    const rule = "a11y-avoid-generic-link-text"
+
+    writeFileSync(join(cwd, ".herb.yml"), dedent`
+      framework: actionview
+      linter:
+        rules:
+          all:
+            enabled: false
+          ${rule}:
+            enabled: true
+    ` + "\n")
+    writeFileSync(join(cwd, "guide.html.erb"), '<%= link_to "Learn more", "/guide" %>\n')
+
+    const { status, stdout, stderr, error } = spawnSync(process.execPath, [
+      resolve("bin/herb-lint"), "--json", "--no-timing", "--fail-level", "warning",
+    ], {
+      cwd,
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+    })
+
+    expect(error).toBeUndefined()
+    expect(status, stderr).toBe(1)
+    expect(JSON.parse(stdout).offenses).toMatchObject([{ code: rule, severity: "warning" }])
+  })
+
   test("writes complete large JSON reports to piped stdout", () => {
     const { openSync, closeSync, readFileSync, writeFileSync } = require("fs")
     const { join } = require("path")
@@ -1590,7 +1621,7 @@ describe("CLI Output Formatting", () => {
       }
     })
 
-    test("ignores rule-level exclude patterns from .herb.yml", () => {
+    test("keeps rule-level exclude patterns from .herb.yml", () => {
       try {
         writeFileSync(configPath, dedent`
           framework: ruby
@@ -1607,8 +1638,8 @@ describe("CLI Output Formatting", () => {
 
         const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--only", "html-tag-name-lowercase")
 
-        expect(output).toContain("html-tag-name-lowercase")
-        expect(exitCode).toBe(1)
+        expect(output).not.toContain("html-tag-name-lowercase")
+        expect(exitCode).toBe(0)
       } finally {
         try { unlinkSync(configPath) } catch {}
       }
@@ -1927,7 +1958,7 @@ describe("CLI Output Formatting", () => {
       }
     })
 
-    test("ignores rule-level exclude patterns from .herb.yml", () => {
+    test("keeps rule-level exclude patterns from .herb.yml", () => {
       try {
         writeFileSync(configPath, dedent`
           framework: ruby
@@ -1942,10 +1973,9 @@ describe("CLI Output Formatting", () => {
         const withoutAllRules = runLinter("test-file-with-errors.html.erb", "--simple")
         expect(withoutAllRules.output).not.toContain("html-tag-name-lowercase")
 
-        const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--all-rules")
+        const { output } = runLinter("test-file-with-errors.html.erb", "--simple", "--all-rules")
 
-        expect(output).toContain("html-tag-name-lowercase")
-        expect(exitCode).toBe(1)
+        expect(output).not.toContain("html-tag-name-lowercase")
       } finally {
         try { unlinkSync(configPath) } catch {}
       }
@@ -2545,7 +2575,7 @@ describe("CLI Output Formatting", () => {
   })
 
   describe("Custom Rules from Project Root (issue #908)", () => {
-    const { mkdirSync, writeFileSync, rmSync, existsSync } = require("fs")
+    const { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } = require("fs")
     const { join } = require("path")
     const tempDir = "test/fixtures/custom-rules-test"
 
@@ -2664,6 +2694,252 @@ describe("CLI Output Formatting", () => {
       }
     })
 
+    function writeRule(directory: string, ruleName: string, word: string) {
+      mkdirSync(join(directory, ".herb/rules"), { recursive: true })
+
+      writeFileSync(join(directory, `.herb/rules/${ruleName}.mjs`), dedent`
+        export default class Rule {
+          static ruleName = "${ruleName}"
+
+          check(document, context) {
+            const source = document.source || ""
+
+            if (!source.includes("${word}")) return []
+
+            return [{
+              message: "Text contains '${word}'",
+              location: {
+                start: { line: 1, column: 1 },
+                end: { line: 1, column: 22 }
+              }
+            }]
+          }
+        }
+      `)
+    }
+
+    function writeProjectWithSubdirectoryConfig() {
+      mkdirSync(join(tempDir, "lint/strict"), { recursive: true })
+      mkdirSync(join(tempDir, "app/views/widgets"), { recursive: true })
+
+      const config = dedent`
+        version: 0.11.0
+        linter:
+          enabled: true
+      `
+
+      writeFileSync(join(tempDir, ".herb.yml"), config)
+      writeFileSync(join(tempDir, "lint/strict/.herb.yml"), config)
+      writeRule(tempDir, "no-hello", "hello")
+      writeRule(join(tempDir, "lint/strict"), "no-world", "world")
+      writeFileSync(join(tempDir, "app/views/widgets/test.html.erb"), `<div>hello world</div>\n`)
+    }
+
+    test("loads custom rules next to the config file given with --config-file on top of the project root's", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        expect(output).toContain("Loaded 2 custom rules")
+        expect(output).toContain("Text contains 'world'")
+        expect(output).toContain("Text contains 'hello'")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("loads custom rules next to the config file in parallel workers too", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        for (let index = 1; index <= 10; index++) {
+          writeFileSync(join(tempDir, `app/views/widgets/test-${index}.html.erb`), `<div>hello world</div>\n`)
+        }
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets"),
+          "--simple",
+          "--jobs",
+          "2",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        expect(output.match(/Text contains 'world'/g)?.length).toBe(11)
+        expect(output.match(/Text contains 'hello'/g)?.length).toBe(11)
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("prefers a custom rule next to the config file over a project root rule of the same name", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+        rmSync(join(tempDir, "lint/strict/.herb"), { recursive: true, force: true })
+        writeRule(join(tempDir, "lint/strict"), "no-hello", "world")
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        expect(output).toContain("Loaded 1 custom rule")
+        expect(output).toContain("Text contains 'world'")
+        expect(output).not.toContain("Text contains 'hello'")
+        expect(output.match(/Text contains 'world'/g)?.length).toBe(1)
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("loads custom rules next to the config file when --config-file names its folder", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--config-file",
+          join(tempDir, "lint/strict")
+        )
+
+        expect(output).toContain("Text contains 'world'")
+        expect(output).toContain("Text contains 'hello'")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("accepts --only for a custom rule next to the config file", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--only",
+          "no-world",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        expect(output).not.toContain("Unknown rule")
+        expect(output).toContain("Text contains 'world'")
+        expect(output).not.toContain("Text contains 'hello'")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("disables failing custom rules from the project root and next to the config file with --disable-failing", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--disable-failing",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        const config = readFileSync(join(tempDir, "lint/strict/.herb.yml"), "utf-8")
+
+        expect(output).toContain("no-hello")
+        expect(output).toContain("no-world")
+        expect(config).toMatch(/no-hello:\s+enabled: false/)
+        expect(config).toMatch(/no-world:\s+enabled: false/)
+        expect(exitCode).toBe(0)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("loads custom rules from the project root without --config-file", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(join(tempDir, "app/views/widgets/test.html.erb"), "--simple")
+
+        expect(output).toContain("Loaded 1 custom rule")
+        expect(output).toContain("Text contains 'hello'")
+        expect(output).not.toContain("Text contains 'world'")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("loads custom rules from the project root when the --config-file folder has none", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+        rmSync(join(tempDir, "lint/strict/.herb"), { recursive: true, force: true })
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--config-file",
+          join(tempDir, "lint/strict/.herb.yml")
+        )
+
+        expect(output).toContain("Loaded 1 custom rule")
+        expect(output).toContain("Text contains 'hello'")
+        expect(output).not.toContain("Text contains 'world'")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("loads custom rules from the project root when --config-file names the root config", () => {
+      try {
+        writeProjectWithSubdirectoryConfig()
+
+        const { output, exitCode } = runLinterFromPath(
+          join(tempDir, "app/views/widgets/test.html.erb"),
+          "--simple",
+          "--config-file",
+          join(tempDir, ".herb.yml")
+        )
+
+        expect(output).toContain("Text contains 'hello'")
+        expect(output).not.toContain("Text contains 'world'")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
     test("suggests a custom rule name for an unknown --only rule", () => {
       try {
         mkdirSync(join(tempDir, ".herb/rules"), { recursive: true })
@@ -2723,6 +2999,43 @@ describe("CLI Output Formatting", () => {
         writeFileSync(join(tempDir, "app/views/test.html.erb"), "<div></div>")
 
         const { output, exitCode } = runLinterFromPath(join(tempDir, "app/views/test.html.erb"))
+
+        expect(output).toContain("sets 'name' as an instance property")
+        expect(output).toContain("static ruleName = \"deprecated-rule\"")
+        expect(exitCode).toBe(1)
+      } finally {
+        if (existsSync(tempDir)) {
+          rmSync(tempDir, { recursive: true, force: true })
+        }
+      }
+    })
+
+    test("exits with an error when a custom rule uses the deprecated 'name' instance property in parallel workers", () => {
+      try {
+        mkdirSync(join(tempDir, ".herb/rules"), { recursive: true })
+        mkdirSync(join(tempDir, "app/views"), { recursive: true })
+
+        writeFileSync(join(tempDir, ".herb.yml"), dedent`
+          version: 0.11.3
+          linter:
+            enabled: true
+        `)
+
+        writeFileSync(join(tempDir, ".herb/rules/deprecated-rule.mjs"), dedent`
+          export default class DeprecatedRule {
+            name = "deprecated-rule"
+
+            check(document, context) {
+              return []
+            }
+          }
+        `)
+
+        for (let index = 1; index <= 10; index++) {
+          writeFileSync(join(tempDir, `app/views/test-${index}.html.erb`), "<div></div>")
+        }
+
+        const { output, exitCode } = runLinterFromPath(join(tempDir, "app/views"), "--jobs", "2")
 
         expect(output).toContain("sets 'name' as an instance property")
         expect(output).toContain("static ruleName = \"deprecated-rule\"")

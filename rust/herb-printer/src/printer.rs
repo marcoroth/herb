@@ -1,6 +1,6 @@
 use herb::nodes::*;
 use herb::union_types::*;
-use herb::{ParseResult, Position, Token, Visitor};
+use herb::{Location, ParseResult, Position, Token, Visitor};
 
 use crate::print_context::PrintContext;
 
@@ -104,6 +104,7 @@ pub trait Printer: Visitor + Default {
       }
 
       PrintInput::Node(node) => {
+        ensure_locations(node.location().is_some(), node.node_type())?;
         ensure_printable(!options.ignore_errors && !node.recursive_errors().is_empty(), node.node_type())?;
 
         self.context().reset();
@@ -113,6 +114,8 @@ pub trait Printer: Visitor + Default {
       }
 
       PrintInput::Document(document) => {
+        ensure_locations(document.location.is_some(), &document.node_type)?;
+
         self.context().reset();
         self.visit_document_node(document);
 
@@ -120,6 +123,7 @@ pub trait Printer: Visitor + Default {
       }
 
       PrintInput::ParseResult(result) => {
+        ensure_locations(result.options.track_locations, &result.value.node_type)?;
         ensure_printable(!options.ignore_errors && !result.recursive_errors().is_empty(), "DocumentNode")?;
 
         self.context().reset();
@@ -134,6 +138,16 @@ pub trait Printer: Visitor + Default {
     self.write_token(tag_opening);
     self.write_token(content);
     self.write_token(tag_closing);
+  }
+
+  fn emit_nodes(&mut self, nodes: &[AnyNode]) {
+    let mut remaining = nodes;
+
+    while let [node, rest @ ..] = remaining {
+      self.visit(node);
+
+      remaining = skip_repeated_helper_calls(node, rest);
+    }
   }
 
   fn emit_document(&mut self, node: &DocumentNode) {
@@ -175,13 +189,19 @@ pub trait Printer: Visitor + Default {
         let before: Vec<&AnyNode> = node
           .children
           .iter()
-          .filter(|child| is_position_before(&child.location().end, &tag_name.location.start, true))
+          .filter(|child| match (child.location(), tag_name.location) {
+            (Some(child_location), Some(tag_name_location)) => is_position_before(&child_location.end, &tag_name_location.start, true),
+            _ => false,
+          })
           .collect();
 
         let after: Vec<&AnyNode> = node
           .children
           .iter()
-          .filter(|child| is_position_after(&child.location().start, &tag_name.location.end, true))
+          .filter(|child| match (child.location(), tag_name.location) {
+            (Some(child_location), Some(tag_name_location)) => is_position_after(&child_location.start, &tag_name_location.end, true),
+            _ => false,
+          })
           .collect();
 
         for child in before {
@@ -221,9 +241,11 @@ pub trait Printer: Visitor + Default {
       }
     }
 
-    self.enter_indent();
-    self.visit_all(&node.body);
-    self.exit_indent();
+    if !has_helper_call_body(node) {
+      self.enter_indent();
+      self.visit_all(source_body(node));
+      self.exit_indent();
+    }
 
     if let Some(ref close_tag) = node.close_tag {
       match close_tag {
@@ -573,6 +595,85 @@ pub trait Printer: Visitor + Default {
   fn emit_ruby_render_keywords(&mut self, _node: &RubyRenderKeywordsNode) {}
   fn emit_ruby_parameter(&mut self, _node: &RubyParameterNode) {}
   fn emit_herb_state_declaration(&mut self, _node: &HerbStateDeclarationNode) {}
+}
+
+fn has_helper_call_body(element: &HTMLElementNode) -> bool {
+  let Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(ref open_tag)) = element.open_tag else {
+    return false;
+  };
+
+  if matches!(
+    element.close_tag,
+    Some(ERBEndNodeOrHTMLCloseTagNodeOrHTMLOmittedCloseTagNodeOrHTMLVirtualCloseTagNode::HTMLVirtualCloseTagNode(_))
+  ) {
+    return true;
+  }
+
+  if !element.is_void {
+    return false;
+  }
+
+  let body_location = element.body.first().and_then(|child| child.location());
+
+  match (open_tag.location, body_location) {
+    (Some(open_tag_location), Some(body_location)) => open_tag_location.start == body_location.start,
+    _ => false,
+  }
+}
+
+fn source_body(element: &HTMLElementNode) -> &[AnyNode] {
+  let (Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(open_tag)), [AnyNode::CDATANode(cdata)]) =
+    (&element.open_tag, element.body.as_slice())
+  else {
+    return &element.body;
+  };
+
+  match (open_tag.location, cdata.location) {
+    (Some(open_tag_location), Some(cdata_location)) if open_tag_location.start == cdata_location.start => &cdata.children,
+    _ => &element.body,
+  }
+}
+
+fn helper_call_location(node: &AnyNode) -> Option<Location> {
+  let AnyNode::HTMLElementNode(element) = node else {
+    return None;
+  };
+
+  match element.open_tag {
+    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(ref open_tag)) => open_tag.location,
+    _ => None,
+  }
+}
+
+fn skip_repeated_helper_calls<'a>(node: &AnyNode, mut nodes: &'a [AnyNode]) -> &'a [AnyNode] {
+  let Some(call) = helper_call_location(node) else {
+    return nodes;
+  };
+
+  let separator_location = Some(Location::new(call.start, call.start));
+
+  while let [AnyNode::HTMLTextNode(separator), element, rest @ ..] = nodes {
+    if separator.location != separator_location || helper_call_location(element) != Some(call) {
+      break;
+    }
+
+    nodes = rest;
+  }
+
+  nodes
+}
+
+fn ensure_locations(tracked_locations: bool, node_type: &str) -> Result<(), PrintError> {
+  if !tracked_locations {
+    return Err(PrintError {
+      message: format!(
+        "Cannot print the node ({node_type}) since it was parsed with `track_locations: false`. \
+         The printer needs source locations, so re-parse the source with `track_locations: true`."
+      ),
+    });
+  }
+
+  Ok(())
 }
 
 fn ensure_printable(has_errors: bool, node_type: &str) -> Result<(), PrintError> {

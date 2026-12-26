@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0015_tag.div with an empty splat after another attribute"
+input: "{source: \"<%= tag.div(id: \\\"root\\\", **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; unless ::Herb::Engine.attribute_overridden?("id", [[_herb_attributes_1, nil]], grouped: false, keys: nil, truthy: false); _buf << ' id="root"'.freeze; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

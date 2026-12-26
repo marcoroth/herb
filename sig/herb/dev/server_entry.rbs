@@ -9,9 +9,21 @@ module Herb
 
       KINDS: Array[String]
 
+      LOCK_ATTEMPTS: Integer
+
+      DEFAULT_HOST: String
+
+      WILDCARD_HOSTS: Hash[String, String]
+
+      LOCALHOST_HOSTS: Array[String]
+
+      ADDRESS_ERRORS: Array[singleton(StandardError)]
+
       attr_reader pid: Integer
 
       attr_reader port: Integer
+
+      attr_reader host: String
 
       attr_reader project: String?
 
@@ -19,17 +31,29 @@ module Herb
 
       attr_reader kind: String
 
-      # : (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String) -> void
-      def initialize: (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String) -> void
+      # : (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String, ?host: String) -> void
+      def initialize: (pid: Integer, port: Integer, project: String?, ?started_at: String, ?kind: String, ?host: String) -> void
 
       # : () -> bool
       def embedded?: () -> bool
+
+      # : () -> bool
+      def localhost?: () -> bool
+
+      # : () -> String
+      def url: () -> String
 
       # : () -> void
       def save: () -> void
 
       # : () -> void
+      def lock: () -> void
+
+      # : () -> void
       def remove: () -> void
+
+      # : () -> void
+      def unlock: () -> void
 
       # : () -> bool
       def alive?: () -> bool
@@ -46,6 +70,14 @@ module Herb
       # : () -> bool
       def stop!: () -> bool
 
+      self.@servers_dir: String?
+
+      # : (String?) -> void
+      def self.servers_dir=: (String?) -> void
+
+      # : () -> String
+      def self.servers_dir: () -> String
+
       # : () -> Array[ServerEntry]
       def self.all: () -> Array[ServerEntry]
 
@@ -58,19 +90,55 @@ module Herb
       # : (?String?) -> Integer?
       def self.port_for: (?String?) -> Integer?
 
+      # : (?String?) -> String?
+      def self.non_localhost_url_for: (?String?) -> String?
+
+      # : (String, Integer) -> String
+      def self.url: (String, Integer) -> String
+
       # : () -> void
       def self.stop_all: () -> void
 
       # : (Integer?) -> bool
       def self.process_alive?: (Integer?) -> bool
 
+      # : (String) -> bool?
+      def self.lock_held?: (String) -> bool?
+
+      # : (String) -> void
+      def self.remove_unheld_lock: (String) -> void
+
+      # : (String, File) -> bool
+      def self.same_file?: (String, File) -> bool
+
+      # : (Integer?, ?String) -> bool
+      def self.port_listening?: (Integer?, ?String) -> bool
+
+      # : (String, ServerEntry?) -> void
+      private def self.delete_stale: (String, ServerEntry?) -> void
+
+      # : (String, ServerEntry) -> bool
+      private def self.published?: (String, ServerEntry) -> bool
+
       # : (String) -> ServerEntry?
       private def self.load_file: (String) -> ServerEntry?
 
       private
 
+      # : () -> void
+      def unpublish: () -> void
+
+      # : (?String) -> String
+      def file_path: (?String) -> String
+
       # : () -> String
-      def file_path: () -> String
+      def lock_path: () -> String
+
+      # : () -> File?
+      def take_lock: () -> File?
+
+      # : (String) -> String
+      def temp_file_path: (String) -> String
     end
   end
 end

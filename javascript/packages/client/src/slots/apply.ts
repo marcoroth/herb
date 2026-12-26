@@ -1,5 +1,6 @@
 import { attributeValue } from "../markup/fragments"
 import { itemStaticsKey } from "../markup/markers"
+import { withinPermanent } from "../markup/permanent"
 import { report as reportDiagnostic } from "../shared/report"
 
 import type { Slots } from "./slots"
@@ -13,7 +14,7 @@ export function leaves(values: PayloadSlots | undefined): SlotValues {
   const filled: SlotValues = {}
 
   for (const [key, value] of Object.entries(values ?? {})) {
-    if (typeof value === "string") {
+    if (typeof value === "string" || value === null) {
       filled[Number(key)] = value
     }
   }
@@ -74,6 +75,10 @@ function applySlots(slots: Slots, payload: Payload, container: SlotMap, values: 
         continue
       }
 
+      if (withinPermanent(slot.anchor)) {
+        continue
+      }
+
       if (slot.claimed) {
         if (
           slot.type === "conditional" &&
@@ -124,6 +129,12 @@ function applyValue(slots: Slots, payload: Payload, slot: Slot, index: number, v
       } else {
         defer(report, payload, index, "partial-attribute")
       }
+
+      return
+    }
+
+    if (value === null) {
+      applyAbsent(slots, payload, slot, index, report)
 
       return
     }
@@ -192,6 +203,20 @@ function applyLeaf(slots: Slots, payload: Payload, slot: Slot, index: number, va
       }
 
       slots.update(slot, written)
+    }
+
+    report.applied += 1
+  }
+
+function applyAbsent(slots: Slots, payload: Payload, slot: Slot, index: number, report: ApplyReport): void {
+    if (slots.holds(slot, null)) {
+      return
+    }
+
+    if (!slots.setAttribute(slot, null)) {
+      defer(report, payload, index, "partial-attribute")
+
+      return
     }
 
     report.applied += 1

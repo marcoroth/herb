@@ -20,6 +20,9 @@ This page contains documentation for all Herb Linter rules.
 #### Action View
 
 - [`actionview-no-content-argument-with-block`](./actionview-no-content-argument-with-block.md) - Disallow passing a content argument to a helper that is given a block
+- [`actionview-no-controller-state-in-partials`](./actionview-no-controller-state-in-partials.md) - Disallow reading the current controller or action in partials
+- [`actionview-no-cookies-in-partials`](./actionview-no-cookies-in-partials.md) - Disallow reading or changing `cookies` in partials
+- [`actionview-no-current-attributes-in-partials`](./actionview-no-current-attributes-in-partials.md) - Disallow `Current` attributes in partials
 - [`actionview-no-duplicate-yield`](./actionview-no-duplicate-yield.md) - Disallow more than one bare `yield` in a template
 - [`actionview-no-dynamic-partial-path`](./actionview-no-dynamic-partial-path.md) - Disallow partial paths that are built at runtime
 - [`actionview-no-helper-shadowing`](./actionview-no-helper-shadowing.md) - Disallow shadowing Action View helpers with block variables
@@ -27,8 +30,11 @@ This page contains documentation for all Herb Linter rules.
 - [`actionview-no-implicit-polymorphic-url`](./actionview-no-implicit-polymorphic-url.md) - Prefer explicit route helpers over implicit polymorphic URLs
 - [`actionview-no-local-assigns`](./actionview-no-local-assigns.md) - Prefer a strict locals declaration over reading locals through `local_assigns`
 - [`actionview-no-mistyped-locals`](./actionview-no-mistyped-locals.md) - Disallow literal `render` arguments that contradict a strict local's declared default type
+- [`actionview-no-params-in-partials`](./actionview-no-params-in-partials.md) - Disallow reading `params` in partials
 - [`actionview-no-redundant-local-assigns`](./actionview-no-redundant-local-assigns.md) - Disallow `local_assigns` reads that the strict locals declaration already answers
 - [`actionview-no-render-option-shadowing`](./actionview-no-render-option-shadowing.md) - Disallow locals that shadow a `render` option name
+- [`actionview-no-request-in-partials`](./actionview-no-request-in-partials.md) - Disallow reading `request` in partials
+- [`actionview-no-session-in-partials`](./actionview-no-session-in-partials.md) - Disallow reading or changing `session` in partials
 - [`actionview-no-silent-helper`](./actionview-no-silent-helper.md) - Disallow silent ERB tags for Action View helpers
 - [`actionview-no-silent-render`](./actionview-no-silent-render.md) - Disallow calling `render` without outputting the result
 - [`actionview-no-strict-locals-error`](./actionview-no-strict-locals-error.md) - Disallow `render` calls that would raise an `ActionView::StrictLocalsError`
@@ -36,6 +42,7 @@ This page contains documentation for all Herb Linter rules.
 - [`actionview-no-unnecessary-tag-attributes`](./actionview-no-unnecessary-tag-attributes.md) - Disallow unnecessary attributes on Action View tag helpers
 - [`actionview-no-unused-strict-locals`](./actionview-no-unused-strict-locals.md) - Disallow strict locals that are never used in the partial
 - [`actionview-no-void-element-content`](./actionview-no-void-element-content.md) - Disallow content arguments for void Action View elements
+- [`actionview-no-wildcard-strict-locals`](./actionview-no-wildcard-strict-locals.md) - Disallow an anonymous `**` in strict locals declarations
 - [`actionview-prefer-collection-render`](./actionview-prefer-collection-render.md) - Prefer collection rendering over rendering a partial in a loop
 - [`actionview-prefer-form-with`](./actionview-prefer-form-with.md) - Prefer the `form_with` helper over the legacy `form_for` helper
 - [`actionview-prefer-link-to-helper`](./actionview-prefer-link-to-helper.md) - Prefer `link_to` over a manual `<a>` tag with an ERB `href`
@@ -59,8 +66,10 @@ This page contains documentation for all Herb Linter rules.
 - [`erb-no-duplicate-branch-elements`](./erb-no-duplicate-branch-elements.md) - Disallow duplicate elements across conditional branches
 - [`erb-no-empty-control-flow`](./erb-no-empty-control-flow.md) - Disallow empty ERB control flow blocks
 - [`erb-no-empty-tags`](./erb-no-empty-tags.md) - Disallow empty ERB tags
+- [`erb-no-eval`](./erb-no-eval.md) - Disallow running strings as Ruby code with `eval` in ERB templates
 - [`erb-no-extra-newline`](./erb-no-extra-newline.md) - Disallow extra newlines.
 - [`erb-no-extra-whitespace-inside-tags`](./erb-no-extra-whitespace-inside-tags.md) - Disallow multiple consecutive spaces inside ERB tags
+- [`erb-no-global-variables`](./erb-no-global-variables.md) - Disallow Ruby global variables in templates
 - [`erb-no-inline-case-conditions`](./erb-no-inline-case-conditions.md) - Disallow inline `case`/`when` and `case`/`in` conditions in a single ERB tag
 - [`erb-no-instance-variables-in-partials`](./erb-no-instance-variables-in-partials.md) - Disallow instance variables in partials
 - [`erb-no-interpolated-class-names`](./erb-no-interpolated-class-names.md) - Disallow ERB interpolation inside CSS class names
@@ -104,6 +113,7 @@ This page contains documentation for all Herb Linter rules.
 #### Herb
 
 - [`herb-config-framework-option`](./herb-config-framework-option.md) - Require the `framework` option to be set in `.herb.yml`.
+- [`herb-debug-valid-directive`](./herb-debug-valid-directive.md) - Disallow `herb:debug` comments that have no effect.
 - [`herb-disable-comment-malformed`](./herb-disable-comment-malformed.md) - Detect malformed `herb:disable` comments.
 - [`herb-disable-comment-missing-rules`](./herb-disable-comment-missing-rules.md) - Require rule names in `herb:disable` comments.
 - [`herb-disable-comment-no-duplicate-rules`](./herb-disable-comment-no-duplicate-rules.md) - Disallow duplicate rule names in `herb:disable` comments.

@@ -1,0 +1,21 @@
+---
+source: "Engine::CLITest#test_0048_slots prints the parked markup as JSON"
+input: "test_0048_slots prints the parked markup as JSON"
+---
+{
+  "file": "TEMPLATE",
+  "mode": "client",
+  "parked": [
+    {
+      "slot": 0,
+      "type": "conditional",
+      "branch": 0,
+      "line": 2,
+      "tag": "<% if current_user&.admin? %>",
+      "head_line": 2,
+      "head": "<% if current_user&.admin? %>",
+      "picked_by": "server",
+      "markup": "<button>Ban user</button>"
+    }
+  ]
+}

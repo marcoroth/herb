@@ -208,6 +208,14 @@ class ConfigurationTest < Minitest::Spec
     assert config.linter_enabled_for_path?("app/views/home/index.html.erb")
   end
 
+  test "path_included? and path_excluded? expand braces like Dir globs do" do
+    config = Herb::Configuration.load(@temp_dir)
+
+    assert config.path_included?("components/card.html.erb", ["**/*.{html,html.erb}"])
+    refute config.path_included?("components/card.rb", ["**/*.{html,html.erb}"])
+    assert config.path_excluded?("legacy/card.html.erb", ["{legacy,old}/**/*"])
+  end
+
   test "linter_enabled_for_path? respects linter.exclude" do
     write_config(<<~YAML)
       linter:

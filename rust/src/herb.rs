@@ -47,7 +47,7 @@ pub fn lex(source: &str) -> Result<LexResult, String> {
     let mut tokens = Vec::with_capacity(array_size);
 
     for index in 0..array_size {
-      let token_pointer = crate::ffi::hb_array_get(c_tokens, index) as *const token_T;
+      let token_pointer = crate::ffi::hb_array_pointer_get(c_tokens, index) as *const token_T;
 
       if !token_pointer.is_null() {
         tokens.push(token_from_c(token_pointer));
@@ -156,7 +156,11 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
 
     let shared_source: std::sync::Arc<str> = std::sync::Arc::from(source);
 
-    let document_node = crate::ast::convert_document_node(ast as *const std::ffi::c_void, &shared_source).ok_or_else(|| {
+    let document_node = crate::ast::convert_document_node(
+      ast as *const std::ffi::c_void,
+      &crate::ast::ConvertContext::new(&shared_source, options.track_locations),
+    )
+    .ok_or_else(|| {
       crate::ffi::ast_node_free(ast as *mut crate::bindings::AST_NODE_T, &mut allocator);
       crate::ffi::hb_allocator_destroy(&mut allocator);
       "Failed to convert AST".to_string()
@@ -232,6 +236,10 @@ pub fn extract_ruby(source: &str) -> Result<String, String> {
 }
 
 pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> Result<String, String> {
+  if source.len() > u32::MAX as usize {
+    return Err(source_too_large_message(source));
+  }
+
   unsafe {
     let c_source = CString::new(source).map_err(|e| e.to_string())?;
 
@@ -266,6 +274,7 @@ pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> 
       semicolons: options.semicolons,
       comments: options.comments,
       preserve_positions: options.preserve_positions,
+      close_trailing_comments: false,
       custom_tags: options.custom_tags,
       erb_openers: if options.erb_openers.is_some() {
         opener_items.as_ptr()
@@ -275,7 +284,12 @@ pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> 
       erb_opener_count: opener_items.len(),
     };
 
-    crate::ffi::herb_extract_ruby_to_buffer_with_options(c_source.as_ptr(), &mut output, &c_options, &mut allocator);
+    if !crate::ffi::herb_extract_ruby_to_buffer_with_options(c_source.as_ptr(), &mut output, &c_options, &mut allocator) {
+      crate::ffi::hb_buffer_free(&mut output);
+      crate::ffi::hb_allocator_destroy(&mut allocator);
+
+      return Err(source_too_large_message(source));
+    }
 
     let c_str = std::ffi::CStr::from_ptr(crate::ffi::hb_buffer_value(&output));
     let rust_str = c_str.to_string_lossy().into_owned();
@@ -287,7 +301,15 @@ pub fn extract_ruby_with_options(source: &str, options: &ExtractRubyOptions) -> 
   }
 }
 
+fn source_too_large_message(source: &str) -> String {
+  format!("Source is {} bytes, but Herb can extract at most {} bytes.", source.len(), u32::MAX)
+}
+
 pub fn extract_html(source: &str) -> Result<String, String> {
+  if source.len() > u32::MAX as usize {
+    return Err(source_too_large_message(source));
+  }
+
   unsafe {
     let c_source = CString::new(source).map_err(|e| e.to_string())?;
 
@@ -301,7 +323,7 @@ pub fn extract_html(source: &str) -> Result<String, String> {
 
     if result.is_null() {
       crate::ffi::hb_allocator_destroy(&mut allocator);
-      return Ok(String::new());
+      return Err(source_too_large_message(source));
     }
 
     let c_str = std::ffi::CStr::from_ptr(result);
@@ -463,13 +485,19 @@ pub fn diff_with_options(old_source: &str, new_source: &str, options: &DiffOptio
       }
 
       let old_node = if !operation_ref.old_node.is_null() {
-        crate::ast::nodes::convert_node(operation_ref.old_node as *const std::ffi::c_void, &shared_old_source)
+        crate::ast::nodes::convert_node(
+          operation_ref.old_node as *const std::ffi::c_void,
+          &crate::ast::ConvertContext::new(&shared_old_source, true),
+        )
       } else {
         None
       };
 
       let new_node = if !operation_ref.new_node.is_null() {
-        crate::ast::nodes::convert_node(operation_ref.new_node as *const std::ffi::c_void, &shared_new_source)
+        crate::ast::nodes::convert_node(
+          operation_ref.new_node as *const std::ffi::c_void,
+          &crate::ast::ConvertContext::new(&shared_new_source, true),
+        )
       } else {
         None
       };

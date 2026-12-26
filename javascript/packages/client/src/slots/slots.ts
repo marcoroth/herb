@@ -31,8 +31,9 @@ import { applyPayload } from "./apply"
 
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
-import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots } from "../markup/fragments"
+import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
 import { anchoredSlots, currentHTML, currentText, elementOf, htmlOf, innerRange, rangeOf as rangeOfAnchor, slotOpeners } from "../markup/anchors"
+import { keepPermanent, matchesAroundPermanent } from "../markup/permanent"
 
 import type { StateManifest } from "../state/types"
 import type { BindingEntry, TemplateManifest } from "./manifests"
@@ -88,18 +89,30 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   adoptManifests(manifests: Record<string, TemplateManifest>, options: { replace?: boolean } = {}): number {
+    const decoded = Object.fromEntries(Object.entries(manifests).map(([identity, manifest]) => [identity, this.decodedParts(manifest)]))
+
     if (!options.replace) {
-      return this.manifests.hold(manifests)
+      return this.manifests.hold(decoded)
     }
 
     let held = 0
 
-    for (const [identity, manifest] of Object.entries(manifests)) {
+    for (const [identity, manifest] of Object.entries(decoded)) {
       this.manifests.push(identity, manifest)
       held += 1
     }
 
     return held
+  }
+
+  private decodedParts(manifest: TemplateManifest): TemplateManifest {
+    if (!manifest.parts) {
+      return manifest
+    }
+
+    const parts = Object.fromEntries(Object.entries(manifest.parts).map(([index, pieces]) => [index, pieces.map((piece) => decodedText(piece))]))
+
+    return { ...manifest, parts }
   }
 
   statesFor(file: string, version: string): StateManifest | null {
@@ -307,11 +320,13 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     this.journal.record(slot, () => {
       const before = this.current(slot)
       const previous = slot.branch
+      const provisional = slot.provisional
 
       return (live) => {
         this.update(live, before)
 
         live.branch = previous
+        live.provisional = provisional
       }
     })
 
@@ -321,6 +336,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       this.update(slot, "")
 
       slot.branch = null
+      slot.provisional = false
 
       return true
     }
@@ -330,6 +346,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     if (!markup) {
       return false
     }
+
+    slot.provisional = false
 
     this.writeFragment(slot, markup)
 
@@ -342,6 +360,22 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private branchMarkup(slot: Slot, branch: number, dynamics: SlotValues): DocumentFragment | null {
+    const markup = this.rememberedMarkup(slot, branch, dynamics)
+
+    if (markup) {
+      replaceProvisional(
+        markup,
+        slot.region,
+        (identity, key) => (this.statics.evaluated(identity, key) ? this.materialize(identity.file, key) : null),
+        (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index),
+        dynamics,
+      )
+    }
+
+    return markup
+  }
+
+  private rememberedMarkup(slot: Slot, branch: number, dynamics: SlotValues): DocumentFragment | null {
     const captured = slot.captured?.get(branch)
 
     if (captured) {
@@ -379,8 +413,23 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.manifests.partsOf(region.file, region.version, index)
   }
 
+  private relink(retained: Set<Slot>, kept: Element[]): void {
+    for (const slot of retained) {
+      this.index.relink(slot)
+    }
+
+    for (const region of this.regions()) {
+      if (region.ranges.some((range) => kept.some((element) => element.contains(range.start)))) {
+        this.index.relinkRegion(region)
+      }
+    }
+  }
+
   private rewrite(range: Range, source: DocumentFragment, context: ScanContext): ScanResult {
-    const adopted = adoptedInto(source, range.startContainer)
+    return this.insert(range, adoptedInto(source, range.startContainer), context)
+  }
+
+  private insert(range: Range, adopted: DocumentFragment, context: ScanContext): ScanResult {
     const added = [...adopted.childNodes]
 
     range.deleteContents()
@@ -468,10 +517,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    return withoutMarkers(this.current(slot)) === withoutMarkers(value)
+    return withoutMarkers(this.current(slot)) === withoutMarkers(value) || matchesAroundPermanent(slot.anchor, value, withoutMarkers)
   }
 
-  holds(slot: Slot, value: SlotValue): boolean {
+  holds(slot: Slot, value: SlotValue | null): boolean {
     if (slot.type === "attribute_interpolation") {
       const whole = this.interpolate(slot, value)
 
@@ -496,13 +545,17 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    const attribute = this.attributeValue(slot)
+    const element = elementOf(slot.anchor)
 
-    if (attribute === null) {
-      return this.current(slot) === value
+    if (element && slot.attribute) {
+      return element.getAttribute(slot.attribute) === value
     }
 
-    return attribute === value
+    if (value === null) {
+      return false
+    }
+
+    return this.current(slot) === value || matchesAroundPermanent(slot.anchor, value)
   }
 
   private announce(slot: Slot, operation: SlotOperation, tell: (delegate: SlotsDelegate) => void, { key = null, item = null, previousKey = null }: { key?: string | null; item?: Item | null; previousKey?: string | null } = {}): void {
@@ -570,26 +623,33 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     })
 
-    this.index.forgetChildren(slot)
+    const range = this.rangeOf(slot)
+    const parsed = range.createContextualFragment(html)
+    const replacement = slot.anchor.kind === "element" ? parsed : adoptedInto(parsed, range.startContainer)
+    const { focused, kept } = keepPermanent(slot.anchor, replacement)
+    const retained = new Set(this.index.slotsWithin(kept))
+
+    this.index.forgetChildren(slot, retained)
 
     if (slot.anchor.kind === "element") {
-      const replacement = this.rangeOf(slot).createContextualFragment(html)
       const element = slot.anchor.element
       const parent = element.parentNode
 
       element.replaceWith(replacement)
+      focused?.focus()
       this.index.forget(slot)
 
-      if (!parent) {
-        return this.scan([])
-      }
+      const result = parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
 
-      return this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item })
+      this.relink(retained, kept)
+
+      return result
     }
 
-    const range = this.rangeOf(slot)
-    const result = this.rewrite(range, range.createContextualFragment(html), { region: slot.region, slot, item: slot.item })
+    const result = this.insert(range, replacement, { region: slot.region, slot, item: slot.item })
 
+    this.relink(retained, kept)
+    focused?.focus()
     this.announce(slot, "value", (delegate) => delegate.valueWritten?.(slot))
 
     return result
@@ -724,15 +784,22 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
+    const key = branchKey(slot.index, slot.branch)
     const contents = this.rangeOf(slot).cloneContents()
     const captured = slot.captured ?? new Map<number, DocumentFragment>()
 
     captured.set(slot.branch, contents.cloneNode(true) as DocumentFragment)
     slot.captured = captured
 
+    for (const child of descendantsOf(slot)) {
+      if (child.type === "collection") {
+        this.collections.keepRow(child)
+      }
+    }
+
     this.remember(slot, slot.branch, valuesIn(contents))
 
-    return this.statics.park(slot.region, branchKey(slot.index, slot.branch), this.statics.blanked(contents))
+    return this.statics.park(slot.region, key, this.statics.blanked(contents, slot.region, (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index)), slot.provisional)
   }
 
   private remember(slot: Slot, branch: number, values: SlotValues): void {
@@ -943,7 +1010,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     fragment.append(this.rangeOf(slot).cloneContents())
 
-    blankSlots(fragment)
+    blankSlots(fragment, true)
     blankSeeds(fragment)
     fillSlots(fragment, dynamics, false, (index) => this.manifests.partsForFile(slot.region.file, index))
 
@@ -980,7 +1047,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     walk(region.slots)
   }
 
-  private embedsStale(value: SlotValue, stale: Set<number>): boolean {
+  private embedsStale(value: SlotValue | null, stale: Set<number>): boolean {
     if (typeof value !== "string") {
       return false
     }

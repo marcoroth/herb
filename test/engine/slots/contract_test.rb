@@ -165,6 +165,11 @@ module Engine
           { items: ["a", "b"] },
           { items: ["b", "c"] }
         ],
+        "a helper attribute that becomes nil" => [
+          %(<%= tag.div "Cart", class: @c, data: { turbo_permanent: @p } %>),
+          { c: "on", p: true },
+          { c: nil, p: nil }
+        ],
         "nothing dynamic at all" => [
           %(<p>static</p>),
           {},
@@ -264,6 +269,7 @@ module Engine
           slot_close: markers.slot_close(3),
           element_anchors: markers.element_anchors([[6, :attribute, "class"], [7, :child, nil], [8, :boolean_attribute, "muted"]]),
           branch: markers.branch(4, 1),
+          provisional_branch: markers.provisional_branch(4, 1),
           item_open: "#{markers.item_open_prefix(5)}a&b#{markers.item_open_suffix}",
           item_close: markers.item_close(5),
           region_open: "#{markers.region_open_prefix("app/views/posts/_card.html.erb", "aaaaaaaa")}2#{markers.region_open_suffix}",

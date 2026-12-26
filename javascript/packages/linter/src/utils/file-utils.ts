@@ -21,3 +21,12 @@ export function isPartialFile(fileName: string | undefined): boolean | null {
 
   return getBasename(fileName).startsWith("_")
 }
+
+/**
+ * Checks if a file is a component template under `app/components`
+ */
+export function isComponentTemplate(fileName: string | undefined): boolean {
+  if (!fileName) return false
+
+  return `/${fileName.replace(/\\/g, "/")}`.includes("/app/components/")
+}

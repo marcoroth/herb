@@ -1,4 +1,5 @@
 require:
+  - ./rubocop/cop/herb/anonymous_parameters.rb
   - ./rubocop/cop/herb/includes_assertion.rb
 
 plugins:
@@ -166,6 +167,7 @@ Metrics/ModuleLength:
     - bin/lib/compare_helpers.rb
     - bench/**/*
     - lib/herb/dev/protocol.rb
+    - lib/herb/prism_nodes.rb
 
 Metrics/BlockLength:
   Max: 30
@@ -288,3 +290,18 @@ Herb/IncludesAssertion:
   Enabled: true
   Include:
     - test/**/*
+
+Herb/AnonymousParameters:
+  Enabled: true
+  Include:
+    - lib/**/*
+
+Naming/BlockForwarding:
+  EnforcedStyle: explicit
+  Include:
+    - lib/**/*
+
+Style/ArgumentsForwarding:
+  UseAnonymousForwarding: false
+  Include:
+    - lib/**/*

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0113_tag.div with a data attribute from a nil local and a data splat"
+input: "{source: \"<%= tag.div(data: { controller: controller, **extra }) %>\", locals: {extra: {action: \"click\"}, controller: nil}, options: {action_view_helpers: true}}"
+---
+<div data-action="click"></div>

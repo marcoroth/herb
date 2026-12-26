@@ -13,7 +13,7 @@ function declaration(file: string, locals: PartialDeclaration["locals"], overrid
   return { file, hasDeclaration: true, hasKeywordRest: false, locals, ...overrides }
 }
 
-const partials = new PartialIndex("app/views", new Map([
+const partials = new PartialIndex(["app/views"], new Map([
   ["application/menu", declaration("app/views/application/_menu.html.erb", [
     { name: "open_initially", required: false, defaultSource: "false" },
     { name: "size", required: false, defaultSource: '"md"' },

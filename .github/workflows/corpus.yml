@@ -34,13 +34,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -64,12 +66,24 @@ jobs:
           echo "Comparing against herb $version"
 
       - name: Check out the base branch
+        id: base
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |-
-          git fetch --depth 1 origin "$BASE_SHA"
-          git worktree add base "$BASE_SHA"
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add base "$base_sha"
+
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
 
       - name: Build the base branch
         if: github.event_name == 'pull_request'
@@ -77,7 +91,7 @@ jobs:
         run: |-
           bundle install --jobs 4
           bundle exec rake templates
-          bundle exec rake make
+          make native
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -105,7 +119,7 @@ jobs:
           BUNDLE_GEMFILE: ""
           RUBYOPT: ""
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |-
           corpus/bin/measure-herb \
             --gem-path base \
@@ -117,7 +131,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Compile Ruby extension
         run: bundle exec rake compile
@@ -206,7 +220,6 @@ jobs:
 
   performance:
     name: Engine Compilation Performance
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -222,13 +235,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -237,7 +252,7 @@ jobs:
 
       - name: Install the last released gem
         id: release
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         run: |-
           version=$(gem search '^herb$' --remote --no-prerelease | sed -n 's/^herb (\([0-9][0-9.]*\).*/\1/p')
 
@@ -252,12 +267,24 @@ jobs:
           echo "Comparing against herb $version"
 
       - name: Check out the base branch
+        id: base
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |-
-          git fetch --depth 1 origin "$BASE_SHA"
-          git worktree add base "$BASE_SHA"
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add base "$base_sha"
+
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
 
       - name: Build the base branch
         if: github.event_name == 'pull_request'
@@ -265,13 +292,13 @@ jobs:
         run: |-
           bundle install --jobs 4
           bundle exec rake templates
-          bundle exec rake make
+          make native
           bundle exec rake compile
 
       - name: Build this branch
         run: |-
           bundle exec rake templates
-          bundle exec rake make
+          make native
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -293,7 +320,7 @@ jobs:
           mv corpus/runs/action-view/working-tree.json corpus/runs/action-view/baseline.json
 
       - name: Measure the last release and this ref
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
           VERSION: ${{ steps.release.outputs.version }}
@@ -319,7 +346,7 @@ jobs:
         id: compare
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
           COMMENT_ON_PR: ${{ github.event_name == 'pull_request' }}
         run: |-
           set -o pipefail
@@ -442,13 +469,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -459,7 +488,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Build the allocation benchmark
         run: make bench_allocs
@@ -508,12 +537,14 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
+        timeout-minutes: 5
         run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Setup Emscripten
@@ -551,6 +582,204 @@ jobs:
         run: |-
           npx tsx javascript/packages/minifier/scripts/verify-corpus.ts "corpus/erb/**/*.erb"
 
+  linter:
+    name: Linter Offenses
+    if: github.event_name == 'pull_request'
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check out the base branch
+        env:
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |-
+          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+            base_sha=$(git rev-parse "$GITHUB_SHA^1")
+          else
+            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+            base_sha="$EVENT_BASE_SHA"
+            git fetch --no-tags --depth 1 origin "$base_sha"
+          fi
+
+          git worktree add "$RUNNER_TEMP/base" "$base_sha"
+
+      - name: Check whether the linter changed
+        id: source
+        run: |-
+          if diff -rq "$RUNNER_TEMP/base/javascript/packages/linter/src" javascript/packages/linter/src; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add LLVM apt Repo
+        if: steps.source.outputs.changed == 'true'
+        timeout-minutes: 5
+        run: |-
+          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo apt update
+
+      - name: Install APT dependencies
+        if: steps.source.outputs.changed == 'true'
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+
+      - name: Set up Ruby
+        if: steps.source.outputs.changed == 'true'
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Render Templates
+        if: steps.source.outputs.changed == 'true'
+        run: bundle exec rake templates
+
+      - name: Set up Node
+        if: steps.source.outputs.changed == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: "yarn"
+
+      - name: yarn install
+        if: steps.source.outputs.changed == 'true'
+        run: yarn install --frozen-lockfile
+
+      - name: Find the added and changed rules
+        id: rules
+        if: steps.source.outputs.changed == 'true'
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/changed-rules.ts \
+            --base "$RUNNER_TEMP/base/javascript/packages/linter" \
+            --branch javascript/packages/linter \
+            --out rules.json
+
+          echo "changed=$(jq -r '.changed | join(",")' rules.json)" >> "$GITHUB_OUTPUT"
+          echo "all=$(jq -r '.added + .changed | join(",")' rules.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Clone corpus
+        if: steps.rules.outputs.all != ''
+        run: |-
+          git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
+          mkdir -p corpus/runs
+
+      - name: Setup Emscripten
+        if: steps.rules.outputs.all != ''
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.2
+          actions-cache-folder: emsdk-cache-corpus-linter
+
+      - name: Build the linter
+        if: steps.rules.outputs.all != ''
+        run: yarn nx build @herb-tools/linter
+
+      # Both linters run on this branch's parser, so the comparison only shows
+      # what the rules do differently. The copy lives outside of
+      # `javascript/packages`, where its name would clash with the workspace.
+      - name: Build the base linter
+        if: steps.rules.outputs.changed != ''
+        run: |-
+          cp -R "$RUNNER_TEMP/base/javascript/packages/linter" javascript/linter-base
+
+          if [ -d javascript/packages/linter/node_modules ]; then
+            cp -R javascript/packages/linter/node_modules javascript/linter-base/node_modules
+          fi
+
+          cd javascript/linter-base
+          npx rolldown -c
+
+      - name: Lint the corpus with the base linter
+        if: steps.rules.outputs.changed != ''
+        env:
+          RULES: ${{ steps.rules.outputs.changed }}
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/measure.ts \
+            --linter javascript/linter-base \
+            --corpus corpus/erb \
+            --only "$RULES" \
+            --out corpus/runs/linter-baseline.json
+
+      - name: Lint the corpus with this branch
+        if: steps.rules.outputs.all != ''
+        env:
+          RULES: ${{ steps.rules.outputs.all }}
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/measure.ts \
+            --linter javascript/packages/linter \
+            --corpus corpus/erb \
+            --only "$RULES" \
+            --out corpus/runs/linter-branch.json
+
+      - name: Write the report
+        if: steps.rules.outputs.all != ''
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |-
+          npx tsx javascript/packages/linter/scripts/corpus/report.ts \
+            --rules rules.json \
+            --base corpus/runs/linter-baseline.json \
+            --branch corpus/runs/linter-branch.json \
+            --corpus corpus/erb \
+            --commit "$(git -C corpus rev-parse HEAD)" \
+            --head "$HEAD_SHA" \
+            --out linter-comment.md
+
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |-
+          if [ "$FROM_FORK" = "true" ]; then
+            echo "Pull request comes from a fork, so the token cannot comment. The report is in the job summary."
+            exit 0
+          fi
+
+          comments=$(gh api --paginate "repos/${{ github.repository }}/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id')
+          existing=${comments%%$'\n'*}
+
+          if [ ! -f linter-comment.md ]; then
+            if [ -n "$existing" ]; then
+              gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$existing"
+              echo "Removed obsolete linter comment $existing."
+            else
+              echo "No linter rule was added or changed; not posting a comment."
+            fi
+          elif [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -F body=@linter-comment.md >/dev/null
+            echo "Updated comment $existing."
+          else
+            gh pr comment "$NUMBER" --body-file linter-comment.md
+            echo "Posted a new comment."
+          fi
+
+      - name: Job summary
+        if: always()
+        run: |-
+          if [ -f linter-comment.md ]; then
+            cat linter-comment.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No linter rule was added or changed, or the report did not run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload runs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: corpus-linter-runs
+          path: corpus/runs/linter-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
   printer:
     name: Printer Roundtrip
     # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
@@ -580,13 +809,15 @@ jobs:
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -599,6 +830,13 @@ jobs:
         with:
           node-version-file: ".node-version"
           cache: "yarn"
+
+      - name: Setup Emscripten
+        if: env.COMPARE_IMPLEMENTATIONS == 'true'
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.2
+          actions-cache-folder: emsdk-cache-corpus-printer
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -614,7 +852,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: yarn install
         if: env.COMPARE_IMPLEMENTATIONS == 'true'

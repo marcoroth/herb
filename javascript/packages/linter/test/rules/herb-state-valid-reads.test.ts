@@ -273,6 +273,47 @@ describe("HerbStateValidReadsRule", () => {
     `)
   })
 
+  test("allows a server conditional with a state arm between server arms", () => {
+    expectNoOffenses(dedent`
+      <%# herb:state (pending: false) %>
+      <% if current_user.admin? %>Admin<% elsif pending? %>Sending<% elsif current_user.guest? %>Guest<% end %>
+    `)
+  })
+
+  test("allows a computed arm after a first arm that reads no state", () => {
+    expectNoOffenses(dedent`
+      <%# herb:state (attempts: 0) %>
+      <% if current_user.admin? %>Admin<% elsif attempts * 2 > 3 %>Retrying<% end %>
+    `)
+  })
+
+  test("flags a computed elsif condition once", () => {
+    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+
+    assertOffenses(dedent`
+      <%# herb:state (pending: false, attempts: 0) %>
+      <% if pending? %>Sending<% elsif attempts * 2 > 3 %>Retrying<% end %>
+    `)
+  })
+
+  test("flags an elsif condition that is always true once", () => {
+    expectError("`attempts?` reads the Integer state `attempts` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `attempts.zero?`, `.one?` or `.positive?`, compare it to a literal, like `attempts == 0`, or declare it as a boolean.")
+
+    assertOffenses(dedent`
+      <%# herb:state (pending: false, attempts: 0) %>
+      <% if pending? %>Sending<% elsif attempts? %>Retrying<% end %>
+    `)
+  })
+
+  test("checks a conditional nested inside an elsif body", () => {
+    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+
+    assertOffenses(dedent`
+      <%# herb:state (pending: false, failed: false, attempts: 0) %>
+      <% if pending? %>Sending<% elsif failed? %><% if attempts * 2 > 3 %>Retrying<% end %><% end %>
+    `)
+  })
+
   test("allows combos of state conditions", () => {
     expectNoOffenses(dedent`
       <%# herb:state (pending: false, failed: false, counter1: 0, counter2: 5) %>
@@ -766,6 +807,122 @@ describe("HerbStateValidReadsRule", () => {
     assertOffenses(dedent`
       <%# herb:state (attempts: 0) %>
       <%= render "shared/album_card", tries: attempts + 1 %>
+    `)
+  })
+
+  test("allows a symbol that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= form.check_box :open %>
+      <%= form.check_box :open? %>
+    `)
+  })
+
+  test("allows a string that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= t(".open") %>
+      <%= t('open') %>
+      <%= label_tag "open", "Open it", class: "open" %>
+    `)
+  })
+
+  test("allows an action string passed to a partial", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (draft: "") %>
+      <%= render "shared/field", data: { herb_set: "input->draft=$value" } %>
+    `)
+  })
+
+  test("allows a condition on a string that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <% if params[:open] %>Open<% end %>
+      <% if mode == "open" %>Open<% end %>
+    `)
+  })
+
+  test("allows a label, a percent literal or a regexp that shares a state's name", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= helper(open: false) %>
+      <%= t(%q(open)) %>
+      <%= helper(%s(open)) %>
+      <%= helper(/open/) %>
+      <%= format_value(/["]/, "open") %>
+    `)
+  })
+
+  test("still flags a state read next to literals that look like strings", () => {
+    const advice = (name: string) => `The client cannot run Ruby to keep the result current. Show the value with \`<%= ${name} %>\`, or declare a second state for the computed answer and set it from app code.`
+
+    expectError(`\`format_value(?', open)\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`format_value(/["]/, open)\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`"#{format_value(/[}]/, open)}"\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`helper(/#{open}/)\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`%Q(#{open})\` computes with the state \`open\`. ${advice("open")}`)
+    expectError(`\`format_value(flag ? 0 :count)\` computes with the state \`count\`. ${advice("count")}`)
+    expectError(`\`helper({ open: })\` computes with the state \`open\`. ${advice("open")}`)
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false, count: 0) %>
+      <%= format_value(?', open) %>
+      <%= format_value(/["]/, open) %>
+      <%= "#{format_value(/[}]/, open)}" %>
+      <%= helper(/#{open}/) %>
+      <%= %Q(#{open}) %>
+      <%= format_value(flag ? 0 :count) %>
+      <%= helper({ open: }) %>
+    `)
+  })
+
+  test("still flags a state read by an operator write", () => {
+    const advice = "The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code."
+
+    expectError(`\`count += 1\` computes with the state \`count\`. ${advice}`)
+    expectError(`\`count ||= 1\` computes with the state \`count\`. ${advice}`)
+    expectError(`\`count &&= 1\` computes with the state \`count\`. ${advice}`)
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (count: 0) %>
+      <%= count += 1 %>
+      <%= count ||= 1 %>
+      <%= count &&= 1 %>
+    `)
+  })
+
+  test("leaves a plain assignment to the server writes rule", () => {
+    expectNoOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (count: 0) %>
+      <%= count = 1 %>
+    `)
+  })
+
+  test("still flags a state read inside string interpolation", () => {
+    expectError("`\"#{open} items\"` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= "#{open} items" %>
+    `)
+  })
+
+  test("still flags a state read next to a symbol of the same name", () => {
+    expectError("`form.check_box :open, checked: open` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+
+    assertOffenses(dedent`
+      <%# herb:slots client %>
+      <%# herb:state (open: false) %>
+      <%= form.check_box :open, checked: open %>
     `)
   })
 

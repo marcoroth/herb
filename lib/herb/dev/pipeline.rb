@@ -20,6 +20,10 @@ module Herb
     class Pipeline
       STATES = [:ok, :parse_error, :diagnostics].freeze #: Array[Symbol]
 
+      DEBUG_DISABLE_TAG = /<%#-?\s*herb:debug\s+disable\s*-?%>/ #: Regexp
+      DEBUG_DISABLE_COMMENT = /(?<!<%)#[ \t]*herb:debug[ \t]+disable[ \t]*(?:-?%>|\r?$)/ #: Regexp
+      DEBUG_DISABLE = Regexp.union(DEBUG_DISABLE_TAG, DEBUG_DISABLE_COMMENT) #: Regexp
+
       Failure = Struct.new(:mode, :manifest, :version, :slot_entries, :statics, :static_markup, :diagnostics)
 
       #: (server: untyped, ?configuration: Herb::Configuration?, ?compiler: ^() -> Herb::Dev::_Compiler?) -> void
@@ -148,10 +152,13 @@ module Herb
 
         return handle_without_compiler(event, classification) if compiled == :unsupported
 
-        broadcast(schema_for(file, event, compiled, classification))
-        broadcast(invalidate_for(file, classification, compiled))
+        schema = schema_for(file, event, compiled, classification)
+        invalidate = invalidate_for(event, classification, compiled)
 
         remember(file, compiled)
+
+        broadcast(schema)
+        broadcast(invalidate)
       end
 
       #: (Herb::Dev::_Compiler, Watcher::Event) -> untyped
@@ -193,14 +200,22 @@ module Herb
         )
       end
 
-      #: (String, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
-      def invalidate_for(file, classification, compiled)
+      #: (Watcher::Event, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
+      def invalidate_for(event, classification, compiled)
+        file = event.relative_path
+
         Protocol.invalidate(
           file: file,
           version: compiled.version,
           node_path: classification.node_path,
-          scope: scope_for(file, classification, compiled)
+          scope: scope_for(file, classification, compiled),
+          debug_disabled: debug_disabled?(event)
         )
+      end
+
+      #: (Watcher::Event) -> bool
+      def debug_disabled?(event)
+        [event.previous, event.current].any? { |source| source.to_s.match?(DEBUG_DISABLE) }
       end
 
       #: (String, Classifier::Classification, untyped) -> Symbol
@@ -273,19 +288,19 @@ module Herb
       #: (Watcher::Event, Classifier::Classification) -> void
       def handle_without_compiler(event, classification)
         file = event.relative_path
-
-        if @file_state[file] == :parse_error
-          broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil))
-        end
+        was_broken = @file_state[file] && @file_state[file] != :ok
 
         @file_state[file] = :ok
         @broken.delete(file)
+
+        broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil)) if was_broken
 
         message = Protocol.invalidate(
           file: file,
           version: nil,
           node_path: classification.node_path,
-          scope: classification.kind == :static ? :static : :fetch
+          scope: classification.kind == :static ? :static : :fetch,
+          debug_disabled: debug_disabled?(event)
         )
 
         broadcast(message)

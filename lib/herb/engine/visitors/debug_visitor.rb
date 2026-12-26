@@ -3,11 +3,15 @@
 
 require_relative "../../visitor"
 require_relative "../../visitor/context_aware"
+require_relative "../../visitor/diagnostics"
+require_relative "../../action_view/helper_registry"
+require_relative "../../html/elements"
 
 module Herb
   class Engine
     class DebugVisitor < Herb::Visitor
       include Herb::Visitor::ContextAware
+      include Herb::Visitor::Diagnostics
 
       required_parser_option track_locations: true
 
@@ -31,7 +35,7 @@ module Herb
         @node = node
         @top_level_elements = [] #: Array[Herb::AST::HTMLElementNode]
         @element_stack = [] #: Array[String]
-        @erb_block_stack = [] #: Array[(Herb::AST::ERBBlockNode | Herb::AST::ERBIterationBlockNode)]
+        @excluded_block_depth = 0
         @debug_attributes_applied = false
         @in_attribute = false
         @in_html_comment = false
@@ -41,6 +45,8 @@ module Herb
       end
 
       def visit_document_node(node)
+        return if starts_with_opt_out?(node.children)
+
         find_top_level_elements(node)
 
         super
@@ -50,11 +56,16 @@ module Herb
 
       def visit_html_element_node(node)
         tag_name = node.tag_name&.value&.downcase
+
         @element_stack.push(tag_name) if tag_name
 
         add_debug_attributes_to_element(node.open_tag) if should_add_debug_attributes_to_element?(node.open_tag)
 
-        super
+        if node.open_tag.is_a?(Herb::AST::ERBOpenTagNode)
+          within_block(node.open_tag, node.body) { super }
+        else
+          super
+        end
 
         @element_stack.pop if tag_name
       end
@@ -81,7 +92,7 @@ module Herb
         if !@in_attribute && !@in_html_comment && !@in_html_doctype && !in_excluded_context? && erb_output?(node.tag_opening.value)
           code = node.content.value.strip
 
-          @erb_nodes_to_wrap << node unless complex_rails_helper?(code)
+          @erb_nodes_to_wrap << node unless complex_rails_helper?(code) || head_content_output?(code)
         end
 
         super
@@ -92,15 +103,11 @@ module Herb
       end
 
       def visit_erb_block_node(node)
-        @erb_block_stack.push(node)
-        super
-        @erb_block_stack.pop
+        within_block(node, node.body) { super }
       end
 
       def visit_erb_iteration_block_node(node)
-        @erb_block_stack.push(node)
-        super
-        @erb_block_stack.pop
+        within_block(node, node.body) { super }
       end
 
       def inspect
@@ -124,7 +131,7 @@ module Herb
       end
 
       def replace_erb_nodes_recursive(node)
-        array_properties = [:children, :body, :statements]
+        array_properties = [:children, :body, :statements, :conditions]
 
         array_properties.each do |prop|
           next unless node.respond_to?(prop) && node.send(prop).is_a?(Array)
@@ -132,7 +139,7 @@ module Herb
           array = node.send(prop)
 
           array.each_with_index do |child, index|
-            if @erb_nodes_to_wrap.include?(child)
+            if @erb_nodes_to_wrap.include?(child) && !followed_by_opt_out?(array, index)
               debug_span = create_debug_span_for_erb(child)
               array[index] = debug_span
             else
@@ -226,7 +233,7 @@ module Herb
         name_literal = Herb::AST::LiteralNode.build(content: name.dup)
         name_node = Herb::AST::HTMLAttributeNameNode.build(children: [name_literal])
 
-        value_literal = Herb::AST::LiteralNode.build(content: value.dup)
+        value_literal = Herb::AST::LiteralNode.build(content: Herb::Engine.h(value))
         value_node = Herb::AST::HTMLAttributeValueNode.build(
           open_quote: Herb::Token.from(:quote, '"'),
           children: [value_literal],
@@ -250,8 +257,6 @@ module Herb
 
         position = erb_node.location&.start&.to_one_based
 
-        escaped_erb = Herb::Engine.h(erb_code)
-
         outline_type = if @top_level_elements.empty?
                          "erb-output #{determine_view_type}"
                        else
@@ -260,7 +265,7 @@ module Herb
 
         debug_attributes = [
           create_debug_attribute("data-herb-debug-outline-type", outline_type),
-          create_debug_attribute("data-herb-debug-erb", escaped_erb),
+          create_debug_attribute("data-herb-debug-erb", erb_code),
           create_debug_attribute("data-herb-debug-file-name", component_display_name),
           create_debug_attribute("data-herb-debug-file-relative-path", relative_file_path),
           create_debug_attribute("data-herb-debug-file-full-path", filename&.to_s || "unknown"),
@@ -370,12 +375,68 @@ module Herb
       def in_excluded_context?
         excluded_tags = ["script", "style", "head", "title", "textarea", "pre", "svg", "math"]
         return true if excluded_tags.any? { |tag| @element_stack.include?(tag) }
+        return true if ["table", "thead", "tbody", "tfoot", "tr", "colgroup"].include?(@element_stack.last)
 
-        if @erb_block_stack.any? { |node| javascript_tag?(node.content.value.strip) || include_debug_disable_comment?(node.content.value.strip) }
-          return true
+        @excluded_block_depth.positive?
+      end
+
+      #: (untyped, untyped) { () -> untyped } -> untyped
+      def within_block(opening, body)
+        code = opening.content.value.strip
+        deprecated = include_debug_disable_comment?(code)
+        excluded = deprecated || javascript_tag?(code) || starts_with_opt_out?(body)
+
+        warn_about_deprecated_opt_out(opening) if deprecated
+
+        @excluded_block_depth += 1 if excluded
+
+        yield
+      ensure
+        @excluded_block_depth -= 1 if excluded
+      end
+
+      def warn_about_deprecated_opt_out(opening)
+        warning(
+          "A `# herb:debug disable` comment inside a block's opening tag is deprecated and will stop working in a future version.",
+          Herb::Location.new(opening.tag_opening.location.start, opening.tag_closing.location.end),
+          code: "debug-disable-inside-tag",
+          suggestion: "Move it into its own `<%# herb:debug disable %>` tag at the top of the block."
+        )
+      end
+
+      def followed_by_opt_out?(siblings, index)
+        following = siblings.drop(index + 1).find { |sibling| !whitespace?(sibling, /\A[ \t]*\z/) }
+
+        opt_out?(following)
+      end
+
+      def starts_with_opt_out?(body)
+        return false unless body
+
+        body.take_while { |child| whitespace?(child, /\A\s*\z/) || erb_comment?(child) }.any? { |child| opt_out?(child) }
+      end
+
+      def erb_comment?(node)
+        case node
+        when Herb::AST::ERBCommentNode, Herb::AST::ERBStrictLocalsNode, Herb::AST::HerbDirectiveNode, Herb::AST::HerbStateDirectiveNode then true
+        else false
         end
+      end
 
-        false
+      def whitespace?(node, pattern)
+        case node
+        when Herb::AST::HTMLTextNode then node.content.to_s.match?(pattern)
+        when Herb::AST::WhitespaceNode then node.value&.value.to_s.match?(pattern)
+        else false
+        end
+      end
+
+      def opt_out?(node)
+        case node
+        when Herb::AST::HerbDirectiveNode then node.directive == "debug" && node.argument == "disable"
+        when Herb::AST::ERBCommentNode then node.content&.value.to_s.match?(/\A-?\s*herb:debug\s+disable\s*\z/)
+        else false
+        end
       end
 
       # TODO: Rewrite using Prism Nodes once available
@@ -421,12 +482,34 @@ module Herb
         false
       end
 
-      def include_debug_disable_comment?(code)
-        cleaned_code = code.strip.gsub(/\s+/, " ")
+      #: (String) -> bool
+      def head_content_output?(code)
+        statements = ::Herb.parse_ruby(code).value.statements.body
+        call = statements.first
 
-        return true if cleaned_code.match?(/#\s*herb:debug\sdisable\s*$/)
+        return false unless statements.size == 1 && call.is_a?(Prism::CallNode) && call.block.nil?
+        return Herb::HTML::Elements::METADATA_ELEMENTS.include?(call.name.to_s) if tag_builder?(call.receiver)
+        return false if call.receiver
 
+        helper = Herb::ActionView::HelperRegistry.get(call.name.to_s)
+        return false unless helper
+
+        Herb::HTML::Elements::METADATA_ELEMENTS.include?(helper.tag_name) || helper.output == :void
+      rescue LoadError
         false
+      end
+
+      #: (Prism::Node?) -> bool
+      def tag_builder?(receiver)
+        receiver.is_a?(Prism::CallNode) && receiver.name == :tag && receiver.receiver.nil? && receiver.arguments.nil?
+      end
+
+      def include_debug_disable_comment?(code)
+        return false unless code.match?(/#[ \t]*herb:debug[ \t]+disable[ \t]*\r?$/)
+
+        ::Herb.parse_ruby(code).comments.any? { |comment| comment.slice.match?(/\A#[ \t]*herb:debug[ \t]+disable\s*\z/) }
+      rescue LoadError
+        true
       end
     end
   end

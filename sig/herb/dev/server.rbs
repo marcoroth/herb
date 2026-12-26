@@ -7,7 +7,15 @@ module Herb
 
       HANDSHAKE_TIMEOUT: Integer
 
+      MAX_PENDING_FRAMES: Integer
+
       ROLES: Array[Symbol]
+
+      ALLOWED_ORIGINS_VARIABLE: String
+
+      DEFAULT_HOST: String
+
+      HOST_VARIABLE: String
 
       class Client < Struct[untyped]
         attr_accessor socket(): untyped
@@ -18,16 +26,31 @@ module Herb
 
         attr_accessor role(): untyped
 
-        def self.new: (?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped) -> instance
-                    | ({ ?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped }) -> instance
+        attr_accessor pending(): untyped
+
+        def self.new: (?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped) -> instance
+                    | ({ ?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped }) -> instance
       end
+
+      attr_reader host: String
 
       attr_reader port: Integer
 
+      attr_reader instance: String
+
       attr_reader project_path: String?
 
-      # : (?port: Integer, ?project_path: String?, ?kind: String) -> void
-      def initialize: (?port: Integer, ?project_path: String?, ?kind: String) -> void
+      # : (String) -> [String, String, Integer]?
+      def self.origin_key: (String) -> [ String, String, Integer ]?
+
+      # : (?String?) -> String
+      def self.resolve_host: (?String?) -> String
+
+      # : (?host: String?, ?port: Integer, ?project_path: String?, ?kind: String, ?allowed_origins: Array[String]) -> void
+      def initialize: (?host: String?, ?port: Integer, ?project_path: String?, ?kind: String, ?allowed_origins: Array[String]) -> void
+
+      # : () -> String
+      def url: () -> String
 
       # : () -> void
       def start: () -> void
@@ -41,8 +64,8 @@ module Herb
       # : () { (Symbol, Integer) -> void } -> void
       def on_client: () { (Symbol, Integer) -> void } -> void
 
-      # : () { () -> Array[Hash[Symbol, untyped]] } -> void
-      def on_welcome: () { () -> Array[Hash[Symbol, untyped]] } -> void
+      # : () { () -> Array[Hash[Symbol, untyped]]? } -> void
+      def on_welcome: () { () -> Array[Hash[Symbol, untyped]]? } -> void
 
       # : (Client) -> void
       def register: (Client) -> void
@@ -53,22 +76,37 @@ module Herb
       # : () -> Integer
       def client_count: () -> Integer
 
-      # : (Integer) -> bool
-      def self.port_available?: (Integer) -> bool
+      # : (String, Integer) -> TCPServer
+      def self.bind: (String, Integer) -> TCPServer
 
-      # : (?Integer) -> Integer?
-      def self.find_available_port: (?Integer) -> Integer?
+      # : (Integer, ?host: String?) -> bool
+      def self.port_available?: (Integer, ?host: String?) -> bool
+
+      # : (?Integer, ?host: String?) -> Integer?
+      def self.find_available_port: (?Integer, ?host: String?) -> Integer?
 
       # : (Client, String) -> void
       def handle_text_frame: (Client, String) -> void
 
+      # : (String?) -> bool
+      def allowed_origin?: (String?) -> bool
+
       private
 
-      # : () -> Array[Hash[Symbol, untyped]]
-      def broken_entries: () -> Array[Hash[Symbol, untyped]]
+      # : ([String, String, Integer], [String, String, Integer]) -> bool
+      def origin_matches?: ([ String, String, Integer ], [ String, String, Integer ]) -> bool
+
+      # : (untyped, String) -> void
+      def refuse: (untyped, String) -> void
+
+      # : () -> Array[Hash[Symbol, untyped]]?
+      def broken_entries: () -> Array[Hash[Symbol, untyped]]?
 
       # : (untyped) -> void
       def safely_close: (untyped) -> void
+
+      # : (Client) -> void
+      def deliver_pending: (Client) -> void
 
       # : (untyped) -> void
       def handle_connection: (untyped) -> void

@@ -275,16 +275,15 @@ Combine it with `--fix` to only autocorrect a specific rule:
 npx @herb-tools/linter --fix --only html-tag-name-lowercase
 ```
 
-The `--only` option runs exactly the given rules and ignores the rule configuration in `.herb.yml`. This means rules are run even if they are:
+The `--only` option runs exactly the given rules, whatever their `enabled` state in `.herb.yml`. This means rules are run even if they are:
 
 - disabled via `enabled: false`
 - not enabled by default
 - skipped because they were introduced after the `version` in your `.herb.yml`
-- excluded for the linted files via rule-level `only`, `include` or `exclude` patterns
 
 This is useful for rolling out a single rule across a codebase, or for checking what a rule would report before enabling it in `.herb.yml`.
 
-Everything else still applies: which files get linted is unchanged, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
+Everything else still applies: which files get linted is unchanged, rule-level `only`, `include` and `exclude` patterns still decide which of those files a rule runs on, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
 
 Passing an unknown rule name exits with an error, so typos won't silently lint nothing.
 
@@ -300,13 +299,30 @@ npx @herb-tools/linter --all-rules
 - disabled via `enabled: false`
 - not enabled by default
 - skipped because they were introduced after the `version` in your `.herb.yml`
-- excluded for the linted files via rule-level `only`, `include` or `exclude` patterns
 
 This is useful for seeing everything Herb could report about a codebase, without changing `.herb.yml` first.
 
-Just like with `--only`, everything else still applies: which files get linted is unchanged, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
+Just like with `--only`, everything else still applies: which files get linted is unchanged, rule-level path patterns are respected, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
 
 Since the two flags pull in opposite directions, `--all-rules` and `--only` can't be combined.
+
+**Skipping Cross-File Analysis**
+
+By default, Herb builds a partial index and a render graph for the project, even when you lint a single template. Use `--no-cross-file` to skip that work and lint each selected file independently.
+
+```bash
+npx @herb-tools/linter --no-cross-file app/views/posts/_card.html.erb
+```
+
+For example, `html-no-nested-links` still reports a link inside another link in the same template. It skips the case where the outer link is in a template that renders the partial. A caller can also provide context that would prevent a diagnostic, so results may differ from a full run. Without a render graph, `html-tag-name-lowercase` leaves SVG names like `linearGradient` alone, because the enclosing `<svg>` may be in a caller.
+
+Since rules that read the partial index or render graph may be missing offenses, Herb skips the checks for unnecessary `herb:disable` comments and out-of-date counts for those rules. Each of their file-scoped counts still suppresses up to that many offenses, even if fewer are visible. Comments for the other rules are checked as usual.
+
+You can't combine `--no-cross-file` with `--update-disable-counts`, `--upgrade` or `--disable-failing`, since each of them writes a decision based on the offenses it finds.
+
+Without the flag, Herb still only builds the indexes when an enabled rule needs them, so `--only html-no-duplicate-ids` skips that work on its own.
+
+When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
 
 **Autofix:**
 
@@ -864,8 +880,14 @@ You can override the `defaultConfig` getter to customize these defaults, as show
 - `defaultConfig` - Optional, returns the default configuration for the rule
 - `isEnabled()` - Optional, dynamically determines if the rule should run
 - `autofix()` - Optional, implements automatic fixing for the rule
+- `static needsPartialIndex` - Optional, set to `true` when the rule reads `context.partials`
+- `static needsPartialCallerIndex` - Optional, set to `true` when the rule reads `context.partialCallers`
+
+The CLI only builds the partial index and render graph when an enabled rule declares that it needs them, or when an enabled custom rule declares neither flag. A rule that reads either one without declaring it raises an error as soon as it uses the index.
 
 Custom rules are loaded automatically by default. Use `--no-custom-rules` to disable them.
+
+They are loaded from `.herb/rules/` in the project root. When you pass `--config-file`, the `.herb/rules/` folder next to that config file is loaded as well, so a config that lives in a subdirectory, such as a stricter setup for part of an app, can add its own custom rules on top of the project's. If both folders define a rule with the same name, the one next to the config file is used.
 
 When custom rules are loaded, the linter will display them:
 

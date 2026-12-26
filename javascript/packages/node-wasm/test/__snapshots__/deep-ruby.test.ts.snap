@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`@herb-tools/node-wasm - deeply nested Ruby > keeps parsing after a stack error 1`] = `
+"@ DocumentNode (location: (1:0)-(1:27))
+├── errors: []
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:27))
+        ├── errors: []
+        ├── open_tag: 
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:5))
+        │       ├── errors: []
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "div" (location: (1:1)-(1:4))
+        │       ├── tag_closing: ">" (location: (1:4)-(1:5))
+        │       ├── children: []
+        │       └── is_void: false
+        │       
+        ├── tag_name: "div" (location: (1:1)-(1:4))
+        ├── body: (1 item)
+        │   └── @ ERBContentNode (location: (1:5)-(1:21))
+        │       ├── errors: []
+        │       ├── tag_opening: "<%=" (location: (1:5)-(1:8))
+        │       ├── content: " user.name " (location: (1:8)-(1:19))
+        │       ├── tag_closing: "%>" (location: (1:19)-(1:21))
+        │       ├── parsed: true
+        │       └── valid: true
+        │       
+        │   
+        ├── close_tag: 
+        │   └── @ HTMLCloseTagNode (location: (1:21)-(1:27))
+        │       ├── errors: []
+        │       ├── tag_opening: "</" (location: (1:21)-(1:23))
+        │       ├── tag_name: "div" (location: (1:23)-(1:26))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:26)-(1:27))
+        │       
+        ├── is_void: false
+        └── element_source: "HTML""
+`;

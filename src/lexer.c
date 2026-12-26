@@ -79,6 +79,8 @@ void lexer_init(lexer_T* lexer, const char* source, hb_allocator_T* allocator) {
   lexer->stalled = false;
   lexer->in_erb_comment = false;
   lexer->malformed_erb_close_length = 0;
+  lexer->erb_tokens = NULL;
+  lexer->token_pool = NULL;
 }
 
 token_T* lexer_error(lexer_T* lexer, const char* message) {
@@ -393,7 +395,9 @@ static token_T* lexer_parse_erb_content(lexer_T* lexer) {
       }
     }
 
-    if (is_newline(lexer->current_character)) {
+    if (lexer->current_character == '\r' && lexer_peek(lexer, 1) == '\n') {
+      lexer->current_column++;
+    } else if (is_newline(lexer->current_character)) {
       lexer->current_line++;
       lexer->current_column = 0;
     } else if (!utf8_is_valid_continuation_byte((unsigned char) lexer->current_character)) {

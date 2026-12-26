@@ -6,7 +6,7 @@ input: "<%= 1 + %>"
 └── children: (1 item)
     └── @ ERBContentNode (location: (1:0)-(1:10))
         ├── errors: (1 error)
-        │   └── @ RubyParseError (location: (1:0)-(1:10))
+        │   └── @ RubyParseError (location: (1:6)-(1:7))
         │       ├── message: "expect_expression_after_operator: unexpected end-of-input; expected an expression after the operator"
         │       ├── error_message: "unexpected end-of-input; expected an expression after the operator"
         │       ├── diagnostic_id: "expect_expression_after_operator"

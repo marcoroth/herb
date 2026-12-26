@@ -7,6 +7,7 @@
 #include "../include/lib/hb_array.h"
 
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -183,7 +184,7 @@ static control_type_t find_earliest_control_keyword(pm_node_t* root, const uint8
 
   location_walker_context_T context = { .result = &result, .source_start = source_start };
 
-  pm_visit_node(root, find_earliest_control_keyword_walker, &context);
+  herb_prism_walk(root, find_earliest_control_keyword_walker, &context);
 
   return result.found ? result.type : CONTROL_TYPE_UNKNOWN;
 }
@@ -193,7 +194,7 @@ static bool erb_content_is_unterminated(const AST_ERB_CONTENT_NODE_T* erb_node) 
   if (erb_node->base.errors == NULL) { return false; }
 
   for (size_t index = 0; index < hb_array_size(erb_node->base.errors); index++) {
-    const ERROR_T* error = hb_array_get(erb_node->base.errors, index);
+    const ERROR_T* error = hb_array_pointer_get(erb_node->base.errors, index);
 
     if (error && error->type == UNCLOSED_ERB_TAG_ERROR) { return true; }
   }
@@ -260,6 +261,7 @@ bool is_terminator_type(control_type_t parent_type, control_type_t child_type) {
     case CONTROL_TYPE_IN: return child_type == CONTROL_TYPE_IN || child_type == CONTROL_TYPE_ELSE;
     case CONTROL_TYPE_BLOCK:
       return child_type == CONTROL_TYPE_BLOCK_CLOSE || is_subsequent_type(parent_type, child_type);
+    case CONTROL_TYPE_ENSURE: return child_type == CONTROL_TYPE_BLOCK_CLOSE;
 
     default: return is_subsequent_type(parent_type, child_type);
   }

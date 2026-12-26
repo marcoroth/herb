@@ -1,7 +1,7 @@
 import { descendantsOf, link } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
-import { anchorEntries, anchorKind, connected, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
+import { anchorEntries, anchorKind, anchorNodeOf, connected, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
@@ -473,6 +473,7 @@ export class RegionIndex {
       claimed: false,
       shown: null,
       captured: null,
+      provisional: false,
     }
 
     state.openSlots.push({ index: slot.index, slot })
@@ -549,6 +550,7 @@ export class RegionIndex {
 
     if (slot) {
       slot.branch = branch
+      slot.provisional = marker.provisional === true
     }
   }
 
@@ -628,6 +630,7 @@ export class RegionIndex {
         claimed: false,
         shown: null,
         captured: null,
+        provisional: false,
       }
 
       this.attach(region, slot, result, enclosing, item)
@@ -670,12 +673,128 @@ export class RegionIndex {
     }
   }
 
-  forgetChildren(slot: Slot): void {
+  forgetChildren(slot: Slot, retained: ReadonlySet<Slot> = new Set()): void {
     for (const descendant of descendantsOf(slot)) {
-      this.forget(descendant)
+      if (!retained.has(descendant)) {
+        this.forget(descendant)
+      }
     }
 
-    slot.children = []
+    slot.children = slot.children.filter((child) => retained.has(child))
+  }
+
+  slotsWithin(elements: Element[]): Slot[] {
+    if (elements.length === 0) {
+      return []
+    }
+
+    const found: Slot[] = []
+    const pending = this.held.map((region) => region.slots)
+
+    while (pending.length > 0) {
+      for (const slot of pending.pop()!.values()) {
+        if (elements.some((element) => element.contains(anchorNodeOf(slot)))) {
+          found.push(slot)
+        }
+
+        for (const item of slot.items.values()) {
+          pending.push(item.slots)
+        }
+      }
+    }
+
+    return found
+  }
+
+  relink(slot: Slot): void {
+    const node = anchorNodeOf(slot)
+    const region = this.enclosingRegion(node) ?? slot.region
+
+    if (!sameRendering(region, slot.region)) {
+      return
+    }
+
+    const { slot: parent, item } = this.placementIn(region, node)
+
+    if (region !== slot.region || item !== slot.item) {
+      const taken = (item?.slots ?? region.slots).get(slot.index)
+
+      if (taken && taken !== slot) {
+        return
+      }
+
+      const previous = this.owner(slot)
+
+      if (previous.get(slot.index) === slot) {
+        previous.delete(slot.index)
+      }
+
+      slot.region = region
+      slot.item = item
+      this.owner(slot).set(slot.index, slot)
+    }
+
+    if (parent === slot.parent) {
+      return
+    }
+
+    if (slot.parent) {
+      slot.parent.children = slot.parent.children.filter((child) => child !== slot)
+    }
+
+    slot.parent = parent
+
+    if (parent) {
+      parent.children.push(slot)
+    }
+  }
+
+  relinkRegion(region: Region): void {
+    const range = region.ranges.find((candidate) => candidate.start.isConnected)
+
+    if (!range) {
+      return
+    }
+
+    const parent = this.enclosingRegion(range.start, region)
+
+    region.parent = parent
+
+    if (!parent) {
+      region.slot = null
+      region.item = null
+
+      return
+    }
+
+    const { slot, item } = this.placementIn(parent, range.start)
+
+    region.slot = slot?.type === "child" ? slot : null
+    region.item = item
+  }
+
+  private enclosingRegion(node: Node, excluded: Region | null = null): Region | null {
+    let found: RegionRange | null = null
+    let region: Region | null = null
+
+    for (const candidate of this.held) {
+      if (candidate === excluded) {
+        continue
+      }
+
+      for (const range of candidate.ranges) {
+        if (!range.start.isConnected || !withinRegionRange(range, node)) {
+          continue
+        }
+
+        if (!found || withinRegionRange(found, range.start)) {
+          found = range
+          region = candidate
+        }
+      }
+    }
+
+    return region
   }
 
   private placementIn(region: Region, node: Node): Placement {
@@ -729,4 +848,8 @@ export class RegionIndex {
   private slotConnected(slot: Slot): boolean {
     return connected(slot.anchor)
   }
+}
+
+function sameRendering(region: Region, other: Region): boolean {
+  return region.file === other.file && region.version === other.version && region.occurrence === other.occurrence
 }

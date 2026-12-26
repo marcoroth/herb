@@ -21,6 +21,22 @@ describe("html-no-abstract-roles", () => {
     expectNoOffenses('<div>Hello</div>')
   })
 
+  test("passes for a fallback role list without abstract roles", () => {
+    expectNoOffenses('<div role="region navigation">Content</div>')
+  })
+
+  test("fails for an abstract role in a fallback role list", () => {
+    expectWarning('The `role` attribute must not use abstract ARIA role `section`. Abstract roles are not meant to be used directly.')
+
+    assertOffenses('<div role="section region">Content</div>')
+  })
+
+  test("fails for a padded abstract role", () => {
+    expectWarning('The `role` attribute must not use abstract ARIA role `command`. Abstract roles are not meant to be used directly.')
+
+    assertOffenses('<div role=" command ">Content</div>')
+  })
+
   test("fails for abstract role: command", () => {
     expectWarning('The `role` attribute must not use abstract ARIA role `command`. Abstract roles are not meant to be used directly.')
 
@@ -105,6 +121,12 @@ describe("html-no-abstract-roles", () => {
     assertOffenses('<div role="Widget">Content</div>')
   })
 
+  test.each(["&#119;idget", "&#x77;idget", "&#X77;idget", "button&Tab;widget"])("fails for an abstract role with character references in %s", (role) => {
+    expectWarning("The `role` attribute must not use abstract ARIA role `widget`. Abstract roles are not meant to be used directly.")
+
+    assertOffenses(`<div role="${role}">Content</div>`)
+  })
+
   describe("ActionView tag helpers", () => {
     test("passes for tag.div with a concrete role", () => {
       expectNoOffenses('<%= tag.div role: "button" %>')
@@ -132,6 +154,16 @@ describe("html-no-abstract-roles", () => {
 
     test("passes for an interpolated role", () => {
       expectNoOffenses('<%= tag.div role: "widg#{suffix}" %>')
+    })
+
+    test.each([
+      '<%= tag.div role: "&#119;idget" %>',
+      '<%= tag.div "role" => "&#119;idget" %>',
+      '<div <%= tag.attributes role: "&#119;idget" %>></div>',
+      '<%= tag.div role: "&#119;" "idget" %>',
+      '<div <%= tag.attributes role: "&#119;" "idget" %>></div>',
+    ])("does not decode character references in %j", (source) => {
+      expectNoOffenses(source)
     })
   })
 })

@@ -1,0 +1,125 @@
+---
+source: "Analyze::ConditionalElementTest#test_0025_non-matching: different conditions inside case/in branch"
+input: |2-
+<% case value %>
+<% in 1 %>
+  <% if first %>
+    <div>
+  <% end %>
+  Content
+  <% if second %>
+    </div>
+  <% end %>
+<% end %>
+---
+@ DocumentNode (location: (1:0)-(11:0))
+├── errors: (1 error)
+│   └── @ ConditionalElementConditionMismatchError (location: (3:2)-(9:11))
+│       ├── message: "Conditional element `<div>` has mismatched conditions: opening uses `first` at (3:2) but closing uses `second` at (7:2). Both conditions must be identical."
+│       ├── tag_name: "div"
+│       ├── open_condition: "first"
+│       ├── open_line: 3
+│       ├── open_column: 2
+│       ├── close_condition: "second"
+│       ├── close_line: 7
+│       └── close_column: 2
+│
+└── children: (2 items)
+    ├── @ ERBCaseMatchNode (location: (1:0)-(10:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case value " (location: (1:2)-(1:14))
+    │   ├── tag_closing: "%>" (location: (1:14)-(1:16))
+    │   ├── children: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:16)-(2:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── conditions: (1 item)
+    │   │   └── @ ERBInNode (location: (2:0)-(2:10))
+    │   │       ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   │       ├── content: " in 1 " (location: (2:2)-(2:8))
+    │   │       ├── tag_closing: "%>" (location: (2:8)-(2:10))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (5 items)
+    │   │           ├── @ HTMLTextNode (location: (2:10)-(3:2))
+    │   │           │   └── content: "\n  "
+    │   │           │
+    │   │           ├── @ ERBIfNode (location: (3:2)-(5:11))
+    │   │           │   ├── tag_opening: "<%" (location: (3:2)-(3:4))
+    │   │           │   ├── content: " if first " (location: (3:4)-(3:14))
+    │   │           │   ├── tag_closing: "%>" (location: (3:14)-(3:16))
+    │   │           │   ├── then_keyword: ∅
+    │   │           │   ├── statements: (3 items)
+    │   │           │   │   ├── @ HTMLTextNode (location: (3:16)-(4:4))
+    │   │           │   │   │   └── content: "\n    "
+    │   │           │   │   │
+    │   │           │   │   ├── @ HTMLOpenTagNode (location: (4:4)-(4:9))
+    │   │           │   │   │   ├── errors: (1 error)
+    │   │           │   │   │   │   └── @ MissingClosingTagError (location: (4:4)-(4:9))
+    │   │           │   │   │   │       ├── message: "Opening tag `<div>` at (4:5) doesn't have a matching closing tag `</div>` in the same scope."
+    │   │           │   │   │   │       └── opening_tag: "div" (location: (4:5)-(4:8))
+    │   │           │   │   │   │
+    │   │           │   │   │   ├── tag_opening: "<" (location: (4:4)-(4:5))
+    │   │           │   │   │   ├── tag_name: "div" (location: (4:5)-(4:8))
+    │   │           │   │   │   ├── tag_closing: ">" (location: (4:8)-(4:9))
+    │   │           │   │   │   ├── children: []
+    │   │           │   │   │   └── is_void: false
+    │   │           │   │   │
+    │   │           │   │   └── @ HTMLTextNode (location: (4:9)-(5:2))
+    │   │           │   │       └── content: "\n  "
+    │   │           │   │
+    │   │           │   ├── subsequent: ∅
+    │   │           │   └── end_node:
+    │   │           │       └── @ ERBEndNode (location: (5:2)-(5:11))
+    │   │           │           ├── tag_opening: "<%" (location: (5:2)-(5:4))
+    │   │           │           ├── content: " end " (location: (5:4)-(5:9))
+    │   │           │           └── tag_closing: "%>" (location: (5:9)-(5:11))
+    │   │           │
+    │   │           │
+    │   │           ├── @ HTMLTextNode (location: (5:11)-(7:2))
+    │   │           │   └── content: "\n  Content\n  "
+    │   │           │
+    │   │           ├── @ ERBIfNode (location: (7:2)-(9:11))
+    │   │           │   ├── tag_opening: "<%" (location: (7:2)-(7:4))
+    │   │           │   ├── content: " if second " (location: (7:4)-(7:15))
+    │   │           │   ├── tag_closing: "%>" (location: (7:15)-(7:17))
+    │   │           │   ├── then_keyword: ∅
+    │   │           │   ├── statements: (3 items)
+    │   │           │   │   ├── @ HTMLTextNode (location: (7:17)-(8:4))
+    │   │           │   │   │   └── content: "\n    "
+    │   │           │   │   │
+    │   │           │   │   ├── @ HTMLCloseTagNode (location: (8:4)-(8:10))
+    │   │           │   │   │   ├── errors: (1 error)
+    │   │           │   │   │   │   └── @ MissingOpeningTagError (location: (8:4)-(8:10))
+    │   │           │   │   │   │       ├── message: "Found closing tag `</div>` at (8:6) without a matching opening tag in the same scope."
+    │   │           │   │   │   │       └── closing_tag: "div" (location: (8:6)-(8:9))
+    │   │           │   │   │   │
+    │   │           │   │   │   ├── tag_opening: "</" (location: (8:4)-(8:6))
+    │   │           │   │   │   ├── tag_name: "div" (location: (8:6)-(8:9))
+    │   │           │   │   │   ├── children: []
+    │   │           │   │   │   └── tag_closing: ">" (location: (8:9)-(8:10))
+    │   │           │   │   │
+    │   │           │   │   └── @ HTMLTextNode (location: (8:10)-(9:2))
+    │   │           │   │       └── content: "\n  "
+    │   │           │   │
+    │   │           │   ├── subsequent: ∅
+    │   │           │   └── end_node:
+    │   │           │       └── @ ERBEndNode (location: (9:2)-(9:11))
+    │   │           │           ├── tag_opening: "<%" (location: (9:2)-(9:4))
+    │   │           │           ├── content: " end " (location: (9:4)-(9:9))
+    │   │           │           └── tag_closing: "%>" (location: (9:9)-(9:11))
+    │   │           │
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (9:11)-(10:0))
+    │   │               └── content: "\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (10:0)-(10:9))
+    │           ├── tag_opening: "<%" (location: (10:0)-(10:2))
+    │           ├── content: " end " (location: (10:2)-(10:7))
+    │           └── tag_closing: "%>" (location: (10:7)-(10:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (10:9)-(11:0))
+        └── content: "\n"

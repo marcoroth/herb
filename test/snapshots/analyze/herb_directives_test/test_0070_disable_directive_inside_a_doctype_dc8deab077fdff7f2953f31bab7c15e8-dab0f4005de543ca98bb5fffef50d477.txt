@@ -1,0 +1,28 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0070_disable directive inside a doctype"
+input: |2-
+<!DOCTYPE <%# herb:disable html-doctype %> html>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLDoctypeNode (location: (1:0)-(1:48))
+    │   ├── tag_opening: "<!DOCTYPE" (location: (1:0)-(1:9))
+    │   ├── children: (3 items)
+    │   │   ├── @ LiteralNode (location: (1:9)-(1:10))
+    │   │   │   └── content: " "
+    │   │   │
+    │   │   ├── @ HerbDirectiveNode (location: (1:10)-(1:42))
+    │   │   │   ├── tag_opening: "<%#" (location: (1:10)-(1:13))
+    │   │   │   ├── content: " herb:disable html-doctype " (location: (1:13)-(1:40))
+    │   │   │   ├── tag_closing: "%>" (location: (1:40)-(1:42))
+    │   │   │   ├── key: "disable" (location: (1:19)-(1:26))
+    │   │   │   └── arguments: "html-doctype" (location: (1:27)-(1:39))
+    │   │   │
+    │   │   └── @ LiteralNode (location: (1:9)-(1:47))
+    │   │       └── content: " html"
+    │   │
+    │   └── tag_closing: ">" (location: (1:47)-(1:48))
+    │
+    └── @ HTMLTextNode (location: (1:48)-(2:0))
+        └── content: "\n"

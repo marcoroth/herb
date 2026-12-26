@@ -12,6 +12,21 @@ function referenceStringIndex(source: string, byteOffset: number): number {
   return new TextDecoder().decode(bytes.subarray(0, Math.min(byteOffset, bytes.length))).length
 }
 
+function referenceCharacterIndex(source: string, position: Position): number | null {
+  const segments = source.split(/(\r\n|\r|\n)/)
+  const lines = segments.filter((_segment, index) => index % 2 === 0).map((line, index) => line + (segments[index * 2 + 1] ?? "").slice(0, -1))
+
+  if (position.line < 1 || position.line > lines.length || position.column < 0) return null
+
+  const characters = Array.from(lines[position.line - 1])
+
+  if (position.column > characters.length) return null
+
+  const lineStart = segments.slice(0, (position.line - 1) * 2).join("").length
+
+  return lineStart + characters.slice(0, position.column).join("").length
+}
+
 function referenceByteOffset(source: string, stringIndex: number): number {
   return new TextEncoder().encode(source.slice(0, Math.max(0, stringIndex))).length
 }
@@ -21,7 +36,9 @@ const sources = {
   multibyte: "<p>Grüße</p>\n<%= \"Grüße\" %>\n",
   astral: "<span>🎉</span>\n<%= \"🎉 party\" %>\n",
   crlf: "<div>\r\n  <%= title %>\r\n</div>\r\n",
+  cr: "<div>\r  <%= \"Grüße\" %>\r\r\n</div>\r",
   lone: "a\ud800b\udc00c",
+  astralRuns: "😀😀a😀\n\ud83d😀b😀😀\n😀",
   empty: "",
 }
 
@@ -53,13 +70,25 @@ describe("SourceOffsets", () => {
       })
 
       test("matches offsetFromPosition for every position", () => {
-        const lineCount = source.split("\n").length
+        const lineCount = source.split(/\r\n|\r|\n/).length
 
         for (let line = 0; line <= lineCount + 1; line++) {
           for (let column = -1; column <= source.length + 1; column++) {
             const position = new Position(line, column)
 
             expect(offsets.stringIndexFromPosition(position), `position ${line}:${column}`).toBe(offsetFromPosition(source, position))
+          }
+        }
+      })
+
+      test("matches a code point walk for every character position", () => {
+        const lineCount = source.split(/\r\n|\r|\n/).length
+
+        for (let line = 0; line <= lineCount + 1; line++) {
+          for (let column = -1; column <= source.length + 1; column++) {
+            const position = new Position(line, column)
+
+            expect(offsets.stringIndexFromCharacterPosition(position), `position ${line}:${column}`).toBe(referenceCharacterIndex(source, position))
           }
         }
       })
@@ -92,6 +121,15 @@ describe("SourceOffsets", () => {
     expect(offsets.substringFromByteOffset(6, 4)).toBe("🎉")
   })
 
+  test("counts astral characters once in character positions", () => {
+    const source = "<p>😀</p><%= item %>\n😀😀<%= other %>"
+    const offsets = new SourceOffsets(source)
+
+    expect(offsets.stringIndexFromCharacterPosition(new Position(1, 8))).toBe(source.indexOf("<%= item"))
+    expect(offsets.stringIndexFromCharacterPosition(new Position(2, 2))).toBe(source.indexOf("<%= other"))
+    expect(offsets.stringIndexFromPosition(new Position(1, 8))).toBe(source.indexOf("<%= item") - 1)
+  })
+
   test("builds Locations across lines", () => {
     const source = "<p>Grüße</p>\n<%= \"🎉\" %>\n"
     const offsets = new SourceOffsets(source)
@@ -108,6 +146,16 @@ describe("SourceOffsets", () => {
     expect(offsets.locationFromByteOffset(13, 5)).toEqual(Location.from(2, 6, 2, 11))
     expect(offsets.positionFromByteOffset(source.indexOf("\r\n</div>")).toHash()).toEqual({ line: 2, column: 14 })
     expect(offsets.positionFromByteOffset(source.indexOf("</div>")).toHash()).toEqual({ line: 3, column: 0 })
+  })
+
+  test("counts a lone carriage return as a line break", () => {
+    const source = "a\r<%= foo(1, %>"
+    const offsets = new SourceOffsets(source)
+
+    expect(offsets.locationFromByteOffset(source.indexOf("%>", 5), 2)).toEqual(Location.from(2, 11, 2, 13))
+    expect(offsets.positionFromByteOffset(1).toHash()).toEqual({ line: 1, column: 1 })
+    expect(offsets.stringIndexFromPosition(new Position(1, 2))).toBe(null)
+    expect(offsets.stringIndexFromPosition(new Position(2, 0))).toBe(2)
   })
 
   test("for reuses the instance for the same source", () => {
