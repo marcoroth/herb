@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0026_content_tag with symbol escape attribute"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", escape: false) %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div escape="false">Content</div>

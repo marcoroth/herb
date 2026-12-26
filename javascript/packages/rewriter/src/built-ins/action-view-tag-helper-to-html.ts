@@ -1,5 +1,5 @@
-import { Visitor, ERBOpenTagNode, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, LiteralNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
-import { isHTMLAttributeNode, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, Token } from "@herb-tools/core"
+import { Visitor, ERBOpenTagNode, HTMLOpenTagNode, HTMLCloseTagNode, HTMLElementNode, HTMLAttributeNode, HTMLAttributeValueNode, HTMLTextNode, LiteralNode, WhitespaceNode, ERBContentNode } from "@herb-tools/core"
+import { isHTMLAttributeNode, isHTMLTextNode, isHTMLVirtualCloseTagNode, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, isRubyHTMLAttributesSplatNode, isWhitespaceNode, RAW_TEXT_ELEMENTS, Token } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
 import { asMutable } from "../mutable.js"
@@ -37,14 +37,46 @@ function escapeAttributeValue(content: string, escape: boolean): string {
   return escaped.replace(/"/g, "&quot;")
 }
 
-function dependsOnEscapeOption(openTag: ERBOpenTagNode): boolean {
-  if (!openTag.escape_dynamic) return false
+function escapeText(content: string, tagName: string): string {
+  const escaped = content.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 
+  if (!RAW_TEXT_ELEMENTS.has(tagName.toLowerCase())) return escaped
+
+  return escaped.replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")
+}
+
+function helperContent(node: HTMLElementNode): Node[] {
+  return isHTMLVirtualCloseTagNode(node.close_tag) ? node.body : []
+}
+
+function hasEscapableText(node: HTMLElementNode, tagName: string): boolean {
+  return helperContent(node).some(child => isHTMLTextNode(child) && escapeText(child.content, tagName) !== child.content)
+}
+
+function hasEscapableAttribute(openTag: ERBOpenTagNode): boolean {
   return openTag.children.some(child =>
     isHTMLAttributeNode(child) && child.value?.children.some(valueChild =>
       isLiteralNode(valueChild) && escapeAttributeValue(valueChild.content, true) !== escapeAttributeValue(valueChild.content, false)
     )
   )
+}
+
+function hasRubyValue(node: HTMLElementNode, openTag: ERBOpenTagNode): boolean {
+  if (helperContent(node).some(child => isRubyLiteralNode(child))) return true
+
+  return openTag.children.some(child =>
+    isHTMLAttributeNode(child) && !isNilAttribute(child) && child.value?.children.some(valueChild => isRubyLiteralNode(valueChild))
+  )
+}
+
+function requiresHelper(node: HTMLElementNode, openTag: ERBOpenTagNode, tagName: string): boolean {
+  const hasSplat = openTag.children.some(child => isRubyHTMLAttributesSplatNode(child))
+
+  if (openTag.escape_disabled) return hasSplat || hasRubyValue(node, openTag)
+  if (!openTag.escape_dynamic) return false
+  if (hasEscapableAttribute(openTag) || hasEscapableText(node, tagName)) return true
+
+  return !hasSplat && hasRubyValue(node, openTag)
 }
 
 class ActionViewTagHelperToHTMLVisitor extends Visitor {
@@ -119,7 +151,7 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
       return
     }
 
-    if (dependsOnEscapeOption(openTag)) {
+    if (requiresHelper(node, openTag, tagName.value)) {
       if (!this.shallow) {
         this.visitChildNodes(node)
       }
@@ -163,6 +195,8 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
       htmlChildren.push(child)
     }
 
+    const escapesText = escape && isHTMLVirtualCloseTagNode(node.close_tag)
+
     const htmlOpenTag = HTMLOpenTagNode.build({
       location: openTag.location,
       tag_opening: Token.from("TOKEN_HTML_TAG_START", "<"),
@@ -201,6 +235,10 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
             tag_closing: Token.from("TOKEN_ERB_END", "%>"),
             valid: true,
           })
+        }
+
+        if (escapesText && isHTMLTextNode(child)) {
+          return HTMLTextNode.build({ location: child.location, content: escapeText(child.content, tagName.value) })
         }
 
         if (!this.shallow) {

@@ -1,0 +1,33 @@
+---
+source: "Analyze::ActionView::TagHelper::ContentTagTest#test_0053_content_tag with nil options"
+input: |2-
+<%= content_tag :div, "Content", nil %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:39))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:39))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " content_tag :div, "Content", nil " (location: (1:3)-(1:37))
+    │   │       ├── tag_closing: "%>" (location: (1:37)-(1:39))
+    │   │       ├── tag_name: "div" (location: (1:4)-(1:15))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: []
+    │   │
+    │   ├── tag_name: "div" (location: (1:4)-(1:15))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:0)-(1:39))
+    │   │       └── content: "Content"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (1:39)-(1:39))
+    │   │       └── tag_name: "div" (location: (1:4)-(1:15))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::TagHelper#content_tag"
+    │
+    └── @ HTMLTextNode (location: (1:39)-(2:0))
+        └── content: "\n"

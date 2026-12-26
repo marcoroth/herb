@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0026_content_tag with symbol escape attribute"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", escape: false) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div escape="false">Content</div>'.freeze

@@ -359,5 +359,11 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "Home", "/", **attrs %>
       HTML
     end
+
+    test "link_to with symbol escape attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Click me", "/path", title: "&amp;", escape: false %>
+      HTML
+    end
   end
 end

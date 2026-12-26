@@ -872,5 +872,11 @@ module Analyze::ActionView::TagHelper
         <%= tag.div title: "&amp;", data: { **attributes } %>
       HTML
     end
+
+    test "tag.attributes with symbol escape attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <div <%= tag.attributes(title: "&amp;", escape: false) %>></div>
+      HTML
+    end
   end
 end

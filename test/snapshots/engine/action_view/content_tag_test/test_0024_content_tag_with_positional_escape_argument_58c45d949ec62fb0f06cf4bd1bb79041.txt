@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0024_content_tag with positional escape argument"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", { title: \\\"Menu\\\" }, false) %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="Menu">Content</div>

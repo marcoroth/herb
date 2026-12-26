@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0025_content_tag with options from a variable"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", @options) %>\", locals: {\"@options\": {title: \"Menu\"}}, options: {action_view_helpers: true}}"
+---
+<div title="Menu">Content</div>
