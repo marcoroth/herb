@@ -664,7 +664,7 @@ export class Linter {
     const regularRuleInstances = regularRules.map(ruleClass => ({ ruleClass, rule: new ruleClass() }))
     const framework = context?.framework ?? this.config?.framework
 
-    const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share([
+    const [baseParserOptions, ...sharedParserOptions] = this.parseCache.share(source, [
       {},
       ...regularRuleInstances.map(({ ruleClass, rule }) => this.parserOptionsFor(ruleClass, rule, framework)),
     ])

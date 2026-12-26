@@ -704,6 +704,8 @@ parser_options:
       type: "boolean"
       default: false
       description: "Whether ActionView tag helper transformation was enabled during parsing."
+      triggers:
+        action_view_helpers: true
 
     - name: "analyze"
       type: "boolean"
@@ -721,6 +723,8 @@ parser_options:
       type: "boolean"
       default: false
       description: "Whether dot-notation component tags (e.g. Dialog.Button) are parsed as HTML elements."
+      triggers:
+        pattern: "</?[^\\s<>%/]*\\."
 
     - name: "erb_openers"
       type: "string_array"
@@ -734,6 +738,8 @@ parser_options:
       type: "boolean"
       default: false
       description: "Whether `<%# herb: %>` directive nodes were parsed during parsing."
+      triggers:
+        texts: ["herb:"]
 
     - name: "html"
       type: "boolean"
@@ -744,6 +750,26 @@ parser_options:
       type: "boolean"
       default: false
       description: "Whether iteration nodes were parsed during parsing."
+      triggers:
+        texts:
+          - "each"
+          - "each_with_index"
+          - "each_with_object"
+          - "each_slice"
+          - "each_cons"
+          - "each_pair"
+          - "each_entry"
+          - "times"
+          - "upto"
+          - "downto"
+          - "step"
+          - "map"
+          - "flat_map"
+          - "select"
+          - "filter"
+          - "reject"
+          - "filter_map"
+          - "cycle"
 
     - name: "max_errors"
       type: "uint32"
@@ -771,6 +797,8 @@ parser_options:
       type: "boolean"
       default: false
       description: "Whether ActionView render call detection was enabled during parsing."
+      triggers:
+        texts: ["render"]
 
     - name: "ruby_version"
       type: "string"
@@ -787,6 +815,8 @@ parser_options:
       type: "boolean"
       default: false
       description: "Whether strict locals analysis was enabled during parsing."
+      triggers:
+        texts: ["locals:", "**"]
 
     - name: "timeout"
       type: "uint32"
@@ -809,6 +839,8 @@ parser_options:
       type: "boolean"
       default: false
       description: "Whether postfix conditional transformation was enabled during parsing."
+      triggers:
+        pattern: "\\b(?:if|unless)\\b|\\?"
 
   internal_fields:
     - name: "deadline_ms"
