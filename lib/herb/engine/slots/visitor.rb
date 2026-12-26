@@ -751,7 +751,7 @@ module Herb
 
         #: () -> String
         def fallback_enter_code
-          "#{RegionScope::FALLBACK_OUTER} = ::Herb::Engine::Slots::RegionScope.enter(self, #{OCCURRENCES.inspect}, #{RegionScope::FALLBACK.inspect}, #{RegionScope.namespace(identifier).inspect}); begin"
+          "#{RegionScope::FALLBACK_OUTER} = ::Herb::Engine::Slots::RegionScope.enter_fallback(self, #{OCCURRENCES.inspect}, #{RegionScope.namespace(identifier).inspect}); begin"
         end
 
         #: () -> String

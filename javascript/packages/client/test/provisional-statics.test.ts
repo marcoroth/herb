@@ -438,7 +438,7 @@ describe("a provisional fallback with an entity in the static part of an interpo
 describe("a provisional fallback holding a partial with slots of the same index", () => {
   const PARTIAL = "app/views/_tag.html.erb"
 
-  function tag(inner: string, occurrence = "0"): string {
+  function tag(inner: string, occurrence = ".fallback.27fa2a.0"): string {
     return `<!--herb-region:${PARTIAL}:${VERSION}:${occurrence}-->${inner}<!--/herb-region:${PARTIAL}-->`
   }
 
@@ -468,7 +468,7 @@ describe("a provisional fallback holding a partial with slots of the same index"
         `<p id="card" title="Basel" data-herb-slot="3:attribute:title">Looking up ${partial("partial")}</p>`,
         { 3: "Zurich" },
       ),
-    ).toBe(`<p id="card" title="Zurich" data-herb-slot="3:attribute:title">Looking up ${partial("partial", "0-2")}</p>`)
+    ).toBe(`<p id="card" title="Zurich" data-herb-slot="3:attribute:title">Looking up ${partial("partial", ".fallback.27fa2a.0-2")}</p>`)
   })
 
   test("carries a supplied value to its own slot only", () => {
@@ -480,7 +480,7 @@ describe("a provisional fallback holding a partial with slots of the same index"
         `<p id="card">Looking up <!--herb-slot:3-->Basel<!--/herb-slot:3--> ${partial("old")}</p>`,
         { 3: "Zurich" },
       ),
-    ).toBe(`<p id="card">Looking up <!--herb-slot:3-->Zurich<!--/herb-slot:3--> ${partial("old", "0-2")}</p>`)
+    ).toBe(`<p id="card">Looking up <!--herb-slot:3-->Zurich<!--/herb-slot:3--> ${partial("old", ".fallback.27fa2a.0-2")}</p>`)
   })
 
   test("fills the values passed to the switch into its own slots only", () => {
@@ -493,7 +493,7 @@ describe("a provisional fallback holding a partial with slots of the same index"
         { 3: "Zurich" },
         { 3: "" },
       ),
-    ).toBe(`<p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${partial("old", "0-2")}</p>`)
+    ).toBe(`<p id="card">Looking up <!--herb-slot:3--><!--/herb-slot:3--> ${partial("old", ".fallback.27fa2a.0-2")}</p>`)
   })
 })
 
@@ -504,19 +504,19 @@ describe("a provisional fallback holding a partial at its top level", () => {
   test("is replaced up to its own end", () => {
     document.body.innerHTML =
       `<!--herb-region:${FILE}:${VERSION}:0--><div><!--herb-slot:2:conditional--><!--herb-branch:2:0--><i>idle</i><!--/herb-slot:2--></div><!--/herb-region:${FILE}-->` +
-      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><i>idle</i><!--herb-branch:2:1:provisional--><p id="card"><!--herb-slot:3--><!--/herb-slot:3--></p>${tag("0")}</template>`
+      `<template data-herb-region="${FILE}:${VERSION}"><!--herb-branch:2:0--><i>idle</i><!--herb-branch:2:1:provisional--><p id="card"><!--herb-slot:3--><!--/herb-slot:3--></p>${tag(".fallback.27fa2a.0")}</template>`
 
     const slots = new Slots()
 
     slots.scan(document.body)
     slots.switchBranch(slots.slot(FILE, 2)!, 1, { 3: "Zurich" })
     slots.switchBranch(slots.slot(FILE, 2)!, 0)
-    document.body.append(...page(`<!--herb-branch:2:1--><p id="card"><!--herb-slot:3-->Basel<!--/herb-slot:3--></p>${tag("0")}`).childNodes)
+    document.body.append(...page(`<!--herb-branch:2:1--><p id="card"><!--herb-slot:3-->Basel<!--/herb-slot:3--></p>${tag(".fallback.27fa2a.0")}`).childNodes)
     slots.scan(document.body)
     slots.switchBranch(slots.slot(FILE, 2)!, 1)
 
     expect(document.querySelector("div")!.innerHTML).toBe(
-      `<!--herb-slot:2:conditional--><!--herb-branch:2:1--><p id="card"><!--herb-slot:3-->Zurich<!--/herb-slot:3--></p>${tag("0-2")}<!--/herb-slot:2-->`,
+      `<!--herb-slot:2:conditional--><!--herb-branch:2:1--><p id="card"><!--herb-slot:3-->Zurich<!--/herb-slot:3--></p>${tag(".fallback.27fa2a.0-2")}<!--/herb-slot:2-->`,
     )
   })
 })

@@ -8,13 +8,14 @@
  * template itself shipped, so a branch the client captured or a payload sent along never makes a
  * server-rendered template look client-rendered.
  *
- * Every copy it hands back renames the regions in the parked markup, because one parked fallback
- * serves every rendering of its template and a region has to belong to one of them.
+ * Every copy it hands back renames the regions a parked fallback numbered, because one fallback
+ * serves every rendering of its template and a region has to belong to one of them. A partial with
+ * its own `herb:region` key keeps its occurrence, since a payload names it.
  */
 
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
 
-import { blankSlots, fillSlots, parkedBranches, renameRegions } from "../markup/fragments"
+import { blankSlots, fillSlots, parkedBranches, renameFallbackRegions } from "../markup/fragments"
 import { parseStaticsKey } from "../markup/markers"
 import { staticsElements } from "../markup/anchors"
 import { parseStaticsIdentity } from "../markup/markers"
@@ -142,7 +143,7 @@ export class Statics {
 
     const copy = parked.cloneNode(true) as DocumentFragment
 
-    renameRegions(copy, String((this.copies += 1)))
+    renameFallbackRegions(copy, String((this.copies += 1)))
     fillSlots(copy, dynamics, false, parts)
 
     return copy
