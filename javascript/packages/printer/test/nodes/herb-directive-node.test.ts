@@ -125,6 +125,30 @@ describe("HerbDirectiveNode Printing", () => {
     `, true, { herb_directives: true })
   })
 
+  test("can print directive between attributes from source", () => {
+    expectPrintRoundTrip(dedent`
+      <div class="a" <%# herb:disable html-no-title-attribute %> id="b">T</div>
+    `, true, { herb_directives: true })
+  })
+
+  test("can print directive inside an attribute value from source", () => {
+    expectPrintRoundTrip(dedent`
+      <div class="a <%# herb:disable html-no-title-attribute %>">T</div>
+    `, true, { herb_directives: true })
+  })
+
+  test("can print directive inside an attribute name from source", () => {
+    expectPrintRoundTrip(dedent`
+      <div data-<%# herb:disable html-no-title-attribute %>a="b">T</div>
+    `, true, { herb_directives: true })
+  })
+
+  test("can print directive inside an HTML comment from source", () => {
+    expectPrintRoundTrip(dedent`
+      <!-- <%# herb:disable html-no-title-attribute %> -->
+    `, true, { herb_directives: true })
+  })
+
   test("does not become a directive without the option enabled", () => {
     expectPrintRoundTrip(dedent`
       <%# herb:disable erb-comment-syntax %>

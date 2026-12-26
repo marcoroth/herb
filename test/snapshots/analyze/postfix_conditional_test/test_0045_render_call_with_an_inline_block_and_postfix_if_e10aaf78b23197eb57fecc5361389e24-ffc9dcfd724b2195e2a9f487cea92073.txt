@@ -1,0 +1,67 @@
+---
+source: "Analyze::PostfixConditionalTest#test_0045_render call with an inline block and postfix if"
+input: |2-
+<%= render("card") { |card| card.title } if visible? %>
+options: {render_nodes: true, transform_conditionals: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(1:55))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:0))
+    │   ├── content: " if visible? " (location: (1:0)-(1:55))
+    │   ├── tag_closing: "%>" (location: (1:55)-(1:55))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ ERBRenderNode (location: (1:0)-(1:55))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " render("card") { |card| card.title } " (location: (1:3)-(1:41))
+    │   │       ├── tag_closing: "%>" (location: (1:53)-(1:55))
+    │   │       ├── keywords:
+    │   │       │   └── @ RubyRenderKeywordsNode (location: (1:0)-(1:55))
+    │   │       │       ├── partial: "card" (location: (1:11)-(1:17))
+    │   │       │       ├── template_path: ∅
+    │   │       │       ├── layout: ∅
+    │   │       │       ├── file: ∅
+    │   │       │       ├── inline_template: ∅
+    │   │       │       ├── body: ∅
+    │   │       │       ├── plain: ∅
+    │   │       │       ├── html: ∅
+    │   │       │       ├── renderable: ∅
+    │   │       │       ├── collection: ∅
+    │   │       │       ├── object: ∅
+    │   │       │       ├── as_name: ∅
+    │   │       │       ├── spacer_template: ∅
+    │   │       │       ├── formats: ∅
+    │   │       │       ├── variants: ∅
+    │   │       │       ├── handlers: ∅
+    │   │       │       ├── content_type: ∅
+    │   │       │       ├── locals: []
+    │   │       │       ├── state: []
+    │   │       │       └── state_location: ∅
+    │   │       │
+    │   │       ├── body: (1 item)
+    │   │       │   └── @ RubyLiteralNode (location: (1:28)-(1:38))
+    │   │       │       └── content: "card.title"
+    │   │       │
+    │   │       ├── block_arguments: (1 item)
+    │   │       │   └── @ RubyParameterNode (location: (1:22)-(1:26))
+    │   │       │       ├── name: "card" (location: (1:22)-(1:26))
+    │   │       │       ├── default_value: ∅
+    │   │       │       ├── kind: "positional"
+    │   │       │       └── required: true
+    │   │       │
+    │   │       ├── rescue_clause: ∅
+    │   │       ├── else_clause: ∅
+    │   │       ├── ensure_clause: ∅
+    │   │       └── end_node: ∅
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:55)-(1:55))
+    │           ├── tag_opening: "<%" (location: (1:55)-(1:55))
+    │           ├── content: " end " (location: (1:55)-(1:55))
+    │           └── tag_closing: "%>" (location: (1:55)-(1:55))
+    │
+    │
+    └── @ HTMLTextNode (location: (1:55)-(2:0))
+        └── content: "\n"

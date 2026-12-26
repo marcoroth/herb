@@ -24,6 +24,20 @@ module Dev
       server&.close
     end
 
+    def non_localhost_url(host)
+      Dir.mktmpdir do |root|
+        entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: 8592, project: root, host: host)
+        entry.lock
+        entry.save
+
+        assert_equal 8592, Herb::Dev::ServerEntry.port_for(root)
+
+        Herb::Dev::ServerEntry.non_localhost_url_for(root)
+      ensure
+        entry&.remove
+      end
+    end
+
     test "a reader never sees a partially written entry" do
       entry = Herb::Dev::ServerEntry.new(pid: Process.pid, port: 65_002, project: "/tmp/project")
       entry.save
@@ -107,6 +121,43 @@ module Dev
           FileUtils.rm_f(entry_path)
           listener.close
         end
+      end
+    end
+
+    test "the url names the host a browser can connect to" do
+      urls = ["127.0.0.1", "0.0.0.0", "::", "::1", "192.0.2.1", "2001:db8::1"].map do |host|
+        Herb::Dev::ServerEntry.new(pid: Process.pid, port: 8592, project: "/tmp/project", host: host).url
+      end
+
+      assert_equal [
+        "ws://localhost:8592",
+        "ws://localhost:8592",
+        "ws://localhost:8592",
+        "ws://localhost:8592",
+        "ws://192.0.2.1:8592",
+        "ws://[2001:db8::1]:8592"
+      ], urls
+    end
+
+    test "a project whose server localhost reaches has no other url" do
+      ["127.0.0.1", "0.0.0.0", "::", "::1"].each do |host|
+        assert_nil non_localhost_url(host)
+      end
+    end
+
+    test "a project whose server listens on one specific address has the url of that address" do
+      assert_equal "ws://192.0.2.1:8592", non_localhost_url("192.0.2.1")
+      assert_equal "ws://127.0.0.2:8592", non_localhost_url("127.0.0.2")
+      assert_equal "ws://[2001:db8::1]:8592", non_localhost_url("2001:db8::1")
+    end
+
+    test "a project whose server listens on an address with a zone has no url, since browsers reject it" do
+      assert_nil non_localhost_url("fe80::1%en0")
+    end
+
+    test "a project without a server has no url" do
+      Dir.mktmpdir do |root|
+        assert_nil Herb::Dev::ServerEntry.non_localhost_url_for(root)
       end
     end
 

@@ -1,0 +1,32 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0065_disable directive inside a void element"
+input: |2-
+<input <%# herb:disable html-no-title-attribute %>>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:51))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:51))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "input" (location: (1:1)-(1:6))
+    │   │       ├── tag_closing: ">" (location: (1:50)-(1:51))
+    │   │       ├── children: (1 item)
+    │   │       │   └── @ HerbDirectiveNode (location: (1:7)-(1:50))
+    │   │       │       ├── tag_opening: "<%#" (location: (1:7)-(1:10))
+    │   │       │       ├── content: " herb:disable html-no-title-attribute " (location: (1:10)-(1:48))
+    │   │       │       ├── tag_closing: "%>" (location: (1:48)-(1:50))
+    │   │       │       ├── key: "disable" (location: (1:16)-(1:23))
+    │   │       │       └── arguments: "html-no-title-attribute" (location: (1:24)-(1:47))
+    │   │       │
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "input" (location: (1:1)-(1:6))
+    │   ├── body: []
+    │   ├── close_tag: ∅
+    │   ├── is_void: true
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (1:51)-(2:0))
+        └── content: "\n"

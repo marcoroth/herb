@@ -13,6 +13,8 @@ options: {action_view_helpers: true}
     │   │       ├── content: " link_to "Visit Other Site", "https://rubyonrails.org/", data: { turbo_confirm: "Are you sure?" } " (location: (1:3)-(1:101))
     │   │       ├── tag_closing: "%>" (location: (1:101)-(1:103))
     │   │       ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (2 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:68)-(1:98))
     │   │           │   ├── name:

@@ -804,5 +804,73 @@ module Analyze::ActionView::TagHelper
         <%= tag.div(**attrs, class: "card") %>
       HTML
     end
+
+    test "tag.div with an underscored shorthand key" do
+      assert_parsed_snapshot("<%= tag.div(data_id:) %>", action_view_helpers: true)
+    end
+
+    test "tag.div with integer attributes" do
+      assert_parsed_snapshot("<%= tag.div(tabindex: -1, data: { limit: 1_000, mask: 0x1f, id: 123_456_789_012_345_678_901 }) %>", action_view_helpers: true)
+    end
+
+    test "tag.div with escape nil option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: nil %>
+      HTML
+    end
+
+    test "tag.div with parenthesized escape option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", :escape => (false) %>
+      HTML
+    end
+
+    test "tag.div with escape true option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: true %>
+      HTML
+    end
+
+    test "tag.div with escape option from a variable" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: @escape %>
+      HTML
+    end
+
+    test "tag.div with string-keyed escape attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", "escape" => false %>
+      HTML
+    end
+
+    test "tag.div with escape option in text, nested data and an inner call" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div tag.span("escape: false", escape: false), title: "escape: false", data: { escape: false } %>
+      HTML
+    end
+
+    test "tag.div with escape false option and a block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: false do %>Text<% end %>
+      HTML
+    end
+
+    test "tag.div with escape true option before a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: true, **attributes %>
+      HTML
+    end
+
+    test "tag.div with escape false option after a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div **attributes, title: "&amp;", escape: false %>
+      HTML
+    end
+
+    test "tag.div with a splat nested in data" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", data: { **attributes } %>
+      HTML
+    end
   end
 end

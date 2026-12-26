@@ -248,6 +248,15 @@ describe("HoverProvider", () => {
   }
 
   describe("tag.* helpers", () => {
+    it("leaves out the HTML equivalent when a runtime escape option could change a value", () => {
+      const documentation = "[ActionView::Helpers::TagHelper#tag](https://api.rubyonrails.org/classes/ActionView/Helpers/TagHelper.html#method-i-tag) · Action View"
+      const description = "Returns an HTML5 compliant tag with a tag proxy. Every tag can be built with `tag.<tag name>(optional content, options)`. Supports `data-*` and `aria-*` attributes via nested hashes. Sub-attributes are dasherized. Respects HTML5 void elements."
+      const expected = `\`\`\`ruby\ntag.<tag_name>(content = nil, **options, &block)\n\`\`\`\n\n${description}\n\n${documentation}`
+
+      expect(hoverValue('<%= tag.div "text", title: "&amp;", escape: @escape %>', 0, 5)).toBe(expected)
+      expect(hoverValue('<%= tag.div title: "&amp;", escape: @escape do %><p>text</p><% end %>', 0, 5)).toBe(expected)
+    })
+
     it("shows hover for tag.div with block", () => {
       const content = dedent`
         <%= tag.div do %>

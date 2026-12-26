@@ -1,0 +1,28 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0072_disable directive inside a CDATA section"
+input: |2-
+<![CDATA[ <%# herb:disable herb-test %> ]]>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ CDATANode (location: (1:0)-(1:43))
+    │   ├── tag_opening: "<![CDATA[" (location: (1:0)-(1:9))
+    │   ├── children: (3 items)
+    │   │   ├── @ LiteralNode (location: (1:9)-(1:10))
+    │   │   │   └── content: " "
+    │   │   │
+    │   │   ├── @ HerbDirectiveNode (location: (1:10)-(1:39))
+    │   │   │   ├── tag_opening: "<%#" (location: (1:10)-(1:13))
+    │   │   │   ├── content: " herb:disable herb-test " (location: (1:13)-(1:37))
+    │   │   │   ├── tag_closing: "%>" (location: (1:37)-(1:39))
+    │   │   │   ├── key: "disable" (location: (1:19)-(1:26))
+    │   │   │   └── arguments: "herb-test" (location: (1:27)-(1:36))
+    │   │   │
+    │   │   └── @ LiteralNode (location: (1:39)-(1:40))
+    │   │       └── content: " "
+    │   │
+    │   └── tag_closing: "]]>" (location: (1:40)-(1:43))
+    │
+    └── @ HTMLTextNode (location: (1:43)-(2:0))
+        └── content: "\n"
