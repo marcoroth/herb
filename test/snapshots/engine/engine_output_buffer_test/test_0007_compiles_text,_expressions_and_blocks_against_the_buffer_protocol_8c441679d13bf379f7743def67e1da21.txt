@@ -1,0 +1,10 @@
+---
+source: "Engine::EngineOutputBufferTest#test_0007_compiles text, expressions and blocks against the buffer protocol"
+input: "{source: \"<p><%= name %></p>\\n<%== raw_bit %>\\n<%= wrap do %>\\n  <span>x</span>\\n<% end %>\\n\", options: {bufvar: \"@output_buffer\", append_protocol: :output_buffer}}"
+---
+ @output_buffer.safe_append='<p>'.freeze; @output_buffer.append=(name); @output_buffer.safe_append='</p>
+'.freeze; @output_buffer.safe_expr_append=(raw_bit); @output_buffer.safe_append='
+'.freeze; @output_buffer.append= wrap do; @output_buffer.safe_append='
+  <span>x</span>
+'.freeze; end 
+@output_buffer
