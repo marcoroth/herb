@@ -248,7 +248,7 @@ export class CodeActionProvider {
           return null
         }
 
-        const fileScopedRules = existingRules.filter(rule => /\s/.test(rule))
+        const fileScopedRules = existingRules.filter(rule => /^\S+\s+(\d+|all)$/.test(rule))
         const newRules = [...fileScopedRules, "all"].join(", ")
 
         textEdit = TextEdit.replace(

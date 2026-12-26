@@ -276,6 +276,7 @@ describe("CodeActionProvider", () => {
   it.each([
     ["replaces the rules of an existing comment", "<DIV></DIV> <%# herb:disable foo, bar %>", 0, 0, "<DIV></DIV> <%# herb:disable all %>"],
     ["keeps the counted rules of an existing comment", "<DIV></DIV> <%# herb:disable foo, bar 2, baz all %>", 0, 0, "<DIV></DIV> <%# herb:disable bar 2, baz all, all %>"],
+    ["replaces rules with an invalid count", "<DIV></DIV> <%# herb:disable foo nope, foo baz 3, bar 2 %>", 0, 0, "<DIV></DIV> <%# herb:disable bar 2, all %>"],
     ["keeps the counted rules of a comment behind a multi-line tag", "<%\n  foo\n%> <%# herb:disable bar 2 %>", 1, 2, "%> <%# herb:disable bar 2, all %>"],
   ])("disables all rules and %s", async (_description, source, line, commentLine, newText) => {
     const service = await createService()
