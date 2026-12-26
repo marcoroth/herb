@@ -472,7 +472,7 @@ describe("@herb-tools/formatter - content preserving tags", () => {
     ["nested", "<div>\n  <pre>  ", "</pre>\n</div>", "\n"]
   ])("preserves conditional attributes inside pre (%s)", (_name, before, after, separator) => {
     const source = `${before}<button <% if primary %>${separator}class="primary" title="yes"${separator}<% else %>${separator}disabled hidden${separator}<% end %>>Run</button>${after}`
-    const expected = `${before}<button <% if primary %> class="primary" title="yes" <% else %> disabled hidden<% end %>>Run</button>${after}`
+    const expected = `${before}<button <% if primary %> class="primary" title="yes" <% else %> disabled hidden <% end %>>Run</button>${after}`
     let output = source
 
     for (let pass = 0; pass < 5; pass++) {

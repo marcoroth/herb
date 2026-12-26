@@ -28,6 +28,8 @@ options: {iteration_nodes: true, action_view_helpers: true}
     │   │   │   │       ├── content: " link_to "Profile", user_path(user) " (location: (2:5)-(2:41))
     │   │   │   │       ├── tag_closing: "%>" (location: (2:41)-(2:43))
     │   │   │   │       ├── tag_name: "a" (location: (2:6)-(2:13))
+    │   │   │   │       ├── escape_disabled: false
+    │   │   │   │       ├── escape_dynamic: false
     │   │   │   │       └── children: (1 item)
     │   │   │   │           └── @ HTMLAttributeNode (location: (2:25)-(2:40))
     │   │   │   │               ├── name:

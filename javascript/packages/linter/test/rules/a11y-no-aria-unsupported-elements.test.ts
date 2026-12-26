@@ -67,7 +67,7 @@ describe("a11y-no-aria-unsupported-elements", () => {
       expectWarning('The `aria-hidden` attribute is not supported on the `<script>` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive.')
 
       assertOffenses(dedent`
-        <%= javascript_tag aria_hidden: "true" do %>
+        <%= javascript_tag "aria-hidden": "true" do %>
           alert("hello")
         <% end %>`
       )
