@@ -241,7 +241,7 @@ Each rule can be configured with the following options:
 - **`exclude`**: Array of glob patterns - Exclude files from this rule (always applied)
 - `frameworks`: Array of `ruby`, `actionview`, `hanami`, or `sinatra` - Only run the rule when the project's `framework` is one of these (overrides the rule's own default)
 
-### Enabling Rules from the Command Line <Badge type="tip" text="^0.11.4" />
+### Enabling Rules from the Command Line <Badge type="tip" text="^0.12.0" />
 
 Use `--enable` to turn on rules without editing `.herb.yml` by hand. It accepts a comma-separated list and can be passed multiple times:
 
