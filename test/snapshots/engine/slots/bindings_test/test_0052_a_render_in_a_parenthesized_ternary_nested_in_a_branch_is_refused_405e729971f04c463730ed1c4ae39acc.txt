@@ -1,0 +1,11 @@
+---
+source: "Engine::Slots::BindingsTest#test_0052_a render in a parenthesized ternary nested in a branch is refused"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><%= a ? (b ? render("shared/album_card", state: { open: modal_open }) : nil) : nil %></div>
+---
+herb-state-binding
+render("shared/album_card", state: { open: modal_open })
+`state:` cannot bind a render nested inside a larger expression, since the binding wraps the whole tag.
+Give the render a tag of its own, like `<% if condition %><%= render "shared/card", state: { ... } %><% end %>`.
