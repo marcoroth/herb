@@ -1,7 +1,7 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -18,6 +18,7 @@ export enum ControlFlowType {
 }
 
 const DETACHED_BLOCK_HELPERS = new Set(["content_for", "javascript_tag"])
+const JAVASCRIPT_TAG_HELPER = new Set(["javascript_tag"])
 
 
 const NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS = new Set([
@@ -68,6 +69,111 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
   const [call] = (node.content?.value ?? "").trim().split(/[\s(]/, 1)
 
   return helpers.has(call)
+}
+
+/**
+ * Whether an ERB block is a `javascript_tag ... do` block whose body Action
+ * View renders inside a `<script>` element. Blocks whose top-level `type`
+ * option is `"text/html"` are excluded, matching how
+ * `<script type="text/html">` templates are treated. Reading the option needs
+ * the block's Prism node, so rules using this should enable `prism_nodes`.
+ */
+export function isJavaScriptTagBlock(node: Nodes.ERBBlockNode): boolean {
+  if (!blockOpensWith(node, JAVASCRIPT_TAG_HELPER)) return false
+
+  return javaScriptTagTypeOption(node.prismNode)?.toLowerCase() !== "text/html"
+}
+
+/**
+ * The nodes of a `javascript_tag` block that end up inside the `<script>`
+ * element: its body and the statements of its `rescue`, `else` and `ensure`
+ * clauses.
+ */
+export function javaScriptTagBlockContent(node: Nodes.ERBBlockNode): Node[] {
+  const nodes = [...node.body]
+
+  for (let rescue = node.rescue_clause; rescue; rescue = rescue.subsequent) {
+    nodes.push(...rescue.statements)
+  }
+
+  if (node.else_clause) nodes.push(...node.else_clause.statements)
+  if (node.ensure_clause) nodes.push(...node.ensure_clause.statements)
+
+  return nodes
+}
+
+const NON_HASH_LITERAL_NODE_TYPES = [
+  "StringNode",
+  "InterpolatedStringNode",
+  "SymbolNode",
+  "InterpolatedSymbolNode",
+  "NilNode",
+  "TrueNode",
+  "FalseNode",
+  "IntegerNode",
+  "FloatNode",
+] as const
+
+/**
+ * The static value of the top-level `type` option passed to a
+ * `javascript_tag ... do` call, in any of the `type: "..."`,
+ * `:type => "..."` or `"type" => "..."` forms. Options nested in another
+ * hash, such as `data: { type: "..." }`, are ignored.
+ *
+ * With a block, Action View takes the options from the first argument when
+ * it is a Hash, and from the second argument otherwise. So the first argument
+ * is read when it is a hash literal and the second when the first is some
+ * other literal; for anything else, such as a variable, the value is unknown.
+ */
+function javaScriptTagTypeOption(call: PrismNode | null): string | null {
+  if (!call || !isPrismNodeType(call, "CallNode")) return null
+
+  const args: PrismNode[] = call.arguments_?.arguments_ ?? []
+  const [first, second] = args
+
+  if (isHashArgument(first)) return hashTypeOption(first)
+
+  if (first && NON_HASH_LITERAL_NODE_TYPES.some(type => isPrismNodeType(first, type)) && isHashArgument(second)) {
+    return hashTypeOption(second)
+  }
+
+  return null
+}
+
+function isHashArgument(node: PrismNode | undefined): boolean {
+  return !!node && (isPrismNodeType(node, "KeywordHashNode") || isPrismNodeType(node, "HashNode"))
+}
+
+/**
+ * The static value of the `type` key in a hash literal. Elements are read in
+ * order, as Ruby applies them: a later `type` wins, and a `**splat` or a key
+ * that isn't a literal symbol or string after it could replace it, so the
+ * value is unknown unless another `type` follows.
+ */
+function hashTypeOption(hash: PrismNode): string | null {
+  let type: string | null = null
+
+  for (const element of hash.elements) {
+    if (isPrismNodeType(element, "AssocSplatNode")) {
+      type = null
+      continue
+    }
+
+    if (!isPrismNodeType(element, "AssocNode")) continue
+
+    const key = element.key
+
+    if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) {
+      type = null
+      continue
+    }
+
+    if (key.unescaped?.value !== "type") continue
+
+    type = isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
+  }
+
+  return type
 }
 
 /**
