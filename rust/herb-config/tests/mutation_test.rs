@@ -220,7 +220,7 @@ fn enable_rules_keeps_the_options_of_a_flow_mapping() {
 fn enable_rules_adds_a_rule_to_a_flow_mapping() {
   assert_enables_target(
     "version: 0.11.3\nlinter:\n  rules: { other: { enabled: false } }\n",
-    "version: 0.11.3\nlinter:\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: true\n",
+    "version: 0.11.3\nlinter:\n  rules:\n    other: { enabled: false }\n    target:\n      enabled: true\n",
   );
 }
 
@@ -247,4 +247,73 @@ fn load_for_cli_creates_a_missing_explicit_config_file() {
   assert!(fs::read_to_string(&config_path)
     .unwrap()
     .contains("# This file configures Herb for your project and team."));
+}
+
+#[test]
+fn enable_rules_keeps_inherited_rules_of_an_aliased_section() {
+  assert_enables_target("version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter: *base\n", "version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter:\n  <<: *base\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: true\n      severity: warning\n");
+}
+
+#[test]
+fn enable_rules_keeps_inherited_rules_of_a_merged_section() {
+  assert_enables_target("version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter:\n  <<: *base\n  enabled: true\n", "version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter:\n  <<: *base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: true\n      severity: warning\n");
+}
+
+#[test]
+fn enable_rules_keeps_the_anchor_of_an_empty_rule() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter:\n  rules:\n    target: &empty {}\n    other: *empty\n",
+    "version: 0.11.3\nlinter:\n  rules:\n    target: &empty\n      enabled: true\n    other: *empty\n",
+  );
+}
+
+#[test]
+fn enable_rules_keeps_aliases_in_a_flow_mapping() {
+  assert_enables_target("version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules: { other: *off, \"quoted\": { severity: 'error' } }\n", "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    other: *off\n    \"quoted\": { severity: 'error' }\n    target:\n      enabled: true\n");
+}
+
+#[test]
+fn enable_rules_adds_a_rule_to_nested_flow_mappings() {
+  assert_enables_target(
+    "version: 0.11.3\nlinter: { enabled: true, rules: { other: { enabled: false } } }\n",
+    "version: 0.11.3\nlinter:\n  enabled: true\n  rules:\n    other: { enabled: false }\n    target:\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_supports_a_sibling_named_like_a_replacement() {
+  assert_enables_target("version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target: *off\n    target-replacement:\n      enabled: false\n", "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target:\n      <<: *off\n      enabled: true\n    target-replacement:\n      enabled: false\n");
+}
+
+#[test]
+fn enable_rules_replaces_an_explicit_null() {
+  assert_enables_target("null\n", "linter:\n  rules:\n    target:\n      enabled: true\n");
+}
+
+#[test]
+fn enable_rules_replaces_a_commented_null() {
+  assert_enables_target(
+    "# project config\n~\n",
+    "# project config\nlinter:\n  rules:\n    target:\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_keeps_a_config_with_chained_merges_loadable() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  fs::write(
+    &config_path,
+    "version: 0.11.3\nx-a: &a\n  rules:\n    other:\n      enabled: false\nx-b: &b\n  <<: *a\nlinter: *b\n",
+  )
+  .unwrap();
+
+  enable_rules(&config_path, &["target"], None).unwrap();
+
+  let config = Config::load(dir.path(), None).unwrap();
+  let rules = config.config.linter.unwrap().rules.unwrap();
+
+  assert_eq!(rules["other"].enabled, Some(false));
+  assert_eq!(rules["target"].enabled, Some(true));
 }

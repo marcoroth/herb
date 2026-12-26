@@ -392,7 +392,7 @@ export class CLI {
 
       const targetPath = explicitConfigPath ?? config.path
 
-      const context: ProcessingContext = { projectPath: configFile ? this.projectPath : config.projectPath, configPath: configFile, loadCustomRules }
+      const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
 
       await this.rejectUnknownRules(enable, "--enable", context, formatOption, async () => {
         const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)

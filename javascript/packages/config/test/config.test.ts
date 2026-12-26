@@ -2564,6 +2564,8 @@ describe("@herb-tools/config", () => {
     test.each([
       ["keeps the options of an aliased rule", "version: 0.11.3\nlinter:\n  rules:\n    other: &disabled\n      enabled: false\n      severity: warning\n    target: *disabled\n", "version: 0.11.3\nlinter:\n  rules:\n    other: &disabled\n      enabled: false\n      severity: warning\n    target:\n      <<: *disabled\n      enabled: true\n"],
       ["supports anchor definitions", "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target: *off\n", "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target:\n      <<: *off\n      enabled: true\n"],
+      ["keeps inherited rules of an aliased section", "version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter: *base\n", "version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter:\n  <<: *base\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: true\n      severity: warning\n"],
+      ["keeps inherited rules of a merged section", "version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter:\n  <<: *base\n  enabled: true\n", "version: 0.11.3\nx-base: &base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: false\n      severity: warning\nlinter:\n  <<: *base\n  enabled: true\n  rules:\n    other:\n      enabled: false\n    target:\n      enabled: true\n      severity: warning\n"],
     ])("enableRules %s", async (_name, original, expected) => {
       const configPath = createTestFile(testDir, ".herb.yml", original)
 
@@ -2587,6 +2589,27 @@ describe("@herb-tools/config", () => {
       expect(content.startsWith(original)).toBe(true)
       expect(config.configVersion).toBeDefined()
       expect(config.linter?.rules?.["target"]?.enabled).toBe(true)
+    })
+
+    test.each([
+      ["null", "null\n"],
+      ["~", "~\n"],
+    ])("enableRules replaces an explicit %s config and keeps its comments", async (_name, value) => {
+      const configPath = createTestFile(testDir, ".herb.yml", `# project config\n${value}`)
+
+      await Config.enableRules(configPath, ["target"])
+
+      const config = await Config.load(testDir, { version: "0.11.3", silent: true })
+
+      expect(readFileSync(configPath, "utf-8").startsWith("# project config\n")).toBe(true)
+      expect(config.linter?.rules?.["target"]?.enabled).toBe(true)
+    })
+
+    test("applyMutationToYamlString supports an empty document", () => {
+      const mutation = { linter: { rules: { target: { enabled: true } } } }
+
+      expect(Config.applyMutationToYamlString("null\n", mutation)).toBe("linter:\n  rules:\n    target:\n      enabled: true\n")
+      expect(Config.applyMutationToYamlString("", mutation)).toBe("linter:\n  rules:\n    target:\n      enabled: true\n")
     })
 
     test("load creates a missing explicit config file when createIfMissing is set", async () => {

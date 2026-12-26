@@ -4,14 +4,14 @@ import packageJson from "../package.json"
 import configTemplate from "./config-template.yml"
 import defaultsYaml from "../../../../lib/herb/defaults.yml"
 
-import { stringify, parse, parseDocument, isAlias, isMap, isNode, visit, Pair, Scalar, YAMLMap } from "yaml"
+import { stringify, parse, parseDocument, isAlias, isMap, isNode, isScalar, visit, Pair, Scalar, YAMLMap } from "yaml"
 import { semverGreaterThan } from "@herb-tools/core"
 
 import type { Document } from "yaml"
 import type { ParseOptions } from "@herb-tools/core"
 import { promises as fs, accessSync, readFileSync, readdirSync, realpathSync, statSync } from "fs"
 import { fromZodError } from "zod-validation-error"
-import { deepMerge } from "./merge.js"
+import { deepMerge, isObject } from "./merge.js"
 
 import { ZodError, z } from "zod"
 import { HerbConfigSchema } from "./config-schema.js"
@@ -1523,7 +1523,8 @@ export class Config {
 
         const document = parseDocument(existingContent)
 
-        const parsed = stripAnchorDefinitions(parse(existingContent, { merge: true })) ?? {}
+        const effective = parse(existingContent, { merge: true })
+        const parsed = stripAnchorDefinitions(effective) ?? {}
         const validation = HerbConfigSchema.safeParse({ ...parsed, version: parsed.version || DEFAULT_VERSION })
 
         if (!validation.success) {
@@ -1531,11 +1532,11 @@ export class Config {
           throw new Error(`Invalid config file at ${configPath}: ${readableError.message}`)
         }
 
-        if (!isMap(document.contents)) {
+        if (this.ensureRootMapping(document)) {
           document.set("version", DEFAULT_VERSION)
         }
 
-        this.applyMutationToDocument(document, document.contents, mutation)
+        this.applyMutationToDocument(document, document.contents, mutation, effective)
 
         if (!document.get("version")) {
           document.set("version", DEFAULT_VERSION)
@@ -1637,9 +1638,8 @@ export class Config {
   ): string {
     const document = parseDocument(yamlContent)
 
-    if (document.contents) {
-      this.applyMutationToDocument(document, document.contents, mutation)
-    }
+    this.ensureRootMapping(document)
+    this.applyMutationToDocument(document, document.contents, mutation, parse(yamlContent, { merge: true }))
 
     return document.toString()
   }
@@ -1669,11 +1669,37 @@ export class Config {
   }
 
   /**
+   * Replace the content of an empty or null document with a mapping, keeping its comments
+   *
+   * @returns Whether the content was replaced
+   */
+  private static ensureRootMapping(document: Document): boolean {
+    const contents = document.contents
+
+    if (contents !== null && !(isScalar(contents) && contents.value === null)) return false
+
+    const mapping = new YAMLMap()
+
+    if (contents) {
+      mapping.commentBefore = contents.commentBefore
+      mapping.comment = contents.comment
+    }
+
+    document.contents = mapping
+
+    return true
+  }
+
+  /**
    * Apply mutation to a YAML document while preserving comments
    * Works recursively to handle nested objects. A mapping that is an alias is
    * turned into one that merges the aliased mapping, so its values are kept.
+   * A mapping that is only inherited through a merge key is written out first,
+   * since a new key would hide everything it inherits.
+   *
+   * @param effective - The values of the node with merge keys resolved
    */
-  private static applyMutationToDocument(document: Document, node: any, mutation: any): void {
+  private static applyMutationToDocument(document: Document, node: any, mutation: any, effective: any): void {
     for (const key in mutation) {
       const value = mutation[key]
 
@@ -1688,16 +1714,16 @@ export class Config {
           nestedNode = mergedNode
         }
 
-        if (!nestedNode || !isMap(nestedNode)) {
-          node.set(key, {})
-          nestedNode = node.get(key)
+        const nestedValues = effective?.[key]
+
+        if (!isMap(nestedNode)) {
+          const isInherited = nestedNode === undefined && isObject(nestedValues)
+
+          nestedNode = document.createNode(isInherited ? nestedValues : {}, { aliasDuplicateObjects: false })
+          node.set(key, nestedNode)
         }
 
-        if (isMap(nestedNode)) {
-          this.applyMutationToDocument(document, nestedNode, value)
-        } else {
-          node.set(key, value)
-        }
+        this.applyMutationToDocument(document, nestedNode, value, nestedValues)
       } else {
         node.set(key, value)
       }

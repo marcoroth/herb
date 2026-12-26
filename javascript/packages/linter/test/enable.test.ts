@@ -195,6 +195,30 @@ describe("--enable", () => {
     expect(existsSync(configPath)).toBe(false)
   })
 
+  test("finds custom rules next to the config and in the directory it runs from", () => {
+    const nested = join(directory, "nested")
+    const customRule = (ruleName: string) => dedent`
+      export default class CustomRule {
+        static ruleName = "${ruleName}"
+        static type = "source"
+        check() { return [] }
+      }
+    `
+
+    mkdirSync(join(directory, ".herb/rules"), { recursive: true })
+    mkdirSync(join(nested, ".herb/rules"), { recursive: true })
+    writeFileSync(configPath, "version: 0.11.3\n")
+    writeFileSync(join(directory, ".herb/rules/root-rule.mjs"), customRule("root-rule"))
+    writeFileSync(join(nested, ".herb/rules/nested-rule.mjs"), customRule("nested-rule"))
+
+    const { status } = run(["--enable", "root-rule,nested-rule"], nested)
+
+    expect(status).toBe(0)
+    expect(readFileSync(configPath, "utf-8")).toBe(
+      "version: 0.11.3\nlinter:\n  rules:\n    root-rule:\n      enabled: true\n    nested-rule:\n      enabled: true\n"
+    )
+  })
+
   test("rejects unknown rules and lists the disabled ones without writing a config", () => {
     const { stderr, status } = run(["--enable", "html-no-title-attribute,html-no-title"])
 

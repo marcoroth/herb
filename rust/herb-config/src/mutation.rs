@@ -5,7 +5,10 @@ use serde_yaml::Value;
 use crate::config_schema::HerbConfigOptions;
 use crate::defaults::{config_template, DEFAULT_VERSION};
 
-fn apply_mutation_to_document(document: &mut yerba::Document, mutation: &Value, prefix: &str) -> Result<(), String> {
+/// Applies the mutation below `prefix`. `effective` holds the values at `prefix`
+/// with merge keys resolved. A mapping that is only inherited through a merge key
+/// is written out first, since a new key would hide everything it inherits.
+fn apply_mutation_to_document(document: &mut yerba::Document, mutation: &Value, prefix: &str, effective: &Value) -> Result<(), String> {
   let mapping = match mutation.as_mapping() {
     Some(mapping) => mapping,
     None => return Ok(()),
@@ -20,11 +23,20 @@ fn apply_mutation_to_document(document: &mut yerba::Document, mutation: &Value, 
     let path = if prefix.is_empty() { key.to_string() } else { format!("{}.{}", prefix, key) };
 
     if value.is_mapping() {
-      if prepare_mapping(document, &path, value)? {
-        apply_mutation_to_document(document, value, &path)?;
-      } else {
-        insert_value(document, &path, value)?;
+      let inherited = effective.get(key).unwrap_or(&Value::Null);
+
+      if !document.exists(&path) {
+        if !inherited.is_mapping() {
+          insert_value(document, &path, value)?;
+
+          continue;
+        }
+
+        insert_value(document, &path, inherited)?;
       }
+
+      prepare_mapping(document, &path, value)?;
+      apply_mutation_to_document(document, value, &path, inherited)?;
 
       continue;
     }
@@ -43,50 +55,96 @@ fn apply_mutation_to_document(document: &mut yerba::Document, mutation: &Value, 
 
 /// Makes the mapping at `path` writable. An alias is turned into a mapping that
 /// merges the aliased one, so its values are kept, and a flow mapping is written
-/// in block style when the mutation adds keys to it. Returns whether there is a
-/// mapping to write to.
-fn prepare_mapping(document: &mut yerba::Document, path: &str, mutation: &Value) -> Result<bool, String> {
-  if !document.exists(path) {
-    return Ok(false);
-  }
-
-  let fail = |error: yerba::YerbaError| format!("failed to update `{}`: {}", path, error);
+/// in block style when the mutation has to add something inside of it.
+fn prepare_mapping(document: &mut yerba::Document, path: &str, mutation: &Value) -> Result<(), String> {
   let source = document.source(path).unwrap_or_default().trim().to_string();
 
   if source.starts_with('*') {
-    replace_entry(document, path, &format!("<<: {}\n", source)).map_err(fail)?;
-
-    return Ok(true);
+    return replace_value(document, path, &format!("<<: {}", source));
   }
+
+  let properties = node_properties(&source);
 
   if document.keys_at(path).is_empty() {
-    replace_entry(document, path, &yaml_text(document, path, mutation)?).map_err(fail)?;
-
-    return Ok(true);
+    return replace_value(document, path, &format!("{}\n{}", properties, yaml_text(document, path, mutation)?));
   }
 
-  let adds_keys = mutation.as_mapping().is_some_and(|mapping| {
-    mapping
-      .keys()
-      .filter_map(Value::as_str)
-      .any(|key| !document.exists(&format!("{}.{}", path, key)))
-  });
+  if document.get_collection_style(path) == Some("flow") && adds_entries(document, path, mutation) {
+    let entries = flow_entries(document, path)?;
 
-  if adds_keys && document.get_collection_style(path) == Some("flow") {
-    document.set_collection_style(path, "block").map_err(fail)?;
+    return replace_value(document, path, &format!("{}\n{}", properties, entries));
   }
 
-  Ok(true)
+  Ok(())
 }
 
-/// Inserts the new entry before deleting the old one, since nothing can be
-/// inserted into a parent that has no entries left.
-fn replace_entry(document: &mut yerba::Document, path: &str, text: &str) -> Result<(), yerba::YerbaError> {
-  let replacement = format!("{}-replacement", path);
+fn adds_entries(document: &yerba::Document, path: &str, mutation: &Value) -> bool {
+  mutation.as_mapping().into_iter().flatten().any(|(key, value)| {
+    let Some(key) = key.as_str() else { return false };
+    let path = format!("{}.{}", path, key);
 
-  document.insert_into(&replacement, text, yerba::InsertPosition::Last)?;
-  document.delete(path)?;
-  document.rename(&replacement, path)
+    !document.exists(&path) || (value.is_mapping() && (document.keys_at(&path).is_empty() || adds_entries(document, &path, value)))
+  })
+}
+
+/// The anchor and tag in front of a value.
+fn node_properties(source: &str) -> String {
+  source
+    .split_whitespace()
+    .take_while(|token| token.starts_with('&') || token.starts_with('!'))
+    .collect::<Vec<_>>()
+    .join(" ")
+}
+
+/// The entries of the flow mapping at `path`, one per line. Keys and values are
+/// taken from the source, so aliases, anchors and quotes are kept.
+fn flow_entries(document: &yerba::Document, path: &str) -> Result<String, String> {
+  let source = document.to_string();
+
+  let entries = document
+    .keys_at(path)
+    .iter()
+    .map(|key| {
+      let info = document.get_node_info(&format!("{}.{}", path, key));
+      let name = source.get(info.key_location.start_offset..info.key_location.end_offset).unwrap_or_default();
+      let value = source.get(info.location.start_offset..info.location.end_offset).unwrap_or_default();
+
+      if name.is_empty() {
+        return Err(format!("failed to update `{}`: could not read `{}`", path, key));
+      }
+
+      Ok(format!("{}: {}", name, value.replace('\n', "\n  ")).trim_end().to_string())
+    })
+    .collect::<Result<Vec<_>, _>>()?;
+
+  Ok(entries.join("\n"))
+}
+
+/// Replaces the value at `path` in place. The first line of `value` holds the
+/// anchor and tag, the mapping follows on the lines after it.
+fn replace_value(document: &mut yerba::Document, path: &str, value: &str) -> Result<(), String> {
+  let source = document.to_string();
+  let info = document.get_node_info(path);
+  let key_end = info.key_location.end_offset;
+
+  let colon = source
+    .get(key_end..)
+    .filter(|_| key_end > 0)
+    .and_then(|rest| rest.find(':'))
+    .map(|offset| key_end + offset + 1)
+    .ok_or_else(|| format!("failed to update `{}`: could not locate its value", path))?;
+
+  let value_end = info.location.end_offset.max(colon);
+  let (properties, mapping) = value.split_once('\n').unwrap_or(("", value));
+  let separator = if properties.is_empty() { "" } else { " " };
+  let indent = " ".repeat(info.key_location.start_column + 2);
+  let mapping: String = mapping.trim_end().lines().map(|line| format!("\n{}{}", indent, line)).collect();
+
+  let updated = format!("{}{}{}{}{}", &source[..colon], separator, properties, mapping, &source[value_end..]);
+
+  *document = yerba::parse(&updated).map_err(|error| format!("failed to update `{}`: {}", path, error))?;
+
+  Ok(())
 }
 
 fn yaml_text(document: &yerba::Document, path: &str, value: &Value) -> Result<String, String> {
@@ -154,13 +212,20 @@ pub fn apply_mutation_to_yaml_string(yaml: &str, mutation: &HerbConfigOptions) -
   let mut document = yerba::parse(yaml).map_err(|error| format!("failed to parse YAML: {}", error))?;
   let mutation = serde_yaml::to_value(mutation).map_err(|error| error.to_string())?;
 
-  if matches!(serde_yaml::from_str(yaml), Ok(Value::Null)) {
-    let separator = if yaml.is_empty() || yaml.ends_with('\n') { "" } else { "\n" };
+  let effective = resolve_merges(yaml)?;
 
-    return ensure_loadable(format!("{}{}{}", yaml, separator, yaml_text(&document, "", &mutation)?));
+  if effective.is_null() {
+    let content = document.get_node_info("");
+    let end = if content.value.is_some() { content.location.end_offset } else { yaml.len() };
+    let start = if content.value.is_some() { content.location.start_offset } else { yaml.len() };
+    let separator = if start == 0 || yaml[..start].ends_with('\n') { "" } else { "\n" };
+    let text = yaml_text(&document, "", &mutation)?;
+    let text = if end < yaml.len() { text.trim_end() } else { &text };
+
+    return ensure_loadable(format!("{}{}{}{}", &yaml[..start], separator, text, &yaml[end..]));
   }
 
-  apply_mutation_to_document(&mut document, &mutation, "")?;
+  apply_mutation_to_document(&mut document, &mutation, "", &effective)?;
 
   ensure_loadable(document.to_string())
 }
@@ -175,7 +240,9 @@ pub fn create_config_yaml_string(mutation: &HerbConfigOptions, version: Option<&
   if mutation != &HerbConfigOptions::default() {
     let mutation = serde_yaml::to_value(mutation).map_err(|error| error.to_string())?;
 
-    apply_mutation_to_document(&mut document, &mutation, "")?;
+    let effective = resolve_merges(&document.to_string())?;
+
+    apply_mutation_to_document(&mut document, &mutation, "", &effective)?;
   }
 
   ensure_loadable(document.to_string())
@@ -202,11 +269,15 @@ pub struct EnableRulesResult {
   pub created: bool,
 }
 
-fn explicitly_enabled_rules(yaml: &str) -> Result<Vec<String>, String> {
+fn resolve_merges(yaml: &str) -> Result<Value, String> {
   let mut document: Value = serde_yaml::from_str(yaml).map_err(|error| format!("failed to parse YAML: {}", error))?;
-  document.apply_merge().map_err(|error| format!("failed to parse YAML: {}", error))?;
+  crate::merge::resolve_merge_keys(&mut document).map_err(|error| format!("failed to parse YAML: {}", error))?;
 
-  let rules = document
+  Ok(document)
+}
+
+fn explicitly_enabled_rules(yaml: &str) -> Result<Vec<String>, String> {
+  let rules = resolve_merges(yaml)?
     .get("linter")
     .and_then(|linter| linter.get("rules"))
     .and_then(Value::as_mapping)
