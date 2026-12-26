@@ -70,6 +70,16 @@ module Herb
         @roots[file] = roots
       end
 
+      #: (String) -> void
+      def remove_roots(file)
+        @roots.delete(file)
+      end
+
+      #: () -> Array[String]
+      def templates
+        @roots.keys
+      end
+
       #: (String) -> Array[PartialCallSite]
       def callers_of(partial_file)
         @call_sites[partial_file] || []
@@ -138,6 +148,26 @@ module Herb
         @contexts.clear if changed
 
         changed
+      end
+
+      #: (String) -> bool
+      def layout_used?(layout)
+        @call_sites.each_value.any? do |call_sites|
+          call_sites.any? { |call_site| call_site.caller == layout && call_site.layout? }
+        end
+      end
+
+      #: (Array[String], Array[PartialCallSite]) -> bool
+      def assign_layout_yields(files, yields)
+        return false if files.empty?
+
+        files.each do |file|
+          replace_callers_of(file, callers_of(file).reject(&:layout?) + yields)
+        end
+
+        @contexts.clear
+
+        true
       end
 
       #: (String) -> bool

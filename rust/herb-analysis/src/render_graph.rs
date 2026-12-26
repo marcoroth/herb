@@ -246,6 +246,14 @@ impl RenderGraph {
     self.roots.insert(file.to_string(), roots);
   }
 
+  pub fn remove_roots(&mut self, file: &str) {
+    self.roots.remove(file);
+  }
+
+  pub fn templates(&self) -> Vec<String> {
+    self.roots.keys().cloned().collect()
+  }
+
   pub fn callers_of(&self, partial_file: &str) -> &[PartialCallSite] {
     self.call_sites.get(partial_file).map(|sites| sites.as_slice()).unwrap_or(&[])
   }
@@ -303,6 +311,25 @@ impl RenderGraph {
     });
 
     changed
+  }
+
+  pub fn is_layout_used(&self, layout: &str) -> bool {
+    self
+      .call_sites
+      .values()
+      .flatten()
+      .any(|call_site| call_site.caller == layout && call_site.is_layout())
+  }
+
+  pub fn assign_layout_yields(&mut self, files: &[String], yields: &[PartialCallSite]) -> bool {
+    for file in files {
+      let call_sites = self.call_sites.entry(file.clone()).or_default();
+
+      call_sites.retain(|call_site| !call_site.is_layout());
+      call_sites.extend_from_slice(yields);
+    }
+
+    !files.is_empty()
   }
 
   pub fn remove_calls_from(&mut self, caller: &str) -> bool {

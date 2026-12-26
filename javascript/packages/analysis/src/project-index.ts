@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 
 import { isPartialPath, isTemplatePath } from "./partial-resolution"
 import { buildPartialIndex, declarationFromFile, declarationFromSource } from "./partial-index-builder"
-import { buildRenderGraph, collectCallSites } from "./render-graph-builder"
+import { buildRenderGraph, collectCallSites, filesUsingLayout } from "./render-graph-builder"
 
 import type { HerbBackend } from "@herb-tools/core"
 import type { PartialIndex } from "./partial-index"
@@ -197,7 +197,19 @@ export class ProjectIndex {
 
     if (!sourceChanged) return changed
 
-    return this.callerIndex.replaceLayoutYieldsFrom(file, collected.yields) || changed
+    return this.updateLayoutYields(file, collected.yields) || changed
+  }
+
+  private updateLayoutYields(file: string, yields: YieldSite[]): boolean {
+    if (!this.callerIndex || !this.partialIndex) return false
+
+    if (yields.length === 0 || this.callerIndex.isLayoutUsed(file)) {
+      return this.callerIndex.replaceLayoutYieldsFrom(file, yields)
+    }
+
+    if (!this.resolveLayouts) return false
+
+    return this.callerIndex.assignLayoutYields(file, filesUsingLayout(file, this.callerIndex.templates, this.partialIndex), yields)
   }
 
   private removePartial(uri: string): boolean {
@@ -220,6 +232,8 @@ export class ProjectIndex {
     }
 
     const stoppedCalling = this.callerIndex.removeCallsFrom(file)
+
+    if (!isPartialPath(file)) this.callerIndex.removeRoots(file)
 
     return this.callerIndex.removeCallsTo(file) || stoppedCalling
   }

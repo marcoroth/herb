@@ -364,6 +364,67 @@ describe("ProjectIndex", () => {
       expect(index.callers?.callersOf("app/views/posts/index.html.erb")).toEqual([])
     })
 
+    test("restores the layout edge when the layout yields again", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const callers = () => index.callers?.callersOf("app/views/posts/index.html.erb")
+      const before = callers()
+
+      expect(index.handleChange(uriFor(layout), `<body></body>`)).toBe(true)
+      expect(callers()).toEqual([])
+
+      expect(index.handleChange(uriFor(layout))).toBe(true)
+      expect(index.handleChange(uriFor(layout))).toBe(false)
+      expect(callers()).toEqual(before)
+    })
+
+    test("adds layout edges only to the views using the layout that starts to yield", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/layouts/posts.html.erb": `<body></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+        "app/views/home/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const callersOf = (file: string) => index.callers?.callersOf(file).map(site => site.caller)
+
+      expect(callersOf("app/views/posts/index.html.erb")).toEqual([])
+      expect(index.handleChange(uriFor("app/views/layouts/posts.html.erb"), `<main><%= yield %></main>`)).toBe(true)
+      expect(callersOf("app/views/posts/index.html.erb")).toEqual(["app/views/layouts/posts.html.erb"])
+      expect(callersOf("app/views/home/index.html.erb")).toEqual(["app/views/layouts/application.html.erb"])
+    })
+
+    test("does not restore the layout edge of a deleted view", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+        "app/views/posts/show.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+
+      index.handleChange(uriFor(layout), `<body></body>`)
+      index.remove(uriFor("app/views/posts/index.html.erb"))
+      index.handleChange(uriFor(layout))
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb")).toEqual([])
+      expect(index.callers?.callersOf("app/views/posts/show.html.erb").map(site => site.caller)).toEqual([layout])
+    })
+
+    test("does not add layout edges when layouts are not resolved", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      })
+
+      expect(index.handleChange(uriFor("app/views/layouts/application.html.erb"))).toBe(false)
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb")).toEqual([])
+    })
+
     test("keeps the layout edge when the layout changes around its yield", async () => {
       const index = await analyzerFor({
         "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,

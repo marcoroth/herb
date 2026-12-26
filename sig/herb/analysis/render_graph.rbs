@@ -32,6 +32,12 @@ module Herb
       # : (String, TemplateRoots) -> void
       def set_roots: (String, TemplateRoots) -> void
 
+      # : (String) -> void
+      def remove_roots: (String) -> void
+
+      # : () -> Array[String]
+      def templates: () -> Array[String]
+
       # : (String) -> Array[PartialCallSite]
       def callers_of: (String) -> Array[PartialCallSite]
 
@@ -52,6 +58,12 @@ module Herb
 
       # : (String, Array[PartialCallSite]) -> bool
       def replace_layout_yields_from: (String, Array[PartialCallSite]) -> bool
+
+      # : (String) -> bool
+      def layout_used?: (String) -> bool
+
+      # : (Array[String], Array[PartialCallSite]) -> bool
+      def assign_layout_yields: (Array[String], Array[PartialCallSite]) -> bool
 
       # : (String) -> bool
       def remove_calls_from: (String) -> bool

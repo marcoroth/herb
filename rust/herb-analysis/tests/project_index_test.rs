@@ -201,6 +201,93 @@ fn keeps_the_layout_call_sites_when_the_partials_rendered_by_the_layout_changed(
 }
 
 #[test]
+fn restores_the_layout_call_sites_when_a_layout_yields_again() {
+  let project = Project::new("layout_yields_again");
+  let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+  let mut indexed = project.indexed();
+  let before = indexed.graph().expect("graph").callers_of(&index).to_vec();
+
+  assert!(indexed.handle_change(&layout, Some("<body></body>")));
+  assert!(indexed.graph().expect("graph").callers_of(&index).is_empty());
+
+  assert!(indexed.handle_change(&layout, None));
+  assert!(!indexed.handle_change(&layout, None));
+  assert_eq!(indexed.graph().expect("graph").callers_of(&index), before);
+}
+
+#[test]
+fn adds_layout_call_sites_only_to_the_views_using_the_layout_that_starts_to_yield() {
+  let project = Project::new("layout_starts_to_yield");
+  let application = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let posts = project.write("app/views/layouts/posts.html.erb", "<body></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+  let home = project.write("app/views/home/index.html.erb", "<p></p>");
+
+  let mut indexed = project.indexed();
+
+  assert!(indexed.graph().expect("graph").callers_of(&index).is_empty());
+  assert!(indexed.handle_change(&posts, Some("<main><%= yield %></main>")));
+
+  let graph = indexed.graph().expect("graph");
+
+  assert_eq!(graph.callers_of(&index).iter().map(|call_site| &call_site.caller).collect::<Vec<_>>(), [&posts]);
+  assert_eq!(
+    graph.callers_of(&home).iter().map(|call_site| &call_site.caller).collect::<Vec<_>>(),
+    [&application]
+  );
+}
+
+#[test]
+fn moves_views_to_a_more_specific_layout_added_after_the_initial_index() {
+  let project = Project::new("layout_added");
+  project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+  let mut indexed = project.indexed();
+  let posts = project.write("app/views/layouts/posts.html.erb", "<main><%= yield %></main>");
+
+  assert!(indexed.handle_change(&posts, None));
+  assert_eq!(
+    indexed.graph().expect("graph").callers_of(&index),
+    project.indexed().graph().expect("graph").callers_of(&index)
+  );
+}
+
+#[test]
+fn does_not_restore_the_layout_call_sites_of_a_deleted_view() {
+  let project = Project::new("layout_deleted_view");
+  let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+  let show = project.write("app/views/posts/show.html.erb", "<p></p>");
+
+  let mut indexed = project.indexed();
+
+  indexed.handle_change(&layout, Some("<body></body>"));
+  indexed.remove(&index);
+  indexed.handle_change(&layout, None);
+
+  let graph = indexed.graph().expect("graph");
+
+  assert!(graph.callers_of(&index).is_empty());
+  assert_eq!(graph.callers_of(&show).len(), 1);
+}
+
+#[test]
+fn does_not_add_layout_call_sites_when_layouts_are_not_resolved() {
+  let project = Project::new("layouts_not_resolved");
+  let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+  let mut indexed = ProjectIndex::with_layouts(&project.root, false);
+  indexed.index_all();
+
+  assert!(!indexed.handle_change(&layout, None));
+  assert!(indexed.graph().expect("graph").callers_of(&index).is_empty());
+}
+
+#[test]
 fn forgets_the_layout_call_sites_of_a_deleted_layout() {
   let project = Project::new("layout_removed");
   let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");

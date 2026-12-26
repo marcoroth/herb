@@ -211,55 +211,68 @@ impl<'a> Builder<'a> {
     graph
   }
 
+  pub fn files_using_layout(&self, layout: &str, files: &[String]) -> Vec<String> {
+    if !self.resolve_layouts || !is_layout_file(layout, &self.view_roots()) {
+      return Vec::new();
+    }
+
+    self
+      .layouts_by_file(files)
+      .into_iter()
+      .filter(|(_, assigned)| assigned == layout)
+      .map(|(file, _)| file)
+      .collect()
+  }
+
   fn add_layout_call_sites(&self, files: &[String], layout_yields: &BTreeMap<String, Vec<YieldSite>>, graph: &mut RenderGraph) {
-    let view_roots: Vec<String> = self.partials.view_roots().iter().filter_map(|root| root.to_str().map(str::to_string)).collect();
-
-    let mut layouts: BTreeMap<String, Vec<String>> = BTreeMap::new();
-
-    for file in files {
-      let Some(name) = template_name_for_roots(file, &view_roots) else {
+    for (file, layout) in self.layouts_by_file(files) {
+      let Some(sites) = layout_yields.get(&layout) else {
         continue;
       };
 
-      if !name.starts_with(&format!("{}/", LAYOUTS_DIRECTORY)) {
-        continue;
-      }
+      let mut additions = BTreeMap::new();
 
-      layouts.entry(name).or_default().push(file.clone());
-    }
+      additions.insert(file, sites.iter().map(|site| site.call_site(&layout)).collect());
 
-    for file in files {
-      for candidate in layout_candidates_for_roots(file, &view_roots) {
-        let Some(available) = layouts.get(&candidate) else {
-          continue;
-        };
-
-        let Some(layout) = available
-          .iter()
-          .filter(|layout| format_compatible(layout, Some(file)))
-          .min_by_key(|layout| (candidate_rank(layout, Some(file), &view_roots), (*layout).clone()))
-        else {
-          continue;
-        };
-
-        if layout == file {
-          continue;
-        }
-
-        let Some(sites) = layout_yields.get(layout) else {
-          break;
-        };
-
-        let mut additions = BTreeMap::new();
-
-        additions.insert(file.clone(), sites.iter().map(|site| site.call_site(layout)).collect());
-
-        merge_call_sites(graph, additions);
-
-        break;
-      }
+      merge_call_sites(graph, additions);
     }
   }
+
+  fn layouts_by_file(&self, files: &[String]) -> Vec<(String, String)> {
+    let view_roots = self.view_roots();
+    let mut layouts: BTreeMap<String, Vec<String>> = BTreeMap::new();
+
+    for file in files.iter().filter(|file| is_layout_file(file, &view_roots)) {
+      if let Some(name) = template_name_for_roots(file, &view_roots) {
+        layouts.entry(name).or_default().push(file.clone());
+      }
+    }
+
+    files
+      .iter()
+      .filter_map(|file| layout_for(file, &layouts, &view_roots).map(|layout| (file.clone(), layout)))
+      .collect()
+  }
+
+  fn view_roots(&self) -> Vec<String> {
+    self.partials.view_roots().iter().filter_map(|root| root.to_str().map(str::to_string)).collect()
+  }
+}
+
+fn is_layout_file(file: &str, view_roots: &[String]) -> bool {
+  template_name_for_roots(file, view_roots).is_some_and(|name| name.starts_with(&format!("{}/", LAYOUTS_DIRECTORY)))
+}
+
+fn layout_for(file: &str, layouts: &BTreeMap<String, Vec<String>>, view_roots: &[String]) -> Option<String> {
+  layout_candidates_for_roots(file, view_roots).iter().find_map(|candidate| {
+    layouts
+      .get(candidate)?
+      .iter()
+      .filter(|layout| format_compatible(layout, Some(file)))
+      .min_by_key(|layout| (candidate_rank(layout, Some(file), view_roots), (*layout).clone()))
+      .filter(|layout| *layout != file)
+      .cloned()
+  })
 }
 
 fn merge_call_sites(graph: &mut RenderGraph, additions: BTreeMap<String, Vec<PartialCallSite>>) {

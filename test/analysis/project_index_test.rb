@@ -24,8 +24,8 @@ class ProjectIndexTest < Minitest::Spec
     path
   end
 
-  def write_layout(content)
-    path = File.join(@project_path, "app", "views", "layouts", "application.html.erb")
+  def write_layout(content, name: "application")
+    path = File.join(@project_path, "app", "views", "layouts", "#{name}.html.erb")
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, content)
     path
@@ -167,6 +167,64 @@ class ProjectIndexTest < Minitest::Spec
     assert project.handle_change(layout)
     assert_equal [layout], project.graph.callers_of(index).map(&:caller)
     assert_empty project.graph.callers_of(row)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "restores the layout call sites when a layout yields again" do
+    layout = write_layout("<body><%= yield %></body>")
+    index = write("index.html.erb", "<p></p>")
+    project = indexed
+
+    assert project.handle_change(layout, "<body></body>")
+    assert_empty project.graph.callers_of(index)
+
+    assert project.handle_change(layout)
+    refute project.handle_change(layout)
+    assert_equal [layout], project.graph.callers_of(index).map(&:caller)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "adds layout call sites only to the views using the layout that starts to yield" do
+    application = write_layout("<body><%= yield %></body>")
+    posts = write_layout("<body></body>", name: "posts")
+    index = write("index.html.erb", "<p></p>")
+    home = write("../home/index.html.erb", "<p></p>").then { |path| File.expand_path(path) }
+    project = indexed
+
+    assert_empty project.graph.callers_of(index)
+
+    File.write(posts, "<main><%= yield %></main>")
+
+    assert project.handle_change(posts)
+    assert_equal [posts], project.graph.callers_of(index).map(&:caller)
+    assert_equal [application], project.graph.callers_of(home).map(&:caller)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "moves views to a more specific layout added after the initial index" do
+    write_layout("<body><%= yield %></body>")
+    index = write("index.html.erb", "<p></p>")
+    project = indexed
+    posts = write_layout("<main><%= yield %></main>", name: "posts")
+
+    assert project.handle_change(posts)
+    assert_equal [posts], project.graph.callers_of(index).map(&:caller)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "does not restore the layout call sites of a deleted view" do
+    layout = write_layout("<body><%= yield %></body>")
+    index = write("index.html.erb", "<p></p>")
+    show = write("show.html.erb", "<p></p>")
+    project = indexed
+
+    project.handle_change(layout, "<body></body>")
+    File.delete(index)
+    project.remove(index)
+    project.handle_change(layout)
+
+    assert_empty project.graph.callers_of(index)
+    assert_equal [layout], project.graph.callers_of(show).map(&:caller)
     assert_equal reindexed.graph.to_h, project.graph.to_h
   end
 
