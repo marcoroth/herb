@@ -1,0 +1,64 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0067_disable directive inside an attribute name"
+input: |2-
+<div data-<%# herb:disable html-no-title-attribute %>a="b">T</div>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:66))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:59))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   │       ├── tag_closing: ">" (location: (1:58)-(1:59))
+    │   │       ├── children: (1 item)
+    │   │       │   └── @ HTMLAttributeNode (location: (1:5)-(1:58))
+    │   │       │       ├── name:
+    │   │       │       │   └── @ HTMLAttributeNameNode (location: (1:5)-(1:54))
+    │   │       │       │       └── children: (3 items)
+    │   │       │       │           ├── @ LiteralNode (location: (1:5)-(1:10))
+    │   │       │       │           │   └── content: "data-"
+    │   │       │       │           │
+    │   │       │       │           ├── @ HerbDirectiveNode (location: (1:10)-(1:53))
+    │   │       │       │           │   ├── tag_opening: "<%#" (location: (1:10)-(1:13))
+    │   │       │       │           │   ├── content: " herb:disable html-no-title-attribute " (location: (1:13)-(1:51))
+    │   │       │       │           │   ├── tag_closing: "%>" (location: (1:51)-(1:53))
+    │   │       │       │           │   ├── key: "disable" (location: (1:19)-(1:26))
+    │   │       │       │           │   └── arguments: "html-no-title-attribute" (location: (1:27)-(1:50))
+    │   │       │       │           │
+    │   │       │       │           └── @ LiteralNode (location: (1:53)-(1:54))
+    │   │       │       │               └── content: "a"
+    │   │       │       │
+    │   │       │       │
+    │   │       │       ├── equals: "=" (location: (1:54)-(1:55))
+    │   │       │       └── value:
+    │   │       │           └── @ HTMLAttributeValueNode (location: (1:55)-(1:58))
+    │   │       │               ├── open_quote: """ (location: (1:55)-(1:56))
+    │   │       │               ├── children: (1 item)
+    │   │       │               │   └── @ LiteralNode (location: (1:56)-(1:57))
+    │   │       │               │       └── content: "b"
+    │   │       │               │
+    │   │       │               ├── close_quote: """ (location: (1:57)-(1:58))
+    │   │       │               └── quoted: true
+    │   │       │
+    │   │       │
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:59)-(1:60))
+    │   │       └── content: "T"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (1:60)-(1:66))
+    │   │       ├── tag_opening: "</" (location: (1:60)-(1:62))
+    │   │       ├── tag_name: "div" (location: (1:62)-(1:65))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (1:65)-(1:66))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (1:66)-(2:0))
+        └── content: "\n"

@@ -643,7 +643,11 @@ static AST_NODE_T* create_herb_directive_node(
   );
 }
 
-static void transform_herb_directives_in_array(hb_array_T* array, analyze_ruby_context_T* context) {
+static void transform_herb_directives_in_array(
+  hb_array_T* array,
+  const bool allow_state_directives,
+  analyze_ruby_context_T* context
+) {
   if (!array) { return; }
 
   AST_NODE_T* first_state_directive = NULL;
@@ -670,6 +674,8 @@ static void transform_herb_directives_in_array(hb_array_T* array, analyze_ruby_c
     AST_NODE_T* directive_node;
 
     if (key_equals(&content, &key, HERB_STATE_DIRECTIVE_KEY)) {
+      if (!allow_state_directives) { continue; }
+
       directive_node = create_herb_state_directive_node(erb_node, &content, &key, context->allocator, context->options);
 
       if (directive_node) {
@@ -697,10 +703,29 @@ static void transform_herb_directives_in_array(hb_array_T* array, analyze_ruby_c
   }
 }
 
+static hb_array_T* get_stateless_children_array(const AST_NODE_T* node) {
+  if (!node) { return NULL; }
+
+  switch (node->type) {
+    case AST_HTML_OPEN_TAG_NODE: return ((AST_HTML_OPEN_TAG_NODE_T*) node)->children;
+    case AST_HTML_ATTRIBUTE_NAME_NODE: return ((AST_HTML_ATTRIBUTE_NAME_NODE_T*) node)->children;
+    case AST_HTML_ATTRIBUTE_VALUE_NODE: return ((AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)->children;
+    case AST_HTML_COMMENT_NODE: return ((AST_HTML_COMMENT_NODE_T*) node)->children;
+    case AST_HTML_DOCTYPE_NODE: return ((AST_HTML_DOCTYPE_NODE_T*) node)->children;
+    case AST_XML_DECLARATION_NODE: return ((AST_XML_DECLARATION_NODE_T*) node)->children;
+    case AST_XML_PROCESSING_INSTRUCTION_NODE: return ((AST_XML_PROCESSING_INSTRUCTION_NODE_T*) node)->children;
+    case AST_CDATA_NODE: return ((AST_CDATA_NODE_T*) node)->children;
+    case AST_ERB_CASE_MATCH_NODE: return ((AST_ERB_CASE_MATCH_NODE_T*) node)->children;
+    case AST_ERB_IN_NODE: return ((AST_ERB_IN_NODE_T*) node)->statements;
+    default: return NULL;
+  }
+}
+
 bool transform_herb_directive_nodes(const AST_NODE_T* node, void* data) {
   analyze_ruby_context_T* context = (analyze_ruby_context_T*) data;
 
-  transform_herb_directives_in_array(get_node_children_array(node), context);
+  transform_herb_directives_in_array(get_node_children_array(node), true, context);
+  transform_herb_directives_in_array(get_stateless_children_array(node), false, context);
 
   herb_visit_child_nodes(node, transform_herb_directive_nodes, data);
 
