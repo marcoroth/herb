@@ -265,6 +265,29 @@ module Engine
 
         assert_snapshot_matches(compiled, "inline_render_test-7")
       end
+
+      test "leaves a partial that declares a region key" do
+        refute_inlined(%(<%= render "shared/keyed" %>))
+      end
+
+      test "leaves a collection of partials that declare a region key" do
+        refute_inlined(%(<%= render partial: "shared/keyed", collection: @posts, as: :post %>))
+      end
+
+      test "leaves a partial that declares a region key after a spaced dash" do
+        refute_inlined(%(<%= render "shared/keyed_dash" %>))
+        refute_inlined(%(<%= render partial: "shared/keyed_dash", collection: @posts, as: :post %>))
+      end
+
+      test "leaves a partial that declares a region key starting with a non-ASCII letter and no space" do
+        refute_inlined(%(<%= render "shared/keyed_unicode" %>))
+      end
+
+      test "inlines a partial that only mentions a region key where the engine ignores it" do
+        compiled = compile(%(<%= render "shared/keyed_nested" %>))
+
+        assert_snapshot_matches(compiled, "inline_render_test-keyed-nested")
+      end
     end
 
     describe "what an inlined partial still reports" do

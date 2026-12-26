@@ -19,6 +19,7 @@ require_relative "statics"
 require_relative "state_directives"
 require_relative "render_bindings"
 require_relative "callee"
+require_relative "region_scope"
 
 module Herb
   class Engine
@@ -59,6 +60,7 @@ module Herb
         attr_reader :warnings #: Array[Herb::Warnings::Warning]
         attr_reader :static_markup #: String?
         attr_reader :slot_nodes #: Array[untyped]
+        attr_reader :region_key #: String?
 
         SLOTS_DIRECTIVE = /<%#-?\s*herb:slots\b(?<mode>[^%]*?)-?%>/ #: Regexp
         MODE_OPTION = /\b(server|client)\b/ #: Regexp
@@ -239,6 +241,7 @@ module Herb
 
           @markers = markers
           @mark = mark
+          @region_key = nil #: String?
           @degraded = false
           @deliver = deliver
           @capture_static_markup = static_markup
@@ -733,7 +736,17 @@ module Herb
 
         #: () -> String
         def occurrence_expression
-          "((#{OCCURRENCES} ||= ::Hash.new(0))[#{identifier.inspect}] += 1) - 1"
+          "::Herb::Engine::Slots::RegionScope.occurrence(#{RegionScope::SCOPE}, ((#{OCCURRENCES} ||= ::Hash.new(0))[#{identifier.inspect}] += 1) - 1)"
+        end
+
+        #: () -> String
+        def region_enter_code
+          "#{RegionScope::OUTER} = ::Herb::Engine::Slots::RegionScope.enter(self, #{OCCURRENCES.inspect}, (#{region_key}), #{RegionScope.namespace(identifier).inspect}); begin"
+        end
+
+        #: () -> String
+        def region_leave_code
+          "ensure; ::Herb::Engine::Slots::RegionScope.leave(self, #{OCCURRENCES.inspect}, #{RegionScope::OUTER}); end"
         end
 
         #: (Herb::Location?) -> Herb::RubyProgram::Resolved?
@@ -750,6 +763,7 @@ module Herb
 
         def visit_document_node(node)
           @document = node
+          @region_key = RegionScope.key_expression_in(node.children)
 
           if declares_slots?(node)
             transform_components(node)
@@ -794,6 +808,12 @@ module Herb
 
           return unless @mark
 
+          mark_document(node)
+          scope_region(node)
+        end
+
+        #: (Herb::AST::DocumentNode) -> void
+        def mark_document(node)
           return wrap_region(node) if @degraded
 
           insert_markers(node)
@@ -2479,6 +2499,14 @@ module Herb
           )
 
           document_node.children.push(comment_node(@markers.region_close(identifier)))
+        end
+
+        #: (Herb::AST::DocumentNode) -> void
+        def scope_region(document_node)
+          return unless region_key
+
+          document_node.children.unshift(erb_code_node(region_enter_code))
+          document_node.children.push(erb_code_node(region_leave_code))
         end
 
         #: () -> void

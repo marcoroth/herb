@@ -5,7 +5,7 @@ import { anchorEntries, anchorKind, anchorNodeOf, connected, markers, withinBoun
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
-import type { Item, ItemMap, ParseState, Placement, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
+import type { Item, ItemMap, Occurrence, ParseState, Placement, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
 import type { BranchMarker, ItemCloseMarker, ItemOpenMarker, MarkerData, RegionCloseMarker, RegionOpenMarker, SeedsMarker, SlotCloseMarker, SlotOpenMarker } from "../markup/markers"
 
 function depth(state: ParseState): string {
@@ -125,11 +125,11 @@ export class RegionIndex {
     return this.regionsFor(file).map((region) => region.slots.get(index)).filter((slot): slot is Slot => slot !== undefined)
   }
 
-  region(file: string, occurrence = 0): Region | null {
+  region(file: string, occurrence: Occurrence = 0): Region | null {
     return this.regionsFor(file).find((region) => region.occurrence === occurrence) ?? null
   }
 
-  slot(file: string, index: number | string, occurrence = 0): Slot | null {
+  slot(file: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     const region = this.region(file, occurrence)
 
     if (!region) {
@@ -145,11 +145,11 @@ export class RegionIndex {
     return region.slots.get(resolved) ?? null
   }
 
-  itemsFor(file: string, index: number | string, occurrence = 0): ItemMap {
+  itemsFor(file: string, index: number | string, occurrence: Occurrence = 0): ItemMap {
     return this.slot(file, index, occurrence)?.items ?? new Map()
   }
 
-  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence = 0): Slot | null {
+  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     const region = this.region(file, occurrence)
     const item = this.itemsFor(file, collection, occurrence).get(key)
 

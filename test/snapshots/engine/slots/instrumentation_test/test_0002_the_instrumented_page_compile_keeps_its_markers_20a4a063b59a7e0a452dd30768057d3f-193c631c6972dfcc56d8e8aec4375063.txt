@@ -11,7 +11,7 @@ input: |2-
 <% end %>
 options: {visitors: "slots, instrumentation"}
 ---
-_buf = ::String.new; @_herb_covered ||= {} ; _herb_occurrence = ((@_herb_region_occurrences ||= ::Hash.new(0))["app/views/test.html.erb"] += 1) - 1; _buf << '<!--herb-region:app/views/test.html.erb:1e89ea84:'.freeze; _buf << (_herb_occurrence).to_s; _buf << '-->'.freeze; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin; _buf << '
+_buf = ::String.new; @_herb_covered ||= {} ; _herb_occurrence = ::Herb::Engine::Slots::RegionScope.occurrence(@_herb_region_scope, ((@_herb_region_occurrences ||= ::Hash.new(0))["app/views/test.html.erb"] += 1) - 1); _buf << '<!--herb-region:app/views/test.html.erb:1e89ea84:'.freeze; _buf << (_herb_occurrence).to_s; _buf << '-->'.freeze; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin; _buf << '
 <h2 data-herb-slot="0:child">'.freeze; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 2, 4, nil, end_line: 2, end_column: 17) { @title }).to_s; _buf << '</h2>
 <p class="'.freeze; _buf << ::Herb::Engine.attr((@tone)); _buf << '" data-herb-slot="1:attribute:class">
   <!--herb-slot:2-->'.freeze; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 4, 2, nil, end_line: 4, end_column: 17) { @summary }).to_s; _buf << '<!--/herb-slot:2-->
