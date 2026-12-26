@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0035_link_to with remote in an options variable"
+input: "{source: \"<%= link_to \\\"Load\\\", \\\"/\\\", options %>\", locals: {options: {remote: true}}, options: {action_view_helpers: true}}"
+---
+<a data-remote="true" href="/">Load</a>

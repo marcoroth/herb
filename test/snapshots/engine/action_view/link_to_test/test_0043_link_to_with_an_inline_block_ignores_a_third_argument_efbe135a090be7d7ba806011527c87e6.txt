@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0043_link_to with an inline block ignores a third argument"
+input: "{source: \"<%= link_to(\\\"/\\\", options, { id: \\\"ignored\\\" }) { \\\"Home\\\" } %>\", locals: {options: {class: \"nav\"}}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/">Home</a>

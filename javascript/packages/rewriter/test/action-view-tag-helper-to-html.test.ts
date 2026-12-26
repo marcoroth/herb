@@ -493,6 +493,31 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
         `<a href="#">Block</a>`
       )
     })
+
+    test.each([
+      '<%= link_to "x", "/a", html_options %>',
+      '<%= link_to "x", url, html_options %>',
+      '<%= link_to "x", "/a", active ? html_options : nil %>',
+      '<%= link_to "x", "/a", **html_options %>',
+      '<%= link_to("/a", html_options) { "x" } %>',
+      '<%= link_to "/a", html_options do %>x<% end %>',
+    ])("keeps the helper when its options are only known at render time in `%s`", (template) => {
+      expect(transform(template)).toBe(template)
+    })
+
+    test("converts the content of a link_to block with options in a variable", () => {
+      expect(transform('<%= link_to "/a", html_options do %><%= tag.b "x" %><% end %>')).toBe(
+        '<%= link_to "/a", html_options do %><b>x</b><% end %>'
+      )
+    })
+
+    test.each([
+      ['<%= link_to "x", "/a", nil %>', '<a href="/a">x</a>'],
+      ['<%= link_to "x", "/a", { class: "btn" } %>', '<a class="btn" href="/a">x</a>'],
+      ['<%= link_to "x", "/a", data: { **attributes } %>', '<a <%= tag.attributes(data: attributes) %> href="/a">x</a>'],
+    ])("converts `%s`", (template, expected) => {
+      expect(transform(template)).toBe(expected)
+    })
   })
 
   describe("turbo_frame_tag helpers", () => {

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0033_link_to with a URL and options in variables"
+input: "{source: \"<%= link_to \\\"Home\\\", url, options %>\", locals: {url: \"/home\", options: {class: \"nav\"}}, options: {action_view_helpers: true}}"
+---
+<a class="nav" href="/home">Home</a>

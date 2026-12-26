@@ -164,13 +164,60 @@ module Engine
         assert_optimized_snapshot('<%= link_to "Home", "/", **attrs %>', { attrs: { method: :delete } })
       end
 
-      # TODO: The options passed as a variable next to a block are dropped (#2737).
       test "link_to with a block and options in a variable" do
-        assert_optimized_mismatch_snapshot('<%= link_to "/", options do %>Home<% end %>', { options: { class: "nav" } })
+        assert_optimized_snapshot('<%= link_to "/", options do %>Home<% end %>', { options: { class: "nav" } })
       end
 
       test "button_to with a splat" do
         assert_optimized_snapshot('<%= button_to "Delete", "/posts/1", **attrs %>', { attrs: { class: "btn", form: { id: "delete" } } })
+      end
+
+      test "link_to with options in a variable" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", options %>', { options: { class: "nav", data: { turbo: false } } })
+      end
+
+      test "link_to with a URL and options in variables" do
+        assert_optimized_snapshot('<%= link_to "Home", url, options %>', { url: "/home", options: { class: "nav" } })
+      end
+
+      test "link_to with a method in an options variable" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/", options %>', { options: { method: :delete, rel: "external" } })
+      end
+
+      test "link_to with remote in an options variable" do
+        assert_optimized_snapshot('<%= link_to "Load", "/", options %>', { options: { remote: true } })
+      end
+
+      test "link_to with an href in an options variable" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", options %>', { options: { href: "/other" } })
+      end
+
+      test "link_to with a nil options variable" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", options %>', { options: nil })
+      end
+
+      test "link_to with a false options variable" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", options %>', { options: false })
+      end
+
+      test "link_to with options from a ternary" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", active ? { class: "active" } : nil %>', { active: true })
+      end
+
+      test "link_to with a method in an options variable and a block" do
+        assert_optimized_snapshot('<%= link_to "/", options do %>Delete<% end %>', { options: { method: :delete } })
+      end
+
+      test "link_to with a nil options variable and a block" do
+        assert_optimized_snapshot('<%= link_to "/", options do %>Home<% end %>', { options: nil })
+      end
+
+      test "link_to with a block ignores a third argument" do
+        assert_optimized_snapshot('<%= link_to("/", options, { id: "ignored" }) do %>Home<% end %>', { options: { class: "nav" } })
+      end
+
+      test "link_to with an inline block ignores a third argument" do
+        assert_optimized_snapshot('<%= link_to("/", options, { id: "ignored" }) { "Home" } %>', { options: { class: "nav" } })
       end
     end
   end

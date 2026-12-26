@@ -77,7 +77,15 @@ function hasERBOpening(node: HTMLElementNode, openTag: ERBOpenTagNode): boolean 
   )
 }
 
+function hasRuntimeLinkOptions(node: HTMLElementNode, openTag: ERBOpenTagNode): boolean {
+  if (node.element_source !== HELPER_REGISTRY["link_to"].source) return false
+
+  return openTag.children.some(child => isRubyHTMLAttributesSplatNode(child) && !child.prefix)
+}
+
 function requiresHelper(node: HTMLElementNode, openTag: ERBOpenTagNode, tagName: string): boolean {
+  if (hasRuntimeLinkOptions(node, openTag)) return true
+
   const hasSplat = openTag.children.some(child => isRubyHTMLAttributesSplatNode(child))
 
   if (openTag.escape_disabled) return hasSplat || hasRubyValue(node, openTag) || hasERBOpening(node, openTag)

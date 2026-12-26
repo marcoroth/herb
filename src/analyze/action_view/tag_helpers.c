@@ -605,6 +605,25 @@ static pm_node_t* content_tag_options(pm_call_node_t* call_node) {
   return is_hash_argument(last_argument) ? last_argument : NULL;
 }
 
+static pm_node_t* link_to_options(pm_call_node_t* call_node, pm_parser_t* parser) {
+  pm_node_list_t* arguments = &call_node->arguments->arguments;
+
+  if (has_splat_argument(arguments)) {
+    pm_node_t* last_argument = arguments->nodes[arguments->size - 1];
+
+    return is_hash_argument(last_argument) ? last_argument : NULL;
+  }
+
+  bool has_block = call_node->block && call_node->block->type == PM_BLOCK_NODE;
+  size_t options_index = has_block ? 1 : 2;
+
+  if (arguments->size <= options_index) { return NULL; }
+
+  pm_node_t* options = arguments->nodes[options_index];
+
+  return is_route_helper_node(options, parser) ? NULL : options;
+}
+
 static bool helper_is(const tag_helper_parse_context_T* parse_context, const char* name) {
   return parse_context->matched_handler && string_equals(parse_context->matched_handler->name, name);
 }
@@ -700,12 +719,20 @@ static hb_array_T* extract_helper_attributes(
   if (!call_node || !call_node->arguments || call_node->arguments->arguments.size == 0) { return NULL; }
 
   pm_node_list_t* arguments = &call_node->arguments->arguments;
-  bool is_content_tag = helper_is(parse_context, "content_tag");
-  pm_node_t* options = is_content_tag ? content_tag_options(call_node) : arguments->nodes[arguments->size - 1];
+  pm_node_t* options = arguments->nodes[arguments->size - 1];
+  bool takes_positional_options = true;
+
+  if (helper_is(parse_context, "content_tag")) {
+    options = content_tag_options(call_node);
+  } else if (helper_is(parse_context, "link_to")) {
+    options = link_to_options(call_node, parse_context->parser);
+  } else {
+    takes_positional_options = false;
+  }
 
   if (!options) { return NULL; }
 
-  if (is_content_tag && is_runtime_options(options)) {
+  if (takes_positional_options && is_runtime_options(options)) {
     AST_NODE_T* splat_node = create_attributes_splat_node(parse_context, options, allocator);
     if (!splat_node) { return NULL; }
 
@@ -1757,29 +1784,10 @@ static AST_NODE_T* transform_link_to_helper(
 
   char* href = extract_link_to_href(info->call_node, parse_context->parser, allocator);
 
-  hb_array_T* attributes = NULL;
-  pm_arguments_node_t* link_arguments = info->call_node->arguments;
   bool has_inline_block = info->call_node->block && info->call_node->block->type == PM_BLOCK_NODE;
-
-  bool second_arg_is_hash = link_arguments && link_arguments->arguments.size == 2
-                         && (link_arguments->arguments.nodes[1]->type == PM_KEYWORD_HASH_NODE
-                             || link_arguments->arguments.nodes[1]->type == PM_HASH_NODE);
-  bool keyword_hash_is_url = !has_inline_block && second_arg_is_hash;
-
-  if (!keyword_hash_is_url) { attributes = extract_helper_attributes(parse_context, allocator); }
+  hb_array_T* attributes = extract_helper_attributes(parse_context, allocator);
 
   if (!attributes) { attributes = hb_array_pointer_new(4, allocator); }
-
-  if (has_inline_block && link_arguments && link_arguments->arguments.size >= 2) {
-    pm_node_t* second_arg = link_arguments->arguments.nodes[1];
-
-    if (second_arg->type != PM_KEYWORD_HASH_NODE && second_arg->type != PM_HASH_NODE
-        && second_arg->type != PM_STRING_NODE && second_arg->type != PM_SYMBOL_NODE) {
-      AST_NODE_T* splat_node = create_attributes_splat_node(parse_context, second_arg, allocator);
-
-      if (splat_node) { hb_array_pointer_append(attributes, splat_node); }
-    }
-  }
 
   // `method:` implies `rel="nofollow"`
   bool has_data_method = false;
