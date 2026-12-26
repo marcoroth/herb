@@ -1,0 +1,71 @@
+---
+source: "Engine::Slots::BindingsTest#test_0050_a render in a script in a fragment fallback is wrapped without markers"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, title: "") %>
+<Fragment><p><%= title.upcase %></p><Fallback><script><%= render("shared/album_card", state: { open: modal_open }) %></script></Fallback></Fragment>
+---
+{
+  "file": "app/views/overlays/show.html.erb",
+  "identifier": "app/views/overlays/show.html.erb",
+  "version": "6e4318c4",
+  "names": {},
+  "parts": {},
+  "bindings": {},
+  "states": {
+    "version": "6e4318c4",
+    "declarations": [
+      {
+        "name": "modal_open",
+        "kind": "boolean",
+        "default": "false",
+        "derived": null,
+        "line": 2,
+        "column": 16,
+        "scope": "region",
+        "value": false
+      },
+      {
+        "name": "title",
+        "kind": "string",
+        "default": "\"\"",
+        "derived": null,
+        "line": 2,
+        "column": 35,
+        "scope": "region",
+        "value": ""
+      }
+    ],
+    "reads": {},
+    "conditionals": {},
+    "presence": {},
+    "computed": {},
+    "server": {
+      "branches": {},
+      "reads": {
+        "title": [
+          {
+            "index": 1,
+            "node_path": [
+              4,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "fragments": {
+      "0": {
+        "fallback": 1,
+        "reads": [
+          1
+        ]
+      }
+    }
+  }
+}
+
+_buf = ::String.new; _herb_fragment_0_rendered = false ; @_herb_covered ||= {}; _herb_occurrence = ((@_herb_region_occurrences ||= ::Hash.new(0))["app/views/overlays/show.html.erb"] += 1) - 1; _buf << '<!--herb-region:app/views/overlays/show.html.erb:6e4318c4:'.freeze; _buf << (_herb_occurrence).to_s; _buf << '-->
+'.freeze; ; _herb_state_overrides = ::Herb::Engine::Slots::StateOverrides.resolve((__herb_state_overrides if defined?(__herb_state_overrides)), "app/views/overlays/show.html.erb", (defined?(_herb_occurrence) ? _herb_occurrence : defined?(__herb_occurrence) ? __herb_occurrence : 0)); modal_open = ::Herb::Engine::Slots::StateOverrides.fetch(_herb_state_overrides, "modal_open", :boolean) { !!(false) }; title = ::Herb::Engine::Slots::StateOverrides.fetch(_herb_state_overrides, "title", :string) { "" }; _herb_seeds = {  }.select { |_, v| [true, false, ::Integer, ::String, ::Symbol, nil].any? { |t| t === v } }.transform_values { |v| v.is_a?(::Symbol) ? v.to_s : v }.merge({ "modal_open" => modal_open, "title" => title }.select { |_, v| [true, false, ::Integer, ::String, ::Symbol, nil].any? { |t| t === v } }.transform_values { |v| v.is_a?(::Symbol) ? v.to_s : v }.slice(*(_herb_state_overrides || {}).keys)); _buf << ::Herb::Engine.raw("<!--herb-seeds:" + ::JSON.generate(_herb_seeds).gsub("--", "-\\u002d") + "-->") unless _herb_seeds.empty? ; _buf << '<!--herb-slot:0:conditional-->'.freeze; if true; _herb_fragment_0_rendered = true; _buf << '<!--herb-branch:0:0--><p data-herb-slot="1:child">'.freeze; _buf << (title.upcase).to_s; _buf << '</p>'.freeze; end; _buf << '<!--/herb-slot:0-->'.freeze; _buf << "\n".freeze; _buf << '<!--/herb-region:app/views/overlays/show.html.erb-->'.freeze; unless @_herb_covered["app/views/overlays/show.html.erb:0:0"] && (@_herb_covered["app/views/overlays/show.html.erb:0:1"] || !_herb_fragment_0_rendered && @_herb_covered["app/views/overlays/show.html.erb:0:1:provisional"]); _buf << '<template data-herb-region="app/views/overlays/show.html.erb:6e4318c4">'.freeze; unless @_herb_covered["app/views/overlays/show.html.erb:0:0"]; _buf << ::Herb::Engine.raw("<!--herb-branch:0:0--><p data-herb-slot=\"1:child\"></p>"); @_herb_covered["app/views/overlays/show.html.erb:0:0"] = true; end; unless (@_herb_covered["app/views/overlays/show.html.erb:0:1"] || !_herb_fragment_0_rendered && @_herb_covered["app/views/overlays/show.html.erb:0:1:provisional"]); if _herb_fragment_0_rendered; _buf << '<!--herb-branch:0:1--><script>'.freeze; _buf << ::Herb::Engine.js((::Herb::Engine::Slots::Bindings.with("app/views/shared/_album_card.html.erb", bound: { "open" => modal_open }, seeded: {  }) { render("shared/album_card") })); _buf << '</script>'.freeze; @_herb_covered["app/views/overlays/show.html.erb:0:1"] = true; else; _buf << ::Herb::Engine.raw("<!--herb-branch:0:1:provisional--><script></script>"); @_herb_covered["app/views/overlays/show.html.erb:0:1:provisional"] = true; end; end; _buf << '</template>'.freeze; end; ::Herb::Engine::Slots::Manifest::Channel.record("app/views/overlays/show.html.erb:6e4318c4", "{\"file\":\"app\\/views\\/overlays\\/show.html.erb\",\"identifier\":\"app\\/views\\/overlays\\/show.html.erb\",\"version\":\"6e4318c4\",\"names\":{},\"parts\":{},\"bindings\":{},\"states\":{\"version\":\"6e4318c4\",\"declarations\":[{\"name\":\"modal_open\",\"kind\":\"boolean\",\"default\":\"false\",\"derived\":null,\"line\":2,\"column\":16,\"scope\":\"region\",\"value\":false},{\"name\":\"title\",\"kind\":\"string\",\"default\":\"\\\"\\\"\",\"derived\":null,\"line\":2,\"column\":35,\"scope\":\"region\",\"value\":\"\"}],\"reads\":{},\"conditionals\":{},\"presence\":{},\"computed\":{},\"server\":{\"branches\":{},\"reads\":{\"title\":[{\"index\":1,\"node_path\":[4,0,0]}]}},\"fragments\":{\"0\":{\"fallback\":1,\"reads\":[1]}}}}");
+_buf.to_s

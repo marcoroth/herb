@@ -1183,6 +1183,7 @@ module Herb
             index = @visitor.index_for(node)
 
             next unless index
+            next if @visitor.fallback_render?(node)
 
             slot = @visitor.slots[index]
 

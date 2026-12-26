@@ -1,0 +1,9 @@
+---
+source: "Engine::Slots::BindingsTest#test_0054_a render in an attribute in a fragment fallback is refused"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, title: "") %>
+<Fragment><p><%= title.upcase %></p><Fallback><a title="<% if @wide %><%= render("shared/album_card", state: { open: modal_open }) %><% end %>">x</a></Fallback></Fragment>
+---
+herb-state-binding 3:70 `state:` binds a partial rendered as page content, not one inside an attribute, a comment or a silent tag.
+Render the partial with `<%= render ... %>` in the page body.

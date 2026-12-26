@@ -1,0 +1,9 @@
+---
+source: "Engine::Slots::BindingsTest#test_0052_a render in a loop in a fragment fallback is refused"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, title: "") %>
+<Fragment><p><%= title.upcase %></p><Fallback><% @albums.each do |album| %><%= render("shared/album_card", state: { open: modal_open }) %><% end %></Fallback></Fragment>
+---
+herb-state-binding 3:75 `state:` cannot bind a partial rendered in a loop inside a `<Fallback>`, since a parked fallback has no items the client could tell apart.
+Move the loop into a partial and bind that partial instead.

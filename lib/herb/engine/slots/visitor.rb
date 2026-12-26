@@ -76,6 +76,7 @@ module Herb
         LISTENER_ATTRIBUTES = ["data-herb-set", "data-herb-toggle", "data-herb-increment", "data-herb-decrement", "data-herb-reset"].freeze #: Array[String]
         OPEN_TAG_TYPES = [Herb::AST::HTMLOpenTagNode, Herb::AST::ERBOpenTagNode].freeze #: Array[Herb::AST::HTMLOpenTagNode|Herb::AST::ERBOpenTagNode]
         BRANCH_BODY_PROPERTIES = [:statements, :body, :children, :conditions].freeze #: Array[Symbol]
+        LOOP_TYPES = [Herb::AST::ERBIterationBlockNode, Herb::AST::ERBWhileNode, Herb::AST::ERBUntilNode, Herb::AST::ERBForNode].freeze #: Array[singleton(Herb::AST::Node)]
         BRANCH_CONTINUATION_PROPERTIES = [:subsequent, :else_clause, :rescue_clause, :ensure_clause].freeze #: Array[Symbol]
 
         Slot = Data.define(
@@ -309,6 +310,9 @@ module Herb
           @deferred_nodes = deferred_nodes.compare_by_identity
           @component_elements = component_elements.compare_by_identity
           @assignment_nodes = assignment_nodes.compare_by_identity
+          @fallback_loop_depth = 0
+          fallback_renders = {} #: Hash[untyped, bool]
+          @fallback_renders = fallback_renders.compare_by_identity
         end
 
         #: () -> bool
@@ -394,6 +398,56 @@ module Herb
               register_fallback_reads(array) if array.is_a?(Array)
             end
           end
+        end
+
+        #: (Array[untyped]) -> void
+        def register_fallback_renders(nodes)
+          nodes.each do |node|
+            bind_fallback_render(node) if node.is_a?(Herb::AST::ERBRenderNode) && node.bound_state?
+
+            within_fallback(node) { register_fallback_renders(node.compact_child_nodes) }
+          end
+        end
+
+        #: (untyped) -> void
+        def bind_fallback_render(node)
+          if @fallback_loop_depth.positive?
+            slot_error("`state:` cannot bind a partial rendered in a loop inside a `<Fallback>`, since a parked fallback has no items the client could tell apart.", node.location, :binding, suggestion: "Move the loop into a partial and bind that partial instead.")
+
+            return
+          end
+
+          bind_render_states(node)
+
+          return unless @render_bindings.key?(node)
+
+          @fallback_renders[node] = true
+          record_slot(node, :child) unless @raw_text_depth.positive? || @rcdata_depth.positive?
+        end
+
+        #: (untyped) { () -> void } -> void
+        def within_fallback(node)
+          context = [@in_open_tag, @in_html_comment, @raw_text_depth, @rcdata_depth, @fallback_loop_depth]
+
+          case node
+          when *OPEN_TAG_TYPES then @in_open_tag = true
+          when Herb::AST::HTMLCommentNode then @in_html_comment = true
+          when *LOOP_TYPES then @fallback_loop_depth += 1
+          when Herb::AST::HTMLElementNode
+            tag_name = node.tag_name&.value&.downcase.to_s
+
+            @raw_text_depth += 1 if Herb::HTML::Util.raw_text_element?(tag_name)
+            @rcdata_depth += 1 if Herb::HTML::Util.rcdata_element?(tag_name)
+          end
+
+          yield
+        ensure
+          @in_open_tag, @in_html_comment, @raw_text_depth, @rcdata_depth, @fallback_loop_depth = context
+        end
+
+        #: (untyped) -> bool
+        def fallback_render?(node)
+          @fallback_renders.key?(node)
         end
 
         #: (untyped) -> bool
@@ -758,7 +812,10 @@ module Herb
 
           visit_children_with_paths(node.children)
 
-          @fragment_fallbacks.each_value { |body| register_fallback_reads(body) }
+          @fragment_fallbacks.each_value do |body|
+            register_fallback_reads(body)
+            register_fallback_renders(body)
+          end
 
           collapse_invariant_conditionals
           apply_names

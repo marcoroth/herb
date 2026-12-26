@@ -5,12 +5,15 @@ require "tmpdir"
 require "fileutils"
 
 require_relative "../../test_helper"
+require_relative "../../snapshot_utils"
 require_relative "../../../lib/herb/engine"
 require_relative "../../../lib/herb/engine/slots/visitor"
 
 module Engine
   module Slots
     class BindingsTest < Minitest::Spec
+      include SnapshotUtils
+
       Bindings = Herb::Engine::Slots::Bindings
 
       CARD = <<~ERB
@@ -24,6 +27,8 @@ module Engine
         <%# herb:state (modal_open: false, page: 1, title: "") %>
         <div><%= render "shared/album_card", album: a, state: { open: modal_open } %></div>
       ERB
+
+      BOUND = '<%= render("shared/album_card", state: { open: modal_open }) %>'
 
       class View
         attr_reader :frames
@@ -421,6 +426,94 @@ module Engine
 
           assert_equal "count: 1.5", source.lines.fetch(location.start.line - 1)[location.start.column...location.end.column]
         end
+      end
+
+      def fallback_with(markup, component: "Fragment")
+        <<~ERB
+          <%# herb:slots client %>
+          <%# herb:state (modal_open: false, title: "") %>
+          <#{component}><p><%= title.upcase %></p><Fallback>#{markup}</Fallback></#{component}>
+        ERB
+      end
+
+      def assert_fallback_snapshot(markup, component: "Fragment")
+        source = fallback_with(markup, component: component)
+
+        with_project do
+          visitor, ruby = compile(source)
+
+          assert_empty visitor.diagnostics
+          assert_empty Prism.parse(ruby).errors
+          assert_snapshot_matches("#{JSON.pretty_generate(visitor.manifest)}\n\n#{ruby}", source)
+        end
+      end
+
+      def assert_fallback_refused(markup)
+        source = fallback_with(markup)
+
+        with_project do
+          error = assert_raises(Herb::Engine::CompilationError) { compile(source) }
+
+          assert_snapshot_matches(error.diagnostics.map { |diagnostic| described(diagnostic) }.join("\n"), source)
+        end
+      end
+
+      def described(diagnostic)
+        start = diagnostic.location.start
+
+        "#{diagnostic.code} #{start.line}:#{start.column} #{diagnostic.message}\n#{diagnostic.suggestion}"
+      end
+
+      test "a render in a fragment fallback is bound" do
+        assert_fallback_snapshot(BOUND)
+      end
+
+      test "a render in an async fallback is bound" do
+        assert_fallback_snapshot(BOUND, component: "Async")
+      end
+
+      test "a render inside an element of a fragment fallback is bound" do
+        assert_fallback_snapshot("<div>#{BOUND}</div>")
+      end
+
+      test "a render in each branch of a conditional in a fragment fallback is bound" do
+        assert_fallback_snapshot(%(<% if @wide %>#{BOUND}<% else %><%= render("shared/album_card", state: { label: title }) %><% end %>))
+      end
+
+      test "a render in a ternary in a fragment fallback is bound" do
+        assert_fallback_snapshot('<%= @wide ? render("shared/album_card", state: { open: modal_open }) : nil %>')
+      end
+
+      test "a render that seeds a state in a fragment fallback is wrapped and stays out of the manifest" do
+        assert_fallback_snapshot('<%= render("shared/album_card", state: { open: true }) %>')
+      end
+
+      test "a render in a script in a fragment fallback is wrapped without markers" do
+        assert_fallback_snapshot("<script>#{BOUND}</script>")
+      end
+
+      test "a local that reads a state in a fragment fallback is not a server read" do
+        assert_fallback_snapshot('<%= render("shared/album_card", album: title, state: { open: modal_open }) %>')
+      end
+
+      test "a render in a loop in a fragment fallback is refused" do
+        assert_fallback_refused("<% @albums.each do |album| %>#{BOUND}<% end %>")
+      end
+
+      test "a render in a silent tag in a fragment fallback is refused" do
+        assert_fallback_refused('<% render("shared/album_card", state: { open: modal_open }) %>')
+      end
+
+      test "a render in an attribute in a fragment fallback is refused" do
+        assert_fallback_refused(%(<a title="<% if @wide %>#{BOUND}<% end %>">x</a>))
+      end
+
+      test "a render in a comment in a fragment fallback is refused" do
+        assert_fallback_refused("<!-- <% if @wide %>#{BOUND}<% end %> -->")
+      end
+
+      test "a state the partial never declares is refused in a fragment fallback" do
+        assert_fallback_refused('<%= render("shared/album_card", state: { opened: modal_open }) %>')
       end
     end
   end

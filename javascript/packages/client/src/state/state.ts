@@ -1426,7 +1426,33 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     this.writeComputed(manifest, at, declared)
     this.writeConditionals(manifest, at, declared)
 
+    this.settleBound(at)
+
     this.requestBranchRefetch(manifest, slot)
+  }
+
+  private settleBound(scope: StateScope): void {
+    for (const { region, binding } of this.boundChildren(scope)) {
+      const manifest = this.manifestFor(region)
+
+      if (!manifest) {
+        continue
+      }
+
+      const childScope = scopeOf(region)
+      const bound = Object.keys(binding.states)
+      const names = [...bound, ...this.derivedDependents(manifest, childScope, bound)]
+
+      for (const name of names) {
+        this.writeValueSlots(manifest, childScope, name, this.valueAt(name, childScope))
+      }
+
+      this.writePresence(manifest, childScope, names)
+      this.writeComputed(manifest, childScope, names)
+      this.writeConditionals(manifest, childScope, names)
+
+      this.settleBound(childScope)
+    }
   }
 
   private requestBranchRefetch(manifest: StateManifest, slot: Slot): void {

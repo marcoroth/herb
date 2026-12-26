@@ -113,6 +113,8 @@ When the value is a state of the calling template, the two are one state. Toggli
 
 The same partial rendered without `state:` keeps its own `open`. The compiler opens the partial to check each binding, so the partial is named by its literal path with its directory, like `"shared/album_card"`. A name the partial does not declare, a kind that does not match, and a binding to a derived or counted state are compile errors at the render call.
 
+A `state:` option works inside a [`<Fallback>`](/language/components#fallback) too, and the partial shows the caller's current value when the fallback appears. Inside the `<Fallback>` of a `<Fragment>`, a `render` with `state:` cannot sit in a loop, because the fallback is rendered once and its items have no keys. Move the loop into a partial and bind that partial instead.
+
 ```
 app/views/albums/index.html.erb:7:58: `shared/album_card` declares no state `opened`, so `state:` has nothing to bind it to.
 ```

@@ -75,6 +75,8 @@ module Herb
 
         BRANCH_BODY_PROPERTIES: Array[Symbol]
 
+        LOOP_TYPES: Array[singleton(Herb::AST::Node)]
+
         BRANCH_CONTINUATION_PROPERTIES: Array[Symbol]
 
         class Slot < Data
@@ -246,6 +248,18 @@ module Herb
 
         # : (Array[untyped]) -> void
         def register_fallback_reads: (Array[untyped]) -> void
+
+        # : (Array[untyped]) -> void
+        def register_fallback_renders: (Array[untyped]) -> void
+
+        # : (untyped) -> void
+        def bind_fallback_render: (untyped) -> void
+
+        # : (untyped) { () -> void } -> void
+        def within_fallback: (untyped) { () -> void } -> void
+
+        # : (untyped) -> bool
+        def fallback_render?: (untyped) -> bool
 
         # : (untyped) -> bool
         def fallback_state_read?: (untyped) -> bool

@@ -1,0 +1,9 @@
+---
+source: "Engine::Slots::BindingsTest#test_0056_a state the partial never declares is refused in a fragment fallback"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, title: "") %>
+<Fragment><p><%= title.upcase %></p><Fallback><%= render("shared/album_card", state: { opened: modal_open }) %></Fallback></Fragment>
+---
+herb-state-binding 3:87 `shared/album_card` declares no state `opened`, so `state:` has nothing to bind it to.
+The partial declares `open`, `label`, `count`.
