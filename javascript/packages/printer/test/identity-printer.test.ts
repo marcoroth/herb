@@ -176,12 +176,16 @@ describe("IdentityPrinter", () => {
       expect(IdentityPrinter.print(nodes)).toBe(templates.join(""))
     })
 
-    test("prints a helper call after a list that ends with the separator of another call", () => {
+    test.each([
+      `<%= tag.div "x" %>`,
+      `<%= javascript_include_tag "c", "d" %>`,
+      `<%= javascript_include_tag "a", "b" %>\n`,
+    ])("prints %j after a list that ends with the separator of another call", (template) => {
       const options = { track_whitespace: true, action_view_helpers: true }
       const scripts = Herb.parse(`<%= javascript_include_tag "a", "b" %>`, options).value.children
-      const element = Herb.parse(`<%= tag.div "x" %>`, options).value.children
+      const nodes = Herb.parse(template, options).value.children
 
-      expect(IdentityPrinter.print([...scripts.slice(0, 2), ...element])).toBe(`<%= javascript_include_tag "a", "b" %><%= tag.div "x" %>`)
+      expect(IdentityPrinter.print([...scripts.slice(0, 2), ...nodes])).toBe(`<%= javascript_include_tag "a", "b" %>${template}`)
     })
 
     test("prints a helper call with several sources once when its first tag was edited", () => {

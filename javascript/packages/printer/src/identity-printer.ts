@@ -8,12 +8,23 @@ function isZeroWidth(location: Location): boolean {
   return isPositionEqual(location.start, location.end)
 }
 
-function helperCallLocation(node: Nodes.Node): Location | null {
+interface HelperCall {
+  location: Location
+  source: string | null
+}
+
+function getHelperCall(node: Nodes.Node): HelperCall | null {
   if (!isHTMLElementNode(node) || !isERBOpenTagNode(node.open_tag)) return null
 
   const location = node.open_tag.location
 
-  return location && !isZeroWidth(location) ? location : null
+  return location && !isZeroWidth(location) ? { location, source: node.source } : null
+}
+
+function isSameHelperCall(first: HelperCall, second: HelperCall): boolean {
+  return first.source === second.source
+    && isPositionEqual(first.location.start, second.location.start)
+    && isPositionEqual(first.location.end, second.location.end)
 }
 
 /**
@@ -31,7 +42,7 @@ function helperCallLocation(node: Nodes.Node): Location | null {
  * parsed from, and falls back to a single separating space when that source is unavailable.
  */
 export class IdentityPrinter extends Printer {
-  private printedHelperCall: Location | null = null
+  private printedHelperCall: HelperCall | null = null
   private afterHelperCallSeparator = false
 
   static printERBNode(node: Nodes.ERBNode) {
@@ -54,7 +65,7 @@ export class IdentityPrinter extends Printer {
 
     super.visit(node)
 
-    this.printedHelperCall = helperCallLocation(node)
+    this.printedHelperCall = getHelperCall(node)
     this.afterHelperCallSeparator = false
   }
 
@@ -76,7 +87,7 @@ export class IdentityPrinter extends Printer {
 
     if (!printed) return false
 
-    if (isHTMLTextNode(node) && node.location && isZeroWidth(node.location) && isPositionEqual(node.location.start, printed.start)) {
+    if (isHTMLTextNode(node) && node.location && isZeroWidth(node.location) && isPositionEqual(node.location.start, printed.location.start)) {
       this.afterHelperCallSeparator = true
 
       return true
@@ -86,9 +97,9 @@ export class IdentityPrinter extends Printer {
 
     this.afterHelperCallSeparator = false
 
-    const location = helperCallLocation(node)
+    const helperCall = getHelperCall(node)
 
-    return !!location && isPositionEqual(location.start, printed.start) && isPositionEqual(location.end, printed.end)
+    return !!helperCall && isSameHelperCall(helperCall, printed)
   }
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
