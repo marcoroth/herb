@@ -1,0 +1,20 @@
+---
+source: "Engine::Slots::BindingsTest#test_0057_two heredoc bodies ahead of the state argument compiles to a valid call"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><%= render "shared/album_card", album: <<~ONE, title: <<~TWO,
+  one
+ONE
+  two
+TWO
+  state: { open: modal_open } %></div>
+---
+_buf = ::String.new; _herb_occurrence = ((@_herb_region_occurrences ||= ::Hash.new(0))["app/views/overlays/show.html.erb"] += 1) - 1 ; _buf << '<!--herb-region:app/views/overlays/show.html.erb:224244ff:'.freeze; _buf << (_herb_occurrence).to_s; _buf << '-->
+'.freeze; ; _herb_state_overrides = ::Herb::Engine::Slots::StateOverrides.resolve((__herb_state_overrides if defined?(__herb_state_overrides)), "app/views/overlays/show.html.erb", (defined?(_herb_occurrence) ? _herb_occurrence : defined?(__herb_occurrence) ? __herb_occurrence : 0)); modal_open = ::Herb::Engine::Slots::StateOverrides.fetch(_herb_state_overrides, "modal_open", :boolean) { !!(false) }; page = ::Herb::Engine::Slots::StateOverrides.fetch(_herb_state_overrides, "page", :integer) { 1 }; title = ::Herb::Engine::Slots::StateOverrides.fetch(_herb_state_overrides, "title", :string) { "" }; _herb_seeds = {  }.select { |_, v| [true, false, ::Integer, ::String, ::Symbol, nil].any? { |t| t === v } }.transform_values { |v| v.is_a?(::Symbol) ? v.to_s : v }.merge({ "modal_open" => modal_open, "page" => page, "title" => title }.select { |_, v| [true, false, ::Integer, ::String, ::Symbol, nil].any? { |t| t === v } }.transform_values { |v| v.is_a?(::Symbol) ? v.to_s : v }.slice(*(_herb_state_overrides || {}).keys)); _buf << ::Herb::Engine.raw("<!--herb-seeds:" + ::JSON.generate(_herb_seeds).gsub("--", "-\\u002d") + "-->") unless _herb_seeds.empty? ; _buf << '<div><!--herb-slot:0-->'.freeze; _buf << (::Herb::Engine::Slots::Bindings.with("app/views/shared/_album_card.html.erb", bound: { "open" => modal_open }, seeded: {  }) { render "shared/album_card", album: <<~ONE, title: <<~TWO
+  one
+ONE
+  two
+TWO
+}).to_s; _buf << '<!--/herb-slot:0--></div>'.freeze; _buf << "\n".freeze; _buf << '<!--/herb-region:app/views/overlays/show.html.erb-->'.freeze; ::Herb::Engine::Slots::Manifest::Channel.record("app/views/overlays/show.html.erb:224244ff", "{\"file\":\"app\\/views\\/overlays\\/show.html.erb\",\"identifier\":\"app\\/views\\/overlays\\/show.html.erb\",\"version\":\"224244ff\",\"names\":{},\"parts\":{},\"bindings\":{\"0\":{\"identifier\":\"app\\/views\\/shared\\/_album_card.html.erb\",\"partial\":\"shared\\/album_card\",\"states\":{\"open\":\"modal_open\"}}},\"states\":{\"version\":\"224244ff\",\"declarations\":[{\"name\":\"modal_open\",\"kind\":\"boolean\",\"default\":\"false\",\"derived\":null,\"line\":2,\"column\":16,\"scope\":\"region\",\"value\":false},{\"name\":\"page\",\"kind\":\"integer\",\"default\":\"1\",\"derived\":null,\"line\":2,\"column\":35,\"scope\":\"region\",\"value\":1},{\"name\":\"title\",\"kind\":\"string\",\"default\":\"\\\"\\\"\",\"derived\":null,\"line\":2,\"column\":44,\"scope\":\"region\",\"value\":\"\"}],\"reads\":{},\"conditionals\":{},\"presence\":{},\"computed\":{},\"server\":{\"branches\":{},\"reads\":{}},\"fragments\":{}}}");
+_buf.to_s

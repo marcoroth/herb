@@ -1,0 +1,25 @@
+# Generated from lib/herb/engine/slots/render_splice.rb with RBS::Inline
+
+module Herb
+  class Engine
+    module Slots
+      # Cuts an argument out of a render call, along with its comma and the comments next to it.
+      #
+      # The comma comes from the tokens Prism reads, so one inside a comment or a string does not
+      # count. The body of a heredoc that starts ahead of the argument stays on the lines below
+      # its opener.
+      module RenderSplice
+        TRIVIA: Array[Symbol]
+
+        # : (String, Integer, Integer) -> String
+        def self.without: (String, Integer, Integer) -> String
+
+        # : (String) -> [Array[untyped], Array[::Range[Integer]]]
+        def self.scan: (String) -> [ Array[untyped], Array[::Range[Integer]] ]
+
+        # : (String, Array[::Range[Integer]], Integer, Integer) -> String
+        def self.heredoc_text: (String, Array[::Range[Integer]], Integer, Integer) -> String
+      end
+    end
+  end
+end

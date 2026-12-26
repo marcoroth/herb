@@ -467,6 +467,52 @@ module Engine
           %(render "shared/album_card", album: "Zürich, # 🎉", # wäs, 🎉),
           %(  state: { open: modal_open })
         ],
+        "a heredoc on the line of the state argument" => [
+          %(render "shared/album_card", album: <<~TEXT, state: { open: modal_open }),
+          %(  body, # text),
+          %(TEXT),
+          ""
+        ],
+        "a heredoc body ahead of the state argument" => [
+          %(render "shared/album_card", album: <<~TEXT, # why, though),
+          %(  body, # text),
+          %(TEXT),
+          %(  state: { open: modal_open })
+        ],
+        "an interpolated heredoc body with a comma ahead of the state argument" => [
+          %(render "shared/album_card", album: <<~TEXT,),
+          %(  Zürich \#{[1, 2].join(", ")}),
+          %(TEXT),
+          %(  # why),
+          %(  state: { open: modal_open } # because)
+        ],
+        "two heredoc bodies ahead of the state argument" => [
+          %(render "shared/album_card", album: <<~ONE, title: <<~TWO,),
+          %(  one),
+          %(ONE),
+          %(  two),
+          %(TWO),
+          %(  state: { open: modal_open })
+        ],
+        "a heredoc body ahead of the state argument in parentheses" => [
+          %{render("shared/album_card", album: <<~TEXT,},
+          %(  body),
+          %(TEXT),
+          %(  state: { open: modal_open } # because),
+          %{)}
+        ],
+        "a heredoc body ahead of the state argument and a modifier" => [
+          %(render "shared/album_card", album: <<~TEXT,),
+          %(  body),
+          %(TEXT),
+          %(  state: { open: modal_open } if a)
+        ],
+        "a heredoc body between the state argument and the next one" => [
+          %(render "shared/album_card", album: <<~TEXT, state: { open: modal_open }, # why),
+          %(  body),
+          %(TEXT),
+          %(  title: a)
+        ],
       }.each do |description, lines|
         test "#{description} compiles to a valid call" do
           with_project do

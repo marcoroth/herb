@@ -16,8 +16,6 @@ module Herb
 
         SPLAT: String
 
-        TRIVIA: Array[Symbol]
-
         REFUSED: Hash[Symbol, String]
 
         class Entry < Data
@@ -62,9 +60,6 @@ module Herb
 
         # : (untyped, Herb::Location) -> String?
         def self.strip: (untyped, Herb::Location) -> String?
-
-        # : (String) -> Array[untyped]
-        def self.significant_tokens: (String) -> Array[untyped]
 
         # : (untyped, Herb::Position) -> Integer?
         def self.index_in: (untyped, Herb::Position) -> Integer?
