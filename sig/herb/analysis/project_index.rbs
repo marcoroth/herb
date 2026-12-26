@@ -47,6 +47,9 @@ module Herb
       # : (String, String?) -> bool
       def update_call_sites: (String, String?) -> bool
 
+      # : (RenderGraph, RenderGraph::Builder, String, Array[RenderGraph::PartialCallSite]) -> bool
+      def update_layout_yields: (RenderGraph, RenderGraph::Builder, String, Array[RenderGraph::PartialCallSite]) -> bool
+
       # : (String) -> bool
       def remove_call_sites: (String) -> bool
 

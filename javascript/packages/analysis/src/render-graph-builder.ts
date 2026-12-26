@@ -16,7 +16,7 @@ import type { PartialIndex } from "./partial-index"
 import type { ERBRenderNode, ERBYieldNode, HerbBackend, Node } from "@herb-tools/core"
 import type { CallSiteLocation, PartialCallSite, Placement, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
 
-import { NO_ROOTS } from "./render-graph-utils"
+import { NO_ROOTS, layoutCallSite } from "./render-graph-utils"
 import { TEMPLATE_GLOB_PATTERN } from "./partial-resolution"
 
 const RENDER_MARKER = "render"
@@ -305,50 +305,66 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
   return { unresolved, isDocumentRoot, yields, roots: { ...roots, renders: rootRenders, resolved: rootsResolved } }
 }
 
-function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoots: string[], callSites: Map<string, PartialCallSite[]>): void {
+function isLayoutFile(file: string, viewRoots: string[]): boolean {
+  return templateNameForRoots(file, viewRoots)?.startsWith(`${LAYOUTS_DIRECTORY}/`) ?? false
+}
+
+function layoutFor(file: string, layouts: Map<string, string[]>, viewRoots: string[]): string | null {
+  for (const candidate of layoutCandidatesForRoots(file, viewRoots)) {
+    const available = (layouts.get(candidate) ?? []).filter(layout => formatCompatible(layout, file))
+    const [layout] = available.sort((left, right) => compareForCaller(left, right, file, viewRoots))
+
+    if (layout && layout !== file) return layout
+  }
+
+  return null
+}
+
+function layoutsByFile(files: string[], viewRoots: string[]): Map<string, string> {
   const layouts = new Map<string, string[]>()
+  const assigned = new Map<string, string>()
 
   for (const file of files) {
     const name = templateNameForRoots(file, viewRoots)
 
-    if (name === null || !name.startsWith(`${LAYOUTS_DIRECTORY}/`)) {
-      continue
-    }
+    if (name === null || !isLayoutFile(file, viewRoots)) continue
 
     layouts.set(name, [...(layouts.get(name) ?? []), file])
   }
 
   for (const file of files) {
-    for (const candidate of layoutCandidatesForRoots(file, viewRoots)) {
-      const available = (layouts.get(candidate) ?? []).filter(layout => formatCompatible(layout, file))
+    const layout = layoutFor(file, layouts, viewRoots)
 
-      if (available.length === 0) {
-        continue
-      }
+    if (layout) assigned.set(file, layout)
+  }
 
-      const [layout] = [...available].sort((left, right) => compareForCaller(left, right, file, viewRoots))
+  return assigned
+}
 
-      if (!layout || layout === file) {
-        continue
-      }
+function searchRootsFor(partials: PartialIndex): string[] {
+  return partials.viewRoots.length > 0 ? partials.viewRoots : ["."]
+}
 
-      const existing = callSites.get(file) ?? []
+export function filesUsingLayout(layout: string, files: string[], partials: PartialIndex): string[] {
+  const viewRoots = searchRootsFor(partials)
 
-      for (const { placement, location } of layoutYields.get(layout) ?? []) {
-        existing.push({ caller: layout, locals: [], ...placement, via: "layout", location })
-      }
+  if (!isLayoutFile(layout, viewRoots)) return []
 
-      if (existing.length > 0) {
-        callSites.set(file, existing)
-      }
+  return [...layoutsByFile(files, viewRoots)].filter(([, assigned]) => assigned === layout).map(([file]) => file)
+}
 
-      break
-    }
+function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoots: string[], callSites: Map<string, PartialCallSite[]>): void {
+  for (const [file, layout] of layoutsByFile(files, viewRoots)) {
+    const yields = layoutYields.get(layout) ?? []
+
+    if (yields.length === 0) continue
+
+    callSites.set(file, [...(callSites.get(file) ?? []), ...yields.map(site => layoutCallSite(layout, site))])
   }
 }
 
 export async function buildRenderGraph(herb: HerbBackend, projectPath: string, partials: PartialIndex, options: RenderGraphOptions = {}): Promise<RenderGraph> {
-  const searchRoots = partials.viewRoots.length > 0 ? partials.viewRoots : ["."]
+  const searchRoots = searchRootsFor(partials)
   const discovered = await Promise.all(searchRoots.map(root => templatesIn(projectPath, root, options.include ?? [])))
   const files = [...new Set(discovered.flat())]
   const excluded = options.exclude?.length ? picomatch(options.exclude) : null

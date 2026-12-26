@@ -123,11 +123,20 @@ module Herb
         sites = {} #: Hash[String, Array[RenderGraph::PartialCallSite]]
         collected = graph_builder.collect_call_sites(file, contents, sites)
 
-        calls_changed = graph.replace_calls_from(file, sites, collected.unresolved)
+        calls_changed = graph.replace_render_calls_from(file, sites, collected.unresolved)
         document_root_changed = collected.document_root ? graph.add_document_root(file) : graph.remove_document_root(file)
         roots_changed = graph.set_roots(file, collected.roots)
 
-        calls_changed || document_root_changed || roots_changed
+        yields_changed = update_layout_yields(graph, graph_builder, file, collected.yields.map { |site| site.call_site(file) })
+
+        calls_changed || yields_changed || document_root_changed || roots_changed
+      end
+
+      #: (RenderGraph, RenderGraph::Builder, String, Array[RenderGraph::PartialCallSite]) -> bool
+      def update_layout_yields(graph, graph_builder, file, yields)
+        return graph.replace_layout_yields_from(file, yields) if yields.empty? || graph.layout_used?(file)
+
+        graph.assign_layout_yields(graph_builder.files_using_layout(file, graph.templates), yields)
       end
 
       #: (String) -> bool

@@ -89,6 +89,11 @@ module Herb
           def members: () -> [ :tag_name, :attributes ]
         end
 
+        class YieldSite
+          # : (String) -> PartialCallSite
+          def call_site: (String) -> PartialCallSite
+        end
+
         class ScanState
           attr_reader sites: Array[RenderSite]
 
@@ -136,10 +141,25 @@ module Herb
         # : (Array[String]) -> RenderGraph
         def build: (Array[String]) -> RenderGraph
 
+        # : (String, Array[String]) -> Array[String]
+        def files_using_layout: (String, Array[String]) -> Array[String]
+
         private
 
         # : (Array[String], Hash[String, Array[YieldSite]], Hash[String, Array[PartialCallSite]]) -> void
         def add_layout_call_sites: (Array[String], Hash[String, Array[YieldSite]], Hash[String, Array[PartialCallSite]]) -> void
+
+        # : (Array[String]) -> Hash[String, String]
+        def layouts_by_file: (Array[String]) -> Hash[String, String]
+
+        # : (String, Hash[String?, Array[String]]) -> String?
+        def layout_for: (String, Hash[String?, Array[String]]) -> String?
+
+        # : (String) -> bool
+        def layout_file?: (String) -> bool
+
+        # : (String) -> String?
+        def template_name: (String) -> String?
 
         # : (String) -> Herb::AST::DocumentNode
         def parse: (String) -> Herb::AST::DocumentNode

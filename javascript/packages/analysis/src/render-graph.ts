@@ -1,4 +1,4 @@
-import { EMPTY_CHAIN, NO_ROOTS, MAX_ANCESTOR_CHAINS } from "./render-graph-utils.js"
+import { EMPTY_CHAIN, NO_ROOTS, MAX_ANCESTOR_CHAINS, layoutCallSite } from "./render-graph-utils.js"
 
 import type { PartialContext, PartialCallSite, TemplateRoots, SerializedRenderGraph, InferredSignature, AncestorChain, CallFrame, YieldSite } from "./render-graph-utils.js"
 
@@ -96,6 +96,10 @@ export class RenderGraph {
     return this.removeDocumentRoot(file) || rootsChanged
   }
 
+  get templates(): string[] {
+    return [...this.roots.keys()]
+  }
+
   addDocumentRoot(file: string): boolean {
     if (this.documentRoots.has(file)) return false
 
@@ -118,41 +122,25 @@ export class RenderGraph {
   }
 
   replaceCallsFrom(caller: string, sites: Map<string, PartialCallSite[]>, unresolved = 0): boolean {
-    let changed = this.replaceUnresolvedFrom(caller, unresolved)
+    return this.replaceMatchingCallsFrom(caller, sites, unresolved, () => true)
+  }
 
-    if (this.dropCallsFrom(caller, callSite => (callSite.via ?? "render") === "render")) changed = true
-
-    for (const [partialFile, callSites] of sites) {
-      if (callSites.length === 0) continue
-
-      changed = true
-
-      this.callSites.set(partialFile, [...this.callersOf(partialFile), ...callSites])
-    }
-
-    if (changed) this.contexts.clear()
-
-    return changed
+  replaceRenderCallsFrom(caller: string, sites: Map<string, PartialCallSite[]>, unresolved = 0): boolean {
+    return this.replaceMatchingCallsFrom(caller, sites, unresolved, callSite => callSite.via !== "layout")
   }
 
   replaceLayoutYieldsFrom(layout: string, yields: YieldSite[]): boolean {
     let changed = false
 
     for (const [partialFile, callSites] of this.callSites) {
-      const isYield = (callSite: PartialCallSite) => callSite.caller === layout && (callSite.via ?? "render") === "layout"
+      const isYield = (callSite: PartialCallSite) => callSite.caller === layout && callSite.via === "layout"
       const previous = callSites.filter(isYield)
 
       if (previous.length === 0) continue
 
       const kept = callSites.filter(callSite => !isYield(callSite))
 
-      const replacements: PartialCallSite[] = yields.map(({ placement, location }) => ({
-        caller: layout,
-        locals: [],
-        ...placement,
-        via: "layout",
-        location,
-      }))
+      const replacements = yields.map(site => layoutCallSite(layout, site))
 
       if (previous.length === replacements.length && replacements.every((replacement, index) => sameYield(replacement, previous[index]))) {
         continue
@@ -172,10 +160,40 @@ export class RenderGraph {
     return changed
   }
 
-  removeCallsFrom(caller: string): boolean {
-    let changed = this.replaceUnresolvedFrom(caller, 0)
+  isLayoutUsed(layout: string): boolean {
+    for (const callSites of this.callSites.values()) {
+      if (callSites.some(callSite => callSite.caller === layout && callSite.via === "layout")) return true
+    }
 
-    if (this.dropCallsFrom(caller, () => true)) changed = true
+    return false
+  }
+
+  assignLayoutYields(layout: string, files: string[], yields: YieldSite[]): boolean {
+    if (files.length === 0) return false
+
+    for (const file of files) {
+      const kept = this.callersOf(file).filter(callSite => callSite.via !== "layout")
+
+      this.callSites.set(file, [...kept, ...yields.map(site => layoutCallSite(layout, site))])
+    }
+
+    this.contexts.clear()
+
+    return true
+  }
+
+  private replaceMatchingCallsFrom(caller: string, sites: Map<string, PartialCallSite[]>, unresolved: number, matches: (callSite: PartialCallSite) => boolean): boolean {
+    let changed = this.replaceUnresolvedFrom(caller, unresolved)
+
+    if (this.dropCallsFrom(caller, matches)) changed = true
+
+    for (const [partialFile, callSites] of sites) {
+      if (callSites.length === 0) continue
+
+      changed = true
+
+      this.callSites.set(partialFile, [...this.callersOf(partialFile), ...callSites])
+    }
 
     if (changed) this.contexts.clear()
 

@@ -56,6 +56,10 @@ impl PartialCallSite {
       location: None,
     }
   }
+
+  pub fn is_layout(&self) -> bool {
+    self.via == "layout"
+  }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -254,6 +258,10 @@ impl RenderGraph {
     self.remove_document_root(file) || roots_changed
   }
 
+  pub fn templates(&self) -> Vec<String> {
+    self.roots.keys().cloned().collect()
+  }
+
   pub fn callers_of(&self, partial_file: &str) -> &[PartialCallSite] {
     self.call_sites.get(partial_file).map(|sites| sites.as_slice()).unwrap_or(&[])
   }
@@ -275,28 +283,64 @@ impl RenderGraph {
   }
 
   pub fn replace_calls_from(&mut self, caller: &str, sites: BTreeMap<String, Vec<PartialCallSite>>, unresolved: usize) -> bool {
-    let mut changed = self.replace_unresolved_from(caller, unresolved);
+    self.replace_matching_calls_from(caller, sites, unresolved, |_| true)
+  }
 
-    let files: Vec<String> = self.call_sites.keys().cloned().collect();
+  pub fn replace_render_calls_from(&mut self, caller: &str, sites: BTreeMap<String, Vec<PartialCallSite>>, unresolved: usize) -> bool {
+    self.replace_matching_calls_from(caller, sites, unresolved, |call_site| !call_site.is_layout())
+  }
 
-    for partial_file in files {
-      let Some(existing) = self.call_sites.get_mut(&partial_file) else {
-        continue;
-      };
+  pub fn replace_layout_yields_from(&mut self, layout: &str, yields: &[PartialCallSite]) -> bool {
+    let mut changed = false;
 
-      let before = existing.len();
-      existing.retain(|call_site| call_site.caller != caller);
+    self.call_sites.retain(|_, call_sites| {
+      let is_yield = |call_site: &PartialCallSite| call_site.caller == layout && call_site.is_layout();
+      let previous: Vec<&PartialCallSite> = call_sites.iter().filter(|call_site| is_yield(call_site)).collect();
 
-      if existing.len() == before {
-        continue;
+      if previous.is_empty() || previous.iter().copied().eq(yields) {
+        return true;
       }
 
       changed = true;
 
-      if existing.is_empty() {
-        self.call_sites.remove(&partial_file);
-      }
+      call_sites.retain(|call_site| !is_yield(call_site));
+      call_sites.extend_from_slice(yields);
+
+      !call_sites.is_empty()
+    });
+
+    changed
+  }
+
+  pub fn is_layout_used(&self, layout: &str) -> bool {
+    self
+      .call_sites
+      .values()
+      .flatten()
+      .any(|call_site| call_site.caller == layout && call_site.is_layout())
+  }
+
+  pub fn assign_layout_yields(&mut self, files: &[String], yields: &[PartialCallSite]) -> bool {
+    for file in files {
+      let call_sites = self.call_sites.entry(file.clone()).or_default();
+
+      call_sites.retain(|call_site| !call_site.is_layout());
+      call_sites.extend_from_slice(yields);
     }
+
+    !files.is_empty()
+  }
+
+  fn replace_matching_calls_from(
+    &mut self,
+    caller: &str,
+    sites: BTreeMap<String, Vec<PartialCallSite>>,
+    unresolved: usize,
+    matches: impl Fn(&PartialCallSite) -> bool,
+  ) -> bool {
+    let mut changed = self.replace_unresolved_from(caller, unresolved);
+
+    changed |= self.drop_calls_from(caller, matches);
 
     for (partial_file, call_sites) in sites {
       if call_sites.is_empty() {
@@ -306,6 +350,21 @@ impl RenderGraph {
       changed = true;
       self.call_sites.entry(partial_file).or_default().extend(call_sites);
     }
+
+    changed
+  }
+
+  fn drop_calls_from(&mut self, caller: &str, matches: impl Fn(&PartialCallSite) -> bool) -> bool {
+    let mut changed = false;
+
+    self.call_sites.retain(|_, call_sites| {
+      let before = call_sites.len();
+
+      call_sites.retain(|call_site| call_site.caller != caller || !matches(call_site));
+      changed |= call_sites.len() != before;
+
+      !call_sites.is_empty()
+    });
 
     changed
   }

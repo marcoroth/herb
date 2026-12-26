@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 
 import { isPartialPath, isTemplatePath } from "./partial-resolution"
 import { buildPartialIndex, declarationFromFile, declarationFromSource } from "./partial-index-builder"
-import { buildRenderGraph, collectCallSites } from "./render-graph-builder"
+import { buildRenderGraph, collectCallSites, filesUsingLayout } from "./render-graph-builder"
 
 import type { HerbBackend } from "@herb-tools/core"
 import type { PartialIndex } from "./partial-index"
@@ -189,12 +189,24 @@ export class ProjectIndex {
     const collected = this.callSitesIn(file, contents)
     if (!collected) return false
 
-    const callsChanged = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
+    const callsChanged = this.callerIndex.replaceRenderCallsFrom(file, collected.sites, collected.unresolved)
     const documentRootChanged = collected.isDocumentRoot ? this.callerIndex.addDocumentRoot(file) : this.callerIndex.removeDocumentRoot(file)
     const rootsChanged = this.callerIndex.setRoots(file, collected.roots)
-    const yieldsChanged = this.callerIndex.replaceLayoutYieldsFrom(file, collected.yields)
+    const yieldsChanged = this.updateLayoutYields(file, collected.yields)
 
     return callsChanged || documentRootChanged || rootsChanged || yieldsChanged
+  }
+
+  private updateLayoutYields(file: string, yields: YieldSite[]): boolean {
+    if (!this.callerIndex || !this.partialIndex) return false
+
+    if (yields.length === 0 || this.callerIndex.isLayoutUsed(file)) {
+      return this.callerIndex.replaceLayoutYieldsFrom(file, yields)
+    }
+
+    if (!this.resolveLayouts) return false
+
+    return this.callerIndex.assignLayoutYields(file, filesUsingLayout(file, this.callerIndex.templates, this.partialIndex), yields)
   }
 
   private removePartial(uri: string): boolean {
@@ -217,7 +229,7 @@ export class ProjectIndex {
     }
 
     const rootsRemoved = this.callerIndex.removeRoots(file)
-    const stoppedCalling = this.callerIndex.removeCallsFrom(file)
+    const stoppedCalling = this.callerIndex.replaceCallsFrom(file, new Map())
 
     return this.callerIndex.removeCallsTo(file) || stoppedCalling || rootsRemoved
   }

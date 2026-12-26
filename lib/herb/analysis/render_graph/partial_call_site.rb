@@ -27,6 +27,11 @@ module Herb
           )
         end
 
+        #: () -> bool
+        def layout?
+          via == "layout"
+        end
+
         #: () -> Hash[String, untyped]
         def to_h
           hash = {

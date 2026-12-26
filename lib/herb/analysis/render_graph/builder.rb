@@ -22,6 +22,22 @@ module Herb
         CollectedCallSites = Data.define(:unresolved, :yields, :document_root, :roots)
         StackEntry = Data.define(:tag_name, :attributes)
 
+        class YieldSite
+          #: (String) -> PartialCallSite
+          def call_site(layout)
+            PartialCallSite.new(
+              caller: layout,
+              locals: [],
+              ancestors: placement.ancestors,
+              ancestor_attributes: placement.ancestor_attributes,
+              opaque_at: placement.opaque_at,
+              detached: placement.detached,
+              via: "layout",
+              location: location
+            )
+          end
+        end
+
         class ScanState
           attr_reader :sites #: Array[RenderSite]
           attr_reader :yields #: Array[YieldSite]
@@ -183,51 +199,59 @@ module Herb
           RenderGraph.new(call_sites, roots, document_roots, unresolved_renders, skipped)
         end
 
+        #: (String, Array[String]) -> Array[String]
+        def files_using_layout(layout, files)
+          return [] unless @resolve_layouts && layout_file?(layout)
+
+          layouts_by_file(files).select { |_, assigned| assigned == layout }.keys
+        end
+
         private
 
         #: (Array[String], Hash[String, Array[YieldSite]], Hash[String, Array[PartialCallSite]]) -> void
         def add_layout_call_sites(files, layout_yields, call_sites)
-          view_roots = @partials.view_roots
-          layouts = {} #: Hash[String, Array[String]]
-
-          files.each do |file|
-            name = PartialResolution.template_name_for_roots(file, view_roots)
-
-            next unless name&.start_with?("#{PartialResolution::LAYOUTS_DIRECTORY}/")
-
-            (layouts[name] ||= []) << file
-          end
-
-          files.each do |file|
-            PartialResolution.layout_candidates_for_roots(file, view_roots).each do |candidate|
-              available = layouts[candidate]
-
-              next if available.nil?
-
-              compatible = available.select { |layout| PartialResolution.format_compatible?(layout, file) }
-
-              next if compatible.empty?
-
-              layout = compatible.min_by { |candidate_layout| [PartialResolution.candidate_rank(candidate_layout, file, view_roots), candidate_layout] }
-
-              next if layout.nil? || layout == file
-
-              (layout_yields[layout] || []).each do |site|
-                (call_sites[file] ||= []) << PartialCallSite.new(
-                  caller: layout,
-                  locals: [],
-                  ancestors: site.placement.ancestors,
-                  ancestor_attributes: site.placement.ancestor_attributes,
-                  opaque_at: site.placement.opaque_at,
-                  detached: site.placement.detached,
-                  via: "layout",
-                  location: site.location
-                )
-              end
-
-              break
+          layouts_by_file(files).each do |file, layout|
+            (layout_yields[layout] || []).each do |site|
+              (call_sites[file] ||= []) << site.call_site(layout)
             end
           end
+        end
+
+        #: (Array[String]) -> Hash[String, String]
+        def layouts_by_file(files)
+          layouts = files.select { |file| layout_file?(file) }.group_by { |file| template_name(file) }
+          assigned = {} #: Hash[String, String]
+
+          files.each do |file|
+            layout = layout_for(file, layouts)
+            assigned[file] = layout if layout
+          end
+
+          assigned
+        end
+
+        #: (String, Hash[String?, Array[String]]) -> String?
+        def layout_for(file, layouts)
+          view_roots = @partials.view_roots
+
+          PartialResolution.layout_candidates_for_roots(file, view_roots).each do |candidate|
+            compatible = (layouts[candidate] || []).select { |layout| PartialResolution.format_compatible?(layout, file) }
+            layout = compatible.min_by { |candidate_layout| [PartialResolution.candidate_rank(candidate_layout, file, view_roots), candidate_layout] }
+
+            return layout if layout && layout != file
+          end
+
+          nil
+        end
+
+        #: (String) -> bool
+        def layout_file?(file)
+          template_name(file)&.start_with?("#{PartialResolution::LAYOUTS_DIRECTORY}/") || false
+        end
+
+        #: (String) -> String?
+        def template_name(file)
+          PartialResolution.template_name_for_roots(file, @partials.view_roots)
         end
 
         #: (String) -> Herb::AST::DocumentNode

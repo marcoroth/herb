@@ -143,9 +143,10 @@ impl ProjectIndex {
     };
 
     let mut sites = BTreeMap::new();
-    let collected = Builder::with_layouts(partials, self.resolve_layouts).collect_call_sites(file, &contents, &mut sites);
+    let mut builder = Builder::with_layouts(partials, self.resolve_layouts);
+    let collected = builder.collect_call_sites(file, &contents, &mut sites);
 
-    let calls_changed = graph.replace_calls_from(file, sites, collected.unresolved);
+    let calls_changed = graph.replace_render_calls_from(file, sites, collected.unresolved);
 
     let document_root_changed = if collected.document_root {
       graph.add_document_root(file)
@@ -155,7 +156,15 @@ impl ProjectIndex {
 
     let roots_changed = graph.set_roots(file, collected.roots);
 
-    calls_changed || document_root_changed || roots_changed
+    let yields: Vec<_> = collected.yields.iter().map(|site| site.call_site(file)).collect();
+
+    let yields_changed = if yields.is_empty() || graph.is_layout_used(file) {
+      graph.replace_layout_yields_from(file, &yields)
+    } else {
+      graph.assign_layout_yields(&builder.files_using_layout(file, &graph.templates()), &yields)
+    };
+
+    calls_changed || yields_changed || document_root_changed || roots_changed
   }
 
   fn remove_call_sites(&mut self, file: &str) -> bool {
