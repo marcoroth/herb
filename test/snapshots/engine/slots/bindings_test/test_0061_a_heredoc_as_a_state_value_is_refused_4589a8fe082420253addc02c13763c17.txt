@@ -1,0 +1,13 @@
+---
+source: "Engine::Slots::BindingsTest#test_0061_a heredoc as a state value is refused"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><%= render "shared/album_card", album: a, state: { label: <<~TEXT }
+  body
+TEXT
+ %></div>
+---
+`state:` seeds `label` with a heredoc, and the compiled binding cannot carry its body.
+Assign the text to a local variable first and pass that, like `label: text`.
+#<Herb::Location (location: (3:56)-(3:70))>

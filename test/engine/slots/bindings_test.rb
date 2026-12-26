@@ -11,6 +11,8 @@ require_relative "../../../lib/herb/engine/slots/visitor"
 module Engine
   module Slots
     class BindingsTest < Minitest::Spec
+      include SnapshotUtils
+
       Bindings = Herb::Engine::Slots::Bindings
 
       CARD = <<~ERB
@@ -420,6 +422,146 @@ module Engine
           location = error.diagnostics.fetch(0).location
 
           assert_equal "count: 1.5", source.lines.fetch(location.start.line - 1)[location.start.column...location.end.column]
+        end
+      end
+
+      {
+        "a comment between the previous argument and the state argument" => [
+          %(render "shared/album_card", album: a, # why),
+          %(  state: { open: modal_open })
+        ],
+        "a comment with a comma ahead of the state argument" => [
+          %(render "shared/album_card", album: a, # why, though,),
+          %(  state: { open: modal_open })
+        ],
+        "several comments ahead of the state argument" => [
+          %(render "shared/album_card", album: a, # one,),
+          %(  # two),
+          %(  state: { open: modal_open })
+        ],
+        "a comment after the state argument" => [
+          %(render "shared/album_card", album: a, state: { open: modal_open } # why, though)
+        ],
+        "several comments after the state argument" => [
+          %(render "shared/album_card", album: a, state: { open: modal_open } # one,),
+          %(  # two)
+        ],
+        "a comment on both sides of the state argument" => [
+          %(render "shared/album_card", album: a, # why, though),
+          %(  state: { open: modal_open } # because)
+        ],
+        "a comment between a leading state argument and the locals" => [
+          %(render state: { open: modal_open }, # why, though),
+          %(  partial: "shared/album_card", locals: { album: a })
+        ],
+        "a comment on both sides of the state argument in parentheses" => [
+          %{render("shared/album_card", album: a, # why, though},
+          %(  state: { open: modal_open } # because),
+          %{)}
+        ],
+        "a comment ahead of the state argument and a modifier" => [
+          %(render "shared/album_card", album: a, # why),
+          %(  state: { open: modal_open } if a)
+        ],
+        "a hash sign and a comma in a multibyte string ahead of a comment" => [
+          %(render "shared/album_card", album: "Zürich, # 🎉", # wäs, 🎉),
+          %(  state: { open: modal_open })
+        ],
+        "a heredoc on the line of the state argument" => [
+          %(render "shared/album_card", album: <<~TEXT, state: { open: modal_open }),
+          %(  body, # text),
+          %(TEXT),
+          ""
+        ],
+        "a heredoc body ahead of the state argument" => [
+          %(render "shared/album_card", album: <<~TEXT, # why, though),
+          %(  body, # text),
+          %(TEXT),
+          %(  state: { open: modal_open })
+        ],
+        "an interpolated heredoc body with a comma ahead of the state argument" => [
+          %(render "shared/album_card", album: <<~TEXT,),
+          %(  Zürich \#{[1, 2].join(", ")}),
+          %(TEXT),
+          %(  # why),
+          %(  state: { open: modal_open } # because)
+        ],
+        "two heredoc bodies ahead of the state argument" => [
+          %(render "shared/album_card", album: <<~ONE, title: <<~TWO,),
+          %(  one),
+          %(ONE),
+          %(  two),
+          %(TWO),
+          %(  state: { open: modal_open })
+        ],
+        "a heredoc body ahead of the state argument in parentheses" => [
+          %{render("shared/album_card", album: <<~TEXT,},
+          %(  body),
+          %(TEXT),
+          %(  state: { open: modal_open } # because),
+          %{)}
+        ],
+        "a heredoc body ahead of the state argument and a modifier" => [
+          %(render "shared/album_card", album: <<~TEXT,),
+          %(  body),
+          %(TEXT),
+          %(  state: { open: modal_open } if a)
+        ],
+        "a heredoc body between the state argument and the next one" => [
+          %(render "shared/album_card", album: <<~TEXT, state: { open: modal_open }, # why),
+          %(  body),
+          %(TEXT),
+          %(  title: a)
+        ],
+      }.each do |description, lines|
+        test "#{description} compiles to a valid call" do
+          with_project do
+            source = CALLER.sub(%(render "shared/album_card", album: a, state: { open: modal_open })) { lines.join("\n") }
+            visitor, src = compile(source)
+
+            assert_empty Prism.parse(src).errors
+            assert_empty visitor.diagnostics
+            assert_snapshot_matches(src, source)
+
+            view = View.new("<partial/>")
+            view.instance_eval(src)
+
+            assert_equal [{ bound: { "open" => false }, seeded: {} }], view.frames
+          end
+        end
+      end
+
+      {
+        "a heredoc as a state value" => [
+          %(state: { label: <<~TEXT }),
+          %(  body),
+          %(TEXT),
+          ""
+        ],
+        "a heredoc as a state value with its body inside the hash" => [
+          %(state: {),
+          %(  label: <<~TEXT.strip,),
+          %(    body),
+          %(  TEXT),
+          %(  open: modal_open),
+          %(})
+        ],
+      }.each do |description, lines|
+        test "#{description} is refused" do
+          with_project do
+            source = CALLER.sub("state: { open: modal_open }") { lines.join("\n") }
+            error = assert_raises(Herb::Engine::CompilationError) { compile(source) }
+
+            assert_snapshot_matches(error.diagnostics.map { |found| [found.message, found.suggestion, found.location.inspect].join("\n") }.join("\n\n"), source)
+          end
+        end
+      end
+
+      test "a shift operator in a state value is kept" do
+        with_project do
+          _, src = compile(caller_with("{ open: modal_open, count: 1 << 2 }"))
+
+          assert_match(/seeded: \{ "count" => \(1 << 2\) \}/, src)
         end
       end
     end

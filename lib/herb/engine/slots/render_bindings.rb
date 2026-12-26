@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 # typed: true
 
+require_relative "render_splice"
 require_relative "state_kinds"
 
 module Herb
@@ -13,7 +14,7 @@ module Herb
       # candidate for a binding to one of the caller's states and anything else is a seed.
       # The splice works on the argument's location, turned into an index into the tag's
       # content, so the stripped call is the original source minus exactly the `state:`
-      # argument and the comma that carried it.
+      # argument, the comma that carried it and the comments next to that comma.
       #
       module RenderBindings
         BARE_IDENTIFIER = /\A[a-z_][a-zA-Z0-9_]*\z/ #: Regexp
@@ -83,6 +84,13 @@ module Herb
           end
 
           source = state.default_value&.content.to_s
+
+          if Helpers.heredoc?(source)
+            problems << ["`state:` seeds `#{name}` with a heredoc, and the compiled binding cannot carry its body.", "Assign the text to a local variable first and pass that, like `#{name}: text`.", location]
+
+            return
+          end
+
           bare = state.kind == "bare" && BARE_IDENTIFIER.match?(source)
           refused = state.kind.to_s.to_sym
 
@@ -103,16 +111,7 @@ module Herb
 
           return nil unless from && to && from <= to && to <= value.length
 
-          before = value[0...from].to_s
-          after = value[to..].to_s
-
-          if after.match?(/\A\s*,/)
-            after = after.sub(/\A\s*,\s*/, "")
-          else
-            before = before.sub(/\s*,\s*\z/, "")
-          end
-
-          before + after
+          RenderSplice.without(value, from, to)
         end
 
         #: (untyped, Herb::Position) -> Integer?
