@@ -55,7 +55,7 @@ begin
     "x86-linux-musl"
   ].freeze
 
-  RCD_NATIVE_RUBY = "4.1.0-preview2"
+  RCD_NATIVE_RUBY = "4.1.0"
 
   exttask = Rake::ExtensionTask.new do |ext|
     ext.name = "herb"
