@@ -128,6 +128,7 @@ jobs:
         ruby:
           - "3.3"
           - "3.4"
+          # TODO: Add 4.1 once our development dependencies with native extensions support it. Building them from source is not an option, since the Charm gems and `sorbet-static` cannot be built that way.
 
     steps:
       - name: Checkout
@@ -141,6 +142,9 @@ jobs:
 
       - name: Render Templates
         run: bundle exec rake templates
+
+      - name: Vendor Prism
+        run: bundle exec rake prism:vendor
 
       - name: Compile Ruby extension
         run: bundle exec rake compile
