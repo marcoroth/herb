@@ -70,6 +70,10 @@ module Herb
           check_block_for_state(node, :conditional)
         end
 
+        def visit_erb_in_node(node)
+          visit_branching_node(node)
+        end
+
         def visit_erb_node(node)
           check_erb_expression(node, :expression)
         end

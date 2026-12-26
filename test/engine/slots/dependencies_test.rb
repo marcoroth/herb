@@ -626,6 +626,12 @@ module Engine
           assert_equal [[["@name"], :identity], [["@role"], :identity]], states, template
         end
       end
+
+      test "tracks each slot inside an in branch by its own state" do
+        states = dependencies_for("<% case @view %><% in 1 %><%= @name %><%= @role %><% end %>").values.map { |slot| [slot[:state], slot[:mode]] }
+
+        assert_equal [[["@name"], :identity], [["@role"], :identity]], states
+      end
     end
   end
 end

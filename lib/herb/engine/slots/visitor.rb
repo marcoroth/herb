@@ -1221,6 +1221,14 @@ module Herb
           visit_branching_node(node)
         end
 
+        def visit_erb_in_node(node)
+          node.statements.each_with_index do |child, index|
+            @path.push(index)
+            visit(child)
+            @path.pop
+          end
+        end
+
         def visit_erb_block_node(node)
           record_slot(node, :block) if erb_outputs?(node)
 

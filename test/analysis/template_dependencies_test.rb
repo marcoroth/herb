@@ -599,6 +599,6 @@ class TemplateDependenciesTest < Minitest::Spec
 
     nodes = analyzer.affected_nodes(path, "@post").map { |node| [node[:node_path], node[:type], node[:expression]] }
 
-    assert_equal [[[0], :conditional, "case @view"], [[0, 0, 0, 0], :text_content, "@post.name"]], nodes
+    assert_equal [[[0], :conditional, "case @view"], [[0, 0, 0, 0, 0], :text_content, "@post.name"]], nodes
   end
 end

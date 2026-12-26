@@ -90,6 +90,12 @@ module Engine
         assert_equal "yes", view.instance_eval(subtree(source).source_for(1))
         assert_equal "also", view.instance_eval(subtree(source).source_for(2))
       end
+
+      test "renders a loop inside an in branch without the rest of the branch" do
+        source = %(<div><% case @view %><% in :list %>Header<% @items.each do |item| %><p><%= item %></p><% end %>Footer<% end %></div>)
+
+        assert_equal "<p>One</p><p>Two</p>", render(source, 0, view: :list, items: ["One", "Two"])
+      end
     end
   end
 end
