@@ -142,7 +142,7 @@ export class Fragments {
         }
 
         for (const placed of this.delegate.placedSlots(scope, Number(key))) {
-          this.arm(placed.slot, Number(key), entry, placed.scope)
+          this.arm(placed.slot, Number(key), entry)
         }
       }
     }
@@ -264,7 +264,7 @@ export class Fragments {
     }
   }
 
-  private arm(slot: Slot, index: number, entry: FragmentEntry, scope: StateScope): void {
+  private arm(slot: Slot, index: number, entry: FragmentEntry): void {
     if (this.armed.has(slot)) {
       return
     }
@@ -272,13 +272,13 @@ export class Fragments {
     this.armed.add(slot)
 
     if (slot.branch !== entry.fallback) {
-      this.armPoll(slot, index, entry, scope)
+      this.armPoll(slot, index, entry)
 
       return
     }
 
     if (entry.mode === "async" || typeof IntersectionObserver === "undefined") {
-      this.trigger(slot, index, entry, scope)
+      this.trigger(slot, index, entry)
 
       return
     }
@@ -286,7 +286,7 @@ export class Fragments {
     const sentinel = this.sentinelFor(slot)
 
     if (!sentinel) {
-      this.trigger(slot, index, entry, scope)
+      this.trigger(slot, index, entry)
 
       return
     }
@@ -298,24 +298,26 @@ export class Fragments {
 
       observer.disconnect()
       this.observers.delete(slot)
-      this.trigger(slot, index, entry, scope)
+      this.trigger(slot, index, entry)
     })
 
     observer.observe(sentinel)
     this.observers.set(slot, observer)
   }
 
-  private trigger(slot: Slot, index: number, entry: FragmentEntry, scope: StateScope): void {
+  private trigger(slot: Slot, index: number, entry: FragmentEntry): void {
+    const scope = scopeOf(slot.region, slot.item)
+
     this.present(slot, entry)
     this.delegate.writeInternal(entry.state as string, scope)
 
     void this.delegate.requestBlock(scope.region, index).then((outcome) => {
       this.settle(outcome)
-      this.armPoll(slot, index, entry, scope)
+      this.armPoll(slot, index, entry)
     })
   }
 
-  private armPoll(slot: Slot, index: number, entry: FragmentEntry, scope: StateScope): void {
+  private armPoll(slot: Slot, index: number, entry: FragmentEntry): void {
     const every = entry.poll ?? 0
 
     if (every <= 0 || this.polls.has(slot)) {
@@ -337,7 +339,7 @@ export class Fragments {
           return
         }
 
-        void this.delegate.requestBlock(scope.region, index).then((outcome) => {
+        void this.delegate.requestBlock(slot.region, index).then((outcome) => {
           this.settle(outcome)
 
           if (this.polls.has(slot)) {

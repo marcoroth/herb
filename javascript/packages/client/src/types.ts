@@ -47,6 +47,7 @@ export type Restore = (live: Slot) => void
 
 export interface Inverse {
   address: SlotAddress
+  within: SlotAddress[]
   restore: Restore
 }
 

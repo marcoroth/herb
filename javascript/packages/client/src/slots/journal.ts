@@ -1,3 +1,5 @@
+import { ancestorsOf } from "./tree"
+
 import type { Inverse, Restore, RevertToken, Slot, SlotAddress, TransactionResult } from "../types"
 
 const MAX_KEPT = 50
@@ -5,7 +7,25 @@ const MAX_KEPT = 50
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
   slotAt(address: SlotAddress): Slot | null
-  afterWrites(addresses: SlotAddress[], write: () => void): boolean
+  isBusy(address: SlotAddress): boolean
+  afterWrites(addresses: SlotAddress[], write: () => void): void
+}
+
+function sameSlot(left: SlotAddress, right: SlotAddress): boolean {
+  return (
+    left.region === right.region &&
+    left.index === right.index &&
+    left.path.length === right.path.length &&
+    left.path.every((step, position) => step.collection === right.path[position].collection && step.key === right.path[position].key)
+  )
+}
+
+function dependent(left: Inverse, right: Inverse): boolean {
+  return (
+    sameSlot(left.address, right.address) ||
+    left.within.some((address) => sameSlot(address, right.address)) ||
+    right.within.some((address) => sameSlot(address, left.address))
+  )
 }
 
 export class Journal {
@@ -92,33 +112,58 @@ export class Journal {
     this.kept.delete(token)
     this.reverted.add(inverses)
 
-    const undo = () => this.undo(inverses)
-    const deferred = this.recording === inverses ? undo : this.deferred(undo)
+    const held = this.waitingOf(inverses)
+    const waiting = inverses.filter((inverse) => held.has(inverse))
 
-    if (!this.delegate.afterWrites(inverses.map((inverse) => inverse.address), deferred)) {
-      undo()
+    if (waiting.length > 0) {
+      const undo = () => this.undo(inverses, waiting)
+
+      this.delegate.afterWrites(waiting.map((inverse) => inverse.address), this.recording === inverses ? undo : this.deferred(undo))
     }
+
+    this.undo(inverses, inverses.filter((inverse) => !held.has(inverse)))
 
     return true
   }
 
-  private undo(inverses: Inverse[]): void {
+  private waitingOf(inverses: Inverse[]): Set<Inverse> {
+    const waiting = new Set(inverses.filter((inverse) => this.delegate.isBusy(inverse.address)))
+
+    for (const held of waiting) {
+      for (const inverse of inverses) {
+        if (!waiting.has(inverse) && dependent(inverse, held)) {
+          waiting.add(inverse)
+        }
+      }
+    }
+
+    return waiting
+  }
+
+  private undo(inverses: Inverse[], undone: Inverse[]): void {
     const previous = this.recording
+    const errors: unknown[] = []
 
     if (previous === inverses) {
       this.recording = null
     }
 
-    try {
-      for (const { address, restore } of [...inverses].reverse()) {
+    for (const { address, restore } of [...undone].reverse()) {
+      try {
         const live = this.delegate.slotAt(address)
 
         if (live) {
           restore(live)
         }
+      } catch (error) {
+        errors.push(error)
       }
-    } finally {
-      this.recording = previous
+    }
+
+    this.recording = previous
+
+    if (errors.length > 0) {
+      throw errors[0]
     }
   }
 
@@ -127,6 +172,10 @@ export class Journal {
       return
     }
 
-    this.recording.push({ restore: capture(), address: this.delegate.addressOf(slot) })
+    this.recording.push({
+      restore: capture(),
+      address: this.delegate.addressOf(slot),
+      within: ancestorsOf(slot).map((ancestor) => this.delegate.addressOf(ancestor)),
+    })
   }
 }

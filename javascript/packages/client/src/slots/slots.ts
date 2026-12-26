@@ -326,10 +326,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       const provisional = slot.provisional
 
       return (live) => {
-        this.update(live, before)
-
-        live.branch = previous
-        live.provisional = provisional
+        try {
+          this.update(live, before)
+        } finally {
+          live.branch = previous
+          live.provisional = provisional
+        }
       }
     })
 
@@ -671,20 +673,14 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return true
   }
 
-  afterWrites(addresses: SlotAddress[], write: () => void): boolean {
-    const ready = () => addresses.every((address) => {
-      const slot = this.slotAt(address)
+  isBusy(address: SlotAddress): boolean {
+    const slot = this.slotAt(address)
 
-      return !slot || !this.busy(slot)
-    })
+    return slot !== null && this.busy(slot)
+  }
 
-    if (ready()) {
-      return false
-    }
-
-    this.queued.push({ ready, write })
-
-    return true
+  afterWrites(addresses: SlotAddress[], write: () => void): void {
+    this.queued.push({ ready: () => !addresses.some((address) => this.isBusy(address)), write })
   }
 
   private ready(slot: Slot): boolean {

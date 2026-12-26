@@ -569,6 +569,154 @@ describe("a transaction that is reverted while a slot it wrote is being written"
   })
 })
 
+describe("a slot that shares a transaction with one being written", () => {
+  const PAGE = `<div><p><!--herb-slot:0-->first<!--/herb-slot:0--></p><p><!--herb-slot:1-->second<!--/herb-slot:1--></p></div>`
+
+  test("keeps a write made after the transaction is reverted", () => {
+    const index = mounted(PAGE)
+    const active = index.slot(FILE, 1)!
+    const { token } = index.transaction(() => {
+      index.update(index.slot(FILE, 0)!, "changed")
+      index.update(active, "changed too")
+    })
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        index.revert(token!)
+        index.update(index.slot(FILE, 0)!, "latest")
+      },
+    })
+
+    index.update(active, "outer")
+
+    expect(index.rangeOf(index.slot(FILE, 0)!).toString()).toBe("latest")
+    expect(index.rangeOf(active).toString()).toBe("second")
+  })
+
+  test("keeps a write to a nested region made after the transaction is reverted", () => {
+    const partial = "app/views/posts/_post.html.erb"
+    const index = mounted(
+      `<div><p><!--herb-region:${partial}:aaaaaaaa:0--><!--herb-slot:0-->first<!--/herb-slot:0--><!--/herb-region:${partial}--></p><p><!--herb-slot:1-->second<!--/herb-slot:1--></p></div>`,
+    )
+    const nested = index.slot(partial, 0)!
+    const active = index.slot(FILE, 1)!
+    const { token } = index.transaction(() => {
+      index.update(nested, "changed")
+      index.update(active, "changed too")
+    })
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        index.revert(token!)
+        index.update(nested, "latest")
+      },
+    })
+
+    index.update(active, "outer")
+
+    expect(index.rangeOf(nested).toString()).toBe("latest")
+    expect(index.rangeOf(active).toString()).toBe("second")
+  })
+
+  test("keeps an attribute written after the transaction is reverted", () => {
+    const index = mounted(`<div><a data-herb-slot="0:attribute:class" class="first">link</a><!--herb-slot:1-->second<!--/herb-slot:1--></div>`)
+    const attribute = index.slot(FILE, 0)!
+    const active = index.slot(FILE, 1)!
+    const { token } = index.transaction(() => {
+      index.setAttribute(attribute, "changed")
+      index.update(active, "changed too")
+    })
+    const unsubscribe = index.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        index.revert(token!)
+        index.setAttribute(attribute, "latest")
+      },
+    })
+
+    index.update(active, "outer")
+
+    expect(document.querySelector("a")!.className).toBe("latest")
+    expect(index.rangeOf(active).toString()).toBe("second")
+  })
+})
+
+describe("a subscriber that throws while a transaction is reverted", () => {
+  const COLLECTION =
+    `<ul><!--herb-slot:0:collection--><!--herb-item:0:a--><li>a</li><!--/herb-item:0--><!--herb-item:0:b--><li>b</li><!--/herb-item:0--><!--/herb-slot:0--></ul>` +
+    `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item--><!--herb-item:0:--><li>new</li><!--/herb-item:0--></template>`
+
+  test("does not hold back the other slots", () => {
+    const index = mounted(`<div><p><!--herb-slot:0-->first<!--/herb-slot:0--></p><p><!--herb-slot:1-->second<!--/herb-slot:1--></p></div>`)
+    const { token } = index.transaction(() => {
+      index.update(index.slot(FILE, 0)!, "changed")
+      index.update(index.slot(FILE, 1)!, "changed too")
+    })
+
+    let writes = 0
+
+    index.subscribe({
+      valueWritten: () => {
+        writes += 1
+
+        throw new Error(`write ${writes} failed`)
+      },
+    })
+
+    expect(() => index.revert(token!)).toThrow("write 1 failed")
+    expect([0, 1].map((slot) => index.rangeOf(index.slot(FILE, slot)!).toString())).toEqual(["first", "second"])
+  })
+
+  test("still restores a conditional that showed no branch", () => {
+    const index = mounted(
+      `<div><!--herb-slot:0:conditional--><!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->one</template>`,
+    )
+    const slot = index.slot(FILE, 0)!
+    const { token } = index.transaction(() => index.switchBranch(slot, 1))
+
+    index.subscribe({
+      valueWritten: () => {
+        throw new Error("subscriber failed")
+      },
+    })
+
+    expect(() => index.revert(token!)).toThrow("subscriber failed")
+    expect([slot.branch, index.rangeOf(slot).toString()]).toEqual([null, ""])
+  })
+
+  test("still removes the item that was added", () => {
+    const index = mounted(COLLECTION)
+    const slot = index.slot(FILE, 0)!
+    const { token } = index.transaction(() => index.addItem(slot, "c"))
+
+    index.subscribe({
+      itemRemoved: () => {
+        throw new Error("subscriber failed")
+      },
+    })
+
+    expect(() => index.revert(token!)).toThrow("subscriber failed")
+    expect([...slot.items.keys()]).toEqual(["a", "b"])
+    expect(document.querySelector("ul")!.textContent).toBe("ab")
+  })
+
+  test("still puts the items back in order", () => {
+    const index = mounted(COLLECTION)
+    const slot = index.slot(FILE, 0)!
+    const { token } = index.transaction(() => index.reconcileItems(slot, ["b", "a"]))
+
+    index.subscribe({
+      itemsMoving: () => {
+        throw new Error("subscriber failed")
+      },
+    })
+
+    expect(() => index.revert(token!)).toThrow("subscriber failed")
+    expect(document.querySelector("ul")!.textContent).toBe("ab")
+  })
+})
+
 describe("a subscriber that throws while queued writes run", () => {
   test("does not hold back the writes queued after it", () => {
     const index = mounted(`<div><!--herb-slot:0-->first<!--/herb-slot:0--></div>`)
