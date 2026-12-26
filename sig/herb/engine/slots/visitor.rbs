@@ -352,6 +352,9 @@ module Herb
         # : () -> Hash[String, Hash[String, untyped]]
         def manifest_bindings: () -> Hash[String, Hash[String, untyped]]
 
+        # : (untyped) -> Hash[String, untyped]?
+        def binding_entry: (untyped) -> Hash[String, untyped]?
+
         # : (String) -> bool
         def counted_state?: (String) -> bool
 

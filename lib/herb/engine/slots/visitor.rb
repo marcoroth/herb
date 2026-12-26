@@ -634,20 +634,28 @@ module Herb
         def manifest_bindings
           bindings = {} #: Hash[String, Hash[String, untyped]]
 
-          @render_bindings.each do |node, binding|
+          @render_bindings.each_key do |node|
             index = @indices[node]
+            entry = binding_entry(node)
 
-            next unless index
-            next if binding.fetch(:bound).empty?
-
-            bindings[index.to_s] = {
-              "identifier" => binding.fetch(:identifier),
-              "partial" => binding.fetch(:partial),
-              "states" => binding.fetch(:bound),
-            }
+            bindings[index.to_s] = entry if index && entry
           end
 
           bindings
+        end
+
+        #: (untyped) -> Hash[String, untyped]?
+        def binding_entry(node)
+          binding = @render_bindings[node]
+
+          return nil unless binding
+          return nil if binding.fetch(:bound).empty?
+
+          {
+            "identifier" => binding.fetch(:identifier),
+            "partial" => binding.fetch(:partial),
+            "states" => binding.fetch(:bound),
+          }
         end
 
         #: (String) -> bool
@@ -1465,6 +1473,8 @@ module Herb
             next if branching_shape?(shapes.fetch(0))
 
             positions = signatures.map { |_, found| found }
+            next unless positions.map { |found| found.map { |slot| binding_entry(slot.node) } }.uniq.one?
+
             shared = positions.fetch(0)
 
             annotation.dropped = true
