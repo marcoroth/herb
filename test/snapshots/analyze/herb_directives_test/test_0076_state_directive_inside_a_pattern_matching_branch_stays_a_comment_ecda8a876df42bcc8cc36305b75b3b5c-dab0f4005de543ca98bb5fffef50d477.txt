@@ -1,0 +1,48 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0076_state directive inside a pattern matching branch stays a comment"
+input: |2-
+<% case value %>
+<% in 1 %>
+  <%# herb:state (open: false) %>
+<% end %>
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBCaseMatchNode (location: (1:0)-(4:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case value " (location: (1:2)-(1:14))
+    │   ├── tag_closing: "%>" (location: (1:14)-(1:16))
+    │   ├── children: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:16)-(2:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── conditions: (1 item)
+    │   │   └── @ ERBInNode (location: (2:0)-(2:10))
+    │   │       ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   │       ├── content: " in 1 " (location: (2:2)-(2:8))
+    │   │       ├── tag_closing: "%>" (location: (2:8)-(2:10))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (2:10)-(3:2))
+    │   │           │   └── content: "\n  "
+    │   │           │
+    │   │           ├── @ ERBCommentNode (location: (3:2)-(3:33))
+    │   │           │   ├── tag_opening: "<%#" (location: (3:2)-(3:5))
+    │   │           │   ├── content: " herb:state (open: false) " (location: (3:5)-(3:31))
+    │   │           │   └── tag_closing: "%>" (location: (3:31)-(3:33))
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (3:33)-(4:0))
+    │   │               └── content: "\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:0)-(4:9))
+    │           ├── tag_opening: "<%" (location: (4:0)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:7))
+    │           └── tag_closing: "%>" (location: (4:7)-(4:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

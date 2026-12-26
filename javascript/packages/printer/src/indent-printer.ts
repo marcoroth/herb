@@ -52,7 +52,7 @@ export class IndentPrinter extends IdentityPrinter {
       this.visit(node.open_tag)
     }
 
-    if (node.body) {
+    if (node.body && !this.isBodyInsideOpenTag(node)) {
       this.indentLevel++
       node.body.forEach(child => this.visit(child))
       this.indentLevel--

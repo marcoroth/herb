@@ -1,0 +1,106 @@
+---
+source: "Analyze::ActionView::TagHelper::TagTest#test_0112_tag.div with integer attributes"
+input: "<%= tag.div(tabindex: -1, data: { limit: 1_000, mask: 0x1f, id: 123_456_789_012_345_678_901 }) %>"
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(1:97))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:97))
+        ├── open_tag:
+        │   └── @ ERBOpenTagNode (location: (1:0)-(1:97))
+        │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        │       ├── content: " tag.div(tabindex: -1, data: { limit: 1_000, mask: 0x1f, id: 123_456_789_012_345_678_901 }) " (location: (1:3)-(1:95))
+        │       ├── tag_closing: "%>" (location: (1:95)-(1:97))
+        │       ├── tag_name: "div" (location: (1:8)-(1:11))
+        │       ├── escape_disabled: false
+        │       ├── escape_dynamic: false
+        │       └── children: (4 items)
+        │           ├── @ HTMLAttributeNode (location: (1:12)-(1:24))
+        │           │   ├── name:
+        │           │   │   └── @ HTMLAttributeNameNode (location: (1:12)-(1:20))
+        │           │   │       └── children: (1 item)
+        │           │   │           └── @ LiteralNode (location: (1:12)-(1:20))
+        │           │   │               └── content: "tabindex"
+        │           │   │
+        │           │   │
+        │           │   ├── equals: ": " (location: (1:20)-(1:22))
+        │           │   └── value:
+        │           │       └── @ HTMLAttributeValueNode (location: (1:22)-(1:24))
+        │           │           ├── open_quote: ∅
+        │           │           ├── children: (1 item)
+        │           │           │   └── @ LiteralNode (location: (1:22)-(1:24))
+        │           │           │       └── content: "-1"
+        │           │           │
+        │           │           ├── close_quote: ∅
+        │           │           └── quoted: true
+        │           │
+        │           │
+        │           ├── @ HTMLAttributeNode (location: (1:34)-(1:46))
+        │           │   ├── name:
+        │           │   │   └── @ HTMLAttributeNameNode (location: (1:34)-(1:39))
+        │           │   │       └── children: (1 item)
+        │           │   │           └── @ LiteralNode (location: (1:34)-(1:39))
+        │           │   │               └── content: "data-limit"
+        │           │   │
+        │           │   │
+        │           │   ├── equals: ": " (location: (1:39)-(1:41))
+        │           │   └── value:
+        │           │       └── @ HTMLAttributeValueNode (location: (1:41)-(1:46))
+        │           │           ├── open_quote: ∅
+        │           │           ├── children: (1 item)
+        │           │           │   └── @ LiteralNode (location: (1:41)-(1:46))
+        │           │           │       └── content: "1000"
+        │           │           │
+        │           │           ├── close_quote: ∅
+        │           │           └── quoted: true
+        │           │
+        │           │
+        │           ├── @ HTMLAttributeNode (location: (1:48)-(1:58))
+        │           │   ├── name:
+        │           │   │   └── @ HTMLAttributeNameNode (location: (1:48)-(1:52))
+        │           │   │       └── children: (1 item)
+        │           │   │           └── @ LiteralNode (location: (1:48)-(1:52))
+        │           │   │               └── content: "data-mask"
+        │           │   │
+        │           │   │
+        │           │   ├── equals: ": " (location: (1:52)-(1:54))
+        │           │   └── value:
+        │           │       └── @ HTMLAttributeValueNode (location: (1:54)-(1:58))
+        │           │           ├── open_quote: ∅
+        │           │           ├── children: (1 item)
+        │           │           │   └── @ LiteralNode (location: (1:54)-(1:58))
+        │           │           │       └── content: "31"
+        │           │           │
+        │           │           ├── close_quote: ∅
+        │           │           └── quoted: true
+        │           │
+        │           │
+        │           └── @ HTMLAttributeNode (location: (1:60)-(1:91))
+        │               ├── name:
+        │               │   └── @ HTMLAttributeNameNode (location: (1:60)-(1:62))
+        │               │       └── children: (1 item)
+        │               │           └── @ LiteralNode (location: (1:60)-(1:62))
+        │               │               └── content: "data-id"
+        │               │
+        │               │
+        │               ├── equals: ": " (location: (1:62)-(1:64))
+        │               └── value:
+        │                   └── @ HTMLAttributeValueNode (location: (1:64)-(1:91))
+        │                       ├── open_quote: ∅
+        │                       ├── children: (1 item)
+        │                       │   └── @ LiteralNode (location: (1:64)-(1:91))
+        │                       │       └── content: "123456789012345678901"
+        │                       │
+        │                       ├── close_quote: ∅
+        │                       └── quoted: true
+        │
+        │
+        │
+        ├── tag_name: "div" (location: (1:8)-(1:11))
+        ├── body: []
+        ├── close_tag:
+        │   └── @ HTMLVirtualCloseTagNode (location: (1:97)-(1:97))
+        │       └── tag_name: "div" (location: (1:8)-(1:11))
+        │
+        ├── is_void: false
+        └── element_source: "ActionView::Helpers::TagHelper#tag"

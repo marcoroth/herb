@@ -98,7 +98,7 @@ static pm_visit_result_t search_local_variable_reads(const pm_node_t* node, void
   return PM_VISIT_DESCEND;
 }
 
-static pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
+pm_options_t* build_scope_options_from_context(analyze_ruby_context_T* context, size_t from, size_t to) {
   if (!context || !context->extracted_ruby || !context->extracted_ruby->root) { return NULL; }
   if (to <= from) { return NULL; }
 
@@ -555,6 +555,16 @@ static hb_array_T* prepend_stylesheet_link_tag_attributes(
   return attributes;
 }
 
+static escape_option_T escape_option_for_helper(const tag_helper_parse_context_T* parse_context) {
+  const char* helper_name = parse_context->matched_handler ? parse_context->matched_handler->name : NULL;
+  if (!helper_name) { return ESCAPE_ENABLED; }
+
+  bool is_turbo_frame_tag = strcmp(helper_name, "turbo_frame_tag") == 0;
+  if (!is_turbo_frame_tag && strcmp(helper_name, "tag") != 0) { return ESCAPE_ENABLED; }
+
+  return extract_escape_option(parse_context->info->call_node, is_turbo_frame_tag);
+}
+
 static AST_NODE_T* transform_tag_helper_with_attributes(
   AST_ERB_CONTENT_NODE_T* erb_node,
   analyze_ruby_context_T* context,
@@ -605,7 +615,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     discard_attribute_by_name(attributes, "extname", allocator);
     discard_attribute_by_name(attributes, "host", allocator);
     discard_attribute_by_name(attributes, "protocol", allocator);
-    discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+    discard_attribute_by_name(attributes, "skip_pipeline", allocator);
   }
 
   if (attributes && handler->name && strcmp(handler->name, "stylesheet_link_tag") == 0) {
@@ -619,7 +629,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     discard_attribute_by_name(attributes, "extname", allocator);
     discard_attribute_by_name(attributes, "host", allocator);
     discard_attribute_by_name(attributes, "protocol", allocator);
-    discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+    discard_attribute_by_name(attributes, "skip_pipeline", allocator);
   }
 
   if (attributes && handler->name && strcmp(handler->name, "image_tag") == 0) {
@@ -629,7 +639,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       IMAGE_TAG_PATH_OPTIONS,
       allocator
     );
-    discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+    discard_attribute_by_name(attributes, "skip_pipeline", allocator);
 
     AST_NODE_T* size_node = remove_attribute_by_name(attributes, "size");
 
@@ -887,11 +897,15 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
 
   hb_array_T* open_tag_children = attributes ? attributes : hb_array_pointer_new(0, allocator);
 
+  escape_option_T escape_option = escape_option_for_helper(parse_context);
+
   AST_ERB_OPEN_TAG_NODE_T* open_tag_node = ast_erb_open_tag_node_init(
     token_copy(erb_node->tag_opening, allocator),
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    escape_option == ESCAPE_DISABLED,
+    escape_option == ESCAPE_DYNAMIC,
     open_tag_children,
     erb_node->base.location.start,
     erb_node->base.location.end,
@@ -1105,6 +1119,8 @@ static AST_NODE_T* create_javascript_include_tag_element(
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    false,
+    false,
     attributes,
     erb_node->base.location.start,
     erb_node->base.location.end,
@@ -1154,7 +1170,7 @@ static hb_array_T* build_asset_tag_attributes(
   discard_attribute_by_name(attributes, "extname", allocator);
   discard_attribute_by_name(attributes, "host", allocator);
   discard_attribute_by_name(attributes, "protocol", allocator);
-  discard_attribute_by_name(attributes, "skip-pipeline", allocator);
+  discard_attribute_by_name(attributes, "skip_pipeline", allocator);
 
   return attributes;
 }
@@ -1242,6 +1258,8 @@ static AST_NODE_T* create_stylesheet_link_tag_element(
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    false,
+    false,
     attributes,
     erb_node->base.location.start,
     erb_node->base.location.end,
@@ -1456,11 +1474,15 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
 
   hb_array_T* open_tag_children = attributes ? attributes : hb_array_pointer_new(0, allocator);
 
+  escape_option_T escape_option = escape_option_for_helper(parse_context);
+
   AST_ERB_OPEN_TAG_NODE_T* open_tag_node = ast_erb_open_tag_node_init(
     token_copy(block_node->tag_opening, allocator),
     token_copy(block_node->content, allocator),
     token_copy(block_node->tag_closing, allocator),
     tag_name_token,
+    escape_option == ESCAPE_DISABLED,
+    escape_option == ESCAPE_DYNAMIC,
     open_tag_children,
     block_node->tag_opening->location.start,
     block_node->tag_closing->location.end,
@@ -1752,6 +1774,8 @@ static AST_NODE_T* transform_link_to_helper(
     token_copy(erb_node->content, allocator),
     token_copy(erb_node->tag_closing, allocator),
     tag_name_token,
+    false,
+    false,
     attributes,
     erb_node->base.location.start,
     erb_node->base.location.end,

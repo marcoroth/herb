@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, erbTagLocation } from "../utils/rule-utils.js"
 import {
   getTagLocalName,
   getAttribute,
@@ -59,7 +59,7 @@ class ERBNoStatementInScriptVisitor extends BaseRuleVisitor {
 
       this.addOffense(
         "Avoid `<% %>` tags inside `<script>`. Use `<%= %>` to interpolate values into JavaScript.",
-        child.location,
+        erbTagLocation(child),
       )
     }
   }

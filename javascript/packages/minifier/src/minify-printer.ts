@@ -1,6 +1,8 @@
 import { IdentityPrinter } from "@herb-tools/printer"
 
 import {
+  ERBContentNode,
+  Token,
   getTagName,
   isERBOutputNode,
   isHTMLTextNode,
@@ -80,6 +82,8 @@ export class MinifyPrinter extends IdentityPrinter {
   private attributeDepth = 0
   private attributeNameDepth = 0
   private attributeName: string | null = null
+  private attributeQuote: string | null = null
+  private attributeFromHelper = false
   private printingComment = false
   private lastRendered = ""
 
@@ -139,10 +143,12 @@ export class MinifyPrinter extends IdentityPrinter {
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
     if (this.attributeDepth > 0) {
+      const content = this.escapeAttributeContent(node.content)
+
       if (this.attributeName === "class") {
-        this.writeText(node.content)
+        this.writeText(content)
       } else {
-        this.emit(node.content)
+        this.emit(content)
       }
 
       return
@@ -154,6 +160,12 @@ export class MinifyPrinter extends IdentityPrinter {
     }
 
     this.writeText(node.content)
+  }
+
+  private escapeAttributeContent(content: string): string {
+    const escaped = this.attributeFromHelper ? content.replaceAll("&", "&amp;") : content
+
+    return this.attributeQuote === '"' ? escaped.replaceAll('"', "&quot;") : escaped
   }
 
   visitWhitespaceNode(_node: Nodes.WhitespaceNode): void {
@@ -226,6 +238,7 @@ export class MinifyPrinter extends IdentityPrinter {
     if (this.lastRendered !== "" && !/\s/.test(this.lastRendered)) this.emit(" ")
 
     const previousName = this.attributeName
+    const previousFromHelper = this.attributeFromHelper
 
     this.attributeName = node.name?.children
       ?.map(child => (isLiteralNode(child) ? child.content : ""))
@@ -238,16 +251,23 @@ export class MinifyPrinter extends IdentityPrinter {
       this.attributeNameDepth--
     }
 
-    if (node.equals) this.emit(node.equals.value.trim())
+    this.attributeFromHelper = !!node.equals && node.equals.value.trim() !== "="
+
+    if (node.equals) this.emit("=")
     if (node.equals && node.value) this.visit(node.value)
 
     this.attributeName = previousName
+    this.attributeFromHelper = previousFromHelper
   }
 
   visitHTMLAttributeValueNode(node: Nodes.HTMLAttributeValueNode): void {
     this.attributeDepth++
 
-    if (node.quoted) this.emit(node.open_quote?.value ?? '"')
+    const previousQuote = this.attributeQuote
+
+    this.attributeQuote = node.quoted ? (node.open_quote?.value ?? '"') : null
+
+    if (this.attributeQuote) this.emit(this.attributeQuote)
 
     const previousPendingSpace = this.pendingSpace
     const previousHasRenderedContent = this.hasRenderedContent
@@ -262,7 +282,21 @@ export class MinifyPrinter extends IdentityPrinter {
 
     if (node.quoted) this.emit(node.close_quote?.value ?? '"')
 
+    this.attributeQuote = previousQuote
     this.attributeDepth--
+  }
+
+  visitRubyLiteralNode(node: Nodes.RubyLiteralNode): void {
+    if (this.attributeDepth === 0) {
+      super.visitRubyLiteralNode(node)
+      return
+    }
+
+    this.printRubyOutput(node.content)
+  }
+
+  visitRubyHTMLAttributesSplatNode(node: Nodes.RubyHTMLAttributesSplatNode): void {
+    this.printRubyOutput(node.content)
   }
 
   visitHTMLCommentNode(node: Nodes.HTMLCommentNode): void {
@@ -307,7 +341,7 @@ export class MinifyPrinter extends IdentityPrinter {
     } else if (this.attributeNameDepth > 0) {
       // no separator inside an attribute name
     } else if (this.openTagDepth > 0) {
-      this.separate(false)
+      this.separate(output)
     } else if (output) {
       this.flushSpace()
     }
@@ -322,6 +356,15 @@ export class MinifyPrinter extends IdentityPrinter {
     }
 
     this.pendingNewline = endsInLineComment(content)
+  }
+
+  private printRubyOutput(content: string): void {
+    this.printERBNode(ERBContentNode.build({
+      tag_opening: Token.from("TOKEN_ERB_START", "<%="),
+      content: Token.from("TOKEN_ERB_CONTENT", ` ${content} `),
+      tag_closing: Token.from("TOKEN_ERB_END", "%>"),
+      valid: true,
+    }))
   }
 
   private minifyTagContent(content: string): string {

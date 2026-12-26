@@ -29,6 +29,12 @@ describe("actionview-no-session-in-partials", () => {
     assertOffenses(`<% if course.grants?(user, session) %><p>Edit</p><% end %>`, { fileName: "_course.html.erb" })
   })
 
+  test("flags the shorthand hash syntax", () => {
+    expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, { line: 1, column: 20, endLine: 1, endColumn: 27 })
+
+    assertOffenses('<%= render("items", session:) %>', { fileName: "_menu.html.erb" })
+  })
+
   test("flags any method called on the session", () => {
     for (const line of [1, 2, 3, 4]) {
       expectError(`${USE_MESSAGE} ${LOCAL_ADVICE}`, [line, 3])

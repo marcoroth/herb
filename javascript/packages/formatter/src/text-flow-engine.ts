@@ -38,7 +38,7 @@ export interface TextFlowDelegate extends TextFlowAnalyzerDelegate {
 
   push(line: string): void
   pushWithIndent(line: string): void
-  renderInlineElementAsString(element: HTMLElementNode): string
+  renderInlineElementAsString(element: HTMLElementNode): string | null
   visit(node: Node): void
   markOutputEnd(target: Node | Token): void
   collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] }
@@ -117,6 +117,15 @@ export class TextFlowEngine {
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
         const rendered = this.delegate.renderInlineElementAsString(child)
 
+        if (rendered === null) {
+          if (inlineContent) pushInlineContent()
+
+          this.delegate.visit(child)
+          processedIndices.add(index)
+
+          return { processedIndices, lastIndex: index }
+        }
+
         if (!rendered) break
 
         inlineContent += rendered
@@ -127,6 +136,8 @@ export class TextFlowEngine {
 
         if (inlineContent && isLineBreakingElement(child)) {
           pushInlineContent()
+
+          break
         }
       } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
@@ -200,6 +211,7 @@ export class TextFlowEngine {
   private visitRemainingChildrenAsTextFlow(children: Node[], processedIndices: Set<number>): void {
     let index = 0
     let textFlowBuffer: Node[] = []
+    let remainingAdjacentCount = 0
 
     const flushTextFlow = () => {
       if (textFlowBuffer.length > 0) {
@@ -222,7 +234,8 @@ export class TextFlowEngine {
         continue
       }
 
-      const adjacentCount = countAdjacentInlineElements(children, index, processedIndices)
+      const adjacentCount = remainingAdjacentCount || countAdjacentInlineElements(children, index, processedIndices)
+      remainingAdjacentCount = 0
 
       if (adjacentCount >= 2) {
         flushTextFlow()
@@ -232,7 +245,17 @@ export class TextFlowEngine {
 
         if (newProcessedIndices.size > 0) {
           newProcessedIndices.forEach(i => processedIndices.add(i))
-          index = lastIndex + 1
+          let passedCount = 0
+
+          for (; index <= lastIndex; index++) {
+            const passed = children[index]
+
+            if (isERBTagNode(passed) || isNode(passed, HTMLElementNode)) passedCount++
+
+            if (!processedIndices.has(index)) textFlowBuffer.push(passed)
+          }
+
+          remainingAdjacentCount = Math.max(0, adjacentCount - passedCount)
           continue
         }
       }
@@ -256,8 +279,14 @@ export class TextFlowEngine {
 
         if (node) {
           if (isNode(node, HTMLElementNode) && isLineBreakingElement(node)) {
-            this.delegate.pushWithIndent(this.delegate.renderInlineElementAsString(node))
-            this.delegate.markOutputEnd(node)
+            const rendered = this.delegate.renderInlineElementAsString(node)
+
+            if (rendered === null) {
+              this.delegate.visit(node)
+            } else {
+              this.delegate.pushWithIndent(rendered)
+              this.delegate.markOutputEnd(node)
+            }
           } else {
             this.delegate.visit(node)
           }

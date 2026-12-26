@@ -2,19 +2,13 @@ import { SourceOffsets, substringFromByteOffset } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import { isPartialFile } from "../utils/file-utils.js"
-import { requestStateReadsOf, strictLocalAdvice } from "../utils/request-state-utils.js"
+import { namedCallOf, readExpressionRangeOf, requestStateReadsOf, strictLocalAdvice } from "../utils/request-state-utils.js"
 
-import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
+import type { ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const NONCE_METHOD = "content_security_policy_nonce"
 const REASON = "since `request` is not the original request when the partial is rendered from a job or a broadcast"
-
-function namedCall(call: PrismNode | null): PrismNode | null {
-  if (!call?.messageLoc || !/^[a-z_]\w*[?!]?$/i.test(call.name)) return null
-
-  return call
-}
 
 export class ActionViewNoRequestInPartialsRule extends ParserRule {
   static ruleName = "actionview-no-request-in-partials"
@@ -47,16 +41,13 @@ export class ActionViewNoRequestInPartialsRule extends ParserRule {
 
     const offsets = new SourceOffsets(source)
 
-    return requestStateReadsOf(result, "request", offsets, context).map(({ node, call, defaultedLocal, mayBeLocal, baseOffset }) => {
-      const named = namedCall(call)
-      const { startOffset, length } = node.location
-      const endOffset = named ? named.messageLoc.startOffset + named.messageLoc.length : startOffset + length
-      const expressionLength = endOffset - startOffset
-      const expression = substringFromByteOffset(source, baseOffset + startOffset, expressionLength)
+    return requestStateReadsOf(result, "request", offsets, context).map(read => {
+      const { startOffset, length } = readExpressionRangeOf(read)
+      const expression = substringFromByteOffset(source, startOffset, length)
 
       return this.createOffense(
-        this.messageFor(named?.name ?? null, defaultedLocal, mayBeLocal, expression),
-        offsets.locationFromByteOffset(baseOffset + startOffset, expressionLength),
+        this.messageFor(namedCallOf(read.call)?.name ?? null, read.defaultedLocal, read.mayBeLocal, expression),
+        offsets.locationFromByteOffset(startOffset, length),
       )
     })
   }

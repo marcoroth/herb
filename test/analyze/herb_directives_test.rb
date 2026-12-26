@@ -397,6 +397,93 @@ module Analyze
       assert_parsed_snapshot("<%# herb:blahblah ", herb_directives: true)
     end
 
+    test "disable directive between the attributes of an open tag" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <div
+          class="a" <%# herb:disable html-no-title-attribute %>
+        >T</div>
+      HTML
+    end
+
+    test "disable directive inside a void element" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <input <%# herb:disable html-no-title-attribute %>>
+      HTML
+    end
+
+    test "disable directive inside an attribute value" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <div class="a <%# herb:disable html-no-title-attribute %>">T</div>
+      HTML
+    end
+
+    test "disable directive inside an attribute name" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <div data-<%# herb:disable html-no-title-attribute %>a="b">T</div>
+      HTML
+    end
+
+    test "disable directive inside an HTML comment" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <!-- <%# herb:disable html-no-title-attribute %> -->
+      HTML
+    end
+
+    test "disable directive inside pattern matching branches" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <% case value %>
+        <%# herb:disable html-no-title-attribute %>
+        <% in 1 %>
+          <%# herb:disable html-no-title-attribute %>
+        <% end %>
+      HTML
+    end
+
+    test "disable directive inside a doctype" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <!DOCTYPE <%# herb:disable html-doctype %> html>
+      HTML
+    end
+
+    test "disable directive inside an XML declaration" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <?xml version="1.0" <%# herb:disable herb-test %>?>
+      HTML
+    end
+
+    test "disable directive inside a CDATA section" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <![CDATA[ <%# herb:disable herb-test %> ]]>
+      HTML
+    end
+
+    test "state directive inside an open tag stays a comment" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <div <%# herb:state (open: false) %>>T</div>
+      HTML
+    end
+
+    test "state directive inside an attribute value stays a comment" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <div class="<%# herb:state (open: false) %>">T</div>
+      HTML
+    end
+
+    test "state directive inside an HTML comment stays a comment" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <!-- <%# herb:state (open: false) %> -->
+      HTML
+    end
+
+    test "state directive inside a pattern matching branch stays a comment" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <% case value %>
+        <% in 1 %>
+          <%# herb:state (open: false) %>
+        <% end %>
+      HTML
+    end
+
     test "state directive with adjacent string literals as default" do
       assert_parsed_snapshot(<<~HTML, herb_directives: true)
         <%# herb:state (label: "a" "b") %>

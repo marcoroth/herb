@@ -147,6 +147,21 @@ describe("buildRenderGraph", () => {
     ])
   })
 
+  test("finds call sites in postfix conditionals and ternaries", async () => {
+    const { callers } = await indexFor({
+      "app/views/posts/_card.html.erb": `<h1></h1>`,
+      "app/views/posts/_empty.html.erb": `<p></p>`,
+      "app/views/posts/index.html.erb": [
+        `<%= render "posts/card", post: post if post %>`,
+        `<%= render "posts/empty" unless post %>`,
+        `<%= post ? render("posts/card", index: index) : (render "posts/empty", title: "None") %>`,
+      ].join("\n"),
+    })
+
+    expect(callers.callersOf("app/views/posts/_card.html.erb").map(callSite => callSite.locals)).toEqual([["post"], ["index"]])
+    expect(callers.callersOf("app/views/posts/_empty.html.erb").map(callSite => callSite.locals)).toEqual([[], ["title"]])
+  })
+
   test("reports no call sites for a partial nothing renders", async () => {
     const { callers } = await indexFor({
       "app/views/posts/_orphan.html.erb": `<h1><%= title %></h1>`,

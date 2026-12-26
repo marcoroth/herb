@@ -1,9 +1,9 @@
-import { BaseRuleVisitor, decodeAttributeValue, decodeCharacterReferences } from "../utils/rule-utils.js"
-import { getAttribute, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode } from "@herb-tools/core"
+import { BaseRuleVisitor, decodeAttributeValue, decodeCharacterReferences, attributeValueLocation, tagNameLocation, locationFromContentRange, locationSpansContent } from "../utils/rule-utils.js"
+import { getAttribute, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode, Location } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLElementNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { HTMLElementNode, HTMLTextNode, LiteralNode, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 
 const BANNED_GENERIC_TEXT = [
   "read more",
@@ -71,6 +71,30 @@ function getStaticLinkText(element: HTMLElementNode, isRenderedPage: boolean): L
   return linkText
 }
 
+function visibleTextNodes(element: HTMLElementNode): (HTMLTextNode | LiteralNode)[] {
+  return element.body.flatMap(node => {
+    if (isHTMLElementNode(node)) return isHiddenElement(node) ? [] : visibleTextNodes(node)
+    if (isHTMLTextNode(node) || isLiteralNode(node)) return node.content.trim() ? [node] : []
+
+    return []
+  })
+}
+
+function linkTextLocation(element: HTMLElementNode): Location {
+  const nodes = visibleTextNodes(element)
+  const [first] = nodes
+  const last = nodes[nodes.length - 1]
+
+  if (!first || !nodes.every(node => locationSpansContent(node.location, node.content))) return tagNameLocation(element)
+
+  const leading = first.content.length - first.content.trimStart().length
+
+  return new Location(
+    locationFromContentRange(first.location.start, first.content, leading, 0).start,
+    locationFromContentRange(last.location.start, last.content, last.content.trimEnd().length, 0).end,
+  )
+}
+
 function getAriaAttributeValue(node: HTMLElementNode, attributeName: string): string | null | undefined {
   const attribute = getAttribute(node, attributeName)
 
@@ -106,14 +130,14 @@ class AvoidGenericLinkTextVisitor extends BaseRuleVisitor {
 
     if (label.trim()) {
       if (!containsText(label, linkText.text)) {
-        this.addOffense(this.labelMismatchMessage(linkText.source.trim()), node.location)
+        this.addOffense(this.labelMismatchMessage(linkText.source.trim()), attributeValueLocation(labelAttribute!))
         return
       }
 
       if (!isBannedText(label)) return
     }
 
-    this.addOffense(this.genericTextMessage(linkText.source.trim()), node.location)
+    this.addOffense(this.genericTextMessage(linkText.source.trim()), linkTextLocation(node))
   }
 
   private genericTextMessage(text: string): string {

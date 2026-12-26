@@ -238,7 +238,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `\`${read}\` reads a state inside an interpolated attribute that mixes other dynamic parts. A state write cannot supply the other values. Give the state its own attribute, or its own output outside this one.`,
-      node.location,
+      output.location,
     )
   }
 

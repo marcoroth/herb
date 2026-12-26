@@ -1,6 +1,6 @@
 use herb::nodes::*;
 use herb::union_types::*;
-use herb::{ParseResult, Position, Token, Visitor};
+use herb::{Location, ParseResult, Position, Token, Visitor};
 
 use crate::print_context::PrintContext;
 
@@ -140,6 +140,16 @@ pub trait Printer: Visitor + Default {
     self.write_token(tag_closing);
   }
 
+  fn emit_nodes(&mut self, nodes: &[AnyNode]) {
+    let mut remaining = nodes;
+
+    while let [node, rest @ ..] = remaining {
+      self.visit(node);
+
+      remaining = skip_repeated_helper_calls(node, rest);
+    }
+  }
+
   fn emit_document(&mut self, node: &DocumentNode) {
     self.visit_all(&node.children);
   }
@@ -231,9 +241,11 @@ pub trait Printer: Visitor + Default {
       }
     }
 
-    self.enter_indent();
-    self.visit_all(&node.body);
-    self.exit_indent();
+    if !has_helper_call_body(node) {
+      self.enter_indent();
+      self.visit_all(source_body(node));
+      self.exit_indent();
+    }
 
     if let Some(ref close_tag) = node.close_tag {
       match close_tag {
@@ -583,6 +595,72 @@ pub trait Printer: Visitor + Default {
   fn emit_ruby_render_keywords(&mut self, _node: &RubyRenderKeywordsNode) {}
   fn emit_ruby_parameter(&mut self, _node: &RubyParameterNode) {}
   fn emit_herb_state_declaration(&mut self, _node: &HerbStateDeclarationNode) {}
+}
+
+fn has_helper_call_body(element: &HTMLElementNode) -> bool {
+  let Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(ref open_tag)) = element.open_tag else {
+    return false;
+  };
+
+  if matches!(
+    element.close_tag,
+    Some(ERBEndNodeOrHTMLCloseTagNodeOrHTMLOmittedCloseTagNodeOrHTMLVirtualCloseTagNode::HTMLVirtualCloseTagNode(_))
+  ) {
+    return true;
+  }
+
+  if !element.is_void {
+    return false;
+  }
+
+  let body_location = element.body.first().and_then(|child| child.location());
+
+  match (open_tag.location, body_location) {
+    (Some(open_tag_location), Some(body_location)) => open_tag_location.start == body_location.start,
+    _ => false,
+  }
+}
+
+fn source_body(element: &HTMLElementNode) -> &[AnyNode] {
+  let (Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(open_tag)), [AnyNode::CDATANode(cdata)]) =
+    (&element.open_tag, element.body.as_slice())
+  else {
+    return &element.body;
+  };
+
+  match (open_tag.location, cdata.location) {
+    (Some(open_tag_location), Some(cdata_location)) if open_tag_location.start == cdata_location.start => &cdata.children,
+    _ => &element.body,
+  }
+}
+
+fn helper_call_location(node: &AnyNode) -> Option<Location> {
+  let AnyNode::HTMLElementNode(element) = node else {
+    return None;
+  };
+
+  match element.open_tag {
+    Some(ERBOpenTagNodeOrHTMLConditionalOpenTagNodeOrHTMLOpenTagNode::ERBOpenTagNode(ref open_tag)) => open_tag.location,
+    _ => None,
+  }
+}
+
+fn skip_repeated_helper_calls<'a>(node: &AnyNode, mut nodes: &'a [AnyNode]) -> &'a [AnyNode] {
+  let Some(call) = helper_call_location(node) else {
+    return nodes;
+  };
+
+  let separator_location = Some(Location::new(call.start, call.start));
+
+  while let [AnyNode::HTMLTextNode(separator), element, rest @ ..] = nodes {
+    if separator.location != separator_location || helper_call_location(element) != Some(call) {
+      break;
+    }
+
+    nodes = rest;
+  }
+
+  nodes
 }
 
 fn ensure_locations(tracked_locations: bool, node_type: &str) -> Result<(), PrintError> {

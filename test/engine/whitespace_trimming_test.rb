@@ -534,5 +534,40 @@ module Engine
       assert_compiled_snapshot(template)
       assert_evaluated_snapshot(template, enforce_erubi_equality: true)
     end
+
+    test "trims a directive line inside an element" do
+      template = "<div>\n  <%# herb:disable all %>\n  hi\n</div>\n"
+
+      assert_compiled_snapshot(template, parser_options: { herb_directives: true })
+      assert_evaluated_snapshot(template, parser_options: { herb_directives: true }, enforce_erubi_equality: true)
+    end
+
+    test "trims a directive line between attributes" do
+      template = "<div\n  <%# herb:disable all %>\n  class=\"a\"\n></div>\n"
+
+      assert_compiled_snapshot(template, parser_options: { herb_directives: true })
+      assert_evaluated_snapshot(template, parser_options: { herb_directives: true }, enforce_erubi_equality: true)
+    end
+
+    test "trims a directive line inside an attribute value" do
+      template = "<div title=\"a\n<%# herb:disable all %>\nb\"></div>\n"
+
+      assert_compiled_snapshot(template, parser_options: { herb_directives: true })
+      assert_evaluated_snapshot(template, parser_options: { herb_directives: true }, enforce_erubi_equality: true)
+    end
+
+    test "trims a directive line inside an HTML comment" do
+      template = "<!-- a\n<%# herb:disable all %>\nb -->\n"
+
+      assert_compiled_snapshot(template, parser_options: { herb_directives: true })
+      assert_evaluated_snapshot(template, parser_options: { herb_directives: true }, enforce_erubi_equality: true)
+    end
+
+    test "trims a directive line inside a pattern matching branch" do
+      template = "<% case 1 %>\n<% in 1 %>\n  <%# herb:disable all %>\n  hi\n<% end %>\n"
+
+      assert_compiled_snapshot(template, parser_options: { herb_directives: true })
+      assert_evaluated_snapshot(template, parser_options: { herb_directives: true }, enforce_erubi_equality: true)
+    end
   end
 end

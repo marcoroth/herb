@@ -90,6 +90,24 @@ module Analyze::ActionView::TagHelper
       HTML
     end
 
+    test "turbo_frame_tag with escape false option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag "tray", title: "&amp;", escape: false %>
+      HTML
+    end
+
+    test "turbo_frame_tag with escape nil option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag "tray", title: "&amp;", escape: nil %>
+      HTML
+    end
+
+    test "turbo_frame_tag with escape option from a variable" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag "tray", title: "&amp;", escape: @escape %>
+      HTML
+    end
+
     test "turbo_frame_tag with adjacent string literals" do
       assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= turbo_frame_tag "tray" "_one" %>

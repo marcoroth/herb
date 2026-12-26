@@ -14,7 +14,7 @@ require_relative "engine/slots/visitor"
 class Herb::CLI
   include Herb::Colors
 
-  attr_accessor :json, :silent, :log_file, :no_timing, :local, :escape, :no_escape, :freeze, :debug, :tool, :strict, :analyze, :track_whitespace, :track_locations, :verbose, :isolate, :arena_stats, :leak_check, :action_view_helpers, :no_trim, :optimize, :slots, :scoped_styles, :inline_css, :file_timeout, :port
+  attr_accessor :json, :silent, :log_file, :no_timing, :local, :escape, :no_escape, :freeze, :debug, :tool, :strict, :analyze, :track_whitespace, :track_locations, :verbose, :isolate, :arena_stats, :leak_check, :action_view_helpers, :no_trim, :optimize, :slots, :scoped_styles, :inline_css, :file_timeout, :host, :port
 
   def initialize(args)
     @args = args
@@ -285,6 +285,10 @@ class Herb::CLI
 
       parser.on("--no-timing", "Disable timing output") do
         self.no_timing = true
+      end
+
+      parser.on("--host HOST", "Address the dev server listens on (for dev command) (default: HERB_DEV_HOST or 127.0.0.1)") do |host|
+        self.host = host
       end
 
       parser.on("--port PORT", Integer, "Port for the dev server (for dev command)") do |port|
@@ -1069,7 +1073,7 @@ class Herb::CLI
 
   def dev_restart
     require_relative "dev/runner"
-    Herb::Dev::Runner.new(path: @file || ".", port: port).restart
+    Herb::Dev::Runner.new(path: @file || ".", host: host, port: port).restart
   end
 
   def dev_status
@@ -1079,7 +1083,7 @@ class Herb::CLI
 
   def run_dev_server
     require_relative "dev/runner"
-    Herb::Dev::Runner.new(path: @file || ".", port: port).run
+    Herb::Dev::Runner.new(path: @file || ".", host: host, port: port).run
   end
 
   def diff_files

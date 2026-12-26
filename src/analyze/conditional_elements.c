@@ -556,9 +556,31 @@ static bool transform_conditional_elements_visitor(const AST_NODE_T* node, void*
       return false;
     }
 
+    case AST_ERB_CASE_MATCH_NODE: {
+      AST_ERB_CASE_MATCH_NODE_T* case_match_node = (AST_ERB_CASE_MATCH_NODE_T*) node;
+      transform_conditional_elements_in_array(case_match_node->children, context);
+
+      for (size_t i = 0; i < hb_array_size(case_match_node->conditions); i++) {
+        AST_NODE_T* in_node = (AST_NODE_T*) hb_array_pointer_get(case_match_node->conditions, i);
+        if (in_node) { herb_visit_node(in_node, transform_conditional_elements_visitor, data); }
+      }
+
+      if (case_match_node->else_clause) {
+        herb_visit_node((AST_NODE_T*) case_match_node->else_clause, transform_conditional_elements_visitor, data);
+      }
+
+      return false;
+    }
+
     case AST_ERB_WHEN_NODE: {
       AST_ERB_WHEN_NODE_T* when_node = (AST_ERB_WHEN_NODE_T*) node;
       transform_conditional_elements_in_array(when_node->statements, context);
+      return false;
+    }
+
+    case AST_ERB_IN_NODE: {
+      AST_ERB_IN_NODE_T* in_node = (AST_ERB_IN_NODE_T*) node;
+      transform_conditional_elements_in_array(in_node->statements, context);
       return false;
     }
 

@@ -1,0 +1,24 @@
+---
+source: "Analyze::PostfixConditionalTest#test_0035_string literal on its own line"
+input: |2-
+<%=
+  'é' if x %>
+options: {transform_conditionals: true}
+---
+@ DocumentNode (location: (1:0)-(2:13))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(2:13))
+        ├── tag_opening: "<%" (location: (1:0)-(1:0))
+        ├── content: " if x " (location: (1:0)-(2:13))
+        ├── tag_closing: "%>" (location: (2:13)-(2:13))
+        ├── then_keyword: ∅
+        ├── statements: (1 item)
+        │   └── @ HTMLTextNode (location: (2:2)-(2:5))
+        │       └── content: "é"
+        │
+        ├── subsequent: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (2:13)-(2:13))
+                ├── tag_opening: "<%" (location: (2:13)-(2:13))
+                ├── content: " end " (location: (2:13)-(2:13))
+                └── tag_closing: "%>" (location: (2:13)-(2:13))

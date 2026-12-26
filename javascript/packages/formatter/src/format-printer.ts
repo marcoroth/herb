@@ -156,6 +156,13 @@ function getOpenTagClosing(element: HTMLElementNode): Token | null {
   return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_closing : null
 }
 
+/**
+ * Checks if an element is an Action View helper call without a block, whose body comes from the call's arguments.
+ */
+function hasHelperCallBody(element: HTMLElementNode): boolean {
+  return isNode(element.open_tag, ERBOpenTagNode) && !isNode(element.close_tag, ERBEndNode)
+}
+
 const MARKER_CANDIDATE_RANGES = [[0xFDD0, 0xFDEF], [0xE000, 0xF8FF]]
 
 function characterNotIn(source: string): string | null {
@@ -829,7 +836,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         if (preservedIsMultiline) {
           this.markEmbeddedNewline()
         }
-      } else if (node.body.length > 0) {
+      } else if (node.body.length > 0 && !hasHelperCallBody(node)) {
         this.visitHTMLElementBody(node.body, node)
       }
 
@@ -1557,48 +1564,16 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitERBIfNode(node: ERBIfNode) {
     this.trackBoundary(node, () => {
+      this.printERBNode(node)
+
       if (this.inlineMode) {
-        this.printERBNode(node)
-
-        node.statements.forEach(child => {
-          if (isNode(child, HTMLAttributeNode)) {
-            this.lines.push(" ")
-            this.attributeRenderer.indentLevel = this.indentLevel
-            this.lines.push(this.attributeRenderer.renderAttribute(child, this.currentTagName))
-          } else {
-            const shouldAddSpaces = this.attributeRenderer.isInTokenListAttribute
-
-            if (shouldAddSpaces) {
-              this.lines.push(" ")
-            }
-
-            this.visit(child)
-
-            if (shouldAddSpaces) {
-              this.lines.push(" ")
-            }
-          }
-        })
-
-        const hasHTMLAttributes = node.statements.some(child => isNode(child, HTMLAttributeNode))
-        const isTokenList = this.attributeRenderer.isInTokenListAttribute
-
-        if ((hasHTMLAttributes || isTokenList) && node.end_node) {
-          this.lines.push(" ")
-        }
-
-        if (node.subsequent) this.visit(node.subsequent)
-        if (node.end_node) this.visit(node.end_node)
+        this.visitInlineStatements(node.statements, statement => this.visit(statement))
       } else {
-        this.printERBNode(node)
-
-        this.withIndent(() => {
-          this.visitStatements(node.statements, node)
-        })
-
-        if (node.subsequent) this.visit(node.subsequent)
-        if (node.end_node) this.visit(node.end_node)
+        this.visitBranchStatements(node.statements, node)
       }
+
+      if (node.subsequent) this.visit(node.subsequent)
+      if (node.end_node) this.visit(node.end_node)
     })
   }
 
@@ -1608,10 +1583,31 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private visitBranchStatements(statements: Node[], branch: Node | null = null) {
     if (this.inlineMode) {
-      this.visitAll(statements)
+      this.visitInlineStatements(statements)
     } else {
       this.withIndent(() => this.visitStatements(statements, branch))
     }
+  }
+
+  /**
+   * Visits statements inline, with a space between an HTML attribute and the ERB tag after it.
+   * Without the space, `disabled <%= name %>` would turn into a single attribute.
+   *
+   * Attributes never go through `visit()`, and other statements only do for `if`, because the layout depends on
+   * which nodes `captureNodes()` sees there.
+   */
+  private visitInlineStatements(statements: Node[], visitStatement = (statement: Node) => statement.accept(this)) {
+    statements.forEach((statement, index) => {
+      const next = statements[index + 1]
+
+      if (!isNode(statement, HTMLAttributeNode)) return visitStatement(statement)
+
+      statement.accept(this)
+
+      if (next && !isNode(next, HTMLAttributeNode)) this.pushToLastLine(" ")
+    })
+
+    if (statements.some(statement => isNode(statement, HTMLAttributeNode))) this.pushToLastLine(" ")
   }
 
   visitERBElseNode(node: ERBElseNode) {
@@ -1966,7 +1962,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       if (siblings && index !== undefined && index > 0) {
         const prevSibling = siblings[index - 1]
 
-        if (isAsciiWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode)) {
+        if (isAsciiWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode) || isNode(prevSibling, HTMLAttributeNode)) {
           hasSpaceBefore = true
         }
 
@@ -2001,7 +1997,11 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   /**
    * Render an inline element as a string
    */
-  renderInlineElementAsString(element: HTMLElementNode): string {
+  renderInlineElementAsString(element: HTMLElementNode): string | null {
+    if (isNode(element.open_tag, ERBOpenTagNode)) {
+      return this.tryRenderInlineHelperElement(element)
+    }
+
     const tagName = getTagName(element)
     const tagClosing = getOpenTagClosing(element)
 
@@ -2023,21 +2023,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   /**
    * Render an element with an empty body as its opening and closing tag, or null when the body has content.
-   * An Action View helper element renders as its helper call and the `<% end %>` of its block, or null when either spans several lines.
    * `tryRenderInlineFull` rejects an empty body, so a run of adjacent inline elements renders it here to keep it in the run.
    */
   private tryRenderEmptyInlineElement(element: HTMLElementNode): string | null {
     if (element.body.length > 0) return null
-
-    if (isNode(element.open_tag, ERBOpenTagNode)) {
-      const renderTag = (tag: Node | null) => tag ? this.withInlineMode(() => this.capture(() => this.visit(tag))).join("\n") : ""
-      const call = renderTag(element.open_tag)
-      const end = renderTag(element.close_tag)
-
-      if (call.includes("\n") || end.includes("\n")) return null
-
-      return call + this.openingTagSentinel(element.open_tag) + end
-    }
 
     if (!isHTMLOpenTagNode(element.open_tag)) return null
 
@@ -2095,7 +2084,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const tagName = getTagName(element)
     const tagClosing = getOpenTagClosing(element)
 
-    if (element.is_void || tagClosing?.value === "/>") {
+    if (isNode(element.open_tag, ERBOpenTagNode) || element.is_void || tagClosing?.value === "/>") {
       return this.renderInlineElementAsString(element)
     }
 
@@ -2155,6 +2144,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Try to render a complete element inline including opening tag, children, and closing tag
    */
   private tryRenderInlineFull(_node: HTMLElementNode, tagName: string, attributes: HTMLAttributeNode[], children: Node[]): string | null {
+    if (isNode(_node.open_tag, ERBOpenTagNode)) {
+      return this.tryRenderInlineHelperElement(_node)
+    }
+
     const openTagChildren = getOpenTagChildren(_node)
     const inlineNodes = this.extractInlineNodes(openTagChildren)
 
@@ -2168,6 +2161,28 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     result += `</${tagName}>`
 
     return result
+  }
+
+  /**
+   * Render an Action View helper element as its helper call, with its block body and `<% end %>` when it takes a block.
+   * Returns null when the call, the body or the end tag cannot be rendered on one line.
+   * The body of a helper without a block comes from the call's arguments, so it is never rendered separately.
+   */
+  private tryRenderInlineHelperElement(element: HTMLElementNode): string | null {
+    const render = (node: Node) => this.withInlineMode(() => this.capture(() => this.visit(node))).join("\n")
+    const call = render(element.open_tag!) + this.openingTagSentinel(element.open_tag)
+
+    if (!isNode(element.close_tag, ERBEndNode)) {
+      return call.includes("\n") ? null : call
+    }
+
+    const body = this.tryRenderChildrenInline(element.body, getTagName(element), element)
+
+    if (body === null) return null
+
+    const result = call + body + render(element.close_tag)
+
+    return result.includes("\n") ? null : result
   }
 
   /**
@@ -2290,6 +2305,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     for (const child of children) {
       if (isNode(child, HTMLTextNode)) {
         content += child.content
+      } else if (isNode(child, HTMLElementNode) && isNode(child.open_tag, ERBOpenTagNode)) {
+        content += this.tryRenderInlineHelperElement(child) ?? this.reconstructERBNode(child.open_tag, true)
       } else if (isNode(child, HTMLElementNode)) {
         const tagName = getTagName(child)
         const attributes = filterNodes(getOpenTagChildren(child), HTMLAttributeNode)
