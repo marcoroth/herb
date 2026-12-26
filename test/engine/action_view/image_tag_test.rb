@@ -84,7 +84,7 @@ module Engine
       end
 
       test "image_tag with a heredoc nested in the size" do
-        assert_optimized_snapshot(<<~'ERB', { width: 16 })
+        assert_optimized_snapshot(<<~ERB, { width: 16 })
           <%= image_tag "/icon.png", size: format(<<~SIZE.chomp, width)
             %dx32
           SIZE

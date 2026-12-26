@@ -127,25 +127,25 @@ module Analyze::ActionView::AssetTagHelper
     end
 
     test "image_tag with a ternary size" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= image_tag "icon.png", size: large ? "32x32" : "16x16" %>
       HTML
     end
 
     test "image_tag with an operator in the size" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= image_tag "icon.png", size: width + "x32" %>
       HTML
     end
 
     test "image_tag with a method call size" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= image_tag "icon.png", size: icon.size %>
       HTML
     end
 
     test "image_tag with a ternary size in a braced hash" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= image_tag "icon.png", { size: large ? "32x32" : "16x16" } %>
       HTML
     end
@@ -166,7 +166,7 @@ module Analyze::ActionView::AssetTagHelper
     end
 
     test "image_tag with a heredoc nested in the size" do
-      assert_parsed_snapshot(<<~'HTML', action_view_helpers: true)
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= image_tag "icon.png", size: format(<<~SIZE.chomp, width)
           %dx32
         SIZE
