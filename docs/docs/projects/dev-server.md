@@ -13,7 +13,7 @@ herb dev [directory] [--host 127.0.0.1] [--port 8592]
 
 The server starts watching all template files in the directory, diffs changes using the Herb diff engine, and broadcasts updates to connected clients.
 
-## Listening Address <Badge type="tip" text="^0.11.4" />
+## Listening Address <Badge type="tip" text="^0.12.0" />
 
 The server listens on `127.0.0.1` by default, so only programs on the same machine can connect to it. Set `HERB_DEV_HOST` to the address of another interface to listen there, or to `0.0.0.0` to listen on all IPv4 interfaces:
 
@@ -60,7 +60,7 @@ docker run -e HERB_DEV_HOST=0.0.0.0 -p 127.0.0.1:8592:8592 my-app
 The dev server has no authentication. Any client that can reach the address can read your project path, templates and errors, so only listen on another interface when you trust its network.
 :::
 
-## Allowed Origins <Badge type="tip" text="^0.11.4" />
+## Allowed Origins <Badge type="tip" text="^0.12.0" />
 
 The server accepts a WebSocket connection only from a page it trusts, so a page from another site open in the same browser cannot read your templates and their errors. By default it trusts:
 
@@ -99,7 +99,7 @@ The dev server consists of two parts:
 - **Server** (`lib/herb/dev/`): Ruby WebSocket server that watches files and broadcasts changes
 - **Client** (part of `@herb-tools/dev-tools`): connects to the server and applies DOM patches
 
-## Remote Development <Badge type="tip" text="^0.11.4" />
+## Remote Development <Badge type="tip" text="^0.12.0" />
 
 The client connects to `ws://localhost:8592` by default, which only works when the browser runs on the same machine as the dev server. When you open your application from another machine, forward a path on the application's own host to the dev server. The connection then uses the same host and certificate as the page.
 
