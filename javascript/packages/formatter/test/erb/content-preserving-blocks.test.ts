@@ -181,6 +181,12 @@ describe("content-preserving ERB blocks (#1702)", () => {
       `)
     })
 
+    test.each(["pre", "textarea"])("keeps the closing tag on the last line of a %s", (tagName) => {
+      expectFormattedToMatch(`<%= content_tag :${tagName} do %>  a\n   b<% end %>`)
+      expectFormattedToMatch(`<%= content_tag :${tagName} do %>a<% end %>`)
+      expectFormattedToMatch(`<div>\n  <%= tag.${tagName} do %>  <%= a %>\n   b<% end %>\n</div>`)
+    })
+
     test("content_tag with an uppercase tag name", () => {
       expectFormattedToMatch(dedent`
         <%= content_tag :SCRIPT do %>

@@ -840,7 +840,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
         this.visitHTMLElementBody(node.body, node)
       }
 
-      if (node.close_tag) {
+      if (isNode(node.close_tag, ERBEndNode) && isContentPreserving(node)) {
+        this.pushToLastLine(this.reconstructERBNode(node.close_tag, true))
+      } else if (node.close_tag) {
         this.visit(node.close_tag)
       }
     }, preservedIsMultiline)
@@ -1469,7 +1471,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.printERBNode(node)
 
       if (this.isContentPreservingBlock(node)) {
-        this.visitPreservedERBBlockBody(node)
+        if (this.visitPreservedERBBlockBody(node)) return
       } else {
         const visitBody = () => {
           const body = this.appendOpeningLineComment(node.body, node)
@@ -1495,9 +1497,25 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     })
   }
 
-  private visitPreservedERBBlockBody(node: ERBBlockNode | ERBIterationBlockNode): void {
+  /**
+   * Prints the body as written. Returns true when it also printed the closing tag, because
+   * a line break before the closing tag of a `pre` or `textarea` would become part of its content.
+   */
+  private visitPreservedERBBlockBody(node: ERBBlockNode | ERBIterationBlockNode): boolean {
     const raw = node.body.map(child => IdentityPrinter.print(child)).join("")
     const lines = raw.split("\n")
+
+    const hasClauses = node.rescue_clause || node.else_clause || node.ensure_clause
+    const isPreformatted = ["pre", "textarea"].includes(this.resolveERBBlockTagName(node) ?? "")
+    const endsOnOwnLine = lines.length > 1 && lines[lines.length - 1].trim() === ""
+
+    if (isPreformatted && node.end_node && !hasClauses && !endsOnOwnLine) {
+      this.pushToLastLine(lines[0])
+      lines.slice(1).forEach(line => this.push(line))
+      this.pushToLastLine(this.reconstructERBNode(node.end_node, true))
+
+      return true
+    }
 
     if (lines.length > 0 && lines[0].trim() !== "") this.pushToLastLine(lines[0])
 
@@ -1506,6 +1524,8 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (lines.length > 0 && lines[lines.length - 1].trim() === "") lines.pop()
 
     lines.forEach(line => this.push(line))
+
+    return false
   }
 
   private isContentPreservingBlock(node: ERBBlockNode | ERBIterationBlockNode): boolean {

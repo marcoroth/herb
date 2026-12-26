@@ -19,6 +19,26 @@ describe("@herb-tools/formatter - ActionView Helpers", () => {
     })
   })
 
+  test.each(["pre", "textarea", "script"])("content_tag :%s keeps its body as written", (tagName) => {
+    const block = `<%= content_tag :${tagName} do %>  a\n   b<% end %>`
+
+    expect(formatter.format(block)).toEqual(block)
+  })
+
+  test("content_tag :pre between inline elements keeps its body as written", () => {
+    const source = "<p><b>a</b><%= content_tag :pre do %>  a\n   b<% end %><b>b</b></p>"
+    const formatted = "<p>\n  <b>a</b>\n\n  <%= content_tag :pre do %>  a\n   b<% end %>\n\n  <b>b</b>\n</p>"
+
+    expect(formatter.format(source)).toEqual(formatted)
+    expect(formatter.format(formatted)).toEqual(formatted)
+  })
+
+  test("content_tag :pre with its closing tag on its own line is unchanged", () => {
+    const source = "<div>\n  <%= content_tag :pre do %>\n    a\n  <% end %>\n</div>"
+
+    expect(formatter.format(source)).toEqual(source)
+  })
+
   test("tag.div with multiline data hash preserves original source", () => {
     const source = dedent`
       <%= tag.div(
