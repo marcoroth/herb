@@ -37,6 +37,16 @@ describe("actionview-no-unnecessary-html-safe", () => {
     assertOffenses(`<%= %q(<b>Sale</b>).html_safe %>`)
   })
 
+  it("flags adjacent String literals", () => {
+    expectError('Avoid calling `.html_safe` on the String literal `"Sale" " now"`. Write the content directly in the template instead.')
+
+    assertOffenses(`<%= ("Sale" " now").html_safe %>`)
+  })
+
+  it("passes for a String literal next to an interpolated String", () => {
+    expectNoOffenses('<%= ("Sale" " #{name}").html_safe %>')
+  })
+
   it("flags a call with explicit parentheses", () => {
     expectError('Avoid calling `.html_safe` on the String literal `"Sale"`. Write the content directly in the template instead.')
 

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0116_tag.div with an interpolated string next to a string literal"
+input: "{source: \"<%= tag.div(class: \\\"a \\\" \\\"b-\\\#{kind}\\\" \\\" c\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {kind: \"big\"}}}"
+---
+_buf = ::String.new; _buf << '<div class="a b-'.freeze; _buf << ::Herb::Engine.attr((kind)); _buf << ' c"></div>'.freeze;
+_buf.to_s

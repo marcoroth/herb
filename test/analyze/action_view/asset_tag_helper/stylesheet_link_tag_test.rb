@@ -155,5 +155,11 @@ module Analyze::ActionView::AssetTagHelper
         <%= stylesheet_link_tag "application", integrity: "sha256-abc" %>
       HTML
     end
+
+    test "stylesheet_link_tag with adjacent string literals" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "appli" "cation" %>
+      HTML
+    end
   end
 end

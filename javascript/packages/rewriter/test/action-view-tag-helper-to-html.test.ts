@@ -1268,6 +1268,24 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
     })
   })
 
+  describe("adjacent strings", () => {
+    test("tag.div with an interpolated string next to a string literal", () => {
+      expect(transform('<%= tag.div class: "a " "b-#{kind}" " c" %>')).toBe('<div class="a b-<%= kind %> c"></div>')
+    })
+
+    test("tag.div with an embedded variable in a string", () => {
+      expect(transform('<%= tag.div class: "a-#@kind" %>')).toBe('<div class="a-<%= @kind %>"></div>')
+    })
+
+    test("tag.div with adjacent string literals as content and data key", () => {
+      expect(transform('<%= tag.div "Hello " "World", data: { "user_" "id" => "a" } %>')).toBe('<div data-user-id="a">Hello World</div>')
+    })
+
+    test("tag.div with a dynamic data key", () => {
+      expect(transform('<%= tag.div data: { kind => "a" } %>')).toBe('<div <%= tag.attributes(data: { kind => "a" }) %>></div>')
+    })
+  })
+
   describe("non-ActionView elements", () => {
     test("regular HTML elements are not modified", () => {
       expect(transform('<div class="content">Hello</div>')).toBe(

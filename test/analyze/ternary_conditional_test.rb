@@ -172,5 +172,17 @@ module Analyze
         <%= visible? ? render(layout: "wrapper") { "body" } : "None" %>
       HTML
     end
+
+    test "ternary with adjacent string literal branches" do
+      assert_parsed_snapshot(<<~HTML, transform_conditionals: true)
+        <%= cond ? 'a' 'b' : 'c' %>
+      HTML
+    end
+
+    test "ternary with adjacent string literals that would be HTML-escaped" do
+      assert_parsed_snapshot(<<~HTML, transform_conditionals: true)
+        <%= cond ? 'a' '<b>' : 'c' %>
+      HTML
+    end
   end
 end

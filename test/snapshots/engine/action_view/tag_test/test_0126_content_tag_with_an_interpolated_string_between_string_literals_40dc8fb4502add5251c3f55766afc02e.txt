@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0126_content_tag with an interpolated string between string literals"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", title: \\\"a\\\" \\\"\\\#{kind}\\\" \\\"c\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {kind: \"b\"}}}"
+---
+_buf = ::String.new; _buf << '<div title="a'.freeze; _buf << ::Herb::Engine.attr((kind)); _buf << 'c">Content</div>'.freeze;
+_buf.to_s

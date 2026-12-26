@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0116_tag.div with an interpolated string next to a string literal"
+input: "{source: \"<%= tag.div(class: \\\"a \\\" \\\"b-\\\#{kind}\\\" \\\" c\\\") %>\", locals: {kind: \"big\"}, options: {action_view_helpers: true}}"
+---
+<div class="a b-big c"></div>

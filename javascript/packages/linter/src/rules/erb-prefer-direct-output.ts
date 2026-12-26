@@ -2,7 +2,7 @@ import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule, BaseAutofixContext } from "../types.js"
 import { ERBStringToDirectOutputRewriter, isSafeToInline } from "@herb-tools/rewriter"
 
-import { isERBOutputNode, createLiteral, createERBOutputNode, findParentArray, isPrismNodeType , locationFromByteOffset } from "@herb-tools/core"
+import { isERBOutputNode, createLiteral, createERBOutputNode, findParentArray, staticStringValue, locationFromByteOffset } from "@herb-tools/core"
 
 import type { Mutable, ReplacementPart } from "@herb-tools/rewriter"
 import type { ParseResult, ERBContentNode, HTMLAttributeValueNode, ParserOptions, Node } from "@herb-tools/core"
@@ -87,7 +87,7 @@ class PreferDirectOutputVisitor extends BaseRuleVisitor<PreferDirectOutputAutofi
       ? formatReplacement(node, replacementParts)
       : null
 
-    if (isPrismNodeType(prismNode, "StringNode")) {
+    if (staticStringValue(prismNode) !== null) {
       const recommendation =
         replacement === null
           ? "Write the text directly without wrapping it in an ERB output tag."
@@ -100,9 +100,7 @@ class PreferDirectOutputVisitor extends BaseRuleVisitor<PreferDirectOutputAutofi
         stringLocation,
         autofixContext,
       )
-    }
-
-    if (isPrismNodeType(prismNode, "InterpolatedStringNode")) {
+    } else {
       const recommendation =
         replacement === null
           ? "Use separate `<%= %>` tags for each dynamic value instead."

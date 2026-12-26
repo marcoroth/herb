@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0123_tag.div with an empty interpolation after a string"
+input: "{source: \"<%= tag.div(title: \\\"a\\\#{}\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a"></div>'.freeze

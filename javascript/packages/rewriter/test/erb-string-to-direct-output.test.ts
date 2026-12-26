@@ -117,4 +117,32 @@ describe("ERBStringToDirectOutputRewriter", () => {
       expect(transform('<p><%= "plain #{x} text" %></p>')).toBe("<p>plain <%= x %> text</p>")
     })
   })
+
+  describe("adjacent strings", () => {
+    test("adjacent string literals are joined", () => {
+      expect(transform('<p><%= "hello " "world" %></p>')).toBe("<p>hello world</p>")
+    })
+
+    test("an interpolated string after a string literal is kept", () => {
+      expect(transform('<p><%= "hello " "world #{name}" %></p>')).toBe("<p>hello world <%= name %></p>")
+    })
+
+    test("an interpolated string before a string literal is kept", () => {
+      expect(transform('<p><%= "a #{x} " "b" %></p>')).toBe("<p>a <%= x %> b</p>")
+    })
+
+    test("strings continued over several lines are kept", () => {
+      expect(transform('<p><%= "a " \\\n  "b #{x}" \\\n  " c" %></p>')).toBe("<p>a b <%= x %> c</p>")
+    })
+
+    test("embedded variables are kept", () => {
+      expect(transform('<p><%= "a #@x b" %></p>')).toBe("<p>a <%= @x %> b</p>")
+    })
+
+    test("HTML-significant characters in a nested part are not inlined", () => {
+      const template = '<p><%= "a " "<b> #{x}" %></p>'
+
+      expect(transform(template)).toBe(template)
+    })
+  })
 })

@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedLiteralsTest::what folds into text#test_0008_adjacent string literals"
+input: "{source: \"<p><%= \\\"Total \\\" \\\"amount\\\" %>: <%= count %></p>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<p>Total amount: '.freeze; _buf << (count).to_s; _buf << '</p>'.freeze;
+_buf.to_s

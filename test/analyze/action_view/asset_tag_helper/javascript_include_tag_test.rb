@@ -149,5 +149,23 @@ module Analyze::ActionView::AssetTagHelper
         <%= javascript_include_tag "application", **attrs %>
       HTML
     end
+
+    test "javascript_include_tag with adjacent string literals" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "appli" "cation" %>
+      HTML
+    end
+
+    test "javascript_include_tag with adjacent string literals building a URL" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "https://" "example.com/app.js" %>
+      HTML
+    end
+
+    test "javascript_include_tag with an interpolated source" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "pages/\#{name}" %>
+      HTML
+    end
   end
 end

@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { PrismVisitor, SourceOffsets, isPrismNodeType, getHelperEntries } from "@herb-tools/core"
+import { PrismVisitor, SourceOffsets, isPrismNodeType, getHelperEntries, staticStringValue } from "@herb-tools/core"
 
 import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -74,9 +74,7 @@ function variableName(node: PrismNode): string | null {
 }
 
 function literalSegment(node: PrismNode): string | null {
-  if (!isPrismNodeType(node, "SymbolNode") && !isPrismNodeType(node, "StringNode")) return null
-
-  const name = node.unescaped?.value
+  const name = isPrismNodeType(node, "SymbolNode") ? node.unescaped?.value : staticStringValue(node)
 
   if (typeof name !== "string" || !IDENTIFIER.test(name)) return null
 

@@ -1,4 +1,4 @@
-import { PrismVisitor, SourceOffsets, isPrismNodeType } from "@herb-tools/core"
+import { PrismVisitor, SourceOffsets, isPrismNodeType, staticStringValue } from "@herb-tools/core"
 import { getBasename } from "./file-utils.js"
 import { strictLocalsDeclarationOf, strictLocalsDefaultsOf } from "./strict-locals-utils.js"
 
@@ -97,9 +97,9 @@ class RequestStateReadCollector extends PrismVisitor {
 }
 
 function literalKey(node: PrismNode): string | null {
-  if (!isPrismNodeType(node, "SymbolNode") && !isPrismNodeType(node, "StringNode")) return null
+  if (isPrismNodeType(node, "SymbolNode")) return node.unescaped?.value ?? null
 
-  return node.unescaped?.value ?? null
+  return staticStringValue(node)
 }
 
 export function namedCallOf(call: PrismNode | null): PrismNode | null {

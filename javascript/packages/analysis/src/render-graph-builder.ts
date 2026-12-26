@@ -4,7 +4,7 @@ import { glob } from "tinyglobby"
 import { join } from "node:path"
 import { readFileSync } from "node:fs"
 
-import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
+import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode, staticStringValue } from "@herb-tools/core"
 import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, compareForCaller, formatCompatible, LAYOUTS_DIRECTORY } from "./partial-resolution"
 import { renderArgument, renderPartialExpression } from "./render-expression"
 import { staticAncestorAttributes } from "./ancestor-attributes"
@@ -167,9 +167,9 @@ function objectLocalPassedBy(node: ERBRenderNode, name: string): string | null {
 
   const alias = renderArgument(node.prismNode, "as")
 
-  if (!isPrismNodeType(alias, "SymbolNode") && !isPrismNodeType(alias, "StringNode")) return null
+  if (isPrismNodeType(alias, "SymbolNode")) return alias.unescaped?.value ?? null
 
-  return alias.unescaped?.value ?? null
+  return staticStringValue(alias)
 }
 
 function partialNameRenderedBy(node: ERBRenderNode): string | null {
@@ -181,9 +181,7 @@ function partialNameRenderedBy(node: ERBRenderNode): string | null {
   const expression = renderPartialExpression(call)
   if (!expression) return null
 
-  if (!isPrismNodeType(expression.node, "StringNode")) return null
-
-  return expression.node.unescaped?.value ?? null
+  return staticStringValue(expression.node)
 }
 
 export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file: string, source: string, callSites: Map<string, PartialCallSite[]>): CollectedCallSites {

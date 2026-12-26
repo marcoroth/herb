@@ -258,15 +258,21 @@ module Herb
             when Prism::FalseNode then false
             when Prism::NilNode then nil
             when Prism::IntegerNode then node.value
-            when Prism::StringNode, Prism::SymbolNode then node.unescaped
+            when Prism::SymbolNode then node.unescaped
+            else PrismStrings.static_value(node)
             end
+          end
+
+          #: (untyped) -> Symbol?
+          def literal_kind(node)
+            KINDS[node.class.name] || (:string if PrismStrings.static_value(node))
           end
 
           #: (String) -> bool
           def literal?(source)
             node = expression_node(source)
 
-            !node.nil? && KINDS.key?(node.class.name)
+            !literal_kind(node).nil?
           end
 
           #: (Read | Combo) -> String
@@ -365,7 +371,7 @@ module Herb
             return :computed unless array.is_a?(Prism::ArrayNode)
 
             array.elements.map { |element|
-              kind = KINDS[element.class.name]
+              kind = literal_kind(element)
 
               return :computed unless kind
               return :mismatched unless kind == subject.kind || kind == :nil || subject.kind == :seeded
@@ -401,7 +407,7 @@ module Herb
 
             node = expression_node(declaration.default)
 
-            !node.nil? && KINDS.key?(node.class.name)
+            !literal_kind(node).nil?
           end
 
           #: (Declaration, String) -> String
@@ -417,7 +423,7 @@ module Herb
 
             node = expression_node(declaration.default)
 
-            node.nil? || !KINDS.key?(node.class.name)
+            literal_kind(node).nil?
           end
 
           #: (Read) -> String
@@ -795,7 +801,7 @@ module Herb
             end
 
             literal = left_read ? right : left
-            kind = KINDS[literal.class.name]
+            kind = literal_kind(literal)
 
             unless kind
               return visitor.slot_error("`#{node.slice}` compares the state `#{read.name}` against `#{literal.slice}`, which is not a literal. The client resolves a comparison by looking the state up, so it has no value for the other side.", anchor.locate(literal), :compare, suggestion: "Compare `#{read.name}` to a literal#{default_example(states.fetch(read.name), "#{read.name} == ")}, or declare a state for `#{literal.slice}` and set it from app code.")

@@ -284,4 +284,20 @@ describe("erb-prefer-direct-output", () => {
 
     assertOffenses('<div id="<%= "#{a}_#{b}" %>">y</div>')
   })
+
+  test("fails for adjacent string literals", () => {
+    expectError(
+      'Avoid outputting string literal `"hello " "world"`. Use `hello world` instead.',
+    )
+
+    assertOffenses('<%= "hello " "world" %>')
+  })
+
+  test("fails for an interpolated string next to a string literal", () => {
+    expectError(
+      'Avoid outputting interpolated string `"hello " "world #{name}"`. Use `hello world <%= name %>` instead.',
+    )
+
+    assertOffenses('<%= "hello " "world #{name}" %>')
+  })
 })

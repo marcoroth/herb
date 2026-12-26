@@ -77,5 +77,11 @@ module Analyze::ActionView::AssetTagHelper
         <%= image_tag "logo.png", **attrs %>
       HTML
     end
+
+    test "image_tag with adjacent string literals" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon" ".png", size: "16" "x16" %>
+      HTML
+    end
   end
 end

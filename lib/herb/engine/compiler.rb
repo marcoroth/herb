@@ -343,11 +343,13 @@ module Herb
               next unless argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
 
               argument.elements.each do |element|
-                if element.is_a?(Prism::AssocSplatNode)
-                  groups << []
-                elsif element.is_a?(Prism::AssocNode) && (key = literal_key(element.key))
+                key = literal_key(element.key) if element.is_a?(Prism::AssocNode)
+
+                if key
                   flat_keys << key
                   groups.each { |group| group << key } if element.value.is_a?(Prism::FalseNode)
+                else
+                  groups << []
                 end
               end
             end
@@ -362,7 +364,7 @@ module Herb
       end
 
       def literal_key(node)
-        node.unescaped if node.is_a?(Prism::SymbolNode) || node.is_a?(Prism::StringNode)
+        node.is_a?(Prism::SymbolNode) ? node.unescaped : PrismStrings.static_value(node)
       end
 
       def add_slot_anchors(anchors, guards)

@@ -34,6 +34,14 @@ module Engine
       test "javascript_include_tag with a splat" do
         assert_optimized_mismatch_snapshot('<%= javascript_include_tag "/app.js", **attrs %>', { attrs: { defer: true, nonce: "abc" } })
       end
+
+      test "javascript_include_tag with adjacent string literals" do
+        assert_optimized_snapshot('<%= javascript_include_tag "app" "2" %>')
+      end
+
+      test "javascript_include_tag with an interpolated source" do
+        assert_optimized_snapshot('<%= javascript_include_tag "app#{name}" %>', { name: "2" })
+      end
     end
   end
 end

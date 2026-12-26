@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0117_tag.div with adjacent string literals"
+input: "{source: \"<%= tag.div(\\\"Hello \\\" \\\"World\\\", class: \\\"a \\\" \\\"b\\\", \\\"data-\\\" \\\"id\\\" => \\\"1\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div class="a b" data-id="1">Hello World</div>'.freeze

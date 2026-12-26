@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0007_javascript_include_tag with adjacent string literals"
+input: "{source: \"<%= javascript_include_tag \\\"app\\\" \\\"2\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="/javascripts/app2.js"></script>

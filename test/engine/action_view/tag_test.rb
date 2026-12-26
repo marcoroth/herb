@@ -539,6 +539,54 @@ module Engine
       test "link_to with a class from a nil local and a splat" do
         assert_optimized_snapshot('<%= link_to "Home", "/", class: css_class, **attrs %>', { attrs: { id: "b" }, css_class: nil })
       end
+
+      test "tag.div with an interpolated string next to a string literal" do
+        assert_optimized_snapshot('<%= tag.div(class: "a " "b-#{kind}" " c") %>', { kind: "big" })
+      end
+
+      test "tag.div with adjacent string literals" do
+        assert_optimized_snapshot('<%= tag.div("Hello " "World", class: "a " "b", "data-" "id" => "1") %>')
+      end
+
+      test "tag.div with dynamic attribute keys" do
+        assert_optimized_snapshot('<%= tag.div("a-#{kind}" => "1", id: "x", data: { kind => "2" }) %>', { kind: "big" })
+      end
+
+      test "tag.div with a dynamic attribute key overriding an earlier attribute" do
+        assert_optimized_snapshot('<%= tag.div(class: "a", key => "b") %>', { key: :class })
+      end
+
+      test "tag.div with a dynamic attribute key after a splat and a later false attribute" do
+        assert_optimized_snapshot('<%= tag.div(**attrs, key => "b", hidden: false) %>', { attrs: { hidden: true }, key: :title })
+      end
+
+      test "tag.div with only interpolated adjacent strings" do
+        assert_optimized_snapshot('<%= tag.div(title: "#{first}" "#{second}") %>', { first: "a", second: "b" })
+      end
+
+      test "tag.div with only an empty interpolation" do
+        assert_optimized_snapshot('<%= tag.div(title: "#{}") %>')
+      end
+
+      test "tag.div with an empty interpolation after a string" do
+        assert_optimized_snapshot('<%= tag.div(title: "a#{}") %>')
+      end
+
+      test "tag.div with an embedded instance variable" do
+        assert_optimized_snapshot('<%= tag.div(title: "a#@kind") %>', { "@kind": "b" })
+      end
+
+      test "tag.div with interpolated values in a data hash" do
+        assert_optimized_snapshot('<%= tag.div(data: { x: "a" "b#{kind}", y: "a#@kind", z: "a#{}" }) %>', { kind: "c", "@kind": "d" })
+      end
+
+      test "content_tag with an interpolated string between string literals" do
+        assert_optimized_snapshot('<%= content_tag(:div, "Content", title: "a" "#{kind}" "c") %>', { kind: "b" })
+      end
+
+      test "link_to with an interpolated string between string literals" do
+        assert_optimized_snapshot('<%= link_to("Home", "/", title: "a" "#{kind}" "c") %>', { kind: "b" })
+      end
     end
   end
 end

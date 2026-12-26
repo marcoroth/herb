@@ -175,7 +175,7 @@ static bool asset_tag_resolves_at_render_time(pm_call_node_t* call_node, const c
 
       pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
 
-      if (symbol_node_equals(assoc->key, "integrity") && assoc->value->type != PM_STRING_NODE) { return true; }
+      if (symbol_node_equals(assoc->key, "integrity") && !herb_prism_is_static_string(assoc->value)) { return true; }
     }
   }
 
@@ -497,13 +497,11 @@ static hb_array_T* prepend_stylesheet_link_tag_attributes(
   const char* path_options,
   hb_allocator_T* allocator
 ) {
-  bool source_is_string = (source_argument->type == PM_STRING_NODE);
+  bool source_is_string = herb_prism_is_static_string(source_argument);
   char* source_value = NULL;
 
   if (source_is_string) {
-    pm_string_node_t* string_node = (pm_string_node_t*) source_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
-    source_value = hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
+    source_value = herb_prism_static_string_value(source_argument, allocator);
   } else {
     source_value = hb_allocator_strndup(
       allocator,
@@ -742,10 +740,10 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       if (call->arguments) {
         if (strcmp(handler->name, "content_tag") == 0 && call->arguments->arguments.size >= 2
             && call->arguments->arguments.nodes[1]->type != PM_KEYWORD_HASH_NODE) {
-          content_is_ruby_expression = (call->arguments->arguments.nodes[1]->type != PM_STRING_NODE);
+          content_is_ruby_expression = !herb_prism_is_static_string(call->arguments->arguments.nodes[1]);
         } else if (strcmp(handler->name, "content_tag") != 0 && call->arguments->arguments.size >= 1
                    && call->arguments->arguments.nodes[0]->type != PM_KEYWORD_HASH_NODE) {
-          content_is_ruby_expression = (call->arguments->arguments.nodes[0]->type != PM_STRING_NODE);
+          content_is_ruby_expression = !herb_prism_is_static_string(call->arguments->arguments.nodes[0]);
         }
       }
 
@@ -756,7 +754,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
           pm_statements_node_t* statements = (pm_statements_node_t*) block_node->body;
 
           if (statements->body.size == 1) {
-            content_is_ruby_expression = (statements->body.nodes[0]->type != PM_STRING_NODE);
+            content_is_ruby_expression = !herb_prism_is_static_string(statements->body.nodes[0]);
           }
         }
       }
@@ -772,7 +770,8 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       pm_node_t* first_argument = parse_context->info->call_node->arguments->arguments.nodes[0];
       position_T id_start, id_end;
       prism_node_location_to_positions(&first_argument->location, parse_context, &id_start, &id_end);
-      bool id_is_ruby_expression = (first_argument->type != PM_STRING_NODE && first_argument->type != PM_SYMBOL_NODE);
+      bool id_is_ruby_expression =
+        (!herb_prism_is_static_string(first_argument) && first_argument->type != PM_SYMBOL_NODE);
 
       AST_HTML_ATTRIBUTE_NODE_T* id_attribute =
         id_is_ruby_expression ? create_html_attribute_with_ruby_literal("id", id_value, id_start, id_end, allocator)
@@ -803,7 +802,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       pm_node_t* first_argument = parse_context->info->call_node->arguments->arguments.nodes[0];
       position_T source_start, source_end;
       prism_node_location_to_positions(&first_argument->location, parse_context, &source_start, &source_end);
-      bool source_is_string = (first_argument->type == PM_STRING_NODE);
+      bool source_is_string = herb_prism_is_static_string(first_argument);
 
       size_t source_length = strlen(source_value);
       bool is_url = javascript_include_tag_source_is_url(source_value, source_length);
@@ -819,6 +818,8 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
 
         source_attribute_value = wrap_in_javascript_path(quoted_source, quoted_length, path_options, allocator);
         hb_allocator_dealloc(allocator, quoted_source);
+      } else if (!source_is_string && !is_url && !is_route_helper_node(first_argument, parse_context->parser)) {
+        source_attribute_value = wrap_in_javascript_path(source_value, source_length, path_options, allocator);
       }
 
       AST_HTML_ATTRIBUTE_NODE_T* source_attribute =
@@ -843,7 +844,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       pm_node_t* first_argument = parse_context->info->call_node->arguments->arguments.nodes[0];
       position_T source_start, source_end;
       prism_node_location_to_positions(&first_argument->location, parse_context, &source_start, &source_end);
-      bool source_is_string = (first_argument->type == PM_STRING_NODE);
+      bool source_is_string = herb_prism_is_static_string(first_argument);
       bool source_is_path_helper = is_route_helper_node(first_argument, parse_context->parser);
 
       size_t source_length = strlen(source_value);
@@ -1065,12 +1066,10 @@ static AST_NODE_T* create_javascript_include_tag_element(
   token_T* tag_name_token = create_synthetic_token(allocator, "script", TOKEN_IDENTIFIER, tag_name_start, tag_name_end);
 
   char* source_value = NULL;
-  bool source_is_string = (source_argument->type == PM_STRING_NODE);
+  bool source_is_string = herb_prism_is_static_string(source_argument);
 
   if (source_is_string) {
-    pm_string_node_t* string_node = (pm_string_node_t*) source_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
-    source_value = hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
+    source_value = herb_prism_static_string_value(source_argument, allocator);
   } else {
     source_value = hb_allocator_strndup(
       allocator,
@@ -1096,6 +1095,8 @@ static AST_NODE_T* create_javascript_include_tag_element(
 
     source_attribute_value = wrap_in_javascript_path(quoted_source, quoted_length, path_options, allocator);
     hb_allocator_dealloc(allocator, quoted_source);
+  } else if (!source_is_string && !is_url && !is_route_helper_node(source_argument, parse_context->parser)) {
+    source_attribute_value = wrap_in_javascript_path(source_value, source_length, path_options, allocator);
   }
 
   hb_array_T* attributes = hb_array_pointer_new(hb_array_size(shared_attributes) + 1, allocator);
@@ -1411,7 +1412,7 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
     const char* first_argument_source = (const char*) (parse_context->prism_source + first_argument->location.start);
     char* href = NULL;
 
-    if (first_argument->type != PM_STRING_NODE && !is_route_helper_node(first_argument, parse_context->parser)) {
+    if (!herb_prism_is_static_string(first_argument) && !is_route_helper_node(first_argument, parse_context->parser)) {
       href = wrap_in_url_for(first_argument_source, source_length, allocator);
     } else {
       href = hb_allocator_strndup(allocator, first_argument_source, source_length);
@@ -1422,13 +1423,11 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
 
       position_T href_start, href_end;
       prism_node_location_to_positions(&first_argument->location, parse_context, &href_start, &href_end);
-      bool href_is_ruby_expression = (first_argument->type != PM_STRING_NODE);
+      bool href_is_ruby_expression = !herb_prism_is_static_string(first_argument);
 
-      if (first_argument->type == PM_STRING_NODE) {
+      if (herb_prism_is_static_string(first_argument)) {
         hb_allocator_dealloc(allocator, href);
-        pm_string_node_t* string_node = (pm_string_node_t*) first_argument;
-        size_t length = pm_string_length(&string_node->unescaped);
-        href = hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
+        href = herb_prism_static_string_value(first_argument, allocator);
       }
 
       AST_HTML_ATTRIBUTE_NODE_T* href_attribute =
@@ -1449,7 +1448,8 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
       pm_node_t* first_argument = parse_context->info->call_node->arguments->arguments.nodes[0];
       position_T id_start, id_end;
       prism_node_location_to_positions(&first_argument->location, parse_context, &id_start, &id_end);
-      bool id_is_ruby_expression = (first_argument->type != PM_STRING_NODE && first_argument->type != PM_SYMBOL_NODE);
+      bool id_is_ruby_expression =
+        (!herb_prism_is_static_string(first_argument) && first_argument->type != PM_SYMBOL_NODE);
 
       AST_HTML_ATTRIBUTE_NODE_T* id_attribute =
         id_is_ruby_expression ? create_html_attribute_with_ruby_literal("id", id_value, id_start, id_end, allocator)
@@ -1647,7 +1647,7 @@ static AST_NODE_T* transform_link_to_helper(
     pm_node_t* second_arg = link_arguments->arguments.nodes[1];
 
     if (second_arg->type != PM_KEYWORD_HASH_NODE && second_arg->type != PM_HASH_NODE
-        && second_arg->type != PM_STRING_NODE && second_arg->type != PM_SYMBOL_NODE) {
+        && !herb_prism_is_static_string(second_arg) && second_arg->type != PM_SYMBOL_NODE) {
       size_t source_length = second_arg->location.length;
       char* content = hb_allocator_strndup(
         allocator,
@@ -1731,11 +1731,11 @@ static AST_NODE_T* transform_link_to_helper(
       if (has_inline_block) {
         if (arguments->arguments.size >= 1) {
           href_argument = arguments->arguments.nodes[0];
-          href_is_ruby_expression = (href_argument->type != PM_STRING_NODE);
+          href_is_ruby_expression = !herb_prism_is_static_string(href_argument);
         }
       } else if (arguments->arguments.size >= 2) {
         href_argument = arguments->arguments.nodes[1];
-        href_is_ruby_expression = (href_argument->type != PM_STRING_NODE);
+        href_is_ruby_expression = !herb_prism_is_static_string(href_argument);
       } else if (arguments->arguments.size == 1) {
         href_argument = arguments->arguments.nodes[0];
         href_is_ruby_expression = true;
@@ -1795,12 +1795,12 @@ static AST_NODE_T* transform_link_to_helper(
         pm_statements_node_t* statements = (pm_statements_node_t*) block_node->body;
 
         if (statements->body.size == 1) {
-          content_is_ruby_expression = (statements->body.nodes[0]->type != PM_STRING_NODE);
+          content_is_ruby_expression = !herb_prism_is_static_string(statements->body.nodes[0]);
         }
       }
     } else if (info->call_node && info->call_node->arguments && info->call_node->arguments->arguments.size >= 1) {
       pm_node_t* first_argument = info->call_node->arguments->arguments.nodes[0];
-      content_is_ruby_expression = (first_argument->type != PM_STRING_NODE);
+      content_is_ruby_expression = !herb_prism_is_static_string(first_argument);
     }
 
     append_body_content_node(

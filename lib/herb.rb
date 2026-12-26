@@ -18,6 +18,7 @@ require_relative "herb/diff"
 require_relative "herb/backend"
 
 require_relative "herb/prism_nodes"
+require_relative "herb/prism_strings"
 require_relative "herb/ast/node"
 require_relative "herb/ast/nodes"
 require_relative "herb/ast/erb_content_node"
