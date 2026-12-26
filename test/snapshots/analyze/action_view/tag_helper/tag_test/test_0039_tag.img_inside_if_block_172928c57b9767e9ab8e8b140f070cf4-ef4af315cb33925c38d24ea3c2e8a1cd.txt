@@ -24,6 +24,8 @@ options: {action_view_helpers: true}
     │   │   │   │       ├── content: " tag.img src: "/image.png", alt: "Photo" " (location: (2:5)-(2:46))
     │   │   │   │       ├── tag_closing: "%>" (location: (2:46)-(2:48))
     │   │   │   │       ├── tag_name: "img" (location: (2:10)-(2:13))
+    │   │   │   │       ├── escape_disabled: false
+    │   │   │   │       ├── escape_dynamic: false
     │   │   │   │       └── children: (2 items)
     │   │   │   │           ├── @ HTMLAttributeNode (location: (2:14)-(2:31))
     │   │   │   │           │   ├── name:

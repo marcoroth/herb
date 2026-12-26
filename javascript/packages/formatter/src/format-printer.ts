@@ -1558,48 +1558,16 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
   visitERBIfNode(node: ERBIfNode) {
     this.trackBoundary(node, () => {
+      this.printERBNode(node)
+
       if (this.inlineMode) {
-        this.printERBNode(node)
-
-        node.statements.forEach(child => {
-          if (isNode(child, HTMLAttributeNode)) {
-            this.lines.push(" ")
-            this.attributeRenderer.indentLevel = this.indentLevel
-            this.lines.push(this.attributeRenderer.renderAttribute(child, this.currentTagName))
-          } else {
-            const shouldAddSpaces = this.attributeRenderer.isInTokenListAttribute
-
-            if (shouldAddSpaces) {
-              this.lines.push(" ")
-            }
-
-            this.visit(child)
-
-            if (shouldAddSpaces) {
-              this.lines.push(" ")
-            }
-          }
-        })
-
-        const hasHTMLAttributes = node.statements.some(child => isNode(child, HTMLAttributeNode))
-        const isTokenList = this.attributeRenderer.isInTokenListAttribute
-
-        if ((hasHTMLAttributes || isTokenList) && node.end_node) {
-          this.lines.push(" ")
-        }
-
-        if (node.subsequent) this.visit(node.subsequent)
-        if (node.end_node) this.visit(node.end_node)
+        this.visitInlineStatements(node.statements, statement => this.visit(statement))
       } else {
-        this.printERBNode(node)
-
-        this.withIndent(() => {
-          this.visitStatements(node.statements, node)
-        })
-
-        if (node.subsequent) this.visit(node.subsequent)
-        if (node.end_node) this.visit(node.end_node)
+        this.visitBranchStatements(node.statements, node)
       }
+
+      if (node.subsequent) this.visit(node.subsequent)
+      if (node.end_node) this.visit(node.end_node)
     })
   }
 
@@ -1609,10 +1577,31 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    */
   private visitBranchStatements(statements: Node[], branch: Node | null = null) {
     if (this.inlineMode) {
-      this.visitAll(statements)
+      this.visitInlineStatements(statements)
     } else {
       this.withIndent(() => this.visitStatements(statements, branch))
     }
+  }
+
+  /**
+   * Visits statements inline, with a space between an HTML attribute and the ERB tag after it.
+   * Without the space, `disabled <%= name %>` would turn into a single attribute.
+   *
+   * Attributes never go through `visit()`, and other statements only do for `if`, because the layout depends on
+   * which nodes `captureNodes()` sees there.
+   */
+  private visitInlineStatements(statements: Node[], visitStatement = (statement: Node) => statement.accept(this)) {
+    statements.forEach((statement, index) => {
+      const next = statements[index + 1]
+
+      if (!isNode(statement, HTMLAttributeNode)) return visitStatement(statement)
+
+      statement.accept(this)
+
+      if (next && !isNode(next, HTMLAttributeNode)) this.pushToLastLine(" ")
+    })
+
+    if (statements.some(statement => isNode(statement, HTMLAttributeNode))) this.pushToLastLine(" ")
   }
 
   visitERBElseNode(node: ERBElseNode) {
@@ -1967,7 +1956,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       if (siblings && index !== undefined && index > 0) {
         const prevSibling = siblings[index - 1]
 
-        if (isAsciiWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode)) {
+        if (isAsciiWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode) || isNode(prevSibling, HTMLAttributeNode)) {
           hasSpaceBefore = true
         }
 

@@ -583,13 +583,18 @@ export class HoverProvider {
     if (isLeaf) {
       const rewriter = new ActionViewTagHelperToHTMLRewriter()
       const rewrittenNode = rewriter.rewrite(cloneNode(bestElement.node), { baseDir: this.baseDir, shallow: true })
-      const htmlOutput = IdentityPrinter.print(rewrittenNode)
 
-      parts.push(`**HTML equivalent**\n\`\`\`erb\n${dedent(htmlOutput.trim())}\n\`\`\``)
+      if (rewrittenNode.element_source === "HTML") {
+        const htmlOutput = IdentityPrinter.print(rewrittenNode)
+
+        parts.push(`**HTML equivalent**\n\`\`\`erb\n${dedent(htmlOutput.trim())}\n\`\`\``)
+      }
     } else {
       const shallowResult = this.rewriteElement(textDocument, bestElement.node, { includeBody: false })
 
-      parts.push(`**HTML equivalent**\n\`\`\`erb\n${dedent(shallowResult.trim())}\n\`\`\``)
+      if (shallowResult) {
+        parts.push(`**HTML equivalent**\n\`\`\`erb\n${dedent(shallowResult.trim())}\n\`\`\``)
+      }
     }
 
     if (helper) {
@@ -677,6 +682,8 @@ export class HoverProvider {
       shallow: true,
       includeBody: options.includeBody,
     })
+
+    if (rewrittenNode.element_source !== "HTML") return ""
 
     if (!options.includeBody) {
       const openTag = rewrittenNode.open_tag ? IdentityPrinter.print(rewrittenNode.open_tag) : ""
