@@ -603,6 +603,54 @@ TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
   hb_allocator_destroy(&allocator);
 END
 
+static void assert_attribute_equals(AST_NODE_T* node, const char* name, const char* value) {
+  AST_HTML_ATTRIBUTE_NODE_T* attribute = (AST_HTML_ATTRIBUTE_NODE_T*) node;
+  AST_LITERAL_NODE_T* name_literal = hb_array_pointer_get(attribute->name->children, 0);
+  AST_LITERAL_NODE_T* value_literal = hb_array_pointer_get(attribute->value->children, 0);
+
+  ck_assert(hb_string_equals(name_literal->content, hb_string_from_c_string(name)));
+  ck_assert(hb_string_equals(value_literal->content, hb_string_from_c_string(value)));
+}
+
+static void assert_image_tag_size(const char* size, const char* width, const char* height) {
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  char source[256];
+  snprintf(source, sizeof(source), "<%%= image_tag \"a.png\", size: \"%s\" %%>", size);
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+  AST_HTML_ELEMENT_NODE_T* element = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(element->base.type, AST_HTML_ELEMENT_NODE);
+
+  AST_ERB_OPEN_TAG_NODE_T* open_tag = (AST_ERB_OPEN_TAG_NODE_T*) element->open_tag;
+
+  ck_assert_int_eq(open_tag->base.type, AST_ERB_OPEN_TAG_NODE);
+  ck_assert_int_eq(hb_array_size(open_tag->children), 3);
+
+  assert_attribute_equals(hb_array_pointer_get(open_tag->children, 0), "width", width);
+  assert_attribute_equals(hb_array_pointer_get(open_tag->children, 1), "height", height);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+}
+
+TEST(test_herb_splits_an_image_tag_size)
+  assert_image_tag_size("16x32", "16", "32");
+  assert_image_tag_size("16", "16", "16");
+END
+
+TEST(test_herb_splits_an_image_tag_size_with_long_dimensions)
+  const char* number = "1234567890123456789012345678901234567890";
+
+  assert_image_tag_size("1234567890123456789012345678901234567890x1", number, "1");
+  assert_image_tag_size("1x1234567890123456789012345678901234567890", "1", number);
+  assert_image_tag_size(number, number, number);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -630,6 +678,8 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_lexes_an_oversized_source_to_an_error_token);
   tcase_add_test(herb, test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error);
   tcase_add_test(herb, test_herb_analyzes_a_deeply_nested_ruby_expression);
+  tcase_add_test(herb, test_herb_splits_an_image_tag_size);
+  tcase_add_test(herb, test_herb_splits_an_image_tag_size_with_long_dimensions);
 
   return herb;
 }

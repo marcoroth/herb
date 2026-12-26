@@ -9,7 +9,7 @@ import { hostOf } from "../markup/anchors"
 import type { Slots } from "../slots/slots"
 import type { State } from "../state/state"
 import type { StateValues } from "../state/types"
-import type { Collected, Item, Payload, Placement, Region, Slot } from "../types"
+import type { Collected, Item, Payload, PayloadValue, Placement, Region, Slot } from "../types"
 import type { HeaderMap, MutationFields, MutationRequest, MutationResult, MutationStatus, MutationTarget, MutationTransport, OutboxOptions, Sending, SubmitOptions } from "./types"
 
 export class Outbox {
@@ -31,8 +31,9 @@ export class Outbox {
 
   submit(options: SubmitOptions): Promise<MutationResult> {
     const key = options.key ?? `herb-pending-${(this.minted += 1)}`
-    const slot = this.collection(options.into)
-    const record: Sending = { options, key, slot: null }
+    const collections = this.collections(options.into)
+    const slot = collections.length === 1 ? collections[0] : null
+    const record: Sending = { options, key, slot: null, targeted: collections.length > 0 }
 
     let inserted = false
 
@@ -273,23 +274,29 @@ export class Outbox {
     }
 
     let confirmed = key
+    let narrowed = payload
+    let rejection: { error: unknown } | null = null
 
-    if (slot) {
-      const real = (options.confirmKey ?? this.realKey.bind(this))(payload, key)
+    if (record.targeted) {
+      const index = this.respondingIndex(record, payload)
+
+      narrowed = this.narrow(payload, index)
+
+      let real: string | null = null
+
+      try {
+        real = options.confirmKey ? options.confirmKey(payload, key) : this.realKey(payload, index, key)
+      } catch (error) {
+        rejection = { error }
+      }
 
       if (real && real !== key) {
-        if (this.slots.rekeyItem(slot, key, real)) {
+        if (!slot || this.slots.rekeyItem(slot, key, real)) {
           confirmed = real
         } else {
           this.slots.removeItem(slot, key)
         }
       }
-    }
-
-    let narrowed = payload
-
-    if (slot) {
-      narrowed = this.narrow(payload, slot)
     }
 
     let report!: ReturnType<Slots["apply"]>
@@ -298,15 +305,16 @@ export class Outbox {
       report = this.slots.apply(narrowed, { items: "merge" })
     }, (record.slot && hostOf(record.slot.anchor)) || document)
 
-    if (report.applied === 0 && report.deferred.some((deferred) => deferred.reason === "stale-version")) {
-      this.settle(record, confirmed)
-      this.records.delete(key)
-
-      return { status: "stale", key: confirmed, report }
-    }
-
     this.settle(record, confirmed)
     this.records.delete(key)
+
+    if (rejection) {
+      throw rejection.error
+    }
+
+    if (report.applied === 0 && report.deferred.some((deferred) => deferred.reason === "stale-version")) {
+      return { status: "stale", key: confirmed, report }
+    }
 
     return { status: statusOf(slot, "confirmed"), key: confirmed, report }
   }
@@ -347,52 +355,110 @@ export class Outbox {
     this.state.setState(declared, { scope })
   }
 
-  private collection(target: MutationTarget): Slot | null {
+  private collections(target: MutationTarget): Slot[] {
     const index = target.name ?? target.index
+
+    if (index === undefined) {
+      return []
+    }
+
+    if (target.occurrence !== undefined) {
+      const slot = this.slots.slot(target.file, index, target.occurrence)
+
+      return slot?.type === "collection" ? [slot] : []
+    }
+
+    const collections = this.slots
+      .regionsFor(target.file)
+      .map((region) => this.slots.slot(target.file, index, region.occurrence))
+      .filter((slot): slot is Slot => slot?.type === "collection")
+
+    if (collections.length > 1) {
+      report({
+        template: target.file,
+        message: `\`outbox.submit\` named a collection that appears in ${collections.length} copies of this template and passed no \`occurrence\`, so the optimistic row is left out until the server confirms.`,
+        code: "herb-ambiguous-mutation-target",
+        severity: "warning",
+        suggestion: "pass the region's `occurrence` in `into`, the value a form with `data-herb-into` sends",
+        value: String(index),
+      })
+    }
+
+    return collections
+  }
+
+  private respondingIndex(record: Sending, payload: Payload): number | null {
+    const region = this.slots.region(payload.template, payload.occurrence)
+
+    if (!region || !this.sentTo(record, region)) {
+      return null
+    }
+
+    if (region.version !== payload.version) {
+      return record.slot ? this.onlyCollection(payload) : null
+    }
+
+    if (record.slot && region.slots.get(record.slot.index) === record.slot) {
+      return record.slot.index
+    }
+
+    const index = record.options.into.name ?? record.options.into.index
 
     if (index === undefined) {
       return null
     }
 
-    const slot = this.slots.slot(target.file, index, target.occurrence ?? 0)
+    const collection = this.slots.slot(region.file, index, region.occurrence)
 
-    return slot?.type === "collection" ? slot : null
+    return collection?.type === "collection" ? collection.index : null
   }
 
-  private realKey(payload: Payload, temp: string): string | null {
-    for (const value of Object.values(payload.slots)) {
-      if (typeof value !== "object" || value === null || !("items" in value)) {
-        continue
-      }
+  private sentTo({ slot, options }: Sending, region: Region): boolean {
+    const { file, occurrence } = slot ? this.slots.regionOf(slot) : options.into
 
-      const keys = Object.keys((value as Collected).items).filter((key) => key !== temp)
+    return region.file === file && (occurrence === undefined || region.occurrence === occurrence)
+  }
 
-      if (keys.length === 1) {
-        return keys[0]
-      }
+  private onlyCollection(payload: Payload): number | null {
+    const indexes = Object.keys(payload.slots).filter((index) => isCollected(payload.slots[index]))
 
-      if (keys.length > 1) {
-        report({
-          template: payload.template,
-          message: `A confirm carried ${keys.length} rows, so the optimistic row cannot tell which one it became and keeps its temporary key.`,
-          code: "herb-ambiguous-confirm",
-          severity: "warning",
-          suggestion: `render only the created row in the confirm response, or pass \`confirmKey\` to \`submit\``,
-        })
-      }
+    return indexes.length === 1 ? Number(indexes[0]) : null
+  }
+
+  private realKey(payload: Payload, index: number | null, temp: string): string | null {
+    const value = index === null ? undefined : payload.slots[index]
+
+    if (!isCollected(value)) {
+      return null
+    }
+
+    const keys = Object.keys(value.items).filter((key) => key !== temp)
+
+    if (keys.length === 1) {
+      return keys[0]
+    }
+
+    if (keys.length > 1) {
+      report({
+        template: payload.template,
+        message: `A confirm carried ${keys.length} rows, so the optimistic row cannot tell which one it became and keeps its temporary key.`,
+        code: "herb-ambiguous-confirm",
+        severity: "warning",
+        suggestion: `render only the created row in the confirm response, or pass \`confirmKey\` to \`submit\``,
+      })
     }
 
     return null
   }
 
-  private narrow(payload: Payload, slot: Slot): Payload {
-    const value = payload.slots[slot.index]
+  private narrow(payload: Payload, index: number | null): Payload {
+    const value = index === null ? undefined : payload.slots[index]
 
-    if (value === undefined) {
+    if (index === null || value === undefined) {
       return payload
     }
 
-    return { ...payload, slots: { [slot.index]: value } }
+    return { ...payload, slots: { [index]: value } }
   }
 
   private request(options: SubmitOptions): MutationRequest {
@@ -418,6 +484,10 @@ export class Outbox {
   private transport(): MutationTransport {
     return this.options.transport ?? defaultTransport(this.options.format ?? "slots")
   }
+}
+
+function isCollected(value: PayloadValue | undefined): value is Collected {
+  return typeof value === "object" && value !== null && "items" in value
 }
 
 function defaultTransport(format: string): MutationTransport {

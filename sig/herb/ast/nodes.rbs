@@ -444,21 +444,21 @@ module Herb
     end
 
     # : type serialized_html_attribute_name_node = {
-    # |  children: Array[(Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode)]?,
+    # |  children: Array[(Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode | Herb::AST::HerbDirectiveNode)]?,
     # | }
     class HTMLAttributeNameNode < Node
       include Colors
 
-      attr_reader children: Array[Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode]?
+      attr_reader children: Array[Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode | Herb::AST::HerbDirectiveNode]?
 
-      # : (String, Location, Array[Herb::Errors::Error], Array[(Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode)]?) -> void
-      def initialize: (String, Location, Array[Herb::Errors::Error], Array[Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode]?) -> void
+      # : (String, Location, Array[Herb::Errors::Error], Array[(Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode | Herb::AST::HerbDirectiveNode)]?) -> void
+      def initialize: (String, Location, Array[Herb::Errors::Error], Array[Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode | Herb::AST::HerbDirectiveNode]?) -> void
 
       # : () -> String
       def self.type: () -> String
 
-      # : (?children: Array[(Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode)]?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> HTMLAttributeNameNode
-      def self.build: (?children: Array[Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode]?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> HTMLAttributeNameNode
+      # : (?children: Array[(Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode | Herb::AST::HerbDirectiveNode)]?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> HTMLAttributeNameNode
+      def self.build: (?children: Array[Herb::AST::LiteralNode | Herb::AST::ERBContentNode | Herb::AST::ERBCommentNode | Herb::AST::HerbDirectiveNode]?, ?location: Location, ?errors: Array[Herb::Errors::Error]) -> HTMLAttributeNameNode
 
       # : () -> serialized_html_attribute_name_node
       def to_hash: () -> serialized_html_attribute_name_node
@@ -601,6 +601,8 @@ module Herb
     # |  content: Herb::Token?,
     # |  tag_closing: Herb::Token?,
     # |  tag_name: Herb::Token?,
+    # |  escape_disabled: bool,
+    # |  escape_dynamic: bool,
     # |  children: Array[Herb::AST::Node],
     # | }
     class ERBOpenTagNode < Node
@@ -614,16 +616,20 @@ module Herb
 
       attr_reader tag_name: Herb::Token?
 
+      attr_reader escape_disabled: bool
+
+      attr_reader escape_dynamic: bool
+
       attr_reader children: Array[Herb::AST::Node]
 
-      # : (String, Location, Array[Herb::Errors::Error], Herb::Token?, Herb::Token?, Herb::Token?, Herb::Token?, Array[Herb::AST::Node]) -> void
-      def initialize: (String, Location, Array[Herb::Errors::Error], Herb::Token?, Herb::Token?, Herb::Token?, Herb::Token?, Array[Herb::AST::Node]) -> void
+      # : (String, Location, Array[Herb::Errors::Error], Herb::Token?, Herb::Token?, Herb::Token?, Herb::Token?, bool, bool, Array[Herb::AST::Node]) -> void
+      def initialize: (String, Location, Array[Herb::Errors::Error], Herb::Token?, Herb::Token?, Herb::Token?, Herb::Token?, bool, bool, Array[Herb::AST::Node]) -> void
 
       # : () -> String
       def self.type: () -> String
 
-      # : (?tag_opening: Herb::Token?, ?content: Herb::Token?, ?tag_closing: Herb::Token?, ?tag_name: Herb::Token?, ?children: Array[Herb::AST::Node], ?location: Location, ?errors: Array[Herb::Errors::Error]) -> ERBOpenTagNode
-      def self.build: (?tag_opening: Herb::Token?, ?content: Herb::Token?, ?tag_closing: Herb::Token?, ?tag_name: Herb::Token?, ?children: Array[Herb::AST::Node], ?location: Location, ?errors: Array[Herb::Errors::Error]) -> ERBOpenTagNode
+      # : (?tag_opening: Herb::Token?, ?content: Herb::Token?, ?tag_closing: Herb::Token?, ?tag_name: Herb::Token?, ?escape_disabled: bool, ?escape_dynamic: bool, ?children: Array[Herb::AST::Node], ?location: Location, ?errors: Array[Herb::Errors::Error]) -> ERBOpenTagNode
+      def self.build: (?tag_opening: Herb::Token?, ?content: Herb::Token?, ?tag_closing: Herb::Token?, ?tag_name: Herb::Token?, ?escape_disabled: bool, ?escape_dynamic: bool, ?children: Array[Herb::AST::Node], ?location: Location, ?errors: Array[Herb::Errors::Error]) -> ERBOpenTagNode
 
       # : () -> serialized_erb_open_tag_node
       def to_hash: () -> serialized_erb_open_tag_node

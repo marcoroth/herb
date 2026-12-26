@@ -1,7 +1,7 @@
 import { slotsRequest } from "@herb-tools/client"
 import { rebuildRegion, stateOwnedIndices } from "./rebuild"
 
-import type { ApplyReport, Runtime, TemplateManifest } from "@herb-tools/client"
+import type { ApplyReport, Payload, PayloadSlots, Runtime, SeededSlots, TemplateManifest } from "@herb-tools/client"
 import type { SchemaEnvelope, SlotsResponse } from "@herb-tools/client"
 
 export interface RefreshRebuild {
@@ -19,6 +19,51 @@ export interface RefreshOptions {
   nodePath?: number[]
   signal?: AbortSignal
   rebuild?: RefreshRebuild
+}
+
+export interface RefreshReport extends ApplyReport {
+  missed: boolean
+}
+
+function itemSlots(item: SeededSlots): PayloadSlots {
+  const { seeds: _seeds, ...slots } = item
+
+  return slots
+}
+
+function payloadsIn(slots: PayloadSlots): Payload[] {
+  return Object.values(slots).flatMap((value) => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return []
+    }
+
+    if ("template" in value) {
+      return [value, ...payloadsIn(value.slots)]
+    }
+
+    if ("items" in value) {
+      return Object.values(value.items).flatMap((item) => payloadsIn(itemSlots(item)))
+    }
+
+    return payloadsIn(value.slots ?? {})
+  })
+}
+
+function missesRegion(runtime: Runtime, response: SlotsResponse, report: ApplyReport, file: string): boolean {
+  const absent = report.deferred.filter((deferral) => deferral.reason === "no-region")
+  const payloads = [response, ...payloadsIn(response.slots)]
+
+  const missed = payloads
+    .filter((payload) => absent.some((deferral) => deferral.file === payload.template && deferral.occurrence === payload.occurrence))
+    .flatMap((payload) => [payload, ...payloadsIn(payload.slots)])
+
+  if (!missed.some((payload) => payload.template === file)) {
+    return false
+  }
+
+  const reached = payloads.filter((payload) => payload.template === file && !missed.includes(payload))
+
+  return runtime.slots.regionsFor(file).some((region) => !reached.some((payload) => payload.occurrence === region.occurrence))
 }
 
 function adoptEnvelope(runtime: Runtime, envelope: SchemaEnvelope, file: string): void {
@@ -70,7 +115,7 @@ function rebuildRegions(runtime: Runtime, file: string, rebuild: RefreshRebuild)
   }
 }
 
-export async function refresh(runtime: Runtime, file: string, options: RefreshOptions = {}): Promise<ApplyReport> {
+export async function refresh(runtime: Runtime, file: string, options: RefreshOptions = {}): Promise<RefreshReport> {
   const response = await slotsRequest(window.location.href, {
     schema: options.needSchema,
     nodePath: options.nodePath,
@@ -98,5 +143,5 @@ export async function refresh(runtime: Runtime, file: string, options: RefreshOp
     }
   }
 
-  return report
+  return { ...report, missed: missesRegion(runtime, response, report, file) }
 }

@@ -23,7 +23,7 @@ export interface Conditional {
   else: number | null
 }
 
-import type { ApplyReport, Item, Payload, Region, Slot } from "../types"
+import type { ApplyReport, Item, Occurrence, Payload, Region, Slot } from "../types"
 import type { StateKind, StateValue } from "./values"
 
 export type StateMode = "identity" | "structural" | "derived"
@@ -108,7 +108,7 @@ export interface StateChangeDetail {
   value: StateValue
   previous: StateValue
   file: string
-  occurrence: number
+  occurrence: Occurrence
   key: string | null
 }
 

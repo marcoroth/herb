@@ -114,6 +114,8 @@ hb_string_T hb_string_copy(hb_string_T string, hb_allocator_T* allocator) {
 
   char* copy = hb_allocator_strndup(allocator, string.data, string.length);
 
+  if (!copy) { return HB_STRING_NULL; }
+
   return (hb_string_T) { .data = copy, .length = string.length };
 }
 

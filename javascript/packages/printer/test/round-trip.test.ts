@@ -239,6 +239,14 @@ describe("Round-trip Parser Accuracy Tests", () => {
     `, true, { action_view_helpers: true })
   })
 
+  test("ActionView Tag Helpers with inline content", () => {
+    expectPrintRoundTrip('<%= tag.div("Hello", title: "a") %>', true, { action_view_helpers: true })
+    expectPrintRoundTrip('<%= tag.div(@name) %>', true, { action_view_helpers: true })
+    expectPrintRoundTrip('<%= tag.div { "Hello" } %>', true, { action_view_helpers: true })
+    expectPrintRoundTrip('<%= link_to "Home", "/" %>', true, { action_view_helpers: true })
+    expectPrintRoundTrip('<%= tag.div do %><%= tag.p("Hello") %><% end %>', true, { action_view_helpers: true })
+  })
+
   test("ERB Render Nodes", () => {
     expectPrintRoundTrip('<%= render "card" %>', true, { render_nodes: true })
     expectPrintRoundTrip('<%= render partial: "card" %>', true, { render_nodes: true })

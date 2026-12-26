@@ -1,0 +1,10 @@
+---
+source: "Engine::WhitespaceTrimmingTest#test_0068_trims a directive line inside an element"
+input: "{source: \"<div>\\n  <%# herb:disable all %>\\n  hi\\n</div>\\n\", options: {parser_options: {herb_directives: true}}}"
+---
+_buf = ::String.new; _buf << '<div>
+'.freeze;
+ _buf << '  hi
+</div>
+'.freeze;
+_buf.to_s

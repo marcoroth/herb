@@ -1,6 +1,7 @@
 #include <check.h>
 #include <stdlib.h>
 
+TCase *errors_tests(void);
 TCase *hb_allocator_realloc_tests(void);
 TCase *hb_arena_tests(void);
 TCase *hb_array_tests(void);
@@ -13,6 +14,7 @@ TCase *lex_tests(void);
 TCase *parser_text_tests(void);
 TCase *token_tests(void);
 TCase *util_tests(void);
+TCase *utf8_tests(void);
 TCase *extract_tests(void);
 TCase *diff_tests(void);
 TCase *position_offsets_tests(void);
@@ -20,6 +22,7 @@ TCase *position_offsets_tests(void);
 Suite *herb_suite(void) {
   Suite *suite = suite_create("Herb Suite");
 
+  suite_add_tcase(suite, errors_tests());
   suite_add_tcase(suite, hb_allocator_realloc_tests());
   suite_add_tcase(suite, hb_arena_tests());
   suite_add_tcase(suite, hb_array_tests());
@@ -32,6 +35,7 @@ Suite *herb_suite(void) {
   suite_add_tcase(suite, parser_text_tests());
   suite_add_tcase(suite, token_tests());
   suite_add_tcase(suite, util_tests());
+  suite_add_tcase(suite, utf8_tests());
   suite_add_tcase(suite, extract_tests());
   suite_add_tcase(suite, diff_tests());
   suite_add_tcase(suite, position_offsets_tests());

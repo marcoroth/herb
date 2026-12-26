@@ -1,10 +1,11 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, Position, SourceOffsets } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
+import { isStoredBlockCall } from "./prism-rule-utils.js"
 import { staticAncestorAttributes } from "@herb-tools/analysis"
 
 import type * as Nodes from "@herb-tools/core"
@@ -640,6 +641,385 @@ export const VALID_ARIA_ROLES = new Set([
   "doc-pagelist", "doc-part", "doc-preface", "doc-prologue", "doc-pullquote", "doc-qna",
   "doc-subtitle", "doc-tip", "doc-toc"
 ]);
+
+/**
+ * Returns the role a browser picks from a `role` attribute, which is the first recognized token.
+ * Returns `undefined` when there is no recognized role, and `null` when the value is dynamic.
+ * @see https://w3c.github.io/aria/#host_general_role
+ */
+export function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | undefined {
+  if (!roleAttribute) return undefined
+  if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
+
+  const value = decodeAttributeValue(getStaticAttributeValue(roleAttribute) ?? "", roleAttribute)
+  const tokens = getRoleTokens(value).map(asciiLowercase)
+
+  return tokens.find(token => VALID_ARIA_ROLES.has(token))
+}
+
+/**
+ * Attributes that give an element its accessible name.
+ */
+export const LABEL_ATTRIBUTES = ["aria-label", "aria-labelledby"] as const
+
+const NON_RENDERED_ELEMENTS = new Set(["script", "style", "template"])
+
+/**
+ * Returns the static value of an attribute with its character references decoded.
+ */
+export function getDecodedAttributeValue(attribute: HTMLAttributeNode): string {
+  return decodeAttributeValue(getStaticAttributeValue(attribute) ?? "", attribute)
+}
+
+/**
+ * Whether an attribute has a value that is dynamic or contains more than whitespace.
+ */
+export function hasNonBlankValue(attribute: HTMLAttributeNode | null): boolean {
+  if (!attribute?.value) return false
+  if (!hasStaticAttributeValue(attribute)) return true
+
+  return getDecodedAttributeValue(attribute).trim() !== ""
+}
+
+/**
+ * The node that holds the attributes of an element, and the content that follows it.
+ */
+export interface ElementBranch {
+  container: HTMLElementNode | HTMLOpenTagNode
+  body: Node[]
+}
+
+/**
+ * Returns the index after the close tag that matches the open tag at `index`, or -1 when the
+ * nodes don't close it.
+ */
+function indexAfterCloseTag(nodes: Node[], index: number): number {
+  const tagName = getTagLocalName(nodes[index] as HTMLOpenTagNode)
+  let depth = 0
+
+  for (let current = index; current < nodes.length; current++) {
+    const node = nodes[current]
+
+    if (isHTMLOpenTagNode(node) && getTagLocalName(node) === tagName) depth++
+    if (isHTMLCloseTagNode(node) && getTagLocalName(node) === tagName) depth--
+    if (depth === 0) return current + 1
+  }
+
+  return -1
+}
+
+function withoutHiddenContent(nodes: Node[]): Node[] {
+  const visible: Node[] = []
+  let index = 0
+
+  while (index < nodes.length) {
+    const node = nodes[index]
+
+    if (isHTMLOpenTagNode(node) && isHiddenFromAccessibilityTree(node)) {
+      index = Math.max(indexAfterCloseTag(nodes, index), index + 1)
+    } else {
+      visible.push(node)
+      index++
+    }
+  }
+
+  return visible
+}
+
+function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
+  const { conditional } = node
+  if (!conditional) return []
+  if (isERBUnlessNode(conditional)) return [conditional.statements, conditional.else_clause?.statements ?? []]
+
+  const branches: Node[][] = []
+  let current: Node | null = conditional
+
+  while (current && (isERBIfNode(current) || isERBElseNode(current))) {
+    branches.push(current.statements)
+    current = isERBIfNode(current) ? current.subsequent : null
+  }
+
+  return branches
+}
+
+/**
+ * Returns the index of the open tag that a branch leaves open for the rest of the element, or -1.
+ */
+function findWrapperIndex(statements: Node[], tagName: string | null): number {
+  return statements.findIndex((statement, position) =>
+    isHTMLOpenTagNode(statement) && getTagLocalName(statement) === tagName && indexAfterCloseTag(statements, position) === -1
+  )
+}
+
+/**
+ * Returns one branch per open tag of an element. An element has a single branch, unless its open
+ * tag is conditional. The body of a branch includes the content between its open tag and the end
+ * of the condition.
+ */
+export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return [{ container: node, body: node.body }]
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    if (index === -1) return []
+
+    const container = statements[index] as HTMLOpenTagNode
+
+    return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
+  })
+}
+
+/**
+ * Returns the visible nodes that the branches of a conditional open tag have before their open tag.
+ */
+function getNodesBeforeConditionalOpenTag(node: HTMLElementNode): Node[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return []
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    return index === -1 ? [] : withoutHiddenContent(statements.slice(0, index))
+  })
+}
+
+function pairVisibleElements(nodes: Node[]): ElementBranch[] {
+  const elements: ElementBranch[] = []
+  let index = 0
+
+  while (index < nodes.length) {
+    const node = nodes[index]
+
+    if (isHTMLOpenTagNode(node)) {
+      const end = indexAfterCloseTag(nodes, index)
+
+      if (end !== -1 && isHiddenFromAccessibilityTree(node)) {
+        index = end
+        continue
+      }
+
+      if (end !== -1) {
+        elements.push({ container: node, body: withoutHiddenContent(nodes.slice(index + 1, end - 1)) })
+      }
+    } else if (isHTMLElementNode(node)) {
+      if (!isHiddenFromAccessibilityTree(node)) {
+        elements.push({ container: node, body: withoutHiddenContent(node.body) }, ...pairVisibleElements(node.body))
+      }
+    } else {
+      elements.push(...pairVisibleElements(node.compactChildNodes()))
+    }
+
+    index++
+  }
+
+  return elements
+}
+
+/**
+ * Returns the visible elements inside the branches of a conditional open tag. The parser keeps
+ * the tags in a branch as a flat list, so only elements built by an Action View helper have an
+ * `HTMLElementNode` as their container.
+ */
+export function getElementsInConditionalOpenTag(node: HTMLElementNode): ElementBranch[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return []
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    if (index === -1) return []
+
+    const elementsBefore = pairVisibleElements(statements.slice(0, index))
+
+    if (isHiddenFromAccessibilityTree(statements[index] as HTMLOpenTagNode)) return elementsBefore
+
+    return [...elementsBefore, ...pairVisibleElements(statements.slice(index + 1))]
+  })
+}
+
+/**
+ * Whether an element and its content are kept out of the accessibility tree.
+ */
+export function isHiddenFromAccessibilityTree(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  if (NON_RENDERED_ELEMENTS.has(getTagLocalName(node))) return true
+  if (getAttribute(node, "hidden")) return true
+
+  const ariaHidden = getAttribute(node, "aria-hidden")
+
+  return ariaHidden !== null && getDecodedAttributeValue(ariaHidden).trim().toLowerCase() === "true"
+}
+
+/**
+ * Returns the ids a static attribute refers to, split on ASCII whitespace.
+ * @see https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#space-separated-tokens
+ */
+export function getIdReferences(attribute: HTMLAttributeNode): string[] {
+  return getDecodedAttributeValue(attribute).split(/[\t\n\f\r ]+/).filter(id => id.length > 0)
+}
+
+function onlyReferencesItself(node: HTMLElementNode | HTMLOpenTagNode, labelledBy: HTMLAttributeNode): boolean {
+  const id = getAttribute(node, "id")
+
+  if (!id || !hasStaticAttributeValue(id) || !hasStaticAttributeValue(labelledBy)) return false
+
+  const ownId = getDecodedAttributeValue(id)
+
+  return getIdReferences(labelledBy).every(reference => reference === ownId)
+}
+
+/**
+ * Whether an element is named by its `aria-label`, or by an `aria-labelledby` that refers to
+ * something other than the element itself.
+ */
+export function hasLabel(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  if (hasNonBlankValue(getAttribute(node, "aria-label"))) return true
+
+  const labelledBy = getAttribute(node, "aria-labelledby")
+
+  return labelledBy !== null && hasNonBlankValue(labelledBy) && !onlyReferencesItself(node, labelledBy)
+}
+
+/**
+ * ARIA attributes that apply to every element, including the ones with deprecated global use.
+ * @see https://www.w3.org/TR/wai-aria-1.2/#global_states
+ */
+const GLOBAL_ARIA_ATTRIBUTES = new Set([
+  "aria-atomic",
+  "aria-busy",
+  "aria-controls",
+  "aria-current",
+  "aria-describedby",
+  "aria-details",
+  "aria-disabled",
+  "aria-dropeffect",
+  "aria-errormessage",
+  "aria-flowto",
+  "aria-grabbed",
+  "aria-haspopup",
+  "aria-hidden",
+  "aria-invalid",
+  "aria-keyshortcuts",
+  "aria-label",
+  "aria-labelledby",
+  "aria-live",
+  "aria-owns",
+  "aria-relevant",
+  "aria-roledescription",
+])
+
+/**
+ * Whether an open tag has attributes that depend on ERB, such as an attribute in an `<% if %>`.
+ */
+function hasConditionalAttributes(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  const openTag = isHTMLOpenTagNode(node) ? node : node.open_tag
+
+  if (!isHTMLOpenTagNode(openTag) && !isERBOpenTagNode(openTag)) return false
+
+  return openTag.children.some(child => !isHTMLAttributeNode(child) && !isWhitespaceNode(child) && !isCommentNode(child))
+}
+
+/**
+ * Whether an image is removed from the accessibility tree by its role. Browsers ignore a
+ * `presentation` or `none` role on elements that are focusable or have global ARIA attributes.
+ * Returns `false` when ERB in the open tag can add such an attribute.
+ * @see https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none
+ */
+function isPresentationalImage(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  const role = getRoleToken(getAttribute(node, "role"))
+
+  if (role !== "presentation" && role !== "none") return false
+  if (hasAttribute(node, "tabindex") || hasConditionalAttributes(node)) return false
+
+  return !getAttributes(node).some(attribute => GLOBAL_ARIA_ATTRIBUTES.has(getAttributeName(attribute) ?? ""))
+}
+
+function isNamedImage(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  return getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt")) && !isPresentationalImage(node)
+}
+
+class AccessibleContentVisitor extends Visitor {
+  hasAccessibleContent = false
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    this.visitAll(getNodesBeforeConditionalOpenTag(node))
+
+    const branches = getElementBranches(node).filter(({ container }) => !isHiddenFromAccessibilityTree(container))
+
+    if (branches.some(({ container }) => isNamedImage(container) || hasLabel(container))) {
+      this.hasAccessibleContent = true
+      return
+    }
+
+    for (const { body } of branches) {
+      this.visitAll(body)
+    }
+  }
+
+  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+    if (isNamedImage(node) || hasLabel(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLTextNode(node: Nodes.HTMLTextNode): void {
+    this.checkText(decodeCharacterReferences(node.content))
+  }
+
+  visitLiteralNode(node: Nodes.LiteralNode): void {
+    this.checkText(node.content)
+  }
+
+  visitRubyLiteralNode(_node: Nodes.RubyLiteralNode): void {
+    this.hasAccessibleContent = true
+  }
+
+  visitRubyParameterNode(_node: Nodes.RubyParameterNode): void {}
+
+  visitERBBlockNode(node: Nodes.ERBBlockNode): void {
+    if (isStoredBlockCall(node.prismNode, isERBOutputNode(node))) return
+
+    super.visitERBBlockNode(node)
+  }
+
+  visitERBNode(node: Nodes.ERBNode): void {
+    if (isERBOutputNode(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    if (LABEL_ATTRIBUTES.some(name => name === getAttributeName(node)) && hasNonBlankValue(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLCommentNode(_node: Nodes.HTMLCommentNode): void {}
+
+  private checkText(content: string): void {
+    if (content.trim() !== "") {
+      this.hasAccessibleContent = true
+    }
+  }
+}
+
+/**
+ * Whether any of the nodes provides content for assistive technologies: text, ERB output,
+ * an image with `alt` text, or a labelled element, in any control flow branch. Content that a
+ * block stores for later, as in `content_for`, is only left out when the nodes were parsed with
+ * `prism_nodes`.
+ */
+export function hasAccessibleContent(nodes: Node[]): boolean {
+  const visitor = new AccessibleContentVisitor()
+
+  visitor.visitAll(nodes)
+
+  return visitor.hasAccessibleContent
+}
 
 /**
  * Abstract ARIA roles used to support the WAI-ARIA Roles Model.

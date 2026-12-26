@@ -13,6 +13,8 @@ options: {action_view_helpers: true}
     │   │       ├── content: " stylesheet_link_tag "application", nonce: "static-#{dynamic}" " (location: (1:3)-(1:66))
     │   │       ├── tag_closing: "%>" (location: (1:66)-(1:68))
     │   │       ├── tag_name: "link" (location: (1:4)-(1:23))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (3 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:24)-(1:37))
     │   │           │   ├── name:

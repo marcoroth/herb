@@ -17,7 +17,7 @@ These elements include:
 - `<script>`
 - `<style>`
 
-Also handles `javascript_tag` helper with `aria_label` option key.
+Also handles `javascript_tag` helper with `"aria-label"` option key.
 
 ## Examples
 
@@ -68,7 +68,7 @@ Also handles `javascript_tag` helper with `aria_label` option key.
 ```
 
 ```erb
-<%= javascript_tag aria_label: "script block" do %>
+<%= javascript_tag "aria-label": "script block" do %>
   console.log("Hello, world!");
 <% end %>
 ```

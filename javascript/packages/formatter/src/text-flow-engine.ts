@@ -136,6 +136,8 @@ export class TextFlowEngine {
 
         if (inlineContent && isLineBreakingElement(child)) {
           pushInlineContent()
+
+          break
         }
       } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
@@ -209,6 +211,7 @@ export class TextFlowEngine {
   private visitRemainingChildrenAsTextFlow(children: Node[], processedIndices: Set<number>): void {
     let index = 0
     let textFlowBuffer: Node[] = []
+    let remainingAdjacentCount = 0
 
     const flushTextFlow = () => {
       if (textFlowBuffer.length > 0) {
@@ -231,7 +234,8 @@ export class TextFlowEngine {
         continue
       }
 
-      const adjacentCount = countAdjacentInlineElements(children, index, processedIndices)
+      const adjacentCount = remainingAdjacentCount || countAdjacentInlineElements(children, index, processedIndices)
+      remainingAdjacentCount = 0
 
       if (adjacentCount >= 2) {
         flushTextFlow()
@@ -241,7 +245,17 @@ export class TextFlowEngine {
 
         if (newProcessedIndices.size > 0) {
           newProcessedIndices.forEach(i => processedIndices.add(i))
-          index = lastIndex + 1
+          let passedCount = 0
+
+          for (; index <= lastIndex; index++) {
+            const passed = children[index]
+
+            if (isERBTagNode(passed) || isNode(passed, HTMLElementNode)) passedCount++
+
+            if (!processedIndices.has(index)) textFlowBuffer.push(passed)
+          }
+
+          remainingAdjacentCount = Math.max(0, adjacentCount - passedCount)
           continue
         }
       }
