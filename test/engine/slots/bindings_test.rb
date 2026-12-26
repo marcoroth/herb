@@ -5,12 +5,15 @@ require "tmpdir"
 require "fileutils"
 
 require_relative "../../test_helper"
+require_relative "../../snapshot_utils"
 require_relative "../../../lib/herb/engine"
 require_relative "../../../lib/herb/engine/slots/visitor"
 
 module Engine
   module Slots
     class BindingsTest < Minitest::Spec
+      include SnapshotUtils
+
       Bindings = Herb::Engine::Slots::Bindings
 
       CARD = <<~ERB
@@ -74,6 +77,30 @@ module Engine
         error = assert_raises(Herb::Engine::CompilationError) { compile(source) }
 
         error.diagnostics.map(&:message).join("\n")
+      end
+
+      def caller_tag(tag)
+        CALLER.sub(/<%= render .*? %>/) { tag }
+      end
+
+      def assert_binding_snapshot(tag)
+        with_project do
+          source = caller_tag(tag)
+          _, src = compile(source)
+
+          assert_predicate Prism.parse(src), :success?
+          assert_snapshot_matches(src, source)
+        end
+      end
+
+      def assert_refusal_snapshot(tag)
+        with_project do
+          source = caller_tag(tag)
+          error = assert_raises(Herb::Engine::CompilationError) { compile(source) }
+          diagnostics = error.diagnostics.map { |diagnostic| [diagnostic.code, diagnostic.message, diagnostic.suggestion].join("\n") }
+
+          assert_snapshot_matches(diagnostics.join("\n\n"), source)
+        end
       end
 
       def caller_with(state)
@@ -421,6 +448,70 @@ module Engine
 
           assert_equal "count: 1.5", source.lines.fetch(location.start.line - 1)[location.start.column...location.end.column]
         end
+      end
+
+      test "a render in a postfix if is bound" do
+        assert_binding_snapshot('<%= render("shared/album_card", state: { open: modal_open }) if a %>')
+      end
+
+      test "a render in a postfix unless is bound" do
+        assert_binding_snapshot('<%= render("shared/album_card", state: { open: modal_open }) unless a %>')
+      end
+
+      test "a render without parentheses in a postfix if is bound" do
+        assert_binding_snapshot('<%= render "shared/album_card", state: { open: modal_open } if a %>')
+      end
+
+      test "a render in each branch of a ternary is bound" do
+        assert_binding_snapshot('<%= a ? render("shared/album_card", state: { open: modal_open }) : render("shared/album_card", state: { label: title }) %>')
+      end
+
+      test "a render in a ternary under a postfix if is bound" do
+        assert_binding_snapshot('<%= (b ? render("shared/album_card", state: { open: modal_open }) : nil) if a %>')
+      end
+
+      test "a render in a ternary branch without surrounding spaces is bound" do
+        assert_binding_snapshot('<%= a ?render("shared/album_card", album: "Zürich", state: { open: modal_open }):nil %>')
+      end
+
+      test "a render in a ternary branch on a line indented with a tab is bound" do
+        assert_binding_snapshot("<%= a ?\n\trender(\"shared/album_card\", state: { open: modal_open }) :\n\tnil %>")
+      end
+
+      test "a render in a ternary nested in the else branch is refused" do
+        assert_refusal_snapshot('<%= a ? b : c ? render("shared/album_card", state: { open: modal_open }) : nil %>')
+      end
+
+      test "a render in a parenthesized ternary nested in a branch is refused" do
+        assert_refusal_snapshot('<%= a ? (b ? render("shared/album_card", state: { open: modal_open }) : nil) : nil %>')
+      end
+
+      test "a render in a parenthesized ternary is refused" do
+        assert_refusal_snapshot('<%= (a ? render("shared/album_card", state: { open: modal_open }) : nil) %>')
+      end
+
+      test "a render in an inline if is refused" do
+        assert_refusal_snapshot('<%= if a then render("shared/album_card", state: { open: modal_open }) end %>')
+      end
+
+      test "a render behind a logical operator is refused" do
+        assert_refusal_snapshot('<%= a && render("shared/album_card", state: { open: modal_open }) %>')
+      end
+
+      test "a render inside the block of another call is refused" do
+        assert_refusal_snapshot('<%= capture { render("shared/album_card", state: { open: modal_open }) } %>')
+      end
+
+      test "a nested render on another receiver keeps its state argument" do
+        assert_binding_snapshot("<%= a && component.render(state: { open: modal_open }) %>")
+      end
+
+      test "a nested render with a state variable keeps its state argument" do
+        assert_binding_snapshot('<%= a && render("shared/album_card", state: a) %>')
+      end
+
+      test "a nested render with state inside its locals keeps it" do
+        assert_binding_snapshot('<%= a && render("shared/album_card", locals: { state: { open: modal_open } }) %>')
       end
     end
   end

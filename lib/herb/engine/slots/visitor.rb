@@ -950,6 +950,8 @@ module Herb
         end
 
         def visit_erb_content_node(node)
+          refuse_nested_render_states(node)
+
           record_slot(node, erb_outputs?(node) ? :child : nil)
 
           super
@@ -986,6 +988,7 @@ module Herb
           end
 
           token = node.content
+          drop_branch_padding(token) if token
           analysis = RenderBindings.analyze(node)
 
           unless token && analysis
@@ -1050,6 +1053,54 @@ module Herb
           @render_bindings[node] = { identifier: Identifier.new(@identify).call(relative), partial: partial, bound: bound, seeded: seeded }
         rescue FrozenError
           slot_error("`state:` on this render could not be rewritten, since the template's source was frozen before the compile could edit it.", node.location, :binding, suggestion: "Report this with the template that raised it.")
+        end
+
+        #: (untyped) -> void
+        def refuse_nested_render_states(node)
+          source = node.content&.value
+
+          return unless source&.include?("render") && source.include?("state")
+          return unless ruby_at(node.content.location)&.nodes&.any? { |ruby| render_with_state?(ruby) }
+
+          slot_error("`state:` cannot bind a render nested inside a larger expression, since the binding wraps the whole tag.", node.location, :binding, suggestion: "Give the render a tag of its own, like `<% if condition %><%= render \"shared/card\", state: { ... } %><% end %>`.")
+        end
+
+        #: (untyped) -> bool
+        def render_with_state?(ruby)
+          return true if ruby.is_a?(Prism::CallNode) && ruby.name == :render && own_receiver?(ruby) && state_argument?(ruby)
+
+          ruby.compact_child_nodes.any? { |child| render_with_state?(child) }
+        end
+
+        #: (untyped) -> bool
+        def own_receiver?(call)
+          call.receiver.nil? || call.receiver.is_a?(Prism::SelfNode)
+        end
+
+        #: (untyped) -> bool
+        def state_argument?(call)
+          keywords = call.arguments&.arguments&.last
+
+          return false unless keywords.is_a?(Prism::KeywordHashNode)
+
+          keywords.elements.any? do |element|
+            next false unless element.is_a?(Prism::AssocNode) && element.value.is_a?(Prism::HashNode)
+
+            key = element.key
+
+            (key.is_a?(Prism::SymbolNode) || key.is_a?(Prism::StringNode)) && key.unescaped == "state"
+          end
+        end
+
+        #: (Herb::Token) -> void
+        def drop_branch_padding(token)
+          source = @document&.source
+          range = token.range
+
+          return unless source && range && token.value.start_with?(" ")
+          return if source.byteslice(range.from, 1) == " "
+
+          token.value.replace(token.value.delete_prefix(" "))
         end
 
         #: (RenderBindings::Entry, String, Callee?, Hash[String, String], Hash[String, String], Herb::Location?) -> void

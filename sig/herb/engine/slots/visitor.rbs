@@ -417,6 +417,21 @@ module Herb
         # : (untyped) -> void
         def bind_render_states: (untyped) -> void
 
+        # : (untyped) -> void
+        def refuse_nested_render_states: (untyped) -> void
+
+        # : (untyped) -> bool
+        def render_with_state?: (untyped) -> bool
+
+        # : (untyped) -> bool
+        def own_receiver?: (untyped) -> bool
+
+        # : (untyped) -> bool
+        def state_argument?: (untyped) -> bool
+
+        # : (Herb::Token) -> void
+        def drop_branch_padding: (Herb::Token) -> void
+
         # : (RenderBindings::Entry, String, Callee?, Hash[String, String], Hash[String, String], Herb::Location?) -> void
         def classify_binding: (RenderBindings::Entry, String, Callee?, Hash[String, String], Hash[String, String], Herb::Location?) -> void
 

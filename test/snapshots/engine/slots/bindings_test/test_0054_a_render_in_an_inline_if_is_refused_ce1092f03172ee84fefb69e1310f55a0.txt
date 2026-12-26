@@ -1,0 +1,10 @@
+---
+source: "Engine::Slots::BindingsTest#test_0054_a render in an inline if is refused"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><%= if a then render("shared/album_card", state: { open: modal_open }) end %></div>
+---
+herb-state-binding
+`state:` cannot bind a render nested inside a larger expression, since the binding wraps the whole tag.
+Give the render a tag of its own, like `<% if condition %><%= render "shared/card", state: { ... } %><% end %>`.
