@@ -330,4 +330,14 @@ describe("a11y-no-heading-label-override", () => {
     expectOverride('<h1 aria-label="Other"><% label = capture do %>Title<% end %><%= label %></h1>')
     expectOverride('<h1 aria-label="Other"><%= content_for :title %></h1>')
   })
+
+  test("passes for headings with only default values in block parameters", () => {
+    expectNoOffenses('<h1 aria-label="Other"><% items.each do |item = nil| %><% end %></h1>')
+    expectNoOffenses('<h1 aria-label="Other"><% items.each do |item, label: "Title"| %><% end %></h1>')
+  })
+
+  test("fails for headings with content in a block with default values in its parameters", () => {
+    expectOverride('<h1 aria-label="Other"><% items.each do |item = nil| %>Title<% end %></h1>')
+    expectOverride('<h1 aria-label="Other"><% items.each do |item = nil| %><%= item %><% end %></h1>')
+  })
 })

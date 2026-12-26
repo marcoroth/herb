@@ -978,6 +978,8 @@ class AccessibleContentVisitor extends Visitor {
     this.hasAccessibleContent = true
   }
 
+  visitRubyParameterNode(_node: Nodes.RubyParameterNode): void {}
+
   visitERBBlockNode(node: Nodes.ERBBlockNode): void {
     if (isStoredBlockCall(node.prismNode, isERBOutputNode(node))) return
 

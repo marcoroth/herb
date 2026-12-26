@@ -490,4 +490,19 @@ describe("html-no-empty-headings", () => {
     expectNoOffenses('<h1><% label = capture do %>Title<% end %><%= label %></h1>')
     expectNoOffenses('<h1><%= content_for :title %></h1>')
   })
+
+  test("fails for heading with only default values in block parameters", () => {
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+    expectWarning('Heading element `<h1>` must not be empty. Provide accessible text content for screen readers and SEO.')
+
+    assertOffenses(`
+      <h1><% items.each do |item = nil| %><% end %></h1>
+      <h1><% items.each do |item, label: "Title"| %><% end %></h1>
+    `)
+  })
+
+  test("passes for heading with content in a block with default values in its parameters", () => {
+    expectNoOffenses('<h1><% items.each do |item = nil| %>Title<% end %></h1>')
+    expectNoOffenses('<h1><% items.each do |item = nil| %><%= item %><% end %></h1>')
+  })
 })
