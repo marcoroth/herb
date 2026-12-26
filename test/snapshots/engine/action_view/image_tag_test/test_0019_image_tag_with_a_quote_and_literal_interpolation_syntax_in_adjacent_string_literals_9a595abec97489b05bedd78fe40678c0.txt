@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0019_image_tag with a quote and literal interpolation syntax in adjacent string literals"
+input: "{source: \"<%= image_tag 'a\\\"' '\\\#{1+1}.png' %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<img'.freeze; unless (__herb_attribute = (image_path("a\"\#{1+1}.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
+_buf.to_s

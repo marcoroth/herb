@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0126_content_tag with an interpolated string between string literals"
+input: "{source: \"<%= content_tag(:div, \\\"Content\\\", title: \\\"a\\\" \\\"\\\#{kind}\\\" \\\"c\\\") %>\", locals: {kind: \"b\"}, options: {action_view_helpers: true}}"
+---
+<div title="abc">Content</div>

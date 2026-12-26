@@ -5,6 +5,7 @@
 #include "../ast/ast_nodes.h"
 #include "../errors.h"
 #include "../lib/hb_allocator.h"
+#include "../lib/hb_array.h"
 #include "../location/location.h"
 #include "../location/position.h"
 #include "../parser/parser_options.h"
@@ -50,6 +51,26 @@ pm_parser_t* herb_prism_parser_new(
 );
 
 bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start);
+
+bool herb_prism_is_static_string(const pm_node_t* node);
+char* herb_prism_static_string_value(const pm_node_t* node, hb_allocator_T* allocator);
+char* herb_prism_static_string_value_with_length(const pm_node_t* node, size_t* length, hb_allocator_T* allocator);
+
+void herb_prism_collect_heredocs(
+  const pm_node_t* root,
+  const uint8_t* source,
+  hb_array_T* heredocs,
+  hb_allocator_T* allocator
+);
+bool herb_prism_slice_splits_heredoc(pm_location_t slice, const hb_array_T* heredocs);
+bool herb_prism_tree_splits_heredoc(
+  const pm_node_t* root,
+  const uint8_t* source,
+  pm_location_t slice,
+  hb_allocator_T* allocator
+);
+
+char* herb_ruby_string_literal(const char* value, hb_allocator_T* allocator);
 
 hb_string_T pm_error_level_to_string(pm_error_level_t level);
 

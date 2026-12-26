@@ -1,4 +1,5 @@
 #include "../../include/lib/hb_allocator.h"
+#include "../../include/prism/prism_helpers.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -12,12 +13,9 @@ char* extract_turbo_frame_tag_id(pm_call_node_t* call_node, pm_parser_t* parser,
 
   pm_node_t* first_argument = arguments->arguments.nodes[0];
 
-  if (first_argument->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) first_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
+  if (herb_prism_is_static_string(first_argument)) { return herb_prism_static_string_value(first_argument, allocator); }
 
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-  } else if (first_argument->type == PM_SYMBOL_NODE) {
+  if (first_argument->type == PM_SYMBOL_NODE) {
     pm_symbol_node_t* symbol_node = (pm_symbol_node_t*) first_argument;
     size_t length = pm_string_length(&symbol_node->unescaped);
 

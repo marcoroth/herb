@@ -1,4 +1,4 @@
-import { Visitor, isERBOutputNode, createLiteral, createERBOutputNode, findParentArray, isPrismNodeType, stringIndexFromByteOffset, substringFromByteOffset } from "@herb-tools/core"
+import { Visitor, isERBOutputNode, createLiteral, createERBOutputNode, findParentArray, isPrismNodeType, staticStringValue, substringFromByteOffset } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
 
@@ -8,6 +8,7 @@ import type { Node, ERBContentNode, HTMLAttributeValueNode, PrismNode } from "@h
 const STRING_NODE_TYPE = "StringNode"
 const INTERPOLATED_STRING_NODE_TYPE = "InterpolatedStringNode"
 const EMBEDDED_STATEMENTS_NODE_TYPE = "EmbeddedStatementsNode"
+const EMBEDDED_VARIABLE_NODE_TYPE = "EmbeddedVariableNode"
 
 export interface TextPart {
   type: "text"
@@ -159,15 +160,11 @@ export class ERBStringToDirectOutputRewriter extends ASTRewriter {
   }
 
   static extractExpressionSource(embeddedNode: PrismNode, source: string): string | null {
-    const openingLocation = embeddedNode.openingLoc
-    const closingLocation = embeddedNode.closingLoc
+    const location = embeddedNode.statements?.location
 
-    if (!openingLocation || !closingLocation) return null
+    if (!location) return null
 
-    const expressionStart = stringIndexFromByteOffset(source, openingLocation.startOffset + openingLocation.length)
-    const expressionEnd = stringIndexFromByteOffset(source, closingLocation.startOffset)
-
-    return source.substring(expressionStart, expressionEnd)
+    return substringFromByteOffset(source, location.startOffset, location.length)
   }
 
   static extractReplacementParts(prismNode: PrismNode, source: string): ReplacementPart[] | null {
@@ -177,31 +174,52 @@ export class ERBStringToDirectOutputRewriter extends ASTRewriter {
     }
 
     if (isPrismNodeType(prismNode, INTERPOLATED_STRING_NODE_TYPE)) {
-      const parts = prismNode.parts
-
-      if (!parts || parts.length === 0) return null
+      const staticContent = staticStringValue(prismNode)
+      if (staticContent !== null) return [{ type: "text", content: staticContent }]
 
       const replacementParts: ReplacementPart[] = []
 
-      for (const part of parts) {
-        if (isPrismNodeType(part, STRING_NODE_TYPE)) {
-          const textContent = this.extractStringContent(part, source)
-
-          if (textContent) {
-            replacementParts.push({ type: "text", content: textContent })
-          }
-        } else if (isPrismNodeType(part, EMBEDDED_STATEMENTS_NODE_TYPE)) {
-          const expression = this.extractExpressionSource(part, source)
-
-          if (expression) {
-            replacementParts.push({ type: "expression", expression })
-          }
-        }
-      }
+      if (!this.collectInterpolatedParts(prismNode, source, replacementParts)) return null
 
       return replacementParts.length > 0 ? replacementParts : null
     }
 
     return null
+  }
+
+  private static collectInterpolatedParts(prismNode: PrismNode, source: string, replacementParts: ReplacementPart[]): boolean {
+    for (const part of prismNode.parts ?? []) {
+      if (isPrismNodeType(part, STRING_NODE_TYPE)) {
+        this.appendText(replacementParts, this.extractStringContent(part, source))
+      } else if (isPrismNodeType(part, INTERPOLATED_STRING_NODE_TYPE)) {
+        if (!this.collectInterpolatedParts(part, source, replacementParts)) return false
+      } else if (isPrismNodeType(part, EMBEDDED_VARIABLE_NODE_TYPE)) {
+        const { startOffset, length } = part.variable.location
+
+        replacementParts.push({ type: "expression", expression: substringFromByteOffset(source, startOffset, length) })
+      } else if (isPrismNodeType(part, EMBEDDED_STATEMENTS_NODE_TYPE)) {
+        const expression = this.extractExpressionSource(part, source)
+
+        if (expression) {
+          replacementParts.push({ type: "expression", expression })
+        }
+      } else {
+        return false
+      }
+    }
+
+    return true
+  }
+
+  private static appendText(replacementParts: ReplacementPart[], content: string): void {
+    if (!content) return
+
+    const previous = replacementParts[replacementParts.length - 1]
+
+    if (previous?.type === "text") {
+      previous.content += content
+    } else {
+      replacementParts.push({ type: "text", content })
+    }
   }
 }

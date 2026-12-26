@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TagTest#test_0135_tag.div with a method call on a heredoc as content"
+input: "{source: \"<%= tag.div <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (tag.div <<~TEXT.strip
+  hello
+TEXT
+).to_s;
+_buf.to_s

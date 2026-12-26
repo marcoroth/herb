@@ -1,0 +1,53 @@
+---
+source: "Analyze::ActionView::TagHelper::AttributeInterpolationTest#test_0004_tag.div with an interpolated string next to a string literal in a data hash"
+input: |2-
+<%= tag.div data: { controller: "a" "b#{c}" } %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:48))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:48))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " tag.div data: { controller: "a" "b#{c}" } " (location: (1:3)-(1:46))
+    │   │       ├── tag_closing: "%>" (location: (1:46)-(1:48))
+    │   │       ├── tag_name: "div" (location: (1:8)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (1 item)
+    │   │           └── @ HTMLAttributeNode (location: (1:20)-(1:43))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:20)-(1:43))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:20)-(1:43))
+    │   │               │               └── content: "data-controller"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ": " (location: (1:30)-(1:32))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:20)-(1:43))
+    │   │                       ├── open_quote: """ (location: (1:20)-(1:20))
+    │   │                       ├── children: (2 items)
+    │   │                       │   ├── @ LiteralNode (location: (1:20)-(1:43))
+    │   │                       │   │   └── content: "ab"
+    │   │                       │   │
+    │   │                       │   └── @ RubyLiteralNode (location: (1:20)-(1:43))
+    │   │                       │       └── content: "c"
+    │   │                       │
+    │   │                       ├── close_quote: """ (location: (1:43)-(1:43))
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "div" (location: (1:8)-(1:11))
+    │   ├── body: []
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (1:48)-(1:48))
+    │   │       └── tag_name: "div" (location: (1:8)-(1:11))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │
+    └── @ HTMLTextNode (location: (1:48)-(2:0))
+        └── content: "\n"

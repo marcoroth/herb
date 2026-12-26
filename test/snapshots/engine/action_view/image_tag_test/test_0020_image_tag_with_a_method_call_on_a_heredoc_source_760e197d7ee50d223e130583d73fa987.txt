@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0020_image_tag with a method call on a heredoc source"
+input: "{source: \"<%= image_tag <<~TEXT.strip, alt: \\\"x\\\"\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<img alt="x" src="/images/hello" />

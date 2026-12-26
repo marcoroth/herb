@@ -63,6 +63,22 @@ module Engine
           visitors: [Herb::Engine::OptimizeVisitor.new]
         )
       end
+
+      test "ternary with a heredoc value in its first branch" do
+        assert_optimized_snapshot("<%= condition ? tag.div(title: <<~TEXT) : \"b\"\n  hello\nTEXT\n%>", { condition: true })
+      end
+
+      test "ternary with a method call on a heredoc value in its second branch" do
+        assert_optimized_snapshot("<%= condition ? \"a\" : tag.div(title: <<~TEXT.strip)\n  hello\nTEXT\n%>", { condition: false })
+      end
+
+      test "ternary with a heredoc in its condition" do
+        assert_optimized_snapshot("<%= condition == <<~TEXT.strip ? tag.div(\"a\") : \"b\"\n  hello\nTEXT\n%>", { condition: "hello" })
+      end
+
+      test "ternary with a heredoc literal branch" do
+        assert_optimized_snapshot("<%= condition ? <<~TEXT : tag.div(\"b\")\n  hello\nTEXT\n%>", { condition: true })
+      end
     end
   end
 end

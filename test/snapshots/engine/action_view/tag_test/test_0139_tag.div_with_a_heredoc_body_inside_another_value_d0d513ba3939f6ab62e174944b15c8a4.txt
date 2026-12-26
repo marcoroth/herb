@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0139_tag.div with a heredoc body inside another value"
+input: "{source: \"<%= tag.div title: <<~TEXT, id: [1,\\n  hello\\nTEXT\\n2].join %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="hello
+" id="12"></div>

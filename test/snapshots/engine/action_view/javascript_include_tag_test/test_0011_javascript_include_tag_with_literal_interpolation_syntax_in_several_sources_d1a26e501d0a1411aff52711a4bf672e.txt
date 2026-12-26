@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0011_javascript_include_tag with literal interpolation syntax in several sources"
+input: "{source: \"<%= javascript_include_tag 'a' '\\\#{1+1}', 'b\\\"c' %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<script'.freeze; unless (__herb_attribute = (javascript_path("a\#{1+1}"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '></script>
+<script'.freeze; unless (__herb_attribute = (javascript_path("b\"c"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '></script>'.freeze;
+_buf.to_s

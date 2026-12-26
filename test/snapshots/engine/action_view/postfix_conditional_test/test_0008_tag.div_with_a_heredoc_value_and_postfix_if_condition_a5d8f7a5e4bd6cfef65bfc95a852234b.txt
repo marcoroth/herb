@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0008_tag.div with a heredoc value and postfix if condition"
+input: "{source: \"<%= tag.div title: <<~TEXT if condition\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: true}}}"
+---
+_buf = ::String.new; _buf << (tag.div title: <<~TEXT if condition
+  hello
+TEXT
+).to_s;
+_buf.to_s

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TernaryConditionalTest#test_0009_ternary with a heredoc value in its first branch"
+input: "{source: \"<%= condition ? tag.div(title: <<~TEXT) : \\\"b\\\"\\n  hello\\nTEXT\\n%>\", locals: {condition: true}, options: {action_view_helpers: true}}"
+---
+<div title="hello
+"></div>

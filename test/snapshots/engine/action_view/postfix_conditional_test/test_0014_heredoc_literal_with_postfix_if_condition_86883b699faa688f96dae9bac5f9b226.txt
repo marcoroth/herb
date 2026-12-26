@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0014_heredoc literal with postfix if condition"
+input: "{source: \"<%= <<~TEXT if condition\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: true}}}"
+---
+if condition ; "hello\n".freeze;
+ else "".freeze;end ;

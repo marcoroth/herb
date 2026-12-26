@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedLiteralsTest::what folds into text#test_0009_a string with an interpolated part next to a literal stays dynamic"
+input: "{source: \"<p><%= \\\"Total \\\" \\\"of \\\#{count}\\\" %></p>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<p>'.freeze; _buf << ("Total " "of #{count}").to_s; _buf << '</p>'.freeze;
+_buf.to_s

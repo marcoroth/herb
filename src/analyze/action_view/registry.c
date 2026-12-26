@@ -1,5 +1,6 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
 #include "../../include/lib/hb_allocator.h"
+#include "../../include/prism/prism_helpers.h"
 
 #include <stdbool.h>
 #include <stdlib.h>
@@ -72,11 +73,7 @@ char* extract_inline_block_content(pm_call_node_t* call_node, pm_parser_t* parse
 
   pm_node_t* statement = statements->body.nodes[0];
 
-  if (statement->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) statement;
-    size_t length = pm_string_length(&string_node->unescaped);
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-  }
+  if (herb_prism_is_static_string(statement)) { return herb_prism_static_string_value(statement, allocator); }
 
   const uint8_t* source = pm_parser_start(parser);
   return hb_allocator_strndup(

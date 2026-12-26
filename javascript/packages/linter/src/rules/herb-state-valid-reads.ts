@@ -6,10 +6,10 @@ import { COMPARISON_OPERATORS, FALSY_STATE_KINDS, NILABLE_STATE_KINDS, PRISM_LIT
 
 import { declaredKind, defaultExample, kindWithArticle, predicateAdvice } from "../utils/state-directives-utils.js"
 import { bareReadName, classifyDerivedDefault, mentionsAnyState, predicateAnswers, transformApplies } from "@herb-tools/client/directives"
-import { RubyReferenceCollector, SourceOffsets, isBooleanAttribute } from "@herb-tools/core"
+import { RubyReferenceCollector, SourceOffsets, isBooleanAttribute, staticStringValue } from "@herb-tools/core"
 import { COMPONENT_DEFINITIONS, getAttributeName, getAttributeValueNodes, getTagName, isERBContentNode, isERBIfNode } from "@herb-tools/core"
 
-import type { StateDeclaration } from "@herb-tools/client/directives"
+import type { StateDeclaration, StateDefaultKind } from "@herb-tools/client/directives"
 import type { PrismNodes } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HerbBackend, ParseResult, ParserOptions, Location, Node, PrismNode, ERBBlockNode, ERBContentNode, ERBIfNode, ERBRenderNode, ERBUnlessNode, ERBCaseNode, HerbStateDeclarationNode, HerbStateDirectiveNode, HTMLAttributeNode, HTMLElementNode, RubyLiteralNode } from "@herb-tools/core"
@@ -61,6 +61,10 @@ function prismTransformRead(node: PrismNode | null | undefined): TransformCall |
 
 function prismType(node: PrismNode | null | undefined): string {
   return node?.constructor?.name ?? ""
+}
+
+function literalKind(node: PrismNode | null | undefined): StateDefaultKind | undefined {
+  return PRISM_LITERAL_KINDS[prismType(node)] ?? (staticStringValue(node) !== null ? "string" : undefined)
 }
 
 function prismBareRead(node: PrismNode | null | undefined): BareRead | null {
@@ -550,7 +554,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
           return "state"
         }
 
-        const otherKind = PRISM_LITERAL_KINDS[prismType(other)]
+        const otherKind = literalKind(other)
 
         if (!otherKind) {
           this.addOffense(
@@ -608,7 +612,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
       if (declaration) {
         const comparand = leftDeclaration ? right : left
-        const comparandKind = PRISM_LITERAL_KINDS[prismType(comparand)]
+        const comparandKind = literalKind(comparand)
         const kind = declaredKind(declaration)
 
         if (!comparandKind) {
@@ -767,7 +771,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
       const list = (when.conditions ?? []).map((condition: PrismNode) => this.sliceOf(condition)).join(", ")
 
       for (const condition of when.conditions ?? []) {
-        const comparandKind = PRISM_LITERAL_KINDS[prismType(condition)]
+        const comparandKind = literalKind(condition)
 
         if (!comparandKind) {
           this.addOffense(

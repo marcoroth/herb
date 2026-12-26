@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TernaryConditionalTest#test_0012_ternary with a heredoc literal branch"
+input: "{source: \"<%= condition ? <<~TEXT : tag.div(\\\"b\\\")\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: true}}}"
+---
+if condition ; "hello\n".freeze;
+else ; "<div>b</div>".freeze;end;

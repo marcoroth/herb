@@ -25,6 +25,19 @@ const DEFAULTS = [
   "user.name",
   "current_user.admin?",
   "params[:sort]",
+  '"a" "b"',
+  '"a" "b#{c}"',
+  '"a" "#@b"',
+  '"a" "#@@b"',
+  '"a" "#$b"',
+  '"a" "#$1"',
+  '"a" "#$!"',
+  '"a" "#$-w"',
+  '"a" "#@"',
+  '"a" "#@1"',
+  '"a" "\\#@b"',
+  `"a" '#@b'`,
+  '"#@b"',
 ]
 
 function directiveKinds(source: string): Record<string, string> {

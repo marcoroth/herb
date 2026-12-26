@@ -483,5 +483,11 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "state directive with adjacent string literals as default" do
+      assert_parsed_snapshot(<<~HTML, herb_directives: true)
+        <%# herb:state (label: "a" "b") %>
+      HTML
+    end
   end
 end

@@ -1661,6 +1661,21 @@ module Engine
 
         assert_snapshot_matches(error.message, "states_test-unclosed-directive")
       end
+
+      test "adjacent string literals are a String default, comparand and when arm" do
+        [
+          %(<%# herb:state (tab: "pro" "file") %><div><% if tab == "pro" "file" %>a<% else %>b<% end %></div>),
+          %(<%# herb:state (tab: "pro" "file") %><div><% case tab %><% when "pro" "file" %>a<% else %>b<% end %></div>)
+        ].each do |template|
+          visitor, = compile(template)
+
+          assert_equal :string, visitor.state_declarations[:region].first[:kind]
+
+          joined = template.gsub('"pro" "file"', '"profile"')
+
+          assert_equal render(joined).gsub(/\h{8}/, ""), render(template).gsub(/\h{8}/, "")
+        end
+      end
     end
   end
 end

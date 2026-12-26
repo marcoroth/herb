@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0012_javascript_include_tag with a method call on a heredoc in several sources"
+input: "{source: \"<%= javascript_include_tag \\\"a\\\", <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="/javascripts/a.js"></script>
+<script src="/javascripts/hello.js"></script>

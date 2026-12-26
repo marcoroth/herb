@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0016_stylesheet_link_tag with a method call on a heredoc source"
+input: "{source: \"<%= stylesheet_link_tag <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (stylesheet_link_tag <<~TEXT.strip
+  hello
+TEXT
+).to_s;
+_buf.to_s

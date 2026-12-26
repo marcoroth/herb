@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0127_link_to with an interpolated string between string literals"
+input: "{source: \"<%= link_to(\\\"Home\\\", \\\"/\\\", title: \\\"a\\\" \\\"\\\#{kind}\\\" \\\"c\\\") %>\", locals: {kind: \"b\"}, options: {action_view_helpers: true}}"
+---
+<a title="abc" href="/">Home</a>

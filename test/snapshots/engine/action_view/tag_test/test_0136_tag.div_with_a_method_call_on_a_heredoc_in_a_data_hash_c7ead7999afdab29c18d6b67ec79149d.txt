@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0136_tag.div with a method call on a heredoc in a data hash"
+input: "{source: \"<%= tag.div data: { x: <<~TEXT.strip }\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div data-x="hello"></div>

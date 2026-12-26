@@ -56,6 +56,34 @@ module Engine
           visitors: [Herb::Engine::OptimizeVisitor.new]
         )
       end
+
+      test "tag.div with a heredoc value and postfix if condition" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT if condition\n  hello\nTEXT\n%>", { condition: true })
+      end
+
+      test "tag.div with a method call on a heredoc value and postfix if condition" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT.strip if condition\n  hello\nTEXT\n%>", { condition: true })
+      end
+
+      test "tag.div with a method call on a heredoc value and postfix unless condition" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT.strip unless condition\n  hello\nTEXT\n%>", { condition: true })
+      end
+
+      test "tag.div with a heredoc in its postfix condition" do
+        assert_optimized_snapshot("<%= tag.div \"a\" if condition == <<~TEXT.strip\n  hello\nTEXT\n%>", { condition: "hello" })
+      end
+
+      test "ternary with a heredoc value and postfix if condition" do
+        assert_optimized_snapshot("<%= (condition ? tag.div(title: <<~TEXT) : \"b\") if condition\n  hello\nTEXT\n%>", { condition: true })
+      end
+
+      test "method call on a heredoc with postfix if condition" do
+        assert_optimized_snapshot("<%= <<~TEXT.strip if condition\n  hello\nTEXT\n%>", { condition: true })
+      end
+
+      test "heredoc literal with postfix if condition" do
+        assert_optimized_snapshot("<%= <<~TEXT if condition\n  hello\nTEXT\n%>", { condition: true })
+      end
     end
   end
 end

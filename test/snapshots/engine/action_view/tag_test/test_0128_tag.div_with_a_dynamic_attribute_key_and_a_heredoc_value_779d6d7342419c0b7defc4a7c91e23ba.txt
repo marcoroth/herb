@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TagTest#test_0128_tag.div with a dynamic attribute key and a heredoc value"
+input: "{source: \"<%= tag.div key => <<~TEXT\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {key: \"title\"}}}"
+---
+_buf = ::String.new; _buf << (tag.div key => <<~TEXT
+  hello
+TEXT
+).to_s;
+_buf.to_s

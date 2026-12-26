@@ -539,6 +539,134 @@ module Engine
       test "link_to with a class from a nil local and a splat" do
         assert_optimized_snapshot('<%= link_to "Home", "/", class: css_class, **attrs %>', { attrs: { id: "b" }, css_class: nil })
       end
+
+      test "tag.div with an interpolated string next to a string literal" do
+        assert_optimized_snapshot('<%= tag.div(class: "a " "b-#{kind}" " c") %>', { kind: "big" })
+      end
+
+      test "tag.div with adjacent string literals" do
+        assert_optimized_snapshot('<%= tag.div("Hello " "World", class: "a " "b", "data-" "id" => "1") %>')
+      end
+
+      test "tag.div with dynamic attribute keys" do
+        assert_optimized_snapshot('<%= tag.div("a-#{kind}" => "1", id: "x", data: { kind => "2" }) %>', { kind: "big" })
+      end
+
+      test "tag.div with a dynamic attribute key overriding an earlier attribute" do
+        assert_optimized_snapshot('<%= tag.div(class: "a", key => "b") %>', { key: :class })
+      end
+
+      test "tag.div with a dynamic attribute key after a splat and a later false attribute" do
+        assert_optimized_snapshot('<%= tag.div(**attrs, key => "b", hidden: false) %>', { attrs: { hidden: true }, key: :title })
+      end
+
+      test "tag.div with only interpolated adjacent strings" do
+        assert_optimized_snapshot('<%= tag.div(title: "#{first}" "#{second}") %>', { first: "a", second: "b" })
+      end
+
+      test "tag.div with only an empty interpolation" do
+        assert_optimized_snapshot('<%= tag.div(title: "#{}") %>')
+      end
+
+      test "tag.div with an empty interpolation after a string" do
+        assert_optimized_snapshot('<%= tag.div(title: "a#{}") %>')
+      end
+
+      test "tag.div with an embedded instance variable" do
+        assert_optimized_snapshot('<%= tag.div(title: "a#@kind") %>', { "@kind": "b" })
+      end
+
+      test "tag.div with interpolated values in a data hash" do
+        assert_optimized_snapshot('<%= tag.div(data: { x: "a" "b#{kind}", y: "a#@kind", z: "a#{}" }) %>', { kind: "c", "@kind": "d" })
+      end
+
+      test "content_tag with an interpolated string between string literals" do
+        assert_optimized_snapshot('<%= content_tag(:div, "Content", title: "a" "#{kind}" "c") %>', { kind: "b" })
+      end
+
+      test "link_to with an interpolated string between string literals" do
+        assert_optimized_snapshot('<%= link_to("Home", "/", title: "a" "#{kind}" "c") %>', { kind: "b" })
+      end
+
+      test "tag.div with a dynamic attribute key and a heredoc value" do
+        assert_optimized_snapshot("<%= tag.div key => <<~TEXT\n  hello\nTEXT\n%>", { key: "title" })
+      end
+
+      test "tag.div with a dynamic data key and a heredoc value" do
+        assert_optimized_snapshot("<%= tag.div data: { key => <<~TEXT }\n  hello\nTEXT\n%>", { key: "title" })
+      end
+
+      test "tag.attributes with a dynamic attribute key and a heredoc value" do
+        assert_optimized_snapshot("<div <%= tag.attributes key => <<~TEXT\n  hello\nTEXT\n%>></div>", { key: "title" })
+      end
+
+      test "tag.div with a dynamic attribute key and a heredoc inside an array" do
+        assert_optimized_snapshot("<%= tag.div key => [<<~TEXT\n  hello\nTEXT\n].first %>", { key: "title" })
+      end
+
+      test "tag.div with a method call on a heredoc value" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc inside a splat" do
+        assert_optimized_snapshot("<%= tag.div **{ title: <<~TEXT }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with an interpolated heredoc as content" do
+        assert_optimized_snapshot("<%= tag.div <<~TEXT\n  hello \#{name}\nTEXT\n%>", { name: "Herb" })
+      end
+
+      test "tag.div with a method call on a heredoc as content" do
+        assert_optimized_snapshot("<%= tag.div <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a method call on a heredoc in a data hash" do
+        assert_optimized_snapshot("<%= tag.div data: { x: <<~TEXT.strip }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc inside a data splat" do
+        assert_optimized_snapshot("<%= tag.div data: { **{ x: <<~TEXT } }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc inside an interpolated value" do
+        assert_optimized_snapshot("<%= tag.div title: \"a\#{<<~TEXT}b\"\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc body inside another value" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT, id: [1,\n  hello\nTEXT\n2].join %>")
+      end
+
+      test "tag.div with a method call on a heredoc in an inline block" do
+        assert_optimized_snapshot("<%= tag.div { <<~TEXT.strip }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.input with a method call on a heredoc in a boolean attribute" do
+        assert_optimized_snapshot("<%= tag.input disabled: <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.attributes with a method call on a heredoc value" do
+        assert_optimized_snapshot("<div <%= tag.attributes title: <<~TEXT.strip\n  hello\nTEXT\n%>></div>")
+      end
+
+      test "tag.div with a plain heredoc value stays optimized" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with an interpolated heredoc value stays optimized" do
+        assert_optimized_snapshot("<%= tag.div title: <<~TEXT\n  hello \#{name}\nTEXT\n%>", { name: "Herb" })
+      end
+
+      test "tag.div with a plain heredoc in a data hash stays optimized" do
+        assert_optimized_snapshot("<%= tag.div data: { x: <<~TEXT }\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a plain heredoc as content stays optimized" do
+        assert_optimized_snapshot("<%= tag.div <<~TEXT\n  hello\nTEXT\n%>")
+      end
+
+      test "tag.div with a heredoc closed inside its content stays optimized" do
+        assert_optimized_snapshot("<%= tag.div [<<~TEXT\n  hello\nTEXT\n].first %>")
+      end
     end
   end
 end

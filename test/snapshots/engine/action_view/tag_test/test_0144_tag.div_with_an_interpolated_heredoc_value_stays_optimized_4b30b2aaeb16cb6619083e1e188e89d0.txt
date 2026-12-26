@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::TagTest#test_0144_tag.div with an interpolated heredoc value stays optimized"
+input: "{source: \"<%= tag.div title: <<~TEXT\\n  hello \\\#{name}\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"Herb\"}}}"
+---
+_buf = ::String.new; _buf << '<div title="hello '.freeze; _buf << ::Herb::Engine.attr((name)); _buf << '
+"></div>'.freeze;
+_buf.to_s

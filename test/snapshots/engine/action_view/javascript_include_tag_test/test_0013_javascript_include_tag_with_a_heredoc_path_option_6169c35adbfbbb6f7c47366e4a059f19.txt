@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0013_javascript_include_tag with a heredoc path option"
+input: "{source: \"<%= javascript_include_tag \\\"a\\\", host: <<~TEXT\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (javascript_include_tag "a", host: <<~TEXT
+  hello
+TEXT
+).to_s;
+_buf.to_s

@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TagTest#test_0134_tag.div with an interpolated heredoc as content"
+input: "{source: \"<%= tag.div <<~TEXT\\n  hello \\\#{name}\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {name: \"Herb\"}}}"
+---
+_buf = ::String.new; _buf << (tag.div <<~TEXT
+  hello #{name}
+TEXT
+).to_s;
+_buf.to_s

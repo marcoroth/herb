@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TagTest#test_0147_tag.div with a heredoc closed inside its content stays optimized"
+input: "{source: \"<%= tag.div [<<~TEXT\\n  hello\\nTEXT\\n].first %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<div>'.freeze; _buf << ([<<~TEXT
+  hello
+TEXT
+].first).to_s; _buf << '</div>'.freeze;
+_buf.to_s

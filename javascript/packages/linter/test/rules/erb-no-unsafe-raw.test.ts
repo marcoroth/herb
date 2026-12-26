@@ -129,6 +129,20 @@ describe("ERBNoUnsafeRawRule", () => {
       `)
     })
 
+    test("html_safe on adjacent String literals is allowed", () => {
+      expectNoOffenses(dedent`
+        <p><%= ("<strong>" "Sale</strong>").html_safe %></p>
+      `)
+    })
+
+    test("html_safe on a String literal next to an interpolated String is not allowed", () => {
+      expectError(HTML_SAFE_MESSAGE)
+
+      assertOffenses(dedent`
+        <p><%= ("<strong>" "#{name}</strong>").html_safe %></p>
+      `)
+    })
+
     test("html_safe on a String literal with another call in between is not allowed", () => {
       expectError(HTML_SAFE_MESSAGE)
 

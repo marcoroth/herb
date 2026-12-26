@@ -143,6 +143,12 @@ function parseStateSignature(signature: string, signatureOffset: number): StateS
   return { signature, signatureOffset, declarations, malformed: null }
 }
 
+const IDENTIFIER_START = String.raw`[A-Za-z_\u0080-\uffff]`
+const GLOBAL_NAME_START = String.raw`(?:[\w\u0080-\uffff~*$?!@/\\;,.=:<>&\x60'+]|-\w)`
+const INTERPOLATION_START = String.raw`(?:\{|@@?${IDENTIFIER_START}|\$${GLOBAL_NAME_START})`
+const STRING_LITERAL = String.raw`(?:"(?:[^"\\#]|\\.|#(?!${INTERPOLATION_START}))*"|'(?:[^'\\]|\\.)*')`
+const ADJACENT_STRING_LITERALS = new RegExp(String.raw`^${STRING_LITERAL}(?:(?:[ \t]|\\\r?\n)*${STRING_LITERAL})*$`, "s")
+
 export function classifyDefault(source: string): StateDefaultKind {
   if (source === "") {
     return "missing"
@@ -164,11 +170,7 @@ export function classifyDefault(source: string): StateDefaultKind {
     return "integer"
   }
 
-  if (/^"(?:[^"\\#]|\\.|#(?!\{))*"$/s.test(source)) {
-    return "string"
-  }
-
-  if (/^'(?:[^'\\]|\\.)*'$/s.test(source)) {
+  if (ADJACENT_STRING_LITERALS.test(source)) {
     return "string"
   }
 

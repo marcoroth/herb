@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0032_link_to with a method call on a heredoc value"
+input: "{source: \"<%= link_to \\\"a\\\", \\\"/\\\", title: <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (link_to "a", "/", title: <<~TEXT.strip
+  hello
+TEXT
+).to_s;
+_buf.to_s

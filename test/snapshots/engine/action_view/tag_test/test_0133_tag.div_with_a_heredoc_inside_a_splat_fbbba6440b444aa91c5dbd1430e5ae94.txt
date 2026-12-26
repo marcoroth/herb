@@ -1,0 +1,9 @@
+---
+source: "Engine::ActionView::TagTest#test_0133_tag.div with a heredoc inside a splat"
+input: "{source: \"<%= tag.div **{ title: <<~TEXT }\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (tag.div **{ title: <<~TEXT }
+  hello
+TEXT
+).to_s;
+_buf.to_s

@@ -64,6 +64,14 @@ module Engine
       test "stylesheet_link_tag with a splat" do
         assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { media: "print" } })
       end
+
+      test "stylesheet_link_tag with a quote in adjacent string literals" do
+        assert_optimized_snapshot(%q(<%= stylesheet_link_tag 'a' '"b' %>))
+      end
+
+      test "stylesheet_link_tag with a method call on a heredoc source" do
+        assert_optimized_snapshot("<%= stylesheet_link_tag <<~TEXT.strip\n  hello\nTEXT\n%>")
+      end
     end
   end
 end

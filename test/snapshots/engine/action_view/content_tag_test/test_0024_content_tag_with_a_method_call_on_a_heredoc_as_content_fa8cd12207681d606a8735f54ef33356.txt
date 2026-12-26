@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0024_content_tag with a method call on a heredoc as content"
+input: "{source: \"<%= content_tag :div, <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div>hello</div>

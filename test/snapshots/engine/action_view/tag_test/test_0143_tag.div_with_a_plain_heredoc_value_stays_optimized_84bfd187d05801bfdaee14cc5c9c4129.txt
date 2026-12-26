@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0143_tag.div with a plain heredoc value stays optimized"
+input: "{source: \"<%= tag.div title: <<~TEXT\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div title="hello
+"></div>

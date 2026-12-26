@@ -594,7 +594,7 @@ module Herb
 
           return :seeded unless body.one?
 
-          StateDirectives::KINDS[body.first.class.name] || :seeded
+          StateDirectives.literal_kind(body.first) || :seeded
         end
 
         #: (untyped) -> Hash[String, StateDirectives::Declaration]

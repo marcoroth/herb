@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0013_javascript_include_tag with a heredoc path option"
+input: "{source: \"<%= javascript_include_tag \\\"a\\\", host: <<~TEXT\\n  hello\\nTEXT\\n%>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="//hello
+/javascripts/a.js"></script>

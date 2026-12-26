@@ -40,6 +40,14 @@ module Engine
       test "a fully static template collapses with verify on, because a literal leaves nothing to verify" do
         assert_compiled_snapshot(%(<h1><%= "hello" %></h1>), visitors: [Herb::Engine::OptimizeVisitor.new(verify: true)])
       end
+
+      test "adjacent string literals" do
+        assert_compiled_snapshot(%(<p><%= "Total " "amount" %>: <%= count %></p>), optimize_options)
+      end
+
+      test "a string with an interpolated part next to a literal stays dynamic" do
+        assert_compiled_snapshot('<p><%= "Total " "of #{count}" %></p>', optimize_options)
+      end
     end
 
     describe "how it escapes" do

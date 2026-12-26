@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::PostfixConditionalTest#test_0011_tag.div with a heredoc in its postfix condition"
+input: "{source: \"<%= tag.div \\\"a\\\" if condition == <<~TEXT.strip\\n  hello\\nTEXT\\n%>\", locals: {condition: \"hello\"}, options: {action_view_helpers: true}}"
+---
+<div>a</div>

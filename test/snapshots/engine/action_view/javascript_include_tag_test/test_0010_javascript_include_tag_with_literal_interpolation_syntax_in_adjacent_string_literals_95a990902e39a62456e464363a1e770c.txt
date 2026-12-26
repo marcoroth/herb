@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0010_javascript_include_tag with literal interpolation syntax in adjacent string literals"
+input: "{source: \"<%= javascript_include_tag 'a' '\\\#{1+1}' %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="/javascripts/a.js#{1+1}"></script>

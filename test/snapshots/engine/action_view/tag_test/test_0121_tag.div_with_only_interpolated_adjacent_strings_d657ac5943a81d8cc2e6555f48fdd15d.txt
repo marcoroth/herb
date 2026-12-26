@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0121_tag.div with only interpolated adjacent strings"
+input: "{source: \"<%= tag.div(title: \\\"\\\#{first}\\\" \\\"\\\#{second}\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {first: \"a\", second: \"b\"}}}"
+---
+_buf = ::String.new; _buf << '<div title="'.freeze; _buf << ::Herb::Engine.attr((first)); _buf << ::Herb::Engine.attr((second)); _buf << '"></div>'.freeze;
+_buf.to_s

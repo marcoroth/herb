@@ -18,24 +18,21 @@ options: {action_view_helpers: true}
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:13)-(1:28))
     │   │               ├── name:
-    │   │               │   └── @ HTMLAttributeNameNode (location: (1:13)-(1:28))
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:13)-(1:17))
     │   │               │       └── children: (1 item)
-    │   │               │           └── @ LiteralNode (location: (1:13)-(1:28))
+    │   │               │           └── @ LiteralNode (location: (1:13)-(1:17))
     │   │               │               └── content: "role"
     │   │               │
     │   │               │
     │   │               ├── equals: " => " (location: (1:17)-(1:21))
     │   │               └── value:
-    │   │                   └── @ HTMLAttributeValueNode (location: (1:13)-(1:28))
-    │   │                       ├── open_quote: """ (location: (1:13)-(1:13))
-    │   │                       ├── children: (2 items)
-    │   │                       │   ├── @ LiteralNode (location: (1:13)-(1:28))
-    │   │                       │   │   └── content: "a"
-    │   │                       │   │
-    │   │                       │   └── @ LiteralNode (location: (1:13)-(1:28))
-    │   │                       │       └── content: "b"
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:21)-(1:28))
+    │   │                       ├── open_quote: """ (location: (1:21)-(1:22))
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ LiteralNode (location: (1:22)-(1:27))
+    │   │                       │       └── content: "ab"
     │   │                       │
-    │   │                       ├── close_quote: """ (location: (1:28)-(1:28))
+    │   │                       ├── close_quote: """ (location: (1:27)-(1:28))
     │   │                       └── quoted: true
     │   │
     │   │

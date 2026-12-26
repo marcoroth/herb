@@ -1,0 +1,12 @@
+# Generated from lib/herb/prism_strings.rb with RBS::Inline
+
+module Herb
+  # Reads the strings Ruby already knows at parse time out of Prism nodes.
+  #
+  # Adjacent literals like `"a" "b"` parse to an `InterpolatedStringNode` that only holds
+  # `StringNode` parts, so they are as static as a single literal is.
+  module PrismStrings
+    # : (untyped) -> String?
+    def self.static_value: (untyped) -> String?
+  end
+end

@@ -1,0 +1,36 @@
+---
+source: "Analyze::TernaryConditionalTest#test_0030_ternary with a null byte in adjacent string literals"
+input: |2-
+<%= cond ? "a" "\0b" : "c" %>
+options: {transform_conditionals: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(1:29))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:0))
+    │   ├── content: " if cond " (location: (1:0)-(1:29))
+    │   ├── tag_closing: "%>" (location: (1:29)-(1:29))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:11)-(1:20))
+    │   │       └── content: "a\u0000b"
+    │   │
+    │   ├── subsequent:
+    │   │   └── @ ERBElseNode (location: (1:29)-(1:29))
+    │   │       ├── tag_opening: "<%" (location: (1:29)-(1:29))
+    │   │       ├── content: " else " (location: (1:29)-(1:29))
+    │   │       ├── tag_closing: "%>" (location: (1:29)-(1:29))
+    │   │       └── statements: (1 item)
+    │   │           └── @ HTMLTextNode (location: (1:23)-(1:26))
+    │   │               └── content: "c"
+    │   │
+    │   │
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:29)-(1:29))
+    │           ├── tag_opening: "<%" (location: (1:29)-(1:29))
+    │           ├── content: " end " (location: (1:29)-(1:29))
+    │           └── tag_closing: "%>" (location: (1:29)-(1:29))
+    │
+    │
+    └── @ HTMLTextNode (location: (1:29)-(2:0))
+        └── content: "\n"

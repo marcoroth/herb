@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0035_link_to with a plain heredoc value stays optimized"
+input: "{source: \"<%= link_to \\\"a\\\", \\\"/\\\", title: <<~TEXT\\n  hello\\nTEXT\\n%>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a title="hello
+" href="/">a</a>'.freeze

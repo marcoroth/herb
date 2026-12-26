@@ -316,6 +316,87 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal(
   return create_html_attribute_with_ruby_literal_precise(name_string, ruby_content, &positions, allocator);
 }
 
+static void flush_literal_part(
+  hb_array_T* children,
+  hb_buffer_T* literal,
+  position_T start_position,
+  position_T end_position,
+  hb_allocator_T* allocator
+) {
+  if (hb_buffer_length(literal) == 0) { return; }
+
+  AST_LITERAL_NODE_T* literal_node = ast_literal_node_init(
+    hb_string_from_c_string(hb_buffer_value(literal)),
+    start_position,
+    end_position,
+    hb_array_pointer_new(0, allocator),
+    allocator
+  );
+
+  if (literal_node) { hb_array_pointer_append(children, (AST_NODE_T*) literal_node); }
+
+  hb_buffer_clear(literal);
+}
+
+static void append_interpolated_parts(
+  hb_array_T* children,
+  hb_buffer_T* literal,
+  const pm_node_list_t* parts,
+  const uint8_t* source,
+  position_T start_position,
+  position_T end_position,
+  hb_allocator_T* allocator
+) {
+  for (size_t index = 0; index < parts->size; index++) {
+    const pm_node_t* part = parts->nodes[index];
+    pm_location_t ruby_location;
+
+    if (part->type == PM_STRING_NODE) {
+      const pm_string_t* unescaped = &((const pm_string_node_t*) part)->unescaped;
+      hb_buffer_append_with_length(literal, (const char*) pm_string_source(unescaped), pm_string_length(unescaped));
+
+      continue;
+    }
+
+    if (part->type == PM_INTERPOLATED_STRING_NODE) {
+      const pm_node_list_t* nested_parts = &((const pm_interpolated_string_node_t*) part)->parts;
+      append_interpolated_parts(children, literal, nested_parts, source, start_position, end_position, allocator);
+
+      continue;
+    }
+
+    if (part->type == PM_EMBEDDED_VARIABLE_NODE) {
+      ruby_location = ((const pm_embedded_variable_node_t*) part)->variable->location;
+    } else if (part->type == PM_EMBEDDED_STATEMENTS_NODE) {
+      const pm_embedded_statements_node_t* embedded = (const pm_embedded_statements_node_t*) part;
+      if (!embedded->statements) { continue; }
+
+      ruby_location = embedded->statements->base.location;
+    } else {
+      continue;
+    }
+
+    flush_literal_part(children, literal, start_position, end_position, allocator);
+
+    char* ruby_content =
+      hb_allocator_strndup(allocator, (const char*) (source + ruby_location.start), ruby_location.length);
+
+    if (!ruby_content) { continue; }
+
+    AST_RUBY_LITERAL_NODE_T* ruby_node = ast_ruby_literal_node_init(
+      hb_string_from_c_string(ruby_content),
+      start_position,
+      end_position,
+      hb_array_pointer_new(0, allocator),
+      allocator
+    );
+
+    if (ruby_node) { hb_array_pointer_append(children, (AST_NODE_T*) ruby_node); }
+
+    hb_allocator_dealloc(allocator, ruby_content);
+  }
+}
+
 static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
   pm_interpolated_string_node_t* interpolated_node,
   const uint8_t* source,
@@ -327,52 +408,21 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* create_interpolated_attribute_value(
 
   hb_array_T* value_children = hb_array_pointer_new(8, allocator);
 
-  for (size_t i = 0; i < interpolated_node->parts.size; i++) {
-    pm_node_t* part = interpolated_node->parts.nodes[i];
+  hb_buffer_T literal;
+  hb_buffer_init(&literal, 64, allocator);
 
-    if (part->type == PM_STRING_NODE) {
-      pm_string_node_t* string_part = (pm_string_node_t*) part;
-      size_t content_length = pm_string_length(&string_part->unescaped);
+  append_interpolated_parts(
+    value_children,
+    &literal,
+    &interpolated_node->parts,
+    source,
+    start_position,
+    end_position,
+    allocator
+  );
 
-      if (content_length > 0) {
-        char* content =
-          hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_part->unescaped), content_length);
-        if (content) {
-          AST_LITERAL_NODE_T* literal_node = ast_literal_node_init(
-            hb_string_from_c_string(content),
-            start_position,
-            end_position,
-            hb_array_pointer_new(0, allocator),
-            allocator
-          );
-
-          if (literal_node) { hb_array_pointer_append(value_children, (AST_NODE_T*) literal_node); }
-
-          hb_allocator_dealloc(allocator, content);
-        }
-      }
-    } else if (part->type == PM_EMBEDDED_STATEMENTS_NODE) {
-      pm_embedded_statements_node_t* embedded = (pm_embedded_statements_node_t*) part;
-      pm_location_t content_location = embedded->statements ? embedded->statements->base.location : part->location;
-
-      char* ruby_content =
-        hb_allocator_strndup(allocator, (const char*) (source + content_location.start), content_location.length);
-
-      if (ruby_content) {
-        AST_RUBY_LITERAL_NODE_T* ruby_node = ast_ruby_literal_node_init(
-          hb_string_from_c_string(ruby_content),
-          start_position,
-          end_position,
-          hb_array_pointer_new(0, allocator),
-          allocator
-        );
-
-        if (ruby_node) { hb_array_pointer_append(value_children, (AST_NODE_T*) ruby_node); }
-
-        hb_allocator_dealloc(allocator, ruby_content);
-      }
-    }
-  }
+  flush_literal_part(value_children, &literal, start_position, end_position, allocator);
+  hb_buffer_free(&literal);
 
   token_T* open_quote = create_synthetic_token(allocator, "\"", TOKEN_QUOTE, start_position, start_position);
   token_T* close_quote = create_synthetic_token(allocator, "\"", TOKEN_QUOTE, end_position, end_position);

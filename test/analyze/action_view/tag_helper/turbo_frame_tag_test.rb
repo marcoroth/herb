@@ -107,5 +107,11 @@ module Analyze::ActionView::TagHelper
         <%= turbo_frame_tag "tray", title: "&amp;", escape: @escape %>
       HTML
     end
+
+    test "turbo_frame_tag with adjacent string literals" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= turbo_frame_tag "tray" "_one" %>
+      HTML
+    end
   end
 end

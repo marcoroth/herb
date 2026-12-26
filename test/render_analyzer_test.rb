@@ -60,6 +60,13 @@ class RenderAnalyzerTest < Minitest::Spec
     assert_equal ["posts/a", "posts/b"], analyzer.send(:static_branches, 'flag ? "posts/a" : "posts/b"')
   end
 
+  test "static_branches takes adjacent string literals" do
+    analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
+
+    assert_equal ["posts/a", "posts/b"], analyzer.send(:static_branches, 'flag ? "posts/" "a" : "posts/b"')
+    assert_empty analyzer.send(:static_branches, 'flag ? "posts/" "#{slug}" : "posts/b"')
+  end
+
   test "static_branches rejects a conditional with a nonliteral branch" do
     analyzer = Herb::Analysis::RenderAnalyzer.new(create_project)
 

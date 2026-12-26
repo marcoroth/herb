@@ -1,4 +1,5 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
+#include "../../include/prism/prism_helpers.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -69,11 +70,7 @@ char* extract_link_to_content(pm_call_node_t* call_node, pm_parser_t* parser, hb
 
   if (first_argument->type == PM_NIL_NODE) { return NULL; }
 
-  if (first_argument->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) first_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
-  }
+  if (herb_prism_is_static_string(first_argument)) { return herb_prism_static_string_value(first_argument, allocator); }
 
   const uint8_t* source = pm_parser_start(parser);
   size_t source_length = first_argument->location.length;
@@ -106,10 +103,8 @@ char* extract_link_to_href(pm_call_node_t* call_node, pm_parser_t* parser, hb_al
   if (has_inline_block && arguments->arguments.size >= 1) {
     pm_node_t* first_argument = arguments->arguments.nodes[0];
 
-    if (first_argument->type == PM_STRING_NODE) {
-      pm_string_node_t* string_node = (pm_string_node_t*) first_argument;
-      size_t length = pm_string_length(&string_node->unescaped);
-      return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
+    if (herb_prism_is_static_string(first_argument)) {
+      return herb_prism_static_string_value(first_argument, allocator);
     }
 
     size_t source_length = first_argument->location.length;
@@ -125,7 +120,7 @@ char* extract_link_to_href(pm_call_node_t* call_node, pm_parser_t* parser, hb_al
   if (arguments->arguments.size == 1) {
     pm_node_t* first_argument = arguments->arguments.nodes[0];
 
-    if (first_argument->type == PM_STRING_NODE || first_argument->type == PM_NIL_NODE) { return NULL; }
+    if (herb_prism_is_static_string(first_argument) || first_argument->type == PM_NIL_NODE) { return NULL; }
 
     size_t source_length = first_argument->location.length;
 
@@ -140,10 +135,8 @@ char* extract_link_to_href(pm_call_node_t* call_node, pm_parser_t* parser, hb_al
 
   pm_node_t* second_argument = arguments->arguments.nodes[1];
 
-  if (second_argument->type == PM_STRING_NODE) {
-    pm_string_node_t* string_node = (pm_string_node_t*) second_argument;
-    size_t length = pm_string_length(&string_node->unescaped);
-    return hb_allocator_strndup(allocator, (const char*) pm_string_source(&string_node->unescaped), length);
+  if (herb_prism_is_static_string(second_argument)) {
+    return herb_prism_static_string_value(second_argument, allocator);
   }
 
   size_t source_length = second_argument->location.length;
