@@ -6,6 +6,7 @@ export * from "./types.js"
 export { ruleDocumentationUrl } from "./urls.js"
 export { rules } from "./rules.js"
 export { fixabilityFor } from "./fixability.js"
+export { parseHerbDisableContent } from "./herb-disable-comment-utils.js"
 
 export type { Fixability } from "./fixability.js"
 

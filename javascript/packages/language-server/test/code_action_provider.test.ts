@@ -7,6 +7,8 @@ import { CodeActionParams, Diagnostic, DiagnosticSeverity, Range } from "vscode-
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
+import { Linter, rules } from "@herb-tools/linter"
+import { lspRangeFromLocation } from "@herb-tools/language-service"
 
 import { CodeActionProvider } from "../src/code_action_provider"
 import { Project } from "../src/project"
@@ -185,15 +187,29 @@ describe("CodeActionProvider", () => {
   })
 
   it.each([
-    ["opens a multi-line tag", "<%\n  foo\n  bar\n%>\n", 0],
-    ["is inside a multi-line tag", "<%\n  foo\n  bar\n%>\n", 1],
     ["ends in a tag that is never closed", "<p></p>\n<% foo", 1],
+    ["ends in a multi-line tag the offense is not in", "<p></p> <%\n  foo\n%>\n", 0],
   ])("doesn't offer to disable a rule on a line that %s", async (_description, source, line) => {
     const service = await createService()
     const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(line, 0, line, 1) }
     const titles = service.createCodeActions(URI, [diagnostic], source).map(action => action.title)
 
     expect(titles).toEqual(["Herb Linter: Disable `erb-no-silent-statement` in `.herb.yml`"])
+  })
+
+  it.each([
+    ["opens a multi-line tag", "<%\n  foo\n  bar\n%>\n", 0, 3, "%> <%# herb:disable erb-no-silent-statement %>"],
+    ["is inside a multi-line tag", "<%\n  foo\n  bar\n%>\n", 1, 3, "%> <%# herb:disable erb-no-silent-statement %>"],
+    ["is inside a tag with a comment behind it", "<%\n  foo\n%> <%# herb:disable bar %>\n", 1, 2, "%> <%# herb:disable bar, erb-no-silent-statement %>"],
+    ["is inside a tag closed on a line that opens another one", "<div\n  <%\n  foo\n%><%\n  bar\n%>\n>\n", 2, 6, "> <%# herb:disable erb-no-silent-statement %>"],
+  ])("disables a rule behind the tag when the line %s", async (_description, source, line, commentLine, newText) => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(line, 0, line, 1) }
+    const action = service.createCodeActions(URI, [diagnostic], source).find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(commentLine, 0, commentLine, source.split("\n")[commentLine].length), newText }
+    ])
   })
 
   it("disables a rule on the line that closes a multi-line tag", async () => {
@@ -218,6 +234,141 @@ describe("CodeActionProvider", () => {
     expect(action?.edit?.changes?.[URI]).toEqual([
       { range: Range.create(0, 0, 0, 25), newText: "<%# herb:disable foo, erb-no-silent-statement %><%" }
     ])
+  })
+
+  it("adds a rule to an existing comment in front of a tag that closes where another one opens", async () => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(1, 2, 1, 5) }
+
+    const actions = service.createCodeActions(URI, [diagnostic], "<%# herb:disable foo %><%\n  bar\n%><%\n  baz\n%>\n")
+    const action = actions.find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, 25), newText: "<%# herb:disable foo, erb-no-silent-statement %><%" }
+    ])
+  })
+
+  it("disables a reported offense behind a multi-line tag that follows emoji", async () => {
+    const service = await createService()
+    const source = `${"😀".repeat(8)}<% posts.touch(1)\n%>\n`
+    const linter = new Linter(Herb, rules.filter(rule => rule.ruleName === "erb-no-silent-statement"))
+    const [offense] = linter.lint(source).offenses
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: lspRangeFromLocation(offense.location) }
+
+    const actions = service.createCodeActions(URI, [diagnostic], source)
+    const action = actions.find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(1, 0, 1, 2), newText: "%> <%# herb:disable erb-no-silent-statement %>" }
+    ])
+  })
+
+  it("adds a rule to an existing comment with extra whitespace", async () => {
+    const service = await createService()
+    const source = "<DIV></DIV> <%#  herb:disable   foo ,  bar   %>"
+    const action = service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source).find(action => action.title === "Herb Linter: Disable `html-tag-name-lowercase` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, source.length), newText: "<DIV></DIV> <%# herb:disable foo, bar, html-tag-name-lowercase %>" }
+    ])
+  })
+
+  it.each([
+    ["replaces the rules of an existing comment", "<DIV></DIV> <%# herb:disable foo, bar %>", 0, 0, "<DIV></DIV> <%# herb:disable all %>"],
+    ["keeps the counted rules of an existing comment", "<DIV></DIV> <%# herb:disable foo, bar 2, baz all %>", 0, 0, "<DIV></DIV> <%# herb:disable bar 2, baz all, all %>"],
+    ["replaces rules with an invalid count", "<DIV></DIV> <%# herb:disable foo nope, foo baz 3, bar 2 %>", 0, 0, "<DIV></DIV> <%# herb:disable bar 2, all %>"],
+    ["replaces a rule with a count that is too large", `<DIV></DIV> <%# herb:disable foo ${"9".repeat(309)} %>`, 0, 0, "<DIV></DIV> <%# herb:disable all %>"],
+    ["keeps the counted rules of a comment behind a multi-line tag", "<%\n  foo\n%> <%# herb:disable bar 2 %>", 1, 2, "%> <%# herb:disable bar 2, all %>"],
+  ])("disables all rules and %s", async (_description, source, line, commentLine, newText) => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("html-tag-name-lowercase"), range: Range.create(line, 0, line, 1) }
+    const action = service.createCodeActions(URI, [diagnostic], source).find(action => action.title === "Herb Linter: Disable all linter rules for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(commentLine, 0, commentLine, source.split("\n")[commentLine].length), newText }
+    ])
+  })
+
+  it.each([
+    ["a multi-line tag", '<input type="text" value="<%\n  foo\n%>\n">', 1, 3, '"> <%# herb:disable erb-no-silent-statement %>'],
+    ["plain text", '<div class="a\n  b\n  c"></div>', 1, 2, '  c"></div> <%# herb:disable erb-no-silent-statement %>'],
+  ])("disables a rule behind the attribute value when the offense is in %s inside it", async (_description, source, line, commentLine, newText) => {
+    const service = await createService()
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(line, 2, line, 3) }
+    const action = service.createCodeActions(URI, [diagnostic], source).find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(commentLine, 0, commentLine, source.split("\n")[commentLine].length), newText }
+    ])
+  })
+
+  it.each([
+    ["a count", "<% foo %> <%# herb:disable erb-no-silent-statement 2 %>"],
+    ["no count", "<% foo %> <%# herb:disable erb-no-silent-statement %>"],
+  ])("doesn't add a rule to a comment that already has it with %s", async (_description, source) => {
+    const service = await createService()
+    const titles = service.createCodeActions(URI, [disableDiagnostic("erb-no-silent-statement")], source).map(action => action.title)
+
+    expect(titles).toEqual([
+      "Herb Linter: Disable `erb-no-silent-statement` in `.herb.yml`",
+      "Herb Linter: Disable all linter rules for this line",
+    ])
+  })
+
+  it("adds a rule to a comment with an invalid count so that it applies", async () => {
+    const service = await createService()
+    const source = "<DIV></DIV> <%# herb:disable foo nope, bar 2 %>"
+    const action = service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source).find(action => action.title === "Herb Linter: Disable `html-tag-name-lowercase` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, source.length), newText: "<DIV></DIV> <%# herb:disable bar 2, html-tag-name-lowercase %>" }
+    ])
+  })
+
+  it.each([
+    ["that trims the line break", "<DIV></DIV> <%# herb:disable foo -%>\n", "<DIV></DIV> <%# herb:disable foo, html-tag-name-lowercase -%>"],
+    ["with a non-breaking space", "<DIV></DIV> <%#\u00a0herb:disable foo %>\n", "<DIV></DIV> <%# herb:disable foo, html-tag-name-lowercase %>"],
+  ])("adds a rule to a comment %s", async (_description, source, newText) => {
+    const service = await createService()
+    const action = service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source).find(action => action.title === "Herb Linter: Disable `html-tag-name-lowercase` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, source.trimEnd().length), newText }
+    ])
+  })
+
+  it("adds a rule to a comment behind emoji", async () => {
+    const service = await createService()
+    const source = "😀😀<DIV></DIV> <%# herb:disable foo %>😀"
+    const action = service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source).find(action => action.title === "Herb Linter: Disable `html-tag-name-lowercase` for this line")
+
+    expect(action?.edit?.changes?.[URI]).toEqual([
+      { range: Range.create(0, 0, 0, source.length), newText: "😀😀<DIV></DIV> <%# herb:disable foo, html-tag-name-lowercase %>😀" }
+    ])
+  })
+
+  it("offers to disable all rules once for offenses in the same multi-line tag", async () => {
+    const service = await createService()
+    const diagnostics = [1, 2].map(line => ({ ...disableDiagnostic("erb-no-silent-statement"), range: Range.create(line, 2, line, 5) }))
+    const titles = service.createCodeActions(URI, diagnostics, "<%\n  foo\n  bar\n%>\n").map(action => action.title)
+
+    expect(titles).toEqual([
+      "Herb Linter: Disable `erb-no-silent-statement` for this line",
+      "Herb Linter: Disable `erb-no-silent-statement` in `.herb.yml`",
+      "Herb Linter: Disable `erb-no-silent-statement` for this line",
+      "Herb Linter: Disable `erb-no-silent-statement` in `.herb.yml`",
+      "Herb Linter: Disable all linter rules for this line",
+    ])
+  })
+
+  it("handles a long run of whitespace in an unclosed comment quickly", async () => {
+    const service = await createService()
+    const source = `<%#herb:disable${"\t".repeat(4000)}`
+    const start = performance.now()
+
+    service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source)
+
+    expect(performance.now() - start).toBeLessThan(1000)
   })
 
   it("fixes indentation to the style the diagnostics were reported against", async () => {

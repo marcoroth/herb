@@ -238,7 +238,8 @@ export function parseHerbDisableContent(content: string): HerbDisableComment | n
 
 /**
  * Parse a herb:disable comment from a full source line.
- * Use this when you have a complete line that may contain <%# herb:disable ... %>
+ * Use this when you have a complete line that may contain <%# herb:disable ... %>.
+ * Other ERB comments in front of it are skipped.
  *
  * @param line - The source line that may contain a herb:disable comment
  * @returns Parsed comment data or null if not a valid herb:disable comment
@@ -247,15 +248,19 @@ export function parseHerbDisableLine(line: string): HerbDisableComment | null {
   const startTag = "<%#"
   const endTag = "%>"
 
-  const startIndex = line.indexOf(startTag)
-  if (startIndex === -1) return null
+  let startIndex = -1
+  let endIndex = 0
+  let content = ""
 
-  const endIndex = line.indexOf(endTag, startIndex)
-  if (endIndex === -1) return null
+  do {
+    startIndex = line.indexOf(startTag, endIndex)
+    if (startIndex === -1) return null
 
-  const content = line.substring(startIndex + startTag.length, endIndex).trim()
+    endIndex = line.indexOf(endTag, startIndex)
+    if (endIndex === -1) return null
 
-  if (!content.startsWith(HERB_DISABLE_PREFIX)) return null
+    content = line.substring(startIndex + startTag.length, endIndex).replace(/-$/, "").trim()
+  } while (!content.startsWith(HERB_DISABLE_PREFIX))
 
   const afterPrefix = content.substring(HERB_DISABLE_PREFIX.length).trimStart()
   if (afterPrefix.length === 0) return null

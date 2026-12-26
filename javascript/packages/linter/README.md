@@ -589,8 +589,28 @@ To disable all linting rules for a specific line, use `all`:
 ```
 
 ::: warning Important
-Inline disable comments only affect the line they appear on. Each line that needs linting disabled must have its own disable comment.
+Inline disable comments only affect the line they appear on, except in tags that span several lines. Otherwise, each line that needs linting disabled must have its own disable comment.
 :::
+
+#### Disabling Rules in Multi-Line Tags
+
+You can't place a comment on a line inside a multi-line ERB tag. For an offense inside an ERB tag or an HTML open tag that spans several lines, you can also put the comment on the first or last line of that tag:
+
+```erb
+<%= text_field_tag :query, nil,
+  class: "search",
+  autofocus: true
+%> <%# herb:disable a11y-no-autofocus-attribute %>
+
+<div <%# herb:disable html-no-title-attribute %>
+  class="card"
+  title="Details"
+>
+  Content
+</div>
+```
+
+The comment then covers every offense of the listed rules inside that tag. It doesn't cover the content of the element.
 
 ### Disabling Linting for Entire Files <Badge type="info" text="v0.8.2+" />
 
