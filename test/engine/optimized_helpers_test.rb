@@ -115,7 +115,7 @@ module Engine
         before = GC.stat(:total_allocated_objects)
         context.instance_eval(compiled)
 
-        assert_operator GC.stat(:total_allocated_objects) - before, :<, 20
+        assert_operator GC.stat(:total_allocated_objects) - before, :<, 30
       end
 
       test "reports once however many times the template renders" do

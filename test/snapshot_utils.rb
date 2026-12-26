@@ -58,7 +58,7 @@ module SnapshotUtils
     engine = Herb::Engine.new(source, engine_options)
     expected = engine.src
 
-    snapshot_key = { source: source, options: engine_options }.to_s
+    snapshot_key = stable_inspect({ source: source, options: engine_options })
     assert_snapshot_matches(expected, snapshot_key)
 
     assert_erb_tags_keep_their_line(source, engine.src)
@@ -107,11 +107,11 @@ module SnapshotUtils
     result = evaluate_herb_source(engine.src, locals)
 
     if result
-      snapshot_key = {
+      snapshot_key = stable_inspect({
         source: source,
         locals: locals,
         options: engine_options,
-      }.to_s
+      })
 
       assert_snapshot_matches(result, snapshot_key)
     end
@@ -151,11 +151,11 @@ module SnapshotUtils
 
     result = evaluate_actionview_source(source, locals)
 
-    snapshot_key = {
+    snapshot_key = stable_inspect({
       source: source,
       locals: locals,
       options: engine_options,
-    }.to_s
+    })
 
     assert_snapshot_matches(result, snapshot_key)
 
@@ -254,6 +254,29 @@ module SnapshotUtils
     end
   end
 
+  # Ruby 3.4 changed `Hash#inspect` from `{:a=>1}` to `{a: 1}`. Snapshot names and metadata use the
+  # new format on every Ruby.
+  def stable_inspect(value)
+    case value
+    when Hash
+      return "{}" if value.empty?
+
+      pairs = value.map do |key, item|
+        next "#{stable_inspect(key)} => #{stable_inspect(item)}" unless key.is_a?(Symbol)
+
+        "#{key.match?(/\A[[:alpha:]_][[:alnum:]_]*[?!]?\z/) ? key.name : key.name.inspect}: #{stable_inspect(item)}"
+      end
+
+      "{#{pairs.join(", ")}}"
+    when Array
+      "[#{value.map { |item| stable_inspect(item) }.join(", ")}]"
+    when Herb::Visitor
+      RUBY_VERSION < "3.4" ? value.inspect.gsub('"=>', '" => ') : value.inspect
+    else
+      value.inspect
+    end
+  end
+
   def snapshot_file(source, options = {})
     test_class_name = underscore(self.class.name)
 
@@ -262,7 +285,7 @@ module SnapshotUtils
     test_name = sanitize_name_for_filesystem(name)
 
     if options && !options.empty?
-      options_hash = Digest::MD5.hexdigest(options.inspect)
+      options_hash = Digest::MD5.hexdigest(stable_inspect(options))
       expected_snapshot_filename = "#{test_name}_#{content_hash}-#{options_hash}.txt"
     else
       expected_snapshot_filename = "#{test_name}_#{content_hash}.txt"
@@ -502,7 +525,7 @@ module SnapshotUtils
       frontmatter += "input: #{input_value.inspect}\n"
     end
 
-    frontmatter += "options: #{metadata["options"].inspect}\n" if metadata["options"]
+    frontmatter += "options: #{stable_inspect(metadata["options"])}\n" if metadata["options"]
 
     frontmatter += "---\n"
 
