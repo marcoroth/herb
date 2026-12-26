@@ -12,6 +12,7 @@ module Herb
         attr_reader :bare_calls #: Array[NamedReference]
         attr_reader :parameters #: Array[NamedReference]
         attr_reader :assignments #: Array[NamedReference]
+        attr_reader :shadowed_offsets #: Set[Integer]
 
         #: (Prism::Node) -> void
         def initialize(program)
@@ -19,6 +20,8 @@ module Herb
           @bare_calls = []
           @parameters = []
           @assignments = []
+          @shadowed_offsets = Set.new
+          @enclosing_parameters = [] #: Array[String]
 
           walk(program)
         end
@@ -29,7 +32,29 @@ module Herb
         def walk(node)
           record(node)
 
+          previous = @enclosing_parameters
+          @enclosing_parameters = previous + parameter_names(scope_parameters(node))
+
           node.compact_child_nodes.each { |child| walk(child) }
+
+          @enclosing_parameters = previous
+        end
+
+        #: (Prism::Node) -> untyped
+        def scope_parameters(node)
+          case node
+          when Prism::BlockNode, Prism::LambdaNode, Prism::DefNode then node.parameters
+          end
+        end
+
+        #: (untyped) -> Array[String]
+        def parameter_names(node)
+          return [] unless node
+
+          names = node.compact_child_nodes.flat_map { |child| parameter_names(child) }
+          names << node.name.to_s if node.respond_to?(:name) && node.type.end_with?("_parameter_node", "block_local_variable_node")
+
+          names
         end
 
         #: (Prism::Node) -> void
@@ -42,7 +67,7 @@ module Herb
         def record_read(node)
           case node
           when Prism::LocalVariableReadNode
-            add(@local_reads, node.name, node.location)
+            add(@local_reads, node.name, node.location.copy(length: node.name.to_s.bytesize))
           when Prism::CallNode
             add(@bare_calls, node.name, node.message_loc) if bare_call?(node)
           end
@@ -72,6 +97,7 @@ module Herb
         def add(references, name, location)
           return unless name && location
 
+          @shadowed_offsets << location.start_offset if @enclosing_parameters.include?(name.to_s)
           references << NamedReference.new(name.to_s, location.start_offset, location.length)
         end
       end

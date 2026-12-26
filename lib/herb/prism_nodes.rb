@@ -169,6 +169,7 @@ module Herb
     def self.dump(source)
       options = { line: source[:start_line], partial_script: source[:partial_script] } #: Hash[Symbol, untyped]
       options[:version] = source[:version] if source[:version]
+      options[:scopes] = [source[:locals]] if source[:locals]&.any?
 
       begin
         Prism.dump(source[:buffer], **options)

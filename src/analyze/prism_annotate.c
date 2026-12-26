@@ -1,4 +1,5 @@
 #include "../include/analyze/prism_annotate.h"
+#include "../include/analyze/strict_locals.h"
 #include "../include/ast/ast_node.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/extract.h"
@@ -629,6 +630,7 @@ void herb_annotate_prism_nodes(
   pm_options_line_set(context->pm_opts, 1);
   pm_options_partial_script_set(context->pm_opts, true);
   herb_prism_options_set_ruby_version(context->pm_opts, options);
+  herb_prism_options_declare_strict_locals(context->pm_opts, document, source, options);
   context->root = parse_ruby_buffer(context);
 
   if (context->root && hb_array_size(&injected_newlines) > 0
@@ -698,6 +700,7 @@ void herb_annotate_prism_nodes(
         pm_options_line_set(context->structural_pm_opts, 1);
         pm_options_partial_script_set(context->structural_pm_opts, true);
         herb_prism_options_set_ruby_version(context->structural_pm_opts, options);
+        herb_prism_options_declare_strict_locals(context->structural_pm_opts, document, source, options);
 
         context->structural_parser = herb_prism_parser_new_with_options(
           context->structural_arena,

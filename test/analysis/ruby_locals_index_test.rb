@@ -140,4 +140,24 @@ class RubyLocalsIndexTest < Minitest::Spec
 
     assert_equal ["open", "open_initially"], index.names.to_a.sort
   end
+
+  test "pairs a strict local with a pin in a pattern" do
+    source = "<%# locals: (title:) %>\n<% case @row %>\n<% in { a: ^title } %>\nx\n<% end %>\n"
+
+    assert_equal [1, 3], lines_of(index_for(source).find("title"))
+  end
+
+  test "keeps a brace block parameter that shadows a strict local out of its usages" do
+    source = "<%# locals: (title:, items:) %>\n<%= items.map { |title| title } %>\n<%= title %>\n"
+    locals = index_for(source).locals.select { |local| local.name == "title" }
+
+    assert_equal([[1, 3], [2, 2]], locals.map { |local| lines_of(local) })
+  end
+
+  test "keeps reads after a reassigned strict local with the assignment" do
+    source = "<%# locals: (title:) %>\n<%= title %>\n<% title = 1 %>\n<%= title %>\n"
+    locals = index_for(source).locals
+
+    assert_equal([[1, 2], [3, 4]], locals.map { |local| lines_of(local) })
+  end
 end

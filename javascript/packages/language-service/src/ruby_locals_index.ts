@@ -1,7 +1,7 @@
 import { Range, Position } from "vscode-languageserver-types"
 import { TextDocument } from "vscode-languageserver-textdocument"
 
-import { Visitor, RubyReferenceCollector } from "@herb-tools/core"
+import { Visitor, PrismVisitor, RubyReferenceCollector } from "@herb-tools/core"
 import { StrictLocalsCollector } from "./strict_locals_collector"
 
 import { lspPosition, isPositionInRange, nodeToRange } from "./range_utils"
@@ -11,7 +11,7 @@ import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_
 import type { HerbAttributeLinks, AttributeStateUsage } from "./herb_attribute_links"
 
 import type { ParserService } from "./parser_service"
-import type { DocumentNode, Node, RubyReference, ERBCommentNode, ERBContentNode } from "@herb-tools/core"
+import type { DocumentNode, Node, PrismNode, PrismNodes, RubyReference, ERBCommentNode, ERBContentNode } from "@herb-tools/core"
 import type { StateSignature } from "@herb-tools/client/directives"
 
 const PARSER_OPTIONS = { prism_program: true, strict_locals: true, action_view_helpers: true } as const
@@ -48,12 +48,16 @@ export class RubyLocalsIndex {
 
     references.visit(document.prismNode)
 
+    const shadowed = new ShadowedOffsetCollector()
+
+    shadowed.visit(document.prismNode)
+
     const toRange = (reference: RubyReference) => referenceRange(reference, textDocument, text)
     const herbAttributes = collectHerbAttributes(document)
 
     return new RubyLocalsIndex([
-      ...strictLocals(document, references, toRange),
-      ...blockLocals(document, references, toRange),
+      ...strictLocals(document, references, shadowed.offsets, toRange),
+      ...blockLocals(document, references, shadowed.offsets, toRange),
       ...stateLocals(document, references, toRange, herbAttributes.stateUsages)
     ], herbAttributes)
   }
@@ -72,29 +76,67 @@ export class RubyLocalsIndex {
   }
 }
 
-function strictLocals(document: DocumentNode, references: RubyReferenceCollector, toRange: (reference: RubyReference) => Range): RubyLocal[] {
+function strictLocals(document: DocumentNode, references: RubyReferenceCollector, shadowed: ReadonlySet<number>, toRange: (reference: RubyReference) => Range): RubyLocal[] {
+  const blocks = blockRanges(document)
+
+  return strictLocalDeclarations(document).map(declaration => {
+    const claimed = new Set(
+      references.localBindings
+        .filter(binding => binding.name === declaration.name)
+        .flatMap(binding => readsInScope(binding, readsAfter(binding, references, shadowed), blocks, toRange))
+    )
+
+    const usages = [...references.bareCalls, ...references.localReads]
+      .filter(usage => usage.name === declaration.name && !claimed.has(usage))
+      .sort((first, second) => first.startOffset - second.startOffset)
+
+    return {
+      name: declaration.name,
+      origin: "strict",
+      declaration: nameRange(declaration.location.start, declaration.name),
+      usages: usages.map(toRange)
+    }
+  })
+}
+
+function blockLocals(document: DocumentNode, references: RubyReferenceCollector, shadowed: ReadonlySet<number>, toRange: (reference: RubyReference) => Range): RubyLocal[] {
+  const blocks = blockRanges(document)
+  const strictNames = new Set(strictLocalDeclarations(document).map(declaration => declaration.name))
+
+  return references.localBindings.map(binding => {
+    const reads = strictNames.has(binding.name)
+      ? readsAfter(binding, references, shadowed)
+      : references.localReads.filter(read => read.name === binding.name)
+
+    return {
+      name: binding.name,
+      origin: "block",
+      declaration: toRange(binding),
+      usages: readsInScope(binding, reads, blocks, toRange).map(toRange)
+    }
+  })
+}
+
+function strictLocalDeclarations(document: DocumentNode): StrictLocalsCollector["declarations"] {
   const collector = new StrictLocalsCollector()
 
   collector.visit(document)
 
-  return collector.declarations.map(declaration => ({
-    name: declaration.name,
-    origin: "strict",
-    declaration: nameRange(declaration.location.start, declaration.name),
-    usages: references.bareCalls.filter(call => call.name === declaration.name).map(toRange)
-  }))
+  return collector.declarations
 }
 
-function blockLocals(document: DocumentNode, references: RubyReferenceCollector, toRange: (reference: RubyReference) => Range): RubyLocal[] {
-  const blocks = blockRanges(document)
+function readsAfter(binding: RubyReference, references: RubyReferenceCollector, shadowed: ReadonlySet<number>): RubyReference[] {
+  return references.localReads.filter(read =>
+    read.name === binding.name &&
+    read.startOffset > binding.startOffset &&
+    shadowed.has(read.startOffset) === shadowed.has(binding.startOffset)
+  )
+}
 
-  return references.localBindings.map(binding => {
-    const range = toRange(binding)
-    const scope = innermostEnclosing(blocks, range)
-    const usages = references.localReads.filter(read => read.name === binding.name).map(toRange).filter(usage => !scope || encloses(scope, usage))
+function readsInScope(binding: RubyReference, reads: RubyReference[], blocks: Range[], toRange: (reference: RubyReference) => Range): RubyReference[] {
+  const scope = innermostEnclosing(blocks, toRange(binding))
 
-    return { name: binding.name, origin: "block", declaration: range, usages }
-  })
+  return scope ? reads.filter(read => encloses(scope, toRange(read))) : reads
 }
 
 function stateLocals(document: DocumentNode, references: RubyReferenceCollector, toRange: (reference: RubyReference) => Range, attributeUsages: AttributeStateUsage[]): RubyLocal[] {
@@ -112,6 +154,51 @@ function stateLocals(document: DocumentNode, references: RubyReferenceCollector,
       defaultValue: declaration.defaultSource === "" ? undefined : contentRange(node, declaration.defaultOffset, declaration.defaultSource.length)
     }))
   )
+}
+
+class ShadowedOffsetCollector extends PrismVisitor {
+  readonly offsets = new Set<number>()
+
+  private enclosingParameters: ReadonlySet<string> = new Set()
+
+  override visitChildNodes(node: PrismNode): void {
+    if (node.name && this.enclosingParameters.has(node.name)) {
+      this.offsets.add((node.nameLoc ?? node.location).startOffset)
+    }
+
+    super.visitChildNodes(node)
+  }
+
+  override visitBlockNode(node: PrismNodes.BlockNode): void {
+    this.visitScope(node)
+  }
+
+  override visitLambdaNode(node: PrismNodes.LambdaNode): void {
+    this.visitScope(node)
+  }
+
+  override visitDefNode(node: PrismNodes.DefNode): void {
+    this.visitScope(node)
+  }
+
+  private visitScope(node: PrismNodes.BlockNode | PrismNodes.LambdaNode | PrismNodes.DefNode): void {
+    const previous = this.enclosingParameters
+
+    this.enclosingParameters = new Set([...previous, ...parameterNames(node.parameters)])
+    this.visitChildNodes(node)
+    this.enclosingParameters = previous
+  }
+}
+
+function parameterNames(node: PrismNode | null): string[] {
+  if (!node) return []
+
+  const type = node.constructor.name
+  const names: string[] = node.childNodes().flatMap((child: PrismNode | null) => parameterNames(child))
+
+  if (node.name && (type.endsWith("ParameterNode") || type === "BlockLocalVariableNode")) names.push(node.name)
+
+  return names
 }
 
 function contentRange(node: ERBCommentNode | ERBContentNode, offset: number, length: number): Range {

@@ -45,8 +45,11 @@ module Herb
       # : (Herb::AST::DocumentNode, ReferenceCollector, OffsetTable) -> Array[Local]
       def self.block_locals: (Herb::AST::DocumentNode, ReferenceCollector, OffsetTable) -> Array[Local]
 
-      # : (NamedReference, ReferenceCollector, OffsetTable, Herb::Location?) -> Array[Herb::Location]
-      def self.reads_in_scope: (NamedReference, ReferenceCollector, OffsetTable, Herb::Location?) -> Array[Herb::Location]
+      # : (NamedReference, Array[NamedReference], ReferenceCollector) -> Array[NamedReference]
+      def self.reads_after: (NamedReference, Array[NamedReference], ReferenceCollector) -> Array[NamedReference]
+
+      # : (Array[NamedReference], OffsetTable, Herb::Location?) -> Array[NamedReference]
+      def self.reads_in_scope: (Array[NamedReference], OffsetTable, Herb::Location?) -> Array[NamedReference]
 
       # : (Herb::AST::DocumentNode) -> Array[Herb::Location]
       def self.block_locations: (Herb::AST::DocumentNode) -> Array[Herb::Location]

@@ -18,6 +18,7 @@
 #include <prism.h>
 #include <prism/internal/diagnostic.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <string.h>
 
 #define STRICT_LOCALS_PREFIX "locals:"
@@ -88,7 +89,45 @@ static bool build_synthetic_ruby(
   return true;
 }
 
-static pm_parameters_node_t* find_parameters_node(pm_node_t* root) {
+typedef struct {
+  hb_buffer_T buffer;
+  pm_arena_t* arena;
+  pm_parser_t* parser;
+  pm_node_t* root;
+} parsed_params_T;
+
+static bool parse_params(
+  hb_string_T content,
+  const char* params_open,
+  const parser_options_T* parser_options,
+  hb_allocator_T* allocator,
+  parsed_params_T* parsed
+) {
+  const char* params_close = find_params_close(params_open);
+  size_t params_open_offset = (size_t) (params_open - content.data);
+  size_t params_length = params_close ? (size_t) (params_close - params_open) + 1 : content.length - params_open_offset;
+
+  if (!build_synthetic_ruby(params_open, params_length, &parsed->buffer, allocator)) { return false; }
+
+  parsed->arena = pm_arena_new();
+  parsed->parser = herb_prism_parser_new(
+    parsed->arena,
+    (const uint8_t*) hb_buffer_value(&parsed->buffer),
+    hb_buffer_length(&parsed->buffer),
+    parser_options
+  );
+  parsed->root = pm_parse(parsed->parser);
+
+  return true;
+}
+
+static void free_parsed_params(parsed_params_T* parsed) {
+  pm_parser_free(parsed->parser);
+  pm_arena_free(parsed->arena);
+  hb_buffer_free(&parsed->buffer);
+}
+
+static pm_def_node_t* find_def_node(pm_node_t* root) {
   if (!root || root->type != PM_PROGRAM_NODE) { return NULL; }
 
   pm_program_node_t* program = (pm_program_node_t*) root;
@@ -97,8 +136,7 @@ static pm_parameters_node_t* find_parameters_node(pm_node_t* root) {
   pm_node_t* first = program->statements->body.nodes[0];
   if (!first || first->type != PM_DEF_NODE) { return NULL; }
 
-  pm_def_node_t* def_node = (pm_def_node_t*) first;
-  return def_node->parameters;
+  return (pm_def_node_t*) first;
 }
 
 static hb_array_T* extract_strict_locals(
@@ -203,28 +241,14 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
     );
   }
 
-  const char* params_close = find_params_close(params_open);
+  parsed_params_T parsed;
+  if (!parse_params(erb_node->content->value, params_open, parser_options, allocator, &parsed)) { return NULL; }
 
-  size_t content_length = (size_t) erb_node->content->value.length;
-  size_t params_open_offset = (size_t) (params_open - content_bytes);
-
-  size_t params_length = params_close ? (size_t) (params_close - params_open) + 1 : content_length - params_open_offset;
-
-  hb_buffer_T synthetic_buffer;
-  if (!build_synthetic_ruby(params_open, params_length, &synthetic_buffer, allocator)) { return NULL; }
-
-  pm_arena_t* arena = pm_arena_new();
-  pm_parser_t* parser = herb_prism_parser_new(
-    arena,
-    (const uint8_t*) hb_buffer_value(&synthetic_buffer),
-    hb_buffer_length(&synthetic_buffer),
-    parser_options
-  );
-  pm_node_t* root = pm_parse(parser);
-
+  pm_parser_t* parser = parsed.parser;
   const uint8_t* synthetic_start = pm_parser_start(parser);
 
-  pm_parameters_node_t* params_node = find_parameters_node(root);
+  pm_def_node_t* def_node = find_def_node(parsed.root);
+  pm_parameters_node_t* params_node = def_node ? def_node->parameters : NULL;
   size_t erb_content_byte_offset = source_offsets_offset_at(source_offsets, erb_node->content->location.start);
   hb_array_T* errors = hb_array_pointer_new(0, allocator);
 
@@ -271,9 +295,7 @@ static AST_ERB_STRICT_LOCALS_NODE_T* create_strict_locals_node(
     );
   }
 
-  pm_parser_free(parser);
-  pm_arena_free(arena);
-  hb_buffer_free(&synthetic_buffer);
+  free_parsed_params(&parsed);
 
   return ast_erb_strict_locals_node_init(
     token_copy(erb_node->tag_opening, allocator),
@@ -336,4 +358,89 @@ bool transform_strict_locals_nodes(const AST_NODE_T* node, void* data) {
   herb_visit_child_nodes(node, transform_strict_locals_nodes, data);
 
   return false;
+}
+
+typedef struct {
+  const token_T* content;
+  const char* params_open;
+} strict_locals_search_T;
+
+static bool search_strict_locals_declaration(const AST_NODE_T* node, void* data) {
+  strict_locals_search_T* search = (strict_locals_search_T*) data;
+
+  if (!node || search->content) { return false; }
+
+  const token_T* content = NULL;
+
+  if (node->type == AST_ERB_STRICT_LOCALS_NODE) {
+    content = ((const AST_ERB_STRICT_LOCALS_NODE_T*) node)->content;
+  } else if (node->type == AST_ERB_COMMENT_NODE && is_strict_locals_node((const AST_ERB_COMMENT_NODE_T*) node)) {
+    content = ((const AST_ERB_COMMENT_NODE_T*) node)->content;
+  }
+
+  if (!content) { return true; }
+
+  search->params_open = find_params_open(content->value.data);
+  if (search->params_open) { search->content = content; }
+
+  return false;
+}
+
+static const pm_constant_t* declared_name_in_params(const parsed_params_T* parsed, pm_constant_id_t id) {
+  const pm_constant_t* name = pm_parser_constant(parsed->parser, id);
+
+  uintptr_t name_start = (uintptr_t) pm_constant_start(name);
+  uintptr_t params_start = (uintptr_t) pm_parser_start(parsed->parser) + strlen(SYNTHETIC_PREFIX);
+  uintptr_t params_end = (uintptr_t) pm_parser_end(parsed->parser) - strlen(SYNTHETIC_SUFFIX);
+
+  if (name_start < params_start || name_start + pm_constant_length(name) > params_end) { return NULL; }
+
+  return name;
+}
+
+void herb_prism_options_declare_strict_locals(
+  pm_options_t* options,
+  const AST_DOCUMENT_NODE_T* document,
+  const char* source,
+  const parser_options_T* parser_options
+) {
+  if (!options || !document || !source || !strstr(source, STRICT_LOCALS_PREFIX)) { return; }
+
+  strict_locals_search_T search = { 0 };
+  herb_visit_node((const AST_NODE_T*) document, search_strict_locals_declaration, &search);
+
+  if (!search.content) { return; }
+
+  hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
+  parsed_params_T parsed;
+
+  if (!parse_params(search.content->value, search.params_open, parser_options, &scratch_allocator, &parsed)) { return; }
+
+  const pm_def_node_t* def_node = find_def_node(parsed.root);
+  size_t names_count = 0;
+
+  for (size_t index = 0; def_node && index < def_node->locals.size; index++) {
+    if (declared_name_in_params(&parsed, def_node->locals.ids[index])) { names_count++; }
+  }
+
+  if (names_count > 0 && pm_options_scopes_init(options, 1)) {
+    pm_options_scope_t* scope = pm_options_scope_mut(options, 0);
+    pm_options_scope_init(scope, names_count);
+
+    const uint8_t* params_start = pm_parser_start(parsed.parser) + strlen(SYNTHETIC_PREFIX);
+    size_t name_index = 0;
+
+    for (size_t index = 0; index < def_node->locals.size; index++) {
+      const pm_constant_t* name = declared_name_in_params(&parsed, def_node->locals.ids[index]);
+      if (!name) { continue; }
+
+      pm_string_init(
+        pm_options_scope_local_mut(scope, name_index++),
+        (const uint8_t*) search.params_open + (pm_constant_start(name) - params_start),
+        pm_constant_length(name)
+      );
+    }
+  }
+
+  free_parsed_params(&parsed);
 }

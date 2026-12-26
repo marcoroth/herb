@@ -31,5 +31,27 @@ module Engine
 
       assert_equal Herb::Engine.new(template).src, Herb::Engine.new(template, parser_options: { strict_locals: true }).src
     end
+
+    PINNED_TITLE = %(<%# locals: (title:) %><% case { a: "hi" } %><% in { a: ^title } %>yes<% else %>no<% end %>)
+
+    test "pinning a declared local in a pattern compiles" do
+      assert_snapshot_matches(Herb::Engine.new(PINNED_TITLE, validate_ruby: true).src, PINNED_TITLE)
+    end
+
+    test "pinning a declared local in a pattern matches its value" do
+      source = Herb::Engine.new(PINNED_TITLE).src
+      render = eval("->(title) { #{source} }", binding, __FILE__, __LINE__)
+
+      assert_equal "yes", render.call("hi")
+      assert_equal "no", render.call("ho")
+    end
+
+    test "pinning a local that is not declared raises" do
+      template = PINNED_TITLE.sub("title:", "other:")
+
+      error = assert_raises(Herb::Engine::CompilationError) { Herb::Engine.new(template) }
+
+      assert_snapshot_matches(error.message, template)
+    end
   end
 end

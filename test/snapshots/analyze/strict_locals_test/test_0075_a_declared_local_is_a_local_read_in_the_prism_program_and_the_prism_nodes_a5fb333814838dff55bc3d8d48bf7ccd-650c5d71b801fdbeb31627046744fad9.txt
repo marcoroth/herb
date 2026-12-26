@@ -1,0 +1,122 @@
+---
+source: "Analyze::StrictLocalsTest#test_0075_a declared local is a local read in the prism program and the prism nodes"
+input: "<%# locals: (title:) %><%= title %><%= title.size %><%= other %>"
+options: {strict_locals: true, prism_program: true, prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(1:64))
+├── children: (4 items)
+│   ├── @ ERBStrictLocalsNode (location: (1:0)-(1:23))
+│   │   ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+│   │   ├── content: " locals: (title:) " (location: (1:3)-(1:21))
+│   │   ├── tag_closing: "%>" (location: (1:21)-(1:23))
+│   │   └── locals: (1 item)
+│   │       └── @ RubyParameterNode (location: (1:13)-(1:19))
+│   │           ├── name: "title" (location: (1:13)-(1:19))
+│   │           ├── default_value: ∅
+│   │           ├── kind: "keyword"
+│   │           └── required: true
+│   │
+│   │
+│   ├── @ ERBContentNode (location: (1:23)-(1:35))
+│   │   ├── tag_opening: "<%=" (location: (1:23)-(1:26))
+│   │   ├── content: " title " (location: (1:26)-(1:33))
+│   │   ├── tag_closing: "%>" (location: (1:33)-(1:35))
+│   │   ├── parsed: true
+│   │   ├── valid: true
+│   │   └── prism_node:
+│   │       └── @ LocalVariableReadNode (location: (1:27)-(1:32))
+│   │           ├── name: :title
+│   │           └── depth: 0
+│   │
+│   ├── @ ERBContentNode (location: (1:35)-(1:52))
+│   │   ├── tag_opening: "<%=" (location: (1:35)-(1:38))
+│   │   ├── content: " title.size " (location: (1:38)-(1:50))
+│   │   ├── tag_closing: "%>" (location: (1:50)-(1:52))
+│   │   ├── parsed: true
+│   │   ├── valid: true
+│   │   └── prism_node:
+│   │       └── @ CallNode (location: (1:39)-(1:49))
+│   │           ├── receiver:
+│   │           │   └── @ LocalVariableReadNode (location: (1:39)-(1:44))
+│   │           │       ├── name: :title
+│   │           │       └── depth: 0
+│   │           ├── call_operator_loc: (1:44)-(1:45)
+│   │           ├── name: :size
+│   │           ├── message_loc: (1:45)-(1:49)
+│   │           ├── opening_loc: ∅
+│   │           ├── arguments: ∅
+│   │           ├── closing_loc: ∅
+│   │           ├── equal_loc: ∅
+│   │           ├── block: ∅
+│   │           ├── call_operator: "."
+│   │           ├── message: "size"
+│   │           ├── opening: ∅
+│   │           ├── closing: ∅
+│   │           └── equal: ∅
+│   │
+│   └── @ ERBContentNode (location: (1:52)-(1:64))
+│       ├── tag_opening: "<%=" (location: (1:52)-(1:55))
+│       ├── content: " other " (location: (1:55)-(1:62))
+│       ├── tag_closing: "%>" (location: (1:62)-(1:64))
+│       ├── parsed: true
+│       ├── valid: true
+│       └── prism_node:
+│           └── @ CallNode (location: (1:56)-(1:61))
+│               ├── receiver: ∅
+│               ├── call_operator_loc: ∅
+│               ├── name: :other
+│               ├── message_loc: (1:56)-(1:61)
+│               ├── opening_loc: ∅
+│               ├── arguments: ∅
+│               ├── closing_loc: ∅
+│               ├── equal_loc: ∅
+│               ├── block: ∅
+│               ├── call_operator: ∅
+│               ├── message: "other"
+│               ├── opening: ∅
+│               ├── closing: ∅
+│               └── equal: ∅
+│
+└── prism_node:
+    └── @ ProgramNode (location: (1:27)-(1:61))
+        ├── locals: (1 item)
+        │   └── :title
+        └── statements:
+            └── @ StatementsNode (location: (1:27)-(1:61))
+                └── body: (3 items)
+                    ├── @ LocalVariableReadNode (location: (1:27)-(1:32))
+                    │   ├── name: :title
+                    │   └── depth: 0
+                    ├── @ CallNode (location: (1:39)-(1:49))
+                    │   ├── receiver:
+                    │   │   └── @ LocalVariableReadNode (location: (1:39)-(1:44))
+                    │   │       ├── name: :title
+                    │   │       └── depth: 0
+                    │   ├── call_operator_loc: (1:44)-(1:45)
+                    │   ├── name: :size
+                    │   ├── message_loc: (1:45)-(1:49)
+                    │   ├── opening_loc: ∅
+                    │   ├── arguments: ∅
+                    │   ├── closing_loc: ∅
+                    │   ├── equal_loc: ∅
+                    │   ├── block: ∅
+                    │   ├── call_operator: "."
+                    │   ├── message: "size"
+                    │   ├── opening: ∅
+                    │   ├── closing: ∅
+                    │   └── equal: ∅
+                    └── @ CallNode (location: (1:56)-(1:61))
+                        ├── receiver: ∅
+                        ├── call_operator_loc: ∅
+                        ├── name: :other
+                        ├── message_loc: (1:56)-(1:61)
+                        ├── opening_loc: ∅
+                        ├── arguments: ∅
+                        ├── closing_loc: ∅
+                        ├── equal_loc: ∅
+                        ├── block: ∅
+                        ├── call_operator: ∅
+                        ├── message: "other"
+                        ├── opening: ∅
+                        ├── closing: ∅
+                        └── equal: ∅

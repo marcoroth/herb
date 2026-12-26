@@ -83,10 +83,22 @@ module Herb
 
       #: (Herb::AST::DocumentNode, ReferenceCollector, OffsetTable) -> Array[Local]
       def self.strict_locals(document, references, offsets)
-        declarations(document).map do |name, location|
-          usages = references.bare_calls.select { |call| call.name == name }.map { |call| offsets.location_for(call) }
+        blocks = block_locations(document)
 
-          Local.new(name, location, usages)
+        declarations(document).map do |name, location|
+          bindings = (references.parameters + references.assignments).select { |binding| binding.name == name }
+          reads = references.local_reads.select { |read| read.name == name }
+          calls = references.bare_calls.select { |call| call.name == name }
+
+          claimed = bindings.flat_map { |binding|
+            scope = innermost_enclosing(blocks, offsets.location_for(binding))
+
+            reads_in_scope(reads_after(binding, reads, references), offsets, scope)
+          }
+
+          usages = (calls + reads - claimed).sort_by(&:start_offset)
+
+          Local.new(name, location, usages.map { |usage| offsets.location_for(usage) })
         end
       end
 
@@ -115,22 +127,36 @@ module Herb
       #: (Herb::AST::DocumentNode, ReferenceCollector, OffsetTable) -> Array[Local]
       def self.block_locals(document, references, offsets)
         blocks = block_locations(document)
+        strict_names = declarations(document).to_set { |name, _location| name }
 
         (references.parameters + references.assignments).map do |reference|
           location = offsets.location_for(reference)
           scope = innermost_enclosing(blocks, location)
 
-          Local.new(reference.name, location, reads_in_scope(reference, references, offsets, scope))
+          reads = references.local_reads.select { |read| read.name == reference.name }
+          reads = reads_after(reference, reads, references) if strict_names.include?(reference.name)
+
+          usages = reads_in_scope(reads, offsets, scope)
+
+          Local.new(reference.name, location, usages.map { |usage| offsets.location_for(usage) })
         end
       end
 
-      #: (NamedReference, ReferenceCollector, OffsetTable, Herb::Location?) -> Array[Herb::Location]
-      def self.reads_in_scope(reference, references, offsets, scope)
-        references
-          .local_reads
-          .select { |read| read.name == reference.name }
-          .map { |read| offsets.location_for(read) }
-          .select { |usage| scope.nil? || encloses?(scope, usage) }
+      #: (NamedReference, Array[NamedReference], ReferenceCollector) -> Array[NamedReference]
+      def self.reads_after(binding, reads, references)
+        shadowed = references.shadowed_offsets
+
+        reads.select do |read|
+          read.start_offset > binding.start_offset &&
+            shadowed.include?(read.start_offset) == shadowed.include?(binding.start_offset)
+        end
+      end
+
+      #: (Array[NamedReference], OffsetTable, Herb::Location?) -> Array[NamedReference]
+      def self.reads_in_scope(reads, offsets, scope)
+        return reads unless scope
+
+        reads.select { |read| encloses?(scope, offsets.location_for(read)) }
       end
 
       #: (Herb::AST::DocumentNode) -> Array[Herb::Location]
@@ -158,7 +184,7 @@ module Herb
         locations.select { |location| encloses?(location, inner) }.min { |a, b| encloses?(b, a) ? -1 : 1 }
       end
 
-      private_class_method :strict_locals, :declarations, :declaration_for, :block_locals, :reads_in_scope, :block_locations, :block_node?, :innermost_enclosing
+      private_class_method :strict_locals, :declarations, :declaration_for, :block_locals, :reads_after, :reads_in_scope, :block_locations, :block_node?, :innermost_enclosing
     end
   end
 end

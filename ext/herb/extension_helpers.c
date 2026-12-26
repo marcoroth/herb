@@ -172,6 +172,12 @@ static VALUE rb_prism_source_for_parser(
   rb_hash_aset(source, ID2SYM(rb_intern("partial_script")), parser->partial_script ? Qtrue : Qfalse);
   rb_hash_aset(source, ID2SYM(rb_intern("version")), version);
 
+  rb_hash_aset(
+    source,
+    ID2SYM(rb_intern("locals")),
+    NIL_P(prism_sources) ? Qnil : rb_hash_lookup(prism_sources, ID2SYM(rb_intern("locals")))
+  );
+
   if (!NIL_P(prism_sources)) { rb_hash_aset(prism_sources, key, source); }
 
   return source;
@@ -213,8 +219,28 @@ static void rb_prism_source_add_conditionals_without_bodies(
   rb_hash_aset(source, ID2SYM(rb_intern("conditionals_without_bodies")), ranges);
 }
 
+static VALUE rb_declared_locals(const herb_prism_context_T* context) {
+  VALUE locals = rb_ary_new();
+
+  if (!context || !context->pm_opts || context->pm_opts->scopes_count == 0) { return locals; }
+
+  const pm_options_scope_t* scope = pm_options_scope(context->pm_opts, 0);
+
+  for (size_t index = 0; index < scope->locals_count; index++) {
+    const pm_string_t* local = pm_options_scope_local(scope, index);
+
+    rb_ary_push(
+      locals,
+      ID2SYM(rb_intern3((const char*) pm_string_source(local), (long) pm_string_length(local), rb_utf8_encoding()))
+    );
+  }
+
+  return locals;
+}
+
 VALUE create_parse_result(AST_DOCUMENT_NODE_T* root, VALUE source, const parser_options_T* options) {
   VALUE prism_sources = rb_hash_new();
+  rb_hash_aset(prism_sources, ID2SYM(rb_intern("locals")), rb_declared_locals(root->prism_context));
   rb_prism_source_add_conditionals_without_bodies(root->prism_context, options, prism_sources);
 
   VALUE value = rb_node_from_c_struct((AST_NODE_T*) root, options, prism_sources);
