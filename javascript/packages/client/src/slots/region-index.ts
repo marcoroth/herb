@@ -208,6 +208,58 @@ export class RegionIndex {
     return owner.get(address.index) ?? null
   }
 
+  follow(address: SlotAddress): Slot | null {
+    let owner = this.rendering(address.region).slots
+
+    for (const step of address.path) {
+      const item = this.slotIn(owner, step.collection)?.items.get(step.key)
+
+      if (!item) {
+        return null
+      }
+
+      owner = item.slots
+    }
+
+    return this.slotIn(owner, address.index)
+  }
+
+  private slotIn(owner: SlotMap, index: number): Slot | null {
+    const own = owner.get(index)
+
+    if (own) {
+      return own
+    }
+
+    for (const slot of owner.values()) {
+      if (slot.type !== "keyed") {
+        continue
+      }
+
+      for (const item of slot.items.values()) {
+        const found = this.slotIn(item.slots, index)
+
+        if (found) {
+          return found
+        }
+      }
+    }
+
+    return null
+  }
+
+  rendering(region: Region): Region {
+    if (this.shown(region)) {
+      return region
+    }
+
+    return this.held.find((candidate) => sameRendering(candidate, region) && this.shown(candidate)) ?? region
+  }
+
+  shown(region: Region): boolean {
+    return region.ranges.some((range) => range.start.isConnected)
+  }
+
   private owner(slot: Slot): SlotMap {
     return slot.item?.slots ?? slot.region.slots
   }

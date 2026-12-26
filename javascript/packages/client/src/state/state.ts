@@ -1241,7 +1241,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
   }
 
   private switchTo(slot: Slot, resolve: () => number | null, file: string): void {
-    if (this.slots.afterWrite(slot, () => this.switchTo(slot, resolve, file))) {
+    if (this.slots.afterWrite(slot, (live) => this.switchTo(live, resolve, file))) {
       return
     }
 
