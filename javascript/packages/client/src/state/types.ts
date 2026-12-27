@@ -42,6 +42,11 @@ export type ResolvedStateOptions = Required<Omit<StateOptions, "transport" | "re
 export type StateBucket = Map<string, StateValue>
 export type ScopeStore = Map<Region, Map<string, StateBucket>>
 
+export interface Announcement {
+  value: StateValue
+  position: number
+}
+
 export interface DeclaredState {
   name: string
   kind: StateKind

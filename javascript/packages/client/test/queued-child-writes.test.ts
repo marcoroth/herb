@@ -4,7 +4,7 @@ import { Slots } from "../src/slots/slots"
 import { State } from "../src/state/state"
 import { STATE_EVENT } from "../src/shared/events"
 import { Outbox } from "../src/outbox/outbox"
-import type { StateScope } from "../src/state/types"
+import type { StateCondition, StateScope } from "../src/state/types"
 import type { Payload, RevertToken, Slot } from "../src/types"
 
 const FILE = "app/views/posts/show.html.erb"
@@ -1301,7 +1301,7 @@ describe("a state set in a partial that a queued change renders again", () => {
 describe("a state that a listener sets again while a `setState` is written", () => {
   const PAGE = `<div><!--herb-slot:0-->0<!--/herb-slot:0--><!--herb-slot:1-->0<!--/herb-slot:1--><!--herb-slot:2-->0<!--/herb-slot:2--></div>`
 
-  function setting(newer: Record<string, number>) {
+  function setting(newer: Record<string, number>, derived: StateCondition | null = null) {
     const index = mounted(PAGE)
     const state = new State(index, { refetch: "off" })
     const announced: [string, unknown][] = []
@@ -1318,6 +1318,7 @@ describe("a state that a listener sets again while a `setState` is written", () 
             declarations: [
               { name: "first", ...integer },
               { name: "second", ...integer },
+              ...(derived ? [{ name: "derived", kind: "boolean", default: "false", derived, scope: "region" }] : []),
             ],
             reads: { first: [0, 1], second: [2] },
             presence: {},
@@ -1329,7 +1330,7 @@ describe("a state that a listener sets again while a `setState` is written", () 
     )
     state.adopt()
 
-    const stops = ["first", "second"].map((name) => state.on(name, (value) => void announced.push([name, value])))
+    const stops = ["first", "second", "derived"].map((name) => state.on(name, (value) => void announced.push([name, value])))
 
     once(index, "valueWritten", () => void state.setState(newer, { scope }))
     state.setState({ first: 1, second: 1 }, { scope })
@@ -1358,5 +1359,56 @@ describe("a state that a listener sets again while a `setState` is written", () 
         ["second", 1],
       ],
     })
+  })
+
+  test("announces a derived state once when the newer write changes it", () => {
+    expect(setting({ first: 2 }, ["first", { value: 2 }]).announced).toEqual([
+      ["first", 2],
+      ["derived", true],
+      ["second", 1],
+    ])
+  })
+
+  test("announces a derived state again when the older write changes it back", () => {
+    const derived: StateCondition = { any: [["first", { value: 2 }, "!="], ["second", { value: 1 }]] }
+
+    expect(setting({ first: 2 }, derived).announced).toEqual([
+      ["first", 2],
+      ["derived", false],
+      ["second", 1],
+      ["derived", true],
+    ])
+  })
+})
+
+describe("a state that a listener sets while an item is settled", () => {
+  test("shows its newer value in every slot of the item", () => {
+    const row = `<!--herb-item:0:a--><b data-herb-slot="1:child"></b><b data-herb-slot="2:child"></b><!--/herb-item:0-->`
+    const index = mounted(`<div><!--herb-slot:0:collection-->${row}<!--/herb-slot:0--></div>`)
+    const state = new State(index, { refetch: "off" })
+    const region = index.region(FILE)!
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [FILE]: {
+            version: "aaaaaaaa",
+            declarations: [{ name: "count", kind: "integer", default: "1", value: 1, scope: "region" }],
+            reads: { count: [1, 2] },
+            presence: {},
+            computed: {},
+            conditionals: {},
+          },
+        },
+      })}</template>`,
+    )
+    state.adopt()
+
+    once(index, "valueWritten", () => void state.setState({ count: 2 }, { scope: { region, item: null } }))
+    state.settle({ branches: [], items: [{ slot: index.slot(FILE, 0)!, item: index.itemsFor(FILE, 0).get("a")! }] })
+
+    expect([text(index), state.getState("count", { scope: { region, item: null } })]).toEqual(["22", 2])
   })
 })
