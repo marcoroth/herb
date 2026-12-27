@@ -224,6 +224,7 @@ describe("ERBNoUnsafeRawRule", () => {
       ["rescued content_for", "<% content_for :body do %>", "<% end rescue nil %>"],
       ["content_for with a fallback", "<% content_for(:body) do %>", "<% end || fallback %>"],
       ["capture argument", "<% modal(capture do %>", "<% end) %>"],
+      ["content_for with a block in a parameter default", "<% content_for(:body) do |names = [1].map { |n| n }| %>", "<% end %>"],
     ])("raw in %s block inside javascript_tag block is not allowed", (_name, opening, closing) => {
       expectError(RAW_MESSAGE)
 
@@ -273,6 +274,16 @@ describe("ERBNoUnsafeRawRule", () => {
           <%= capture do %>
             const name = <%= raw @name.to_json %>;
           <% end %>
+        <% end %>
+      `)
+    })
+
+    test("raw in javascript_tag block with type text/html and a block in a parameter default is not allowed", () => {
+      expectError(RAW_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(type: "text/html") do |names = [1].map { |n| n }| %>
+          <div><%= raw @name.to_json %></div>
         <% end %>
       `)
     })

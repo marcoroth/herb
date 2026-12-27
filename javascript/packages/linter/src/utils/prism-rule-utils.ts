@@ -300,18 +300,17 @@ class OpenedBlockCallFinder extends PrismVisitor {
   }
 
   visitCallNode(node: PrismNode): void {
-    if (this.opensLaterBlock(node)) this.call = node
+    if (this.hasBlockOpenAtTagEnd(node)) this.call = node
 
     this.visitChildNodes(node)
   }
 
-  private opensLaterBlock(node: PrismNode): boolean {
+  private hasBlockOpenAtTagEnd(node: PrismNode): boolean {
     if (!isPrismNodeType(node.block, "BlockNode")) return false
 
-    const offset = node.block.openingLoc.startOffset
-    if (offset >= this.tagEndOffset) return false
+    const { openingLoc, closingLoc } = node.block
 
-    return !this.call || offset > this.call.block.openingLoc.startOffset
+    return openingLoc.startOffset < this.tagEndOffset && closingLoc.startOffset >= this.tagEndOffset
   }
 }
 
@@ -319,7 +318,7 @@ class OpenedBlockCallFinder extends PrismVisitor {
  * The call that an ERB block tag opens a block for, as in `capture` for `<% body = capture do %>`. The
  * Prism node of the tag covers everything up to the closing tag, so an assignment before the call or Ruby
  * after `end`, such as `end.html_safe` or `end || fallback`, makes the outer node a different one. The call
- * is found by its block, which is the last one that opens before the tag ends.
+ * is found by its block, which is still open where the tag ends.
  */
 export function openedBlockCall(node: ERBBlockNode): PrismNode | null {
   if (!node.prismNode || !node.tag_closing) return null
