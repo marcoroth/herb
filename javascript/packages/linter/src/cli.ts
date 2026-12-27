@@ -352,10 +352,7 @@ export class CLI {
         }
       }
 
-      const { promises: fs } = await import("fs")
-      let content = await fs.readFile(config.path, "utf-8")
-      content = content.replace(/^version:\s*.+$/m, `version: ${version}`)
-      await fs.writeFile(config.path, content, "utf-8")
+      await Config.updateConfigVersion(config.path, version)
 
       console.log(`\n${colorize("✓", "brightGreen")} Updated ${colorize(".herb.yml", "cyan")} version from ${colorize(configVersion ?? "unversioned", "cyan")} to ${colorize(version, "cyan")}`)
 

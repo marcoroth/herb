@@ -1569,6 +1569,36 @@ export class Config {
   }
 
   /**
+   * Set the version of an existing config file, adding it at the top when there is
+   * none. The rest of the file is kept as it is.
+   *
+   * @param configPath - Path to the config file
+   * @param version - The version to write
+   */
+  static async updateConfigVersion(configPath: string, version: string): Promise<void> {
+    const content = await fs.readFile(configPath, "utf-8")
+    const document = parseDocument(content)
+    const current = document.get("version", true)
+
+    if (isNode(current) && current.range && current.range[1] > current.range[0]) {
+      const [start, end] = current.range
+
+      await fs.writeFile(configPath, content.slice(0, start) + version + content.slice(end), "utf-8")
+
+      return
+    }
+
+    this.ensureRootMapping(document)
+
+    if (isMap(document.contents)) {
+      document.delete("version")
+      document.contents.items.unshift(document.createPair("version", version))
+    }
+
+    await fs.writeFile(configPath, document.toString({ lineWidth: 0 }), "utf-8")
+  }
+
+  /**
    * Create a config file from the default template. Unlike `load` with
    * `createIfMissing`, this throws when the file can't be created or already exists.
    *

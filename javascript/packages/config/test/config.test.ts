@@ -2637,6 +2637,21 @@ describe("@herb-tools/config", () => {
       expect(existsSync(configPath)).toBe(false)
     })
 
+    test.each([
+      ["replaces a version", "# config\nversion: 0.8.0 # pinned\n\nlinter:\n    enabled:   true\n", "# config\nversion: 0.12.0 # pinned\n\nlinter:\n    enabled:   true\n"],
+      ["replaces a quoted version", "version: \"0.8.0\"\n", "version: 0.12.0\n"],
+      ["adds a missing version", "# config\n\n# linter settings\nlinter:\n  enabled: true # on\n", "version: 0.12.0\n# config\n\n# linter settings\nlinter:\n  enabled: true # on\n"],
+      ["fills in an empty version", "linter:\n  enabled: true\nversion:\n", "version: 0.12.0\nlinter:\n  enabled: true\n"],
+      ["overrides an inherited version", "x-base: &base\n  version: 0.8.0\n<<: *base\n", "version: 0.12.0\nx-base: &base\n  version: 0.8.0\n<<: *base\n"],
+      ["supports an empty config", "", "version: 0.12.0\n"],
+    ])("updateConfigVersion %s", async (_name, original, expected) => {
+      const configPath = createTestFile(testDir, ".herb.yml", original)
+
+      await Config.updateConfigVersion(configPath, "0.12.0")
+
+      expect(readFileSync(configPath, "utf-8")).toBe(expected)
+    })
+
     test("load keeps the path of a config file with a custom name", async () => {
       const configPath = createTestFile(testDir, "custom.herb.yml", "version: 0.11.3\n")
 

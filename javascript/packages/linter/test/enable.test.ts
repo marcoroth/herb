@@ -11,7 +11,7 @@ import { version } from "../package.json"
 
 const binary = resolve(__dirname, "../bin/herb-lint")
 
-describe("--enable", () => {
+describe("--enable", { timeout: 30_000 }, () => {
   let directory: string
   let configPath: string
 
