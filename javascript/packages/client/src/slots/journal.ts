@@ -4,11 +4,9 @@ import type { Inverse, Restore, RevertToken, ShownKey, Slot, SlotAddress, Transa
 
 const MAX_KEPT = 50
 
-export type SlotFinder = (inverse: Inverse) => Slot | null
-
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
-  finder(): SlotFinder
+  restorer(): (inverse: Inverse) => void
   surrounding(slot: Slot): Slot[]
   keysAround(slot: Slot): ShownKey[]
   mustWait(inverse: Inverse): boolean
@@ -136,7 +134,7 @@ export class Journal {
   }
 
   private undo(inverses: Inverse[], undone: Inverse[]): void {
-    const find = this.delegate.finder()
+    const restore = this.delegate.restorer()
     const previous = this.recording
     const errors: unknown[] = []
 
@@ -146,11 +144,7 @@ export class Journal {
 
     for (const inverse of [...undone].reverse()) {
       try {
-        const live = find(inverse)
-
-        if (live) {
-          inverse.restore(live)
-        }
+        restore(inverse)
       } catch (error) {
         errors.push(error)
       }

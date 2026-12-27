@@ -1,5 +1,7 @@
 import type { SlotAddress } from "../types"
 
+export const WHOLE_REGION = -1
+
 type Order = number[]
 
 interface Turn {

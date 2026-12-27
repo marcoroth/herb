@@ -270,8 +270,7 @@ export class RegionIndex {
 
   surrounding(slot: Slot): Slot[] {
     const node = anchorNodeOf(slot)
-    const holders = this.placements(node).flatMap((placement) => [...(placement.slot ? [placement.slot] : []), ...this.containersOf(node, placement)])
-    const found = new Set([...this.enclosing(slot), ...holders, ...holders.flatMap(ancestorsOf)])
+    const found = new Set([...this.enclosing(slot), ...this.holdersOf(node, this.placements(node))])
 
     found.delete(slot)
 
@@ -280,7 +279,32 @@ export class RegionIndex {
 
   keyedAround(slot: Slot): Pick<Item, "collection" | "key">[] {
     const around = this.surrounding(slot)
-    const held = [slot, ...around, ...this.placements(anchorNodeOf(slot))].map((holder) => holder.item)
+
+    return this.keyedAmong(around, [slot, ...around, ...this.placements(anchorNodeOf(slot))])
+  }
+
+  surroundingRegion(region: Region): Slot[] {
+    return [...new Set(this.placementsAround(region).flatMap(({ node, placements }) => this.holdersOf(node, placements)))]
+  }
+
+  keyedAroundRegion(region: Region): Pick<Item, "collection" | "key">[] {
+    const around = this.surroundingRegion(region)
+
+    return this.keyedAmong(around, [...around, ...this.placementsAround(region).flatMap(({ placements }) => placements)])
+  }
+
+  private placementsAround(region: Region): { node: Node; placements: Placement[] }[] {
+    return region.ranges.map(({ start }) => ({ node: start, placements: this.placements(start).filter((placement) => placement.region !== region) }))
+  }
+
+  private holdersOf(node: Node, placements: Placement[]): Slot[] {
+    const holders = placements.flatMap((placement) => [...(placement.slot ? [placement.slot] : []), ...this.containersOf(node, placement)])
+
+    return [...holders, ...holders.flatMap(ancestorsOf)]
+  }
+
+  private keyedAmong(around: Slot[], holders: Holder[]): Pick<Item, "collection" | "key">[] {
+    const held = holders.map((holder) => holder.item)
     const items = new Set<Item>()
 
     for (const start of held) {

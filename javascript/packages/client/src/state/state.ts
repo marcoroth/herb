@@ -21,7 +21,7 @@ import { collectionIn, scopeOf, scoped } from "./scopes"
 import { declarationSpot, declared, declaredValue } from "./declarations"
 
 import type { Slots } from "../slots/slots"
-import type { Conditional } from "./types"
+import type { Conditional, StateBucket } from "./types"
 import type { RefreshDelegate, RefreshReport } from "./refresh"
 import type { StateKind, StateValue } from "./values"
 import type { Built, Item, Payload, Region, Slot } from "../types"
@@ -42,12 +42,14 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
   private readonly refetch: Refresh
   private readonly declared = new Map<string, StateManifest>()
   private readonly scoped: ScopeStore = new Map()
+  private readonly written = new WeakMap<StateBucket, Map<string, number>>()
   private readonly seeds: Seeds
   private readonly counts: Counts
   private readonly bound = new BoundInputs(this)
   private readonly options: ResolvedStateOptions
   private readonly fragments: Fragments
 
+  private writes = 0
   private elements: ElementObserver | null = null
   private unobserveElements: (() => void) | null = null
   private unsubscribe: (() => void) | null = null
@@ -412,10 +414,14 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
   }
 
   setState(values: StateValues, options: ScopedSetOptions = {}): boolean {
-    return this.slots.building("client", () => this.writeState(values, options))
+    return this.setStateAt((this.writes += 1), values, options)
   }
 
-  private writeState(values: StateValues, options: ScopedSetOptions): boolean {
+  private setStateAt(order: number, values: StateValues, options: ScopedSetOptions): boolean {
+    return this.slots.building("client", () => this.writeState(order, values, options))
+  }
+
+  private writeState(order: number, values: StateValues, options: ScopedSetOptions): boolean {
     const names = Object.keys(values)
     if (names.length === 0) {
       return false
@@ -464,7 +470,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     let outcome = true
 
     for (const [scope, bucket] of forwarded) {
-      outcome = this.setState(bucket, { scope }) && outcome
+      outcome = this.setStateAt(order, bucket, { scope }) && outcome
     }
 
     const own = Object.keys(writes)
@@ -529,13 +535,13 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     const snapshots = this.snapshotBound([...groups.keys(), regionScope])
 
     for (const [scope, grouped] of groups) {
-      this.carry(scope, Object.fromEntries(grouped.map((name) => [name, writes[name]])))
+      this.carry(order, scope, Object.fromEntries(grouped.map((name) => [name, writes[name]])))
     }
 
     for (const [name, value] of Object.entries(writes)) {
       const target = scopes.get(name) ?? resolved
 
-      this.store(target, name, value)
+      this.store(order, target, name, value)
       this.writeValueSlots(manifest, target, name, value)
     }
 
@@ -1119,25 +1125,41 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     return this.declaration(manifest, scope, name)
   }
 
-  private store(scope: StateScope, name: string, value: StateValue): void {
+  private store(order: number, scope: StateScope, name: string, value: StateValue): void {
     this.seeds.valueFor(name, scope)
 
-    scoped(this.scoped, scope).set(name, value)
+    const bucket = scoped(this.scoped, scope)
+    const written = this.written.get(bucket) ?? new Map<string, number>()
+
+    bucket.set(name, value)
+    written.set(name, order)
+
+    this.written.set(bucket, written)
   }
 
-  private carry(scope: StateScope, values: StateValues): void {
-    const slots = [...(scope.item?.slots ?? scope.region.slots).values()]
-    const slot = slots.find((candidate) => !candidate.parent) ?? slots[0]
+  private carry(order: number, scope: StateScope, values: StateValues): void {
+    this.slots.afterRendering(scope.region, (region) => {
+      const live = this.scopeIn(region, scope)
 
-    if (!slot) {
-      return
+      if (!live) {
+        return
+      }
+
+      const written = this.written.get(scoped(this.scoped, live))
+      const latest = Object.entries(values).filter(([name]) => (written?.get(name) ?? 0) < order)
+
+      this.setStateAt(order, Object.fromEntries(latest), { scope: live })
+    })
+  }
+
+  private scopeIn(region: Region, { item }: StateScope): StateScope | null {
+    if (!item) {
+      return scopeOf(region)
     }
 
-    this.slots.afterPending(slot, (live) => {
-      if (live.region !== scope.region) {
-        this.setState(values, { scope: this.scopeAt(live, scope) })
-      }
-    })
+    const live = this.slots.itemIn(region, item)
+
+    return live ? scopeOf(region, live) : null
   }
 
   private scopeAt(slot: Slot, scope: StateScope): StateScope {

@@ -47,10 +47,10 @@ export class Outbox {
       }
 
       if (item) {
+        record.slot = slot
+
         this.slots.markUnsaved(item)
         this.setStates(slot, item, { pending: true, failed: false })
-
-        record.slot = slot
       }
     }
 
