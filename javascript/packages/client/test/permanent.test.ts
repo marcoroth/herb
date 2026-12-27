@@ -501,3 +501,249 @@ describe("a widget that keeps its value in a hidden input", () => {
     expect((document.getElementById("post_body_input") as HTMLInputElement).value).toBe("typed")
   })
 })
+
+describe("a permanent element in a conditional that switches branches", () => {
+  const NEW = `<label>New post</label>${EDITOR}`
+  const EDIT = `<label>Edit post</label>${EDITOR}<p class="hint">Saved drafts</p>`
+
+  function conditional(shown: string, parked: string): string {
+    return `<div class="field"><!--herb-slot:0:conditional--><!--herb-branch:0:0-->${shown}<!--/herb-slot:0--></div><template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->${parked}</template>`
+  }
+
+  test("keeps the same element when the new branch is built from parked statics", () => {
+    const index = mounted(conditional(NEW, EDIT))
+    const editor = document.getElementById("post_body_editor")!
+
+    typeInto(editor)
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(index.slot(FILE, 0)?.branch).toBe(1)
+    expect(document.querySelector("label")?.textContent).toBe("Edit post")
+    expect(document.querySelector(".hint")?.textContent).toBe("Saved drafts")
+    expect(document.getElementById("post_body_editor")).toBe(editor)
+    expect(editor.textContent).toBe("typed")
+  })
+
+  test("keeps it when switching back to a branch the page captured", () => {
+    const index = mounted(conditional(NEW, EDIT))
+    const editor = document.getElementById("post_body_editor")!
+
+    index.apply(payload({ 0: { branch: 1 } }))
+    typeInto(editor)
+    index.apply(payload({ 0: { branch: 0 } }))
+
+    expect(index.slot(FILE, 0)?.branch).toBe(0)
+    expect(document.querySelector("label")?.textContent).toBe("New post")
+    expect(document.getElementById("post_body_editor")).toBe(editor)
+    expect(editor.textContent).toBe("typed")
+  })
+
+  test("keeps focus inside it", () => {
+    const tags = `<div id="post_tags" data-herb-permanent=""><input></div>`
+    const index = mounted(conditional(`<label>Tags</label>${tags}`, `<label>Tags</label>${tags}<p class="error">is invalid</p>`))
+    const input = document.querySelector("input")!
+
+    input.focus()
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(document.querySelector(".error")?.textContent).toBe("is invalid")
+    expect(document.querySelector("input")).toBe(input)
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus inside it when the new branch has an autofocus input", () => {
+    const tags = `<div id="post_tags" data-herb-permanent=""><input></div>`
+    const index = mounted(conditional(tags, `<input id="post_title" autofocus>${tags}`))
+    const input = document.querySelector("input")!
+
+    input.focus()
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(document.getElementById("post_title")).not.toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("holds the branch a focus handler switches to", () => {
+    const tags = `<div id="post_tags" data-herb-permanent=""><input></div>`
+    const index = mounted(conditional(`<label>New post</label>${tags}`, `<label>Edit post</label>${tags}`))
+    const slot = index.slot(FILE, 0)!
+    const input = document.querySelector("input")!
+
+    input.focus()
+    input.addEventListener("focus", () => index.switchBranch(slot, 0), { once: true })
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(slot.branch).toBe(0)
+    expect(document.querySelector("label")?.textContent).toBe("New post")
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("leaves the values of the branch a focus handler switches to", () => {
+    const tags = `<div id="post_tags" data-herb-permanent=""><input></div>`
+    const branch = `<label data-herb-slot="2:child"></label>${tags}`
+    const index = mounted(conditional(branch, branch))
+    const slot = index.slot(FILE, 0)!
+    const input = document.querySelector("input")!
+
+    input.focus()
+    input.addEventListener("focus", () => index.switchBranch(slot, 0, { 2: "New post" }), { once: true })
+
+    const report = index.apply(payload({ 0: { branch: 1, slots: { 2: "Edit post" } } }))
+
+    expect(report).toEqual({ applied: 1, deferred: [] })
+    expect(slot.branch).toBe(0)
+    expect(document.querySelector("label")?.textContent).toBe("New post")
+  })
+
+  test("removes it when the new branch has no element with its id", () => {
+    const index = mounted(conditional(NEW, `<p>Read only</p>`))
+
+    typeInto(document.getElementById("post_body_editor")!)
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(document.getElementById("post_body_editor")).toBeNull()
+    expect(document.querySelector(".field")?.textContent).toBe("Read only")
+  })
+
+  test("keeps the slots inside it registered", () => {
+    const wrapped = `<div id="post_body_editor" data-herb-permanent=""><!--herb-slot:1-->server<!--/herb-slot:1--></div>`
+    const index = mounted(conditional(`<label>New post</label>${wrapped}`, `<label>Edit post</label>${wrapped}`))
+    const inner = index.slot(FILE, 1)
+
+    index.apply(payload({ 0: { branch: 1 } }))
+
+    expect(document.querySelector("label")?.textContent).toBe("Edit post")
+    expect(index.slot(FILE, 1)).toBe(inner)
+    expect(inner?.parent).toBe(index.slot(FILE, 0))
+    expect(index.slot(FILE, 0)?.children).toEqual([inner])
+    expect(index.apply(payload({ 1: "other" }))).toEqual({ applied: 0, deferred: [] })
+  })
+})
+
+describe("a permanent element in a keyed slot that is built again", () => {
+  const WRAPPED = `<div id="post_body_editor" data-herb-permanent=""><!--herb-slot:1-->server<!--/herb-slot:1--></div>`
+
+  function keyed(inner: string): string {
+    return `<div class="post"><!--herb-slot:0:keyed:post:1--><label data-herb-slot="2:child">Post 1</label>${inner}<!--/herb-slot:0--></div><template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item--><label data-herb-slot="2:child"></label>${inner}</template>`
+  }
+
+  test("keeps the same element when the key changes", () => {
+    const index = mounted(keyed(EDITOR))
+    const editor = document.getElementById("post_body_editor")!
+
+    typeInto(editor)
+
+    index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+
+    expect(index.slot(FILE, 0)?.key).toBe("post:2")
+    expect(document.querySelector("label")?.textContent).toBe("Post 2")
+    expect(document.getElementById("post_body_editor")).toBe(editor)
+    expect(editor.textContent).toBe("typed")
+  })
+
+  test("keeps focus inside it", () => {
+    const index = mounted(keyed(`<div id="post_tags" data-herb-permanent=""><input></div>`))
+    const input = document.querySelector("input")!
+
+    input.focus()
+
+    index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+
+    expect(document.querySelector("input")).toBe(input)
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus inside it when the rebuilt markup has an autofocus input", () => {
+    const index = mounted(keyed(`<input id="post_title" autofocus><div id="post_tags" data-herb-permanent=""><input></div>`))
+    const input = document.querySelector<HTMLInputElement>("#post_tags input")!
+
+    input.focus()
+
+    index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("holds the key a focus handler rebuilds it for", () => {
+    const index = mounted(keyed(`<div id="post_tags" data-herb-permanent=""><input></div>`))
+    const slot = index.slot(FILE, 0)!
+    const input = document.querySelector("input")!
+
+    input.focus()
+    input.addEventListener("focus", () => index.rebuildKeyed(slot, "post:3", { 2: "Post 3" }), { once: true })
+
+    const report = index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+
+    expect(report).toEqual({ applied: 0, deferred: [] })
+    expect(slot.key).toBe("post:3")
+    expect([...slot.items.keys()]).toEqual(["post:3"])
+    expect(document.querySelector("label")?.textContent).toBe("Post 3")
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("moves the slots inside it to the rebuilt item", () => {
+    const index = mounted(keyed(WRAPPED))
+    const slot = index.slot(FILE, 0)!
+    const inner = index.slotInItem(FILE, 0, "post:1", 1)
+
+    index.apply(payload({ 0: { key: "post:2", slots: { 2: "Post 2" } } }))
+
+    const held = slot.items.get("post:2")!
+
+    expect(index.slotInItem(FILE, 0, "post:2", 1)).toBe(inner)
+    expect(inner?.item).toBe(held)
+    expect(inner?.parent).toBe(slot)
+    expect(slot.children).toContain(inner)
+    expect(index.apply(payload({ 0: { key: "post:2", slots: { 1: "other" } } }))).toEqual({ applied: 0, deferred: [] })
+    expect(document.getElementById("post_body_editor")?.textContent).toBe("server")
+  })
+})
+
+describe("a focused permanent element when a subscriber throws", () => {
+  const FIELD = `<div id="post_tags" data-herb-permanent=""><input></div>`
+
+  function throwing(html: string): { index: Slots; input: HTMLInputElement } {
+    const index = mounted(html)
+    const input = document.querySelector("input")!
+    const fail = () => {
+      throw new Error("subscriber failed")
+    }
+
+    index.subscribe({ valueWritten: fail, branchSwitched: fail, keyedRebuilt: fail })
+    input.focus()
+
+    return { index, input }
+  }
+
+  test("keeps focus when a value updates", () => {
+    const { index, input } = throwing(`<div><!--herb-slot:0-->${FIELD}<!--/herb-slot:0--></div>`)
+
+    expect(() => index.update(index.slot(FILE, 0)!, `new ${FIELD}`)).toThrow("subscriber failed")
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus when a conditional switches its branch", () => {
+    const { index, input } = throwing(
+      `<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->${FIELD}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:1-->one${FIELD}</template>`,
+    )
+
+    expect(() => index.switchBranch(index.slot(FILE, 0)!, 1)).toThrow("subscriber failed")
+    expect(document.activeElement).toBe(input)
+  })
+
+  test("keeps focus when a keyed slot is rebuilt", () => {
+    const { index, input } = throwing(
+      `<div><!--herb-slot:0:keyed:post:1-->${FIELD}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item-->${FIELD}</template>`,
+    )
+
+    expect(() => index.rebuildKeyed(index.slot(FILE, 0)!, "post:2")).toThrow("subscriber failed")
+    expect(document.activeElement).toBe(input)
+  })
+})

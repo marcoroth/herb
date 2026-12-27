@@ -287,11 +287,14 @@ export class Collections {
     })
 
     this.keepItem(slot, item)
-    this.delegate.announceItemRemoved(slot, item.key, item)
 
-    outerRange(item).deleteContents()
+    try {
+      this.delegate.announceItemRemoved(slot, item.key, item)
+    } finally {
+      outerRange(item).deleteContents()
 
-    slot.items.delete(item.key)
+      slot.items.delete(item.key)
+    }
   }
 
   private order(slot: Slot, keys: string[]): void {
@@ -316,14 +319,16 @@ export class Collections {
       }
     })
 
-    this.delegate.announceItemsMoving(slot, items)
+    try {
+      this.delegate.announceItemsMoving(slot, items)
+    } finally {
+      for (const item of items) {
+        end.parentNode?.insertBefore(outerRange(item).extractContents(), end)
+      }
 
-    for (const item of items) {
-      end.parentNode?.insertBefore(outerRange(item).extractContents(), end)
+      this.pruneItems(slot)
+      this.delegate.announceItemsMoved(slot, items)
     }
-
-    this.pruneItems(slot)
-    this.delegate.announceItemsMoved(slot, items)
   }
 
   addItem(slot: Slot, key: string, options: AddItemOptions = {}): Item | null {

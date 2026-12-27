@@ -1227,27 +1227,41 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
         if (held) {
           void held.then(() => {
-            const settled = this.targetBranch(conditional, placed.scope)
-
-            if (slot.branch !== settled && connected(slot.anchor)) {
-              this.switchTo(slot, settled, scope.region.file)
+            if (connected(slot.anchor)) {
+              this.switchTo(slot, () => this.targetBranch(conditional, placed.scope), scope.region.file)
             }
           })
 
           continue
         }
 
-        this.switchTo(slot, target, scope.region.file)
+        this.switchTo(slot, () => this.targetBranch(conditional, placed.scope), scope.region.file)
       }
     }
   }
 
-  private switchTo(slot: Slot, target: number | null, file: string): void {
+  private switchTo(slot: Slot, resolve: () => number | null, file: string): void {
+    if (this.slots.afterWrite(slot, () => this.switchTo(slot, resolve, file))) {
+      return
+    }
+
+    const target = resolve()
+
+    if (slot.branch === target) {
+      return
+    }
+
     const host = hostOf(slot.anchor)
 
     if (host?.querySelector(TRANSITION_SELECTOR)) {
       void transitionMutation(() => {
-        if (!this.slots.switchBranch(slot, target) && slot.branch !== target && this.options.refetch !== "off") {
+        const current = resolve()
+
+        if (slot.branch === current) {
+          return
+        }
+
+        if (!this.slots.switchBranch(slot, current) && slot.branch !== current && this.options.refetch !== "off") {
           void this.refetch.request(this.options.refetchDebounce).then((outcome) => this.fragments.settle(outcome))
         }
       }, host)

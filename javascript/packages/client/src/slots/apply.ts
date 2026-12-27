@@ -75,6 +75,10 @@ function applySlots(slots: Slots, payload: Payload, container: SlotMap, values: 
         continue
       }
 
+      if (slots.afterWrite(slot, () => applySlots(slots, payload, container, { [key]: value }, report, mode))) {
+        continue
+      }
+
       if (withinPermanent(slot.anchor)) {
         continue
       }
@@ -161,6 +165,10 @@ function applyKeyed(slots: Slots, payload: Payload, slot: Slot, value: KeyedValu
 
         return
       }
+    }
+
+    if (slot.key !== value.key) {
+      return
     }
 
     const held = slot.items.get(value.key)
@@ -255,7 +263,7 @@ function applyBranch(slots: Slots, payload: Payload, slot: Slot, value: Branched
       report.applied += 1
     }
 
-    if (value.slots) {
+    if (value.slots && slot.branch === value.branch) {
       applySlots(slots, payload, owner(slot), value.slots, report, mode)
     }
   }
