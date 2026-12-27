@@ -453,6 +453,19 @@ describe("Outbox", () => {
     expect(outbox.discard(document.querySelector("section")!)).toBe(false)
   })
 
+  test("a row discarded when it becomes pending leaves the page", () => {
+    const outbox = build(() => new Promise(() => {}))
+    const discarded: boolean[] = []
+
+    const stop = state.on("pending", () => void discarded.push(outbox.discard("message_2")))
+
+    void outbox.submit({ url: "/messages", into: { file: FILE, index: 0 }, key: "message_2" })
+    stop()
+
+    expect(discarded).toEqual([true])
+    expect([...slots.itemsFor(FILE, 0).keys()]).toEqual(["message_1"])
+  })
+
   test("discard reverts the optimistic row", async () => {
     const outbox = build(() => Promise.reject(new Error("down")))
     const failed = await outbox.submit({

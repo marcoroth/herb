@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include "include/test.h"
@@ -69,6 +70,105 @@ TEST(test_token_to_string)
   );
 
   hb_buffer_free(&output);
+END
+
+TEST(test_token_to_string_with_many_newlines)
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  token_T token = {
+    .value = hb_string(
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+    ),
+    .range = (range_T) { .from = 2, .to = 82 },
+    .location = { .start = { .line = 1, .column = 2 }, .end = { .line = 81, .column = 0 } },
+    .type = TOKEN_ERB_CONTENT,
+    .owns_value = false,
+  };
+
+  hb_string_T string = token_to_string(&allocator, &token);
+
+  ck_assert_str_eq(
+    string.data,
+    "#<Herb::Token type=\"TOKEN_ERB_CONTENT\" value=\""
+    "\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n"
+    "\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n"
+    "\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n"
+    "\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n"
+    "\" range=[2, 82] start=(1:2) end=(81:0)>"
+  );
+  ck_assert_int_eq(string.length, strlen(string.data));
+
+  hb_allocator_dealloc(&allocator, string.data);
+  ck_assert_int_eq(stats->deallocation_count, stats->allocation_count);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_token_to_string_with_many_carriage_returns_and_newlines)
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  token_T token = {
+    .value = hb_string(
+      "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n"
+      "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n"
+      "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n"
+      "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n"
+    ),
+    .range = (range_T) { .from = 2, .to = 82 },
+    .location = { .start = { .line = 1, .column = 2 }, .end = { .line = 41, .column = 0 } },
+    .type = TOKEN_ERB_CONTENT,
+    .owns_value = false,
+  };
+
+  hb_string_T string = token_to_string(&allocator, &token);
+
+  ck_assert_str_eq(
+    string.data,
+    "#<Herb::Token type=\"TOKEN_ERB_CONTENT\" value=\""
+    "\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n"
+    "\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n"
+    "\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n"
+    "\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n\\r\\n"
+    "\" range=[2, 82] start=(1:2) end=(41:0)>"
+  );
+  ck_assert_int_eq(string.length, strlen(string.data));
+
+  hb_allocator_dealloc(&allocator, string.data);
+  ck_assert_int_eq(stats->deallocation_count, stats->allocation_count);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_token_to_string_with_large_numbers)
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  token_T token = {
+    .value = hb_string("a"),
+    .range = (range_T) { .from = UINT32_MAX, .to = UINT32_MAX },
+    .location = { .start = { .line = UINT32_MAX, .column = UINT32_MAX }, .end = { .line = UINT32_MAX, .column = UINT32_MAX } },
+    .type = TOKEN_ERB_CONTENT,
+    .owns_value = false,
+  };
+
+  hb_string_T string = token_to_string(&allocator, &token);
+
+  ck_assert_str_eq(
+    string.data,
+    "#<Herb::Token type=\"TOKEN_ERB_CONTENT\" value=\"a\" "
+    "range=[4294967295, 4294967295] start=(4294967295:4294967295) end=(4294967295:4294967295)>"
+  );
+  ck_assert_int_eq(string.length, strlen(string.data));
+
+  hb_allocator_dealloc(&allocator, string.data);
+  ck_assert_int_eq(stats->deallocation_count, stats->allocation_count);
+
+  hb_allocator_destroy(&allocator);
 END
 
 TEST(test_token_split)
@@ -329,6 +429,9 @@ TCase *token_tests(void) {
   tcase_add_test(token, test_token_type_to_friendly_string);
   tcase_add_test(token, test_token_types_to_friendly_string);
   tcase_add_test(token, test_token_to_string);
+  tcase_add_test(token, test_token_to_string_with_many_newlines);
+  tcase_add_test(token, test_token_to_string_with_many_carriage_returns_and_newlines);
+  tcase_add_test(token, test_token_to_string_with_large_numbers);
   tcase_add_test(token, test_token_split);
   tcase_add_test(token, test_token_split_across_newlines);
   tcase_add_test(token, test_token_split_across_line_breaks_with_carriage_returns);

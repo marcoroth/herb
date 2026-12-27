@@ -324,6 +324,20 @@ Without the flag, Herb still only builds the indexes when an enabled rule needs 
 
 When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
 
+**Enabling Rules**
+
+Some rules are disabled by default. Use `--enable` to turn them on in your `.herb.yml`:
+
+```bash
+# Enable a single rule
+npx @herb-tools/linter --enable html-no-title-attribute
+
+# Enable multiple rules
+npx @herb-tools/linter --enable html-no-title-attribute,html-no-style-elements
+```
+
+This writes `enabled: true` for each rule and keeps the rest of the file as it is, including comments. If your project doesn't have a `.herb.yml` yet, Herb creates one, like `--init` does. The command only updates the configuration and doesn't lint any files. If a rule name isn't recognized, Herb lists the rules that are currently disabled in your project.
+
 **Autofix:**
 
 Automatically fix auto-correctable offenses:
@@ -589,8 +603,28 @@ To disable all linting rules for a specific line, use `all`:
 ```
 
 ::: warning Important
-Inline disable comments only affect the line they appear on. Each line that needs linting disabled must have its own disable comment.
+Inline disable comments only affect the line they appear on, except in tags that span several lines. Otherwise, each line that needs linting disabled must have its own disable comment.
 :::
+
+#### Disabling Rules in Multi-Line Tags
+
+You can't place a comment on a line inside a multi-line ERB tag. For an offense inside an ERB tag or an HTML open tag that spans several lines, you can also put the comment on the first or last line of that tag:
+
+```erb
+<%= text_field_tag :query, nil,
+  class: "search",
+  autofocus: true
+%> <%# herb:disable a11y-no-autofocus-attribute %>
+
+<div <%# herb:disable html-no-title-attribute %>
+  class="card"
+  title="Details"
+>
+  Content
+</div>
+```
+
+The comment then covers every offense of the listed rules inside that tag. It doesn't cover the content of the element.
 
 ### Disabling Linting for Entire Files <Badge type="info" text="v0.8.2+" />
 

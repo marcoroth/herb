@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-no-autofocus-attribute`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-autofocus-attribute
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-autofocus-attribute
+```
+:::
+
 ## Description
 
 Prevent usage of the `autofocus` attribute on HTML elements, Action View Form Tag Helpers and Action View Form Builder methods.

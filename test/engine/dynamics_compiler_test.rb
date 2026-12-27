@@ -528,6 +528,13 @@ module Engine
         ERB
       end
 
+      def keyed_rows(mode)
+        <<~ERB
+          <%# herb:slots #{mode} %>
+          <ul><% @people.each do |person| %><%# herb:key person[:id] %><li><%= person[:name] %></li><% end %></ul>
+        ERB
+      end
+
       test "a server-mode payload brings the taken branch's markup along" do
         entry = dynamics(parity("server"), on: false).fetch(0)
 
@@ -564,6 +571,32 @@ module Engine
         entry = dynamics(rows, slot_visitor: visitor, people: [{ id: 1, name: "Marco" }]).fetch(0)
 
         assert_equal dynamics("<%# herb:slots server %>\n#{rows}", people: [{ id: 1, name: "Marco" }]).fetch(0).fetch(:statics), entry.fetch(:statics)
+      end
+
+      test "a server-mode payload brings the row markup along with the rows of a keyed collection" do
+        entry = dynamics(keyed_rows("server"), people: [{ id: 1, name: "Marco" }]).fetch(0)
+
+        assert_equal ["1"], entry.fetch(:order)
+        assert_snapshot_matches(entry.fetch(:statics), "dynamics_compiler_test-server-item-statics")
+      end
+
+      test "a server-mode payload sends no row markup for a collection without rows" do
+        assert_equal({ items: {}, order: [] }, dynamics(keyed_rows("server"), people: []).fetch(0))
+      end
+
+      test "a server-mode payload sends no row markup for a nested collection without rows" do
+        source = <<~ERB
+          <%# herb:slots server %>
+          <% @teams.each do |team| %>
+            <%# herb:key team[:id] %>
+            <ul><% team[:people].each do |person| %><%# herb:key person[:id] %><li><%= person[:name] %></li><% end %></ul>
+          <% end %>
+        ERB
+
+        teams = [{ id: 1, people: [{ id: 2, name: "Marco" }] }, { id: 3, people: [] }]
+        items = dynamics(source, teams: teams).fetch(0).fetch(:items)
+
+        assert_equal([[:items, :order, :statics], [:items, :order]], items.values.map { |item| item.fetch(1).keys })
       end
 
       test "a payload takes client mode from the slot visitor over a server directive" do

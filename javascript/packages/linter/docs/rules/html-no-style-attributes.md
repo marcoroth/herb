@@ -2,6 +2,20 @@
 
 **Rule:** `html-no-style-attributes`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable html-no-style-attributes
+```
+
+```shell [herb]
+bundle exec herb lint --enable html-no-style-attributes
+```
+:::
+
 ## Description
 
 Disallow the use of inline `style` attributes on HTML elements. All styling should be applied via external stylesheets or class-based styling.

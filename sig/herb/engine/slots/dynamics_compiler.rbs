@@ -334,6 +334,9 @@ module Herb
         # : (Integer) -> void
         def scope_close_collection: (Integer) -> void
 
+        # : (Integer) -> String
+        def parked_item_statics: (Integer) -> String
+
         # : (Integer, String) -> void
         def scope_open_keyed: (Integer, String) -> void
 

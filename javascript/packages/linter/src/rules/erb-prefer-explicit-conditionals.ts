@@ -1,5 +1,5 @@
 import { ParserRule, BaseAutofixContext } from "../types.js"
-import { BaseRuleVisitor, locationFromContentRange, locationFromPrismLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, locationFromPrismLocation } from "../utils/rule-utils.js"
 import { IdentityPrinter } from "@herb-tools/printer"
 
 import { findParentArray, isERBContentNode, isERBIfNode, isHTMLTextNode, isLiteralNode, isPositionEqual, PrismVisitor, SourceOffsets } from "@herb-tools/core"
@@ -105,14 +105,7 @@ class PreferExplicitConditionalsVisitor extends BaseRuleVisitor<PreferExplicitCo
     const endOffset = offsets.byteOffsetFromStringIndex(end)
     const keyword = this.keywords.find(location => location.startOffset >= startOffset && location.startOffset < endOffset)
 
-    if (!keyword) return node.location
-
-    const location = locationFromPrismLocation(this.source, keyword)
-    if (location.start.line === node.location.start.line) return location
-
-    const [opening] = this.source.slice(start, end).match(/^<%[=-]*/) ?? []
-
-    return opening ? locationFromContentRange(node.location.start, opening, 0, opening.length) : node.location
+    return keyword ? locationFromPrismLocation(this.source, keyword) : node.location
   }
 }
 

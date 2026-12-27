@@ -157,6 +157,31 @@ describe("a partial bound to its caller's state", () => {
     }
   })
 
+  test("announces both names once when a listener writes the caller's state again", () => {
+    const seen: string[] = []
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<StateChangeDetail>).detail
+
+      seen.push(`${detail.file}:${detail.name}=${String(detail.value)}`)
+    }
+    const unsubscribe = slots.subscribe({
+      valueWritten: () => {
+        unsubscribe()
+        state.setState({ modal_open: false }, { scope: parentScope() })
+      },
+    })
+
+    document.addEventListener(STATE_EVENT, handler)
+
+    try {
+      state.setState({ modal_open: true }, { scope: parentScope() })
+    } finally {
+      document.removeEventListener(STATE_EVENT, handler)
+    }
+
+    expect(seen).toEqual([`${PARENT}:modal_open=false`, `${CHILD}:open=false`])
+  })
+
   test("a listener on the partial's scope fires when the caller writes", () => {
     const listener = vi.fn()
     const stop = state.on("open", listener, { scope: childScope() })

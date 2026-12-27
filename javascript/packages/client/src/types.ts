@@ -45,8 +45,14 @@ export type PartsResolver = (index: number) => AttributeParts | null
 
 export type Marker = Comment | Element
 export type RevertToken = number
-export type Inverse = () => void
 export type Restore = (live: Slot) => void
+
+export interface Inverse {
+  address: SlotAddress
+  within: SlotAddress[]
+  keys: ShownKey[]
+  restore: Restore
+}
 
 export type PayloadItems = Record<string, PayloadSlots>
 export type SeededSlots = PayloadSlots & { seeds?: Seeds }
@@ -172,6 +178,11 @@ export interface SlotAddress {
   region: Region
   path: ItemStep[]
   index: number
+}
+
+export interface ShownKey {
+  address: SlotAddress
+  key: string
 }
 
 export interface ItemStep {

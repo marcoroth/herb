@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-svg-has-accessible-text`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-svg-has-accessible-text
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-svg-has-accessible-text
+```
+:::
+
 ## Description
 
 Enforce that `<svg>` elements have accessible text via `aria-label`, `aria-labelledby`, or a nested `<title>` element. Decorative SVGs should be hidden with `aria-hidden="true"` or marked with `role="presentation"` or `role="none"`.

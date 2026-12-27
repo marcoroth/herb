@@ -83,7 +83,7 @@ A parked branch is part of the page, so anyone who loads it can read the branch'
 Only the static markup of a branch is parked. The server does not run the Ruby in a branch that did not render, so the output of `<%= render "admin/tools" %>` stays an empty slot until the server renders that branch.
 
 ::: warning
-Never write markup that only some users may see into a `client` mode template. Put it in a partial and render the partial from the branch, or declare the template `<%# herb:slots server %>`, which parks no branch.
+Never write markup that only some users may see into a template with slots, in either mode. Put it in a partial and render the partial from the branch, so its markup is only sent when the server renders it.
 :::
 
 ### Listing what a template sends
