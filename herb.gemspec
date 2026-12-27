@@ -31,6 +31,7 @@ Gem::Specification.new do |spec|
     "sig/manifest.yaml",
     "src/**/*.{c,h}",
     "ext/**/*.{c,h}",
+    "vendor/prism/LICENSE.md",
     "vendor/prism/{include,src}/**/*.{c,h}",
     "exe/*"
   ] - [

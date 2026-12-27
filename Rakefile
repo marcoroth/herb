@@ -67,7 +67,7 @@ begin
     ext.cross_platform = PLATFORMS
 
     ext.cross_compiling do |spec|
-      spec.files = spec.files.reject { |file| file.start_with?("ext/", "src/", "vendor/") }
+      spec.files = spec.files.reject { |file| file.start_with?("ext/", "src/", "vendor/prism/include/", "vendor/prism/src/") }
     end
   end
 
