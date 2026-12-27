@@ -15,6 +15,8 @@ on:
       - "Gemfile.lock"
       - "Makefile"
       - "Rakefile"
+      - "herb.gemspec"
+      - "bin/verify_gems"
       - ".ruby-version"
       - "config.yml"
 
@@ -27,6 +29,8 @@ on:
       - "Gemfile.lock"
       - "Makefile"
       - "Rakefile"
+      - "herb.gemspec"
+      - "bin/verify_gems"
       - ".ruby-version"
       - "config.yml"
 
@@ -95,6 +99,13 @@ jobs:
           else
             bundle exec rake gem:${{ matrix.target }}
           fi
+
+      - name: Verify gem contents
+        run: bundle exec bin/verify_gems pkg/*.gem
+
+      - name: Install and load gem
+        if: matrix.target == 'default' || matrix.target == 'x86_64-linux-gnu'
+        run: bundle exec bin/verify_gems --install pkg/*.gem
 
       - name: Upload gem artifacts
         if: github.event_name == 'release'
