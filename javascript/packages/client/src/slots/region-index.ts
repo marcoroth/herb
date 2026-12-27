@@ -1,4 +1,4 @@
-import { ancestorsOf, descendantsOf, link } from "./tree"
+import { ancestorsOf, descendantsOf, link, unlink } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
 import { anchorEntries, anchorKind, anchorNodeOf, connected, encloses, holdsContent, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
@@ -198,7 +198,14 @@ export class RegionIndex {
   }
 
   slotAt(address: SlotAddress): Slot | null {
-    let owner = this.regionAtPlace(address).slots
+    const region = this.rendering(address.region)
+    const slot = this.slotOf(region, address)
+
+    return slot && (region === address.region || samePlace(this.placeOf(slot), address.place)) ? slot : null
+  }
+
+  private slotOf(region: Region, address: SlotAddress): Slot | null {
+    let owner = region.slots
 
     for (const step of address.path) {
       const items = owner.get(step.collection)?.items.get(step.key)
@@ -215,39 +222,39 @@ export class RegionIndex {
     return slot && anchorNodeOf(slot).parentNode ? slot : null
   }
 
-  private regionAtPlace({ region, place }: SlotAddress): Region {
-    if (this.shown(region)) {
-      return region
-    }
-
-    return this.held.find((candidate) => sameRendering(candidate, region) && this.shown(candidate) && samePlace(this.placeOf(candidate), place)) ?? region
-  }
-
-  placeOf(region: Region): PlaceStep[] {
-    const place: PlaceStep[] = []
-
-    for (let inner = region; inner.parent; inner = inner.parent) {
-      const range = inner.ranges.find((candidate) => candidate.start.isConnected)
-
-      if (!range) {
-        break
-      }
-
-      const { slot, item } = this.placementIn(inner.parent, range.start)
-
-      place.push({ slot: slot?.index ?? null, path: itemPath(item) })
-    }
-
-    return place
+  placeOf(slot: Slot): PlaceStep[] {
+    return this.holding(slot).slice(1).map(({ region, slot: outer, item }) => ({ region, slot: outer?.index ?? null, path: itemPath(item) }))
   }
 
   enclosing(slot: Slot): Slot[] {
-    const around = this.placements(anchorNodeOf(slot)).flatMap((placement) => (placement.slot ? [placement.slot, ...ancestorsOf(placement.slot)] : []))
+    const around = this.holding(slot).flatMap((placement) => (placement.slot ? [placement.slot, ...ancestorsOf(placement.slot)] : []))
     const found = new Set([...ancestorsOf(slot), ...around])
 
     found.delete(slot)
 
     return [...found]
+  }
+
+  private holding(slot: Slot): Placement[] {
+    const found: Placement[] = []
+
+    let node: Node = anchorNodeOf(slot)
+    let item = slot.item
+
+    for (let region: Region | null = slot.region; region; region = region.parent) {
+      const range = rangeAround(region, node)
+
+      if (!range) {
+        break
+      }
+
+      found.push(this.placementIn(region, node, item))
+
+      node = range.start
+      item = region.item
+    }
+
+    return found
   }
 
   follow(address: SlotAddress): Slot | null {
@@ -304,7 +311,7 @@ export class RegionIndex {
 
   keyedAround(slot: Slot): Pick<Item, "collection" | "key">[] {
     const around = this.enclosing(slot)
-    const held = [slot, ...around, ...this.placements(anchorNodeOf(slot))].map((holder) => holder.item)
+    const held = [slot, ...around, ...this.holding(slot)].map((holder) => holder.item)
     const items = new Set<Item>()
 
     for (const start of held) {
@@ -805,9 +812,7 @@ export class RegionIndex {
       owner.delete(slot.index)
     }
 
-    if (slot.parent) {
-      slot.parent.children = slot.parent.children.filter((child) => child !== slot)
-    }
+    unlink(slot)
   }
 
   forgetChildren(slot: Slot, retained: ReadonlySet<Slot> = new Set()): void {
@@ -875,15 +880,7 @@ export class RegionIndex {
       return
     }
 
-    if (slot.parent) {
-      slot.parent.children = slot.parent.children.filter((child) => child !== slot)
-    }
-
-    slot.parent = parent
-
-    if (parent) {
-      parent.children.push(slot)
-    }
+    link(parent, slot)
   }
 
   relinkRegion(region: Region): void {
@@ -934,10 +931,10 @@ export class RegionIndex {
     return region
   }
 
-  private placementIn(region: Region, node: Node): Placement {
-    let slots: SlotMap = region.slots
-    let slot: Slot | null = null
-    let item: Item | null = null
+  private placementIn(region: Region, node: Node, within: Item | null = null): Placement {
+    let item = within && within.collection.region === region && withinBounds(within, node) ? within : null
+    let slot = item?.collection ?? null
+    let slots = item?.slots ?? region.slots
 
     for (;;) {
       let inner: Slot | null = null
@@ -994,6 +991,6 @@ function sameRendering(region: Region, other: Region): boolean {
 function samePlace(place: PlaceStep[], other: PlaceStep[]): boolean {
   return (
     place.length === other.length &&
-    place.every((step, position) => step.slot === other[position].slot && samePath(step.path, other[position].path))
+    place.every((step, position) => sameRendering(step.region, other[position].region) && step.slot === other[position].slot && samePath(step.path, other[position].path))
   )
 }

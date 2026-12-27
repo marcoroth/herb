@@ -344,3 +344,49 @@ test("a queued revert leaves a permanent partial alone once it is under another 
   expect(index.slot(FILE, 0)!.key).toBe("b")
   expect(text(index, index.slot(PARTIAL, 0))).toBe("changed")
 })
+
+test("a revert leaves a partial rendered by another partial alone", () => {
+  const index = mounted(`<div><!--herb-slot:0-->${bare(bare("first"), "app/views/posts/_card.html.erb")}<!--/herb-slot:0--></div>`)
+
+  const { token } = index.transaction(() => {
+    index.update(index.slot(PARTIAL, 0)!, "changed")
+  })
+
+  index.update(index.slot(FILE, 0)!, bare(bare("other"), "app/views/posts/_row.html.erb"))
+
+  expect(index.revert(token!)).toBe(true)
+  expect(text(index, index.slot(FILE, 0))).toBe("other")
+})
+
+test("a revert uses the place of the changed slot when its partial is on the page twice", () => {
+  const index = mounted(`<p><!--herb-slot:0-->${region("<!--herb-slot:5-->five<!--/herb-slot:5-->")}<!--/herb-slot:0--></p><p><!--herb-slot:1-->${bare("first")}<!--/herb-slot:1--></p>`)
+
+  const { token } = index.transaction(() => {
+    index.update(index.slot(PARTIAL, 0)!, "changed")
+  })
+
+  index.update(index.slot(FILE, 1)!, "gone")
+  index.update(index.slot(FILE, 0)!, "gone")
+  index.update(index.slot(FILE, 0)!, bare("other"))
+
+  expect(index.revert(token!)).toBe(true)
+  expect(text(index, index.slot(FILE, 0))).toBe("other")
+})
+
+test("links two slots that swapped places when their markup was replaced", () => {
+  const index = mounted("<div><!--herb-slot:0--><!--herb-slot:1-->first<!--/herb-slot:1--><!--/herb-slot:0--></div>")
+  const element = document.querySelector("div")!
+
+  element.innerHTML = "<!--herb-slot:1--><!--herb-slot:0-->second<!--/herb-slot:0--><!--/herb-slot:1-->"
+  index.scan(element)
+
+  const inner = index.slot(FILE, 0)!
+  const outer = index.slot(FILE, 1)!
+
+  expect([outer.parent, inner.parent]).toEqual([null, outer])
+  expect([outer.children, inner.children]).toEqual([[inner], []])
+
+  index.update(outer, "third")
+
+  expect(element.textContent).toBe("third")
+})

@@ -316,7 +316,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   addressOf(slot: Slot): SlotAddress {
-    return { region: slot.region, path: itemPath(slot.item), index: slot.index, place: this.index.placeOf(slot.region) }
+    return { region: slot.region, path: itemPath(slot.item), index: slot.index, place: this.index.placeOf(slot) }
   }
 
   private swapBranch(slot: Slot, branch: number | null, dynamics: SlotValues): boolean {

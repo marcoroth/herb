@@ -182,6 +182,7 @@ export interface SlotAddress {
 }
 
 export interface PlaceStep {
+  region: Region
   slot: number | null
   path: ItemStep[]
 }

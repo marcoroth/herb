@@ -1,14 +1,24 @@
 import type { Slot } from "../types"
 
 export function link(parent: Slot | null, child: Slot): void {
-  if (!parent || parent === child) {
+  if (parent === child) {
     return
+  }
+
+  if (child.parent !== parent) {
+    unlink(child)
   }
 
   child.parent = parent
 
-  if (!parent.children.includes(child)) {
+  if (parent && !parent.children.includes(child)) {
     parent.children.push(child)
+  }
+}
+
+export function unlink(child: Slot): void {
+  if (child.parent) {
+    child.parent.children = child.parent.children.filter((sibling) => sibling !== child)
   }
 }
 
