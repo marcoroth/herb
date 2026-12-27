@@ -234,8 +234,8 @@ export class Config {
   public config: HerbConfig
   public readonly configVersion: string | undefined
 
-  constructor(projectPath: string, config: HerbConfig, configVersion?: string) {
-    this.path = Config.configPathFromProjectPath(projectPath)
+  constructor(projectPath: string, config: HerbConfig, configVersion?: string, configPath: string = Config.configPathFromProjectPath(projectPath)) {
+    this.path = configPath
     this.config = config
     this.configVersion = configVersion
   }
@@ -1532,15 +1532,8 @@ export class Config {
           throw new Error(`Invalid config file at ${configPath}: ${readableError.message}`)
         }
 
-        if (this.ensureRootMapping(document)) {
-          document.set("version", DEFAULT_VERSION)
-        }
-
+        this.ensureRootMapping(document)
         this.applyMutationToDocument(document, document.contents, mutation, effective)
-
-        if (!document.get("version") && !effective?.version) {
-          document.set("version", DEFAULT_VERSION)
-        }
 
         yamlContent = document.toString()
       } else {
@@ -1576,6 +1569,29 @@ export class Config {
   }
 
   /**
+   * Create a config file from the default template. Unlike `load` with
+   * `createIfMissing`, this throws when the file can't be created or already exists.
+   *
+   * @param pathOrFile - Directory path or explicit config file path
+   * @param version - The version to write to the file (defaults to package version)
+   * @returns The path of the created file
+   */
+  static async createConfigFile(pathOrFile: string, version: string = DEFAULT_VERSION): Promise<string> {
+    let configPath = path.resolve(pathOrFile)
+
+    if (!pathOrFile.endsWith(this.configPath)) {
+      const { projectRoot } = await this.findConfigFile(pathOrFile)
+
+      configPath = this.configPathFromProjectPath(projectRoot)
+    }
+
+    await this.warnAboutMisnamedConfigFiles(path.dirname(configPath), [pathOrFile])
+    await this.writeNewFile(configPath, this.createConfigYamlString({}, version))
+
+    return configPath
+  }
+
+  /**
    * Opt in to linter rules by setting `enabled: true` for each of them in the
    * given config file. A missing config file is created from the default template.
    *
@@ -1594,9 +1610,9 @@ export class Config {
     version: string = DEFAULT_VERSION
   ): Promise<EnableRulesResult> {
     let existingRules: Record<string, RuleConfig> = {}
-    const created = !this.exists(configPath)
+    const isMissing = !this.exists(configPath)
 
-    if (!created) {
+    if (!isMissing) {
       existingRules = parse(this.readRawYaml(configPath), { merge: true })?.linter?.rules ?? {}
     }
 
@@ -1612,15 +1628,14 @@ export class Config {
         }
       }
 
-      if (created) {
-        await fs.mkdir(path.dirname(configPath), { recursive: true })
-        await fs.writeFile(configPath, this.createConfigYamlString(mutation, version), "utf-8")
+      if (isMissing) {
+        await this.writeNewFile(configPath, this.createConfigYamlString(mutation, version))
       } else {
         aliasedTargets = await this.mutateConfigFile(configPath, mutation)
       }
     }
 
-    return { enabled, alreadyEnabled, aliasedTargets, created }
+    return { enabled, alreadyEnabled, aliasedTargets, created: isMissing && enabled.length > 0 }
   }
 
   /**
@@ -1670,13 +1685,11 @@ export class Config {
 
   /**
    * Replace the content of an empty or null document with a mapping, keeping its comments
-   *
-   * @returns Whether the content was replaced
    */
-  private static ensureRootMapping(document: Document): boolean {
+  private static ensureRootMapping(document: Document): void {
     const contents = document.contents
 
-    if (contents !== null && !(isScalar(contents) && contents.value === null)) return false
+    if (contents !== null && !(isScalar(contents) && contents.value === null)) return
 
     const mapping = new YAMLMap()
 
@@ -1686,8 +1699,6 @@ export class Config {
     }
 
     document.contents = mapping
-
-    return true
   }
 
   /**
@@ -1986,8 +1997,7 @@ export class Config {
     configPath: string = this.configPathFromProjectPath(projectRoot)
   ): Promise<Config> {
     try {
-      await fs.mkdir(path.dirname(configPath), { recursive: true })
-      await fs.writeFile(configPath, this.createConfigYamlString({}, version), "utf-8")
+      await this.writeNewFile(configPath, this.createConfigYamlString({}, version))
 
       if (notify) {
         console.error(`✓ Created default configuration at ${configPath}`)
@@ -2000,7 +2010,26 @@ export class Config {
 
     const defaults = this.getDefaultConfig(version)
 
-    return new Config(projectRoot, defaults)
+    return new Config(projectRoot, defaults, undefined, configPath)
+  }
+
+  /**
+   * Write a file that must not exist yet, creating its directory when needed.
+   * A file that could only be written in part is removed again.
+   */
+  private static async writeNewFile(filePath: string, content: string): Promise<void> {
+    await fs.mkdir(path.dirname(filePath), { recursive: true })
+
+    const file = await fs.open(filePath, "wx")
+
+    try {
+      await file.writeFile(content, "utf-8")
+    } catch (error) {
+      await fs.rm(filePath, { force: true })
+      throw error
+    } finally {
+      await file.close()
+    }
   }
 
   /**
@@ -2160,7 +2189,7 @@ export class Config {
 
     resolved.version = version
 
-    return new Config(projectRoot, resolved, declaredVersion)
+    return new Config(projectRoot, resolved, declaredVersion, configPath)
   }
 
   /**

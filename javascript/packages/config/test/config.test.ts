@@ -2575,19 +2575,18 @@ describe("@herb-tools/config", () => {
     })
 
     test.each([
-      ["without a version", "linter:\n  enabled: true\n"],
-      ["with only comments", "# project config\n"],
-      ["that is empty", ""],
-    ])("enableRules supports a config %s", async (_name, original) => {
+      ["without a version", "linter:\n  enabled: true\n", "linter:\n  enabled: true\n  rules:\n    target:\n      enabled: true\n"],
+      ["with only comments", "# project config\n", "# project config\n\nlinter:\n  rules:\n    target:\n      enabled: true\n"],
+      ["that is empty", "", "linter:\n  rules:\n    target:\n      enabled: true\n"],
+    ])("enableRules adds no version to a config %s", async (_name, original, expected) => {
       const configPath = createTestFile(testDir, ".herb.yml", original)
 
       await Config.enableRules(configPath, ["target"])
 
-      const content = readFileSync(configPath, "utf-8")
       const config = await Config.load(testDir, { version: "0.11.3", silent: true })
 
-      expect(content.startsWith(original)).toBe(true)
-      expect(config.configVersion).toBeDefined()
+      expect(readFileSync(configPath, "utf-8")).toBe(expected)
+      expect(config.configVersion).toBeUndefined()
       expect(config.linter?.rules?.["target"]?.enabled).toBe(true)
     })
 
@@ -2629,6 +2628,36 @@ describe("@herb-tools/config", () => {
       const config = await Config.load(configPath, { version: "0.11.3", silent: true })
 
       expect(config.configVersion).toBe("0.9.0")
+    })
+
+    test("enableRules creates nothing when no rules are given", async () => {
+      const configPath = join(testDir, ".herb.yml")
+
+      expect(await Config.enableRules(configPath, [])).toEqual({ enabled: [], alreadyEnabled: [], aliasedTargets: [], created: false })
+      expect(existsSync(configPath)).toBe(false)
+    })
+
+    test("load keeps the path of a config file with a custom name", async () => {
+      const configPath = createTestFile(testDir, "custom.herb.yml", "version: 0.11.3\n")
+
+      const config = await Config.load(configPath, { version: "0.11.3", silent: true })
+
+      expect(config.path).toBe(configPath)
+      expect(config.projectPath).toBe(testDir)
+    })
+
+    test("createConfigFile creates a config file with a custom name", async () => {
+      const configPath = join(testDir, "config/custom.herb.yml")
+
+      expect(await Config.createConfigFile(configPath, "0.9.0")).toBe(configPath)
+      expect(readFileSync(configPath, "utf-8")).toBe(Config.createConfigYamlString({}, "0.9.0"))
+    })
+
+    test("createConfigFile leaves an existing config file alone", async () => {
+      const configPath = createTestFile(testDir, ".herb.yml", "version: 0.11.3\n")
+
+      await expect(Config.createConfigFile(testDir)).rejects.toThrow("EEXIST")
+      expect(readFileSync(configPath, "utf-8")).toBe("version: 0.11.3\n")
     })
 
     test("load creates a missing explicit config file when createIfMissing is set", async () => {

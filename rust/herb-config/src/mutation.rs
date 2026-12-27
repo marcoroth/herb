@@ -87,7 +87,7 @@ fn prepare_mapping(document: &mut yerba::Document, path: &str, mutation: &Value)
 fn adds_entries(document: &yerba::Document, path: &str, mutation: &Value) -> bool {
   mutation.as_mapping().into_iter().flatten().any(|(key, value)| {
     let Some(key) = key.as_str() else { return false };
-    let path = format!("{}.{}", path, key);
+    let path = if path.is_empty() { key.to_string() } else { format!("{}.{}", path, key) };
 
     !document.exists(&path) || (value.is_mapping() && (document.keys_at(&path).is_empty() || adds_entries(document, &path, value)))
   })
@@ -257,9 +257,26 @@ pub fn apply_mutation_to_yaml_string(yaml: &str, mutation: &HerbConfigOptions) -
     return ensure_loadable(format!("{}{}{}{}", &yaml[..start], separator, text, &yaml[end..]));
   }
 
+  if document.get_collection_style("") == Some("flow") && adds_entries(&document, "", &mutation) {
+    document = unwrap_root_flow_mapping(&document)?;
+  }
+
   apply_mutation_to_document(&mut document, &mutation, "", &effective)?;
 
   ensure_loadable(document.to_string())
+}
+
+/// Writes a config that is one flow mapping in block style, since block mappings
+/// are not allowed inside of a flow mapping.
+fn unwrap_root_flow_mapping(document: &yerba::Document) -> Result<yerba::Document, String> {
+  let source = document.to_string();
+  let location = document.get_node_info("").location;
+  let lines = flow_mapping_lines(document, "")?;
+  let content = lines.join("\n");
+
+  let updated = format!("{}{}{}", &source[..location.start_offset], content.trim_start(), &source[location.end_offset..]);
+
+  yerba::parse(&updated).map_err(|error| format!("failed to update the config: {}", error))
 }
 
 pub fn create_config_yaml_string(mutation: &HerbConfigOptions, version: Option<&str>) -> Result<String, String> {
@@ -369,9 +386,9 @@ fn aliased_rule_targets(yaml: &str, rule_names: &[String]) -> Result<Vec<String>
 /// enabled by default is still written, since the explicit value also opts it in
 /// regardless of the configured `version` and `framework`.
 pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&str>) -> Result<EnableRulesResult, String> {
-  let created = !config_path.exists();
+  let is_missing = !config_path.exists();
 
-  let contents = if created {
+  let contents = if is_missing {
     String::new()
   } else {
     std::fs::read_to_string(config_path).map_err(|error| format!("failed to read {}: {}", config_path.display(), error))?
@@ -379,7 +396,7 @@ pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&st
 
   let existing = explicitly_enabled_rules(&contents)?;
 
-  let mut result = EnableRulesResult { created, ..Default::default() };
+  let mut result = EnableRulesResult::default();
 
   for rule_name in rule_names {
     let rule_name = rule_name.to_string();
@@ -407,6 +424,8 @@ pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&st
     result.aliased_targets = aliased_rule_targets(&contents, &result.enabled)?;
 
     mutate_config_file(config_path, &mutation, version)?;
+
+    result.created = is_missing;
   }
 
   Ok(result)

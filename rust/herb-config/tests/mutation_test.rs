@@ -352,3 +352,25 @@ fn enable_rules_reports_values_that_are_aliased_elsewhere() {
     ["linter.rules.scalar-anchor.enabled", "linter.rules.block-anchor.enabled"]
   );
 }
+
+#[test]
+fn enable_rules_supports_a_config_written_as_a_flow_mapping() {
+  assert_enables_target(
+    "# project config\n{ version: 0.11.3, linter: { rules: {} } } # end\n",
+    "# project config\nversion: 0.11.3\nlinter:\n  rules:\n    target:\n      enabled: true # end\n",
+  );
+
+  assert_enables_target(
+    "{ version: 0.11.3 }\n",
+    "version: 0.11.3\nlinter:\n  rules:\n    target:\n      enabled: true\n",
+  );
+}
+
+#[test]
+fn enable_rules_creates_nothing_when_no_rules_are_given() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  assert!(!enable_rules(&config_path, &[], None).unwrap().created);
+  assert!(!config_path.exists());
+}

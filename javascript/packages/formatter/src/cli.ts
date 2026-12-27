@@ -202,14 +202,13 @@ export class CLI {
           process.exit(1)
         }
 
-        const config = await Config.loadForCLI(configPath, version, true)
-
-        if (!Config.exists(config.path)) {
-          console.error(`\n✗ Configuration could not be created at ${config.path}\n`)
+        const createdPath = await Config.createConfigFile(configPath, version).catch((error: Error) => {
+          console.error(`\n✗ Configuration could not be created at ${configFile ? resolve(configFile) : Config.configPathFromProjectPath(this.projectPath)}`)
+          console.error(`  ${error.message}\n`)
           process.exit(1)
-        }
+        })
 
-        await Config.mutateConfigFile(config.path, {
+        await Config.mutateConfigFile(createdPath, {
           formatter: {
             enabled: true
           }
@@ -219,7 +218,7 @@ export class CLI {
         const projectDir = statSync(initProjectPath).isDirectory() ? initProjectPath : resolve(initProjectPath, '..')
         const extensionAdded = addHerbExtensionRecommendation(projectDir)
 
-        console.log(`\n✓ Configuration initialized at ${config.path}`)
+        console.log(`\n✓ Configuration initialized at ${createdPath}`)
 
         if (extensionAdded) {
           console.log(`✓ VSCode extension recommended in ${getExtensionsJsonRelativePath()}`)

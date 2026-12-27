@@ -174,6 +174,15 @@ describe("--enable", () => {
     expect(existsSync(configPath)).toBe(false)
   })
 
+  test("--init creates a config file with a custom name", () => {
+    const { stdout, status } = run(["--config-file", "custom.herb.yml", "--init"])
+
+    expect(status).toBe(0)
+    expect(stdout).toContain(`✓ Configuration initialized at ${join(directory, "custom.herb.yml")}`)
+    expect(existsSync(join(directory, "custom.herb.yml"))).toBe(true)
+    expect(existsSync(configPath)).toBe(false)
+  })
+
   test("--init fails when the config file can't be created", () => {
     writeFileSync(join(directory, "blocked"), "")
 
