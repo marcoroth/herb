@@ -202,16 +202,10 @@ export class CLI {
           process.exit(1)
         }
 
-        const createdPath = await Config.createConfigFile(configPath, version).catch((error: Error) => {
+        const createdPath = await Config.createConfigFile(configPath, version, { formatter: { enabled: true } }).catch((error: Error) => {
           console.error(`\n✗ Configuration could not be created at ${configFile ? resolve(configFile) : Config.configPathFromProjectPath(this.projectPath)}`)
           console.error(`  ${error.message}\n`)
           process.exit(1)
-        })
-
-        await Config.mutateConfigFile(createdPath, {
-          formatter: {
-            enabled: true
-          }
         })
 
         const initProjectPath = configFile ? resolve(configFile) : this.projectPath

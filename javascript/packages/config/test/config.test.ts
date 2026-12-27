@@ -2668,6 +2668,19 @@ describe("@herb-tools/config", () => {
       expect(readFileSync(configPath, "utf-8")).toBe(Config.createConfigYamlString({}, "0.9.0"))
     })
 
+    test("createConfigFile applies a mutation in a single write", async () => {
+      const mutation = { formatter: { enabled: true } }
+      const mutateConfigFile = vi.spyOn(Config, "mutateConfigFile")
+
+      const configPath = await Config.createConfigFile(join(testDir, ".herb.yml"), "0.9.0", mutation)
+
+      expect(readFileSync(configPath, "utf-8")).toBe(Config.createConfigYamlString(mutation, "0.9.0"))
+      expect((await Config.load(testDir, { version: "0.9.0", silent: true })).formatter?.enabled).toBe(true)
+      expect(mutateConfigFile).not.toHaveBeenCalled()
+
+      mutateConfigFile.mockRestore()
+    })
+
     test("createConfigFile leaves an existing config file alone", async () => {
       const configPath = createTestFile(testDir, ".herb.yml", "version: 0.11.3\n")
 

@@ -1604,9 +1604,14 @@ export class Config {
    *
    * @param pathOrFile - Directory path or explicit config file path
    * @param version - The version to write to the file (defaults to package version)
+   * @param mutation - Changes to apply to the default template
    * @returns The path of the created file
    */
-  static async createConfigFile(pathOrFile: string, version: string = DEFAULT_VERSION): Promise<string> {
+  static async createConfigFile(
+    pathOrFile: string,
+    version: string = DEFAULT_VERSION,
+    mutation: Partial<HerbConfigOptions> = {}
+  ): Promise<string> {
     let configPath = path.resolve(pathOrFile)
 
     if (!pathOrFile.endsWith(this.configPath)) {
@@ -1616,7 +1621,7 @@ export class Config {
     }
 
     await this.warnAboutMisnamedConfigFiles(path.dirname(configPath), [pathOrFile])
-    await this.writeNewFile(configPath, this.createConfigYamlString({}, version))
+    await this.writeNewFile(configPath, this.createConfigYamlString(mutation, version))
 
     return configPath
   }
