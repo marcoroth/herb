@@ -67,8 +67,8 @@ function referencesIn(program: PrismNode, baseOffset = 0): GlobalVariableReferen
 
 export class ERBNoGlobalVariablesRule extends ParserRule {
   static ruleName = "erb-no-global-variables"
-  static introducedIn = this.version("unreleased")
-  static defaultEnabledIn = this.version("unreleased")
+  static introducedIn = this.version("0.12.0")
+  static defaultEnabledIn = this.version("0.12.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

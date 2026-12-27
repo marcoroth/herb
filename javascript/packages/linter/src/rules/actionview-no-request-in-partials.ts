@@ -12,8 +12,8 @@ const REASON = "since `request` is not the original request when the partial is 
 
 export class ActionViewNoRequestInPartialsRule extends ParserRule {
   static ruleName = "actionview-no-request-in-partials"
-  static introducedIn = this.version("unreleased")
-  static defaultEnabledIn = this.version("unreleased")
+  static introducedIn = this.version("0.12.0")
+  static defaultEnabledIn = this.version("0.12.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

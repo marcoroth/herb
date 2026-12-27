@@ -162,7 +162,7 @@ If you start the dev tools yourself, you can pass the same URL as the [`url` opt
 
   ⚠️ Experimental: The dev server is experimental and may not work correctly in all cases.
 
-  Herb:      0.11.3
+  Herb:      0.12.0
   Project:   /path/to/project
   Config:    .herb.yml
   Files:     453 templates indexed
