@@ -216,6 +216,14 @@ describe("ERBNoUnsafeRawRule", () => {
       ["conditional content_for", "<% content_for :body do %>", "<% end if show? %>"],
       ["provide", "<% provide :body do %>", "<% end %>"],
       ["assigned capture", "<% body = capture do %>", "<% end %>"],
+      ["conditional assigned capture", "<% body = capture do %>", "<% end if show? %>"],
+      ["html_safe assigned capture", "<% body = capture do %>", "<% end.html_safe %>"],
+      ["rescued assigned capture", "<% body = capture do %>", "<% end rescue nil %>"],
+      ["assigned capture with a fallback", "<% body = capture do %>", "<% end || fallback %>"],
+      ["tapped assigned capture", "<% body = capture do %>", "<% end.tap { |value| track(value) } %>"],
+      ["rescued content_for", "<% content_for :body do %>", "<% end rescue nil %>"],
+      ["content_for with a fallback", "<% content_for(:body) do %>", "<% end || fallback %>"],
+      ["capture argument", "<% modal(capture do %>", "<% end) %>"],
     ])("raw in %s block inside javascript_tag block is not allowed", (_name, opening, closing) => {
       expectError(RAW_MESSAGE)
 
@@ -235,6 +243,26 @@ describe("ERBNoUnsafeRawRule", () => {
           <%= javascript_tag do %>
             const name = <%= raw @name.to_json %>;
           <% end %>
+        <% end %>
+      `)
+    })
+
+    test("raw in other block inside javascript_tag block is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag do %>
+          <% names.map { |name| capture { name } }.each do |name| %>
+            names.push(<%= raw name.to_json %>);
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("raw in output capture block with a method call after end inside javascript_tag block is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag do %>
+          <%= capture do %>
+            const name = <%= raw @name.to_json %>;
+          <% end.html_safe %>
         <% end %>
       `)
     })

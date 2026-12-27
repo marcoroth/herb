@@ -1,11 +1,11 @@
-import { CHARACTER_REFERENCE_PATTERN, PrismVisitor, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
-import { isStoredBlockCall } from "./prism-rule-utils.js"
+import { isStoredBlockCall, openedBlockCall } from "./prism-rule-utils.js"
 import { staticAncestorAttributes } from "@herb-tools/analysis"
 
 import type * as Nodes from "@herb-tools/core"
@@ -81,7 +81,7 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
 export function isJavaScriptTagBlock(node: Nodes.ERBBlockNode): boolean {
   if (!blockOpensWith(node, JAVASCRIPT_TAG_HELPER)) return false
 
-  return javaScriptTagTypeOption(node.prismNode)?.toLowerCase() !== "text/html"
+  return javaScriptTagTypeOption(node)?.toLowerCase() !== "text/html"
 }
 
 /**
@@ -114,40 +114,6 @@ const NON_HASH_LITERAL_NODE_TYPES = [
   "FloatNode",
 ] as const
 
-class LeadingJavaScriptTagCallFinder extends PrismVisitor {
-  public call: PrismNode | null = null
-
-  constructor(private readonly startOffset: number) {
-    super()
-  }
-
-  visitCallNode(node: PrismNode): void {
-    if (this.call) return
-
-    if (!node.receiver && JAVASCRIPT_TAG_HELPER.has(node.name) && node.location.startOffset === this.startOffset) {
-      this.call = node
-      return
-    }
-
-    this.visitChildNodes(node)
-  }
-}
-
-/**
- * The `javascript_tag` call that a block's Prism node starts with. Ruby after
- * the closing `end`, such as `end.html_safe`, `end if condition` or
- * `end || fallback`, wraps the call in other nodes, but the call still starts
- * where the outermost node does.
- */
-function findJavaScriptTagCall(node: PrismNode | null | undefined): PrismNode | null {
-  if (!node) return null
-
-  const finder = new LeadingJavaScriptTagCallFinder(node.location.startOffset)
-  finder.visit(node)
-
-  return finder.call
-}
-
 /**
  * The static value of the top-level `type` option passed to a
  * `javascript_tag ... do` call, in any of the `type: "..."`,
@@ -159,9 +125,9 @@ function findJavaScriptTagCall(node: PrismNode | null | undefined): PrismNode | 
  * is read when it is a hash literal and the second when the first is some
  * other literal; for anything else, such as a variable, the value is unknown.
  */
-function javaScriptTagTypeOption(node: PrismNode | null): string | null {
-  const call = findJavaScriptTagCall(node)
-  if (!call) return null
+function javaScriptTagTypeOption(node: Nodes.ERBBlockNode): string | null {
+  const call = openedBlockCall(node)
+  if (!call || call.receiver || !JAVASCRIPT_TAG_HELPER.has(call.name)) return null
 
   const args: PrismNode[] = call.arguments_?.arguments_ ?? []
   const [first, second] = args

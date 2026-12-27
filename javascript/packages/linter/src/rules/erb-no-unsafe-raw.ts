@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
 import { ElementStackVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
-import { isStoredBlockCall, unwrapModifierStatement } from "../utils/prism-rule-utils.js"
+import { isStoredBlockCall, openedBlockCall } from "../utils/prism-rule-utils.js"
 import { PrismVisitor, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -54,7 +54,7 @@ class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
 
     if (isJavaScriptTagBlock(node)) {
       this.isInsideJavaScriptTag = true
-    } else if (this.isStoredBlock(node)) {
+    } else if (this.isInsideJavaScriptTag && isStoredBlockCall(openedBlockCall(node), isERBOutputNode(node))) {
       this.isInsideJavaScriptTag = false
     }
 
@@ -88,12 +88,6 @@ class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
         this.htmlSafeLocation(source, call, node.location),
       )
     }
-  }
-
-  private isStoredBlock(node: ERBBlockNode): boolean {
-    if (!node.prismNode) return false
-
-    return isStoredBlockCall(unwrapModifierStatement(node.prismNode), isERBOutputNode(node))
   }
 
   private callLocation(source: string, node: PrismNode, fallback: Location): Location {
