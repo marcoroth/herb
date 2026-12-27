@@ -23,10 +23,10 @@ module Herb
       # roots are `<tr>` or `<td>` is not mangled but dropped, and `<tr><td>x</td></tr>` comes back
       # as `x`. `<template>` is the one context that holds every element a file can start with.
       #
-      # `keep` says whether the blocks the CSS came from are written out again, which they have to be
-      # when the CSS holds anything a `style` attribute cannot say. An inliner drops those rules
-      # instead of keeping them, so CSS holding `:hover` or `@media` is kept and says the rest twice.
-      # Which it is, is decided when the template is compiled.
+      # `keep` says whether the rules that could not be written into a `style` attribute stay in the
+      # block they came from, which they have to when the CSS holds anything a `style` attribute
+      # cannot say. An inliner drops those rules otherwise, so for CSS holding `:hover` or `@media`
+      # they are kept, and only they are. Which it is, is decided when the template is compiled.
       #
       # Anything answering `inline_fragment` with the markup and a stylesheet can stand in for
       # `CSSInline::CSSInliner`, which is the only thing this needs it to be.
