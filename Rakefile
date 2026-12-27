@@ -65,6 +65,10 @@ begin
     ext.gem_spec = Gem::Specification.load("herb.gemspec")
     ext.cross_compile = true
     ext.cross_platform = PLATFORMS
+
+    ext.cross_compiling do |spec|
+      spec.files = spec.files.reject { |file| file.start_with?("ext/", "src/", "vendor/") }
+    end
   end
 
   Rake::Task[:compile].enhance do
