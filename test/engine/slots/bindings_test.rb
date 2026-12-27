@@ -5,12 +5,15 @@ require "tmpdir"
 require "fileutils"
 
 require_relative "../../test_helper"
+require_relative "../../snapshot_utils"
 require_relative "../../../lib/herb/engine"
 require_relative "../../../lib/herb/engine/slots/visitor"
 
 module Engine
   module Slots
     class BindingsTest < Minitest::Spec
+      include SnapshotUtils
+
       Bindings = Herb::Engine::Slots::Bindings
 
       CARD = <<~ERB
@@ -78,6 +81,19 @@ module Engine
 
       def caller_with(state)
         CALLER.sub("state: { open: modal_open }", "state: #{state}")
+      end
+
+      def assert_manifest_snapshot(content)
+        with_project do
+          write("app/views/shared/_other_card.html.erb", CARD)
+
+          source = CALLER.sub(/<%= render .*? %>/) { content }
+          visitor, = compile(source)
+          slots = visitor.slots.to_h { |slot| [slot.index.to_s, slot.type] }
+
+          assert_empty visitor.diagnostics
+          assert_snapshot_matches(JSON.pretty_generate({ slots: slots, bindings: visitor.manifest["bindings"] }), source)
+        end
       end
 
       test "a binding lands in the manifest keyed by the child slot" do
@@ -421,6 +437,42 @@ module Engine
 
           assert_equal "count: 1.5", source.lines.fetch(location.start.line - 1)[location.start.column...location.end.column]
         end
+      end
+
+      test "branches binding different states keep both bindings" do
+        assert_manifest_snapshot('<% if a %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { label: title }) %><% end %>')
+      end
+
+      test "ternary branches binding different states keep both bindings" do
+        assert_manifest_snapshot('<%= b ? render("shared/album_card", state: { open: modal_open }) : render("shared/album_card", state: { label: title }) %>')
+      end
+
+      test "branches binding different partials keep both bindings" do
+        assert_manifest_snapshot('<% if a %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/other_card", state: { open: modal_open }) %><% end %>')
+      end
+
+      test "a branch without a binding stays unbound" do
+        assert_manifest_snapshot('<% if a %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card") %><% end %>')
+      end
+
+      test "a branch that only seeds stays unbound" do
+        assert_manifest_snapshot('<% if a %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { open: true }) %><% end %>')
+      end
+
+      test "a case with one different binding keeps every branch" do
+        assert_manifest_snapshot('<% case a %><% when 1 %><%= render("shared/album_card", state: { open: modal_open }) %><% when 2 %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { label: title }) %><% end %>')
+      end
+
+      test "a nested conditional binding different states keeps every branch" do
+        assert_manifest_snapshot('<% if a %><% if b %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { label: title }) %><% end %><% else %><%= render("shared/album_card", state: { open: modal_open }) %><% end %>')
+      end
+
+      test "branches with the same binding still share one slot" do
+        assert_manifest_snapshot('<% if a %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { open: modal_open }) %><% end %>')
+      end
+
+      test "branches that only seed still share one slot" do
+        assert_manifest_snapshot('<% if a %><%= render("shared/album_card", state: { label: "x" }) %><% else %><%= render("shared/album_card", state: { label: "y" }) %><% end %>')
       end
     end
   end

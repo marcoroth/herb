@@ -1,15 +1,18 @@
 import { sameSlot } from "./write-queue"
 
-import type { Inverse, Restore, RevertToken, Slot, SlotAddress, TransactionResult } from "../types"
+import type { Inverse, Restore, RevertToken, ShownKey, Slot, SlotAddress, TransactionResult } from "../types"
 
 const MAX_KEPT = 50
+
+export type SlotFinder = (inverse: Inverse) => Slot | null
 
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
   slotAt(address: SlotAddress): Slot | null
   enclosing(slot: Slot): Slot[]
+  keysAround(slot: Slot): ShownKey[]
   mustWait(inverse: Inverse): boolean
-  afterWrites(inverses: Inverse[], write: () => void): void
+  afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void
 }
 
 function dependent(left: Inverse, right: Inverse): boolean {
@@ -108,7 +111,7 @@ export class Journal {
     const waiting = inverses.filter((inverse) => held.has(inverse))
 
     if (waiting.length > 0) {
-      const undo = () => this.undo(inverses, waiting)
+      const undo = (find: SlotFinder) => this.undo(inverses, waiting, find)
 
       this.delegate.afterWrites(waiting, this.recording === inverses ? undo : this.deferred(undo))
     }
@@ -132,7 +135,7 @@ export class Journal {
     return waiting
   }
 
-  private undo(inverses: Inverse[], undone: Inverse[]): void {
+  private undo(inverses: Inverse[], undone: Inverse[], find: SlotFinder = ({ address }) => this.delegate.slotAt(address)): void {
     const previous = this.recording
     const errors: unknown[] = []
 
@@ -140,12 +143,12 @@ export class Journal {
       this.recording = null
     }
 
-    for (const { address, restore } of [...undone].reverse()) {
+    for (const inverse of [...undone].reverse()) {
       try {
-        const live = this.delegate.slotAt(address)
+        const live = find(inverse)
 
         if (live) {
-          restore(live)
+          inverse.restore(live)
         }
       } catch (error) {
         errors.push(error)
@@ -168,6 +171,7 @@ export class Journal {
       restore: capture(),
       address: this.delegate.addressOf(slot),
       within: this.delegate.enclosing(slot).map((outer) => this.delegate.addressOf(outer)),
+      keys: this.delegate.keysAround(slot),
     })
   }
 }

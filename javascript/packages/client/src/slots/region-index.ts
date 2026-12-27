@@ -6,7 +6,7 @@ import { itemPath, samePath } from "./address"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
-import type { Item, ItemMap, OpenSlot, ParseState, Placement, PlaceStep, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
+import type { Item, ItemMap, Occurrence, OpenSlot, ParseState, Placement, PlaceStep, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
 import type { BranchMarker, ItemCloseMarker, ItemOpenMarker, MarkerData, RegionCloseMarker, RegionOpenMarker, SeedsMarker, SlotCloseMarker, SlotOpenMarker } from "../markup/markers"
 
 function depth(state: ParseState): string {
@@ -130,11 +130,11 @@ export class RegionIndex {
     return this.regionsFor(file).map((region) => region.slots.get(index)).filter((slot): slot is Slot => slot !== undefined)
   }
 
-  region(file: string, occurrence = 0): Region | null {
+  region(file: string, occurrence: Occurrence = 0): Region | null {
     return this.regionsFor(file).find((region) => region.occurrence === occurrence) ?? null
   }
 
-  slot(file: string, index: number | string, occurrence = 0): Slot | null {
+  slot(file: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     const region = this.region(file, occurrence)
 
     if (!region) {
@@ -150,11 +150,11 @@ export class RegionIndex {
     return region.slots.get(resolved) ?? null
   }
 
-  itemsFor(file: string, index: number | string, occurrence = 0): ItemMap {
+  itemsFor(file: string, index: number | string, occurrence: Occurrence = 0): ItemMap {
     return this.slot(file, index, occurrence)?.items ?? new Map()
   }
 
-  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence = 0): Slot | null {
+  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     const region = this.region(file, occurrence)
     const item = this.itemsFor(file, collection, occurrence).get(key)
 
@@ -300,6 +300,24 @@ export class RegionIndex {
 
   shown(region: Region): boolean {
     return region.ranges.some((range) => range.start.isConnected)
+  }
+
+  keyedAround(slot: Slot): Pick<Item, "collection" | "key">[] {
+    const around = this.enclosing(slot)
+    const held = [slot, ...around, ...this.placements(anchorNodeOf(slot))].map((holder) => holder.item)
+    const items = new Set<Item>()
+
+    for (const start of held) {
+      for (let item = start; item; item = item.collection.item) {
+        if (item.collection.type !== "keyed") {
+          items.add(item)
+        }
+      }
+    }
+
+    const keyed = around.filter((outer) => outer.type === "keyed").map((outer) => ({ collection: outer, key: outer.key ?? "" }))
+
+    return [...keyed, ...items]
   }
 
   private owner(slot: Slot): SlotMap {

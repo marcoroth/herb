@@ -116,4 +116,82 @@ describe("conditional attributes", () => {
     expect(formatter.format(source)).toBe(expected)
     expect(formatter.format(expected)).toBe(expected)
   })
+
+  it.each([
+    [
+      `<% if a %>disabled<% else %>data-value="1"<% end %>`,
+      `<% if a %> disabled <% else %> data-value="1" <% end %>`,
+    ],
+    [
+      `<% if a %>disabled<% elsif b %>hidden<% end %>`,
+      `<% if a %> disabled <% elsif b %> hidden <% end %>`,
+    ],
+    [
+      `<% unless a %>disabled<% else %>hidden<% end %>`,
+      `<% unless a %> disabled <% else %> hidden <% end %>`,
+    ],
+    [
+      `<% case a %><% when 1 %>disabled<% else %>hidden<% end %>`,
+      `<% case a %><% when 1 %> disabled <% else %> hidden <% end %>`,
+    ],
+    [
+      `<% case a %><% in 1 %>disabled<% in 2 %>hidden<% end %>`,
+      `<% case a %><% in 1 %> disabled <% in 2 %> hidden <% end %>`,
+    ],
+    [
+      `<% unless a %>disabled <% unless b %>hidden<% end %><% end %>`,
+      `<% unless a %> disabled <% unless b %> hidden <% end %> <% end %>`,
+    ],
+  ])(
+    "adds spaces around attributes in every branch: %s",
+    (source, expected) => {
+      expect(formatter.format(`<input ${source}>`)).toBe(`<input ${expected}>`)
+      expect(formatter.format(`<input ${expected}>`)).toBe(
+        `<input ${expected}>`,
+      )
+    },
+  )
+
+  it.each([
+    `<input <% if a %> disabled <%= attributes %> <% end %>>`,
+    `<input <% unless a %> disabled <%# comment %> <% end %>>`,
+  ])("keeps an attribute apart from the ERB tag after it: %s", (source) => {
+    expect(formatter.format(source)).toBe(source)
+  })
+
+  it("keeps an attribute apart from the ERB tag after it when the tag wraps", () => {
+    const source = dedent`
+      <input
+        class="container"
+        data-description="a long attribute value that makes the tag wrap"
+        <% if a %>
+          disabled <%= attributes %>
+        <% end %>
+      >
+    `
+
+    expect(formatter.format(source)).toBe(source)
+  })
+
+  it("doesn't add spaces inside attribute values", () => {
+    const source = `<input id="a-<% unless a %>b<% else %>c<% end %>">`
+
+    expect(formatter.format(source)).toBe(source)
+  })
+
+  it("doesn't put the space on its own line when the tag wraps next to text", () => {
+    const source = dedent`
+      Text
+      <i class="icon icon-check icon-large" id="terms-check" data-state="1" <% unless a %>hidden<% end %>></i>
+    `
+
+    expect(formatter.format(source)).not.toMatch(/^ +$/m)
+  })
+
+  it.each([
+    `item<% unless a %>s<%= x %>t<% end %>.`,
+    `item<% unless a %>s<td>x</td>t<% end %>.`,
+  ])("keeps a branch without attributes as it is: %s", (source) => {
+    expect(formatter.format(source)).toBe(source)
+  })
 })

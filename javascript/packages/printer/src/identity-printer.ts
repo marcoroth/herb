@@ -1,5 +1,5 @@
 import { Printer } from "./printer.js"
-import { getNodesBeforePosition, getNodesAfterPosition, isWhitespaceNode, sliceBetweenPositions } from "@herb-tools/core"
+import { getNodesBeforePosition, getNodesAfterPosition, isERBOpenTagNode, isHTMLVirtualCloseTagNode, isWhitespaceNode, sliceBetweenPositions } from "@herb-tools/core"
 
 import type * as Nodes from "@herb-tools/core"
 
@@ -106,7 +106,7 @@ export class IdentityPrinter extends Printer {
       this.visit(node.open_tag)
     }
 
-    if (node.body) {
+    if (node.body && !this.isBodyInsideOpenTag(node)) {
       node.body.forEach(child => this.visit(child))
     }
 
@@ -117,6 +117,10 @@ export class IdentityPrinter extends Printer {
     if (tagName) {
       this.context.exitTag()
     }
+  }
+
+  protected isBodyInsideOpenTag(node: Nodes.HTMLElementNode): boolean {
+    return isERBOpenTagNode(node.open_tag) && isHTMLVirtualCloseTagNode(node.close_tag)
   }
 
   visitHTMLConditionalElementNode(node: Nodes.HTMLConditionalElementNode): void {

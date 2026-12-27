@@ -324,3 +324,23 @@ describe("a collection whose markup is replaced on the page", () => {
     expect(text(index, index.slotInItem(FILE, 1, "b", 2))).toBe("b")
   })
 })
+
+test("a queued revert leaves a permanent partial alone once it is under another key", () => {
+  const kept = (content: string) => `<div id="post" data-herb-permanent>${bare(content)}</div>`
+  const index = mounted(`<div><!--herb-slot:0:keyed:a--><!--herb-slot:1-->${kept("first")}<!--/herb-slot:1--><!--/herb-slot:0--></div>`)
+  const outer = index.slot(FILE, 0)!
+
+  const { token } = index.transaction(() => {
+    index.update(index.slot(PARTIAL, 0)!, "changed")
+  })
+
+  onceWritten(index, () => {
+    index.rebuildKeyed(outer, "b", { 1: kept("server") })
+    index.revert(token!)
+  })
+
+  index.update(outer, `<!--herb-slot:1-->${kept("written")}<!--/herb-slot:1-->`)
+
+  expect(index.slot(FILE, 0)!.key).toBe("b")
+  expect(text(index, index.slot(PARTIAL, 0))).toBe("changed")
+})

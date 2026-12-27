@@ -25,7 +25,7 @@ import { Statics } from "./statics"
 import { Manifests } from "./manifests"
 import { Collections } from "./collections"
 import { RegionIndex } from "./region-index"
-import { WriteQueue } from "./write-queue"
+import { sameSlot, WriteQueue } from "./write-queue"
 import { ElementObserver } from "../shared/element-observer"
 
 import { applyPayload } from "./apply"
@@ -42,10 +42,10 @@ import type { BindingEntry, TemplateManifest } from "./manifests"
 import type { ElementObserverDelegate } from "../shared/element-observer"
 import type { CollectionsDelegate } from "./collections"
 import type { RegionIndexDelegate } from "./region-index"
-import type { JournalDelegate } from "./journal"
+import type { JournalDelegate, SlotFinder } from "./journal"
 import type { Place } from "./write-queue"
 
-import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, Inverse, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
+import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, Inverse, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Occurrence, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, ShownKey, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
 
 export class Slots implements ElementObserverDelegate, JournalDelegate, CollectionsDelegate, RegionIndexDelegate {
   private journal = new Journal(this)
@@ -223,19 +223,19 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.index.slotsFor(file, index)
   }
 
-  region(file: string, occurrence = 0): Region | null {
+  region(file: string, occurrence: Occurrence = 0): Region | null {
     return this.index.region(file, occurrence)
   }
 
-  slot(file: string, index: number | string, occurrence = 0): Slot | null {
+  slot(file: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     return this.index.slot(file, index, occurrence)
   }
 
-  itemsFor(file: string, index: number | string, occurrence = 0): ItemMap {
+  itemsFor(file: string, index: number | string, occurrence: Occurrence = 0): ItemMap {
     return this.index.itemsFor(file, index, occurrence)
   }
 
-  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence = 0): Slot | null {
+  slotInItem(file: string, collection: number | string, key: string, index: number | string, occurrence: Occurrence = 0): Slot | null {
     return this.index.slotInItem(file, collection, key, index, occurrence)
   }
 
@@ -669,7 +669,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return this.afterPending(slot, write)
     }
 
-    const deferred = this.journal.deferred(write)
+    const deferred = this.journal.deferred(this.built ? this.withinBuild(write) : write)
 
     this.queue.add({
       places: [{ address: this.positionOf(slot), within: [] }],
@@ -696,7 +696,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    const deferred = this.journal.deferred(write)
+    const keys = this.keysAround(slot)
+    const deferred = this.journal.deferred(this.built ? this.withinBuild(write) : write)
     const find = () => this.index.follow(place.address)
 
     this.queue.add({
@@ -710,7 +711,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       write: () => {
         const live = find()
 
-        if (live && connected(live.anchor)) {
+        if (live && connected(live.anchor) && this.shows(live, keys)) {
           deferred(live)
         }
       },
@@ -723,13 +724,36 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.isBusy(inverse.address) || (!this.queue.empty && this.queue.blocks(this.placeOfInverse(inverse)))
   }
 
-  afterWrites(inverses: Inverse[], write: () => void): void {
+  afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void {
+    const shown = new Set(inverses.map((inverse) => inverse.address.region).filter((region) => this.index.shown(region)))
+    const find: SlotFinder = ({ address, keys }) => {
+      const live = this.slotAt(address)
+
+      return live && (!shown.has(address.region) || this.shows(live, keys)) ? live : null
+    }
+
     this.queue.add({
       places: inverses.map((inverse) => this.placeOfInverse(inverse)),
       follows: true,
       ready: () => !inverses.some((inverse) => this.isBusy(inverse.address)),
-      write: () => this.queue.outside(write),
+      write: () => this.queue.outside(() => write(find)),
     })
+  }
+
+  keysAround(slot: Slot): ShownKey[] {
+    return this.index.keyedAround(slot).map(({ collection, key }) => ({ address: this.positionOf(collection), key }))
+  }
+
+  private shows(slot: Slot, keys: ShownKey[]): boolean {
+    const shown = this.keysAround(slot)
+
+    return keys.every(({ address, key }) => shown.some((live) => live.key === key && sameSlot(live.address, address)))
+  }
+
+  private withinBuild(write: (live: Slot) => void): (live: Slot) => void {
+    const cause = this.cause
+
+    return (live) => this.building(cause, () => write(live))
   }
 
   private placeOf(slot: Slot): Place {
@@ -1098,6 +1122,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     if (item) {
       this.leaving.delete(item)
     }
+
+    this.afterPending(slot, (live) => this.keepItem(live, key))
   }
 
   isLeaving(item: Item): boolean {

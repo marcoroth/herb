@@ -286,6 +286,22 @@ export function unwrapBlockAssignment(node: PrismNode | null | undefined): { cal
   return { call: node, targetNames: [] }
 }
 
+const STORED_BLOCK_METHODS = new Set(["content_for", "provide"])
+
+/**
+ * Whether a block call stores what its block renders, as in `content_for :head do`, so that the
+ * content doesn't appear where the block is written. A `capture` returns its content, so it only
+ * counts when the ERB tag doesn't output the result.
+ */
+export function isStoredBlockCall(node: PrismNode | null | undefined, isOutput: boolean): boolean {
+  const { call } = unwrapBlockAssignment(node)
+
+  if (!isPrismNodeType(call, "CallNode") || call.receiver) return false
+  if (call.name === "capture") return !isOutput
+
+  return STORED_BLOCK_METHODS.has(call.name)
+}
+
 export function isStaticPartialPath(node: PrismNode): boolean {
   if (isStringLiteral(node)) return true
 

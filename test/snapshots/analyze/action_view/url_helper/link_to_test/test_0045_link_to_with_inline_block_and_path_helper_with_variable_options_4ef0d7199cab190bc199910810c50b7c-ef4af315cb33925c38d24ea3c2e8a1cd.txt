@@ -13,6 +13,8 @@ options: {action_view_helpers: true}
     │   │       ├── content: " link_to(root_path, options) { "Home" } " (location: (1:3)-(1:43))
     │   │       ├── tag_closing: "%>" (location: (1:43)-(1:45))
     │   │       ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (2 items)
     │   │           ├── @ RubyHTMLAttributesSplatNode (location: (1:23)-(1:23))
     │   │           │   ├── content: "tag.attributes({**options})"

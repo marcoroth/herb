@@ -291,6 +291,37 @@ describe("Outbox", () => {
     expect(document.querySelector("#message_9")?.textContent).toContain("Sent")
   })
 
+  test("a throwing `confirmKey` rejects after the response is applied, and retry does not send the write again", async () => {
+    let sent = 0
+
+    const outbox = build(() => {
+      sent += 1
+
+      return Promise.resolve(confirmPayload("message_2", "from the server"))
+    })
+
+    const submitted = outbox.submit({
+      url: "/messages",
+      body: {},
+      key: "temporary",
+      into: { file: FILE, index: 0 },
+      values: { body: "draft" },
+      confirmKey: () => {
+        throw new Error("no key in the response")
+      },
+    })
+
+    await expect(submitted).rejects.toThrow("no key in the response")
+
+    const slot = slots.slot(FILE, 0, 0)!
+
+    expect([...slot.items.keys()]).toEqual(["message_1", "temporary", "message_2"])
+    expect(document.querySelector("#message_2 span")?.textContent).toBe("from the server")
+    expect(document.querySelectorAll("em")[1].textContent).toBe("Sent")
+    expect(outbox.retry("temporary")).toBeNull()
+    expect(sent).toBe(1)
+  })
+
   test("a failed row survives a refetch that does not list it, and retry and discard still reach it", async () => {
     let attempts = 0
     const outbox = build(() => {
@@ -535,6 +566,371 @@ describe("Outbox", () => {
     expect(captured!.method).toBe("POST")
     expect(captured!.headers.Accept).toBe("application/vnd.herb.slots+json")
     expect(captured!.headers["X-CSRF-Token"]).toBe("tok123")
+  })
+})
+
+describe("a submit that names no occurrence", () => {
+  const PARTIAL = "app/views/conversations/_thread.html.erb"
+  const PARTIAL_MANIFEST = { file: PARTIAL, identifier: PARTIAL, version: "cccccccc", names: { messages: 0, notices: 3 }, parts: {}, states: null }
+
+  function thread(occurrence: string): string {
+    return (
+      `<!--herb-region:${PARTIAL}:cccccccc:${occurrence}-->` +
+      `<ul data-herb-name="messages"><!--herb-slot:0:collection-->` +
+      `<!--herb-item:0:message_${occurrence}--><li id="message_${occurrence}">${occurrence}</li><!--/herb-item:0-->` +
+      `<!--/herb-slot:0--></ul>` +
+      `<p><!--herb-slot:2-->before<!--/herb-slot:2--></p>` +
+      `<ol data-herb-name="notices"><!--herb-slot:3:collection-->` +
+      `<!--herb-item:3:notice_1--><li>notice</li><!--/herb-item:3-->` +
+      `<!--/herb-slot:3--></ol>` +
+      `<!--/herb-region:${PARTIAL}-->`
+    )
+  }
+
+  function crowded(occurrence: string): Payload {
+    return {
+      template: PARTIAL,
+      version: "cccccccc",
+      occurrence,
+      slots: { 0: { items: { message_9: {} } }, 3: { items: { notice_2: {} } } },
+    }
+  }
+
+  function mount(...occurrences: string[]): void {
+    document.body.innerHTML =
+      occurrences.map(thread).join("") +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+  }
+
+  let entries: { code: string }[]
+
+  beforeEach(() => {
+    entries = []
+
+    ;(window as unknown as { HerbDevTools?: unknown }).HerbDevTools = {
+      report: (input: unknown) => entries.push(input as { code: string }),
+    }
+  })
+
+  afterEach(() => {
+    delete (window as unknown as { HerbDevTools?: unknown }).HerbDevTools
+  })
+
+  test("finds the one collection on the page when its region is keyed", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() => new Promise(() => {}))
+
+    outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages" }, values: {} })
+
+    expect(document.querySelector("ul")!.querySelectorAll("li")).toHaveLength(2)
+  })
+
+  test("reports and leaves every copy alone when several copies hold the collection", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve(null))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages" }, values: {} })
+
+    expect(outcome.status).toBe("detached")
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 1])
+    expect(entries.map((entry) => entry.code)).toEqual(["herb-ambiguous-mutation-target"])
+  })
+
+  test("applies only the collection from the confirm when several copies hold it", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "cccccccc",
+        occurrence: "conversation_8.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } }, 2: "after" },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages" }, values: {} })
+
+    expect(outcome.status).toBe("detached")
+    expect(outcome.key).toBe("message_9")
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+    expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "before"])
+  })
+
+  test("a throwing `confirmKey` still applies the confirm when several copies hold the collection", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    let sent = 0
+
+    const outbox = build(() => {
+      sent += 1
+
+      return Promise.resolve({
+        template: PARTIAL,
+        version: "cccccccc",
+        occurrence: "conversation_8.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } } },
+      })
+    })
+
+    const submitted = outbox.submit({
+      url: "/messages",
+      body: {},
+      key: "temporary",
+      into: { file: PARTIAL, name: "messages" },
+      values: {},
+      confirmKey: () => {
+        throw new Error("no key in the response")
+      },
+    })
+
+    await expect(submitted).rejects.toThrow("no key in the response")
+
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+    expect(outbox.retry("temporary")).toBeNull()
+    expect(sent).toBe(1)
+  })
+
+  test("takes the key from the named collection when the confirm lists another one first", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve(crowded("conversation_7.4c1d2e.0")))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {} })
+
+    expect(outcome.status).toBe("confirmed")
+    expect(outcome.key).toBe("notice_2")
+    expect(document.querySelectorAll("ol li")).toHaveLength(2)
+    expect(document.querySelectorAll("ul li")).toHaveLength(1)
+  })
+
+  test("takes the key from the named collection when several copies hold it", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve(crowded("conversation_8.4c1d2e.0")))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {} })
+
+    expect(outcome.status).toBe("detached")
+    expect(outcome.key).toBe("notice_2")
+    expect(Array.from(document.querySelectorAll("ol")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+  })
+
+  test("keeps the temporary key when the confirm leaves out the named collection", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "cccccccc",
+        occurrence: "conversation_7.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.key).toBe("temp")
+    expect([...region.slots.get(0)!.items.keys()]).toEqual(["message_conversation_7.4c1d2e.0", "message_9"])
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "temp"])
+  })
+
+  test("finds the named collection in the copy that responds when template versions number it differently", async () => {
+    const older = { ...PARTIAL_MANIFEST, version: "dddddddd", names: { notices: 0 } }
+
+    document.body.innerHTML =
+      `<!--herb-region:${PARTIAL}:dddddddd:conversation_7.4c1d2e.0-->` +
+      `<ol data-herb-name="notices"><!--herb-slot:0:collection-->` +
+      `<!--herb-item:0:notice_1--><li>notice</li><!--/herb-item:0-->` +
+      `<!--/herb-slot:0--></ol>` +
+      `<!--/herb-region:${PARTIAL}-->` +
+      thread("conversation_8.4c1d2e.0") +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:dddddddd`]: older, [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+
+    const outbox = build(() => Promise.resolve(crowded("conversation_8.4c1d2e.0")))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {} })
+
+    expect(outcome.key).toBe("notice_2")
+    expect(Array.from(document.querySelectorAll("ol")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
+    expect(document.querySelectorAll("ul li")).toHaveLength(1)
+  })
+
+  test("keeps the temporary key when the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve({ ...crowded("conversation_7.4c1d2e.0"), version: "bbbbbbbb" }))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("temp")
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "temp"])
+  })
+
+  test("keeps the temporary key when several copies hold the collection and the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => Promise.resolve({ ...crowded("conversation_8.4c1d2e.0"), version: "bbbbbbbb" }))
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("temp")
+  })
+
+  test("takes the key from the only collection when the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "bbbbbbbb",
+        occurrence: "conversation_7.4c1d2e.0",
+        slots: { 1: "after", 5: { items: { notice_2: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("notice_2")
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+  })
+
+  test("keeps the temporary key when no optimistic row was added and the response comes from another template version", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        template: PARTIAL,
+        version: "bbbbbbbb",
+        occurrence: "conversation_8.4c1d2e.0",
+        slots: { 0: { items: { message_9: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, index: 3 }, values: {}, key: "temp" })
+
+    expect(outcome.status).toBe("stale")
+    expect(outcome.key).toBe("temp")
+  })
+
+  test("finds the named collection again when a newer template version replaced the region before the response", async () => {
+    const older = { ...PARTIAL_MANIFEST, version: "dddddddd", names: { notices: 0 } }
+
+    document.body.innerHTML =
+      `<main><!--herb-region:${PARTIAL}:dddddddd:conversation_7.4c1d2e.0-->` +
+      `<ol data-herb-name="notices"><!--herb-slot:0:collection-->` +
+      `<!--herb-item:0:notice_1--><li>notice</li><!--/herb-item:0-->` +
+      `<!--/herb-slot:0--></ol>` +
+      `<!--/herb-region:${PARTIAL}--></main>` +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:dddddddd`]: older, [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+
+    const outbox = build(() => {
+      document.querySelector("main")!.innerHTML = thread("conversation_7.4c1d2e.0")
+
+      slots.prune()
+      slots.scan(document.body)
+
+      return Promise.resolve(crowded("conversation_7.4c1d2e.0"))
+    })
+
+    const outcome = await outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "notices" }, values: {}, key: "temp" })
+    const [region] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.status).toBe("confirmed")
+    expect(outcome.key).toBe("notice_2")
+    expect([...region.slots.get(0)!.items.keys()]).toEqual(["message_conversation_7.4c1d2e.0"])
+    expect([...region.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+  })
+
+  test("applies the whole response when it addresses another copy and no optimistic row could be added", async () => {
+    document.body.innerHTML =
+      thread("conversation_7.4c1d2e.0").replace(`<!--herb-item:3:notice_1--><li>notice</li><!--/herb-item:3-->`, "") +
+      thread("conversation_8.4c1d2e.0") +
+      `<template data-herb-manifests>${JSON.stringify({ [`${PARTIAL}:cccccccc`]: PARTIAL_MANIFEST })}</template>`
+
+    slots = new Slots()
+    slots.scan(document.body)
+
+    state = new State(slots, {})
+    state.adopt()
+
+    const [origin, addressed] = slots.regionsFor(PARTIAL)
+
+    const outbox = build(() =>
+      Promise.resolve({
+        ...crowded("conversation_8.4c1d2e.0"),
+        slots: { 2: "after", 3: { items: { notice_2: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({
+      url: "/messages",
+      body: {},
+      into: { file: PARTIAL, name: "notices", occurrence: "conversation_7.4c1d2e.0" },
+      values: {},
+      key: "temp",
+    })
+
+    expect(outcome.status).toBe("detached")
+    expect(outcome.key).toBe("temp")
+    expect([...origin.slots.get(3)!.items.keys()]).toEqual([])
+    expect([...addressed.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+    expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "after"])
+  })
+
+  test("applies the whole response and keeps the temporary key when it addresses another region", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() =>
+      Promise.resolve({
+        ...crowded("conversation_8.4c1d2e.0"),
+        slots: { 2: "after", 3: { items: { notice_2: {} } } },
+      }),
+    )
+
+    const outcome = await outbox.submit({
+      url: "/messages",
+      body: {},
+      into: { file: PARTIAL, name: "notices", occurrence: "conversation_7.4c1d2e.0" },
+      values: {},
+      key: "temp",
+    })
+
+    const [origin, addressed] = slots.regionsFor(PARTIAL)
+
+    expect(outcome.key).toBe("temp")
+    expect([...origin.slots.get(3)!.items.keys()]).toEqual(["notice_1", "temp"])
+    expect([...addressed.slots.get(3)!.items.keys()]).toEqual(["notice_1", "notice_2"])
+    expect(Array.from(document.querySelectorAll("p")).map((paragraph) => paragraph.textContent)).toEqual(["before", "after"])
+  })
+
+  test("goes into the copy it names when it passes an occurrence", async () => {
+    mount("conversation_7.4c1d2e.0", "conversation_8.4c1d2e.0")
+
+    const outbox = build(() => new Promise(() => {}))
+
+    outbox.submit({ url: "/messages", body: {}, into: { file: PARTIAL, name: "messages", occurrence: "conversation_8.4c1d2e.0" }, values: {} })
+
+    expect(Array.from(document.querySelectorAll("ul")).map((list) => list.querySelectorAll("li").length)).toEqual([1, 2])
   })
 })
 

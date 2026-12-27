@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "prism"
-
 require_relative "../ruby_reference"
 
 module Herb
@@ -11,11 +9,11 @@ module Herb
         BRANCH_BODY_PROPERTIES = [:statements, :body, :children, :conditions].freeze #: Array[Symbol]
         BRANCH_CONTINUATION_PROPERTIES = [:subsequent, :else_clause, :rescue_clause, :ensure_clause].freeze #: Array[Symbol]
         ASSIGNMENT_NODES = [
-          Prism::LocalVariableWriteNode,
-          Prism::LocalVariableOrWriteNode,
-          Prism::LocalVariableAndWriteNode,
-          Prism::LocalVariableOperatorWriteNode,
-        ].freeze #: Array[untyped]
+          :local_variable_write_node,
+          :local_variable_or_write_node,
+          :local_variable_and_write_node,
+          :local_variable_operator_write_node,
+        ].freeze #: Array[Symbol]
 
         attr_reader :affected
 
@@ -166,6 +164,8 @@ module Herb
         end
 
         def assigned_names(code)
+          require "prism"
+
           result = Prism.parse(code)
 
           return [] if result.errors.any?
@@ -177,7 +177,7 @@ module Herb
         end
 
         def collect_assignments(node, names)
-          if ASSIGNMENT_NODES.any? { |type| node.is_a?(type) }
+          if ASSIGNMENT_NODES.include?(node.type)
             right = right_hand_side(node)
 
             names << node.name.to_s if right && references_state?(right)
@@ -204,6 +204,8 @@ module Herb
         end
 
         def block_parameters(code)
+          require "prism"
+
           result = Prism.parse("#{code}\nend")
 
           return [] if result.errors.any?

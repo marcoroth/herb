@@ -1,3 +1,5 @@
+export type Occurrence = number | string
+
 export type SlotType =
   | "child"
   | "conditional"
@@ -48,6 +50,7 @@ export type Restore = (live: Slot) => void
 export interface Inverse {
   address: SlotAddress
   within: SlotAddress[]
+  keys: ShownKey[]
   restore: Restore
 }
 
@@ -129,7 +132,7 @@ export interface RegionRange {
 export interface Region {
   file: string
   version: string
-  occurrence: number
+  occurrence: Occurrence
   ranges: RegionRange[]
   slots: SlotMap
   parent: Region | null
@@ -183,6 +186,11 @@ export interface PlaceStep {
   path: ItemStep[]
 }
 
+export interface ShownKey {
+  address: SlotAddress
+  key: string
+}
+
 export interface ItemStep {
   collection: number
   key: string
@@ -211,7 +219,7 @@ export interface ParseState {
 
 export interface SlotEventDetail {
   file: string
-  occurrence: number
+  occurrence: Occurrence
   index: number
   operation: SlotOperation
   key: string | null
@@ -230,7 +238,7 @@ export interface Built {
 export interface Payload {
   template: string
   version: string
-  occurrence: number
+  occurrence: Occurrence
   seeds?: Seeds
   slots: PayloadSlots
 }
@@ -258,7 +266,7 @@ export interface KeyedValue {
 
 export interface Deferred {
   file: string
-  occurrence: number
+  occurrence: Occurrence
   index: number | null
   reason: DeferredReason
   keys?: string[]

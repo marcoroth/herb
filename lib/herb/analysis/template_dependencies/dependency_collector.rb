@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "prism"
 require "set"
 
 module Herb
@@ -109,6 +108,8 @@ module Herb
         def block_parameters(code)
           return [] unless code
 
+          require "prism"
+
           result = Prism.parse("#{code}\nend")
 
           return [] if result.errors.any?
@@ -127,6 +128,8 @@ module Herb
 
         def analyze_ruby_expression(code)
           return if code.nil? || code.empty?
+
+          require "prism"
 
           result = Prism.parse(code)
           return if result.errors.any?

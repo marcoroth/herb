@@ -270,7 +270,7 @@ describe("a write to a child slot made after a queued keyed rebuild", () => {
     `<div><!--herb-slot:0:keyed:post:1--><b data-herb-slot="1:child">first</b><!--/herb-slot:0--></div>` +
     `<template data-herb-region="${FILE}:aaaaaaaa"><!--herb-branch:0:item--><b data-herb-slot="1:child"></b></template>`
 
-  test("lands in the content of the new key", () => {
+  test("is dropped when the key changes", () => {
     const index = mounted(PAGE)
     const slot = index.slot(FILE, 0)!
 
@@ -281,6 +281,21 @@ describe("a write to a child slot made after a queued keyed rebuild", () => {
     index.rebuildKeyed(slot, "post:2", { 1: "second" })
 
     expect(slot.key).toBe("post:3")
+    expect(text(index)).toBe("third")
+  })
+
+  test("stays when the slot is rebuilt with its key again", () => {
+    const index = mounted(PAGE)
+    const slot = index.slot(FILE, 0)!
+
+    once(index, "keyedRebuilt", () => {
+      index.rebuildKeyed(slot, "post:3", { 1: "third" })
+      index.rebuildKeyed(slot, "post:2", { 1: "second again" })
+      index.update(slot.children[0], "latest")
+    })
+    index.rebuildKeyed(slot, "post:2", { 1: "second" })
+
+    expect(slot.key).toBe("post:2")
     expect(text(index)).toBe("latest")
   })
 
@@ -306,7 +321,7 @@ describe("a write to a child slot made after a queued keyed rebuild", () => {
     expect(index.rangeOf(outer).toString()).toBe("again latest")
   })
 
-  test("comes before a write made while the rebuild runs", () => {
+  test("does not replace a write made while the rebuild runs", () => {
     const index = mounted(PAGE)
     const slot = index.slot(FILE, 0)!
 
@@ -318,6 +333,71 @@ describe("a write to a child slot made after a queued keyed rebuild", () => {
     index.rebuildKeyed(slot, "post:2", { 1: "second" })
 
     expect(text(index)).toBe("newest")
+  })
+})
+
+describe("a write made under a key before a queued change to the slot around it", () => {
+  const partial = (content: string) => `<!--herb-region:${PARTIAL}:aaaaaaaa:0--><!--herb-slot:0-->${content}<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
+  const keyed = (key: string, content: string, index = 1) => `<!--herb-slot:${index}:keyed:${key}-->${content}<!--/herb-slot:${index}-->`
+  const leaf = (content: string) => `<!--herb-slot:3-->${content}<!--/herb-slot:3-->`
+
+  function around(first: string, outer: string, again: string, work: (index: Slots) => void): string {
+    const index = mounted(`<div><!--herb-slot:0-->${first}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+
+    once(index, "valueWritten", () => {
+      index.update(parent, again)
+      work(index)
+    })
+    index.update(parent, outer)
+
+    return index.rangeOf(parent).toString()
+  }
+
+  const inPartial = (index: Slots) => void index.update(index.slot(PARTIAL, 0)!, "latest")
+  const inLeaf = (index: Slots) => void index.update(index.slot(FILE, 0)!.children[0].children[0].children[0], "latest")
+
+  test("is dropped in a partial that is rendered again under another key", () => {
+    expect(around(keyed("a", partial("first")), keyed("a", partial("outer")), keyed("b", partial("again")), inPartial)).toBe("again")
+  })
+
+  test("stays in a partial that is rendered again under the same key", () => {
+    expect(around(keyed("a", partial("first")), keyed("a", partial("outer")), keyed("a", partial("again")), inPartial)).toBe("latest")
+  })
+
+  const nested = (outer: string, inner: string, content: string) => keyed(outer, keyed(inner, leaf(content), 2))
+
+  test("is dropped when the outer of two nested keys changes", () => {
+    expect(around(nested("a", "x", "first"), nested("a", "x", "outer"), nested("b", "x", "again"), inLeaf)).toBe("again")
+  })
+
+  test("is dropped when the inner of two nested keys changes", () => {
+    expect(around(nested("a", "x", "first"), nested("a", "x", "outer"), nested("a", "y", "again"), inLeaf)).toBe("again")
+  })
+
+  test("stays when both nested keys stay", () => {
+    expect(around(nested("a", "x", "first"), nested("a", "x", "outer"), nested("a", "x", "again"), inLeaf)).toBe("latest")
+  })
+
+  test("is dropped when its partial is rendered again for another item", () => {
+    const list = (key: string, content: string) => `<!--herb-slot:1:collection--><!--herb-item:1:${key}-->${partial(content)}<!--/herb-item:1--><!--/herb-slot:1-->`
+
+    expect(around(list("a", "first"), list("a", "outer"), list("b", "again"), inPartial)).toBe("again")
+  })
+
+  test("is not restored under another key when an earlier write is reverted", () => {
+    const index = mounted(`<div><!--herb-slot:0-->${keyed("a", partial("first"))}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+
+    once(index, "valueWritten", () => {
+      const { token } = index.transaction(() => index.update(index.slot(PARTIAL, 0)!, "changed"))
+
+      index.update(parent, keyed("b", partial("again")))
+      index.revert(token!)
+    })
+    index.update(parent, keyed("a", partial("outer")))
+
+    expect(index.rangeOf(parent).toString()).toBe("again")
   })
 })
 
@@ -369,6 +449,20 @@ describe("a collection changed after a queued change to the slot around it", () 
 
   test("keeps an item dismissed", () => {
     expect(changing((index, collection) => expect(index.dismissItem(collection, "a")).toBe(true))).toEqual(["b=b", "c=c"])
+  })
+
+  test("keeps an item that is dismissed and then kept", async () => {
+    let live: Slots | null = null
+
+    changing((index, collection) => {
+      live = index
+      index.subscribe({ holdItem: () => Promise.resolve() })
+      index.dismissItem(collection, "a")
+      index.keepItem(collection, "a")
+    })
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(live!.itemsInOrder(live!.slot(FILE, 1)!).map((row) => row.key)).toEqual(["a", "b", "c"])
   })
 
   test("keeps an item rekeyed", () => {
@@ -427,6 +521,63 @@ describe("a write to a partial made after a queued change to the slot around it"
     index.update(parent, partial("outer"))
 
     expect(text(index)).toBe("outer")
+  })
+})
+
+describe("partials with a stable identity that a queued change renders again in another order", () => {
+  const partial = (identity: string, content: string) =>
+    `<!--herb-region:${PARTIAL}:aaaaaaaa:${identity}--><!--herb-slot:0-->${content}<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
+  const row = (identity: string, content: string) => `<!--herb-item:1:${identity}-->${partial(identity, content)}<!--/herb-item:1-->`
+  const list = (rows: string) => `<!--herb-slot:1:collection-->${rows}<!--/herb-slot:1-->`
+
+  function reordered(first: string, outer: string, again: string, work: (index: Slots, queue: () => void) => void): string[] {
+    const index = mounted(`<div><!--herb-slot:0-->${first}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+
+    once(index, "valueWritten", () => work(index, () => void index.update(parent, again)))
+    index.update(parent, outer)
+
+    return ["post_1", "post_2"].map((identity) => `${identity}=${index.rangeOf(index.slot(PARTIAL, 0, identity)!).toString()}`)
+  }
+
+  const write = (index: Slots, queue: () => void) => {
+    queue()
+    index.update(index.slot(PARTIAL, 0, "post_1")!, "latest")
+  }
+
+  const revert = (index: Slots, queue: () => void) => {
+    const { token } = index.transaction(() => index.update(index.slot(PARTIAL, 0, "post_1")!, "changed"))
+
+    queue()
+    index.revert(token!)
+  }
+
+  const plain = [
+    partial("post_1", "first 1") + partial("post_2", "first 2"),
+    partial("post_1", "outer 1") + partial("post_2", "outer 2"),
+    partial("post_2", "again 2") + partial("post_1", "again 1"),
+  ] as const
+
+  const rows = [
+    list(row("post_1", "first 1") + row("post_2", "first 2")),
+    list(row("post_1", "outer 1") + row("post_2", "outer 2")),
+    list(row("post_2", "again 2") + row("post_1", "again 1")),
+  ] as const
+
+  test("keep a waiting write with its partial", () => {
+    expect(reordered(...plain, write)).toEqual(["post_1=latest", "post_2=again 2"])
+  })
+
+  test("keep a waiting write with its partial inside items", () => {
+    expect(reordered(...rows, write)).toEqual(["post_1=latest", "post_2=again 2"])
+  })
+
+  test("restore the partial that a queued revert changed", () => {
+    expect(reordered(...plain, revert)).toEqual(["post_1=outer 1", "post_2=again 2"])
+  })
+
+  test("restore the partial that a queued revert changed inside items", () => {
+    expect(reordered(...rows, revert)).toEqual(["post_1=outer 1", "post_2=again 2"])
   })
 })
 
@@ -519,5 +670,253 @@ describe("a payload that keeps writing after a listener queued a newer change", 
     index.apply(payload({ 0: { branch: 1, slots: { 1: "older" } } }))
 
     expect(text(index)).toBe("newest")
+  })
+})
+
+describe("a server state that is set after a queued change to the slot around the one it writes", () => {
+  async function rejected(content: (value: string) => string, dependency: number, shown: () => string): Promise<string[]> {
+    const index = mounted(`<div><!--herb-slot:0-->${content("first")}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const state = new State(index, { transport: () => Promise.reject(new Error("offline")) })
+    const seen: string[] = []
+
+    let report: ReturnType<State["set"]> | null = null
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({ state: { query: [{ file: FILE, version: "aaaaaaaa", index: dependency }] } })}</template>`,
+    )
+    state.adopt()
+
+    once(index, "valueWritten", () => {
+      index.update(parent, content("again"))
+      report = state.set("query", "optimistic")
+    })
+    index.update(parent, content("outer"))
+    seen.push(shown())
+
+    expect(await report).toEqual({ applied: 0, deferred: [], written: 1, restored: 1, stale: false, failed: true })
+    seen.push(shown())
+
+    return seen
+  }
+
+  test("restores the text it replaced when the request fails", async () => {
+    expect(await rejected(child, 1, () => document.querySelector("div")!.textContent!)).toEqual(["optimistic", "again"])
+  })
+
+  test("restores the attribute it replaced when the request fails", async () => {
+    const link = (value: string) => `<a data-herb-slot="1:attribute:class" class="${value}">link</a>`
+
+    expect(await rejected(link, 1, () => document.querySelector("a")!.className)).toEqual(["optimistic", "again"])
+  })
+})
+
+describe("a server state set after a queued change that the page cannot show", () => {
+  function setting(first: string, again: string, transport: () => Promise<Payload | null>): { index: Slots; report: () => ReturnType<State["set"]> } {
+    const index = mounted(`<div><!--herb-slot:0-->${first}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const state = new State(index, { transport })
+
+    let report: ReturnType<State["set"]> | null = null
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({ state: { query: [{ file: PARTIAL, version: "aaaaaaaa", index: 0 }] } })}</template>`,
+    )
+    state.adopt()
+
+    once(index, "valueWritten", () => {
+      index.update(parent, again)
+      report = state.set("query", "optimistic")
+    })
+    index.update(parent, `outer ${first}`)
+
+    return { index, report: () => report! }
+  }
+
+  const partial = (content: string) => `<!--herb-region:${PARTIAL}:aaaaaaaa:0--><!--herb-slot:0-->${content}<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
+  const keyed = (key: string, content: string) => `<!--herb-slot:1:keyed:${key}-->${partial(content)}<!--/herb-slot:1-->`
+
+  test("leaves the content of another key and restores nothing", async () => {
+    const { index, report } = setting(keyed("a", "first"), keyed("b", "again"), () => Promise.reject(new Error("offline")))
+
+    expect(text(index)).toBe("again")
+    expect(await report()).toEqual({ applied: 0, deferred: [], written: 0, restored: 0, stale: false, failed: true })
+    expect(text(index)).toBe("again")
+  })
+
+  test("leaves the content when the transport throws right away", async () => {
+    const { index, report } = setting(partial("first"), partial("again"), () => {
+      throw new Error("offline")
+    })
+
+    expect(await report()).toEqual({ applied: 0, deferred: [], written: 0, restored: 0, stale: false, failed: true })
+    expect(text(index)).toBe("again")
+  })
+})
+
+describe("a state write that waits for a queued change", () => {
+  test("tells the subscribers when it settled", () => {
+    const partial = `<!--herb-region:${PARTIAL}:aaaaaaaa:0--><!--herb-slot:0-->0<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
+    const index = mounted(`<div><!--herb-slot:0-->${partial}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const state = new State(index, { refetch: "off" })
+    const seen: string[] = []
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [PARTIAL]: {
+            version: "aaaaaaaa",
+            declarations: [{ name: "count", kind: "integer", default: "0", value: 0, scope: "region" }],
+            reads: { count: [0] },
+            presence: {},
+            computed: {},
+            conditionals: {},
+          },
+        },
+      })}</template>`,
+    )
+    state.adopt()
+
+    index.subscribe({
+      valueWritten: () => void seen.push(`written ${text(index)}`),
+      settled: () => void seen.push(`settled ${text(index)}`),
+    })
+    once(index, "valueWritten", () => {
+      index.update(parent, `again ${partial}`)
+      state.setState({ count: 5 }, { scope: { region: index.region(PARTIAL)!, item: null } })
+    })
+    index.update(parent, `outer ${partial}`)
+
+    expect(seen).toEqual(["written outer 0", "written again 0", "written again 5", "settled again 5"])
+  })
+})
+
+describe("a state set in a partial after a queued change that renders the partial again", () => {
+  const partial =
+    `<!--herb-region:${PARTIAL}:aaaaaaaa:0-->` +
+    `<!--herb-slot:0:conditional--><!--herb-branch:0:0-->closed<!--/herb-slot:0-->` +
+    ` <!--herb-slot:1-->false<!--/herb-slot:1-->` +
+    ` <!--herb-slot:2-->false<!--/herb-slot:2-->` +
+    ` <!--herb-slot:4-->false<!--/herb-slot:4-->` +
+    `<button data-herb-slot="3:boolean_attribute:disabled"></button>` +
+    `<!--/herb-region:${PARTIAL}-->`
+
+  function shown(condition: unknown, before: (state: State, index: Slots) => void, around = (_: string, content: string) => content): unknown {
+    const [first, last] = [around("a", partial), around("b", partial)]
+    const index = mounted(
+      `<div><!--herb-slot:0-->${first}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${PARTIAL}:aaaaaaaa"><!--herb-branch:0:0-->closed<!--herb-branch:0:1-->open</template>`,
+    )
+    const parent = index.slot(FILE, 0)!
+    const state = new State(index, { refetch: "off" })
+    const scope = () => ({ region: index.region(PARTIAL)!, item: null })
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [PARTIAL]: {
+            version: "aaaaaaaa",
+            declarations: ["open", "admin"].map((name) => ({ name, kind: "boolean", default: "false", value: false, scope: "region" })),
+            reads: { open: [1], admin: [4] },
+            presence: { 3: ["open", null] },
+            computed: { 2: ["open", { value: true }] },
+            conditionals: { 0: { arms: [{ branch: 1, condition }], else: 0 } },
+          },
+        },
+      })}</template>`,
+    )
+    state.adopt()
+
+    once(index, "valueWritten", () => {
+      before(state, index)
+      index.subscribe({ valueWritten: () => void state.getState("open", { scope: scope() }) })
+      index.update(parent, `again ${last}`)
+      state.setState({ open: true }, { scope: scope() })
+    })
+    index.update(parent, `outer ${first}`)
+
+    return {
+      open: state.getState("open", { scope: scope() }),
+      admin: state.getState("admin", { scope: scope() }),
+      branch: index.slot(PARTIAL, 0)!.branch,
+      text: index.rangeOf(parent).toString().trim(),
+      disabled: document.querySelector("button")!.disabled,
+    }
+  }
+
+  test("holds for the new partial", () => {
+    expect(shown(["open", null], () => {})).toEqual({ open: true, admin: false, branch: 1, text: "again open true true false", disabled: true })
+  })
+
+  test("picks the branch from the other states of the new partial", () => {
+    const condition = { all: [["open", null], ["admin", null]] }
+
+    expect(
+      shown(condition, (state, index) => {
+        state.setState({ admin: true }, { scope: { region: index.region(PARTIAL)!, item: null } })
+      }),
+    ).toEqual({ open: true, admin: false, branch: 0, text: "again closed true true false", disabled: true })
+  })
+
+  test("is not carried to a partial under another key", () => {
+    const keyed = (key: string, content: string) => `<!--herb-slot:1:keyed:${key}-->${content}<!--/herb-slot:1-->`
+
+    expect(shown(["open", null], () => {}, keyed)).toEqual({ open: false, admin: false, branch: 0, text: "again closed false false false", disabled: false })
+  })
+})
+
+describe("a state set in a partial that a derived state of the new partial reads", () => {
+  test("shows the derived state", () => {
+    const partial =
+      `<!--herb-region:${PARTIAL}:aaaaaaaa:0-->` +
+      `<!--herb-slot:0:conditional--><!--herb-branch:0:0-->idle<!--/herb-slot:0-->` +
+      `<button data-herb-slot="1:boolean_attribute:disabled"></button>` +
+      `<!--/herb-region:${PARTIAL}-->`
+    const index = mounted(
+      `<div><!--herb-slot:0-->${partial}<!--/herb-slot:0--></div>` +
+        `<template data-herb-region="${PARTIAL}:aaaaaaaa"><!--herb-branch:0:0-->idle<!--herb-branch:0:1-->busy</template>`,
+    )
+    const parent = index.slot(FILE, 0)!
+    const state = new State(index, { refetch: "off" })
+    const scope = () => ({ region: index.region(PARTIAL)!, item: null })
+    const flag = (name: string) => ({ name, kind: "boolean", default: "false", value: false, scope: "region" })
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [PARTIAL]: {
+            version: "aaaaaaaa",
+            declarations: [flag("pending"), flag("failed"), { ...flag("busy"), default: "pending || failed", derived: { any: [["pending", null], ["failed", null]] } }],
+            reads: { pending: [], failed: [], busy: [] },
+            presence: { 1: ["busy", null] },
+            computed: {},
+            conditionals: { 0: { arms: [{ branch: 1, condition: ["busy", null] }], else: 0 } },
+          },
+        },
+      })}</template>`,
+    )
+    state.adopt()
+
+    once(index, "valueWritten", () => {
+      state.setState({ failed: true }, { scope: scope() })
+      index.update(parent, `again ${partial}`)
+      state.setState({ pending: true }, { scope: scope() })
+    })
+    index.update(parent, `outer ${partial}`)
+
+    expect({
+      states: ["pending", "failed", "busy"].map((name) => state.getState(name, { scope: scope() })),
+      text: index.rangeOf(parent).toString(),
+      disabled: document.querySelector("button")!.disabled,
+    }).toEqual({ states: [true, false, true], text: "again busy", disabled: true })
   })
 })
