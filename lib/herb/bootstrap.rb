@@ -9,6 +9,7 @@ module Herb
     PRISM_VENDOR_DIR = File.join(ROOT_PATH, "vendor", "prism")
 
     PRISM_ENTRIES = [
+      "LICENSE.md",
       "config.yml",
       "Rakefile",
       "src/",

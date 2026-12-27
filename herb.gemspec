@@ -23,20 +23,20 @@ Gem::Specification.new do |spec|
   spec.files = Dir[
     "herb.gemspec",
     "LICENSE.txt",
-    "Makefile",
-    "Rakefile",
     "README.md",
-    "config.yml",
-    "config/**/*.yml",
+    "config/options.yml",
     "lib/**/*.rb",
     "lib/**/*.yml",
     "sig/**/*.rbs",
     "sig/manifest.yaml",
     "src/**/*.{c,h}",
     "ext/**/*.{c,h}",
-    "templates/**/*.{rb,erb}",
-    "vendor/prism/**/*",
+    "vendor/prism/LICENSE.md",
+    "vendor/prism/{include,src}/**/*.{c,h}",
     "exe/*"
+  ] - [
+    "vendor/prism/src/json.c",
+    "vendor/prism/src/prettyprint.c"
   ]
 
   spec.bindir = "exe"

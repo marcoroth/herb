@@ -14,7 +14,7 @@ const NUMERIC_NAME = /^\d+$/
 
 export interface CollectionsDelegate {
   building<T>(cause: BuildCause, work: () => T): T
-  scan(roots: Node | Node[], context?: ScanContext): ScanResult
+  scanWritten(nodes: Node[], context?: ScanContext): ScanResult
   recordBuilt(slot: Slot, item: Item): void
   announceItemAdded(slot: Slot, key: string, item: Item | null): void
   announceItemRemoved(slot: Slot, key: string, item: Item | null): void
@@ -184,7 +184,7 @@ export class Collections {
       prepare: (copy) => this.prepareItem(copy, slot, key),
     })
 
-    this.delegate.scan(added, { region: slot.region, slot, item: slot.item })
+    this.delegate.scanWritten(added, { region: slot.region, slot, item: slot.item })
 
     this.journal.record(slot, () => (live) => {
       const made = live.items.get(key)
@@ -280,7 +280,7 @@ export class Collections {
 
         target.parentNode?.insertBefore(copy, target)
 
-        this.delegate.scan(added, { region: live.region, slot: live, item: live.item })
+        this.delegate.scanWritten(added, { region: live.region, slot: live, item: live.item })
 
         this.delegate.announceItemAdded(live, item.key, live.items.get(item.key) ?? null)
       }

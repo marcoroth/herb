@@ -241,6 +241,16 @@ Each rule can be configured with the following options:
 - **`exclude`**: Array of glob patterns - Exclude files from this rule (always applied)
 - `frameworks`: Array of `ruby`, `actionview`, `hanami`, or `sinatra` - Only run the rule when the project's `framework` is one of these (overrides the rule's own default)
 
+### Enabling Rules from the Command Line <Badge type="tip" text="^0.12.0" />
+
+Use `--enable` to turn on rules without editing `.herb.yml` by hand. It accepts a comma-separated list and can be passed multiple times:
+
+```bash
+herb-lint --enable html-no-title-attribute,html-no-style-elements
+```
+
+Each rule gets `enabled: true`, and the rest of the file, including your comments, is kept. If the project doesn't have a `.herb.yml` yet, Herb creates one.
+
 ### Enabling Framework-Specific Rules
 
 Setting `enabled: true` on a rule runs it whatever `framework` is set to. Combined with `only`, this lets a project that renders most of its templates without Action View apply Action View rules to the directories that do use it:
@@ -615,7 +625,7 @@ linter:
 ```
 
 ::: warning Editing aliased values
-Commands that write to `.herb.yml`, such as the VS Code settings commands and `herb lint --disable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
+Commands that write to `.herb.yml`, such as the VS Code settings commands and `herb-lint --enable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
 :::
 
 Top-level keys that are not prefixed with `x-` are still validated, so a typo like `linterr:` is reported rather than silently ignored.

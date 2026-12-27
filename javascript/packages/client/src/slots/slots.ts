@@ -25,12 +25,11 @@ import { Statics } from "./statics"
 import { Manifests } from "./manifests"
 import { Collections } from "./collections"
 import { RegionIndex } from "./region-index"
-import { sameSlot, WriteQueue } from "./write-queue"
+import { sameSlot, WHOLE_REGION, WriteQueue } from "./write-queue"
 import { ElementObserver } from "../shared/element-observer"
 
 import { applyPayload } from "./apply"
 
-import { itemPath } from "./address"
 import { ancestorsOf, descendantsOf } from "./tree"
 import { ITEM_STATICS, branchKey, branchOf, itemStaticsKey, keyedSlotMarker, slotOpenIndex } from "../markup/markers"
 import { adoptedInto, unwrapForeign, blankSeeds, blankSlots, interpolateParts, valuesIn, withoutMarkers, fillSlots, replaceProvisional, decodedText } from "../markup/fragments"
@@ -42,7 +41,7 @@ import type { BindingEntry, TemplateManifest } from "./manifests"
 import type { ElementObserverDelegate } from "../shared/element-observer"
 import type { CollectionsDelegate } from "./collections"
 import type { RegionIndexDelegate } from "./region-index"
-import type { JournalDelegate, SlotFinder } from "./journal"
+import type { JournalDelegate } from "./journal"
 import type { Place } from "./write-queue"
 
 import type { AddItemOptions, AttributeParts, ApplyMode, BuildCause, Built, Inverse, SlotsDelegate, ApplyOptions, ApplyReport, Item, ItemMap, ItemPlan, ItemStep, Occurrence, Payload, Placement, Region, ScanContext, RenderMode, RevertToken, ScanResult, ShownKey, Slot, SlotAddress, SlotEventDetail, SlotMap, SlotOperation, SlotValue, SlotValues, StaticsIdentity, TransactionResult } from "../types"
@@ -60,6 +59,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   private unsaved = new WeakSet<Item>()
   private writing = new Set<Slot>()
   private queue = new WriteQueue()
+  private restored: Set<Region> | null = null
   private delegates = new Set<SlotsDelegate>()
   private elements: ElementObserver | null = null
   private unobserve: (() => void) | null = null
@@ -175,6 +175,16 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.index.scan(roots, context)
   }
 
+  scanWritten(nodes: Node[], context?: ScanContext): ScanResult {
+    const result = this.scan(nodes, context)
+
+    for (const region of result.regions) {
+      this.restored?.add(region)
+    }
+
+    return result
+  }
+
   locate(node: Node): Placement | null {
     return this.index.locate(node)
   }
@@ -247,8 +257,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.index.slotAt(address)
   }
 
-  enclosing(slot: Slot): Slot[] {
-    return this.index.enclosing(slot)
+  surrounding(slot: Slot): Slot[] {
+    return this.index.surrounding(slot)
   }
 
   get size(): number {
@@ -316,7 +326,17 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   addressOf(slot: Slot): SlotAddress {
-    return { region: slot.region, path: itemPath(slot.item), index: slot.index, place: this.index.placeOf(slot) }
+    const path: ItemStep[] = []
+
+    let item = slot.item
+
+    while (item) {
+      path.unshift({ collection: item.collection.index, key: item.key })
+
+      item = item.collection.item
+    }
+
+    return { region: slot.region, path, index: slot.index }
   }
 
   private swapBranch(slot: Slot, branch: number | null, dynamics: SlotValues): boolean {
@@ -468,7 +488,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     range.deleteContents()
     range.insertNode(adopted)
 
-    return this.scan(added, context)
+    return this.scanWritten(added, context)
   }
 
   private writeFragment(slot: Slot, fragment: DocumentFragment): HTMLElement | null {
@@ -661,12 +681,16 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return { regions: [], slots: [] }
     }
 
-    return this.queue.outside(() => this.writeContent(slot, html))
+    return this.outside(() => this.writeContent(slot, html))
   }
 
-  afterWrite(slot: Slot, write: (live: Slot) => void): boolean {
+  afterWrite(slot: Slot, write: (live: Slot) => void, dropped?: () => void): boolean {
+    if (this.afterPending(slot, write, dropped)) {
+      return true
+    }
+
     if (!this.busy(slot)) {
-      return this.afterPending(slot, write)
+      return false
     }
 
     const deferred = this.journal.deferred(this.built ? this.withinBuild(write) : write)
@@ -678,6 +702,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       write: () => {
         if (connected(slot.anchor)) {
           deferred(slot)
+        } else {
+          dropped?.()
         }
       },
     })
@@ -685,7 +711,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return true
   }
 
-  afterPending(slot: Slot, write: (live: Slot) => void): boolean {
+  afterPending(slot: Slot, write: (live: Slot) => void, dropped?: () => void): boolean {
     if (this.queue.empty) {
       return false
     }
@@ -713,6 +739,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
         if (live && connected(live.anchor) && this.shows(live, keys)) {
           deferred(live)
+        } else {
+          dropped?.()
         }
       },
     })
@@ -720,33 +748,105 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return true
   }
 
+  afterRendering(region: Region, item: Item | null, write: (live: Region, item: Item | null) => void): void {
+    if (this.queue.empty) {
+      return
+    }
+
+    const place: Place = {
+      address: { region, path: [], index: WHOLE_REGION },
+      within: this.index.surroundingRegion(region).map((outer) => this.positionOf(outer)),
+    }
+
+    if (!this.queue.blocks(place)) {
+      return
+    }
+
+    const keys = this.addressed(this.index.keyedAroundRegion(region))
+    const itemKeys = item ? this.keysAround(item.collection) : []
+    const deferred = this.journal.deferred(write)
+
+    this.queue.add({
+      places: [place],
+      follows: true,
+      ready: () => this.writing.size === 0 || this.index.shown(this.index.rendering(region)),
+      write: () => {
+        const live = this.index.rendering(region)
+
+        if (live === region || !this.showsAll(keys, this.addressed(this.index.keyedAroundRegion(live)))) {
+          return
+        }
+
+        const collection = item ? this.index.follow({ ...this.positionOf(item.collection), region: live }) : null
+        const kept = (item && collection?.items.get(item.key)) ?? null
+
+        if (!item || (collection && kept && this.shows(collection, itemKeys))) {
+          deferred(live, kept)
+        }
+      },
+    })
+  }
+
   mustWait(inverse: Inverse): boolean {
     return this.isBusy(inverse.address) || (!this.queue.empty && this.queue.blocks(this.placeOfInverse(inverse)))
   }
 
-  afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void {
-    const shown = new Set(inverses.map((inverse) => inverse.address.region).filter((region) => this.index.shown(region)))
-    const find: SlotFinder = ({ address, keys }) => {
-      const live = this.slotAt(address)
+  restorer(): (inverse: Inverse) => void {
+    const restored = new Set<Region>()
 
-      return live && (!shown.has(address.region) || this.shows(live, keys)) ? live : null
+    return ({ address, keys, restore }) => {
+      const region = this.index.rendering(address.region)
+
+      if (region !== address.region && !restored.has(region)) {
+        return
+      }
+
+      const live = this.slotAt({ ...address, region })
+
+      if (live && connected(live.anchor) && this.shows(live, keys)) {
+        this.restoring(restored, () => restore(live))
+      }
     }
+  }
 
+  private outside<T>(work: () => T): T {
+    return this.restoring(null, () => this.queue.outside(work))
+  }
+
+  private restoring<T>(restored: Set<Region> | null, work: () => T): T {
+    const previous = this.restored
+
+    this.restored = restored
+
+    try {
+      return work()
+    } finally {
+      this.restored = previous
+    }
+  }
+
+  afterWrites(inverses: Inverse[], write: () => void): void {
     this.queue.add({
       places: inverses.map((inverse) => this.placeOfInverse(inverse)),
       follows: true,
       ready: () => !inverses.some((inverse) => this.isBusy(inverse.address)),
-      write: () => this.queue.outside(() => write(find)),
+      write: () => this.outside(write),
     })
   }
 
   keysAround(slot: Slot): ShownKey[] {
-    return this.index.keyedAround(slot).map(({ collection, key }) => ({ address: this.positionOf(collection), key }))
+    return this.addressed(this.index.keyedAround(slot))
+  }
+
+  private addressed(keyed: Pick<Item, "collection" | "key">[]): ShownKey[] {
+    return keyed.map(({ collection, key }) => ({ address: this.positionOf(collection), key }))
   }
 
   private shows(slot: Slot, keys: ShownKey[]): boolean {
-    const shown = this.keysAround(slot)
+    return this.showsAll(keys, this.keysAround(slot))
+  }
 
+  private showsAll(keys: ShownKey[], shown: ShownKey[]): boolean {
     return keys.every(({ address, key }) => shown.some((live) => live.key === key && sameSlot(live.address, address)))
   }
 
@@ -757,7 +857,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   private placeOf(slot: Slot): Place {
-    return { address: this.positionOf(slot), within: this.enclosing(slot).map((outer) => this.positionOf(outer)) }
+    return { address: this.positionOf(slot), within: this.index.surrounding(slot).map((outer) => this.positionOf(outer)) }
   }
 
   private placeOfInverse(inverse: Inverse): Place {
@@ -775,7 +875,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       }
     }
 
-    return { region: slot.region, path, index: slot.index, place: [] }
+    return { region: slot.region, path, index: slot.index }
   }
 
   private ordered<T>(slot: Slot, later: (live: Slot) => void, queued: T, write: () => T): T {
@@ -783,7 +883,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return queued
     }
 
-    return this.queue.outside(write)
+    return this.outside(write)
   }
 
   private isBusy(address: SlotAddress): boolean {
@@ -848,7 +948,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
         element.replaceWith(replacement)
         this.index.forget(slot)
 
-        return parent ? this.scan([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
+        return parent ? this.scanWritten([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
       })
 
       focused?.focus()
@@ -1167,7 +1267,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    return this.queue.outside(() => this.building("client", () => this.exclusively(slot, () => this.swapBranch(slot, branch, dynamics))))
+    return this.outside(() => this.building("client", () => this.exclusively(slot, () => this.swapBranch(slot, branch, dynamics))))
   }
 
   rebuildKeyed(slot: Slot, key: string, dynamics: SlotValues = {}): boolean {
@@ -1183,7 +1283,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       return false
     }
 
-    return this.queue.outside(() => this.building("client", () => this.exclusively(slot, () => this.swapKeyed(slot, key, dynamics))))
+    return this.outside(() => this.building("client", () => this.exclusively(slot, () => this.swapKeyed(slot, key, dynamics))))
   }
 
   private swapKeyed(slot: Slot, key: string, dynamics: SlotValues): boolean {
@@ -1335,7 +1435,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   announceBranchMaterial(slot: Slot): void {
-    this.queue.outside(() => this.announce(slot, "branch-material", (delegate) => delegate.branchMaterial?.(slot), {}))
+    this.outside(() => this.announce(slot, "branch-material", (delegate) => delegate.branchMaterial?.(slot), {}))
   }
 
   announceItemAdded(slot: Slot, key: string, item: Item | null): void {

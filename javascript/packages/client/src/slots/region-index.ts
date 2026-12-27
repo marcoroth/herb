@@ -2,11 +2,10 @@ import { ancestorsOf, descendantsOf, link, unlink } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
 import { anchorEntries, anchorKind, anchorNodeOf, connected, encloses, holdsContent, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
-import { itemPath, samePath } from "./address"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
-import type { Item, ItemMap, Occurrence, OpenSlot, ParseState, Placement, PlaceStep, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
+import type { Item, ItemMap, Occurrence, OpenSlot, ParseState, Placement, Region, RegionRange, ScanContext, ScanResult, Slot, SlotAddress, SlotMap } from "../types"
 import type { BranchMarker, ItemCloseMarker, ItemOpenMarker, MarkerData, RegionCloseMarker, RegionOpenMarker, SeedsMarker, SlotCloseMarker, SlotOpenMarker } from "../markup/markers"
 
 function depth(state: ParseState): string {
@@ -16,6 +15,8 @@ function depth(state: ParseState): string {
 function rangeAround(region: Region, node: Node): RegionRange | null {
   return region.ranges.find((range) => withinRegionRange(range, node)) ?? null
 }
+
+type Holder = Pick<Slot, "region" | "item">
 
 export interface RegionIndexDelegate {
   pruneItems(slot: Slot): void
@@ -198,14 +199,7 @@ export class RegionIndex {
   }
 
   slotAt(address: SlotAddress): Slot | null {
-    const region = this.rendering(address.region)
-    const slot = this.slotOf(region, address)
-
-    return slot && (region === address.region || samePlace(this.placeOf(slot), address.place)) ? slot : null
-  }
-
-  private slotOf(region: Region, address: SlotAddress): Slot | null {
-    let owner = region.slots
+    let owner = address.region.slots
 
     for (const step of address.path) {
       const items = owner.get(step.collection)?.items.get(step.key)
@@ -217,44 +211,7 @@ export class RegionIndex {
       owner = items.slots
     }
 
-    const slot = owner.get(address.index)
-
-    return slot && anchorNodeOf(slot).parentNode ? slot : null
-  }
-
-  placeOf(slot: Slot): PlaceStep[] {
-    return this.holding(slot).slice(1).map(({ region, slot: outer, item }) => ({ region, slot: outer?.index ?? null, path: itemPath(item) }))
-  }
-
-  enclosing(slot: Slot): Slot[] {
-    const around = this.holding(slot).flatMap((placement) => (placement.slot ? [placement.slot, ...ancestorsOf(placement.slot)] : []))
-    const found = new Set([...ancestorsOf(slot), ...around])
-
-    found.delete(slot)
-
-    return [...found]
-  }
-
-  private holding(slot: Slot): Placement[] {
-    const found: Placement[] = []
-
-    let node: Node = anchorNodeOf(slot)
-    let item = slot.item
-
-    for (let region: Region | null = slot.region; region; region = region.parent) {
-      const range = rangeAround(region, node)
-
-      if (!range) {
-        break
-      }
-
-      found.push(this.placementIn(region, node, item))
-
-      node = range.start
-      item = region.item
-    }
-
-    return found
+    return owner.get(address.index) ?? null
   }
 
   follow(address: SlotAddress): Slot | null {
@@ -309,9 +266,54 @@ export class RegionIndex {
     return region.ranges.some((range) => range.start.isConnected)
   }
 
+  surrounding(slot: Slot): Slot[] {
+    const found = new Set([...ancestorsOf(slot), ...this.holdersOf(this.placementsOf(slot))])
+
+    found.delete(slot)
+
+    return [...found]
+  }
+
   keyedAround(slot: Slot): Pick<Item, "collection" | "key">[] {
-    const around = this.enclosing(slot)
-    const held = [slot, ...around, ...this.holding(slot)].map((holder) => holder.item)
+    const around = this.surrounding(slot)
+
+    return this.keyedAmong(around, [slot, ...around, ...this.placementsOf(slot)])
+  }
+
+  surroundingRegion(region: Region): Slot[] {
+    return [...new Set(this.holdersOf(this.placementsAround(region)))]
+  }
+
+  keyedAroundRegion(region: Region): Pick<Item, "collection" | "key">[] {
+    const around = this.surroundingRegion(region)
+
+    return this.keyedAmong(around, [...around, ...this.placementsAround(region)])
+  }
+
+  private placementsOf(slot: Slot): Placement[] {
+    return this.outwards(anchorNodeOf(slot), slot.region, slot.item)
+  }
+
+  private placementsAround(region: Region): Placement[] {
+    return region.ranges.flatMap(({ start }) => this.outwards(start, region.parent, region.item))
+  }
+
+  private outwards(node: Node, region: Region | null, item: Item | null): Placement[] {
+    const range = region && rangeAround(region, node)
+
+    if (!region || !range) {
+      return []
+    }
+
+    return [this.placementIn(region, node, item), ...this.outwards(range.start, region.parent, region.item)]
+  }
+
+  private holdersOf(placements: Placement[]): Slot[] {
+    return placements.flatMap(({ slot }) => (slot ? [slot, ...ancestorsOf(slot)] : []))
+  }
+
+  private keyedAmong(around: Slot[], holders: Holder[]): Pick<Item, "collection" | "key">[] {
+    const held = holders.map((holder) => holder.item)
     const items = new Set<Item>()
 
     for (const start of held) {
@@ -986,11 +988,4 @@ export class RegionIndex {
 
 function sameRendering(region: Region, other: Region): boolean {
   return region.file === other.file && region.version === other.version && region.occurrence === other.occurrence
-}
-
-function samePlace(place: PlaceStep[], other: PlaceStep[]): boolean {
-  return (
-    place.length === other.length &&
-    place.every((step, position) => sameRendering(step.region, other[position].region) && step.slot === other[position].slot && samePath(step.path, other[position].path))
-  )
 }

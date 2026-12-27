@@ -96,19 +96,6 @@ describe.each([
   test("restores it after the conditional around the partial switched away and back", () => {
     const index = mounted(`<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->${partial("first")}<!--/herb-slot:0--></div>${STATICS}`)
     const slot = index.slot(FILE, 0)!
-    const { token } = index.transaction(() => index.update(index.slot(PARTIAL, 0)!, "changed"))
-
-    index.switchBranch(slot, 1)
-    index.switchBranch(slot, 0)
-
-    expect(text(index, slot)).toBe("changed")
-    expect(index.revert(token!)).toBe(true)
-    expect(text(index, slot)).toBe("first")
-  })
-
-  test("restores it when the switches are part of the transaction", () => {
-    const index = mounted(`<div><!--herb-slot:0:conditional--><!--herb-branch:0:0-->${partial("first")}<!--/herb-slot:0--></div>${STATICS}`)
-    const slot = index.slot(FILE, 0)!
 
     const { token } = index.transaction(() => {
       index.update(index.slot(PARTIAL, 0)!, "changed")

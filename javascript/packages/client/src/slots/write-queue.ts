@@ -1,6 +1,6 @@
-import { samePath } from "./address"
-
 import type { SlotAddress } from "../types"
+
+export const WHOLE_REGION = -1
 
 type Order = number[]
 
@@ -41,7 +41,8 @@ export function sameSlot(left: SlotAddress, right: SlotAddress): boolean {
     left.region.version === right.region.version &&
     left.region.occurrence === right.region.occurrence &&
     left.index === right.index &&
-    samePath(left.path, right.path)
+    left.path.length === right.path.length &&
+    left.path.every((step, position) => step.collection === right.path[position].collection && step.key === right.path[position].key)
   )
 }
 

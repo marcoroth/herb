@@ -40,11 +40,17 @@ export class Outbox {
     const insertInto = (slot: Slot) => {
       const item = this.slots.addItem(slot, key, { values: options.values, text: true })
 
+      if (this.records.get(key) !== record) {
+        this.slots.dismissItem(slot, key)
+
+        return
+      }
+
       if (item) {
+        record.slot = slot
+
         this.slots.markUnsaved(item)
         this.setStates(slot, item, { pending: true, failed: false })
-
-        record.slot = slot
       }
     }
 
@@ -66,10 +72,11 @@ export class Outbox {
       }
     }
 
+    this.records.set(key, record)
+
     const pending = transitionMutation(insert, (slot && hostOf(slot.anchor)) || document)
 
     record.inserted = inserted ? undefined : pending
-    this.records.set(key, record)
 
     return this.enqueue(record)
   }

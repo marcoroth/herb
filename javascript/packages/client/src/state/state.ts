@@ -21,7 +21,7 @@ import { collectionIn, scopeOf, scoped } from "./scopes"
 import { declarationSpot, declared, declaredValue } from "./declarations"
 
 import type { Slots } from "../slots/slots"
-import type { Conditional } from "./types"
+import type { Announcement, Conditional, StateBucket } from "./types"
 import type { RefreshDelegate, RefreshReport } from "./refresh"
 import type { StateKind, StateValue } from "./values"
 import type { Built, Item, Payload, Region, Slot } from "../types"
@@ -42,12 +42,16 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
   private readonly refetch: Refresh
   private readonly declared = new Map<string, StateManifest>()
   private readonly scoped: ScopeStore = new Map()
+  private readonly announced = new WeakMap<StateScope, Map<string, Announcement>>()
+  private readonly written = new WeakMap<StateBucket, Map<string, number>>()
   private readonly seeds: Seeds
   private readonly counts: Counts
   private readonly bound = new BoundInputs(this)
   private readonly options: ResolvedStateOptions
   private readonly fragments: Fragments
 
+  private writes = 0
+  private announcements = 0
   private elements: ElementObserver | null = null
   private unobserveElements: (() => void) | null = null
   private unsubscribe: (() => void) | null = null
@@ -412,10 +416,14 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
   }
 
   setState(values: StateValues, options: ScopedSetOptions = {}): boolean {
-    return this.slots.building("client", () => this.writeState(values, options))
+    return this.setStateAt((this.writes += 1), values, options)
   }
 
-  private writeState(values: StateValues, options: ScopedSetOptions): boolean {
+  private setStateAt(order: number, values: StateValues, options: ScopedSetOptions): boolean {
+    return this.slots.building("client", () => this.writeState(order, values, options))
+  }
+
+  private writeState(order: number, values: StateValues, options: ScopedSetOptions): boolean {
     const names = Object.keys(values)
     if (names.length === 0) {
       return false
@@ -464,7 +472,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     let outcome = true
 
     for (const [scope, bucket] of forwarded) {
-      outcome = this.setState(bucket, { scope }) && outcome
+      outcome = this.setStateAt(order, bucket, { scope }) && outcome
     }
 
     const own = Object.keys(writes)
@@ -526,13 +534,22 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     const counted = this.counts.declarationsIn(manifest).map((declaration) => ({ name: declaration.name, previous: this.valueAt(declaration.name, regionScope) }))
     const countDependents = this.derivedDependents(manifest, regionScope, counted.map((entry) => entry.name)).map((name) => ({ name, previous: this.valueAt(name, regionScope) }))
 
+    const began = this.announcements
     const snapshots = this.snapshotBound([...groups.keys(), regionScope])
+
+    for (const [scope, grouped] of groups) {
+      this.carry(order, scope, Object.fromEntries(grouped.map((name) => [name, writes[name]])))
+    }
 
     for (const [name, value] of Object.entries(writes)) {
       const target = scopes.get(name) ?? resolved
 
-      this.store(target, name, value)
-      this.writeValueSlots(manifest, target, name, value)
+      if (this.overtaken(order, target, name)) {
+        continue
+      }
+
+      this.store(order, target, name, value)
+      this.writeValueSlots(manifest, target, name)
     }
 
     const recomputedBy = new Map<StateScope, string[]>()
@@ -550,7 +567,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         }
 
         recomputed.push(dependent.name)
-        this.writeValueSlots(manifest, scope, dependent.name, value)
+        this.writeValueSlots(manifest, scope, dependent.name)
       }
 
       const changed = [...grouped, ...recomputed]
@@ -571,7 +588,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
       }
 
       recounted.push(entry.name)
-      this.writeValueSlots(manifest, regionScope, entry.name, value)
+      this.writeValueSlots(manifest, regionScope, entry.name)
     }
 
     if (recounted.length > 0) {
@@ -582,25 +599,21 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     }
 
     for (const [name, value] of Object.entries(writes)) {
-      this.announceState(scopes.get(name) ?? resolved, name, value, previous.get(name) ?? null)
+      const target = scopes.get(name) ?? resolved
+
+      if (!this.overtaken(order, target, name)) {
+        this.announceState(target, name, value, previous.get(name) ?? null)
+      }
     }
 
     for (const [scope, list] of dependents) {
       for (const dependent of list) {
-        const value = this.valueAt(dependent.name, scope)
-
-        if (value !== dependent.previous) {
-          this.announceState(scope, dependent.name, value, dependent.previous)
-        }
+        this.announceChange(began, scope, dependent.name, dependent.previous)
       }
     }
 
     for (const entry of [...counted, ...countDependents]) {
-      const value = this.valueAt(entry.name, regionScope)
-
-      if (value !== entry.previous) {
-        this.announceState(regionScope, entry.name, value, entry.previous)
-      }
+      this.announceChange(began, regionScope, entry.name, entry.previous)
     }
 
     const changed = own.filter((name) => {
@@ -610,11 +623,11 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     })
 
     for (const [scope, grouped] of groups) {
-      this.propagateToBound(scope, [...grouped, ...(recomputedBy.get(scope) ?? [])], snapshots)
+      this.propagateToBound(scope, [...grouped, ...(recomputedBy.get(scope) ?? [])], snapshots, began)
     }
 
     if (recounted.length > 0) {
-      this.propagateToBound(regionScope, recounted, snapshots)
+      this.propagateToBound(regionScope, recounted, snapshots, began)
     }
 
     if (changed.length > 0) {
@@ -707,7 +720,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     return snapshots
   }
 
-  private propagateToBound(scope: StateScope, changed: string[], snapshots: Map<Region, Map<string, StateValue>>): void {
+  private propagateToBound(scope: StateScope, changed: string[], snapshots: Map<Region, Map<string, StateValue>>, began: number): void {
     for (const { region, binding } of this.boundChildren(scope)) {
       const names = Object.entries(binding.states)
         .filter(([, parent]) => changed.includes(parent))
@@ -728,7 +741,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
       const recomputed: string[] = []
 
       for (const name of names) {
-        this.writeValueSlots(manifest, childScope, name, this.valueAt(name, childScope))
+        this.writeValueSlots(manifest, childScope, name)
       }
 
       for (const dependent of this.derivedDependents(manifest, childScope, names)) {
@@ -739,7 +752,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         }
 
         recomputed.push(dependent)
-        this.writeValueSlots(manifest, childScope, dependent, value)
+        this.writeValueSlots(manifest, childScope, dependent)
       }
 
       const all = [...names, ...recomputed]
@@ -750,10 +763,14 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
       this.writeComputed(manifest, childScope, all)
 
       for (const name of all) {
-        this.announceState(childScope, name, this.valueAt(name, childScope), before.get(name) ?? null)
+        if (this.announcedSince(began, childScope, name)) {
+          this.announceChange(began, childScope, name, null)
+        } else {
+          this.announceState(childScope, name, this.valueAt(name, childScope), before.get(name) ?? null)
+        }
       }
 
-      this.propagateToBound(childScope, all, snapshots)
+      this.propagateToBound(childScope, all, snapshots, began)
       this.requestReadRefetch(manifest, childScope, all)
     }
   }
@@ -1115,26 +1132,25 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     return this.declaration(manifest, scope, name)
   }
 
-  private store(scope: StateScope, name: string, value: StateValue): void {
+  private store(order: number, scope: StateScope, name: string, value: StateValue): void {
     this.seeds.valueFor(name, scope)
 
-    scoped(this.scoped, scope).set(name, value)
+    const bucket = scoped(this.scoped, scope)
+    const written = this.written.get(bucket) ?? new Map<string, number>()
 
-    this.carry(scope, name, value)
+    bucket.set(name, value)
+    written.set(name, order)
+
+    this.written.set(bucket, written)
   }
 
-  private carry(scope: StateScope, name: string, value: StateValue): void {
-    const slots = [...(scope.item?.slots ?? scope.region.slots).values()]
-    const slot = slots.find((candidate) => !candidate.parent) ?? slots[0]
+  private overtaken(order: number, scope: StateScope, name: string): boolean {
+    return (this.written.get(scoped(this.scoped, scope))?.get(name) ?? 0) > order
+  }
 
-    if (!slot) {
-      return
-    }
-
-    this.slots.afterPending(slot, (live) => {
-      if (live.region !== scope.region) {
-        this.setState({ [name]: value }, { scope: this.scopeAt(live, scope) })
-      }
+  private carry(order: number, scope: StateScope, values: StateValues): void {
+    this.slots.afterRendering(scope.region, scope.item, (region, item) => {
+      this.setStateAt(order, values, { scope: scopeOf(region, item) })
     })
   }
 
@@ -1168,7 +1184,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     return false
   }
 
-  private writeValueSlots(manifest: StateManifest, scope: StateScope, name: string, value: StateValue): void {
+  private writeValueSlots(manifest: StateManifest, scope: StateScope, name: string): void {
     const computed = manifest.computed ?? {}
 
     for (const index of manifest.reads[name] ?? []) {
@@ -1182,9 +1198,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
             return
           }
 
-          const resolved = placed.scope === scope ? value : this.valueAt(name, placed.scope)
-
-          this.write(placed.slot, printValue(resolved))
+          this.write(placed.slot, printValue(this.valueAt(name, placed.scope)))
           this.slots.claim(placed.slot)
         })
       }
@@ -1345,7 +1359,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
   countsChanged(manifest: StateManifest, scope: StateScope, changes: StateChange[]): void {
     for (const entry of changes) {
-      this.writeValueSlots(manifest, scope, entry.name, entry.value)
+      this.writeValueSlots(manifest, scope, entry.name)
     }
 
     const names = changes.map((entry) => entry.name)
@@ -1399,7 +1413,30 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     return found
   }
 
+  private announcedSince(began: number, scope: StateScope, name: string): Announcement | null {
+    const last = this.announced.get(scopeOf(scope.region, scope.item))?.get(name)
+
+    return last && last.position > began ? last : null
+  }
+
+  private announceChange(began: number, scope: StateScope, name: string, previous: StateValue): void {
+    const announced = this.announcedSince(began, scope, name)
+    const last = announced ? announced.value : previous
+    const value = this.valueAt(name, scope)
+
+    if (value !== last) {
+      this.announceState(scope, name, value, last)
+    }
+  }
+
   private announceState(scope: StateScope, name: string, value: StateValue, previous: StateValue): void {
+    const at = scopeOf(scope.region, scope.item)
+    const announced = this.announced.get(at) ?? new Map<string, Announcement>()
+
+    this.announcements += 1
+    announced.set(name, { value, position: this.announcements })
+    this.announced.set(at, announced)
+
     if (typeof document === "undefined") {
       return
     }
@@ -1463,7 +1500,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         continue
       }
 
-      this.writeValueSlots(manifest, scope, name, value)
+      this.writeValueSlots(manifest, scope, name)
     }
 
     const declared = manifest.declarations.map((declaration) => declaration.name)
@@ -1521,9 +1558,8 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
     for (const [name, indices] of Object.entries(manifest.reads)) {
       const scope = this.scopeFor(at, name) ?? at
-      const value = this.getState(name, { scope })
 
-      if (value === undefined) {
+      if (this.getState(name, { scope }) === undefined) {
         continue
       }
 
@@ -1535,7 +1571,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
         }
 
         this.whenPlaced({ slot, scope }, (placed) => {
-          this.write(placed.slot, printValue(placed.slot === slot ? value : this.valueAt(name, placed.scope)))
+          this.write(placed.slot, printValue(this.valueAt(name, placed.scope)))
           this.slots.claim(placed.slot)
         })
       }

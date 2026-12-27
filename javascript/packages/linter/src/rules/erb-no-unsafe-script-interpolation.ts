@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, isJavaScriptTagBlock, javaScriptTagBlockContent } from "../utils/rule-utils.js"
 import { PrismVisitor } from "@herb-tools/core"
 
 import {
@@ -13,7 +13,7 @@ import {
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, HTMLElementNode, Node, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
+import type { ParseResult, HTMLElementNode, ERBBlockNode, Node, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
 
 const SERIALIZE_METHOD_NAMES = new Set([
   "to_json",
@@ -78,6 +78,8 @@ function isSerializedOutput(node: PrismNode | null | undefined): boolean {
 }
 
 class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
+  private checkedNodes = new Set<ERBContentNode>()
+
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (!isHTMLOpenTagNode(node.open_tag)) {
       super.visitHTMLElementNode(node)
@@ -89,6 +91,14 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
     }
 
     super.visitHTMLElementNode(node)
+  }
+
+  visitERBBlockNode(node: ERBBlockNode): void {
+    if (isJavaScriptTagBlock(node)) {
+      this.checkNodesForUnsafeOutput(javaScriptTagBlockContent(node))
+    }
+
+    super.visitERBBlockNode(node)
   }
 
   private checkScriptElement(node: HTMLElementNode): void {
@@ -114,6 +124,10 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
   }
 
   private checkOutputNode(node: ERBContentNode): void {
+    if (this.checkedNodes.has(node)) return
+
+    this.checkedNodes.add(node)
+
     const prismNode = node.prismNode
 
     if (isSerializedOutput(prismNode)) return
