@@ -165,6 +165,60 @@ describe("a write to a child slot made after a queued change to its parent", () 
   })
 })
 
+describe("a write to a slot that is being written, made after a queued change to its parent", () => {
+  function writing(work: (index: Slots, parent: Slot, slot: Slot) => void): string {
+    const index = mounted(`<div><!--herb-slot:0-->${child("first")}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const slot = index.slot(FILE, 1)!
+
+    once(index, "valueWritten", () => work(index, parent, slot))
+    index.update(slot, "outer")
+
+    return text(index)
+  }
+
+  test("stays", () => {
+    expect(
+      writing((index, parent, slot) => {
+        index.update(parent, child("again"))
+        index.update(slot, "latest")
+      }),
+    ).toBe("latest")
+  })
+
+  test("stays when it comes from a payload", () => {
+    expect(
+      writing((index, parent) => {
+        index.update(parent, child("again"))
+        index.apply(payload({ 1: "latest" }))
+      }),
+    ).toBe("latest")
+  })
+
+  test("gives way to a later change to the parent", () => {
+    expect(
+      writing((index, parent, slot) => {
+        index.update(slot, "older")
+        index.update(parent, child("newest"))
+      }),
+    ).toBe("newest")
+  })
+
+  test("is dropped when the key around it changes", () => {
+    const keyed = (key: string, content: string) => `<!--herb-slot:2:keyed:${key}-->${child(content)}<!--/herb-slot:2-->`
+    const index = mounted(`<div><!--herb-slot:0-->${keyed("a", "first")}<!--/herb-slot:0--></div>`)
+    const slot = index.slot(FILE, 2)!.children[0]
+
+    once(index, "valueWritten", () => {
+      index.update(index.slot(FILE, 0)!, keyed("b", "again"))
+      index.update(slot, "latest")
+    })
+    index.update(slot, "outer")
+
+    expect(text(index)).toBe("again")
+  })
+})
+
 describe("a payload value that waits for a queued change", () => {
   function applied(again: string): unknown {
     const index = mounted(`<div><!--herb-slot:0-->${child("first")}<!--/herb-slot:0--></div>`)
@@ -195,12 +249,12 @@ describe("a payload value that waits for a queued change", () => {
     let report: unknown = null
 
     once(index, "valueWritten", () => {
-      index.update(index.slot(FILE, 0)!, child("again"))
+      index.update(index.slot(FILE, 0)!, "plain")
       report = index.apply(payload({ 1: "latest" }))
     })
     index.update(index.slot(FILE, 1)!, "outer")
 
-    expect(text(index)).toBe("again")
+    expect(text(index)).toBe("plain")
     expect(report).toEqual({ applied: 0, deferred: [{ file: FILE, occurrence: 0, index: 1, reason: "no-slot" }] })
   })
 })
@@ -583,7 +637,7 @@ describe("a write to a partial made after a queued change to the slot around it"
     expect(text(index)).toBe("latest")
   })
 
-  test("is restored when its transaction is reverted", () => {
+  test("does not replace the new content when it is reverted", () => {
     const index = mounted(`<div><!--herb-slot:0-->${partial("first")}<!--/herb-slot:0--></div>`)
     const parent = index.slot(FILE, 0)!
 
@@ -595,7 +649,32 @@ describe("a write to a partial made after a queued change to the slot around it"
     })
     index.update(parent, partial("outer"))
 
-    expect(text(index)).toBe("outer")
+    expect(text(index)).toBe("again")
+  })
+
+  test("is restored when its transaction also changed the slot around it", () => {
+    const index = mounted(`<div><!--herb-slot:0-->${partial("first")}<!--/herb-slot:0--></div>`)
+    const { token } = index.transaction(() => {
+      index.update(index.slot(PARTIAL, 0)!, "changed")
+      index.update(index.slot(FILE, 0)!, partial("again"))
+    })
+
+    expect(index.revert(token!)).toBe(true)
+    expect(text(index)).toBe("first")
+  })
+
+  test("is restored when its transaction also changed the slot around it and the revert waits", () => {
+    const index = mounted(`<div><!--herb-slot:0-->${partial("first")}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const { token } = index.transaction(() => {
+      index.update(index.slot(PARTIAL, 0)!, "changed")
+      index.update(parent, partial("again"))
+    })
+
+    once(index, "valueWritten", () => index.revert(token!))
+    index.update(parent, partial("outer"))
+
+    expect(text(index)).toBe("first")
   })
 
   test("is left alone when it is reverted after the partial was rendered again", () => {
@@ -678,12 +757,12 @@ describe("partials with a stable identity that a queued change renders again in 
     expect(reordered(...rows, write)).toEqual(["post_1=latest", "post_2=again 2"])
   })
 
-  test("restore the partial that a queued revert changed", () => {
-    expect(reordered(...plain, revert)).toEqual(["post_1=outer 1", "post_2=again 2"])
+  test("keep their new content when a queued revert runs", () => {
+    expect(reordered(...plain, revert)).toEqual(["post_1=again 1", "post_2=again 2"])
   })
 
-  test("restore the partial that a queued revert changed inside items", () => {
-    expect(reordered(...rows, revert)).toEqual(["post_1=outer 1", "post_2=again 2"])
+  test("keep their new content inside items when a queued revert runs", () => {
+    expect(reordered(...rows, revert)).toEqual(["post_1=again 1", "post_2=again 2"])
   })
 })
 

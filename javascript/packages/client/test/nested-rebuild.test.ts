@@ -809,8 +809,8 @@ describe("a subscriber that throws while queued writes run", () => {
   })
 })
 
-describe("a queued write to a slot that an earlier queued write removed", () => {
-  test("is dropped and leaves the new content", () => {
+describe("a queued write to a slot that an earlier queued write replaced", () => {
+  test("lands in the new slot", () => {
     const index = mounted(`<div><!--herb-slot:0--><!--herb-slot:1-->first<!--/herb-slot:1--><!--/herb-slot:0--></div>`)
     const parent = index.slot(FILE, 0)!
     const child = index.slot(FILE, 1)!
@@ -822,7 +822,7 @@ describe("a queued write to a slot that an earlier queued write removed", () => 
 
     index.update(child, `<x-connecting></x-connecting>`)
 
-    expect(index.rangeOf(parent).toString()).toBe("new")
+    expect(index.rangeOf(parent).toString()).toBe("late")
   })
 })
 

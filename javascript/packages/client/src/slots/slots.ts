@@ -242,18 +242,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.index.regionOf(slot)
   }
 
-  shownAt(address: SlotAddress): Slot | null {
-    const slot = this.slotAt(address)
-
-    return slot && connected(slot.anchor) ? slot : null
-  }
-
   slotAt(address: SlotAddress): Slot | null {
     return this.index.slotAt(address)
   }
 
-  enclosing(slot: Slot): Slot[] {
-    return this.index.enclosing(slot)
+  surrounding(slot: Slot): Slot[] {
+    return this.index.surrounding(slot)
   }
 
   get size(): number {
@@ -680,8 +674,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
   }
 
   afterWrite(slot: Slot, write: (live: Slot) => void, dropped?: () => void): boolean {
+    if (this.afterPending(slot, write, dropped)) {
+      return true
+    }
+
     if (!this.busy(slot)) {
-      return this.afterPending(slot, write, dropped)
+      return false
     }
 
     const deferred = this.journal.deferred(this.built ? this.withinBuild(write) : write)
@@ -743,23 +741,28 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.isBusy(inverse.address) || (!this.queue.empty && this.queue.blocks(this.placeOfInverse(inverse)))
   }
 
-  afterWrites(inverses: Inverse[], write: (find: SlotFinder) => void): void {
-    const shown = new Set(inverses.map((inverse) => inverse.address.region).filter((region) => this.index.shown(region)))
-    const find: SlotFinder = ({ address, keys }) => {
-      if (!shown.has(address.region)) {
-        return this.shownAt(address)
+  finder(): SlotFinder {
+    const before = new Set(this.index.regions())
+
+    return ({ address, keys }) => {
+      const region = this.index.rendering(address.region)
+
+      if (region !== address.region && before.has(region)) {
+        return null
       }
 
-      const live = this.shownAt({ ...address, region: this.index.rendering(address.region) })
+      const live = this.slotAt({ ...address, region })
 
-      return live && this.shows(live, keys) ? live : null
+      return live && connected(live.anchor) && this.shows(live, keys) ? live : null
     }
+  }
 
+  afterWrites(inverses: Inverse[], write: () => void): void {
     this.queue.add({
       places: inverses.map((inverse) => this.placeOfInverse(inverse)),
       follows: true,
       ready: () => !inverses.some((inverse) => this.isBusy(inverse.address)),
-      write: () => this.queue.outside(() => write(find)),
+      write: () => this.queue.outside(write),
     })
   }
 
