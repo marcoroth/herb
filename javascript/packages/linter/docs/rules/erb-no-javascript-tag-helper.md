@@ -4,11 +4,13 @@
 
 ## Description
 
-The `javascript_tag do` helper syntax is deprecated. Use inline `<script>` tags instead, which allows the linter to properly analyze ERB output within JavaScript.
+Disallow the `javascript_tag` helper and use inline `<script>` tags instead. The helper is not deprecated in Rails. This rule is about keeping JavaScript where the parser can recognize it.
 
 ## Rationale
 
-The `javascript_tag` helper renders its block as raw text, which means unsafe ERB interpolation inside it cannot be detected by other safety rules like `erb-no-unsafe-script-interpolation` or `erb-no-statement-in-script`. By using inline `<script>` tags instead, the linter can properly parse and validate that Ruby data is safely serialized with `.to_json` before being interpolated into JavaScript.
+The content of a `<script>` tag is always treated as JavaScript. The body of a `javascript_tag` block sits outside any `<script>` tag in the template, so JavaScript like `if (1<a || b>1)` can be mistaken for a malformed HTML tag. An inline `<script>` tag avoids that.
+
+[`erb-no-unsafe-script-interpolation`](./erb-no-unsafe-script-interpolation.md) and [`erb-no-statement-in-script`](./erb-no-statement-in-script.md) check the body of a `javascript_tag` block the same way they check a `<script>` tag, so both rules keep working if you disable this one.
 
 ## Examples
 
@@ -39,3 +41,5 @@ framework: actionview
 ## References
 
 - [Shopify/better-html — `NoJavascriptTagHelper`](https://github.com/Shopify/better-html/blob/main/lib/better_html/test_helper/safe_erb/no_javascript_tag_helper.rb)
+- [Shopify/erb_lint - `NoJavascriptTagHelper`](https://github.com/Shopify/erb_lint#nojavascripttaghelper)
+- [`javascript_tag`](https://api.rubyonrails.org/classes/ActionView/Helpers/JavaScriptHelper.html#method-i-javascript_tag)

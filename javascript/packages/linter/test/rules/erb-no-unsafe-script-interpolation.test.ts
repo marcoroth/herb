@@ -481,5 +481,47 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <% end %>
       `)
     })
+
+    test("type text/html with a modifier if after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end if show? %>
+      `)
+    })
+
+    test("type text/html with a modifier unless after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end unless hide? %>
+      `)
+    })
+
+    test("type text/html with a method call after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag type: "text/html" do %>
+          <div><%= @name %></div>
+        <% end.html_safe %>
+      `)
+    })
+
+    test("type text/html with a ternary after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag(type: "text/html") do %>
+          <div><%= @name %></div>
+        <% end ? first : second %>
+      `)
+    })
+
+    test("javascript_tag with a modifier if after end is checked", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          const name = <%= @name %>;
+        <% end if show? %>
+      `)
+    })
   })
 })

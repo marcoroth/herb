@@ -5,7 +5,7 @@ import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElem
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
-import { isStoredBlockCall } from "./prism-rule-utils.js"
+import { isStoredBlockCall, openedBlockCall } from "./prism-rule-utils.js"
 import { staticAncestorAttributes } from "@herb-tools/analysis"
 
 import type * as Nodes from "@herb-tools/core"
@@ -81,7 +81,7 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
 export function isJavaScriptTagBlock(node: Nodes.ERBBlockNode): boolean {
   if (!blockOpensWith(node, JAVASCRIPT_TAG_HELPER)) return false
 
-  return javaScriptTagTypeOption(node.prismNode)?.toLowerCase() !== "text/html"
+  return javaScriptTagTypeOption(node)?.toLowerCase() !== "text/html"
 }
 
 /**
@@ -125,8 +125,9 @@ const NON_HASH_LITERAL_NODE_TYPES = [
  * is read when it is a hash literal and the second when the first is some
  * other literal; for anything else, such as a variable, the value is unknown.
  */
-function javaScriptTagTypeOption(call: PrismNode | null): string | null {
-  if (!call || !isPrismNodeType(call, "CallNode")) return null
+function javaScriptTagTypeOption(node: Nodes.ERBBlockNode): string | null {
+  const call = openedBlockCall(node)
+  if (!call || call.receiver || !JAVASCRIPT_TAG_HELPER.has(call.name)) return null
 
   const args: PrismNode[] = call.arguments_?.arguments_ ?? []
   const [first, second] = args
