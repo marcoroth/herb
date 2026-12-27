@@ -10,17 +10,18 @@
  *
  * Every copy it hands back renames the regions a parked fallback numbered, because one fallback
  * serves every rendering of its template and a region has to belong to one of them. A partial with
- * its own `herb:region` key keeps its occurrence, since a payload names it.
+ * its own `herb:region` key keeps its occurrence, since a payload names it. The copies a page already
+ * shows are reserved as they are indexed, so a client that restarts on it numbers new ones after them.
  */
 
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
 
 import { blankSlots, fillSlots, parkedBranches, renameFallbackRegions } from "../markup/fragments"
-import { parseStaticsKey } from "../markup/markers"
+import { copyOf, parseStaticsKey } from "../markup/markers"
 import { staticsElements } from "../markup/anchors"
 import { parseStaticsIdentity } from "../markup/markers"
 
-import type { FragmentMap, PartsResolver, RenderMode, SlotValues, StaticsIdentity } from "../types"
+import type { Occurrence, FragmentMap, PartsResolver, RenderMode, SlotValues, StaticsIdentity } from "../types"
 
 interface Parked {
   version: string
@@ -143,10 +144,14 @@ export class Statics {
 
     const copy = parked.cloneNode(true) as DocumentFragment
 
-    renameFallbackRegions(copy, String((this.copies += 1)))
+    renameFallbackRegions(copy, (this.copies += 1))
     fillSlots(copy, dynamics, false, parts)
 
     return copy
+  }
+
+  reserve(occurrence: Occurrence): void {
+    this.copies = Math.max(this.copies, copyOf(occurrence))
   }
 
   blanked(fragment: DocumentFragment, identity?: StaticsIdentity, parts?: (identity: StaticsIdentity) => PartsResolver): DocumentFragment {

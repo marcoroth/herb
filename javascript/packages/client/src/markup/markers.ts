@@ -2,6 +2,7 @@ import type { Occurrence, Seeds, SlotType, StaticsIdentity } from "../types"
 
 const REGION_OPEN = /^herb-region:(.*):([0-9a-f]+):([A-Za-z0-9_%.-]+)$/
 const FALLBACK_SCOPE = ".fallback."
+const COPY = /-(\d+)$/
 const REGION_CLOSE = /^\/herb-region:(.*)$/
 const SLOT_OPEN = /^herb-slot:(\d+)(?::([a-z_]+)(?::([\s\S]*))?)?$/
 const SLOT_CLOSE = /^\/herb-slot:(\d+)$/
@@ -179,6 +180,18 @@ export function parseOccurrence(occurrence: string): Occurrence {
 
 export function inFallbackScope(occurrence: Occurrence): boolean {
   return String(occurrence).includes(FALLBACK_SCOPE)
+}
+
+export function copiedOccurrence(occurrence: Occurrence, copy: number): string {
+  return `${occurrence}-${copy}`
+}
+
+export function copyOf(occurrence: Occurrence): number {
+  if (!inFallbackScope(occurrence)) {
+    return 0
+  }
+
+  return Number(String(occurrence).match(COPY)?.[1] ?? 0)
 }
 
 export function regionOpenMarker(file: string, version: string, occurrence: Occurrence): string {
