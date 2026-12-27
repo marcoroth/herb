@@ -72,7 +72,7 @@ Herb::Engine::CSSInliner.inliner = MyInliner.new
 
 If an inliner fails, the markup is answered as it was rendered: the blocks are still in it, so the CSS applies as it was written and a page is never worse off for asking.
 
-Rules a `style` attribute cannot say, such as `@media`, `:hover` and `::before`, are dropped by an inliner instead of kept, so a template holding any keeps its blocks and says the rest twice. A block built with ERB is treated the same way, because what it holds is not knowable when the template is compiled. Which it is, is decided then.
+Rules a `style` attribute cannot say, such as `@media`, `:hover` and `::before`, are kept in the block they came from, and the rest of the block is moved onto the elements. A block built with ERB is treated the same way, because what it holds is not knowable when the template is compiled. Which it is, is decided then.
 
 What a template holds when this runs is what it decides about, so it has to run after anything that rewrites the blocks, and the stack raises if it does not. A `ScopedStyle::Visitor` delivering anywhere other than `:inline` takes its block out of the markup, and a template read before that happens is a template holding a block that will not be there to inline.
 

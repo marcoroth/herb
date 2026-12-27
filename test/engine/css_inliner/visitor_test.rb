@@ -76,7 +76,7 @@ module Engine
       assert_evaluated_snapshot(source, {}, options)
     end
 
-    test "keeps the blocks when a block is built with ERB and cannot be read" do
+    test "inlines a block built with ERB, which can only be read once it has rendered" do
       source = %(<style>.title { color: <%= "#ff0000" %> }</style><h1 class="title">Hi</h1>)
 
       assert_evaluated_snapshot(source, {}, options)
