@@ -90,6 +90,12 @@ console.log("Vendoring Prism source files...")
 const srcDir = path.join(prismPath, "src")
 copyDirectory(srcDir, targetSrcDir)
 
+console.log("Vendoring Prism license...")
+fs.copyFileSync(
+  path.join(prismPath, "LICENSE.md"),
+  path.join(targetDir, "LICENSE.md"),
+)
+
 console.log("Prism source files vendored successfully!")
 
 console.log("Vendoring libherb source files...")

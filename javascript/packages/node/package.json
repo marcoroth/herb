@@ -67,6 +67,7 @@
     "src/",
     "extension/**/*.c",
     "extension/**/*.cpp",
-    "extension/**/*.h"
+    "extension/**/*.h",
+    "extension/prism/LICENSE.md"
   ]
 }
