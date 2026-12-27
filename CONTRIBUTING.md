@@ -143,6 +143,12 @@ make test && ./run_herb_tests
 bundle exec rake test
 ```
 
+To run the RuboCop plugin tests:
+
+```bash
+bundle exec rake test:rubocop_herb
+```
+
 ### Clean
 
 Removes the `herb`, `run_herb_tests`, `prism` installation, and all `.o` files.

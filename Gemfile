@@ -29,7 +29,9 @@ gem "rbs-inline", "~> 0.14"
 gem "reactionview", github: "marcoroth/reactionview", branch: "herb-v0.11"
 gem "reline", "~> 0.7"
 gem "rolldown", "~> 1.2"
-# TODO: Move `rubocop` and `rubocop-performance` back here from `gemfiles/rubocop.gemfile` once https://github.com/rubocop/rubocop-ast/pull/420 is released.
+gem "rubocop", "~> 1.92"
+gem "rubocop-herb", path: "gems/rubocop-herb"
+gem "rubocop-performance", "~> 1.26.0"
 gem "sorbet"
 gem "steep", "~> 2.1"
 gem "turbo-rails", "~> 2.0", require: false
