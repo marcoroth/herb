@@ -17,6 +17,15 @@ describe("html-aria-label-is-well-formatted", () => {
     expectNoOffenses(`<button aria-label="optional">?</button>`)
   })
 
+  test("passes for a lowercase word with accented letters", () => {
+    expectNoOffenses(`<button aria-label="café">X</button>`)
+    expectNoOffenses(`<button aria-label="größer">X</button>`)
+  })
+
+  test.fails("passes for a mixed-case brand name", () => {
+    expectNoOffenses(`<button aria-label="iPhone">X</button>`)
+  })
+
   test("fails for aria-label starting with lowercase", () => {
     expectWarning("The `aria-label` attribute value text should be formatted like visual text. Use sentence case (capitalize the first letter).")
     assertOffenses(`<button aria-label="close dialog">X</button>`)
