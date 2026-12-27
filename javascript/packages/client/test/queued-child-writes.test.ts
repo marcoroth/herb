@@ -2,7 +2,9 @@ import { describe, test, expect, beforeEach } from "vitest"
 
 import { Slots } from "../src/slots/slots"
 import { State } from "../src/state/state"
+import { STATE_EVENT } from "../src/shared/events"
 import { Outbox } from "../src/outbox/outbox"
+import type { StateScope } from "../src/state/types"
 import type { Payload, RevertToken, Slot } from "../src/types"
 
 const FILE = "app/views/posts/show.html.erb"
@@ -160,6 +162,46 @@ describe("a write to a child slot made after a queued change to its parent", () 
     })
 
     expect(text(index)).toBe("again")
+  })
+})
+
+describe("a payload value that waits for a queued change", () => {
+  function applied(again: string): unknown {
+    const index = mounted(`<div><!--herb-slot:0-->${child("first")}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+
+    let report: unknown = null
+
+    once(index, "valueWritten", () => {
+      index.update(parent, again)
+      report = index.apply(payload({ 1: "latest" }))
+    })
+    index.update(parent, child("outer"))
+
+    return report
+  }
+
+  test("is reported once it is written", () => {
+    expect(applied(child("again"))).toEqual({ applied: 1, deferred: [] })
+  })
+
+  test("is reported when the new content has no such slot", () => {
+    expect(applied("plain")).toEqual({ applied: 0, deferred: [{ file: FILE, occurrence: 0, index: 1, reason: "no-slot" }] })
+  })
+
+  test("is reported when its slot is being written and then removed", () => {
+    const index = mounted(`<div><!--herb-slot:0-->${child("first")}<!--/herb-slot:0--></div>`)
+
+    let report: unknown = null
+
+    once(index, "valueWritten", () => {
+      index.update(index.slot(FILE, 0)!, child("again"))
+      report = index.apply(payload({ 1: "latest" }))
+    })
+    index.update(index.slot(FILE, 1)!, "outer")
+
+    expect(text(index)).toBe("again")
+    expect(report).toEqual({ applied: 0, deferred: [{ file: FILE, occurrence: 0, index: 1, reason: "no-slot" }] })
   })
 })
 
@@ -492,6 +534,39 @@ describe("a collection changed after a queued change to the slot around it", () 
   })
 })
 
+describe("a submitted row that is discarded while it is inserted", () => {
+  const list = (content: string) => `<!--herb-slot:1:collection--><!--herb-item:1:a--><li>${content}</li><!--/herb-item:1--><!--/herb-slot:1-->`
+
+  function submitting(before: (index: Slots, submit: () => void) => void): unknown {
+    const index = mounted(`<ul><!--herb-slot:0-->${list("first")}<!--/herb-slot:0--></ul>`)
+    const outbox = new Outbox(index, new State(index, { refetch: "off" }), { transport: () => new Promise(() => {}) })
+    const discarded: boolean[] = []
+
+    index.subscribe({ itemAdded: (_, key) => void discarded.push(outbox.discard(key)) })
+    before(index, () => void outbox.submit({ url: "/posts", into: { file: FILE, index: 1 }, key: "pending" }))
+
+    return { discarded, keys: index.itemsInOrder(index.slot(FILE, 1)!).map((item) => item.key) }
+  }
+
+  test("leaves the page", () => {
+    expect(submitting((_, submit) => submit())).toEqual({ discarded: [true], keys: ["a"] })
+  })
+
+  test("leaves the page when it waited for a queued change", () => {
+    expect(
+      submitting((index, submit) => {
+        const parent = index.slot(FILE, 0)!
+
+        once(index, "valueWritten", () => {
+          index.update(parent, list("again"))
+          submit()
+        })
+        index.update(parent, list("outer"))
+      }),
+    ).toEqual({ discarded: [true], keys: ["a"] })
+  })
+})
+
 describe("a write to a partial made after a queued change to the slot around it", () => {
   const partial = (content: string) => `<!--herb-region:${PARTIAL}:aaaaaaaa:0--><!--herb-slot:0-->${content}<!--/herb-slot:0--><!--/herb-region:${PARTIAL}-->`
 
@@ -521,6 +596,37 @@ describe("a write to a partial made after a queued change to the slot around it"
     index.update(parent, partial("outer"))
 
     expect(text(index)).toBe("outer")
+  })
+
+  test("is left alone when it is reverted after the partial was rendered again", () => {
+    const index = mounted(`<div><!--herb-slot:0-->${partial("first")}<!--/herb-slot:0--></div>`)
+    const { token } = index.transaction(() => index.update(index.slot(PARTIAL, 0)!, "changed"))
+
+    index.update(index.slot(FILE, 0)!, partial("again"))
+
+    expect(index.revert(token!)).toBe(true)
+    expect(text(index)).toBe("again")
+  })
+
+  test("is not restored when the queued change removes the partial", () => {
+    const section = (content: string) => `<section>${partial(content)}</section>`
+    const index = mounted(`<div><!--herb-slot:0-->${section("first")}<!--/herb-slot:0--></div>`)
+    const parent = index.slot(FILE, 0)!
+    const written: string[] = []
+
+    let removed: Element | null = null
+
+    once(index, "valueWritten", () => {
+      const { token } = index.transaction(() => index.update(index.slot(PARTIAL, 0)!, "changed"))
+
+      removed = document.querySelector("section")
+      index.update(parent, "plain")
+      index.revert(token!)
+      index.subscribe({ valueWritten: (slot) => void written.push(slot.region.file) })
+    })
+    index.update(parent, section("outer"))
+
+    expect({ shown: text(index), removed: removed!.textContent, written }).toEqual({ shown: "plain", removed: "changed", written: [FILE] })
   })
 })
 
@@ -873,7 +979,7 @@ describe("a state set in a partial after a queued change that renders the partia
 })
 
 describe("a state set in a partial that a derived state of the new partial reads", () => {
-  test("shows the derived state", () => {
+  function setting(work: (state: State, scope: () => StateScope, queue: () => void) => void): unknown {
     const partial =
       `<!--herb-region:${PARTIAL}:aaaaaaaa:0-->` +
       `<!--herb-slot:0:conditional--><!--herb-branch:0:0-->idle<!--/herb-slot:0-->` +
@@ -906,17 +1012,45 @@ describe("a state set in a partial that a derived state of the new partial reads
     )
     state.adopt()
 
-    once(index, "valueWritten", () => {
-      state.setState({ failed: true }, { scope: scope() })
-      index.update(parent, `again ${partial}`)
-      state.setState({ pending: true }, { scope: scope() })
-    })
+    once(index, "valueWritten", () => work(state, scope, () => void index.update(parent, `again ${partial}`)))
     index.update(parent, `outer ${partial}`)
 
-    expect({
+    return {
       states: ["pending", "failed", "busy"].map((name) => state.getState(name, { scope: scope() })),
       text: index.rangeOf(parent).toString(),
       disabled: document.querySelector("button")!.disabled,
-    }).toEqual({ states: [true, false, true], text: "again busy", disabled: true })
+    }
+  }
+
+  test("shows the derived state", () => {
+    expect(
+      setting((state, scope, queue) => {
+        state.setState({ failed: true }, { scope: scope() })
+        queue()
+        state.setState({ pending: true }, { scope: scope() })
+      }),
+    ).toEqual({ states: [true, false, true], text: "again busy", disabled: true })
+  })
+
+  test("holds every state of one write before a listener is told", () => {
+    const seen: unknown[] = []
+    const stop = new AbortController()
+
+    const shown = setting((state, scope, queue) => {
+      document.addEventListener(
+        STATE_EVENT,
+        (event) => void seen.push([(event as CustomEvent).detail.name, state.getState("pending", { scope: scope() }), state.getState("failed", { scope: scope() })]),
+        { signal: stop.signal },
+      )
+      queue()
+      state.setState({ pending: true, failed: true }, { scope: scope() })
+    })
+
+    stop.abort()
+
+    const told = [["pending", true, true], ["failed", true, true], ["busy", true, true]]
+
+    expect(shown).toEqual({ states: [true, true, true], text: "again busy", disabled: true })
+    expect(seen).toEqual([...told, ...told])
   })
 })

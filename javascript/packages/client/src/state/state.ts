@@ -528,6 +528,10 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
     const snapshots = this.snapshotBound([...groups.keys(), regionScope])
 
+    for (const [scope, grouped] of groups) {
+      this.carry(scope, Object.fromEntries(grouped.map((name) => [name, writes[name]])))
+    }
+
     for (const [name, value] of Object.entries(writes)) {
       const target = scopes.get(name) ?? resolved
 
@@ -1119,11 +1123,9 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
     this.seeds.valueFor(name, scope)
 
     scoped(this.scoped, scope).set(name, value)
-
-    this.carry(scope, name, value)
   }
 
-  private carry(scope: StateScope, name: string, value: StateValue): void {
+  private carry(scope: StateScope, values: StateValues): void {
     const slots = [...(scope.item?.slots ?? scope.region.slots).values()]
     const slot = slots.find((candidate) => !candidate.parent) ?? slots[0]
 
@@ -1133,7 +1135,7 @@ export class State implements ElementObserverDelegate, SlotsDelegate, SeedsDeleg
 
     this.slots.afterPending(slot, (live) => {
       if (live.region !== scope.region) {
-        this.setState({ [name]: value }, { scope: this.scopeAt(live, scope) })
+        this.setState(values, { scope: this.scopeAt(live, scope) })
       }
     })
   }

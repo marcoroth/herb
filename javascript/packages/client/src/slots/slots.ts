@@ -242,6 +242,12 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.index.regionOf(slot)
   }
 
+  shownAt(address: SlotAddress): Slot | null {
+    const slot = this.slotAt(address)
+
+    return slot && connected(slot.anchor) ? slot : null
+  }
+
   slotAt(address: SlotAddress): Slot | null {
     return this.index.slotAt(address)
   }
@@ -673,9 +679,9 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return this.queue.outside(() => this.writeContent(slot, html))
   }
 
-  afterWrite(slot: Slot, write: (live: Slot) => void): boolean {
+  afterWrite(slot: Slot, write: (live: Slot) => void, dropped?: () => void): boolean {
     if (!this.busy(slot)) {
-      return this.afterPending(slot, write)
+      return this.afterPending(slot, write, dropped)
     }
 
     const deferred = this.journal.deferred(this.built ? this.withinBuild(write) : write)
@@ -687,6 +693,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
       write: () => {
         if (connected(slot.anchor)) {
           deferred(slot)
+        } else {
+          dropped?.()
         }
       },
     })
@@ -694,7 +702,7 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     return true
   }
 
-  afterPending(slot: Slot, write: (live: Slot) => void): boolean {
+  afterPending(slot: Slot, write: (live: Slot) => void, dropped?: () => void): boolean {
     if (this.queue.empty) {
       return false
     }
@@ -722,6 +730,8 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
         if (live && connected(live.anchor) && this.shows(live, keys)) {
           deferred(live)
+        } else {
+          dropped?.()
         }
       },
     })
@@ -737,10 +747,10 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
     const shown = new Set(inverses.map((inverse) => inverse.address.region).filter((region) => this.index.shown(region)))
     const find: SlotFinder = ({ address, keys }) => {
       if (!shown.has(address.region)) {
-        return this.slotAt(address)
+        return this.shownAt(address)
       }
 
-      const live = this.slotAt({ ...address, region: this.index.rendering(address.region) })
+      const live = this.shownAt({ ...address, region: this.index.rendering(address.region) })
 
       return live && this.shows(live, keys) ? live : null
     }

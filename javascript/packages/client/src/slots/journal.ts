@@ -8,7 +8,7 @@ export type SlotFinder = (inverse: Inverse) => Slot | null
 
 export interface JournalDelegate {
   addressOf(slot: Slot): SlotAddress
-  slotAt(address: SlotAddress): Slot | null
+  shownAt(address: SlotAddress): Slot | null
   enclosing(slot: Slot): Slot[]
   keysAround(slot: Slot): ShownKey[]
   mustWait(inverse: Inverse): boolean
@@ -135,7 +135,7 @@ export class Journal {
     return waiting
   }
 
-  private undo(inverses: Inverse[], undone: Inverse[], find: SlotFinder = ({ address }) => this.delegate.slotAt(address)): void {
+  private undo(inverses: Inverse[], undone: Inverse[], find: SlotFinder = ({ address }) => this.delegate.shownAt(address)): void {
     const previous = this.recording
     const errors: unknown[] = []
 
