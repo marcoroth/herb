@@ -1,0 +1,5 @@
+---
+source: "Engine::DynamicsCompilerTest::branch statics in the payload#test_0005_a server-mode payload brings the row markup along with the rows of a keyed collection"
+input: "dynamics_compiler_test-server-item-statics"
+---
+<!--herb-branch:0:item--><!--herb-item:0:--><li data-herb-slot="1:child"></li><!--/herb-item:0-->
