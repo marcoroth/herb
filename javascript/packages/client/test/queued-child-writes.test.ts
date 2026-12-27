@@ -782,6 +782,49 @@ describe("a partial that a listener renders again while a transaction is reverte
     expect([text(index, 0), text(index, 1)]).toEqual(["fresh", "first"])
   })
 
+  function reverting(slot: string, render: (work: () => void) => void): string[] {
+    const index = mounted(`<div><!--herb-slot:0-->${partial("first")}<!--/herb-slot:0--></div><p><!--herb-slot:1-->${slot}<!--/herb-slot:1--></p>`)
+    const { token } = index.transaction(() => {
+      index.update(index.slot(PARTIAL, 0)!, "changed")
+      index.update(index.slot(FILE, 1)!, `changed ${slot}`)
+    })
+
+    render(() => index.update(index.slot(FILE, 0)!, partial("fresh")))
+    index.revert(token!)
+
+    return [text(index, 0), text(index, 1)]
+  }
+
+  test("keeps the new content that a focus handler renders", () => {
+    const shown = reverting(`<input id="title" data-herb-permanent="">`, (work) => {
+      const input = document.querySelector("input")!
+
+      input.focus()
+      input.addEventListener("focus", work, { once: true })
+    })
+
+    expect(shown).toEqual(["fresh", ""])
+  })
+
+  test("keeps the new content that a custom element renders", () => {
+    let connected = () => {}
+
+    customElements.define(
+      "herb-reverted",
+      class extends HTMLElement {
+        connectedCallback() {
+          connected()
+        }
+      },
+    )
+
+    const shown = reverting(`<herb-reverted>first</herb-reverted>`, (work) => {
+      connected = work
+    })
+
+    expect(shown).toEqual(["fresh", "first"])
+  })
+
   test("is restored by its own transaction when a listener throws", () => {
     const index = mounted(`<div><!--herb-slot:0-->${partial("first")}<!--/herb-slot:0--></div>`)
     const { token } = index.transaction(() => {
@@ -1174,7 +1217,8 @@ describe("a state set in a partial that a queued change renders again", () => {
     const index = mounted(`<div><!--herb-slot:0-->${first}<!--/herb-slot:0--></div>`)
     const parent = index.slot(FILE, 0)!
     const state = new State(index, { refetch: "off" })
-    const item = () => (key === undefined ? null : index.itemsFor(PARTIAL, 1).get(key))
+    const rows = () => index.slot(PARTIAL, 1) ?? [...index.slot(PARTIAL, 2)!.items.values()][0].slots.get(1)!
+    const item = () => (key === undefined ? null : rows().items.get(key))
     const scope = () => ({ region: index.region(PARTIAL)!, item: item() ?? null })
 
     document.body.insertAdjacentHTML(
@@ -1242,7 +1286,77 @@ describe("a state set in a partial that a queued change renders again", () => {
     expect(counting(rows("a", "b"), rows("b"), (set) => set(5), "a")).toEqual({ count: null, text: "again 0" })
   })
 
+  test("is dropped when its item is under another key", () => {
+    const keyed = (key: string) =>
+      partial(`<!--herb-slot:2:keyed:${key}--><!--herb-slot:1:collection--><!--herb-item:1:a-->${COUNT}<!--/herb-item:1--><!--/herb-slot:1--><!--/herb-slot:2-->`)
+
+    expect(["y", "x"].map((again) => counting(keyed("x"), keyed(again), (set) => set(5), "a").count)).toEqual([0, 5])
+  })
+
   test("holds when the new partial has no slots", () => {
     expect(counting(partial(COUNT), partial("empty"), (set) => set(5))).toEqual({ count: 5, text: "again empty" })
+  })
+})
+
+describe("a state that a listener sets again while a `setState` is written", () => {
+  const PAGE = `<div><!--herb-slot:0-->0<!--/herb-slot:0--><!--herb-slot:1-->0<!--/herb-slot:1--><!--herb-slot:2-->0<!--/herb-slot:2--></div>`
+
+  function setting(newer: Record<string, number>) {
+    const index = mounted(PAGE)
+    const state = new State(index, { refetch: "off" })
+    const announced: [string, unknown][] = []
+    const scope = { region: index.region(FILE)!, item: null }
+    const integer = { kind: "integer", default: "0", value: 0, scope: "region" }
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<template data-herb-dependencies>${JSON.stringify({
+        state: {},
+        states: {
+          [FILE]: {
+            version: "aaaaaaaa",
+            declarations: [
+              { name: "first", ...integer },
+              { name: "second", ...integer },
+            ],
+            reads: { first: [0, 1], second: [2] },
+            presence: {},
+            computed: {},
+            conditionals: {},
+          },
+        },
+      })}</template>`,
+    )
+    state.adopt()
+
+    const stops = ["first", "second"].map((name) => state.on(name, (value) => void announced.push([name, value])))
+
+    once(index, "valueWritten", () => void state.setState(newer, { scope }))
+    state.setState({ first: 1, second: 1 }, { scope })
+    stops.forEach((stop) => stop())
+
+    return { values: [state.getState("first", { scope }), state.getState("second", { scope })], text: document.querySelector("div")!.textContent, announced }
+  }
+
+  test("keeps the newer value of a state that is still to be written", () => {
+    expect(setting({ second: 2 })).toEqual({
+      values: [1, 2],
+      text: "112",
+      announced: [
+        ["second", 2],
+        ["first", 1],
+      ],
+    })
+  })
+
+  test("keeps the newer value of the state that is being written", () => {
+    expect(setting({ first: 2 })).toEqual({
+      values: [2, 1],
+      text: "221",
+      announced: [
+        ["first", 2],
+        ["second", 1],
+      ],
+    })
   })
 })
