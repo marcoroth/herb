@@ -4,6 +4,18 @@
 
 **Default:** Disabled (opt-in)
 
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable actionview-strict-locals-partial-only
+```
+
+```shell [herb]
+bundle exec herb lint --enable actionview-strict-locals-partial-only
+```
+:::
+
 ## Description
 
 Detects strict locals declarations in templates that are not Rails partials. A partial is any template whose filename begins with an underscore, such as `_card.html.erb`.
@@ -46,20 +58,7 @@ Layouts have a second reason to avoid locals. Action View passes one locals hash
 
 ## Configuration
 
-Strict locals is an Action View feature, so this rule only applies to Action View projects and needs `framework` to be set:
-
-```yaml
-framework: actionview
-```
-
-This rule is disabled by default. To enable it, add to your [`.herb.yml`](/configuration):
-
-```yaml [.herb.yml]
-linter:
-  rules:
-    actionview-strict-locals-partial-only:
-      enabled: true
-```
+Strict locals is an Action View feature, but you don't have to set `framework: actionview` to use this rule. Enabling it by name, like the command above does, [runs it on any framework](https://herb-tools.dev/configuration#enabling-framework-specific-rules).
 
 ## References
 

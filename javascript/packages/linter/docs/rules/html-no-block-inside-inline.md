@@ -2,6 +2,20 @@
 
 **Rule:** `html-no-block-inside-inline`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable html-no-block-inside-inline
+```
+
+```shell [herb]
+bundle exec herb lint --enable html-no-block-inside-inline
+```
+:::
+
 ## Description
 
 Prevent block-level elements from being placed inside inline elements.

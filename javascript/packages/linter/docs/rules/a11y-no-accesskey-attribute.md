@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-no-accesskey-attribute`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-accesskey-attribute
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-accesskey-attribute
+```
+:::
+
 ## Description
 
 Enforce no `accesskey` attribute on elements. Access keys are HTML attributes that allow web developers to assign keyboard shortcuts to elements.

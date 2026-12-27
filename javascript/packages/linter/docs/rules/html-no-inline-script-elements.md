@@ -2,6 +2,20 @@
 
 **Rule:** `html-no-inline-script-elements`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable html-no-inline-script-elements
+```
+
+```shell [herb]
+bundle exec herb lint --enable html-no-inline-script-elements
+```
+:::
+
 ## Description
 
 Disallow the use of inline `<script>` tags in HTML templates.
