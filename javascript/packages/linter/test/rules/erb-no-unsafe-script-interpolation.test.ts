@@ -506,6 +506,14 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
       `)
     })
 
+    test("type text/html with a ternary after end skips javascript_tag block", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag(type: "text/html") do %>
+          <div><%= @name %></div>
+        <% end ? first : second %>
+      `)
+    })
+
     test("javascript_tag with a modifier if after end is checked", () => {
       expectError(MESSAGE)
 

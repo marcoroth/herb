@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, PrismVisitor, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
@@ -114,22 +114,38 @@ const NON_HASH_LITERAL_NODE_TYPES = [
   "FloatNode",
 ] as const
 
+class LeadingJavaScriptTagCallFinder extends PrismVisitor {
+  public call: PrismNode | null = null
+
+  constructor(private readonly startOffset: number) {
+    super()
+  }
+
+  visitCallNode(node: PrismNode): void {
+    if (this.call) return
+
+    if (!node.receiver && JAVASCRIPT_TAG_HELPER.has(node.name) && node.location.startOffset === this.startOffset) {
+      this.call = node
+      return
+    }
+
+    this.visitChildNodes(node)
+  }
+}
+
 /**
- * The `javascript_tag` call that a block's Prism node wraps. Ruby after the
- * closing `end`, such as `end.html_safe` or `end if condition`, makes the
- * outer node a different call or a conditional.
+ * The `javascript_tag` call that a block's Prism node starts with. Ruby after
+ * the closing `end`, such as `end.html_safe`, `end if condition` or
+ * `end || fallback`, wraps the call in other nodes, but the call still starts
+ * where the outermost node does.
  */
 function findJavaScriptTagCall(node: PrismNode | null | undefined): PrismNode | null {
   if (!node) return null
 
-  if (isPrismNodeType(node, "IfNode") || isPrismNodeType(node, "UnlessNode")) {
-    return findJavaScriptTagCall(node.statements?.body[0])
-  }
+  const finder = new LeadingJavaScriptTagCallFinder(node.location.startOffset)
+  finder.visit(node)
 
-  if (!isPrismNodeType(node, "CallNode")) return null
-  if (node.receiver) return findJavaScriptTagCall(node.receiver)
-
-  return JAVASCRIPT_TAG_HELPER.has(node.name) ? node : null
+  return finder.call
 }
 
 /**

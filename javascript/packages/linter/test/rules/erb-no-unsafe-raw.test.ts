@@ -195,6 +195,60 @@ describe("ERBNoUnsafeRawRule", () => {
       `)
     })
 
+    test.each([
+      ["while", "end while show?"],
+      ["until", "end until hidden?"],
+      ["rescue", "end rescue nil"],
+      ["or", "end || fallback"],
+      ["and", "end and track"],
+    ])("raw in javascript_tag block with type text/html is not allowed when %s follows end", (_name, ending) => {
+      expectError(RAW_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag(type: "text/html") do %>
+          <div><%= raw @name %></div>
+        <% ${ending} %>
+      `)
+    })
+
+    test.each([
+      ["content_for", "<% content_for :body do %>", "<% end %>"],
+      ["conditional content_for", "<% content_for :body do %>", "<% end if show? %>"],
+      ["provide", "<% provide :body do %>", "<% end %>"],
+      ["assigned capture", "<% body = capture do %>", "<% end %>"],
+    ])("raw in %s block inside javascript_tag block is not allowed", (_name, opening, closing) => {
+      expectError(RAW_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          ${opening}
+            <div><%= raw @name.to_json %></div>
+          ${closing}
+          const name = <%= raw @name.to_json %>;
+        <% end %>
+      `)
+    })
+
+    test("raw in javascript_tag block inside content_for block is skipped", () => {
+      expectNoOffenses(dedent`
+        <% content_for :head do %>
+          <%= javascript_tag do %>
+            const name = <%= raw @name.to_json %>;
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("raw in output capture block inside javascript_tag block is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag do %>
+          <%= capture do %>
+            const name = <%= raw @name.to_json %>;
+          <% end %>
+        <% end %>
+      `)
+    })
+
     test("raw after javascript_tag block is not allowed", () => {
       expectError(RAW_MESSAGE)
 
