@@ -96,6 +96,14 @@ rules:
             - skip
             - validator
             - description
+            - triggers
+
+      - sort_keys:
+          selector: "parser_options.fields[].triggers"
+          order:
+            - texts
+            - pattern
+            - action_view_helpers
 
       - sort_keys:
           selector: "parser_options.internal_fields[]"

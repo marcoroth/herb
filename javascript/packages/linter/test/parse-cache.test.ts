@@ -37,8 +37,43 @@ describe("ParseCache", () => {
 
   test("returns different results for different parser options", () => {
     const cache = new ParseCache(Herb)
+    const result1 = cache.get("<%= render 'card' %>")
+    const result2 = cache.get("<%= render 'card' %>", { render_nodes: true })
+
+    expect(result1).not.toBe(result2)
+  })
+
+  test("returns the same result for options that cannot change the tree for the source", () => {
+    const cache = new ParseCache(Herb)
+    const result1 = cache.get("<div><%= user.name %></div>")
+    const result2 = cache.get("<div><%= user.name %></div>", { render_nodes: true, herb_directives: true, strict_locals: true })
+
+    expect(result1).toBe(result2)
+  })
+
+  test("reuses the strict parse for strict: false when it has no errors", () => {
+    const cache = new ParseCache(Herb)
     const result1 = cache.get("<div></div>")
     const result2 = cache.get("<div></div>", { strict: false })
+
+    expect(result1).toBe(result2)
+  })
+
+  test("parses strict: false on its own when the strict parse has errors", () => {
+    const source = "<ul><li>one<li>two</ul>"
+    const cache = new ParseCache(Herb)
+    const result1 = cache.get(source)
+    const result2 = cache.get(source, { strict: false })
+
+    expect(result1.recursiveErrors().length).toBeGreaterThan(0)
+    expect(result2.recursiveErrors()).toEqual([])
+    expect(result1).not.toBe(result2)
+  })
+
+  test("parses strict: false on its own when the strict parse lacks the Prism nodes it asks for", () => {
+    const cache = new ParseCache(Herb)
+    const result1 = cache.get("<div></div>")
+    const result2 = cache.get("<div></div>", { strict: false, prism_nodes: true })
 
     expect(result1).not.toBe(result2)
   })
@@ -197,7 +232,7 @@ describe("ParseCache", () => {
   describe("share", () => {
     test("widens options that only differ in prism_nodes and prism_program", () => {
       const cache = new ParseCache(Herb)
-      const shared = cache.share([{}, { prism_nodes: true }, { prism_program: true }])
+      const shared = cache.share("<%= user.name %>", [{}, { prism_nodes: true }, { prism_program: true }])
 
       expect(shared.map(options => [options.prism_nodes, options.prism_program])).toEqual([
         [true, true],
@@ -210,7 +245,7 @@ describe("ParseCache", () => {
 
     test("keeps options that change the tree apart", () => {
       const cache = new ParseCache(Herb)
-      const shared = cache.share([{ prism_nodes: true }, { strict_locals: true }, { strict_locals: true, prism_program: true }])
+      const shared = cache.share("<%# locals: (user:) %>", [{ prism_nodes: true }, { strict_locals: true }, { strict_locals: true, prism_program: true }])
 
       expect(shared.map(options => [options.strict_locals, options.prism_nodes, options.prism_program])).toEqual([
         [false, true, false],
@@ -222,7 +257,23 @@ describe("ParseCache", () => {
     test("leaves options alone when nothing asks for Prism nodes", () => {
       const cache = new ParseCache(Herb)
 
-      expect(cache.share([{}, { strict: false }])).toEqual([cache.resolveOptions({}), cache.resolveOptions({ strict: false })])
+      expect(cache.share("<div></div>", [{}, { strict: false }])).toEqual([cache.resolveOptions({}), cache.resolveOptions({ strict: false })])
+    })
+
+    test("turns off options that cannot change the tree for the source before widening", () => {
+      const cache = new ParseCache(Herb)
+      const shared = cache.share("<div><%= user.name %></div>", [{ prism_nodes: true }, { render_nodes: true }, { action_view_helpers: true, iteration_nodes: true }])
+
+      expect(shared[1]).toEqual(shared[0])
+      expect(shared[2]).toEqual(shared[0])
+      expect(shared[0]).toEqual(cache.resolveOptions({ prism_nodes: true }))
+    })
+
+    test("keeps the conditional transforms action_view_helpers turns on", () => {
+      const cache = new ParseCache(Herb)
+      const [shared] = cache.share("<%= user.name if admin? %>", [{ action_view_helpers: true }])
+
+      expect([shared.action_view_helpers, shared.transform_conditionals]).toEqual([false, true])
     })
   })
 
@@ -305,6 +356,33 @@ describe("ParseCache", () => {
         expect(parseSpy.mock.calls.map(([, options]) => [options?.prism_nodes, options?.prism_program, options?.action_view_helpers])).toEqual([
           [true, true, false],
         ])
+      } finally {
+        parseSpy.mockRestore()
+      }
+    })
+
+    test("parses once when no rule's parser options can change the tree for the source", () => {
+      const linter = new Linter(Herb)
+      const parseSpy = vi.spyOn(Herb, "parse")
+
+      try {
+        linter.lint("<div>hello</div>")
+
+        expect(parseSpy).toHaveBeenCalledTimes(1)
+      } finally {
+        parseSpy.mockRestore()
+      }
+    })
+
+    test("still parses with the transforms the source needs", () => {
+      const linter = new Linter(Herb)
+      const parseSpy = vi.spyOn(Herb, "parse")
+
+      try {
+        linter.lint("<%= render 'card' %>")
+
+        expect(parseSpy.mock.calls.some(([, options]) => options?.render_nodes)).toBe(true)
+        expect(parseSpy.mock.calls.some(([, options]) => options?.herb_directives)).toBe(false)
       } finally {
         parseSpy.mockRestore()
       }

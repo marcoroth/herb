@@ -302,12 +302,12 @@ GEM
     useragent (0.16.11)
     webrick (1.9.2)
     websocket (1.2.11)
-    yerba (0.10.0-aarch64-linux-gnu)
-    yerba (0.10.0-aarch64-linux-musl)
-    yerba (0.10.0-arm64-darwin)
-    yerba (0.10.0-x86_64-darwin)
-    yerba (0.10.0-x86_64-linux-gnu)
-    yerba (0.10.0-x86_64-linux-musl)
+    yerba (0.10.2-aarch64-linux-gnu)
+    yerba (0.10.2-aarch64-linux-musl)
+    yerba (0.10.2-arm64-darwin)
+    yerba (0.10.2-x86_64-darwin)
+    yerba (0.10.2-x86_64-linux-gnu)
+    yerba (0.10.2-x86_64-linux-musl)
     zeitwerk (2.7.5)
 
 PLATFORMS

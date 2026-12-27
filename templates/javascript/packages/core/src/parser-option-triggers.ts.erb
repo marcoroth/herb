@@ -1,0 +1,20 @@
+import type { ParseOptions } from "./parser-options.js"
+
+export interface ParserOptionTrigger {
+  texts: string[]
+  pattern: RegExp | null
+}
+
+/**
+ * The text each parser option reacts to. Parsing a source that contains none of
+ * the texts and does not match the pattern produces the same tree with the option
+ * on as with it off.
+ */
+export const PARSER_OPTION_TRIGGERS: Partial<Record<keyof ParseOptions, ParserOptionTrigger>> = {
+<%- parser_options.fields_for(:javascript).select(&:triggers?).each do |field| -%>
+  <%= field.snake_case %>: {
+    texts: [<%= field.trigger_texts.map(&:to_json).join(", ") %>],
+    pattern: <%= field.trigger_pattern ? "new RegExp(#{field.trigger_pattern.to_json})" : "null" %>,
+  },
+<%- end -%>
+}
