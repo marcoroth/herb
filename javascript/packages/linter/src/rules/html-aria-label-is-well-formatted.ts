@@ -17,6 +17,7 @@ class AriaLabelIsWellFormattedVisitor extends AttributeVisitorMixin {
       return
     }
 
+    // TODO: make the allowed labels (e.g. `iPhone`) configurable once https://github.com/marcoroth/herb/issues/1204 lands
     if (/^[a-z]+$/.test(attributeValue)) return
 
     if (this.looksLikeId(attributeValue)) {
