@@ -246,6 +246,74 @@ module Parser
       test "elsif with an ERB tag in its condition block" do
         assert_parsed_snapshot(%(<% if a %>1<% elsif items.any? do |item| %><%= render "card" %><% end %>2<% end %>), prism_nodes: true)
       end
+
+      test "elsif chain" do
+        assert_parsed_snapshot(%(<% if a %>1<% elsif (b = 2) %><%= c %><% elsif d %>3<% end %>), prism_nodes: true)
+      end
+
+      test "when conditions" do
+        assert_parsed_snapshot(%(<% case a %><% when 1, (b = 2) %><%= c %><% when 3 %>3<% end %>), prism_nodes: true)
+      end
+
+      test "in patterns" do
+        assert_parsed_snapshot(%(<% case a %><% in [b] if b %><%= c %><% in { d: } %>3<% end %>), prism_nodes: true)
+      end
+
+      test "rescue clauses" do
+        assert_parsed_snapshot(%(<% begin %>1<% rescue ArgumentError => error %><%= error %><% rescue %>3<% end %>), prism_nodes: true)
+      end
+
+      test "rescue clause in a block" do
+        assert_parsed_snapshot(%(<% capture do %>1<% rescue => error %><%= error %><% end %>), prism_nodes: true)
+      end
+
+      test "case and its first condition in the same tag" do
+        assert_parsed_snapshot(%(<% case a when 1 %>1<% when 2 %>2<% end %>), prism_nodes: true)
+      end
+
+      test "branch clauses with deep prism nodes" do
+        assert_parsed_snapshot(%(<% case a %><% when 1 %><%= b %><% end %>), prism_nodes: true, prism_nodes_deep: true)
+      end
+
+      test "transformed postfix if" do
+        assert_parsed_snapshot(%(<%= button_to "D", x_path, remote: true if x %>), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed postfix unless" do
+        assert_parsed_snapshot(%(<%= button_to "D", x_path, remote: true unless x %>), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed ternary" do
+        assert_parsed_snapshot(%(<%= x ? "a" : (link_to "D", x_path, remote: true) %>), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed ternary with calls in both branches" do
+        assert_parsed_snapshot(%(<%= x ? a(1) : b(2) %>), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed ternary with a postfix if" do
+        assert_parsed_snapshot(%(<%= a ? b(1) : c(2) if d %>), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed postfix if in an attribute value" do
+        assert_parsed_snapshot(%(<div class="<%= active(1) if x %>"></div>), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed postfix if over multiple lines after multibyte characters" do
+        assert_parsed_snapshot(%(é <%= foo(1,\n  2) if\n  x %>), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed postfix if without a closing tag" do
+        assert_parsed_snapshot(%(<%= foo(1) if x), transform_conditionals: true, prism_nodes: true)
+      end
+
+      test "transformed postfix if with deep prism nodes" do
+        assert_parsed_snapshot(%(<%= foo(1) if x %>), transform_conditionals: true, prism_nodes: true, prism_nodes_deep: true)
+      end
+
+      test "transformed conditionals in a block" do
+        assert_parsed_snapshot(%(<% xs.each do |x| %><%= a(1) if x %><%= b(2) unless x %><%= x ? c(3) : d(4) %><%= e %><% end %>), transform_conditionals: true, prism_nodes: true)
+      end
     end
   end
 end

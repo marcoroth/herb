@@ -57,7 +57,7 @@ await index.indexAll()
 
 index.partials
 index.callers
-index.viewRoot
+index.viewRoots
 ```
 
 Call sites resolve against the partial declarations, which is why `indexAll()` indexes partials before callers. Use `indexPartials()` and `indexCallers()` directly when you need the stages apart.

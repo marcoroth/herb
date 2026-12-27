@@ -70,6 +70,29 @@ describe("CLI Binary", () => {
     await rm("test-dir", { recursive: true }).catch(() => {})
   }
 
+  it("should only change the given config file when using --init", async () => {
+    await mkdir("test-dir")
+    await writeFile("test-dir/.herb.yml", "version: 0.11.3\n")
+
+    const result = await execBinary(["--init", "--config-file", "test-dir/custom.herb.yml"])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain(`✓ Configuration initialized at ${resolve("test-dir/custom.herb.yml")}`)
+    expect(await readFile("test-dir/.herb.yml", "utf-8")).toBe("version: 0.11.3\n")
+    expect(await readFile("test-dir/custom.herb.yml", "utf-8")).toMatch(/^formatter:\n  enabled: true$/m)
+  })
+
+  it("should fail when --init can't create the config file", async () => {
+    await mkdir("test-dir")
+    await writeFile("test-dir/blocked", "")
+
+    const result = await execBinary(["--init", "--config-file", "test-dir/blocked/.herb.yml"])
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toBe("")
+    expect(result.stderr).toContain(`✗ Configuration could not be created at ${resolve("test-dir/blocked/.herb.yml")}`)
+  })
+
   it("should show help when --help flag is provided", async () => {
     const result = await execBinary(["--help"])
 
@@ -140,7 +163,7 @@ describe("CLI Binary", () => {
 
     await mkdir("test-dir", { recursive: true })
     await writeFile(configFile, dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: false
     `)
@@ -158,7 +181,7 @@ describe("CLI Binary", () => {
 
     await mkdir("test-dir", { recursive: true })
     await writeFile(configFile, dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: false
     `)
@@ -552,7 +575,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: true
       files:
@@ -581,7 +604,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: true
       files:

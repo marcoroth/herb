@@ -116,6 +116,77 @@ options: {prism_nodes: true}
     │   │       ├── content: " elsif items.any? do |item| " (location: (1:13)-(1:41))
     │   │       ├── tag_closing: "%>" (location: (1:41)-(1:43))
     │   │       ├── then_keyword: ∅
+    │   │       ├── prism_node:
+    │   │       │   └── @ IfNode (location: (1:14)-(1:82))
+    │   │       │       ├── if_keyword_loc: (1:14)-(1:19)
+    │   │       │       ├── predicate:
+    │   │       │       │   └── @ CallNode (location: (1:20)-(1:69))
+    │   │       │       │       ├── receiver:
+    │   │       │       │       │   └── @ CallNode (location: (1:20)-(1:25))
+    │   │       │       │       │       ├── receiver: ∅
+    │   │       │       │       │       ├── call_operator_loc: ∅
+    │   │       │       │       │       ├── name: :items
+    │   │       │       │       │       ├── message_loc: (1:20)-(1:25)
+    │   │       │       │       │       ├── opening_loc: ∅
+    │   │       │       │       │       ├── arguments: ∅
+    │   │       │       │       │       ├── closing_loc: ∅
+    │   │       │       │       │       ├── equal_loc: ∅
+    │   │       │       │       │       ├── block: ∅
+    │   │       │       │       │       ├── call_operator: ∅
+    │   │       │       │       │       ├── message: "items"
+    │   │       │       │       │       ├── opening: ∅
+    │   │       │       │       │       ├── closing: ∅
+    │   │       │       │       │       └── equal: ∅
+    │   │       │       │       ├── call_operator_loc: (1:25)-(1:26)
+    │   │       │       │       ├── name: :any?
+    │   │       │       │       ├── message_loc: (1:26)-(1:30)
+    │   │       │       │       ├── opening_loc: ∅
+    │   │       │       │       ├── arguments: ∅
+    │   │       │       │       ├── closing_loc: ∅
+    │   │       │       │       ├── equal_loc: ∅
+    │   │       │       │       ├── block:
+    │   │       │       │       │   └── @ BlockNode (location: (1:31)-(1:69))
+    │   │       │       │       │       ├── locals: (1 item)
+    │   │       │       │       │       │   └── :item
+    │   │       │       │       │       ├── parameters:
+    │   │       │       │       │       │   └── @ BlockParametersNode (location: (1:34)-(1:40))
+    │   │       │       │       │       │       ├── parameters:
+    │   │       │       │       │       │       │   └── @ ParametersNode (location: (1:35)-(1:39))
+    │   │       │       │       │       │       │       ├── requireds: (1 item)
+    │   │       │       │       │       │       │       │   └── @ RequiredParameterNode (location: (1:35)-(1:39))
+    │   │       │       │       │       │       │       │       └── name: :item
+    │   │       │       │       │       │       │       ├── optionals: []
+    │   │       │       │       │       │       │       ├── rest: ∅
+    │   │       │       │       │       │       │       ├── posts: []
+    │   │       │       │       │       │       │       ├── keywords: []
+    │   │       │       │       │       │       │       ├── keyword_rest: ∅
+    │   │       │       │       │       │       │       └── block: ∅
+    │   │       │       │       │       │       ├── locals: []
+    │   │       │       │       │       │       ├── opening_loc: (1:34)-(1:35)
+    │   │       │       │       │       │       ├── closing_loc: (1:39)-(1:40)
+    │   │       │       │       │       │       ├── opening: "|"
+    │   │       │       │       │       │       └── closing: "|"
+    │   │       │       │       │       ├── body: ∅
+    │   │       │       │       │       ├── opening_loc: (1:31)-(1:33)
+    │   │       │       │       │       ├── closing_loc: (1:66)-(1:69)
+    │   │       │       │       │       ├── opening: "do"
+    │   │       │       │       │       └── closing: "end"
+    │   │       │       │       ├── call_operator: "."
+    │   │       │       │       ├── message: "any?"
+    │   │       │       │       ├── opening: ∅
+    │   │       │       │       ├── closing: ∅
+    │   │       │       │       └── equal: ∅
+    │   │       │       ├── then_keyword_loc: ∅
+    │   │       │       ├── statements:
+    │   │       │       │   └── @ StatementsNode (location: (1:81)-(1:82))
+    │   │       │       │       └── body: (1 item)
+    │   │       │       │           └── @ ErrorRecoveryNode (location: (1:81)-(1:82))
+    │   │       │       │               └── unexpected: ∅
+    │   │       │       ├── subsequent: ∅
+    │   │       │       ├── end_keyword_loc: ∅
+    │   │       │       ├── if_keyword: "elsif"
+    │   │       │       ├── then_keyword: ∅
+    │   │       │       └── end_keyword: ∅
     │   │       ├── statements: (1 item)
     │   │       │   └── @ ERBContentNode (location: (1:43)-(1:63))
     │   │       │       ├── tag_opening: "<%=" (location: (1:43)-(1:46))

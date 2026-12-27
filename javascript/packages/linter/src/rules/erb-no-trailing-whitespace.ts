@@ -1,4 +1,4 @@
-import { Location, Visitor, isPositionEqual } from "@herb-tools/core"
+import { Location, Position, SourceOffsets, Visitor, isPositionEqual } from "@herb-tools/core"
 import { ParserRule, Mutable, BaseAutofixContext } from "../types.js"
 
 import { isHTMLOpenTagNode, isHTMLTextNode, isLiteralNode, isWhitespaceNode, getTagLocalName } from "@herb-tools/core"
@@ -9,6 +9,8 @@ import type { HTMLElementNode, HTMLTextNode, LiteralNode, WhitespaceNode, ParseR
 
 const WHITESPACE_CHARACTERS = new Set([" ", "\t", "\r", "\v", "\f", "\u00A0"])
 
+const LINE_BREAK = /(\r(?!\n)|\n)/
+
 function trailingWhitespaceStart(value: string): number {
   let start = value.length
 
@@ -17,22 +19,11 @@ function trailingWhitespaceStart(value: string): number {
   return start
 }
 
-function trimTrailingWhitespace(value: string): string {
-  const start = trailingWhitespaceStart(value)
+function trimLine(line: string, breakBefore: string | undefined, breakAfter: string | undefined): string {
+  const trimmed = line.slice(0, trailingWhitespaceStart(line))
+  const joinsLineBreaks = trimmed === "" && line !== "" && breakBefore === "\r" && breakAfter === "\n"
 
-  return start === value.length ? value : value.slice(0, start)
-}
-
-function trimWhitespaceBeforeNewlines(value: string): string {
-  if (!value.includes("\n")) return value
-
-  const segments = value.split("\n")
-
-  for (let index = 0; index < segments.length - 1; index++) {
-    segments[index] = trimTrailingWhitespace(segments[index])
-  }
-
-  return segments.join("\n")
+  return joinsLineBreaks ? "\r" : trimmed
 }
 
 function isOnlyWhitespace(value: string): boolean {
@@ -46,14 +37,10 @@ interface SkipZone {
   endColumn: number
 }
 
-interface TrailingWhitespaceCandidate {
-  line: number
-  column: number
-  length: number
-}
+type TrailingWhitespaceNode = Mutable<HTMLTextNode> | Mutable<LiteralNode> | Mutable<WhitespaceNode>
 
 interface ERBNoTrailingWhitespaceAutofixContext extends BaseAutofixContext {
-  node: Mutable<HTMLTextNode> | Mutable<LiteralNode> | Mutable<WhitespaceNode>
+  node: TrailingWhitespaceNode
 }
 
 class SkipZoneCollector extends Visitor {
@@ -111,8 +98,7 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
 
   check(result: ParseResult, _context?: Partial<LintContext>): UnboundLintOffense<ERBNoTrailingWhitespaceAutofixContext>[] {
     const offenses: UnboundLintOffense<ERBNoTrailingWhitespaceAutofixContext>[] = []
-    const lines = result.source.split("\n")
-    const candidates = this.findTrailingWhitespaceCandidates(lines)
+    const candidates = this.findTrailingWhitespaceCandidates(result.source)
 
     if (candidates.length === 0) return offenses
 
@@ -120,30 +106,36 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
 
     for (const candidate of candidates) {
       if (!this.isInSkipZone(candidate, skipZones)) {
-        const location = Location.from(candidate.line, candidate.column, candidate.line, candidate.column + candidate.length)
-        const node = findNodeAtPosition(result.value, candidate.line, candidate.column, (n) => isHTMLTextNode(n) || isLiteralNode(n) || isWhitespaceNode(n)) as HTMLTextNode | LiteralNode | WhitespaceNode | null
+        const { line, column } = candidate.start
+        const node = findNodeAtPosition(result.value, line, column, (n) => isHTMLTextNode(n) || isLiteralNode(n) || isWhitespaceNode(n)) as HTMLTextNode | LiteralNode | WhitespaceNode | null
 
-        offenses.push(this.createOffense("Extra whitespace detected at end of line.", location, node ? { node } : undefined))
+        offenses.push(this.createOffense("Extra whitespace detected at end of line.", candidate, node ? { node } : undefined))
       }
     }
 
     return offenses
   }
 
-  private findTrailingWhitespaceCandidates(lines: string[]): TrailingWhitespaceCandidate[] {
-    const candidates: TrailingWhitespaceCandidate[] = []
+  private findTrailingWhitespaceCandidates(source: string): Location[] {
+    const offsets = SourceOffsets.for(source)
+    const candidates: Location[] = []
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const start = trailingWhitespaceStart(line)
+    const segments = source.split(LINE_BREAK)
 
-      if (start < line.length) {
-        candidates.push({
-          line: i + 1,
-          column: start,
-          length: line.length - start
-        })
+    let lineStart = 0
+
+    for (let index = 0; index < segments.length; index += 2) {
+      const line = segments[index]
+      const lineBreak = segments[index + 1]
+
+      if (trimLine(line, segments[index - 1], lineBreak) !== line) {
+        candidates.push(new Location(
+          offsets.positionFromStringIndex(lineStart + trailingWhitespaceStart(line)),
+          offsets.positionFromStringIndex(lineStart + line.length),
+        ))
       }
+
+      lineStart += line.length + (lineBreak ?? "").length
     }
 
     return candidates
@@ -157,11 +149,13 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
     return collector.skipZones
   }
 
-  private isInSkipZone(candidate: TrailingWhitespaceCandidate, skipZones: SkipZone[]): boolean {
+  private isInSkipZone(candidate: Location, skipZones: SkipZone[]): boolean {
+    const { line, column } = candidate.start
+
     for (const zone of skipZones) {
-      if (candidate.line < zone.startLine || candidate.line > zone.endLine) continue
-      if (candidate.line === zone.endLine && candidate.column >= zone.endColumn) continue
-      if (candidate.line === zone.startLine && candidate.column < zone.startColumn) continue
+      if (line < zone.startLine || line > zone.endLine) continue
+      if (line === zone.endLine && column >= zone.endColumn) continue
+      if (line === zone.startLine && column < zone.startColumn) continue
 
       return true
     }
@@ -179,20 +173,19 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
     }
 
     if (node.type === "AST_HTML_TEXT_NODE" || node.type === "AST_LITERAL_NODE") {
-      let fixedContent = trimWhitespaceBeforeNewlines(node.content)
-      const offenseIsAtEndOfContent = this.isOffenseAtEndOfContent(offense, node)
+      const { segments, breakBefore, breakAfter } = this.trimLinesBeforeLineBreaks(node.content, node, result)
 
-      if (offenseIsAtEndOfContent) {
-        if (this.hasTrailingWhitespaceNotIndentation(fixedContent) || this.isNodeAtEndOfDocument(node, result)) {
-          fixedContent = trimTrailingWhitespace(fixedContent)
-        }
+      if (this.isOffenseAtEndOfContent(offense, node)) {
+        const last = segments.length - 1
+        const lastLine = segments[last]
+        const isIndentation = isOnlyWhitespace(lastLine)
 
-        if (isOnlyWhitespace(fixedContent) && node.location.start.column !== 0) {
-          fixedContent = ""
+        if (!isIndentation || this.isNodeAtEndOfDocument(node, result) || (last === 0 && node.location.start.column !== 0)) {
+          segments[last] = trimLine(lastLine, last === 0 ? breakBefore : segments[last - 1], breakAfter)
         }
       }
 
-      node.content = fixedContent
+      node.content = segments.join("")
     }
 
     return result
@@ -202,11 +195,15 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
     if (!node.value) return null
 
     const originalValue = node.value.value
-    let fixedValue = trimWhitespaceBeforeNewlines(originalValue)
+    const { segments, breakBefore, breakAfter } = this.trimLinesBeforeLineBreaks(originalValue, node, result)
 
     if (this.isOffenseAtEndOfContent(offense, node)) {
-      fixedValue = trimTrailingWhitespace(fixedValue)
+      const last = segments.length - 1
+
+      segments[last] = trimLine(segments[last], last === 0 ? breakBefore : segments[last - 1], breakAfter)
     }
+
+    const fixedValue = segments.join("")
 
     if (fixedValue === originalValue) return null
 
@@ -215,24 +212,26 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
     return result
   }
 
-  private isOffenseAtEndOfContent(offense: LintOffense<ERBNoTrailingWhitespaceAutofixContext>, node: Mutable<HTMLTextNode> | Mutable<LiteralNode> | Mutable<WhitespaceNode>): boolean {
+  private trimLinesBeforeLineBreaks(content: string, node: TrailingWhitespaceNode, result: ParseResult): { segments: string[], breakBefore: string | undefined, breakAfter: string | undefined } {
+    const offsets = SourceOffsets.for(result.source)
+    const start = offsets.stringIndexFromCharacterPosition(Position.from(node.location.start))
+    const end = offsets.stringIndexFromCharacterPosition(Position.from(node.location.end))
+    const breakBefore = start ? result.source[start - 1] : undefined
+    const breakAfter = end === null ? undefined : result.source[end]
+    const segments = content.split(LINE_BREAK)
+
+    for (let index = 0; index < segments.length - 1; index += 2) {
+      segments[index] = trimLine(segments[index], index === 0 ? breakBefore : segments[index - 1], segments[index + 1])
+    }
+
+    return { segments, breakBefore, breakAfter }
+  }
+
+  private isOffenseAtEndOfContent(offense: LintOffense<ERBNoTrailingWhitespaceAutofixContext>, node: TrailingWhitespaceNode): boolean {
     return isPositionEqual(offense.location.end, node.location.end)
   }
 
   private isNodeAtEndOfDocument(node: Mutable<HTMLTextNode> | Mutable<LiteralNode>, result: ParseResult): boolean {
     return isPositionEqual(node.location.end, result.value.location.end)
-  }
-
-  private hasTrailingWhitespaceNotIndentation(content: string): boolean {
-    if (content.endsWith("\n")) return false
-
-    const whitespaceStart = trailingWhitespaceStart(content)
-    if (whitespaceStart === content.length) return false
-    if (whitespaceStart === 0) return false
-
-    const characterBefore = content[whitespaceStart - 1]
-    if (characterBefore === "\n") return false
-
-    return true
   }
 }

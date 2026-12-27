@@ -62,6 +62,22 @@ options: {prism_nodes: true}
         │       ├── content: " in :card " (location: (1:27)-(1:37))
         │       ├── tag_closing: "%>" (location: (1:37)-(1:39))
         │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ InNode (location: (1:28)-(1:36))
+        │       │       ├── pattern:
+        │       │       │   └── @ SymbolNode (location: (1:31)-(1:36))
+        │       │       │       ├── opening_loc: (1:31)-(1:32)
+        │       │       │       ├── content_loc: (1:32)-(1:36)
+        │       │       │       ├── closing_loc: ∅
+        │       │       │       ├── unescaped: "card"
+        │       │       │       ├── opening: ":"
+        │       │       │       ├── content: "card"
+        │       │       │       └── closing: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── in_keyword_loc: (1:28)-(1:30)
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── in_keyword: "in"
+        │       │       └── then_keyword: ∅
         │       └── statements: (1 item)
         │           └── @ ERBContentNode (location: (1:39)-(1:59))
         │               ├── tag_opening: "<%=" (location: (1:39)-(1:42))

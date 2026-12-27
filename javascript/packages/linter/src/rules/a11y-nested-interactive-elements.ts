@@ -1,4 +1,4 @@
-import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { ElementStackVisitor, tagNameLocation } from "../utils/rule-utils.js"
 import { getTagLocalName, getStaticAttributeValue } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
@@ -29,7 +29,7 @@ class NestedInteractiveElementsVisitor extends ElementStackVisitor {
       if (ancestor) {
         this.addOffense(
           `Found \`<${tagName}>\` nested inside of \`<${ancestor}>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls.`,
-          node.location,
+          tagNameLocation(node),
         )
       } else {
         this.checkRenderedInteractiveAncestor(tagName, node)
@@ -54,7 +54,7 @@ class NestedInteractiveElementsVisitor extends ElementStackVisitor {
 
     this.addOffenseWithCallChain(
       `Found \`<${tagName}>\` nested inside of \`<${caller}>\`. ${reach} Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls.`,
-      node.location,
+      tagNameLocation(node),
       verdict === "mixed" ? this.renderedChainInside(...candidates) : undefined,
     )
   }

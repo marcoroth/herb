@@ -15,6 +15,9 @@ module Herb
   #      node ids for identical source and options within one AST version
   #   2. by byte range and node type otherwise
   #
+  # The parser removes the bodies of the conditionals it creates for postfix `if`, postfix `unless`
+  # and ternaries, so their bodies are removed from the re-parsed tree as well.
+  #
   # When neither finds the node, `load` raises `VersionMismatchError` and names both versions.
   #
   # `load_result` returns the whole `Prism::ParseResult` for the program of a `DocumentNode`, the
@@ -86,6 +89,9 @@ module Herb
 
     # : (String, Hash[Symbol, untyped]) -> Index?
     def self.build_index: (String, Hash[Symbol, untyped]) -> Index?
+
+    # : (Index, Array[[Integer, Integer]]) -> void
+    def self.remove_conditional_bodies: (Index, Array[[ Integer, Integer ]]) -> void
 
     # : (untyped) -> Index
     def self.index_nodes: (untyped) -> Index

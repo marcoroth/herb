@@ -15,6 +15,9 @@ module Herb
   #      node ids for identical source and options within one AST version
   #   2. by byte range and node type otherwise
   #
+  # The parser removes the bodies of the conditionals it creates for postfix `if`, postfix `unless`
+  # and ternaries, so their bodies are removed from the re-parsed tree as well.
+  #
   # When neither finds the node, `load` raises `VersionMismatchError` and names both versions.
   #
   # `load_result` returns the whole `Prism::ParseResult` for the program of a `DocumentNode`, the
@@ -47,6 +50,8 @@ module Herb
 
     #: (String, String) -> untyped
     def self.load_result(source, blob)
+      require "prism"
+
       reference = reference_for(blob)
 
       raise ArgumentError, "load_result takes the prism_node of a DocumentNode, use load for #{reference.type}" if reference && reference.type != :program_node
@@ -120,7 +125,28 @@ module Herb
 
     #: (String, Hash[Symbol, untyped]) -> Index?
     def self.build_index(template, source)
-      result_for(template, source)&.then { |result| index_nodes(result.value) }
+      result = result_for(template, source)
+      return nil unless result
+
+      index_nodes(result.value).tap do |index|
+        remove_conditional_bodies(index, source.fetch(:conditionals_without_bodies, []))
+      end
+    end
+
+    #: (Index, Array[[Integer, Integer]]) -> void
+    def self.remove_conditional_bodies(index, ranges)
+      conditional_types = [:if_node, :unless_node]
+
+      ranges.each do |range|
+        conditional = index.by_range.fetch(range, []).find { |node| conditional_types.include?(node.type) } #: untyped
+        next unless conditional
+
+        conditional.instance_variable_set(:@statements, nil)
+        next unless conditional.type == :if_node
+
+        else_clause = conditional.subsequent #: untyped
+        else_clause.instance_variable_set(:@statements, nil) if else_clause&.type == :else_node
+      end
     end
 
     #: (untyped) -> Index
@@ -168,6 +194,6 @@ module Herb
         "by re-parsing its source. Use prism #{Herb.prism_version}, or another release with AST version #{Herb.prism_ast_version}."
     end
 
-    private_class_method :reparsed, :found_by_id, :reference_for, :index_for, :result_for, :build_index, :index_nodes, :dump, :mismatch_message
+    private_class_method :reparsed, :found_by_id, :reference_for, :index_for, :result_for, :build_index, :remove_conditional_bodies, :index_nodes, :dump, :mismatch_message
   end
 end

@@ -12,7 +12,7 @@ import { isPositionInRange } from "./range_utils"
 import type { ParserService } from "./parser_service"
 
 import type { ProjectConfig } from "./types.js"
-import type { PartialReference } from "@herb-tools/language-service"
+import type { PartialReference } from "./definition_provider"
 import type { ProjectIndex } from "@herb-tools/analysis/node"
 
 export interface OpenDocuments {

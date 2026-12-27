@@ -9,6 +9,7 @@ AST_NODE_T* transform_ternary_expression(
   AST_ERB_CONTENT_NODE_T* erb_node,
   pm_if_node_t* if_node,
   static_output_node_type_T static_node_type,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 );
 

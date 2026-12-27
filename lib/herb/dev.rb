@@ -84,13 +84,9 @@ module Herb
         return nil
       end
 
-      port = Server.find_available_port
+      port = log_address_errors(logger) { available_port(logger) }
 
-      unless port
-        logger.call("Herb dev server not started. No available ports found.")
-
-        return nil
-      end
+      return nil unless port
 
       configuration = Herb::Configuration.load(expanded)
       server = Server.new(port: port, project_path: expanded, kind: "embedded")
@@ -114,19 +110,48 @@ module Herb
 
       watcher.index
       pipeline.remember_broken(watcher.sources)
-      server.start
+
+      return nil unless log_address_errors(logger) { server.start }
+
       watcher.spawn
 
       @booted = Embedded.new(server, watcher, pipeline, Process.pid)
 
       at_exit { shutdown }
 
-      watching = watcher.watch_paths.map { |path| path == expanded ? path : path.delete_prefix("#{expanded}/") }.join(", ")
-
-      logger.call("Herb dev server watching #{watching} on ws://localhost:#{port}")
+      logger.call("Herb dev server watching #{watched_paths(watcher, expanded)} on #{server.url}")
 
       @booted
     end
+
+    #: (^(String) -> void) -> Integer?
+    def self.available_port(logger)
+      port = Server.find_available_port
+
+      logger.call("Herb dev server not started. No available ports found.") unless port
+
+      port
+    end
+
+    private_class_method :available_port
+
+    #: [T] (^(String) -> void) { () -> T } -> T?
+    def self.log_address_errors(logger)
+      yield
+    rescue *ServerEntry::ADDRESS_ERRORS, Errno::EADDRINUSE => e
+      logger.call("Herb dev server not started. Cannot listen on '#{Server.resolve_host}': #{e.message}")
+
+      nil
+    end
+
+    private_class_method :log_address_errors
+
+    #: (Watcher, String) -> String
+    def self.watched_paths(watcher, root)
+      watcher.watch_paths.map { |path| path == root ? path : path.delete_prefix("#{root}/") }.join(", ")
+    end
+
+    private_class_method :watched_paths
 
     #: () -> String?
     def self.missing_dependency

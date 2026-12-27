@@ -1,5 +1,5 @@
 import { getTagLocalName, getStaticAttributeValue, getAttribute, getAttributeValue, hasAttribute } from "@herb-tools/core"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, tagNameLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -39,7 +39,7 @@ class HTMLInputRequireAutocompleteVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       "Add an `autocomplete` attribute to improve form accessibility. Use a specific value (e.g., `autocomplete=\"email\"`), `autocomplete=\"on\"` for defaults, or `autocomplete=\"off\"` to disable.",
-      node.location
+      tagNameLocation(node),
     )
   }
 

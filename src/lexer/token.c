@@ -197,31 +197,16 @@ char* token_types_to_friendly_string_va(hb_allocator_T* allocator, token_type_T 
 }
 
 hb_string_T token_to_string(hb_allocator_T* allocator, const token_T* token) {
-  hb_string_T type_string = token_type_to_string(token->type);
-  hb_string_T template =
-    hb_string("#<Herb::Token type=\"%.*s\" value=\"%.*s\" range=[%u, %u] start=(%u:%u) end=(%u:%u)>");
+  const bool is_eof = token->type == TOKEN_EOF;
 
-  char* string = hb_allocator_alloc(allocator, template.length + type_string.length + token->value.length + 16);
+  hb_string_T type = token_type_to_string(token->type);
+  hb_string_T value = is_eof ? hb_string("<EOF>") : escape_newlines(allocator, token_value(token));
 
-  if (!string) { return HB_STRING_EMPTY; }
-
-  memset(string, 0, template.length + type_string.length + token->value.length + 16);
-
-  hb_string_T escaped;
-
-  if (token->type == TOKEN_EOF) {
-    escaped = hb_string(hb_allocator_strdup(allocator, "<EOF>"));
-  } else {
-    escaped = escape_newlines(allocator, token_value(token));
-  }
-
-  sprintf(
-    string,
-    template.data,
-    type_string.length,
-    type_string.data,
-    escaped.length,
-    escaped.data,
+  char position[128];
+  snprintf(
+    position,
+    sizeof(position),
+    "range=[%u, %u] start=(%u:%u) end=(%u:%u)",
     token->range.from,
     token->range.to,
     token->location.start.line,
@@ -230,9 +215,20 @@ hb_string_T token_to_string(hb_allocator_T* allocator, const token_T* token) {
     token->location.end.column
   );
 
-  hb_allocator_dealloc(allocator, escaped.data);
+  hb_buffer_T buffer;
+  hb_buffer_init(&buffer, type.length + value.length + sizeof(position), allocator);
 
-  return hb_string(string);
+  hb_buffer_append(&buffer, "#<Herb::Token type=\"");
+  hb_buffer_append_string(&buffer, type);
+  hb_buffer_append(&buffer, "\" value=\"");
+  hb_buffer_append_string(&buffer, value);
+  hb_buffer_append(&buffer, "\" ");
+  hb_buffer_append(&buffer, position);
+  hb_buffer_append(&buffer, ">");
+
+  if (!is_eof) { hb_allocator_dealloc(allocator, value.data); }
+
+  return hb_string(hb_buffer_value(&buffer));
 }
 
 hb_string_T token_value(const token_T* token) {

@@ -4,6 +4,7 @@ import { DEFAULT_FRAMEWORK, Location, ParseResult, ParserOptions, semverGreaterT
 import { IdentityPrinter, IndentPrinter } from "@herb-tools/printer"
 
 import { rules } from "./rules.js"
+import { EnclosingTags } from "./utils/enclosing-tags.js"
 import { findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
@@ -504,7 +505,8 @@ export class Linter {
     ruleName: string,
     ignoredOffensesByLine?: Map<number, Set<string>>,
     herbDisableCache?: Map<number, string[]>,
-    ignoreDisableComments?: boolean
+    ignoreDisableComments?: boolean,
+    enclosingTags?: EnclosingTags
   ): { kept: LintOffense[], ignored: LintOffense[], wouldBeIgnored: LintOffense[] } {
     const kept: LintOffense[] = []
     const ignored: LintOffense[] = []
@@ -514,51 +516,52 @@ export class Linter {
       return { kept: ruleOffenses, ignored: [], wouldBeIgnored: [] }
     }
 
-    if (ignoreDisableComments) {
-      for (const offense of ruleOffenses) {
-        const line = offense.location?.start?.line ?? null
-
-        if (line === null) continue
-
-        const disabledRules = herbDisableCache?.get(line) || []
-
-        if (disabledRules.includes(ruleName) || disabledRules.includes("all")) {
-          wouldBeIgnored.push(offense)
-        }
-      }
-
-      return { kept: ruleOffenses, ignored: [], wouldBeIgnored }
-    }
-
     for (const offense of ruleOffenses) {
-      const line = offense.location?.start?.line ?? null
+      const disabled = this.findDisableComment(offense, ruleName, herbDisableCache, enclosingTags)
 
-      if (line === null) {
+      if (!disabled) {
         kept.push(offense)
         continue
       }
 
-      const disabledRules = herbDisableCache?.get(line) || []
-
-      if (disabledRules.includes(ruleName) || disabledRules.includes("all")) {
-        ignored.push(offense)
-
-        if (ignoredOffensesByLine) {
-          if (!ignoredOffensesByLine.has(line)) {
-            ignoredOffensesByLine.set(line, new Set())
-          }
-
-          const usedRuleName = disabledRules.includes(ruleName) ? ruleName : "all"
-          ignoredOffensesByLine.get(line)!.add(usedRuleName)
-        }
-
+      if (ignoreDisableComments) {
+        kept.push(offense)
+        wouldBeIgnored.push(offense)
         continue
       }
 
-      kept.push(offense)
+      ignored.push(offense)
+
+      if (ignoredOffensesByLine) {
+        if (!ignoredOffensesByLine.has(disabled.line)) {
+          ignoredOffensesByLine.set(disabled.line, new Set())
+        }
+
+        ignoredOffensesByLine.get(disabled.line)!.add(disabled.name)
+      }
     }
 
-    return { kept, ignored, wouldBeIgnored: [] }
+    return { kept, ignored, wouldBeIgnored }
+  }
+
+  private findDisableComment(
+    offense: LintOffense,
+    ruleName: string,
+    herbDisableCache?: Map<number, string[]>,
+    enclosingTags?: EnclosingTags
+  ): { line: number, name: string } | null {
+    const start = offense.location?.start
+
+    if (!start || !herbDisableCache?.size) return null
+
+    for (const line of enclosingTags?.disableLinesFor(start) ?? [start.line]) {
+      const disabledRules = herbDisableCache.get(line) ?? []
+
+      if (disabledRules.includes(ruleName)) return { line, name: ruleName }
+      if (disabledRules.includes("all")) return { line, name: "all" }
+    }
+
+    return null
   }
 
   /**
@@ -684,7 +687,7 @@ export class Linter {
 
     const lexResult = this.herb.lex(source)
     const hasParserErrors = parseResult.recursiveErrors().length > 0
-    const sourceLines = source.split("\n")
+    const sourceLines = source.split(/\r\n|\r|\n/)
     const ignoredOffensesByLine = new Map<number, Set<string>>()
     const herbDisableCache = new Map<number, string[]>()
     const herbCounterCache = new Map<string, HerbCounterCacheEntry>()
@@ -736,6 +739,9 @@ export class Linter {
         }
       }
     }
+
+    const hasLineComments = [...herbDisableCache.values()].some(ruleNames => ruleNames.length > 0)
+    const enclosingTags = hasLineComments ? new EnclosingTags(parseResult, lexResult) : undefined
 
     context = {
       ...context,
@@ -791,7 +797,8 @@ export class Linter {
         ruleClass.ruleName,
         ignoredOffensesByLine,
         herbDisableCache,
-        context?.ignoreDisableComments
+        context?.ignoreDisableComments,
+        enclosingTags
       )
 
       ignoredCount += ignored.length
@@ -1193,13 +1200,13 @@ export class Linter {
    * were inserted, rewritten, or deleted.
    */
   updateCounters(source: string, context?: Partial<LintContext>): { source: string, inserted: number, rewritten: number, deleted: number } {
-    const lines = source.split("\n")
+    const segments = source.split(/(\r\n|\r|\n)/)
+    const lines = segments.filter((_segment, index) => index % 2 === 0)
 
     interface ExistingEntry {
       line: number
       raw: string
       count: number
-      countRaw: string
     }
 
     const existing = new Map<string, ExistingEntry>()
@@ -1218,7 +1225,6 @@ export class Linter {
           line: i + 1,
           raw: parsed.match,
           count: entry.count,
-          countRaw: entry.countRaw,
         })
       }
     }
@@ -1245,7 +1251,7 @@ export class Linter {
     let rewritten = 0
     let deleted = 0
 
-    const rewriteOps: Array<{ line: number, ruleName: string, oldRaw: string, newRaw: string }> = []
+    const rewriteOps: Array<{ line: number, ruleName: string, count: number }> = []
     const deleteOps: Array<{ line: number, ruleName: string, oldRaw: string }> = []
 
     for (const [ruleName, current] of existing) {
@@ -1260,23 +1266,22 @@ export class Linter {
 
       if (actual === current.count) continue
 
-      const pattern = new RegExp(`(\\b${ruleName}\\s+)${current.countRaw}\\b`)
-      const newRaw = current.raw.replace(pattern, `$1${actual}`)
-
-      if (newRaw !== current.raw) {
-        rewriteOps.push({ line: current.line, ruleName, oldRaw: current.raw, newRaw })
-        rewritten++
-      }
+      rewriteOps.push({ line: current.line, ruleName, count: actual })
+      rewritten++
     }
 
     for (const op of rewriteOps) {
-      const idx = op.line - 1
-      lines[idx] = lines[idx].replace(op.oldRaw, op.newRaw)
+      const index = (op.line - 1) * 2
+      const original = segments[index]
+      const entry = parseHerbDisableLine(original)?.fileScopedEntries.find(entry => entry.name === op.ruleName && entry.count !== "all")
+      if (!entry) continue
+
+      segments[index] = original.slice(0, entry.countOffset) + op.count + original.slice(entry.countOffset + entry.countLength)
     }
 
     for (const op of [...deleteOps].sort((a, b) => b.line - a.line)) {
-      const index = op.line - 1
-      const original = lines[index]
+      const index = (op.line - 1) * 2
+      const original = segments[index]
       const parsed = parseHerbDisableLine(original)
       if (!parsed) continue
 
@@ -1287,9 +1292,19 @@ export class Linter {
         const stripped = original.replace(parsed.match, "").replace(/[ \t]+$/, "")
 
         if (stripped.trim().length === 0) {
-          lines.splice(index, 1)
+          const joinsLineBreaks = segments[index - 1] === "\r" && segments[index + 2] === "" && segments[index + 3] === "\n"
+
+          if (joinsLineBreaks && segments[index + 1] === "\n") {
+            segments.splice(index - 1, 3, "\r\n")
+          } else if (index + 1 < segments.length && !joinsLineBreaks) {
+            segments.splice(index, 2)
+          } else if (index > 0) {
+            segments.splice(index - 1, 2)
+          } else {
+            segments[index] = ""
+          }
         } else {
-          lines[index] = stripped
+          segments[index] = stripped
         }
       } else {
         const entry = parsed.fileScopedEntries.find(e => e.name === op.ruleName)
@@ -1312,10 +1327,10 @@ export class Linter {
         const newRulesString = kept.join(", ")
         const newRaw = parsed.match.replace(parsed.rulesString, newRulesString)
 
-        lines[index] = original.replace(parsed.match, newRaw)
+        segments[index] = original.replace(parsed.match, newRaw)
       }
     }
 
-    return { source: lines.join("\n"), inserted: 0, rewritten, deleted }
+    return { source: segments.join(""), inserted: 0, rewritten, deleted }
   }
 }

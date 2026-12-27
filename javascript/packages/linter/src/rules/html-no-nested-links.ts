@@ -1,5 +1,5 @@
-import { ElementStackVisitor } from "../utils/rule-utils.js"
-import { getTagLocalName, isHTMLOpenTagNode } from "@herb-tools/core"
+import { ElementStackVisitor, tagNameLocation } from "../utils/rule-utils.js"
+import { getTagLocalName } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -48,7 +48,7 @@ class NestedLinkVisitor extends ElementStackVisitor {
       return
     }
 
-    this.checkNestedLink(this.elementLocation(node))
+    this.checkNestedLink(tagNameLocation(node))
 
     this.linkDepth++
     super.visitHTMLElementNode(node)
@@ -60,18 +60,10 @@ class NestedLinkVisitor extends ElementStackVisitor {
     const tagName = getTagLocalName(node)
 
     if (tagName === "a" && node.is_void) {
-      this.checkNestedLink(node.tag_name!.location)
+      this.checkNestedLink(tagNameLocation(node))
     }
 
     super.visitHTMLOpenTagNode(node)
-  }
-
-  private elementLocation(node: HTMLElementNode): Location {
-    if (isHTMLOpenTagNode(node.open_tag) && node.open_tag.tag_name) {
-      return node.open_tag.tag_name.location
-    }
-
-    return node.location
   }
 }
 

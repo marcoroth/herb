@@ -237,6 +237,21 @@ describe("a11y-avoid-generic-link-text", () => {
     expectNoOffenses('<%= link_to "Learn more about GitHub", root_path %>')
   })
 
+  test.each([
+    '<a href="/pricing" <%= tag.attributes "aria-label": "Learn&nbsp;more about pricing" %>>Learn more</a>',
+    '<a href="/pricing" <%= tag.attributes "aria-label": "Learn&nbsp;" "more about pricing" %>>Learn more</a>',
+    '<a href="/pricing" <%= tag.attributes aria: { label: "Learn&nbsp;more about pricing" } %>>Learn more</a>',
+    '<a href="/pricing" <%= tag.attributes aria: { label: "Learn&nbsp;" "more about pricing" } %>>Learn more</a>',
+  ])("does not decode character references in a tag.attributes aria-label %j", (source) => {
+    expectWarning('The `aria-label` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it.')
+
+    assertOffenses(source)
+  })
+
+  test("passes for tag.attributes with an aria-label containing the visible text", () => {
+    expectNoOffenses('<a href="/pricing" <%= tag.attributes "aria-label": "Learn more about pricing" %>>Learn more</a>')
+  })
+
   test("passes for link_to with aria-label string key", () => {
     expectNoOffenses('<%= link_to "More", root_path, "aria-label": "Learn more about GitHub" %>')
   })

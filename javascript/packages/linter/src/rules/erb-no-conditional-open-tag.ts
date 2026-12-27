@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, erbTagLocation } from "../utils/rule-utils.js"
 
 import type { ParseResult, HTMLConditionalOpenTagNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -10,7 +10,7 @@ class ERBNoConditionalOpenTagRuleVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `Avoid using ERB conditionals to split the open and closing tag of \`<${tagName}>\` element.`,
-      node.location,
+      node.conditional ? erbTagLocation(node.conditional) : node.location,
     )
 
     this.visitChildNodes(node)

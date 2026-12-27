@@ -36,7 +36,7 @@ class ConfigurationTest < Minitest::Spec
 
   test "loads configuration from .herb.yml" do
     write_config(<<~YAML)
-      version: "0.11.3"
+      version: "0.12.0"
       files:
         include:
           - "**/*.custom.erb"
@@ -45,7 +45,7 @@ class ConfigurationTest < Minitest::Spec
     config = Herb::Configuration.load(@temp_dir)
 
     assert_equal File.join(@temp_dir, ".herb.yml"), config.config_path.to_s
-    assert_equal "0.11.3", config.version
+    assert_equal "0.12.0", config.version
 
     assert_equal ["**/*.herb", "**/*.html.erb", "**/*.html.herb", "**/*.html", "**/*.html+*.erb", "**/*.rhtml", "**/*.turbo_stream.erb", "**/*.custom.erb"], config.file_include_patterns
   end
@@ -72,7 +72,7 @@ class ConfigurationTest < Minitest::Spec
     FileUtils.mkdir_p(subdir)
 
     write_config(<<~YAML)
-      version: "0.11.3"
+      version: "0.12.0"
       files:
         include:
           - "**/*.custom.erb"
@@ -206,6 +206,14 @@ class ConfigurationTest < Minitest::Spec
 
     refute config.linter_enabled_for_path?("public/assets/file.html.erb")
     assert config.linter_enabled_for_path?("app/views/home/index.html.erb")
+  end
+
+  test "path_included? and path_excluded? expand braces like Dir globs do" do
+    config = Herb::Configuration.load(@temp_dir)
+
+    assert config.path_included?("components/card.html.erb", ["**/*.{html,html.erb}"])
+    refute config.path_included?("components/card.rb", ["**/*.{html,html.erb}"])
+    assert config.path_excluded?("legacy/card.html.erb", ["{legacy,old}/**/*"])
   end
 
   test "linter_enabled_for_path? respects linter.exclude" do

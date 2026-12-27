@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-no-aria-unsupported-elements`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-aria-unsupported-elements
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-aria-unsupported-elements
+```
+:::
+
 ## Description
 
 Prevent usage of ARIA roles, states, and properties on certain DOM elements that do not support them.
@@ -17,7 +31,7 @@ These elements include:
 - `<script>`
 - `<style>`
 
-Also handles `javascript_tag` helper with `aria_label` option key.
+Also handles `javascript_tag` helper with `"aria-label"` option key.
 
 ## Examples
 
@@ -68,7 +82,7 @@ Also handles `javascript_tag` helper with `aria_label` option key.
 ```
 
 ```erb
-<%= javascript_tag aria_label: "script block" do %>
+<%= javascript_tag "aria-label": "script block" do %>
   console.log("Hello, world!");
 <% end %>
 ```

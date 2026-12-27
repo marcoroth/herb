@@ -4,7 +4,12 @@ import dedent from "dedent"
 import { dom, resetDOM } from "./dom.js"
 import { createBrowserLinter } from "./browser-linter.js"
 
+import type { Config } from "@herb-tools/config"
 import type { LintOffense, LintSeverity, RuleClass } from "../../../src/types.js"
+
+interface BrowserRuleTestOptions {
+  config?: Config
+}
 
 interface BrowserLinterTestHelpers {
   expectNoOffenses: (markup: string) => void
@@ -29,6 +34,9 @@ interface BrowserLinterTestHelpers {
  * `<option>` handed to the browser as a document is dropped, and the case would pass while
  * asserting nothing. Write the table or the select around it, the way a page would have it.
  *
+ * A rule that only declares `environments: ["cli"]` is skipped on a rendered page, so testing one
+ * here needs a `config` that opts the rule into the browser.
+ *
  * The markup goes through the browser's own parser, which repairs as it reads. A rule looking for
  * something the parser fixes on the way in can never report it, so every rule declaring
  * `environments: ["cli", "browser"]` has a file beside this one proving it still can.
@@ -48,14 +56,14 @@ interface BrowserLinterTestHelpers {
  * })
  * ```
  */
-export function createBrowserRuleTest(ruleClass: RuleClass): BrowserLinterTestHelpers {
+export function createBrowserRuleTest(ruleClass: RuleClass, { config }: BrowserRuleTestOptions = {}): BrowserLinterTestHelpers {
   const expected: Record<LintSeverity, string[]> = { error: [], warning: [], info: [], hint: [] }
   let hasAsserted = false
 
   const pending = () => Object.values(expected).reduce((total, messages) => total + messages.length, 0)
   const needsLiveDOM = (ruleClass as { type?: string }).type === "browser"
   const lint = (markup: string): LintOffense[] => {
-    const linter = createBrowserLinter({ only: [ruleClass.ruleName] })
+    const linter = createBrowserLinter({ only: [ruleClass.ruleName], config })
     const source = needsLiveDOM ? dom(dedent(markup)) : dedent(markup)
 
     return linter

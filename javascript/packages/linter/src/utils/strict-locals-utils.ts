@@ -1,8 +1,8 @@
 import { Visitor } from "@herb-tools/core"
 
-import { isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
+import { isPrismNodeType, isRubyKeyword, isRubyParameterNode } from "@herb-tools/core"
 
-import type { DocumentNode, ERBStrictLocalsNode, PrismNodes, RubyParameterNode } from "@herb-tools/core"
+import type { DocumentNode, ERBStrictLocalsNode, HerbBackend, PrismNode, PrismNodes, RubyParameterNode, SourceOffsets } from "@herb-tools/core"
 
 export function extractRubyCommentContent(content: string): string | null {
   const match = content.match(/^\s*#\s*(.*)$/)
@@ -15,6 +15,9 @@ export function looksLikeLocalsDeclaration(content: string): boolean {
 }
 
 export const LOCAL_ASSIGNS = "local_assigns"
+
+const LOCAL_VARIABLE_NAME = /^(?:_|(?![\p{Lu}\p{Lt}])\p{L})[\p{L}\p{M}\p{N}_]*$/u
+const NUMBERED_PARAMETER_NAME = /^_[1-9]$/
 
 const KEYWORD_KIND = "keyword"
 const KEYWORD_REST_KIND = "keyword_rest"
@@ -34,6 +37,7 @@ export interface LocalAssignsLookup {
 export class StrictLocalsDeclarationCollector extends Visitor {
   hasDeclaration = false
   hasKeywordRest = false
+  keywordRestName: string | null = null
 
   readonly locals = new Map<string, RubyParameterNode>()
 
@@ -45,6 +49,7 @@ export class StrictLocalsDeclarationCollector extends Visitor {
 
       if (local.kind === KEYWORD_REST_KIND) {
         this.hasKeywordRest = true
+        this.keywordRestName = local.name?.value ?? null
         continue
       }
 
@@ -63,6 +68,76 @@ export function strictLocalsDeclarationOf(document: DocumentNode): StrictLocalsD
   collector.visit(document)
 
   return collector
+}
+
+export interface StrictLocalsDefault {
+  local: string
+  program: PrismNode
+  startOffset: number
+}
+
+const PARAMETERS_PREFIX = "def _("
+const PARAMETERS_SUFFIX = "\n); end"
+
+class StrictLocalsDefaultCollector extends Visitor {
+  readonly defaults: StrictLocalsDefault[] = []
+
+  constructor(private readonly herb: HerbBackend, private readonly source: string, private readonly offsets: SourceOffsets) {
+    super()
+  }
+
+  visitERBStrictLocalsNode(node: ERBStrictLocalsNode): void {
+    const parameters = node.locals.filter(isRubyParameterNode)
+    const start = parameters[0]?.location?.start
+    const end = parameters[parameters.length - 1]?.location?.end
+
+    if (!start || !end) return
+
+    const startIndex = this.offsets.stringIndexFromCharacterPosition(start)
+    const endIndex = this.offsets.stringIndexFromCharacterPosition(end)
+
+    if (startIndex === null || endIndex === null) return
+
+    const program = this.parseRuby(`${PARAMETERS_PREFIX}${this.source.slice(startIndex, endIndex)}${PARAMETERS_SUFFIX}`)
+    const definition = program?.statements?.body?.[0]
+
+    if (!isPrismNodeType(definition, "DefNode")) return
+
+    const startOffset = this.offsets.byteOffsetFromStringIndex(startIndex) - PARAMETERS_PREFIX.length
+
+    for (const keyword of definition.parameters?.keywords ?? []) {
+      if (!isPrismNodeType(keyword, "OptionalKeywordParameterNode")) continue
+
+      this.defaults.push({ local: keyword.name, program: keyword.value, startOffset })
+    }
+  }
+
+  private parseRuby(source: string): PrismNode | null {
+    try {
+      return this.herb.parseRuby(source).value
+    } catch {
+      return null
+    }
+  }
+}
+
+export function strictLocalsDefaultsOf(document: DocumentNode, herb: HerbBackend, offsets: SourceOffsets): StrictLocalsDefault[] {
+  const source = document.source
+
+  if (!source) return []
+
+  const collector = new StrictLocalsDefaultCollector(herb, source, offsets)
+
+  collector.visit(document)
+
+  return collector.defaults
+}
+
+export function localVariableName(name: string | null): string | null {
+  if (!name || !LOCAL_VARIABLE_NAME.test(name) || NUMBERED_PARAMETER_NAME.test(name)) return null
+  if (isRubyKeyword(name)) return null
+
+  return name
 }
 
 export function isLocalAssignsRead(node: PrismNodes.Node | null): node is PrismNodes.CallNode {

@@ -116,7 +116,7 @@ export class Session {
 
   private viewRootFor(documentPath: string): string | null {
     const project = this.projects.containing(documentPath)
-    const viewRoot = project?.index.viewRoot
+    const viewRoot = project?.index.viewRoots?.[0]
 
     if (!project || viewRoot === undefined) return null
 
@@ -133,6 +133,7 @@ export class Session {
       this.saveOrchestrator.forget(change.document.uri)
       this.changes.cancel(change.document.uri)
       this.diagnostics.clear(change.document.uri)
+      this.projects.get(change.document.uri)?.index.forget(change.document.uri)
     })
 
     this.documents.onDidChangeContent((change) => {

@@ -7,7 +7,7 @@ import { COMPARISON_OPERATORS, FALSY_STATE_KINDS, NILABLE_STATE_KINDS, PRISM_LIT
 import { declaredKind, defaultExample, kindWithArticle, predicateAdvice } from "../utils/state-directives-utils.js"
 import { bareReadName, classifyDerivedDefault, mentionsAnyState, predicateAnswers, transformApplies } from "@herb-tools/client/directives"
 import { RubyReferenceCollector, SourceOffsets, isBooleanAttribute } from "@herb-tools/core"
-import { COMPONENT_DEFINITIONS, getAttributeName, getAttributeValueNodes, getTagName, isERBContentNode } from "@herb-tools/core"
+import { COMPONENT_DEFINITIONS, getAttributeName, getAttributeValueNodes, getTagName, isERBContentNode, isERBIfNode } from "@herb-tools/core"
 
 import type { StateDeclaration } from "@herb-tools/client/directives"
 import type { PrismNodes } from "@herb-tools/core"
@@ -154,6 +154,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
   private attributeName: string | null = null
   private stoodInContent = false
   private renderStates: ReadonlySet<Node> = new Set()
+  private readonly elsifNodes = new Set<ERBIfNode>()
 
   constructor(ruleName: string, states: StateScopeMap, offsets: SourceOffsets, private herb: HerbBackend | undefined, context?: Partial<LintContext>) {
     super(ruleName, context)
@@ -233,7 +234,7 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `\`${read}\` reads a state inside an interpolated attribute that mixes other dynamic parts. A state write cannot supply the other values. Give the state its own attribute, or its own output outside this one.`,
-      node.location,
+      output.location,
     )
   }
 
@@ -318,7 +319,11 @@ class StateValidReadsVisitor extends BaseRuleVisitor {
   visitERBIfNode(node: ERBIfNode): void {
     const prism = node.prismNode
 
-    if (prismType(prism) === "IfNode") {
+    if (isERBIfNode(node.subsequent)) {
+      this.elsifNodes.add(node.subsequent)
+    }
+
+    if (prismType(prism) === "IfNode" && !this.elsifNodes.has(node)) {
       this.checkConditionalChain(prism)
     }
 

@@ -68,6 +68,22 @@ options: {prism_nodes: true}
         │       ├── content: " when :card " (location: (1:27)-(1:39))
         │       ├── tag_closing: "%>" (location: (1:39)-(1:41))
         │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ WhenNode (location: (1:28)-(1:38))
+        │       │       ├── when_keyword_loc: (1:28)-(1:32)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ SymbolNode (location: (1:33)-(1:38))
+        │       │       │       ├── opening_loc: (1:33)-(1:34)
+        │       │       │       ├── content_loc: (1:34)-(1:38)
+        │       │       │       ├── closing_loc: ∅
+        │       │       │       ├── unescaped: "card"
+        │       │       │       ├── opening: ":"
+        │       │       │       ├── content: "card"
+        │       │       │       └── closing: ∅
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
         │       └── statements: (1 item)
         │           └── @ ERBContentNode (location: (1:41)-(1:61))
         │               ├── tag_opening: "<%=" (location: (1:41)-(1:44))

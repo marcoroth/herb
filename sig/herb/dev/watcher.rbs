@@ -71,14 +71,26 @@ module Herb
       # : (String) -> String
       def relative_for: (String) -> String
 
+      # : (String, String) -> void
+      def track: (String, String) -> void
+
+      # : (String) -> bool
+      def template?: (String) -> bool
+
       # : (Cruise::Event) -> void
       def handle: (Cruise::Event) -> void
 
       # : (String, String) -> void
+      def handle_template: (String, String) -> void
+
+      # : (String) -> void
+      def handle_directory: (String) -> void
+
+      # : (String, String) -> void
       def handle_asset: (String, String) -> void
 
-      # : (String, String, String) -> Event?
-      def normalize: (String, String, String) -> Event?
+      # : (String, String) -> Event?
+      def normalize: (String, String) -> Event?
     end
   end
 end

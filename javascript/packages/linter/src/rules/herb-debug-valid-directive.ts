@@ -118,8 +118,8 @@ class HerbDebugValidDirectiveVisitor extends BaseRuleVisitor {
 
 export class HerbDebugValidDirectiveRule extends ParserRule {
   static ruleName = "herb-debug-valid-directive"
-  static introducedIn = this.version("unreleased")
-  static defaultEnabledIn = this.version("unreleased")
+  static introducedIn = this.version("0.12.0")
+  static defaultEnabledIn = this.version("0.12.0")
 
   get parserOptions() {
     return {

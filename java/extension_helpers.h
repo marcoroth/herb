@@ -17,6 +17,8 @@ extern "C" {
 #endif
 
 jstring CreateStringFromHbString(JNIEnv* env, hb_string_T string);
+char* CreateUTF8FromJavaString(JNIEnv* env, jstring string, size_t* length);
+void ThrowIllegalArgument(JNIEnv* env, const char* message);
 jobject CreatePosition(JNIEnv* env, position_T position);
 jobject CreateLocation(JNIEnv* env, location_T location);
 jobject CreateRange(JNIEnv* env, range_T range);

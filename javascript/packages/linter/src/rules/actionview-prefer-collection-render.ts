@@ -31,7 +31,7 @@ class PreferCollectionRenderVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `Prefer \`${suggestion}\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item.`,
-      node.location,
+      node.message!.location,
     )
   }
 

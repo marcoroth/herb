@@ -1,0 +1,30 @@
+---
+source: "Analyze::PostfixConditionalTest#test_0033_body and condition over multiple lines"
+input: |2-
+<%= foo(1,
+  2) if
+  x %>
+options: {transform_conditionals: true}
+---
+@ DocumentNode (location: (1:0)-(3:6))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(3:6))
+        ├── tag_opening: "<%" (location: (1:0)-(1:0))
+        ├── content: " if x " (location: (1:0)-(3:6))
+        ├── tag_closing: "%>" (location: (3:6)-(3:6))
+        ├── then_keyword: ∅
+        ├── statements: (1 item)
+        │   └── @ ERBContentNode (location: (1:0)-(3:6))
+        │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        │       ├── content: " foo(1,
+        │         2) " (location: (1:3)-(2:5))
+        │       ├── tag_closing: "%>" (location: (3:4)-(3:6))
+        │       ├── parsed: false
+        │       └── valid: true
+        │
+        ├── subsequent: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (3:6)-(3:6))
+                ├── tag_opening: "<%" (location: (3:6)-(3:6))
+                ├── content: " end " (location: (3:6)-(3:6))
+                └── tag_closing: "%>" (location: (3:6)-(3:6))

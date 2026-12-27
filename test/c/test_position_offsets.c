@@ -17,6 +17,11 @@ static const char* position_offset_sources[] = {
   "trailing\n",
   "a\r\nb\r\n\r\nc",
   "lone\rcarriage\r",
+  "\r",
+  "\r\r\n\n\r",
+  "a\r<%= foo(1, %>",
+  "a\rb\r\nc\r\r\nd\n\re",
+  "\xC3\xA9\r\xE6\x97\xA5\r\n\xF0\x9F\x98\x80\rx",
   "\xC3\xA9\n\xC3\xBC\xC3\xB1\n\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9Ex\n",
   "\x80\x80\x61\n\xF0\x9F\x98\x80\x62",
   "<% if x %>\n  <%= \xC3\xA9 %>\n<% end %>",
@@ -31,6 +36,11 @@ static const char* round_trip_sources[] = {
   "line1\nline2\n",
   "\n\n\n",
   "a\r\nb\r\n\r\nc",
+  "lone\rcarriage\r",
+  "\r\r\n\n\r",
+  "a\r<%= foo(1, %>",
+  "a\rb\r\nc\r\r\nd\n\re",
+  "\xC3\xA9\r\xE6\x97\xA5\r\n\xF0\x9F\x98\x80\rx",
   "\xC3\xA9\n\xC3\xBC\xC3\xB1\n\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9Ex\n",
   "\xF0\x9F\x98\x80\x62\n\xC2\xA9 2023 <%= x %>",
   "<% if x %>\n  <%= \xC3\xA9 %>\n<% end %>",
@@ -39,11 +49,17 @@ static const char* round_trip_sources[] = {
     MULTIBYTE_LINE MULTIBYTE_LINE MULTIBYTE_LINE MULTIBYTE_LINE,
 };
 
+static bool is_line_break(const char* source, size_t offset) {
+  if (source[offset] == '\n') { return true; }
+
+  return source[offset] == '\r' && source[offset + 1] != '\n';
+}
+
 static position_T reference_position_at(const char* source, size_t offset) {
   position_T position = { .line = 1, .column = 0 };
 
   for (size_t i = 0; i < offset && source[i] != '\0'; i++) {
-    if (source[i] == '\n') {
+    if (is_line_break(source, i)) {
       position.line++;
       position.column = 0;
     } else if (!utf8_is_valid_continuation_byte((unsigned char) source[i])) {
@@ -55,7 +71,7 @@ static position_T reference_position_at(const char* source, size_t offset) {
 }
 
 static bool is_character_start(const char* source, size_t offset) {
-  if (offset == 0 || source[offset] == '\0' || source[offset - 1] == '\n') { return true; }
+  if (offset == 0 || source[offset] == '\0' || is_line_break(source, offset - 1)) { return true; }
 
   return !utf8_is_valid_continuation_byte((unsigned char) source[offset]);
 }
@@ -103,7 +119,7 @@ TEST(test_source_offsets_offset_at_matches_reference)
     uint32_t line_count = 1;
 
     for (uint32_t i = 0; i < length; i++) {
-      if (source[i] == '\n') { line_count++; }
+      if (is_line_break(source, i)) { line_count++; }
     }
 
     hb_allocator_T allocator = hb_allocator_with_malloc();

@@ -362,11 +362,15 @@ fn dynamic_prefix_of(value: &str) -> Option<String> {
     .unwrap_or(value.len());
   let head = value[..end].trim_end_matches('/');
 
-  if head.is_empty() {
+  if head.is_empty() || !partial_path_segment(head) {
     None
   } else {
     Some(head.to_string())
   }
+}
+
+fn partial_path_segment(value: &str) -> bool {
+  value.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '/' || c == '-')
 }
 
 pub fn is_interpolated_partial(value: &str) -> bool {

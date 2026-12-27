@@ -409,6 +409,51 @@ describe("Minifier", () => {
     })
   })
 
+  describe("ERB output next to attributes", () => {
+    test("keeps a space between a quoted attribute and ERB output", () => {
+      expect(minifier.minifyString(`<div class="x" <%= foo %>></div>`)).toBe(`<div class="x" <%=foo%>></div>`)
+      expect(minifier.minifyString(`<div class="x"   <%= tag.attributes(**foo) %>></div>`)).toBe(`<div class="x" <%=tag.attributes(**foo)%>></div>`)
+    })
+
+    test("doesn't add a space between a quoted attribute and an ERB statement", () => {
+      expect(minifier.minifyString(`<div class="x" <% if a %>id="y"<% end %>></div>`)).toBe(`<div class="x"<%if a%> id="y"<%end%>></div>`)
+    })
+  })
+
+  describe("`tag.attributes` parsed with `action_view_helpers`", () => {
+    test.each([
+      [`<div <%= tag.attributes role: "ab" %>></div>`, `<div role="ab"></div>`],
+      [`<div <%= tag.attributes :role => "ab" %>></div>`, `<div role="ab"></div>`],
+      [`<div <%= tag.attributes role: "a" "b" %>></div>`, `<div role="ab"></div>`],
+      [`<div <%= tag.attributes role: "a#{b}" %>></div>`, `<div role="a<%=b%>"></div>`],
+      [`<div <%= tag.attributes role: foo %>></div>`, `<div role="<%=foo%>"></div>`],
+      [`<div <%= tag.attributes class: "a #{b} c", id: "q" %>></div>`, `<div class="a <%=b%> c" id="q"></div>`],
+      [`<div <%= tag.attributes data: { x: 1, y: "z#{q}" } %>></div>`, `<div data-x="1" data-y="z<%=q%>"></div>`],
+      [`<div <%= tag.attributes title: 'say "hi"' %>></div>`, `<div title="say &quot;hi&quot;"></div>`],
+      [`<div <%= tag.attributes title: "say \\"#{b}\\"" %>></div>`, `<div title="say &quot;<%=b%>&quot;"></div>`],
+      [`<div <%= tag.attributes class: 'a["b"]  c' %>></div>`, `<div class="a[&quot;b&quot;] c"></div>`],
+      [`<div <%= tag.attributes title: "&copy;" %>></div>`, `<div title="&amp;copy;"></div>`],
+      [`<div <%= tag.attributes :title => "a & #{b}" %>></div>`, `<div title="a &amp; <%=b%>"></div>`],
+      [`<div <%= tag.attributes class: "&quot;", data: { x: "&lt;" } %>></div>`, `<div class="&amp;quot;" data-x="&amp;lt;"></div>`],
+      [`<div title="&copy;" alt = "&lt;" <%= tag.attributes role: "&gt;" %> lang="&amp;"></div>`, `<div title="&copy;" alt="&lt;" role="&amp;gt;" lang="&amp;"></div>`],
+      [`<div <%= tag.attributes title: "it's" %>></div>`, `<div title="it's"></div>`],
+      [`<div title='say "hi"' <%= tag.attributes role: "a" %>></div>`, `<div title='say "hi"' role="a"></div>`],
+      [`<div <%= tag.attributes(**foo) %>></div>`, `<div <%=tag.attributes({**foo})%>></div>`],
+      [`<div <%= tag.attributes(role: "a", **foo) %> title="t"></div>`, `<div role="a" <%=tag.attributes({**foo})%> title="t"></div>`],
+    ])("minifies %s", (template, expected) => {
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(minify(parseResult.value)).toBe(expected)
+    })
+
+    test("keeps an element helper call", () => {
+      const template = `<%= tag.div role: "a#{b}" %>`
+      const parseResult = Herb.parse(template, { track_whitespace: true, action_view_helpers: true })
+
+      expect(minify(parseResult.value)).toBe(`<%=tag.div role: "a#{b}"%>`)
+    })
+  })
+
   describe("comments", () => {
     test("removes HTML comments", () => {
       expect(minifier.minifyString(`<div><!-- a comment --><p>x</p></div>`)).toBe(`<div><p>x</p></div>`)

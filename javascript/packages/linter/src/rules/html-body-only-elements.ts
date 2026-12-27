@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor, isBodyOnlyTag } from "../utils/rule-utils.js"
+import { ElementStackVisitor, isBodyOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
 import { getTagLocalName } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -16,9 +16,9 @@ class HTMLBodyOnlyElementsVisitor extends ElementStackVisitor {
       const message = `Element \`<${tagName}>\` must be placed inside the \`<body>\` tag.`
 
       if (verdict === "always") {
-        this.addOffenseWithCallChain(message, node.location, chain)
+        this.addOffenseWithCallChain(message, tagNameLocation(node), chain)
       } else if (verdict === "mixed") {
-        this.addOffenseWithCallChain(`${message} At least one call site renders this file inside the \`<head>\`.`, node.location, chain)
+        this.addOffenseWithCallChain(`${message} At least one call site renders this file inside the \`<head>\`.`, tagNameLocation(node), chain)
       }
     }
 

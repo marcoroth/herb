@@ -273,6 +273,47 @@ describe("HerbStateValidReadsRule", () => {
     `)
   })
 
+  test("allows a server conditional with a state arm between server arms", () => {
+    expectNoOffenses(dedent`
+      <%# herb:state (pending: false) %>
+      <% if current_user.admin? %>Admin<% elsif pending? %>Sending<% elsif current_user.guest? %>Guest<% end %>
+    `)
+  })
+
+  test("allows a computed arm after a first arm that reads no state", () => {
+    expectNoOffenses(dedent`
+      <%# herb:state (attempts: 0) %>
+      <% if current_user.admin? %>Admin<% elsif attempts * 2 > 3 %>Retrying<% end %>
+    `)
+  })
+
+  test("flags a computed elsif condition once", () => {
+    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+
+    assertOffenses(dedent`
+      <%# herb:state (pending: false, attempts: 0) %>
+      <% if pending? %>Sending<% elsif attempts * 2 > 3 %>Retrying<% end %>
+    `)
+  })
+
+  test("flags an elsif condition that is always true once", () => {
+    expectError("`attempts?` reads the Integer state `attempts` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `attempts.zero?`, `.one?` or `.positive?`, compare it to a literal, like `attempts == 0`, or declare it as a boolean.")
+
+    assertOffenses(dedent`
+      <%# herb:state (pending: false, attempts: 0) %>
+      <% if pending? %>Sending<% elsif attempts? %>Retrying<% end %>
+    `)
+  })
+
+  test("checks a conditional nested inside an elsif body", () => {
+    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+
+    assertOffenses(dedent`
+      <%# herb:state (pending: false, failed: false, attempts: 0) %>
+      <% if pending? %>Sending<% elsif failed? %><% if attempts * 2 > 3 %>Retrying<% end %><% end %>
+    `)
+  })
+
   test("allows combos of state conditions", () => {
     expectNoOffenses(dedent`
       <%# herb:state (pending: false, failed: false, counter1: 0, counter2: 5) %>

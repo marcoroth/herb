@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 # typed: true
 
-require "prism"
-
 module Herb
   module Analysis
     # Answers whether a snippet of Ruby references a name, instead of merely containing its
@@ -38,6 +36,8 @@ module Herb
 
       #: (String) -> Array[untyped]?
       def self.nodes_in(source)
+        require "prism"
+
         result = Prism.parse(source)
 
         return nil if result.failure?

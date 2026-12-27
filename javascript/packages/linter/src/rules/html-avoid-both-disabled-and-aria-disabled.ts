@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { isHTMLAttributeValueNode, isERBContentNode, getAttributes, findAttributeByName, hasAttribute, getTagLocalName } from "@herb-tools/core"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { isHTMLAttributeValueNode, isERBContentNode, getAttributes, findAttributeByName, hasAttribute, getTagLocalName, getAttribute } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
@@ -23,16 +23,16 @@ class AvoidBothDisabledAndAriaDisabledVisitor extends BaseRuleVisitor {
     }
 
     const hasDisabled = hasAttribute(node, "disabled")
-    const hasAriaDisabled = hasAttribute(node, "aria-disabled")
+    const ariaDisabled = getAttribute(node, "aria-disabled")
 
-    if ((hasDisabled && this.hasERBContent(node, "disabled")) || (hasAriaDisabled && this.hasERBContent(node, "aria-disabled"))) {
+    if ((hasDisabled && this.hasERBContent(node, "disabled")) || (ariaDisabled && this.hasERBContent(node, "aria-disabled"))) {
       return
     }
 
-    if (hasDisabled && hasAriaDisabled) {
+    if (hasDisabled && ariaDisabled) {
       this.addOffense(
         "aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both.",
-        node.tag_name!.location,
+        attributeNameLocation(ariaDisabled),
       )
     }
   }

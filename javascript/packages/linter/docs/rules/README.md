@@ -13,6 +13,7 @@ This page contains documentation for all Herb Linter rules.
 - [`a11y-no-aria-label-misuse`](./a11y-no-aria-label-misuse.md) - Prevent `aria-label` and `aria-labelledby` on non-interactive elements
 - [`a11y-no-aria-unsupported-elements`](./a11y-no-aria-unsupported-elements.md) - Prevent usage of ARIA on unsupported elements
 - [`a11y-no-autofocus-attribute`](./a11y-no-autofocus-attribute.md) - Prevent usage of the `autofocus` attribute
+- [`a11y-no-heading-label-override`](./a11y-no-heading-label-override.md) - Prevent `aria-label` and `aria-labelledby` from replacing the content of a heading
 - [`a11y-no-redundant-image-alt`](./a11y-no-redundant-image-alt.md) - Prevent redundant words in `<img>` `alt` attributes
 - [`a11y-no-visually-hidden-interactive-elements`](./a11y-no-visually-hidden-interactive-elements.md) - Prevent visually hidden interactive elements
 - [`a11y-svg-has-accessible-text`](./a11y-svg-has-accessible-text.md) - Require accessible text on `<svg>` elements
@@ -20,6 +21,8 @@ This page contains documentation for all Herb Linter rules.
 #### Action View
 
 - [`actionview-no-content-argument-with-block`](./actionview-no-content-argument-with-block.md) - Disallow passing a content argument to a helper that is given a block
+- [`actionview-no-controller-state-in-partials`](./actionview-no-controller-state-in-partials.md) - Disallow reading the current controller or action in partials
+- [`actionview-no-cookies-in-partials`](./actionview-no-cookies-in-partials.md) - Disallow reading or changing `cookies` in partials
 - [`actionview-no-current-attributes-in-partials`](./actionview-no-current-attributes-in-partials.md) - Disallow `Current` attributes in partials
 - [`actionview-no-duplicate-yield`](./actionview-no-duplicate-yield.md) - Disallow more than one bare `yield` in a template
 - [`actionview-no-dynamic-partial-path`](./actionview-no-dynamic-partial-path.md) - Disallow partial paths that are built at runtime
@@ -28,8 +31,11 @@ This page contains documentation for all Herb Linter rules.
 - [`actionview-no-implicit-polymorphic-url`](./actionview-no-implicit-polymorphic-url.md) - Prefer explicit route helpers over implicit polymorphic URLs
 - [`actionview-no-local-assigns`](./actionview-no-local-assigns.md) - Prefer a strict locals declaration over reading locals through `local_assigns`
 - [`actionview-no-mistyped-locals`](./actionview-no-mistyped-locals.md) - Disallow literal `render` arguments that contradict a strict local's declared default type
+- [`actionview-no-params-in-partials`](./actionview-no-params-in-partials.md) - Disallow reading `params` in partials
 - [`actionview-no-redundant-local-assigns`](./actionview-no-redundant-local-assigns.md) - Disallow `local_assigns` reads that the strict locals declaration already answers
 - [`actionview-no-render-option-shadowing`](./actionview-no-render-option-shadowing.md) - Disallow locals that shadow a `render` option name
+- [`actionview-no-request-in-partials`](./actionview-no-request-in-partials.md) - Disallow reading `request` in partials
+- [`actionview-no-session-in-partials`](./actionview-no-session-in-partials.md) - Disallow reading or changing `session` in partials
 - [`actionview-no-silent-helper`](./actionview-no-silent-helper.md) - Disallow silent ERB tags for Action View helpers
 - [`actionview-no-silent-render`](./actionview-no-silent-render.md) - Disallow calling `render` without outputting the result
 - [`actionview-no-strict-locals-error`](./actionview-no-strict-locals-error.md) - Disallow `render` calls that would raise an `ActionView::StrictLocalsError`
@@ -61,8 +67,10 @@ This page contains documentation for all Herb Linter rules.
 - [`erb-no-duplicate-branch-elements`](./erb-no-duplicate-branch-elements.md) - Disallow duplicate elements across conditional branches
 - [`erb-no-empty-control-flow`](./erb-no-empty-control-flow.md) - Disallow empty ERB control flow blocks
 - [`erb-no-empty-tags`](./erb-no-empty-tags.md) - Disallow empty ERB tags
+- [`erb-no-eval`](./erb-no-eval.md) - Disallow running strings as Ruby code with `eval` in ERB templates
 - [`erb-no-extra-newline`](./erb-no-extra-newline.md) - Disallow extra newlines.
 - [`erb-no-extra-whitespace-inside-tags`](./erb-no-extra-whitespace-inside-tags.md) - Disallow multiple consecutive spaces inside ERB tags
+- [`erb-no-global-variables`](./erb-no-global-variables.md) - Disallow Ruby global variables in templates
 - [`erb-no-inline-case-conditions`](./erb-no-inline-case-conditions.md) - Disallow inline `case`/`when` and `case`/`in` conditions in a single ERB tag
 - [`erb-no-instance-variables-in-partials`](./erb-no-instance-variables-in-partials.md) - Disallow instance variables in partials
 - [`erb-no-interpolated-class-names`](./erb-no-interpolated-class-names.md) - Disallow ERB interpolation inside CSS class names
@@ -116,6 +124,7 @@ This page contains documentation for all Herb Linter rules.
 - [`herb-disable-comment-valid-rule-name`](./herb-disable-comment-valid-rule-name.md) - Validate rule names in `herb:disable` comments.
 - [`herb-component-requires-slots`](./herb-component-requires-slots.md) - Require a `herb:slots` directive on templates using component tags.
 - [`herb-into-requires-collection`](./herb-into-requires-collection.md) - Require `data-herb-into` to name a keyed collection.
+- [`herb-region-valid-directive`](./herb-region-valid-directive.md) - Validate the `herb:region` directive.
 - [`herb-scoped-style-no-unused-selector`](./herb-scoped-style-no-unused-selector.md) - No unused selector in a `<style scoped>` block.
 - [`herb-scoped-style-require-top-level`](./herb-scoped-style-require-top-level.md) - Require a `<style scoped>` block to be a top-level element.
 - [`herb-scoped-style-single-declaration`](./herb-scoped-style-single-declaration.md) - One `<style scoped>` block per file.

@@ -45,6 +45,21 @@ afterEach(() => {
 })
 
 describe("buildRenderGraph", () => {
+  test("collects the local that an object or collection render passes", async () => {
+    const { callers } = await indexFor({
+      "app/views/posts/_card.html.erb": `<h1></h1>`,
+      "app/views/posts/index.html.erb": [
+        `<%= render partial: "posts/card", object: @post %>`,
+        `<%= render partial: "posts/card", collection: @posts, as: :post %>`,
+        `<%= render partial: "posts/card", object: @post, as: "entry" %>`,
+        `<%= render partial: "posts/card", object: @post, as: name %>`,
+        `<%= render "posts/card" %>`,
+      ].join("\n"),
+    })
+
+    expect(callers.callersOf("app/views/posts/_card.html.erb").map(callSite => callSite.objectLocal)).toEqual(["card", "post", "entry", undefined, undefined])
+  })
+
   test("collects the locals every call site passes", async () => {
     const { callers } = await indexFor({
       "app/views/posts/_card.html.erb": `<h1><%= title %></h1>`,
@@ -121,6 +136,21 @@ describe("buildRenderGraph", () => {
     expect(callers.callersOf("app/views/posts/_card.html.erb").map(site => site.caller)).toEqual([
       "app/views/posts/_list.html.erb",
     ])
+  })
+
+  test("finds call sites in postfix conditionals and ternaries", async () => {
+    const { callers } = await indexFor({
+      "app/views/posts/_card.html.erb": `<h1></h1>`,
+      "app/views/posts/_empty.html.erb": `<p></p>`,
+      "app/views/posts/index.html.erb": [
+        `<%= render "posts/card", post: post if post %>`,
+        `<%= render "posts/empty" unless post %>`,
+        `<%= post ? render("posts/card", index: index) : (render "posts/empty", title: "None") %>`,
+      ].join("\n"),
+    })
+
+    expect(callers.callersOf("app/views/posts/_card.html.erb").map(callSite => callSite.locals)).toEqual([["post"], ["index"]])
+    expect(callers.callersOf("app/views/posts/_empty.html.erb").map(callSite => callSite.locals)).toEqual([[], ["title"]])
   })
 
   test("reports no call sites for a partial nothing renders", async () => {
@@ -206,5 +236,66 @@ describe("strictLocalsDeclaration", () => {
       callSiteCount: 1,
       keywordRest: false,
     })).toBe(`<%# locals: (title:, footer: nil) %>`)
+  })
+})
+
+describe("layouts", () => {
+  const ENTRY = "app/views/posts/index.html.erb"
+
+  async function graphFor(files: Record<string, string>) {
+    const root = project(files)
+    const partials = await buildPartialIndex(Herb, root)
+
+    return buildRenderGraph(Herb, root, partials, { resolveLayouts: true })
+  }
+
+  test("records the layout as the caller", async () => {
+    const graph = await graphFor({
+      "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",
+      [ENTRY]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(ENTRY).map(site => site.caller)).toEqual(["app/views/layouts/application.html.erb"])
+  })
+
+  test("a layout of another format does not block the fallback", async () => {
+    const graph = await graphFor({
+      "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",
+      "app/views/layouts/posts.turbo_stream.erb": "<turbo-stream></turbo-stream>",
+      [ENTRY]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(ENTRY).map(site => site.caller)).toEqual(["app/views/layouts/application.html.erb"])
+  })
+
+  test("a layout matching the caller format wins its name", async () => {
+    const turbo = "app/views/posts/index.turbo_stream.erb"
+    const graph = await graphFor({
+      "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",
+      "app/views/layouts/posts.turbo_stream.erb": "<turbo-stream><%= yield %></turbo-stream>",
+      [turbo]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(turbo).map(site => site.caller)).toEqual(["app/views/layouts/posts.turbo_stream.erb"])
+  })
+
+  test("a locale only layout still contributes its yields", async () => {
+    const graph = await graphFor({
+      "app/views/layouts/application.en.erb": "<html><body><%= yield %></body></html>",
+      [ENTRY]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(ENTRY).map(site => site.caller)).toEqual(["app/views/layouts/application.en.erb"])
+  })
+
+  test("a layout without a yield contributes no call sites", async () => {
+    const graph = await graphFor({
+      "app/views/layouts/application.html.erb": "<html><body><%= yield %></body></html>",
+      "app/views/layouts/posts.html.erb": "<html><section></section></html>",
+      [ENTRY]: "<p>hello</p>",
+    })
+
+    expect(graph.callersOf(ENTRY)).toEqual([])
+    expect(graph.size).toBe(0)
   })
 })

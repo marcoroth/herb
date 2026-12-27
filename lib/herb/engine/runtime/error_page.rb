@@ -55,11 +55,13 @@ module Herb
           .herb-error .herb-error-provenance code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
         CSS
 
-        #: (untyped, ?dev_tools: (String | ^() -> String?)?, ?dev_server_port: (Integer | String | ^() -> untyped)?, ?enabled: bool) -> void
-        def initialize(app, dev_tools: nil, dev_server_port: nil, enabled: true)
+        #: (untyped, ?dev_tools: (String | ^() -> String?)?, ?dev_server_port: (Integer | String | ^() -> untyped)?, ?dev_server_url: (String | ^() -> String?)?, ?project_path: (String | ^() -> String?)?, ?enabled: bool) -> void
+        def initialize(app, dev_tools: nil, dev_server_port: nil, dev_server_url: nil, project_path: nil, enabled: true) # rubocop:disable Metrics/ParameterLists
           @app = app
           @dev_tools = dev_tools
           @dev_server_port = dev_server_port
+          @dev_server_url = dev_server_url
+          @project_path = project_path
           @enabled = enabled
         end
 
@@ -216,7 +218,9 @@ module Herb
             %(<html lang="en"><head><meta charset="utf-8">),
             %(<meta name="viewport" content="width=device-width, initial-scale=1">),
             %(<meta name="herb-debug-mode" content="true">),
-            dev_server_port_meta_tag,
+            meta_tag("herb-project-path", @project_path),
+            meta_tag("herb-dev-server-port", @dev_server_port),
+            meta_tag("herb-dev-server-url", @dev_server_url),
             "<title>#{escape(title(diagnostics))}</title>",
             "<style>#{STYLES}</style>",
             "</head><body>",
@@ -262,13 +266,13 @@ module Herb
           path.is_a?(String) && !path.empty? ? path : nil
         end
 
-        #: () -> String
-        def dev_server_port_meta_tag
-          port = resolved(@dev_server_port).to_s
+        #: (String, untyped) -> String
+        def meta_tag(name, value)
+          content = resolved(value).to_s
 
-          return "" if port.empty?
+          return "" if content.empty?
 
-          %(<meta name="herb-dev-server-port" content="#{escape(port)}">)
+          %(<meta name="#{name}" content="#{escape_attribute(content)}">)
         end
 
         #: (untyped) -> untyped

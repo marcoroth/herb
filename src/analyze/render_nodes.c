@@ -1002,7 +1002,9 @@ static AST_ERB_RENDER_NODE_T* create_render_node_from_call(
     );
   }
 
-  if (layout && !partial && !template_path && !(block_fields && block_fields->end_node)) {
+  bool has_block = block_fields ? block_fields->end_node != NULL : call_node->block != NULL;
+
+  if (layout && !partial && !template_path && !has_block) {
     hb_buffer_T layout_buffer;
     hb_buffer_init(&layout_buffer, 64, allocator);
     append_ruby_string_argument(
@@ -1146,10 +1148,84 @@ static bool is_erb_comment_tag(token_T* tag_opening) {
   return hb_string_contains_character(tag_opening->value, '#');
 }
 
+static pm_call_node_t* find_branch_render_call(pm_node_t* node, pm_parser_t* parser) {
+  while (node) {
+    pm_statements_node_t* statements = NULL;
+
+    if (node->type == PM_PROGRAM_NODE) {
+      statements = ((pm_program_node_t*) node)->statements;
+    } else if (node->type == PM_PARENTHESES_NODE) {
+      pm_node_t* body = ((pm_parentheses_node_t*) node)->body;
+      if (body && body->type == PM_STATEMENTS_NODE) { statements = (pm_statements_node_t*) body; }
+    } else {
+      return find_render_call(node, parser);
+    }
+
+    if (!statements || statements->body.size != 1) { return NULL; }
+
+    node = statements->body.nodes[0];
+  }
+
+  return NULL;
+}
+
+static bool is_synthesized_branch(const AST_ERB_CONTENT_NODE_T* erb_node) {
+  return !erb_node->analyzed_ruby && !erb_node->parsed && erb_node->valid && is_erb_output_tag(erb_node);
+}
+
+static size_t branch_source_offset(const token_T* content, const char* source) {
+  size_t offset = content->range.from;
+  bool has_added_space = content->value.data[0] == ' ' && source[offset] != ' ';
+
+  return has_added_space ? offset - 1 : offset;
+}
+
+static AST_ERB_RENDER_NODE_T* try_transform_synthesized_branch(
+  AST_ERB_CONTENT_NODE_T* erb_node,
+  analyze_ruby_context_T* context
+) {
+  if (!erb_node->content || hb_string_is_empty(erb_node->content->value)) { return NULL; }
+  if (!hb_string_contains(erb_node->content->value, hb_string("render"))) { return NULL; }
+
+  hb_string_T ruby = erb_node->content->value;
+  range_T range = erb_node->content->range;
+
+  pm_options_t* scope_options = build_scope_options_from_context(context, range.from, range.to);
+  pm_arena_t* arena = pm_arena_new();
+  pm_parser_t* parser =
+    scope_options ? herb_prism_parser_new_with_options(arena, (const uint8_t*) ruby.data, ruby.length, scope_options)
+                  : herb_prism_parser_new(arena, (const uint8_t*) ruby.data, ruby.length, context->options);
+  pm_node_t* root = pm_parse(parser);
+
+  pm_call_node_t* render_call = find_branch_render_call(root, parser);
+  AST_ERB_RENDER_NODE_T* render_node = NULL;
+
+  if (render_call) {
+    render_node = create_render_node_from_call(
+      erb_node,
+      render_call,
+      parser,
+      context->source_offsets,
+      branch_source_offset(erb_node->content, context->source),
+      pm_parser_start(parser),
+      NULL,
+      context->allocator,
+      context->options
+    );
+  }
+
+  pm_parser_free(parser);
+  pm_arena_free(arena);
+  if (scope_options) { pm_options_free(scope_options); }
+
+  return render_node;
+}
+
 static AST_ERB_RENDER_NODE_T* try_transform_content_node(
   AST_ERB_CONTENT_NODE_T* erb_node,
   analyze_ruby_context_T* context
 ) {
+  if (is_synthesized_branch(erb_node)) { return try_transform_synthesized_branch(erb_node, context); }
   if (!erb_node->analyzed_ruby || !erb_node->analyzed_ruby->valid || !erb_node->analyzed_ruby->parsed) { return NULL; }
   if (is_erb_comment_tag(erb_node->tag_opening)) { return NULL; }
   if (token_is_escaped_erb_tag_opening(erb_node->tag_opening)) { return NULL; }

@@ -228,6 +228,10 @@ impl Printer for ERBToRubyStringPrinter {
 }
 
 impl Visitor for ERBToRubyStringPrinter {
+  fn visit_all(&mut self, nodes: &[AnyNode]) {
+    self.emit_nodes(nodes);
+  }
+
   fn visit_html_text_node(&mut self, node: &HTMLTextNode) {
     let escaped = node.content.replace('\\', "\\\\").replace('"', "\\\"");
     self.context.write(&escaped);

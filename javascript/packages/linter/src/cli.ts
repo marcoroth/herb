@@ -3,7 +3,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from "@herb-tools/config"
 
 import { existsSync, statSync } from "fs"
-import { resolve, relative } from "path"
+import { dirname, resolve, relative } from "path"
 import { setFlagsFromString } from "node:v8"
 import { colorize } from "@herb-tools/highlighter"
 import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
@@ -196,6 +196,24 @@ export class CLI {
     return []
   }
 
+  protected async rejectUnknownRules(ruleNames: string[], flag: string, context: ProcessingContext, formatOption: FormatOption, details?: () => Promise<string>): Promise<void> {
+    const unknownRules = await this.fileProcessor.findUnknownRules(ruleNames, context, formatOption, this.additionalRuleNames())
+
+    if (unknownRules.length === 0) return
+
+    const messages = unknownRules.map(({ name, suggestion }) => {
+      const suggestionText = suggestion ? ` Did you mean ${colorize(suggestion, "cyan")}?` : ""
+
+      return `✗ Unknown rule ${colorize(name, "cyan")} passed to ${flag}.${suggestionText}`
+    })
+
+    if (details) {
+      messages.push(await details())
+    }
+
+    this.exitWithError(messages.filter(Boolean).join("\n"), formatOption)
+  }
+
   protected async afterProcess(_results: any, _outputOptions: any): Promise<void> {
     // Hook for subclasses to add custom output after processing
   }
@@ -227,7 +245,7 @@ export class CLI {
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
 
     this.outputs = outputs
     this.determineProjectPath(patterns)
@@ -242,10 +260,15 @@ export class CLI {
         process.exit(1)
       }
 
-      const config = await Config.loadForCLI(configPath, version, true)
+      const createdPath = await Config.createConfigFile(configPath, version).catch((error: Error) => {
+        console.error(`\n✗ Configuration could not be created at ${configFile ? resolve(configFile) : Config.configPathFromProjectPath(this.projectPath)}`)
+        console.error(`  ${error.message}\n`)
+        process.exit(1)
+      })
+
       const extensionAdded = addHerbExtensionRecommendation(this.projectPath)
 
-      console.log(`\n✓ Configuration initialized at ${config.path}`)
+      console.log(`\n✓ Configuration initialized at ${createdPath}`)
 
       if (extensionAdded) {
         console.log(`✓ VSCode extension recommended in ${getExtensionsJsonRelativePath()}`)
@@ -329,10 +352,7 @@ export class CLI {
         }
       }
 
-      const { promises: fs } = await import("fs")
-      let content = await fs.readFile(config.path, "utf-8")
-      content = content.replace(/^version:\s*.+$/m, `version: ${version}`)
-      await fs.writeFile(config.path, content, "utf-8")
+      await Config.updateConfigVersion(config.path, version)
 
       console.log(`\n${colorize("✓", "brightGreen")} Updated ${colorize(".herb.yml", "cyan")} version from ${colorize(configVersion ?? "unversioned", "cyan")} to ${colorize(version, "cyan")}`)
 
@@ -359,6 +379,68 @@ export class CLI {
 
       if (skippedByVersion.length === 0) {
         console.log(`\n${colorize("✓", "brightGreen")} No new rules to configure.`)
+      }
+
+      console.log("")
+      process.exit(0)
+    }
+
+    if (enable) {
+      const explicitConfigPath = configFile?.endsWith(Config.configPath) ? resolve(configFile) : undefined
+
+      const config = explicitConfigPath && !existsSync(explicitConfigPath)
+        ? Config.fromObject({}, { projectPath: dirname(explicitConfigPath), version })
+        : await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
+
+      const targetPath = explicitConfigPath ?? config.path
+
+      const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
+
+      await this.rejectUnknownRules(enable, "--enable", context, formatOption, async () => {
+        const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)
+
+        if (disabledRules.length === 0) return ""
+
+        return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
+      })
+
+      const configPath = relative(process.cwd(), targetPath)
+
+      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(targetPath, enable, version).catch((error: Error) => {
+        console.error(`\n✗ Could not update ${configPath}: ${error.message}\n`)
+        process.exit(1)
+      })
+
+      if (created) {
+        console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)
+      }
+
+      if (enabled.length > 0) {
+        console.log(`\n${colorize("✓", "brightGreen")} Enabled ${colorize(String(enabled.length), "bold")} ${enabled.length === 1 ? "rule" : "rules"} in ${colorize(configPath, "cyan")}:\n`)
+
+        for (const ruleName of enabled) {
+          console.log(`  ${colorize("✓", "brightGreen")} ${colorize(ruleName, "white")}`)
+        }
+      }
+
+      if (alreadyEnabled.length > 0) {
+        console.log(`\n${colorize("✓", "brightGreen")} Already enabled in ${colorize(configPath, "cyan")}:\n`)
+
+        for (const ruleName of alreadyEnabled) {
+          console.log(`  ${colorize("-", "gray")} ${colorize(ruleName, "white")}`)
+        }
+      }
+
+      if (aliasedTargets.length > 0) {
+        console.log(`\n${colorize("!", "yellow")} These values are aliased elsewhere in ${colorize(configPath, "cyan")}, so the keys using them changed too:\n`)
+
+        for (const target of aliasedTargets) {
+          console.log(`  ${colorize("!", "yellow")} ${colorize(target, "white")}`)
+        }
+      }
+
+      if (enabled.length > 0) {
+        console.log(`\n  Run ${colorize(`herb-lint --only ${enabled.join(",")}`, "cyan")} to see what ${enabled.length === 1 ? "it reports" : "they report"}.`)
       }
 
       console.log("")
@@ -538,17 +620,7 @@ export class CLI {
       }
 
       if (only) {
-        const unknownRules = await this.fileProcessor.findUnknownRules(only, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption, this.additionalRuleNames())
-
-        if (unknownRules.length > 0) {
-          const messages = unknownRules.map(({ name, suggestion }) => {
-            const suggestionText = suggestion ? ` Did you mean ${colorize(suggestion, "cyan")}?` : ""
-
-            return `✗ Unknown rule ${colorize(name, "cyan")} passed to --only.${suggestionText}`
-          })
-
-          this.exitWithError(messages.join("\n"), formatOption)
-        }
+        await this.rejectUnknownRules(only, "--only", { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
       }
 
       let files: string[]

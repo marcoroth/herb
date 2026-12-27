@@ -5,9 +5,10 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
 import { Linter } from "@herb-tools/linter"
 import { Project } from "./project"
+import { DisableComments } from "./disable_comments"
 import { OPEN_DOCUMENT_COMMAND } from "./commands"
 
-import { isValidFramework } from "@herb-tools/core"
+import { isValidFramework, Position } from "@herb-tools/core"
 import { getFullDocumentRange, lspRangeFromLocation } from "@herb-tools/language-service"
 
 import type { Framework, HerbConfigOptions } from "@herb-tools/config"
@@ -42,15 +43,23 @@ export class CodeActionProvider {
     const disableAllActions: CodeAction[] = []
     const linterDiagnostics = diagnostics.filter(diagnostic => diagnostic.source === "Herb Linter ")
 
+    if (linterDiagnostics.length === 0) return actions
+
+    const disableComments = new DisableComments(documentText, this.config?.parserOptions)
+
     for (const diagnostic of linterDiagnostics) {
       const ruleName = (diagnostic.data?.rule as string) || (typeof diagnostic.code === 'string' ? diagnostic.code : undefined)
       if (!ruleName) continue
+
+      const { line, character } = diagnostic.range.start
+      const commentLine = disableComments.lineFor(new Position(line + 1, character))
 
       const disableLineAction = this.createDisableLineAction(
         uri,
         diagnostic,
         ruleName,
-        documentText
+        commentLine,
+        disableComments
       )
 
       if (disableLineAction) {
@@ -68,18 +77,17 @@ export class CodeActionProvider {
         actions.push(disableInConfigAction)
       }
 
-      const line = diagnostic.range.start.line
-
-      if (!linesWithDisableAll.has(line)) {
+      if (commentLine !== null && !linesWithDisableAll.has(commentLine)) {
         const disableAllAction = this.createDisableAllAction(
           uri,
           diagnostic,
-          documentText
+          commentLine,
+          disableComments
         )
 
         if (disableAllAction) {
           disableAllActions.push(disableAllAction)
-          linesWithDisableAll.add(line)
+          linesWithDisableAll.add(commentLine)
         }
       }
     }
@@ -176,9 +184,8 @@ export class CodeActionProvider {
     return codeActions
   }
 
-  private createDisableLineAction(uri: string, diagnostic: Diagnostic, ruleName: string, documentText: string): CodeAction | null {
-    const line = diagnostic.range.start.line
-    const edit = this.createDisableCommentEdit(uri, line, ruleName, documentText)
+  private createDisableLineAction(uri: string, diagnostic: Diagnostic, ruleName: string, commentLine: number | null, disableComments: DisableComments): CodeAction | null {
+    const edit = this.createDisableCommentEdit(uri, ruleName, commentLine, disableComments)
 
     if (!edit) return null
 
@@ -192,9 +199,8 @@ export class CodeActionProvider {
     return action
   }
 
-  private createDisableAllAction(uri: string, diagnostic: Diagnostic, documentText: string): CodeAction | null {
-    const line = diagnostic.range.start.line
-    const edit = this.createDisableCommentEdit(uri, line, "all", documentText)
+  private createDisableAllAction(uri: string, diagnostic: Diagnostic, commentLine: number, disableComments: DisableComments): CodeAction | null {
+    const edit = this.createDisableCommentEdit(uri, "all", commentLine, disableComments)
 
     if (!edit) return null
 
@@ -208,58 +214,14 @@ export class CodeActionProvider {
     return action
   }
 
-  private createDisableCommentEdit(uri: string, line: number, ruleName: string, documentText: string): WorkspaceEdit | null {
-    const lines = documentText.split("\n")
+  private createDisableCommentEdit(uri: string, ruleName: string, commentLine: number | null, disableComments: DisableComments): WorkspaceEdit | null {
+    if (commentLine === null) return null
 
-    if (line >= lines.length) return null
+    const textEdit = disableComments.editFor(commentLine, ruleName)
 
-    const lineText = lines[line]
-    const existingDisableMatch = lineText.match(/<%#\s*herb:disable\s+(.+?)\s*%>/)
+    if (!textEdit) return null
 
-    let textEdit: TextEdit
-
-    if (existingDisableMatch) {
-      const existingRules = existingDisableMatch[1].split(",").map(r => r.trim())
-
-      if (existingRules.includes("all") || ruleName === "all") {
-        if (existingRules.includes("all")) {
-          return null
-        }
-
-        textEdit = TextEdit.replace(
-          Range.create(line, 0, line, lineText.length),
-          lineText.replace(/<%#\s*herb:disable\s+.+?\s*%>/, "<%# herb:disable all %>")
-        )
-      } else {
-        if (existingRules.includes(ruleName)) {
-          return null
-        }
-
-        const newRules = [...existingRules, ruleName].join(", ")
-
-        textEdit = TextEdit.replace(
-          Range.create(line, 0, line, lineText.length),
-          lineText.replace(/<%#\s*herb:disable\s+.+?\s*%>/, `<%# herb:disable ${newRules} %>`)
-        )
-      }
-    } else {
-      const disableComment = ruleName === "all"
-        ? " <%# herb:disable all %>"
-        : ` <%# herb:disable ${ruleName} %>`
-
-      textEdit = TextEdit.replace(
-        Range.create(line, 0, line, lineText.length),
-        lineText + disableComment
-      )
-    }
-
-    const workspaceEdit: WorkspaceEdit = {
-      changes: {
-        [uri]: [textEdit]
-      }
-    }
-
-    return workspaceEdit
+    return { changes: { [uri]: [textEdit] } }
   }
 
   private createDisableInConfigAction(diagnostic: Diagnostic, ruleName: string): CodeAction | null {

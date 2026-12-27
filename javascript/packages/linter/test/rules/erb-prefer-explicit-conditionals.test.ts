@@ -19,14 +19,14 @@ describe("erb-prefer-explicit-conditionals", () => {
     assertOffenses(html)
   })
 
-  it("reports the offense on the whole ERB tag", () => {
+  it("reports the offense on the conditional keyword", () => {
     const html = dedent`
       <%= avatar_for(user) if user.avatar? %>
     `
 
     expectError(
       "Prefer an explicit `<% if %>` block over an inline `if` condition. Use `<% if user.avatar? %><%= avatar_for(user) %><% end %>` instead.",
-      [1, 0]
+      [1, 21]
     )
 
     assertOffenses(html)
@@ -53,7 +53,7 @@ describe("erb-prefer-explicit-conditionals", () => {
 
     expectError(
       "Prefer an explicit `<% if %>` block over an inline `if` condition. Use `<% if done? %><%= icon(:check) %><% end %>` instead.",
-      [2, 2]
+      [2, 19]
     )
 
     assertOffenses(html)
@@ -227,12 +227,12 @@ describe("erb-prefer-explicit-conditionals", () => {
 
     expectError(
       "Prefer an explicit `<% if %>` block over an inline `if` condition. Use `<% if done? %><%= icon(:check) %><% end %>` instead.",
-      [1, 0]
+      [1, 17]
     )
 
     expectError(
       "Prefer an explicit `<% unless %>` block over an inline `unless` condition. Use `<% unless user.admin? %><%= badge %><% end %>` instead.",
-      [2, 0]
+      [2, 10]
     )
 
     assertOffenses(html)

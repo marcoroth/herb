@@ -147,6 +147,16 @@ describe("RuntimeReports", () => {
     expect(hint.position).toEqual({ line: 0, character: "<% posts.each do |post| %>".length })
   })
 
+  test("annotates a multi-line tag after lone carriage return and CRLF line breaks", () => {
+    const block = "<p>\r<% posts.each do |post| %>\r\n  <span></span>\n<% end %>\n"
+
+    shard([header(templateDigest(block)), record({ line: 2, column: 1, end_line: 4, end_column: 10 })], block)
+
+    const [hint] = reports.inlayHintsFor(TEMPLATE, block)
+
+    expect(hint.position).toEqual({ line: 1, character: "<% posts.each do |post| %>".length })
+  })
+
   test("knows the whole span of the tag, not just where it starts", () => {
     shard([header(templateDigest(SOURCE)), record()])
 

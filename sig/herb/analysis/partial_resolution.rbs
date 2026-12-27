@@ -7,6 +7,8 @@ module Herb
 
       VARIANT_SEPARATOR: String
 
+      FORMATS: Array[String]
+
       EXTENSIONS: Array[String]
 
       EXTENSION_ALTERNATIVES: String
@@ -28,6 +30,18 @@ module Herb
       # : (String | Pathname) -> Pathname
       def self.view_root_for: (String | Pathname) -> Pathname
 
+      # : (String) -> String?
+      def self.format_of: (String) -> String?
+
+      # : (String) -> bool
+      def self.has_locale?: (String) -> bool
+
+      # : (String) -> String?
+      def self.variant_of: (String) -> String?
+
+      # : (String) -> String
+      def self.without_template_extension: (String) -> String
+
       # : (String) -> bool
       def self.template_path?: (String) -> bool
 
@@ -46,17 +60,38 @@ module Herb
       # : (String?) -> String?
       def self.template_variant: (String?) -> String?
 
-      # : (Array[String], String?) -> String?
-      def self.preferred_for: (Array[String], String?) -> String?
+      # : (String) -> String
+      def self.without_variant: (String) -> String
+
+      # : (String, String?) -> bool
+      def self.format_compatible?: (String, String?) -> bool
+
+      # : (String, String?, Array[String | Pathname]) -> [Integer, Integer, Integer, Integer]
+      def self.candidate_rank: (String, String?, Array[String | Pathname]) -> [ Integer, Integer, Integer, Integer ]
 
       # : (String, String | Pathname) -> String?
       def self.template_name_for: (String, String | Pathname) -> String?
+
+      # : (String, Array[String | Pathname]) -> Array[String]
+      def self.layout_candidates_for_roots: (String, Array[String | Pathname]) -> Array[String]
 
       # : (String, String | Pathname) -> Array[String]
       def self.layout_candidates_for: (String, String | Pathname) -> Array[String]
 
       # : (String, String | Pathname) -> String?
       def self.partial_name_for: (String, String | Pathname) -> String?
+
+      # : (String, Array[String | Pathname]) -> [Integer, String]?
+      def self.relative_to_view_roots: (String, Array[String | Pathname]) -> [ Integer, String ]?
+
+      # : (String, Array[String | Pathname]) -> String?
+      def self.partial_name_for_roots: (String, Array[String | Pathname]) -> String?
+
+      # : (String, Array[String | Pathname]) -> String?
+      def self.template_name_for_roots: (String, Array[String | Pathname]) -> String?
+
+      # : (String, Array[String | Pathname]) -> Integer
+      def self.root_index_for: (String, Array[String | Pathname]) -> Integer
 
       # : (String, String | Pathname) -> String?
       private def self.relative_to_view_root: (String, String | Pathname) -> String?

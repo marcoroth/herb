@@ -327,14 +327,18 @@ describe("html-no-duplicate-attributes", () => {
     expectNoOffenses('<%= tag.div class: "container", id: "main" %>')
   })
 
-  test("fails for tag helper with duplicate data attributes via hash and underscore style", () => {
+  test("fails for tag helper with duplicate data attributes via hash and string key", () => {
     expectError('Duplicate attribute `data-value`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.')
-    assertOffenses('<%= tag.div data: { value: "value-one" }, data_value: "value-two" %>')
+    assertOffenses('<%= tag.div data: { value: "value-one" }, "data-value": "value-two" %>')
   })
 
-  test("fails for tag helper with duplicate aria attributes via hash and underscore style", () => {
+  test("passes for tag helper with a data hash and an underscored top-level key", () => {
+    expectNoOffenses('<%= tag.div data: { value: "value-one" }, data_value: "value-two" %>')
+  })
+
+  test("fails for tag helper with duplicate aria attributes via hash and string key", () => {
     expectError('Duplicate attribute `aria-label`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.')
-    assertOffenses('<%= tag.div aria: { label: "Label one" }, aria_label: "Label two" %>')
+    assertOffenses('<%= tag.div aria: { label: "Label one" }, "aria-label": "Label two" %>')
   })
 
   test("fails for image_tag helper with duplicate src from positional argument and keyword", () => {
@@ -342,8 +346,8 @@ describe("html-no-duplicate-attributes", () => {
     assertOffenses('<%= image_tag image_path("image.png"), src: "image-2.png" %>')
   })
 
-  test("passes for tag helper with non-overlapping data hash and underscore attributes", () => {
-    expectNoOffenses('<%= tag.div data: { controller: "content" }, data_action: "click" %>')
+  test("passes for tag helper with non-overlapping data hash and string key attributes", () => {
+    expectNoOffenses('<%= tag.div data: { controller: "content" }, "data-action": "click" %>')
   })
 
   test("fails for tag helper with duplicate class attribute", () => {
@@ -378,9 +382,9 @@ describe("html-no-duplicate-attributes", () => {
     expectNoOffenses('<%= turbo_frame_tag "main", src: "/path", loading: "lazy" %>')
   })
 
-  test("fails for content_tag with duplicate data attributes via hash and underscore style", () => {
+  test("fails for content_tag with duplicate data attributes via hash and string key", () => {
     expectError('Duplicate attribute `data-controller`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.')
-    assertOffenses('<%= content_tag :div, "content", data: { controller: "one" }, data_controller: "two" %>')
+    assertOffenses('<%= content_tag :div, "content", data: { controller: "one" }, "data-controller": "two" %>')
   })
 
   test("passes for id in mutually exclusive branches with HTML and Action View tag helper", () => {
@@ -397,6 +401,6 @@ describe("html-no-duplicate-attributes", () => {
 
   test("fails for tag helper with duplicate data attributes from multiple nested hash keys", () => {
     expectError('Duplicate attribute `data-action`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values.')
-    assertOffenses('<%= tag.div data: { controller: "content", action: "click" }, data_action: "hover" %>')
+    assertOffenses('<%= tag.div data: { controller: "content", action: "click" }, "data-action": "hover" %>')
   })
 })

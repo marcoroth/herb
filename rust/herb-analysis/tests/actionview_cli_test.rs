@@ -15,6 +15,7 @@ impl Project {
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(root.join("app/views/posts")).expect("create project");
     fs::create_dir_all(root.join("app/views/layouts")).expect("create layouts");
+    fs::write(root.join(".herb.yml"), "framework: actionview\n").expect("configure project");
 
     Self { root }
   }
@@ -377,4 +378,157 @@ fn check_ends_with_a_summary() {
   assert!(output.contains("Partials"), "{output}");
   assert!(output.contains("Ruby"), "{output}");
   assert!(output.contains("Duration"), "{output}");
+}
+
+#[test]
+fn check_accepts_a_nested_conditional_whose_every_branch_is_a_literal() {
+  let project = Project::new("check_nested_conditional");
+  project.write(
+    "app/views/posts/index.html.erb",
+    "<%= render partial: flag ? \"posts/a\" : (other ? \"posts/b\" : \"posts/c\") %>",
+  );
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+  project.write("app/views/posts/_c.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("Conditional render calls"), "{output}");
+  assert!(!output.contains("Unresolved render calls"), "{output}");
+  assert!(!output.contains("Unused partials"), "{output}");
+}
+
+#[test]
+fn check_accepts_a_conditional_that_names_the_same_partial_twice() {
+  let project = Project::new("check_same_conditional");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/row\" : \"posts/row\" %>");
+  project.write("app/views/posts/_row.html.erb", "<tr></tr>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("Conditional render calls"), "{output}");
+  assert_eq!(output.matches("posts/_row.html.erb").count(), 1, "{output}");
+}
+
+#[test]
+fn check_reports_a_conditional_with_a_nonliteral_branch() {
+  let project = Project::new("check_nonliteral_conditional");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/a\" : missing_name %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 1, "{output}");
+  assert!(output.contains("Unresolved render calls"), "{output}");
+}
+
+#[test]
+fn check_accepts_a_conditional_wrapped_in_parentheses() {
+  let project = Project::new("check_parenthesized_conditional");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: (flag ? \"posts/a\" : \"posts/b\") %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("Conditional render calls"), "{output}");
+  assert!(!output.contains("Unused partials"), "{output}");
+}
+
+#[test]
+fn check_counts_the_variants_of_a_conditional_branch_as_rendered() {
+  let project = Project::new("check_conditional_variants");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/a\" : \"posts/b\" %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_a.html+phone.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["check", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(!output.contains("Unused partials"), "{output}");
+}
+
+#[test]
+fn graph_reaches_the_branches_of_a_conditional_render() {
+  let project = Project::new("graph_conditional_branches");
+  project.write("app/views/posts/index.html.erb", "<%= render partial: flag ? \"posts/a\" : \"posts/b\" %>");
+  project.write("app/views/posts/_a.html.erb", "<div></div>");
+  project.write("app/views/posts/_b.html.erb", "<div></div>");
+
+  let (output, status) = project.run(&["graph", project.root.to_str().expect("utf8")]);
+
+  assert_eq!(status, 0, "{output}");
+  assert!(output.contains("posts/a"), "{output}");
+  assert!(output.contains("posts/b"), "{output}");
+  assert!(!output.contains("not rendered"), "{output}");
+}
+
+fn project_excluding_legacy(name: &str) -> Project {
+  let project = Project::new(name);
+
+  fs::write(
+    project.root.join(".herb.yml"),
+    "framework: actionview\nfiles:\n  exclude:\n    - \"app/views/legacy/**/*\"\n",
+  )
+  .expect("configure project");
+
+  project
+}
+
+#[test]
+fn check_leaves_excluded_templates_out_of_its_verdict() {
+  let project = project_excluding_legacy("excluded_verdict");
+
+  project.write("app/views/posts/index.html.erb", "<h1>Posts</h1>");
+  project.write("app/views/legacy/index.html.erb", "<%= render \"legacy/missing\" %>");
+  project.write("app/views/legacy/show.erb", "<%= render \"legacy/gone\" %>");
+  project.write("app/views/legacy/_unused.html.erb", "<div></div>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(!text.contains("legacy"), "{text}");
+  assert_eq!(status, 0, "{text}");
+}
+
+#[test]
+fn check_resolves_a_render_to_an_excluded_partial() {
+  let project = project_excluding_legacy("excluded_target");
+
+  project.write("app/views/posts/index.html.erb", "<%= render \"legacy/row\" %>");
+  project.write("app/views/legacy/_row.html.erb", "<div></div>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(!text.contains("Unresolved render calls"), "{text}");
+  assert_eq!(status, 0, "{text}");
+}
+
+#[test]
+fn check_still_covers_a_formatless_template_the_globs_miss() {
+  let project = project_excluding_legacy("formatless_caller");
+
+  project.write("app/views/posts/index.html.erb", "<h1>Posts</h1>");
+  project.write("app/views/posts/show.erb", "<%= render \"posts/missing\" %>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(text.contains("posts/missing"), "{text}");
+  assert_eq!(status, 1, "{text}");
+}
+
+#[test]
+fn check_counts_a_guessed_object_render_it_could_not_verify() {
+  let project = Project::new("unverified_object");
+
+  project.write("app/views/posts/index.html.erb", "<%= render post %>");
+
+  let (text, status) = project.run(&["check", project.root.to_str().unwrap()]);
+
+  assert!(text.contains("1 unverified"), "{text}");
+  assert!(!text.contains("All render calls resolve"), "{text}");
+  assert_eq!(status, 0, "{text}");
 }

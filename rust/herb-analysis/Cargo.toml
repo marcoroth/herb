@@ -1,6 +1,6 @@
 [package]
 name = "herb-analysis"
-version = "0.11.3"
+version = "0.12.0"
 edition = "2021"
 authors = ["Marco Roth <marco.roth@intergga.ch>"]
 description = "Cross-file static analysis of Ruby and Action View sources for Herb"
@@ -22,8 +22,8 @@ cli = ["dep:colored"]
 
 [dependencies]
 colored = { version = "3", optional = true }
-herb = { path = "..", version = "0.11.3" }
-herb-config = { path = "../herb-config", version = "0.11.3" }
+herb = { path = "..", version = "0.12.0" }
+herb-config = { path = "../herb-config", version = "0.12.0" }
 rubydex = "=0.4.4"
 ruby-prism = "=2.3.0"
 ruby-prism-sys = "=2.3.0"

@@ -9,7 +9,71 @@ use herb_analysis::render_graph::Verdict;
 use herb_analysis::ruby_render_references;
 use herb_analysis::state_flow::{FlowNode, StateFlow};
 
+enum FrameworkError {
+  Unreadable(String),
+  Framework(String),
+}
+
+fn actionview_configured(project_path: &Path) -> Result<(), FrameworkError> {
+  let config = match herb_config::Config::load(project_path, None) {
+    Ok(config) => config,
+    Err(error) => return Err(FrameworkError::Unreadable(error.to_string())),
+  };
+
+  match config.config.framework {
+    Some(herb_config::Framework::ActionView) => Ok(()),
+    Some(other) => Err(FrameworkError::Framework(format!("{other:?}").to_lowercase())),
+    None => Err(FrameworkError::Framework("ruby".to_string())),
+  }
+}
+
+fn report_unreadable_config(error: &str) -> i32 {
+  println!();
+  println!(" {}", "The `herb actionview` commands need to read the project's `.herb.yml`.".dimmed());
+  println!();
+  println!("   {}", error.red());
+  println!();
+
+  1
+}
+
+fn report_missing_framework(project_path: &Path, framework: &str) -> i32 {
+  println!();
+  println!(
+    " {}",
+    "Herb also works outside of ActionView, but the `herb actionview` commands require the project to be explicitly configured for ActionView.".dimmed()
+  );
+  println!();
+  println!(
+    " The project at '{}' is not configured to use ActionView (current framework: '{framework}').",
+    project_path.display()
+  );
+  println!();
+  println!(" To enable ActionView support, add the following to your `.herb.yml`:");
+  println!();
+  println!("   {}", "framework: actionview".bold());
+  println!();
+
+  1
+}
+
 pub fn run(command: &str, arguments: &[String]) -> i32 {
+  if !matches!(command, "check" | "graph" | "dependencies" | "flow" | "context" | "signature") {
+    eprintln!("{}", format!("Unknown actionview subcommand: {command}").red());
+    print_usage();
+
+    return 1;
+  }
+
+  let root = project_root(arguments);
+
+  if let Err(error) = actionview_configured(&root) {
+    return match error {
+      FrameworkError::Unreadable(message) => report_unreadable_config(&message),
+      FrameworkError::Framework(framework) => report_missing_framework(&root, &framework),
+    };
+  }
+
   match command {
     "check" => check(arguments),
     "graph" => graph(arguments),
@@ -90,6 +154,158 @@ fn header(title: &str) {
   println!();
 }
 
+fn component_template(relative: &str) -> bool {
+  relative.starts_with("app/components/") || relative.contains("/app/components/")
+}
+
+fn missing_format(file: &str) -> bool {
+  herb_analysis::partial_resolution::format_of(file).is_none()
+}
+
+fn conditional_node<'a>(result: &'a ruby_prism::ParseResult<'a>) -> Option<ruby_prism::IfNode<'a>> {
+  let node = result.node();
+  let program = node.as_program_node()?;
+  let statements = program.statements();
+  let body = statements.body();
+
+  if body.iter().count() != 1 {
+    return None;
+  }
+
+  unwrap_parentheses(body.iter().next()?).as_if_node()
+}
+
+fn same_format_variants(resolved: &[String]) -> Vec<String> {
+  let Some(target) = resolved.first() else {
+    return Vec::new();
+  };
+
+  let format = herb_analysis::partial_resolution::format_of(target);
+
+  resolved
+    .iter()
+    .skip(1)
+    .filter(|candidate| herb_analysis::partial_resolution::variant_of(candidate).is_some() && herb_analysis::partial_resolution::format_of(candidate) == format)
+    .cloned()
+    .collect()
+}
+
+fn unwrap_parentheses<'pr>(node: ruby_prism::Node<'pr>) -> ruby_prism::Node<'pr> {
+  let mut current = node;
+
+  loop {
+    let Some(parentheses) = current.as_parentheses_node() else {
+      return current;
+    };
+
+    let Some(body) = parentheses.body() else {
+      return current;
+    };
+
+    let Some(statements) = body.as_statements_node() else {
+      return current;
+    };
+
+    if statements.body().iter().count() != 1 {
+      return current;
+    }
+
+    let Some(inner) = statements.body().iter().next() else {
+      return current;
+    };
+
+    current = inner;
+  }
+}
+
+fn parse_conditional(expression: &str) -> Option<ruby_prism::ParseResult<'_>> {
+  if !expression.contains('?') {
+    return None;
+  }
+
+  let result = ruby_prism::parse(expression.as_bytes());
+
+  if result.errors().count() > 0 {
+    return None;
+  }
+
+  conditional_node(&result)?;
+
+  Some(result)
+}
+
+fn literal_branches(node: &ruby_prism::Node) -> Option<Vec<String>> {
+  if let Some(string) = node.as_string_node() {
+    let value = String::from_utf8(string.unescaped().to_vec()).ok()?;
+
+    return if value.is_empty() { None } else { Some(vec![value]) };
+  }
+
+  if let Some(parentheses) = node.as_parentheses_node() {
+    return literal_branches(&parentheses.body()?);
+  }
+
+  if let Some(statements) = node.as_statements_node() {
+    let body = statements.body();
+
+    if body.iter().count() != 1 {
+      return None;
+    }
+
+    return literal_branches(&body.iter().next()?);
+  }
+
+  if let Some(conditional) = node.as_if_node() {
+    let consequent = literal_branches(&conditional.statements()?.as_node())?;
+    let subsequent = conditional.subsequent()?;
+
+    let alternative = match subsequent.as_else_node() {
+      Some(otherwise) => literal_branches(&otherwise.statements()?.as_node())?,
+      None => literal_branches(&subsequent)?,
+    };
+
+    return Some([consequent, alternative].concat());
+  }
+
+  None
+}
+
+fn static_branches(expression: &str) -> Vec<String> {
+  let Some(result) = parse_conditional(expression) else {
+    return Vec::new();
+  };
+
+  let Some(conditional) = conditional_node(&result) else {
+    return Vec::new();
+  };
+
+  literal_branches(&conditional.as_node()).unwrap_or_default()
+}
+
+fn render_name_kind(name: &str) -> Option<&'static str> {
+  if name.starts_with('@') {
+    return Some("instance variable");
+  }
+
+  if name.contains("#{") {
+    return Some("interpolated");
+  }
+
+  if name.contains('?') && name.contains(':') {
+    return Some("conditional");
+  }
+
+  if name.contains('(') || name.contains('.') {
+    return Some("method call");
+  }
+
+  if name.contains(' ') {
+    return Some("expression");
+  }
+
+  None
+}
+
 fn plural(count: usize, word: &str) -> String {
   if count == 1 {
     word.to_string()
@@ -147,7 +363,7 @@ fn check(arguments: &[String]) -> i32 {
   let started = std::time::Instant::now();
   let root = project_root(arguments);
   let mut index = PartialIndex::build_with_config(&root);
-  let templates = index.templates().to_vec();
+  let templates = index.checked_templates();
 
   header(&format!("{}", root.display()));
 
@@ -155,8 +371,10 @@ fn check(arguments: &[String]) -> i32 {
   let mut rendered: Vec<String> = Vec::new();
   let mut files_with_renders: BTreeSet<String> = BTreeSet::new();
   let mut dynamic_renders = 0usize;
-  let mut dynamic_sites: Vec<(String, String)> = Vec::new();
+  let mut dynamic_sites: Vec<(String, String, Vec<String>)> = Vec::new();
+  let mut branching_sites: Vec<(String, String, Vec<String>)> = Vec::new();
   let mut other_renders = 0usize;
+  let mut unverified_renders = 0usize;
   let mut with_partial_count = 0usize;
 
   let flow = StateFlow::new(&root);
@@ -177,7 +395,7 @@ fn check(arguments: &[String]) -> i32 {
           }
 
           match index.resolve_for_caller(&name, Some(file)) {
-            Some(target) => rendered.push(target.clone()),
+            Some(target) => rendered.push(target),
             None => unresolved.push((relative(file, &root), name.clone())),
           }
         }
@@ -186,6 +404,8 @@ fn check(arguments: &[String]) -> i32 {
 
     for call in &result.render_calls {
       files_with_renders.insert(file.clone());
+
+      let guessed = call.partial.is_none() && call.layout.is_none();
 
       let target = call
         .partial
@@ -205,7 +425,13 @@ fn check(arguments: &[String]) -> i32 {
             .map(|prefix| format!("{prefix}/#{{...}}"))
             .unwrap_or_else(|| "#{...}".to_string());
 
-          dynamic_sites.push((relative(file, &root), shown));
+          let candidates = call
+            .dynamic_prefix
+            .as_ref()
+            .map(|prefix| index.names_under(prefix).iter().map(|name| (*name).to_string()).collect())
+            .unwrap_or_default();
+
+          dynamic_sites.push((relative(file, &root), shown, candidates));
         }
 
         continue;
@@ -223,12 +449,47 @@ fn check(arguments: &[String]) -> i32 {
         eprintln!("{file}\t{name}");
       }
 
-      match index.resolve_for_caller(name, Some(file)) {
-        Some(target) => rendered.push(target.clone()),
-        None => unresolved.push((relative(file, &root), name.clone())),
+      let resolved = index.resolve(name, Some(file));
+
+      match resolved.first() {
+        Some(target) => {
+          rendered.push(target.clone());
+          rendered.extend(same_format_variants(&resolved));
+        }
+        None => {
+          let branches = static_branches(name);
+          let candidates: Vec<Vec<String>> = branches.iter().map(|branch| index.resolve(branch, Some(file))).collect();
+          let targets: Vec<String> = candidates.iter().filter_map(|resolved| resolved.first().cloned()).collect();
+
+          if branches.len() > 1 && targets.len() == branches.len() {
+            rendered.extend(targets.iter().cloned());
+
+            for resolved in &candidates {
+              rendered.extend(same_format_variants(resolved));
+            }
+
+            let mut shown: Vec<String> = Vec::new();
+
+            for target in &targets {
+              let path = relative(target, &root);
+
+              if !shown.contains(&path) {
+                shown.push(path);
+              }
+            }
+
+            branching_sites.push((relative(file, &root), name.clone(), shown));
+          } else if guessed {
+            unverified_renders += 1;
+          } else {
+            unresolved.push((relative(file, &root), name.clone()));
+          }
+        }
       }
     }
   }
+
+  let formatless: Vec<String> = templates.iter().filter(|file| missing_format(file)).map(|file| relative(file, &root)).collect();
 
   let partials: Vec<String> = templates
     .iter()
@@ -270,12 +531,45 @@ fn check(arguments: &[String]) -> i32 {
 
   println!();
 
+  if !formatless.is_empty() {
+    println!(" {}", "Templates without a format:".bold());
+    println!(
+      " {}",
+      "Rails reads a template filename as `name.format.handler`. Without a format it matches every one.".dimmed()
+    );
+    println!();
+
+    for file in &formatless {
+      println!("   {} {}", "!".yellow().bold(), file.yellow());
+    }
+
+    println!();
+  }
+
+  if !branching_sites.is_empty() {
+    println!(" {}", "Conditional render calls:".bold());
+    println!(" {}", "The partial name is chosen at runtime, but every branch is a literal.".dimmed());
+    println!();
+
+    for (file, expression, targets) in &branching_sites {
+      println!("   {} {} {}", "?".yellow().bold(), expression, format!("in {file}").dimmed());
+
+      for target in targets {
+        println!("       {} {}", "\u{2192}".dimmed(), target.green());
+      }
+    }
+
+    println!();
+  }
+
   if !unresolved.is_empty() {
     println!(" {}", "Unresolved render calls:".bold());
     println!();
 
     for (file, name) in &unresolved {
-      println!("   {} {} {}", "\u{2717}".red().bold(), name, format!("in {file}").dimmed());
+      let kind = render_name_kind(name).map(|kind| format!(" ({kind})").dimmed().to_string()).unwrap_or_default();
+
+      println!("   {} {}{} {}", "\u{2717}".red().bold(), name, kind, format!("in {file}").dimmed());
     }
 
     println!();
@@ -283,11 +577,18 @@ fn check(arguments: &[String]) -> i32 {
 
   if !dynamic_sites.is_empty() {
     println!(" {}", "Dynamic render calls:".bold());
-    println!(" {}", "The partial name is built at runtime, so it cannot be resolved statically.".dimmed());
+    println!(
+      " {}",
+      "The partial name is built at runtime. Where the directory is known, every partial under it is listed.".dimmed()
+    );
     println!();
 
-    for (file, shown) in &dynamic_sites {
+    for (file, shown, candidates) in &dynamic_sites {
       println!("   {} {} {}", "\u{2717}".red().bold(), shown.red().bold(), format!("in {file}").dimmed());
+
+      for candidate in candidates {
+        println!("       {} {}", "\u{2192}".dimmed(), candidate.dimmed());
+      }
     }
 
     println!();
@@ -330,6 +631,10 @@ fn check(arguments: &[String]) -> i32 {
 
   if other_renders > 0 {
     renders_line.push(format!("{other_renders} other").yellow().bold().to_string());
+  }
+
+  if unverified_renders > 0 {
+    renders_line.push(format!("{unverified_renders} unverified").yellow().bold().to_string());
   }
 
   println!("  {} {}", label("Renders"), renders_line.join(&" | ".dimmed().to_string()));
@@ -403,7 +708,11 @@ fn check(arguments: &[String]) -> i32 {
     println!(
       "  {} {}",
       label("Ignored"),
-      format!("{ignored_components} component {} in app/components/", plural(ignored_components, "template")).dimmed()
+      format!(
+        "{ignored_components} component {} under app/components/",
+        plural(ignored_components, "template")
+      )
+      .dimmed()
     );
   }
 
@@ -414,12 +723,14 @@ fn check(arguments: &[String]) -> i32 {
   );
 
   if issues == 0 {
+    let verdict = if unverified_renders > 0 {
+      "All verified render calls resolve and all partials are used!"
+    } else {
+      "All render calls resolve and all partials are used!"
+    };
+
     println!();
-    println!(
-      " {} {}",
-      "\u{2713}".green().bold(),
-      "All render calls resolve and all partials are used!".green()
-    );
+    println!(" {} {}", "\u{2713}".green().bold(), verdict.green());
     println!();
 
     return 0;
@@ -579,10 +890,14 @@ fn graph(arguments: &[String]) -> i32 {
 }
 
 fn view_relative(file: &str, index: &PartialIndex) -> String {
-  Path::new(file)
-    .strip_prefix(index.view_root())
+  let path = Path::new(file);
+
+  index
+    .view_roots()
+    .iter()
+    .find_map(|root| path.strip_prefix(root).ok())
     .map(|rest| rest.display().to_string())
-    .unwrap_or_else(|_| file.to_string())
+    .unwrap_or_else(|| file.to_string())
 }
 
 fn reverse_graph(renders: &BTreeMap<String, Vec<String>>, index: &PartialIndex) -> BTreeMap<String, Vec<String>> {
@@ -675,11 +990,25 @@ fn graph_file(file: &Path) -> i32 {
   0
 }
 
+fn expand_conditional(index: &mut PartialIndex, name: &str, file: &str) -> Vec<String> {
+  if !index.resolve(name, Some(file)).is_empty() {
+    return vec![name.to_string()];
+  }
+
+  let branches = static_branches(name);
+
+  if branches.len() < 2 || branches.iter().any(|branch| index.resolve(branch, Some(file)).is_empty()) {
+    return vec![name.to_string()];
+  }
+
+  branches
+}
+
 fn collect_renders(index: &mut PartialIndex, templates: &[String]) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>, BTreeSet<String>) {
   let mut renders: BTreeMap<String, Vec<String>> = BTreeMap::new();
   let mut prefixes: BTreeSet<String> = BTreeSet::new();
   let mut layouts: BTreeSet<String> = BTreeSet::new();
-  let flow = StateFlow::new(index.view_root());
+  let flow = StateFlow::new(index.view_roots().first().map(PathBuf::as_path).unwrap_or_else(|| Path::new(".")));
 
   for file in templates {
     let result = flow.analyze(file);
@@ -693,8 +1022,10 @@ fn collect_renders(index: &mut PartialIndex, templates: &[String]) -> (BTreeMap<
         .or_else(|| call.object.as_deref().and_then(herb_analysis::template_dependencies::object_partial_name));
 
       if let Some(name) = target {
-        if !names.contains(&name) {
-          names.push(name);
+        for expanded in expand_conditional(index, &name, file) {
+          if !names.contains(&expanded) {
+            names.push(expanded);
+          }
         }
       }
 
@@ -763,7 +1094,8 @@ fn reachable_partials(
       continue;
     }
 
-    let Some(file) = index.resolve(&name, None).first() else {
+    let resolved = index.resolve(&name, None);
+    let Some(file) = resolved.first() else {
       continue;
     };
 
@@ -1254,7 +1586,7 @@ fn collect_passed_locals(templates: &[String], index: &mut PartialIndex, flow: &
         continue;
       };
 
-      let Some(target) = index.resolve_for_caller(name, Some(file)).cloned() else {
+      let Some(target) = index.resolve_for_caller(name, Some(file)) else {
         continue;
       };
 
@@ -1289,7 +1621,11 @@ fn print_dependency_warnings(
   let mut unknown: Vec<(String, Vec<String>)> = Vec::new();
   let mut likely_locals: Vec<(String, Vec<String>)> = Vec::new();
   let mut uninferable: Vec<(String, Vec<String>)> = Vec::new();
-  let mut ignored_components = 0usize;
+  let ignored_components = templates
+    .iter()
+    .map(|file| relative(file, root))
+    .filter(|file| component_template(file))
+    .count();
 
   for file in templates {
     let result = flow.analyze(file);
@@ -1314,10 +1650,8 @@ fn print_dependency_warnings(
         likely_locals.push((relative.clone(), locals));
       }
 
-      if !rest.is_empty() {
-        if relative.starts_with("app/components/") {
-          ignored_components += 1;
-        } else if partial && !declared && candidates.is_none_or(BTreeSet::is_empty) {
+      if !rest.is_empty() && !component_template(&relative) {
+        if partial && !declared && candidates.is_none_or(BTreeSet::is_empty) {
           uninferable.push((relative, rest));
         } else {
           unknown.push((relative, rest));

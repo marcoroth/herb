@@ -101,31 +101,30 @@ static bool append_branch_statement(
   pm_statements_node_t* branch,
   AST_ERB_CONTENT_NODE_T* erb_node,
   static_output_node_type_T static_node_type,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
-  position_T content_start = erb_node->content->location.start;
-
-  if (append_static_output_node(
-        statements,
-        branch,
-        erb_node->analyzed_ruby,
-        content_start,
-        static_node_type,
-        allocator
-      )) {
+  if (append_static_output_node(statements, branch, erb_node, source_offsets, static_node_type, allocator)) {
     return true;
   }
 
   body_info_T info = extract_statements_body_info(branch, erb_node->analyzed_ruby, allocator);
   if (!info.source) { return false; }
 
-  position_T branch_start = { .line = content_start.line,
-                              .column = content_start.column + (uint32_t) info.offset_in_content };
+  position_T branch_start = erb_content_position_at(erb_node, source_offsets, info.offset_in_content);
+  position_T branch_end = erb_content_position_at(erb_node, source_offsets, info.offset_in_content + info.length);
 
-  position_T branch_end = { .line = content_start.line,
-                            .column = content_start.column + (uint32_t) (info.offset_in_content + info.length) };
+  uint32_t branch_offset = erb_node->content->range.from + (uint32_t) info.offset_in_content;
+  range_T branch_range = { .from = branch_offset, .to = branch_offset + (uint32_t) info.length };
 
-  token_T* content = create_synthetic_token(allocator, info.source, TOKEN_ERB_CONTENT, branch_start, branch_end);
+  token_T* content = create_synthetic_token_with_range(
+    allocator,
+    info.source,
+    TOKEN_ERB_CONTENT,
+    branch_start,
+    branch_end,
+    branch_range
+  );
 
   hb_allocator_dealloc(allocator, (void*) info.source);
 
@@ -154,6 +153,7 @@ AST_NODE_T* transform_ternary_expression(
   AST_ERB_CONTENT_NODE_T* erb_node,
   pm_if_node_t* if_node,
   static_output_node_type_T static_node_type,
+  const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
   pm_else_node_t* else_node = (pm_else_node_t*) if_node->subsequent;
@@ -166,20 +166,47 @@ AST_NODE_T* transform_ternary_expression(
   position_T start = erb_node->base.location.start;
   position_T end = erb_node->base.location.end;
 
+  range_T start_range = { .from = erb_node->tag_opening->range.from, .to = erb_node->tag_opening->range.from };
+
+  uint32_t end_offset = erb_node->tag_closing ? erb_node->tag_closing->range.to : erb_node->content->range.to;
+  range_T end_range = { .from = end_offset, .to = end_offset };
+
+  uint32_t content_offset = erb_node->content->range.from;
+
+  range_T condition_range = {
+    .from = content_offset + if_node->predicate->location.start,
+    .to = content_offset + (uint32_t) herb_prism_location_end(if_node->predicate->location),
+  };
+
   hb_array_T* true_statements = hb_array_pointer_new(1, allocator);
   hb_array_T* false_statements = hb_array_pointer_new(1, allocator);
 
-  if (!append_branch_statement(true_statements, if_node->statements, erb_node, static_node_type, allocator)) {
+  if (!append_branch_statement(
+        true_statements,
+        if_node->statements,
+        erb_node,
+        static_node_type,
+        source_offsets,
+        allocator
+      )) {
     return NULL;
   }
 
-  if (!append_branch_statement(false_statements, else_node->statements, erb_node, static_node_type, allocator)) {
+  if (!append_branch_statement(
+        false_statements,
+        else_node->statements,
+        erb_node,
+        static_node_type,
+        source_offsets,
+        allocator
+      )) {
     return NULL;
   }
 
-  token_T* else_opening = create_synthetic_token(allocator, "<%", TOKEN_ERB_START, end, end);
-  token_T* else_content_token = create_synthetic_token(allocator, " else ", TOKEN_ERB_CONTENT, end, end);
-  token_T* else_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
+  token_T* else_opening = create_synthetic_token_with_range(allocator, "<%", TOKEN_ERB_START, end, end, end_range);
+  token_T* else_content_token =
+    create_synthetic_token_with_range(allocator, " else ", TOKEN_ERB_CONTENT, end, end, end_range);
+  token_T* else_closing = create_synthetic_token_with_range(allocator, "%>", TOKEN_ERB_END, end, end, end_range);
 
   AST_ERB_ELSE_NODE_T* erb_else_node = ast_erb_else_node_init(
     else_opening,
@@ -200,16 +227,17 @@ AST_NODE_T* transform_ternary_expression(
 
   const char* condition_content = hb_buffer_value(&condition_buffer);
 
-  token_T* if_opening = create_synthetic_token(allocator, "<%", TOKEN_ERB_START, start, start);
-  token_T* if_content = create_synthetic_token(allocator, condition_content, TOKEN_ERB_CONTENT, start, end);
+  token_T* if_opening = create_synthetic_token_with_range(allocator, "<%", TOKEN_ERB_START, start, start, start_range);
+  token_T* if_content =
+    create_synthetic_token_with_range(allocator, condition_content, TOKEN_ERB_CONTENT, start, end, condition_range);
 
   hb_buffer_free(&condition_buffer);
   hb_allocator_dealloc(allocator, condition_source);
-  token_T* if_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
+  token_T* if_closing = create_synthetic_token_with_range(allocator, "%>", TOKEN_ERB_END, end, end, end_range);
 
-  token_T* end_opening = create_synthetic_token(allocator, "<%", TOKEN_ERB_START, end, end);
-  token_T* end_content = create_synthetic_token(allocator, " end ", TOKEN_ERB_CONTENT, end, end);
-  token_T* end_closing = create_synthetic_token(allocator, "%>", TOKEN_ERB_END, end, end);
+  token_T* end_opening = create_synthetic_token_with_range(allocator, "<%", TOKEN_ERB_START, end, end, end_range);
+  token_T* end_content = create_synthetic_token_with_range(allocator, " end ", TOKEN_ERB_CONTENT, end, end, end_range);
+  token_T* end_closing = create_synthetic_token_with_range(allocator, "%>", TOKEN_ERB_END, end, end, end_range);
 
   AST_ERB_END_NODE_T* end_node = ast_erb_end_node_init(
     end_opening,
@@ -258,8 +286,13 @@ static void transform_ternary_array(
     pm_node_t* ternary_node = find_ternary_statement(erb_node->analyzed_ruby);
     if (!ternary_node) { continue; }
 
-    AST_NODE_T* replacement =
-      transform_ternary_expression(erb_node, (pm_if_node_t*) ternary_node, static_node_type, context->allocator);
+    AST_NODE_T* replacement = transform_ternary_expression(
+      erb_node,
+      (pm_if_node_t*) ternary_node,
+      static_node_type,
+      context->source_offsets,
+      context->allocator
+    );
     if (replacement) {
       hb_array_pointer_set(array, i, replacement);
       ast_node_free(child, context->allocator);

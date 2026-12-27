@@ -23,9 +23,12 @@ module Herb
       MAX_PENDING_FRAMES = 1000 #: Integer
       ROLES = [:browser, :app].freeze #: Array[Symbol]
       ALLOWED_ORIGINS_VARIABLE = "HERB_DEV_ALLOWED_ORIGINS" #: String
+      DEFAULT_HOST = ServerEntry::DEFAULT_HOST #: String
+      HOST_VARIABLE = "HERB_DEV_HOST" #: String
 
       Client = Struct.new(:socket, :version, :mutex, :role, :pending, keyword_init: true)
 
+      attr_reader :host #: String
       attr_reader :port #: Integer
       attr_reader :instance #: String
       attr_reader :project_path #: String?
@@ -43,8 +46,14 @@ module Herb
         nil
       end
 
-      #: (?port: Integer, ?project_path: String?, ?kind: String, ?allowed_origins: Array[String]) -> void
-      def initialize(port: DEFAULT_PORT, project_path: nil, kind: "standalone", allowed_origins: ENV.fetch(ALLOWED_ORIGINS_VARIABLE, "").split(","))
+      #: (?String?) -> String
+      def self.resolve_host(host = nil)
+        [host, ENV.fetch(HOST_VARIABLE, nil)].filter_map { |candidate| candidate&.strip }.find { |candidate| !candidate.empty? } || DEFAULT_HOST
+      end
+
+      #: (?host: String?, ?port: Integer, ?project_path: String?, ?kind: String, ?allowed_origins: Array[String]) -> void
+      def initialize(host: nil, port: DEFAULT_PORT, project_path: nil, kind: "standalone", allowed_origins: ENV.fetch(ALLOWED_ORIGINS_VARIABLE, "").split(","))
+        @host = self.class.resolve_host(host)
         @port = port
         @project_path = project_path
         @instance = SecureRandom.hex(8)
@@ -60,15 +69,23 @@ module Herb
         @on_welcome = nil #: (^() -> Array[Hash[Symbol, untyped]]?)?
       end
 
+      #: () -> String
+      def url
+        ServerEntry.url(@host, @port)
+      end
+
       #: () -> void
       def start
-        @server = TCPServer.new("0.0.0.0", @port)
+        @server = self.class.bind(@host, @port)
         @instance = SecureRandom.hex(8)
-        @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind)
+        @entry = ServerEntry.new(pid: Process.pid, port: @port, project: @project_path, kind: @kind, host: @server.local_address.ip_address)
 
         begin
+          @entry.lock
           @entry.save
         rescue StandardError
+          @entry.unlock
+          @entry = nil
           safely_close(@server)
           raise
         end
@@ -86,6 +103,9 @@ module Herb
       #: () -> void
       def stop
         @mutex.synchronize do
+          @entry&.remove
+          @entry = nil
+
           @clients.each { |client| safely_close(client.socket) }
           @clients.clear
         end
@@ -93,7 +113,6 @@ module Herb
         safely_close(@server)
 
         @accept_thread&.kill
-        @entry&.remove
       end
 
       #: (Hash[Symbol, untyped] | String, ?to: Symbol) -> void
@@ -169,22 +188,28 @@ module Herb
         @mutex.synchronize { @clients.size }
       end
 
-      #: (Integer) -> bool
-      def self.port_available?(port)
-        server = TCPServer.new("0.0.0.0", port)
-        server.close
+      #: (String, Integer) -> TCPServer
+      def self.bind(host, port)
+        raise Errno::EADDRINUSE, "port #{port}" if ServerEntry.port_listening?(port)
+
+        TCPServer.new(host, port)
+      end
+
+      #: (Integer, ?host: String?) -> bool
+      def self.port_available?(port, host: nil)
+        bind(resolve_host(host), port).close
 
         true
       rescue Errno::EADDRINUSE
         false
       end
 
-      #: (?Integer) -> Integer?
-      def self.find_available_port(starting_port = DEFAULT_PORT)
+      #: (?Integer, ?host: String?) -> Integer?
+      def self.find_available_port(starting_port = DEFAULT_PORT, host: nil)
         port = starting_port
 
         loop do
-          return port if port_available?(port)
+          return port if port_available?(port, host: host)
 
           port += 1
           break if port > starting_port + 100

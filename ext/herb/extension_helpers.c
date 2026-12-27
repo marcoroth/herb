@@ -194,8 +194,29 @@ void rb_prism_node_attach_reference(
   rb_ivar_set(blob, rb_intern("@prism_source"), rb_prism_source_for_parser(prism_node.parser, options, prism_sources));
 }
 
+static void rb_prism_source_add_conditionals_without_bodies(
+  const herb_prism_context_T* context,
+  const parser_options_T* options,
+  VALUE prism_sources
+) {
+  if (!context || hb_array_size(context->conditionals_without_bodies) == 0) { return; }
+
+  VALUE ranges = rb_ary_new_capa((long) hb_array_size(context->conditionals_without_bodies));
+
+  for (size_t index = 0; index < hb_array_size(context->conditionals_without_bodies); index++) {
+    const pm_node_t* node = hb_array_pointer_get(context->conditionals_without_bodies, index);
+
+    rb_ary_push(ranges, rb_assoc_new(UINT2NUM(node->location.start), UINT2NUM(node->location.length)));
+  }
+
+  VALUE source = rb_prism_source_for_parser(context->structural_parser, options, prism_sources);
+  rb_hash_aset(source, ID2SYM(rb_intern("conditionals_without_bodies")), ranges);
+}
+
 VALUE create_parse_result(AST_DOCUMENT_NODE_T* root, VALUE source, const parser_options_T* options) {
   VALUE prism_sources = rb_hash_new();
+  rb_prism_source_add_conditionals_without_bodies(root->prism_context, options, prism_sources);
+
   VALUE value = rb_node_from_c_struct((AST_NODE_T*) root, options, prism_sources);
   RB_GC_GUARD(prism_sources);
 

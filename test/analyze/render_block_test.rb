@@ -249,5 +249,23 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "render with layout keyword and an inline block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render(layout: "wrapper") { "body" } %>
+      HTML
+    end
+
+    test "render with layout keyword and an inline do...end block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render layout: "wrapper" do; end %>
+      HTML
+    end
+
+    test "render with layout keyword and a block argument" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render(layout: "wrapper", &block) %>
+      HTML
+    end
   end
 end
