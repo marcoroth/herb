@@ -22,6 +22,15 @@ describe("html-aria-label-is-well-formatted", () => {
     expectNoOffenses(`<button aria-label="größer">X</button>`)
   })
 
+  test("passes for a lowercase word written with character references", () => {
+    expectNoOffenses(`<button aria-label="caf&eacute;">X</button>`)
+    expectNoOffenses(`<button aria-label="opti&#111;nal">X</button>`)
+  })
+
+  test("passes for a lowercase word with trailing whitespace", () => {
+    expectNoOffenses(`<button aria-label="optional ">X</button>`)
+  })
+
   test.fails("passes for a mixed-case brand name", () => {
     expectNoOffenses(`<button aria-label="iPhone">X</button>`)
   })
@@ -44,6 +53,21 @@ describe("html-aria-label-is-well-formatted", () => {
   test("fails for aria-label with HTML entity line breaks", () => {
     expectWarning("The `aria-label` attribute value text should not contain line breaks. Use concise, single-line descriptions.")
     assertOffenses(`<button aria-label="Close&#10;dialog">X</button>`)
+  })
+
+  test("fails for aria-label with a named character reference line break", () => {
+    expectWarning("The `aria-label` attribute value text should not contain line breaks. Use concise, single-line descriptions.")
+    assertOffenses(`<button aria-label="Close&NewLine;dialog">X</button>`)
+  })
+
+  test("fails for aria-label with a zero-padded character reference line break", () => {
+    expectWarning("The `aria-label` attribute value text should not contain line breaks. Use concise, single-line descriptions.")
+    assertOffenses(`<button aria-label="Close&#010;dialog">X</button>`)
+  })
+
+  test("fails for a lowercase aria-label with leading whitespace", () => {
+    expectWarning("The `aria-label` attribute value text should be formatted like visual text. Use sentence case (capitalize the first letter).")
+    assertOffenses(`<button aria-label=" close dialog">X</button>`)
   })
 
   test("fails for snake_case aria-label", () => {
@@ -104,6 +128,10 @@ describe("html-aria-label-is-well-formatted", () => {
       expectWarning("The `aria-label` attribute value should not be formatted like an ID. Use natural, sentence-case text instead.")
 
       assertOffenses('<%= content_tag :div, "content", aria: { label: "close_button_label" } %>')
+    })
+
+    test("passes for a character reference, which ActionView escapes to literal text", () => {
+      expectNoOffenses('<%= tag.div aria: { label: "Close&#10;dialog" } %>')
     })
 
     test("passes for a dynamic aria-label, which can't be resolved statically", () => {
