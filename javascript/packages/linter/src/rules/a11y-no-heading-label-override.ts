@@ -66,7 +66,7 @@ class NoHeadingLabelOverrideVisitor extends BaseRuleVisitor {
 
 export class A11yNoHeadingLabelOverrideRule extends ParserRule {
   static ruleName = "a11y-no-heading-label-override"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.12.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

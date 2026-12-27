@@ -52,7 +52,7 @@ static void* realloc_unless_growing_from_failing_size(
 }
 
 TEST(test_herb_version)
-  ck_assert_str_eq(herb_version(), "0.11.3");
+  ck_assert_str_eq(herb_version(), "0.12.0");
 END
 
 TEST(test_herb_frees_an_error_with_an_empty_string_field)

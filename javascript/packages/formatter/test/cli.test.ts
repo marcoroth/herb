@@ -163,7 +163,7 @@ describe("CLI Binary", () => {
 
     await mkdir("test-dir", { recursive: true })
     await writeFile(configFile, dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: false
     `)
@@ -181,7 +181,7 @@ describe("CLI Binary", () => {
 
     await mkdir("test-dir", { recursive: true })
     await writeFile(configFile, dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: false
     `)
@@ -575,7 +575,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: true
       files:
@@ -604,7 +604,7 @@ describe("CLI Binary", () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(join(directory, ".herb.yml"), dedent`
-      version: 0.11.3
+      version: 0.12.0
       formatter:
         enabled: true
       files:
