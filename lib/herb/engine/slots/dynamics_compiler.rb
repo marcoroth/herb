@@ -833,10 +833,17 @@ module Herb
 
         #: (Integer) -> void
         def scope_close_collection(index)
-          statics = item_statics(index)
-          parked = statics ? ", statics: #{statics.inspect}" : ""
+          @src << "; #{current_scope}[#{index}] = { items: #{ITEMS_BUFFER}#{index}, order: #{ITEMS_BUFFER}#{index}.keys#{parked_item_statics(index)} };"
+        end
 
-          @src << "; #{current_scope}[#{index}] = { items: #{ITEMS_BUFFER}#{index}, order: #{ITEMS_BUFFER}#{index}.keys#{parked} };"
+        #: (Integer) -> String
+        def parked_item_statics(index)
+          statics = item_statics(index)
+
+          return "" unless statics
+          return ", statics: #{statics.inspect}" unless server_mode?
+
+          ", **(#{ITEMS_BUFFER}#{index}.empty? ? {} : { statics: #{statics.inspect} })"
         end
 
         #: (Integer, String) -> void
