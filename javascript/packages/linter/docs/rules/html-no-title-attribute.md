@@ -2,6 +2,20 @@
 
 **Rule:** `html-no-title-attribute`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable html-no-title-attribute
+```
+
+```shell [herb]
+bundle exec herb lint --enable html-no-title-attribute
+```
+:::
+
 ## Description
 
 Discourage the use of the `title` attribute on most HTML elements, as it provides poor accessibility and user experience. The `title` attribute is only accessible via mouse hover and is not reliably exposed to screen readers or keyboard users.

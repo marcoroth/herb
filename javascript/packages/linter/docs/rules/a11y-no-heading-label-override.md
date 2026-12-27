@@ -4,6 +4,18 @@
 
 **Default:** Disabled (opt-in)
 
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-heading-label-override
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-heading-label-override
+```
+:::
+
 ## Description
 
 Disallow `aria-label` and `aria-labelledby` on a heading that has accessible content of its own. A heading is an `<h1>` to `<h6>` element, or any element with `role="heading"`.

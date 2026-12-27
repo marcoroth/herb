@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-avoid-generic-link-text`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-avoid-generic-link-text
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-avoid-generic-link-text
+```
+:::
+
 ## Description
 
 Avoid setting generic link text like "Click here", "Read more", and "Learn more" which do not make sense when read out of context.
