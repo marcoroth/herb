@@ -17,6 +17,8 @@ class AriaLabelIsWellFormattedVisitor extends AttributeVisitorMixin {
       return
     }
 
+    if (/^[a-z]+$/.test(attributeValue)) return
+
     if (this.looksLikeId(attributeValue)) {
       this.addOffense(
         "The `aria-label` attribute value should not be formatted like an ID. Use natural, sentence-case text instead.",

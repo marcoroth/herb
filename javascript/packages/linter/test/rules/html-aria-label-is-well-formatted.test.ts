@@ -13,6 +13,10 @@ describe("html-aria-label-is-well-formatted", () => {
     expectNoOffenses(`<input aria-label="Search products" type="search">`)
   })
 
+  test("passes for a lowercase word", () => {
+    expectNoOffenses(`<button aria-label="optional">?</button>`)
+  })
+
   test("fails for aria-label starting with lowercase", () => {
     expectWarning("The `aria-label` attribute value text should be formatted like visual text. Use sentence case (capitalize the first letter).")
     assertOffenses(`<button aria-label="close dialog">X</button>`)
