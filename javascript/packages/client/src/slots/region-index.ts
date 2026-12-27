@@ -16,6 +16,8 @@ function rangeAround(region: Region, node: Node): RegionRange | null {
   return region.ranges.find((range) => withinRegionRange(range, node)) ?? null
 }
 
+type Holder = Pick<Slot, "region" | "item">
+
 export interface RegionIndexDelegate {
   pruneItems(slot: Slot): void
 }
@@ -208,18 +210,122 @@ export class RegionIndex {
     return owner.get(address.index) ?? null
   }
 
+  follow(address: SlotAddress): Slot | null {
+    let owner = this.rendering(address.region).slots
+
+    for (const step of address.path) {
+      const item = this.slotIn(owner, step.collection)?.items.get(step.key)
+
+      if (!item) {
+        return null
+      }
+
+      owner = item.slots
+    }
+
+    return this.slotIn(owner, address.index)
+  }
+
+  private slotIn(owner: SlotMap, index: number): Slot | null {
+    const own = owner.get(index)
+
+    if (own) {
+      return own
+    }
+
+    for (const slot of owner.values()) {
+      if (slot.type !== "keyed") {
+        continue
+      }
+
+      for (const item of slot.items.values()) {
+        const found = this.slotIn(item.slots, index)
+
+        if (found) {
+          return found
+        }
+      }
+    }
+
+    return null
+  }
+
+  rendering(region: Region): Region {
+    if (this.shown(region)) {
+      return region
+    }
+
+    return this.held.find((candidate) => sameRendering(candidate, region) && this.shown(candidate)) ?? region
+  }
+
+  shown(region: Region): boolean {
+    return region.ranges.some((range) => range.start.isConnected)
+  }
+
   enclosing(slot: Slot): Slot[] {
-    const containers = this.containersOf(slot)
+    const containers = this.containersOf(anchorNodeOf(slot), slot)
 
     return [...new Set([...ancestorsOf(slot), ...containers, ...containers.flatMap(ancestorsOf)])]
   }
 
-  private containersOf(slot: Slot): Slot[] {
+  surrounding(slot: Slot): Slot[] {
+    const node = anchorNodeOf(slot)
+    const found = new Set([...this.enclosing(slot), ...this.holdersOf(node, this.placements(node))])
+
+    found.delete(slot)
+
+    return [...found]
+  }
+
+  keyedAround(slot: Slot): Pick<Item, "collection" | "key">[] {
+    const around = this.surrounding(slot)
+
+    return this.keyedAmong(around, [slot, ...around, ...this.placements(anchorNodeOf(slot))])
+  }
+
+  surroundingRegion(region: Region): Slot[] {
+    return [...new Set(this.placementsAround(region).flatMap(({ node, placements }) => this.holdersOf(node, placements)))]
+  }
+
+  keyedAroundRegion(region: Region): Pick<Item, "collection" | "key">[] {
+    const around = this.surroundingRegion(region)
+
+    return this.keyedAmong(around, [...around, ...this.placementsAround(region).flatMap(({ placements }) => placements)])
+  }
+
+  private placementsAround(region: Region): { node: Node; placements: Placement[] }[] {
+    return region.ranges.map(({ start }) => ({ node: start, placements: this.placements(start).filter((placement) => placement.region !== region) }))
+  }
+
+  private holdersOf(node: Node, placements: Placement[]): Slot[] {
+    const holders = placements.flatMap((placement) => [...(placement.slot ? [placement.slot] : []), ...this.containersOf(node, placement)])
+
+    return [...holders, ...holders.flatMap(ancestorsOf)]
+  }
+
+  private keyedAmong(around: Slot[], holders: Holder[]): Pick<Item, "collection" | "key">[] {
+    const held = holders.map((holder) => holder.item)
+    const items = new Set<Item>()
+
+    for (const start of held) {
+      for (let item = start; item; item = item.collection.item) {
+        if (item.collection.type !== "keyed") {
+          items.add(item)
+        }
+      }
+    }
+
+    const keyed = around.filter((outer) => outer.type === "keyed").map((outer) => ({ collection: outer, key: outer.key ?? "" }))
+
+    return [...keyed, ...items]
+  }
+
+  private containersOf(node: Node, within: Holder): Slot[] {
     const found: Slot[] = []
 
-    for (let element = anchorNodeOf(slot).parentElement; element; element = element.parentElement) {
+    for (let element = node.parentElement; element; element = element.parentElement) {
       for (const { index, type } of anchorEntries(element)) {
-        const container = anchorKind(type) === "content" ? this.anchoredAt(element, index, slot) : null
+        const container = anchorKind(type) === "content" ? this.anchoredAt(element, index, within) : null
 
         if (container) {
           found.push(container)
@@ -230,7 +336,7 @@ export class RegionIndex {
     return found
   }
 
-  private anchoredAt(element: Element, index: number, within: Slot): Slot | null {
+  private anchoredAt(element: Element, index: number, within: Holder): Slot | null {
     for (let item = within.item; item; item = item.collection.item) {
       const slot = item.slots.get(index)
 

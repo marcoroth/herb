@@ -50,6 +50,7 @@ export type Restore = (live: Slot) => void
 export interface Inverse {
   address: SlotAddress
   within: SlotAddress[]
+  keys: ShownKey[]
   restore: Restore
 }
 
@@ -177,6 +178,11 @@ export interface SlotAddress {
   region: Region
   path: ItemStep[]
   index: number
+}
+
+export interface ShownKey {
+  address: SlotAddress
+  key: string
 }
 
 export interface ItemStep {
