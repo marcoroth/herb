@@ -41,7 +41,7 @@ prism_build = $(prism_path)/build
 prism_flags = -I$(prism_include)
 prism_static_lib = $(prism_build)/libprism.a
 prism_vendor_stamp = vendor/prism/.vendored-from
-prism_vendor_recipe = lib/herb/bootstrap.rb
+prism_vendor_key = $(prism_path) $(shell cksum < lib/herb/bootstrap.rb)
 prism_ldflags = $(prism_static_lib)
 
 # Enable strict warnings
@@ -144,8 +144,8 @@ templates: bundle_install
 .PHONY: prism
 prism: bundle_install
 	$(MAKE) $(prism_static_lib)
-	@if [ "$$(cat $(prism_vendor_stamp) 2>/dev/null)" != "$(prism_path)" ] || [ $(prism_vendor_recipe) -nt $(prism_vendor_stamp) ]; then \
-		rake prism:vendor && echo "$(prism_path)" > $(prism_vendor_stamp); \
+	@if [ "$$(cat $(prism_vendor_stamp) 2>/dev/null)" != "$(prism_vendor_key)" ]; then \
+		rake prism:vendor && echo "$(prism_vendor_key)" > $(prism_vendor_stamp); \
 	fi
 
 $(prism_static_lib):
