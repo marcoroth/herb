@@ -115,6 +115,24 @@ const NON_HASH_LITERAL_NODE_TYPES = [
 ] as const
 
 /**
+ * The `javascript_tag` call that a block's Prism node wraps. Ruby after the
+ * closing `end`, such as `end.html_safe` or `end if condition`, makes the
+ * outer node a different call or a conditional.
+ */
+function findJavaScriptTagCall(node: PrismNode | null | undefined): PrismNode | null {
+  if (!node) return null
+
+  if (isPrismNodeType(node, "IfNode") || isPrismNodeType(node, "UnlessNode")) {
+    return findJavaScriptTagCall(node.statements?.body[0])
+  }
+
+  if (!isPrismNodeType(node, "CallNode")) return null
+  if (node.receiver) return findJavaScriptTagCall(node.receiver)
+
+  return JAVASCRIPT_TAG_HELPER.has(node.name) ? node : null
+}
+
+/**
  * The static value of the top-level `type` option passed to a
  * `javascript_tag ... do` call, in any of the `type: "..."`,
  * `:type => "..."` or `"type" => "..."` forms. Options nested in another
@@ -125,8 +143,9 @@ const NON_HASH_LITERAL_NODE_TYPES = [
  * is read when it is a hash literal and the second when the first is some
  * other literal; for anything else, such as a variable, the value is unknown.
  */
-function javaScriptTagTypeOption(call: PrismNode | null): string | null {
-  if (!call || !isPrismNodeType(call, "CallNode")) return null
+function javaScriptTagTypeOption(node: PrismNode | null): string | null {
+  const call = findJavaScriptTagCall(node)
+  if (!call) return null
 
   const args: PrismNode[] = call.arguments_?.arguments_ ?? []
   const [first, second] = args

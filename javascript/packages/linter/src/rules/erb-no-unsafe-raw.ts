@@ -1,9 +1,9 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { ElementStackVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
 import { PrismVisitor, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ParserOptions, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, ERBBlockNode, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
 
 const RAW_TEXT_ELEMENTS = new Set([
   "title",
@@ -46,7 +46,19 @@ class UnsafeRawCallCollector extends PrismVisitor {
 }
 
 class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
+  private javaScriptTagDepth = 0
+
+  visitERBBlockNode(node: ERBBlockNode): void {
+    const isJavaScriptTag = isJavaScriptTagBlock(node)
+    if (isJavaScriptTag) this.javaScriptTagDepth++
+
+    super.visitERBBlockNode(node)
+
+    if (isJavaScriptTag) this.javaScriptTagDepth--
+  }
+
   visitERBContentNode(node: ERBContentNode): void {
+    if (this.javaScriptTagDepth > 0) return
     if (this.isInsideElementAcrossCallers(...RAW_TEXT_ELEMENTS) === "always") return
     if (!isERBOutputNode(node)) return
 
