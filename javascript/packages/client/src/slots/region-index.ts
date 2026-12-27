@@ -295,7 +295,7 @@ export class RegionIndex {
   }
 
   private placementsAround(region: Region): Placement[] {
-    return region.ranges.flatMap(({ start }) => this.outwards(start, region.parent, region.item))
+    return region.ranges.flatMap(({ start, parent, item }) => this.outwards(start, parent, item))
   }
 
   private outwards(node: Node, region: Region | null, item: Item | null): Placement[] {
@@ -305,7 +305,7 @@ export class RegionIndex {
       return []
     }
 
-    return [this.placementIn(region, node, item), ...this.outwards(range.start, region.parent, region.item)]
+    return [this.placementIn(region, node, item), ...this.outwards(range.start, range.parent, range.item)]
   }
 
   private holdersOf(placements: Placement[]): Slot[] {
@@ -370,6 +370,7 @@ export class RegionIndex {
         const element = marker as Element
 
         if (this.visited.has(element)) {
+          this.relinkVisited(this.slotsOn(element, state), state)
           this.enterElement(element, state)
 
           continue
@@ -456,6 +457,7 @@ export class RegionIndex {
         const range = region?.ranges.find((candidate) => candidate.start === comment)
 
         if (region && range) {
+          this.placeRange(region, range, state)
           state.openRegions.push({ region, range })
         }
 
@@ -471,6 +473,7 @@ export class RegionIndex {
         const slot = this.holderAt(state)?.slots.get(marker.index)
 
         if (slot && slot.anchor.kind === "range" && slot.anchor.start === comment) {
+          this.relinkVisited([slot], state)
           state.openSlots.push({ index: slot.index, slot })
 
           if (slot.type === "keyed") {
@@ -523,21 +526,13 @@ export class RegionIndex {
   }
 
   private openRegion(marker: RegionOpenMarker, comment: Comment, result: ScanResult, state: ParseState): void {
-    const range: RegionRange = { start: comment, end: null }
+    const range: RegionRange = { start: comment, end: null, parent: null, item: null }
     const existing = this.held.find((candidate) => candidate.file === marker.file && candidate.occurrence === marker.occurrence && candidate.version === marker.version)
-
-    const parent = last(state.openRegions)?.region ?? null
-    const enclosing = parent ? this.slotOpenIn(state, parent) : null
 
     if (existing && existing.ranges.some((candidate) => candidate.start.isConnected)) {
       existing.ranges.push(range)
+      this.placeRange(existing, range, state)
       state.openRegions.push({ region: existing, range })
-
-      if (existing.parent === null && parent) {
-        existing.parent = parent
-        existing.slot = enclosing?.type === "child" ? enclosing : null
-        existing.item = this.itemAt(state, parent)
-      }
 
       return
     }
@@ -552,15 +547,31 @@ export class RegionIndex {
       occurrence: marker.occurrence,
       ranges: [range],
       slots: new Map(),
-      parent,
-      slot: enclosing?.type === "child" ? enclosing : null,
-      item: parent ? this.itemAt(state, parent) : null,
+      parent: null,
+      slot: null,
+      item: null,
     }
 
+    this.placeRange(region, range, state)
     state.openRegions.push({ region, range })
 
     this.held.push(region)
     result.regions.push(region)
+  }
+
+  private placeRange(region: Region, range: RegionRange, state: ParseState): void {
+    const parent = this.regionAt(state)
+
+    range.parent = parent
+    range.item = parent && this.itemAt(state, parent)
+
+    if (region.parent === null && parent) {
+      const enclosing = this.slotOpenIn(state, parent)
+
+      region.parent = parent
+      region.slot = enclosing?.type === "child" ? enclosing : null
+      region.item = range.item
+    }
   }
 
   private closeRegion(marker: RegionCloseMarker, comment: Comment, state: ParseState): void {
@@ -766,13 +777,21 @@ export class RegionIndex {
     this.enterElement(element, state)
   }
 
-  private enterElement(element: Element, state: ParseState): void {
-    for (const { index } of anchorEntries(element)) {
-      const slot = this.holderAt(state)?.slots.get(index)
+  private slotsOn(element: Element, state: ParseState): Slot[] {
+    const slots = anchorEntries(element).map(({ index }) => this.holderAt(state)?.slots.get(index))
 
-      if (slot && holdsContent(slot) && anchorNodeOf(slot) === element) {
-        state.openSlots.push({ index, slot })
-      }
+    return slots.filter((slot) => slot !== undefined).filter((slot) => anchorNodeOf(slot) === element)
+  }
+
+  private relinkVisited(slots: Slot[], state: ParseState): void {
+    for (const slot of slots) {
+      link(this.slotOpenIn(state, slot.region), slot)
+    }
+  }
+
+  private enterElement(element: Element, state: ParseState): void {
+    for (const slot of this.slotsOn(element, state).filter(holdsContent)) {
+      state.openSlots.push({ index: slot.index, slot })
     }
   }
 

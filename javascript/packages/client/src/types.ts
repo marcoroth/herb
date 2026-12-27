@@ -127,6 +127,8 @@ export interface Item extends Bounds {
 export interface RegionRange {
   start: Comment
   end: Comment | null
+  parent: Region | null
+  item: Item | null
 }
 
 export interface Region {

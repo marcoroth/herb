@@ -377,3 +377,105 @@ test("links two slots that swapped places when their markup was replaced", () =>
 
   expect(element.textContent).toBe("third")
 })
+
+test("links an element that was kept around the slot that used to hold it", () => {
+  const index = mounted(`<div><!--herb-slot:0--><section data-herb-slot="1:child">first</section><!--/herb-slot:0--></div>`)
+  const element = document.querySelector("div")!
+  const section = document.querySelector("section")!
+
+  element.replaceChildren(section)
+  section.innerHTML = "<!--herb-slot:0-->second<!--/herb-slot:0-->"
+  index.scan(document.body)
+
+  const inner = index.slot(FILE, 0)!
+  const outer = index.slot(FILE, 1)!
+
+  expect([outer.parent, inner.parent]).toEqual([null, outer])
+  expect([outer.children, inner.children]).toEqual([[inner], []])
+
+  index.update(outer, "third")
+
+  expect(section.textContent).toBe("third")
+})
+
+test("links a range that was kept around the slot that used to hold it", () => {
+  const index = mounted("<div><!--herb-slot:0--><!--herb-slot:1-->first<!--/herb-slot:1--><!--/herb-slot:0--></div>")
+  const element = document.querySelector("div")!
+  const [, open, content, close] = [...element.childNodes]
+
+  element.replaceChildren(open, content, close)
+  open.after(document.createRange().createContextualFragment("<!--herb-slot:0-->second<!--/herb-slot:0-->"))
+  index.scan(document.body)
+
+  const inner = index.slot(FILE, 0)!
+  const outer = index.slot(FILE, 1)!
+
+  expect([outer.parent, inner.parent]).toEqual([null, outer])
+  expect([outer.children, inner.children]).toEqual([[inner], []])
+
+  index.update(outer, "third")
+
+  expect(element.textContent).toBe("third")
+})
+
+test("leaves the slots next to a replaced element where they are", () => {
+  const index = mounted(`<div><!--herb-slot:0--><b data-herb-slot="1:element">first</b><!--/herb-slot:0--><p data-herb-slot="2:child">next</p></div>`)
+
+  index.update(index.slot(FILE, 1)!, `<i data-herb-slot="1:element">second</i>`)
+
+  expect([0, 1, 2].map((slot) => parentOf(index, slot))).toEqual([null, 0, null])
+})
+
+describe("a partial on the page twice under different partials", () => {
+  const LEFT = "app/views/posts/_left.html.erb"
+  const RIGHT = "app/views/posts/_right.html.erb"
+
+  function nested(): Slots {
+    return mounted(`<p>${bare(region("<!--herb-slot:5-->five<!--/herb-slot:5-->"), LEFT)}</p><p>${bare(bare("first"), RIGHT)}</p>`)
+  }
+
+  function files(slots: Slot[]): string[] {
+    return slots.map((slot) => slot.region.file)
+  }
+
+  test("finds the slot around each of its slots", () => {
+    const index = nested()
+
+    expect(files(index.surrounding(index.slot(PARTIAL, 5)!))).toEqual([LEFT])
+    expect(files(index.surrounding(index.slot(PARTIAL, 0)!))).toEqual([RIGHT])
+  })
+
+  test("writes a queued change to the slot around it first", () => {
+    const index = nested()
+    const outer = index.slot(RIGHT, 0)!
+
+    onceWritten(index, () => {
+      index.update(outer, bare("outer"))
+      index.update(index.slot(PARTIAL, 0)!, "inner")
+    })
+
+    index.update(outer, bare("written"))
+
+    expect(text(index, outer)).toBe("inner")
+  })
+
+  test("finds the slot around it after a permanent element moved to another partial", () => {
+    const kept = `<div id="kept" data-herb-permanent="">${bare("first")}</div>`
+    const index = mounted(`<p>${bare(region("<!--herb-slot:5-->five<!--/herb-slot:5-->"), LEFT)}</p><p><!--herb-slot:1-->${bare(kept, RIGHT)}<!--/herb-slot:1--></p>`)
+
+    index.update(index.slot(FILE, 1)!, bare(kept, INNER))
+
+    expect(files(index.surrounding(index.slot(PARTIAL, 5)!))).toEqual([LEFT])
+    expect(files(index.surrounding(index.slot(PARTIAL, 0)!))).toEqual([INNER, FILE])
+  })
+})
+
+test("finds the slot around a partial that was scanned before the page", () => {
+  document.body.innerHTML = `<!--herb-region:${FILE}:aaaaaaaa:0--><div><!--herb-slot:0--><p>${bare("first")}</p><!--/herb-slot:0--></div><!--/herb-region:${FILE}-->`
+
+  const index = new Slots()
+  index.scan(document.querySelector("p")!)
+  index.scan(document.body)
+
+  expect(index.surrounding(index.slot(PARTIAL, 0)!)).toEqual([index.slot(FILE, 0)])
+})
