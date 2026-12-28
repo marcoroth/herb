@@ -256,6 +256,8 @@ module SnapshotUtils
 
   # Ruby 3.4 changed `Hash#inspect` from `{:a=>1}` to `{a: 1}`. Snapshot names and metadata use the
   # new format on every Ruby.
+  #
+  # TODO: Use `inspect` in place of this method once we drop Ruby 3.3.
   def stable_inspect(value)
     case value
     when Hash

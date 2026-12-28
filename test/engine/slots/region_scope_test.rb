@@ -115,6 +115,7 @@ module Engine
         payload = View.new(values_templates).render(:reactions)
 
         assert_equal "#{SCOPE}.0", payload[:occurrence]
+        # TODO: Only match `occurrence: ` once we drop Ruby 3.3.
         assert_equal(["#{SCOPE}.0", "#{SCOPE}.1"], payload[:slots].values_at(0, 1).map { |chip| chip[/occurrence(?:: |=>)"([^"]+)"/, 1] })
       end
 
