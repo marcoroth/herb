@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { blockValueTag } from "../utils/block-value-utils.js"
+import { BlockValues, tagsEndingBlock } from "../utils/block-value-utils.js"
 import { PrismVisitor, PrismNodes, substringFromByteOffset, locationFromByteOffset } from "@herb-tools/core"
 
 import { isERBOutputNode } from "@herb-tools/core"
@@ -11,10 +11,19 @@ import type { ParseResult, ERBBlockNode, ERBContentNode, ParserOptions, PrismNod
 class LiteralCollector extends PrismVisitor {
   public readonly literals: PrismNode[] = []
 
+  constructor(private readonly blockValues: BlockValues | null) {
+    super()
+  }
+
   override visit(node: PrismNode): void {
     if (!node) return
+    if (this.blockValues?.has(node)) return
 
     super.visit(node)
+  }
+
+  override visitChildNodes(node: PrismNode): void {
+    node.compactChildNodes().forEach((child: PrismNode) => this.visit(child))
   }
 
   visitCallNode(node: PrismNode): void {
@@ -164,18 +173,20 @@ class LiteralCollector extends PrismVisitor {
 }
 
 class ERBNoUnusedLiteralsVisitor extends BaseRuleVisitor {
-  private readonly blockValueTags = new Set<ERBContentNode>()
+  private readonly tagsEndingBlocks = new Set<ERBContentNode>()
+
+  constructor(ruleName: string, private readonly blockValues: BlockValues, context?: Partial<LintContext>) {
+    super(ruleName, context)
+  }
 
   visitERBBlockNode(node: ERBBlockNode): void {
-    const tag = blockValueTag(node)
-    if (tag) this.blockValueTags.add(tag)
+    tagsEndingBlock(node).forEach((tag) => this.tagsEndingBlocks.add(tag))
 
     super.visitERBBlockNode(node)
   }
 
   visitERBContentNode(node: ERBContentNode): void {
     if (isERBOutputNode(node)) return
-    if (this.blockValueTags.has(node)) return
 
     const prismNode = node.prismNode
     if (!prismNode) return
@@ -183,7 +194,7 @@ class ERBNoUnusedLiteralsVisitor extends BaseRuleVisitor {
     const source = node.source
     if (!source) return
 
-    const collector = new LiteralCollector()
+    const collector = new LiteralCollector(this.tagsEndingBlocks.has(node) ? this.blockValues : null)
     collector.visit(prismNode)
 
     for (const literal of collector.literals) {
@@ -220,11 +231,12 @@ export class ERBNoUnusedLiteralsRule extends ParserRule {
   get parserOptions(): Partial<ParserOptions> {
     return {
       prism_nodes: true,
+      prism_program: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new ERBNoUnusedLiteralsVisitor(this.ruleName, context)
+    const visitor = new ERBNoUnusedLiteralsVisitor(this.ruleName, BlockValues.collect(result.value), context)
 
     visitor.visit(result.value)
 

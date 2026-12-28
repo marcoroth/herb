@@ -843,6 +843,9 @@ describe("ERBNoUnusedLiteralsRule", () => {
       "items.sum do |item|",
       "items.map.with_index do |item, index|",
       "items.map.each_with_index do |item, index|",
+      "items.map.each do |item|",
+      "items.map.with_index.each_with_index do |item, index|",
+      "items.map.each.with_index(1) do |item, index|",
       'Rails.cache.fetch("key") do',
       "custom_helper do",
       "builder.custom_method do |item|",
@@ -864,6 +867,8 @@ describe("ERBNoUnusedLiteralsRule", () => {
       "items.active.each_with_index do |item, index|",
       "items.each_with_object({}) do |item, memo|",
       "items.each.with_index(1) do |item, index|",
+      "items.each.with_index.each do |item|",
+      "User.select(:name).each do |user|",
       "3.times do |index|",
       "1.upto(3) do |index|",
       "3.downto(1) do |index|",
@@ -874,6 +879,79 @@ describe("ERBNoUnusedLiteralsRule", () => {
       assertOffenses(dedent`
         <% ${call} %>
           <% {name: name} %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal before the last statement inside a conditional", () => {
+      expectError('Avoid using silent ERB tags for literals. `"dead"` is evaluated but never used or output.')
+
+      assertOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% if ready?; "dead"; result; end %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal in a loop at the end of the block", () => {
+      expectError('Avoid using silent ERB tags for literals. `"dead"` is evaluated but never used or output.')
+
+      assertOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% while ready?; "dead"; end %>
+        <% end %>
+      `)
+    })
+
+    test.each([
+      "if ready?; [1]; else; [2]; end",
+      "[1] unless ready?",
+      "case item; when 1; [1]; else; [2]; end",
+      "case item; in Integer; [1]; end",
+      "begin; [1]; rescue; [2]; end",
+      "(prepare; [1])",
+      "ready? && [1]",
+      "[1, 2].sum",
+      "prepare; [1]",
+    ])("passes for the value of `%s`", (statement) => {
+      expectNoOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% ${statement} %>
+        <% end %>
+      `)
+    })
+
+    test("fails when Ruby precedes the closing keyword", () => {
+      expectError('Avoid using silent ERB tags for literals. `"dead"` is evaluated but never used or output.')
+      expectError('Avoid using silent ERB tags for literals. `"unused"` is evaluated but never used or output.')
+
+      assertOffenses(dedent`
+        <% rows = items.map do %><% "dead" %><% value; end %>
+        <% rows = fetch do %><% "unused" %><% value; ensure %><% cleanup! %><% end %>
+      `)
+    })
+
+    test("passes when only comment tags follow the literal", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch do %><% {count: count} %><%# note %><% end %>
+        <% data = fetch do %>
+          <% {count: count} %>
+          <%# note %>
+          <% # another note %>
+        <% end %>
+      `)
+    })
+
+    test("fails when whitespace around a following comment tag is rendered", () => {
+      expectError(hashError)
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %><% {count: count} %> <%# note %><% end %>
+        <% data = fetch do %>
+          <% {count: count} %>
+          <%# note %>
+
         <% end %>
       `)
     })

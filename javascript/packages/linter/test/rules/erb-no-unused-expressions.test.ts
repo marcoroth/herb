@@ -737,6 +737,25 @@ describe("ERBNoUnusedExpressionsRule", () => {
       `)
     })
 
+    test("fails when Ruby precedes the closing keyword", () => {
+      expectError(summaryError, [2, 5])
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% stats.summary %>
+        <% stats.total; end %>
+      `)
+    })
+
+    test("passes when only a comment tag follows the expression", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch do %>
+          <% stats.summary %>
+          <%# note %>
+        <% end %>
+      `)
+    })
+
     test.each(["Text", "<p></p>", "<%= stats.total %>", ""])("fails when `%s` follows the expression on its own line", (content) => {
       expectError(summaryError, [2, 5])
 

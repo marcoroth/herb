@@ -373,21 +373,26 @@ const BLOCK_VALUE_ENUMERATORS = new Set([
   "sort_by",
 ])
 
+// Methods that pass what their block returns on to the enumerator they are called on.
+const ENUMERATOR_FORWARDING_METHODS = new Set(["each", "each_with_index", "with_index"])
+
 /**
- * Whether a call discards the return value of its block, as in `items.each do |item|`. An index method
- * passes the value on to the enumerator it is called on: `each.with_index` discards it, `map.with_index`
- * and `map.each_with_index` don't.
+ * Whether a call discards the return value of its block, as in `items.each do |item|`. A method called on an
+ * enumerator passes the value on to it: `each.with_index` discards it, `map.with_index` and `map.each` don't.
  */
 export function ignoresBlockValue(call: PrismNode | null | undefined): boolean {
   if (!isPrismNodeType(call, "CallNode")) return false
   if (call.name === "with_index") return ignoresBlockValue(call.receiver)
-  if (call.name === "each_with_index" && isBlockValueEnumerator(call.receiver)) return false
+  if (ENUMERATOR_FORWARDING_METHODS.has(call.name) && isBlockValueEnumerator(call.receiver)) return false
 
   return BLOCK_VALUE_IGNORING_METHODS.has(call.name)
 }
 
 function isBlockValueEnumerator(node: PrismNode | null | undefined): boolean {
-  return isPrismNodeType(node, "CallNode") && !node.block && !node.arguments_ && BLOCK_VALUE_ENUMERATORS.has(node.name)
+  if (!isPrismNodeType(node, "CallNode") || node.block) return false
+  if (ENUMERATOR_FORWARDING_METHODS.has(node.name)) return isBlockValueEnumerator(node.receiver)
+
+  return !node.arguments_ && BLOCK_VALUE_ENUMERATORS.has(node.name)
 }
 
 const STORED_BLOCK_METHODS = new Set(["content_for", "provide"])
