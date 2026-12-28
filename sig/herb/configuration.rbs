@@ -114,6 +114,9 @@ module Herb
 
     def self.default: () -> untyped
 
+    # : (String, ?filename: String?) -> Hash[String, untyped]
+    def self.parse: (String, ?filename: String?) -> Hash[String, untyped]
+
     def self.default_file_patterns: () -> untyped
 
     def self.default_exclude_patterns: () -> untyped

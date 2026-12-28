@@ -16,6 +16,9 @@ Commands:
   bundle exec herb analyze [path]             Analyze a project by passing a directory to the root of the project.
   bundle exec herb report [file]              Generate a Markdown bug report for a file.
   bundle exec herb config [path]              Show configuration and file patterns for a project.
+  bundle exec herb upgrade [path]             Update `.herb.yml` for the installed Herb version and check new linter rules.
+  bundle exec herb config sync [path]         Update `.herb.yml` to match the project, like its Ruby version.
+  bundle exec herb config check [path]        Check if `.herb.yml` matches the project, without changing it.
   bundle exec herb ruby [file]                Extract Ruby from a file.
   bundle exec herb html [file]                Extract HTML from a file.
   bundle exec herb diff [old] [new]           Diff two files and show the minimal set of AST differences.

@@ -3,6 +3,7 @@
 
 require_relative "../colors"
 require_relative "../configuration"
+require_relative "../configuration/sync"
 require_relative "../dependencies"
 require_relative "../diagnostic"
 require_relative "../diagnostic/formatter"
@@ -257,6 +258,24 @@ module Herb
         else
           puts "  #{fg("Config:".ljust(11), 245)}#{fg("(defaults)", 241)}"
         end
+
+        print_config_hint(expanded_path)
+      end
+
+      #: (String) -> void
+      def print_config_hint(expanded_path)
+        sync = Herb::Configuration::Sync.new(expanded_path)
+
+        hints = sync.changes.map do |change|
+          "#{change.name} #{change.missing? ? "is not set" : "is #{change.current}"}, but #{change.source} says #{change.expected}"
+        end
+
+        hints << sync.version_hint if sync.version_hint
+        hints << "Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` to update .herb.yml, then restart." if hints.any?
+
+        hints.each { |hint| puts "  #{" " * 11}#{fg(hint, 214)}" }
+      rescue Herb::Configuration::Sync::Error => e
+        puts "  #{" " * 11}#{fg(e.message, 214)}"
       end
 
       #: (Watcher, Pipeline) -> Array[String]

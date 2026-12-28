@@ -1,0 +1,22 @@
+# Generated from lib/herb/configuration/detector.rb with RBS::Inline
+
+module Herb
+  class Configuration
+    # Reads the settings a project implies from the project itself.
+    class Detector
+      # : (String) -> void
+      def initialize: (String) -> void
+
+      # : () -> [String, String]?
+      def framework: () -> [ String, String ]?
+
+      # : (?String) -> String?
+      def ruby_version: (?String) -> String?
+
+      private
+
+      # : (String) -> String?
+      def read: (String) -> String?
+    end
+  end
+end

@@ -1,0 +1,26 @@
+# Generated from lib/herb/configuration/editor.rb with RBS::Inline
+
+module Herb
+  class Configuration
+    # Sets a top-level key, or a key directly below one, in YAML source and keeps the rest of
+    # the source as it is. Editing needs the `yerba` gem, which is only loaded here.
+    class Editor
+      class Error < StandardError
+      end
+
+      # : (String) -> void
+      def initialize: (String) -> void
+
+      # : (Array[String], String) -> String
+      def set: (Array[String], String) -> String
+
+      private
+
+      # : (String?, String) -> void
+      def set_top_level: (String?, String) -> void
+
+      # : (String?, String, String) -> void
+      def set_child: (String?, String, String) -> void
+    end
+  end
+end

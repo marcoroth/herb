@@ -250,6 +250,11 @@ module Herb
         @default ||= new
       end
 
+      #: (String, ?filename: String?) -> Hash[String, untyped]
+      def parse(source, filename: nil)
+        YAML.safe_load(source, permitted_classes: [Symbol], aliases: true, filename: filename) || {}
+      end
+
       def default_file_patterns
         DEFAULTS.dig("files", "include") || []
       end
@@ -307,7 +312,7 @@ module Herb
       return {} unless @config_path&.exist?
 
       begin
-        YAML.safe_load_file(@config_path, permitted_classes: [Symbol], aliases: true) || {}
+        self.class.parse(File.read(@config_path, mode: "r:bom|utf-8"), filename: @config_path.to_s)
       rescue Psych::SyntaxError => e
         warn "Warning: Invalid YAML in #{@config_path}: #{e.message}"
 
