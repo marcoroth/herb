@@ -19,6 +19,11 @@ TEST(test_herb_read_file_nonexistent_exits)
   herb_read_file("non_existent_file.txt", &allocator);
 END
 
+TEST(test_herb_read_file_directory_exits)
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  herb_read_file(".", &allocator);
+END
+
 // Test reading from a file
 TEST(test_herb_read_file)
   const char* filename = "test_herb_read_file.txt";
@@ -41,6 +46,7 @@ TCase* io_tests(void) {
 
   tcase_add_test(io, test_herb_read_file);
   tcase_add_exit_test(io, test_herb_read_file_nonexistent_exits, 1);
+  tcase_add_exit_test(io, test_herb_read_file_directory_exits, 1);
 
   return io;
 }
