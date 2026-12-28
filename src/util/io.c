@@ -4,7 +4,6 @@
 
 #include <stdbool.h>
 #include <stdio.h>
-#include <stdlib.h>
 
 #define FILE_READ_CHUNK 4096
 
@@ -15,7 +14,8 @@ char* herb_read_file(const char* filename, struct hb_allocator* allocator) {
 
   if (fp == NULL) {
     fprintf(stderr, "Could not read file '%s'\n", filename);
-    exit(1);
+
+    return NULL;
   }
 
   hb_buffer_T buffer;
@@ -34,7 +34,9 @@ char* herb_read_file(const char* filename, struct hb_allocator* allocator) {
 
   if (read_failed) {
     fprintf(stderr, "Could not read file '%s'\n", filename);
-    exit(1);
+    hb_buffer_free(&buffer);
+
+    return NULL;
   }
 
   return hb_buffer_value(&buffer);

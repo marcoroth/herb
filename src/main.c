@@ -65,6 +65,8 @@ int main(const int argc, char* argv[]) {
   hb_allocator_T malloc_allocator = hb_allocator_with_malloc();
   char* source = herb_read_file(argv[2], &malloc_allocator);
 
+  if (!source) { return EXIT_FAILURE; }
+
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
     fprintf(stderr, "Failed to initialize allocator\n");
