@@ -68,13 +68,13 @@ shared_flags = $(production_flags) $(shared_library_flags) $(prism_flags)
 ifeq ($(os),Linux)
   test_cflags = $(test_flags) -I/usr/include/check
   test_ldflags = -L/usr/lib/x86_64-linux-gnu -lcheck -lm -lsubunit $(prism_ldflags)
-  cc = clang-21
-  clang_format = clang-format-21
-  clang_tidy = clang-tidy-21
+  cc = clang-23
+  clang_format = clang-format-23
+  clang_tidy = clang-tidy-23
 endif
 
 ifeq ($(os),Darwin)
-  llvm_version := 21
+  llvm_version := 23
   llvm_prefix ?= $(shell brew --prefix llvm@$(llvm_version))
   check_prefix ?= $(shell brew --prefix check)
 

@@ -24,7 +24,7 @@ jobs:
         timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies
@@ -62,7 +62,7 @@ jobs:
         run: bundle exec yerba check
 
       - name: clang-format version
-        run: clang-format-21 --version
+        run: clang-format-23 --version
 
       - name: Lint
         run: bin/lint
@@ -82,7 +82,7 @@ jobs:
         run: bundle exec rake rbs_inline
 
       - name: clang-tidy version
-        run: clang-tidy-21 --version
+        run: clang-tidy-23 --version
 
       - name: Tidy
         run: bin/tidy

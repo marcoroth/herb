@@ -106,7 +106,6 @@ modernize-use-uncaught-exceptions,
 mpi-buffer-deref,
 mpi-type-mismatch,
 openmp-use-default-none,
-performance-faster-string-find,
 performance-for-range-copy,
 performance-implicit-conversion-in-loop,
 performance-inefficient-algorithm,
@@ -116,6 +115,7 @@ performance-move-const-arg,
 performance-move-constructor-init,
 performance-no-automatic-move,
 performance-noexcept-move-constructor,
+performance-prefer-single-char-overloads,
 performance-trivially-destructible,
 performance-type-promotion-in-math-fn,
 performance-unnecessary-copy-initialization,
@@ -144,3 +144,8 @@ readability-static-definition-in-anonymous-namespace,
 readability-string-compare,
 readability-uniqueptr-delete-release,
 readability-use-anyofallof'
+
+ExcludeHeaderFilterRegex: '/prism[^/]*/include/'
+
+CheckOptions:
+  bugprone-reserved-identifier.AllowedIdentifiers: '_POSIX_C_SOURCE'
