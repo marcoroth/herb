@@ -84,7 +84,7 @@ It creates `.herb.yml` if there is none, and otherwise keeps your comments and e
 - `parser.ruby_version` is set to the version of the Ruby that runs the command, so run it with the Ruby your app uses. An outdated value is updated.
 - `framework` is added for Rails and Hanami applications. A value you already set is never changed.
 
-It does not update the `version` in an existing file, because the version decides which linter rules are on.
+It does not update the `version` in a file that already has settings, because the version decides which linter rules are on.
 
 Both commands edit the settings with the [`yerba`](https://github.com/marcoroth/yerba) gem. ReActionView already depends on it. In any other application, add it to the development group of your Gemfile:
 

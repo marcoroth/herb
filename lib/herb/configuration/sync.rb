@@ -4,6 +4,7 @@ require_relative "../../herb"
 require_relative "../configuration"
 require_relative "detector"
 require_relative "editor"
+require_relative "store"
 
 module Herb
   class Configuration
@@ -40,22 +41,24 @@ module Herb
         end
       end
 
-      attr_reader :path #: String
-
       #: (?String?) -> void
       def initialize(project_path = nil)
         configuration = Herb::Configuration.load(project_path)
 
         root = configuration.project_root.to_s
 
-        @path = (configuration.config_path || File.join(root, CONFIG_FILENAMES.first)).to_s #: String
-        @linter_enabled = configuration.linter["enabled"] != false #: bool
+        @store = Store.new((configuration.config_path || File.join(root, CONFIG_FILENAMES.first)).to_s) #: Store
         @detector = Detector.new(root) #: Detector
+      end
+
+      #: () -> String
+      def path
+        @store.path
       end
 
       #: () -> Array[Change]
       def changes
-        [framework_change(config), ruby_version_change(config)].compact
+        changes_for(config)
       end
 
       #: () -> String
@@ -82,50 +85,74 @@ module Herb
 
       #: () -> bool
       def linter_enabled?
-        @linter_enabled
+        linter = config["linter"]
+
+        !linter.is_a?(Hash) || linter["enabled"] != false
       end
 
       # Only for a project with the linter disabled, where no rule depends on the version.
       #
       #: () -> Array[Change]
       def upgrade_version
-        change = Change.new(keys: ["version"], current: config["version"], expected: Herb::VERSION, source: "the installed Herb")
+        source = @store.read
+        change = version_change(load_config(source)["version"])
 
-        File.write(@path, write_change(content, change))
+        write(write_change(source, change))
 
         [change]
       end
 
       #: (?overwrite: bool) -> Array[Change]
       def apply(overwrite: true)
-        applicable = changes.select { |change| overwrite || change.missing? }
+        source = @store.read
+        current = load_config(source)
+        applicable = changes_for(current).select { |change| overwrite || change.missing? }
 
         return [] if applicable.empty?
 
-        source = config.empty? ? "#{content}version: #{Herb::VERSION}\n" : content
+        source = start(source) if current.empty?
 
-        File.write(@path, applicable.reduce(source) { |yaml, change| write_change(yaml, change) })
+        write(applicable.reduce(source) { |yaml, change| write_change(yaml, change) })
 
         applicable
       end
 
       private
 
-      #: () -> String
-      def content
-        File.exist?(@path) ? File.read(@path, encoding: "UTF-8") : ""
-      end
-
       #: () -> Hash[String, untyped]
       def config
-        load_config(content)
+        load_config(@store.read)
+      end
+
+      #: (Hash[String, untyped]) -> Array[Change]
+      def changes_for(config)
+        [framework_change(config), ruby_version_change(config)].compact
+      end
+
+      #: (untyped) -> Change
+      def version_change(current)
+        Change.new(keys: ["version"], current: current, expected: Herb::VERSION, source: "the installed Herb")
+      end
+
+      #: (String) -> void
+      def write(source)
+        @store.write(source)
+      rescue SystemCallError => e
+        raise Error, "Could not write #{path}: #{e.message}"
+      end
+
+      #: (String) -> String
+      def start(source)
+        Editor.start(source, Herb::VERSION)
+      rescue Editor::Error
+        raise_unwritable(version_change(nil))
       end
 
       #: (String) -> Hash[String, untyped]
       def load_config(yaml)
         Configuration.parse(yaml)
-      rescue Psych::Exception => e
-        raise Error, "Invalid YAML in #{@path}: #{e.message}"
+      rescue ParseError => e
+        raise Error, "Invalid YAML in #{path}: #{e.message}"
       end
 
       #: (Hash[String, untyped]) -> Change?
@@ -153,11 +180,7 @@ module Herb
 
       #: (String, Change) -> String
       def write_change(yaml, change)
-        updated = Editor.new(yaml).set(change.keys, change.expected)
-
-        raise_unwritable(change) unless load_config(updated) == expected_config(yaml, change)
-
-        updated
+        Editor.new(yaml).set(change.keys, change.expected)
       rescue Editor::Error
         raise_unwritable(change)
       rescue LoadError => e
@@ -166,17 +189,7 @@ module Herb
 
       #: (Change) -> bot
       def raise_unwritable(change)
-        raise Error, "Could not update #{@path} automatically. Set `#{change.name}` to `#{change.expected}` by hand."
-      end
-
-      #: (String, Change) -> Hash[String, untyped]
-      def expected_config(yaml, change)
-        config = load_config(yaml)
-        key, child = change.keys #: [String, String?]
-
-        return config.merge(key => change.expected) unless child
-
-        config.merge(key => (config[key] || {}).merge(child => change.expected))
+        raise Error, "Could not update #{path} automatically. Set `#{change.name}` to `#{change.expected}` by hand."
       end
     end
   end

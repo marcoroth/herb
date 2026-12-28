@@ -11,6 +11,8 @@ module Herb
     VALID_FRAMEWORKS = OPTIONS["framework"]["values"].freeze #: Array[String]
     VALID_TEMPLATE_ENGINES = OPTIONS["template_engine"]["values"].freeze #: Array[String]
 
+    class ParseError < StandardError; end
+
     CONFIG_FILENAMES = [".herb.yml"].freeze #: Array[String]
     MISNAMED_CONFIG_FILENAMES = [".herb.yaml", "herb.yml", "herb.yaml"].freeze #: Array[String]
 
@@ -252,7 +254,13 @@ module Herb
 
       #: (String, ?filename: String?) -> Hash[String, untyped]
       def parse(source, filename: nil)
-        YAML.safe_load(source, permitted_classes: [Symbol], aliases: true, filename: filename) || {}
+        config = YAML.safe_load(source, permitted_classes: [Symbol], aliases: true, filename: filename) || {}
+
+        raise ParseError, "expected a mapping, but got #{config.inspect}" unless config.is_a?(Hash)
+
+        config
+      rescue Psych::Exception => e
+        raise ParseError, e.message
       end
 
       def default_file_patterns
@@ -313,7 +321,7 @@ module Herb
 
       begin
         self.class.parse(File.read(@config_path, mode: "r:bom|utf-8"), filename: @config_path.to_s)
-      rescue Psych::SyntaxError => e
+      rescue ParseError => e
         warn "Warning: Invalid YAML in #{@config_path}: #{e.message}"
 
         {}

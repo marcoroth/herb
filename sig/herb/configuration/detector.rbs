@@ -15,8 +15,11 @@ module Herb
 
       private
 
-      # : (String) -> String?
-      def read: (String) -> String?
+      # : (String, String) -> bool
+      def subclass?: (String, String) -> bool
+
+      # : (untyped) -> Array[String]
+      def superclasses: (untyped) -> Array[String]
     end
   end
 end

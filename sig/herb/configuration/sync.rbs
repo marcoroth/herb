@@ -41,10 +41,11 @@ module Herb
         def missing?: () -> bool
       end
 
-      attr_reader path: String
-
       # : (?String?) -> void
       def initialize: (?String?) -> void
+
+      # : () -> String
+      def path: () -> String
 
       # : () -> Array[Change]
       def changes: () -> Array[Change]
@@ -74,11 +75,20 @@ module Herb
 
       private
 
-      # : () -> String
-      def content: () -> String
-
       # : () -> Hash[String, untyped]
       def config: () -> Hash[String, untyped]
+
+      # : (Hash[String, untyped]) -> Array[Change]
+      def changes_for: (Hash[String, untyped]) -> Array[Change]
+
+      # : (untyped) -> Change
+      def version_change: (untyped) -> Change
+
+      # : (String) -> void
+      def write: (String) -> void
+
+      # : (String) -> String
+      def start: (String) -> String
 
       # : (String) -> Hash[String, untyped]
       def load_config: (String) -> Hash[String, untyped]
@@ -94,9 +104,6 @@ module Herb
 
       # : (Change) -> bot
       def raise_unwritable: (Change) -> bot
-
-      # : (String, Change) -> Hash[String, untyped]
-      def expected_config: (String, Change) -> Hash[String, untyped]
     end
   end
 end

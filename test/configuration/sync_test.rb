@@ -119,6 +119,73 @@ module Configuration
       assert_equal "# Nothing here yet\nversion: #{Herb::VERSION}\nparser:\n  ruby_version: \"#{CURRENT}\"\n", config
     end
 
+    test "adds the settings after a comment without a trailing newline" do
+      write(".herb.yml", "# note")
+
+      sync.apply
+
+      assert_equal "# note\nversion: #{Herb::VERSION}\nparser:\n  ruby_version: \"#{CURRENT}\"\n", config
+    end
+
+    test "only detects a framework from the application class" do
+      write("config/application.rb", "# class Application < Rails::Application\nNAME = \"class A < Rails::Application\"\n")
+      detector = Herb::Configuration::Detector.new(@root)
+
+      assert_nil detector.framework
+
+      write("config/app.rb", "module Shop\n  class App < ::Hanami::App\n  end\nend\n")
+
+      assert_equal ["hanami", "config/app.rb"], detector.framework
+    end
+
+    test "detects the framework in any locale" do
+      write("config/application.rb", "# café\n#{RAILS_APPLICATION}")
+
+      encoding = Encoding.default_external
+      silence_warnings { Encoding.default_external = Encoding::US_ASCII }
+
+      assert_equal ["actionview", "config/application.rb"], Herb::Configuration::Detector.new(@root).framework
+    ensure
+      silence_warnings { Encoding.default_external = encoding }
+    end
+
+    def silence_warnings
+      verbose = $VERBOSE
+      $VERBOSE = nil
+      yield
+    ensure
+      $VERBOSE = verbose
+    end
+
+    test "ignores a linter section that is not a mapping" do
+      write(".herb.yml", "linter: true\n")
+
+      assert_equal [true, false], [sync.linter_enabled?, sync.changes.empty?]
+    end
+
+    test "a failed write keeps the previous file" do
+      write(".herb.yml", "framework: ruby\n")
+
+      File.stub(:rename, ->(*) { raise Errno::ENOSPC }) do
+        assert_equal "Could not write #{config_path}: No space left on device", assert_raises(Herb::Configuration::Sync::Error) { sync.apply }.message
+      end
+
+      assert_equal "framework: ruby\n", config
+      assert_equal [".herb.yml", "Gemfile"], Dir.children(@root).sort
+    end
+
+    test "writes through a symlink and keeps the file mode" do
+      write("shared/herb.yml", "framework: ruby\n")
+      target = File.join(@root, "shared/herb.yml")
+      File.chmod(0o640, target)
+      File.symlink(target, config_path)
+
+      sync.apply
+
+      assert_equal [true, 0o640], [File.symlink?(config_path), File.stat(target).mode & 0o777]
+      assert_equal "framework: ruby\nparser:\n  ruby_version: \"#{CURRENT}\"\n", File.read(target)
+    end
+
     test "says which gem is missing" do
       message = "Herb needs the `yerba` gem. Add `gem \"yerba\"` to the Gemfile."
 
@@ -166,7 +233,7 @@ module Configuration
     end
 
     test "refuses to touch a file it cannot edit safely" do
-      ["parser: { erb_openers: [graphql] }\n", "parser: [\n"].each do |content|
+      ["parser: { erb_openers: [graphql] }\n", "parser: [\n", "parser: *missing\n", "- a\n", "{}\n"].each do |content|
         write(".herb.yml", content)
 
         capture_io { assert_raises(Herb::Configuration::Sync::Error) { sync.apply } }
@@ -194,12 +261,17 @@ module Configuration
       assert_equal [0, "✓ ROOT/.herb.yml is up to date.\n", ""], herb("config", "check", @root)
     end
 
-    def with_linter(status: 0, node: true)
-      write("node_modules/.bin/herb-lint", "#!/bin/sh\necho \"$PWD $@\" >> calls.txt\nexit #{status}\n")
+    def with_linter(status: 0, node: true, version: Herb::VERSION, path: @root)
+      write("node_modules/.bin/herb-lint", <<~SH)
+        #!/bin/sh
+        echo "$PWD $@" >> calls.txt
+        [ #{status} -eq 0 ] && sed -i.bak "s/^version: .*/version: #{version}/" .herb.yml
+        exit #{status}
+      SH
       File.chmod(0o755, File.join(@root, "node_modules/.bin/herb-lint"))
 
-      cli = Herb::CLI.new(["upgrade", @root])
-      code = nil
+      cli = Herb::CLI.new(["upgrade", path])
+      code = 0
 
       output, error = capture_io do
         cli.stub(:node_available?, node) { cli.call }
@@ -246,7 +318,25 @@ module Configuration
       assert_equal 0, code
       assert_equal "✓ Updated ROOT/.herb.yml:\n  parser.ruby_version: (not set) → #{CURRENT} (from the running Ruby)\n", output
       assert_equal "ROOT --upgrade\n", calls
-      assert_equal "version: 0.1.0\nparser:\n  ruby_version: \"#{CURRENT}\"\n", config
+      assert_equal "version: #{Herb::VERSION}\nparser:\n  ruby_version: \"#{CURRENT}\"\n", config
+    end
+
+    test "herb upgrade runs the linter from the project root" do
+      write(".herb.yml", "version: 0.1.0\n")
+      write("app/views/index.html.erb", "")
+
+      code, _, _, calls = with_linter(path: File.join(@root, "app/views"))
+
+      assert_equal [0, "ROOT --upgrade\n"], [code, calls]
+    end
+
+    test "herb upgrade fails when the linter is older than the gem" do
+      write(".herb.yml", "version: 0.1.0\n")
+
+      code, _, error, = with_linter(version: "0.2.0")
+
+      assert_equal 1, code
+      assert_equal "The linter is older than Herb #{Herb::VERSION}, so the version in .herb.yml is still outdated. Update `@herb-tools/linter` and run `bundle exec herb upgrade` again.", error.lines.last.chomp
     end
 
     test "herb upgrade leaves the linter alone when the version is current" do
@@ -292,12 +382,13 @@ module Configuration
 
       assert_equal 1, with_linter(status: 1).first
 
-      write(".herb.yml", "version: 0.1.0\nparser: { erb_openers: [graphql] }\n")
+      content = "version: 0.1.0\nparser: { erb_openers: [graphql] }\n"
+      write(".herb.yml", content)
       FileUtils.rm(File.join(@root, "calls.txt"))
 
       code, _, _, calls = with_linter
 
-      assert_equal [1, "ROOT --upgrade\n"], [code, calls]
+      assert_equal [1, nil, content], [code, calls, config]
     end
 
     test "herb dev prints a notice when there is no config file" do

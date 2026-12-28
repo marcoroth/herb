@@ -1529,48 +1529,31 @@ class Herb::CLI
   end
 
   def upgrade_project
-    path = @args[1] || "."
-    abort("Not a directory: '#{path}'.") unless File.directory?(path)
+    sync = config_sync(@args[1])
 
-    Dir.chdir(path) do
-      sync = config_sync(".")
-      synced = upgrade_settings(sync)
-      upgraded = upgrade_linter(sync)
+    print_applied_changes(sync, sync.apply)
 
-      exit(synced && upgraded ? 0 : 1)
-    end
+    Dir.chdir(File.dirname(sync.path)) { upgrade_linter(sync) }
+
+    exit(0)
   rescue Herb::Configuration::Sync::Error => e
     abort(e.message)
   end
 
-  def upgrade_settings(sync)
-    print_applied_changes(sync, sync.apply)
-
-    true
-  rescue Herb::Configuration::Sync::Error => e
-    warn e.message
-
-    false
-  end
-
   def upgrade_linter(sync)
-    return true unless sync.version_outdated?
-
-    unless sync.linter_enabled?
-      print_applied_changes(sync, sync.upgrade_version)
-
-      return true
-    end
+    return unless sync.version_outdated?
+    return print_applied_changes(sync, sync.upgrade_version) unless sync.linter_enabled?
 
     unless node_available?
-      warn "Skipped the linter upgrade because it needs Node.js. Install it from https://nodejs.org and run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` again."
-
-      return false
+      abort("Skipped the linter upgrade because it needs Node.js. Install it from https://nodejs.org and run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` again.")
     end
 
     $stdout.flush
 
-    system(*node_tool_command("herb-lint", "@herb-tools/linter", ["--upgrade"])) || false
+    exit(1) unless system(*node_tool_command("herb-lint", "@herb-tools/linter", ["--upgrade"]))
+    return unless sync.version_outdated?
+
+    abort("The linter is older than Herb #{Herb::VERSION}, so the version in .herb.yml is still outdated. Update `@herb-tools/linter` and run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` again.")
   end
 
   def sync_config

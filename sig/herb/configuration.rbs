@@ -10,6 +10,9 @@ module Herb
 
     VALID_TEMPLATE_ENGINES: Array[String]
 
+    class ParseError < StandardError
+    end
+
     CONFIG_FILENAMES: Array[String]
 
     MISNAMED_CONFIG_FILENAMES: Array[String]

@@ -352,9 +352,7 @@ module Herb
 
       #: (Watcher::Event) -> Herb::Configuration
       def load_changed_config(event)
-        source = Herb::Configuration.parse(event.current.to_s, filename: event.relative_path)
-
-        raise ArgumentError, "expected a mapping" unless source.is_a?(Hash)
+        Herb::Configuration.parse(event.current.to_s, filename: event.relative_path)
 
         config = Herb::Configuration.load(@path)
         Herb.parse("", **config.parser_options)

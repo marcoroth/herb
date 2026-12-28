@@ -13,9 +13,9 @@ module Herb
 
       #: () -> [String, String]?
       def framework
-        return ["actionview", "config/application.rb"] if read("config/application.rb")&.match?(/<\s*(::)?Rails::Application\b/)
+        return ["actionview", "config/application.rb"] if subclass?("config/application.rb", "Rails::Application")
 
-        ["hanami", "config/app.rb"] if read("config/app.rb")&.match?(/<\s*(::)?Hanami::App\b/)
+        ["hanami", "config/app.rb"] if subclass?("config/app.rb", "Hanami::App")
       end
 
       #: (?String) -> String?
@@ -30,11 +30,23 @@ module Herb
 
       private
 
-      #: (String) -> String?
-      def read(relative_path)
+      #: (String, String) -> bool
+      def subclass?(relative_path, superclass)
         path = File.join(@root, relative_path)
 
-        File.read(path) if File.file?(path)
+        return false unless File.file?(path)
+
+        superclasses(Herb.parse_ruby(File.read(path, encoding: "UTF-8")).value).include?(superclass)
+      rescue SystemCallError
+        false
+      end
+
+      #: (untyped) -> Array[String]
+      def superclasses(node)
+        nested = node.compact_child_nodes.flat_map { |child| superclasses(child) }
+        superclass = node.superclass if node.type == :class_node
+
+        superclass ? [superclass.slice.delete_prefix("::"), *nested] : nested
       end
     end
   end

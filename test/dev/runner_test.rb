@@ -405,7 +405,7 @@ module Dev
         assert_equal <<-OUTPUT, output.gsub(/\d\d:\d\d:\d\d\.\d+/, "TIME")
     TIME ↻ config  .herb.yml (reloaded, 1 template, 1 doesn't parse)
     TIME ✗ config  .herb.yml (not reloaded: ruby_version "9.9" is not supported)
-    TIME ✗ config  .herb.yml (not reloaded: expected a mapping)
+    TIME ✗ config  .herb.yml (not reloaded: expected a mapping, but got ["a"])
     TIME ↻ config  .herb.yml (reloaded, 1 template)
         OUTPUT
       end
