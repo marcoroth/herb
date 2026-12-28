@@ -1,4 +1,5 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
+#include "../../include/analyze/action_view/tag_helper_sources.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -47,14 +48,14 @@ bool is_route_helper_node(pm_node_t* node, pm_parser_t* parser) {
       || (length >= 4 && strncmp(name + length - 4, "_url", 4) == 0);
 }
 
-char* extract_link_to_tag_name(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
+static char* extract_link_to_tag_name(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
   (void) call_node;
   (void) parser;
 
   return hb_allocator_strdup(allocator, "a");
 }
 
-char* extract_link_to_content(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
+static char* extract_link_to_content(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
   if (!call_node) { return NULL; }
 
   char* block_content = extract_inline_block_content(call_node, parser, allocator);
@@ -155,7 +156,7 @@ char* extract_link_to_href(pm_call_node_t* call_node, pm_parser_t* parser, hb_al
   return hb_allocator_strndup(allocator, (const char*) (source + second_argument->location.start), source_length);
 }
 
-bool link_to_supports_block(void) {
+static bool link_to_supports_block(void) {
   return true;
 }
 

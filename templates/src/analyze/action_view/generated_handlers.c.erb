@@ -1,6 +1,9 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
 #include "../../include/lib/hb_allocator.h"
 #include "../../include/lib/hb_string.h"
+#include "../../include/util/ruby_util.h"
+
+#include "generated_handlers.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -73,8 +76,6 @@ static char* extract_<%= helper.safe_name %>_tag_name(pm_call_node_t* call_node,
   return NULL;
 }
 <%- elsif helper.name == "tag" -%>
-
-extern bool is_ruby_introspection_method(hb_string_T method_name);
 
 static char* extract_<%= helper.safe_name %>_tag_name(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
   if (!call_node || !call_node->name) { return NULL; }

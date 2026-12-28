@@ -45,7 +45,7 @@ prism_vendor_key = $(prism_path) $(shell cksum < lib/herb/bootstrap.rb)
 prism_ldflags = $(prism_static_lib)
 
 # Enable strict warnings
-warning_flags = -Wall -Wextra -Werror -pedantic
+warning_flags = -Wall -Wextra -Werror -pedantic -Wmissing-prototypes
 
 # Debug build (no optimizations, debug symbols)
 debug_flags = -g -O0 -Wno-unused-parameter

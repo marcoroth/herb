@@ -2,6 +2,7 @@
 #include "../../include/analyze/action_view/attribute_extraction_helpers.h"
 #include "../../include/analyze/action_view/tag_helper_handler.h"
 #include "../../include/analyze/action_view/tag_helper_node_builders.h"
+#include "../../include/analyze/action_view/tag_helper_sources.h"
 #include "../../include/analyze/analyze.h"
 #include "../../include/ast/ast_nodes.h"
 #include "../../include/herb.h"
@@ -21,28 +22,12 @@
 #include "../../include/prism/prism_helpers.h"
 #include "../../include/prism/prism_walk.h"
 
+#include "generated_handlers.h"
+
 #include <prism.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
-
-extern bool detect_link_to(pm_call_node_t*, pm_parser_t*);
-extern bool is_route_helper_node(pm_node_t*, pm_parser_t*);
-extern char* wrap_in_url_for(const char*, size_t, hb_allocator_T*);
-extern char* extract_link_to_href(pm_call_node_t*, pm_parser_t*, hb_allocator_T*);
-extern bool detect_turbo_frame_tag(pm_call_node_t*, pm_parser_t*);
-extern char* extract_turbo_frame_tag_id(pm_call_node_t*, pm_parser_t*, hb_allocator_T*);
-extern bool detect_javascript_include_tag(pm_call_node_t*, pm_parser_t*);
-extern char* extract_javascript_include_tag_src(pm_call_node_t*, pm_parser_t*, hb_allocator_T*);
-extern char* wrap_in_javascript_path(const char*, size_t, const char*, hb_allocator_T*);
-extern bool javascript_include_tag_source_is_url(const char*, size_t);
-extern bool detect_image_tag(pm_call_node_t*, pm_parser_t*);
-extern char* extract_image_tag_src(pm_call_node_t*, pm_parser_t*, hb_allocator_T*);
-extern char* wrap_in_image_path(const char*, size_t, const char*, hb_allocator_T*);
-extern bool image_tag_source_is_url(const char*, size_t);
-extern bool detect_stylesheet_link_tag(pm_call_node_t*, pm_parser_t*);
-extern char* wrap_in_stylesheet_path(const char*, size_t, const char*, hb_allocator_T*);
-extern bool stylesheet_link_tag_source_is_url(const char*, size_t);
 
 typedef struct {
   pm_arena_t* arena;
@@ -1895,7 +1880,7 @@ static size_t expand_node(hb_array_T* array, size_t index, hb_array_T* nodes, hb
   return last_index;
 }
 
-void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* context) {
+static void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T* context) {
   if (!array || !context) { return; }
 
   for (size_t i = 0; i < hb_array_size(array); i++) {
