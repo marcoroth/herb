@@ -19,7 +19,7 @@
     "build": "yarn clean && yarn build:wasm && yarn build:javascript",
     "build:wasm": "cd ../../../wasm && make ../javascript/packages/node-wasm/build/libherb.js && cd -",
     "clean:wasm": "cd ../../../wasm && make clean_node && cd -",
-    "build:javascript": "tsc --emitDeclarationOnly && rolldown -c",
+    "build:javascript": "tsc --emitDeclarationOnly && rolldown -c && node ../../tools/scripts/copy-prism-license.mjs",
     "dev": "rolldown -c -w",
     "clean": "rimraf dist && rimraf build",
     "test": "vitest run",
