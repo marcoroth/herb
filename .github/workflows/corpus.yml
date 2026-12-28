@@ -37,7 +37,7 @@ jobs:
         timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies
@@ -89,9 +89,11 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: base
         run: |-
+          compiler=$(grep -E '^clang-[0-9]+$' ../Aptfile)
+
           bundle install --jobs 4
           bundle exec rake templates
-          make native
+          make native cc="$compiler"
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -238,7 +240,7 @@ jobs:
         timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies
@@ -290,9 +292,11 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: base
         run: |-
+          compiler=$(grep -E '^clang-[0-9]+$' ../Aptfile)
+
           bundle install --jobs 4
           bundle exec rake templates
-          make native
+          make native cc="$compiler"
           bundle exec rake compile
 
       - name: Build this branch
@@ -472,7 +476,7 @@ jobs:
         timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies
@@ -540,7 +544,7 @@ jobs:
         timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies
@@ -623,7 +627,7 @@ jobs:
         timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies
@@ -812,7 +816,7 @@ jobs:
         timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies

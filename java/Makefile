@@ -9,7 +9,7 @@ ifeq ($(os),Darwin)
   JNI_INCLUDES += -I$(JAVA_HOME)/include/darwin
   JNI_LIB_EXT = dylib
   JNI_LIB_PREFIX = lib
-  LLVM_PATH = $(shell brew --prefix llvm@21)
+  LLVM_PATH = $(shell brew --prefix llvm@23)
   CC = $(LLVM_PATH)/bin/clang
 else ifeq ($(os),Linux)
   JNI_INCLUDES += -I$(JAVA_HOME)/include/linux
