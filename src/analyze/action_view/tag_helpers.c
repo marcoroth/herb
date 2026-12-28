@@ -576,7 +576,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   hb_allocator_T* allocator = context->allocator;
   const tag_helper_handler_T* handler = parse_context->matched_handler;
 
-  if (handler->name && strcmp(handler->name, "image_tag") == 0
+  if (strcmp(handler->name, "image_tag") == 0
       && option_contains_heredoc(parse_context->info->call_node, parse_context->prism_source, "size", allocator)) {
     return NULL;
   }
@@ -603,15 +603,14 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     );
   }
 
-  if (attributes && handler->name
-      && (strcmp(handler->name, "javascript_include_tag") == 0 || strcmp(handler->name, "javascript_tag") == 0
+  if (attributes && (strcmp(handler->name, "javascript_include_tag") == 0 || strcmp(handler->name, "javascript_tag") == 0
           || strcmp(handler->name, "stylesheet_link_tag") == 0)) {
     resolve_nonce_attribute(attributes, allocator);
   }
 
   char* path_options = NULL;
 
-  if (attributes && handler->name && strcmp(handler->name, "javascript_include_tag") == 0) {
+  if (attributes && strcmp(handler->name, "javascript_include_tag") == 0) {
     path_options = extract_path_options_from_keyword_hash(
       parse_context->info->call_node,
       parse_context->prism_source,
@@ -625,7 +624,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     discard_attribute_by_name(attributes, "skip_pipeline", allocator);
   }
 
-  if (attributes && handler->name && strcmp(handler->name, "stylesheet_link_tag") == 0) {
+  if (attributes && strcmp(handler->name, "stylesheet_link_tag") == 0) {
     path_options = extract_path_options_from_keyword_hash(
       parse_context->info->call_node,
       parse_context->prism_source,
@@ -639,7 +638,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
     discard_attribute_by_name(attributes, "skip_pipeline", allocator);
   }
 
-  if (attributes && handler->name && strcmp(handler->name, "image_tag") == 0) {
+  if (attributes && strcmp(handler->name, "image_tag") == 0) {
     path_options = extract_path_options_from_keyword_hash(
       parse_context->info->call_node,
       parse_context->prism_source,
@@ -1400,9 +1399,11 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
     );
   }
 
-  if (attributes && parse_context->matched_handler && parse_context->matched_handler->name
-      && (strcmp(parse_context->matched_handler->name, "javascript_include_tag") == 0
-          || strcmp(parse_context->matched_handler->name, "javascript_tag") == 0)) {
+  if (attributes && parse_context->matched_handler
+      && (
+        strcmp(parse_context->matched_handler->name, "javascript_include_tag") == 0
+        || strcmp(parse_context->matched_handler->name, "javascript_tag") == 0
+      )) {
     resolve_nonce_attribute(attributes, allocator);
   }
 
@@ -1498,7 +1499,6 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   position_T element_end = block_node->base.location.end;
 
   bool is_void = tag_name && is_void_element(hb_string_from_c_string(tag_name)) && parse_context->matched_handler
-              && parse_context->matched_handler->name
               && (string_equals(parse_context->matched_handler->name, "tag")
                   || string_equals(parse_context->matched_handler->name, "content_tag")
                   || string_equals(parse_context->matched_handler->name, "image_tag"));

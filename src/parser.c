@@ -546,18 +546,14 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
   position_T start = parser->current_token->location.start;
 
   while (!token_is(parser, TOKEN_EOF)
-         && !(
-           token_is(parser, TOKEN_QUOTE) && opening_quote != NULL
-           && hb_string_equals(parser->current_token->value, opening_quote->value)
-         )) {
+         && !(token_is(parser, TOKEN_QUOTE) && hb_string_equals(parser->current_token->value, opening_quote->value))) {
     if (token_is(parser, TOKEN_HTML_TAG_END) || token_is(parser, TOKEN_HTML_TAG_SELF_CLOSE)) {
       lexer_state_snapshot_T saved_state = lexer_save_state(parser->lexer);
       bool found_closing_quote = false;
       token_T* lookahead = lexer_next_token(parser->lexer);
 
       while (lookahead && lookahead->type != TOKEN_EOF) {
-        if (lookahead->type == TOKEN_QUOTE && opening_quote != NULL
-            && hb_string_equals(lookahead->value, opening_quote->value)) {
+        if (lookahead->type == TOKEN_QUOTE && hb_string_equals(lookahead->value, opening_quote->value)) {
           found_closing_quote = true;
           token_release(lookahead, parser->lexer);
           break;
@@ -616,7 +612,7 @@ static AST_HTML_ATTRIBUTE_VALUE_NODE_T* parser_parse_quoted_html_attribute_value
       if (equals_token && equals_token->type == TOKEN_EQUALS) {
         token_T* after_equals = lexer_next_token(parser->lexer);
         looks_like_new_attribute =
-          (after_equals && after_equals->type == TOKEN_QUOTE && opening_quote != NULL
+          (after_equals && after_equals->type == TOKEN_QUOTE
            && hb_string_equals(after_equals->value, opening_quote->value));
 
         if (after_equals) { token_release(after_equals, parser->lexer); }
@@ -1292,7 +1288,7 @@ static AST_HTML_CLOSE_TAG_NODE_T* parser_parse_html_close_tag(parser_T* parser) 
   token_T* tag_closing = parser_consume_if_present(parser, TOKEN_HTML_TAG_END);
 
   // </div/>
-  if (tag_closing == NULL && token_is(parser, TOKEN_HTML_TAG_SELF_CLOSE) && tag_name != NULL) {
+  if (tag_closing == NULL && token_is(parser, TOKEN_HTML_TAG_SELF_CLOSE)) {
     tag_closing = parser_advance(parser);
 
     append_end_tag_with_trailing_solidus_error(
@@ -1316,8 +1312,7 @@ static AST_HTML_CLOSE_TAG_NODE_T* parser_parse_html_close_tag(parser_T* parser) 
     );
   }
 
-  if (tag_closing != NULL && tag_name != NULL && is_void_element(tag_name->value)
-      && parser_in_svg_context(parser) == false) {
+  if (tag_closing != NULL && is_void_element(tag_name->value) && parser_in_svg_context(parser) == false) {
     hb_string_T expected = html_self_closing_tag_string(tag_name->value, parser->allocator);
     hb_string_T got = html_closing_tag_string(tag_name->value, parser->allocator);
 

@@ -50,6 +50,9 @@ bugprone-unused-raii,
 bugprone-unused-return-value,
 bugprone-use-after-move,
 bugprone-virtual-near-miss,
+clang-analyzer-*,
+-clang-analyzer-optin.performance.Padding,
+-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
 cert-dcl21-cpp,
 cert-dcl58-cpp,
 cert-err34-c,
@@ -144,6 +147,8 @@ readability-static-definition-in-anonymous-namespace,
 readability-string-compare,
 readability-uniqueptr-delete-release,
 readability-use-anyofallof'
+
+WarningsAsErrors: 'clang-analyzer-*'
 
 ExcludeHeaderFilterRegex: '/prism[^/]*/include/'
 
