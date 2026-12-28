@@ -5,12 +5,11 @@ const path = require("path")
 const { execSync } = require("child_process")
 
 const prismDir = path.resolve(__dirname, "../extension/prism")
-const prismExists = fs.existsSync(prismDir)
+const prismLicensePath = path.join(prismDir, "LICENSE.md")
 
 const libherbDir = path.resolve(__dirname, "../extension/libherb")
-const libherbExists = fs.existsSync(libherbDir)
 
-if (prismExists && libherbExists) {
+if (fs.existsSync(prismLicensePath) && fs.existsSync(libherbDir)) {
   console.log("Vendored folders already exist, skipping vendor")
   console.log("Run `yarn clean` to remove them")
   process.exit(0)
@@ -22,6 +21,9 @@ const libherbTargetDir = path.resolve(__dirname, "../extension/libherb")
 
 const prismPath = execSync("bundle show prism").toString().trim()
 console.log(`Found Prism at: ${prismPath}`)
+
+fs.rmSync(prismDir, { recursive: true, force: true })
+fs.rmSync(libherbDir, { recursive: true, force: true })
 
 const targetDir = path.resolve(__dirname, "../extension/prism")
 const targetIncludeDir = path.resolve(targetDir, "include")
@@ -38,20 +40,16 @@ ensureDirectoryExists(targetIncludeDir)
 ensureDirectoryExists(targetSrcDir)
 ensureDirectoryExists(libherbTargetDir)
 
-function safeCopyFile(sourcePath, targetPath) {
-  try {
-    const stats = fs.statSync(sourcePath)
-    if (!stats.isFile()) {
-      console.log(`Skipping non-file: ${sourcePath}`)
-      return
-    }
-
-    const content = fs.readFileSync(sourcePath)
-    fs.writeFileSync(targetPath, content)
-    console.log(`Copied: ${sourcePath} -> ${targetPath}`)
-  } catch (error) {
-    console.error(`Error copying ${sourcePath}: ${error.message}`)
+function copyFile(sourcePath, targetPath) {
+  const stats = fs.statSync(sourcePath)
+  if (!stats.isFile()) {
+    console.log(`Skipping non-file: ${sourcePath}`)
+    return
   }
+
+  const content = fs.readFileSync(sourcePath)
+  fs.writeFileSync(targetPath, content)
+  console.log(`Copied: ${sourcePath} -> ${targetPath}`)
 }
 
 function copyDirectory(sourceDir, targetDir) {
@@ -70,7 +68,7 @@ function copyDirectory(sourceDir, targetDir) {
     if (entry.isDirectory()) {
       copyDirectory(sourcePath, targetPath)
     } else if (entry.isFile()) {
-      safeCopyFile(sourcePath, targetPath)
+      copyFile(sourcePath, targetPath)
     } else {
       console.log(`Skipping non-file/directory: ${sourcePath}`)
     }
@@ -83,18 +81,12 @@ copyDirectory(includeDir, targetIncludeDir)
 
 const prismHeader = path.join(prismPath, "src", "prism.h")
 if (fs.existsSync(prismHeader)) {
-  safeCopyFile(prismHeader, path.join(targetIncludeDir, "prism.h"))
+  copyFile(prismHeader, path.join(targetIncludeDir, "prism.h"))
 }
 
 console.log("Vendoring Prism source files...")
 const srcDir = path.join(prismPath, "src")
 copyDirectory(srcDir, targetSrcDir)
-
-console.log("Vendoring Prism license...")
-fs.copyFileSync(
-  path.join(prismPath, "LICENSE.md"),
-  path.join(targetDir, "LICENSE.md"),
-)
 
 console.log("Prism source files vendored successfully!")
 
@@ -105,3 +97,6 @@ console.log("Vendoring libherb include files...")
 copyDirectory(libherbIncludeDir, libherbTargetDir)
 
 console.log("libherb files vendored successfully!")
+
+console.log("Vendoring Prism license...")
+copyFile(path.join(prismPath, "LICENSE.md"), prismLicensePath)
