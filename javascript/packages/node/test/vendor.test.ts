@@ -1,6 +1,7 @@
 import fs from "fs"
 import os from "os"
 import path from "path"
+import dedent from "dedent"
 import { spawnSync } from "child_process"
 import { describe, test, expect, beforeEach, afterEach } from "vitest"
 
@@ -26,12 +27,12 @@ describe("vendor script", () => {
     fs.writeFileSync(filePath, content)
   }
 
-  function vendor() {
+  function vendor(...nodeArguments: string[]) {
     const binPath = path.join(root, "bin")
 
     return spawnSync(
       process.execPath,
-      [path.join(packagePath, "bin/vendor.cjs")],
+      [...nodeArguments, path.join(packagePath, "bin/vendor.cjs")],
       {
         env: {
           ...process.env,
@@ -84,6 +85,42 @@ describe("vendor script", () => {
     write(path.join(prismPath, "LICENSE.md"), "Prism license")
     expect(vendor()).toBe(0)
     expect(extensionFiles()).toEqual(vendoredFiles)
+  })
+
+  test("starts over after a run that stopped while writing the license", () => {
+    const interruptPath = path.join(root, "interrupt.cjs")
+
+    write(
+      interruptPath,
+      dedent`
+        const fs = require("fs")
+        const path = require("path")
+        const { writeFileSync } = fs
+
+        fs.writeFileSync = (target, content) => {
+          if (path.basename(target).startsWith("LICENSE.md")) {
+            writeFileSync(target, "")
+            throw new Error("No space left on device")
+          }
+
+          writeFileSync(target, content)
+        }
+      `,
+    )
+
+    expect(vendor("--require", interruptPath)).toBe(1)
+    expect(vendor()).toBe(0)
+    expect(extensionFiles()).toEqual(vendoredFiles)
+    expect(
+      fs.readFileSync(path.join(extensionPath, "prism/LICENSE.md"), "utf-8"),
+    ).toBe("Prism license")
+  })
+
+  test("fails when the Prism license is not a file", () => {
+    fs.rmSync(path.join(prismPath, "LICENSE.md"))
+    fs.mkdirSync(path.join(prismPath, "LICENSE.md"))
+
+    expect(vendor()).toBe(1)
   })
 
   test("replaces vendored files that have no Prism license", () => {

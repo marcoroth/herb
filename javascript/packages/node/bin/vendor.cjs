@@ -41,12 +41,6 @@ ensureDirectoryExists(targetSrcDir)
 ensureDirectoryExists(libherbTargetDir)
 
 function copyFile(sourcePath, targetPath) {
-  const stats = fs.statSync(sourcePath)
-  if (!stats.isFile()) {
-    console.log(`Skipping non-file: ${sourcePath}`)
-    return
-  }
-
   const content = fs.readFileSync(sourcePath)
   fs.writeFileSync(targetPath, content)
   console.log(`Copied: ${sourcePath} -> ${targetPath}`)
@@ -99,4 +93,6 @@ copyDirectory(libherbIncludeDir, libherbTargetDir)
 console.log("libherb files vendored successfully!")
 
 console.log("Vendoring Prism license...")
-copyFile(path.join(prismPath, "LICENSE.md"), prismLicensePath)
+const partialLicensePath = `${prismLicensePath}.partial`
+copyFile(path.join(prismPath, "LICENSE.md"), partialLicensePath)
+fs.renameSync(partialLicensePath, prismLicensePath)
