@@ -37,6 +37,10 @@ jobs:
           sudo apt install -y libc6-dbg
           sudo snap install --classic valgrind
 
+      - name: Install sanitizer runtime
+        timeout-minutes: 5
+        run: sudo apt-get install -y --no-install-recommends libclang-rt-23-dev llvm-23
+
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -109,6 +113,8 @@ jobs:
         run: ./run_herb_tests
 
       - name: Run C tests with sanitizers
+        env:
+          ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-23/bin/llvm-symbolizer
         run: make -j4 test_sanitize
 
       - name: Run allocation benchmark
