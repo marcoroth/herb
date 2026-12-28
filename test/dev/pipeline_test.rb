@@ -50,6 +50,14 @@ module Dev
       Compiled.new(mode, { "names" => {}, "states" => states }, version, slot_entries, statics, nil, diagnostics)
     end
 
+    def configuration_for(ruby_version)
+      Dir.mktmpdir do |root|
+        File.write(File.join(root, ".herb.yml"), "parser:\n  ruby_version: \"#{ruby_version}\"\n")
+
+        Herb::Configuration.load(root)
+      end
+    end
+
     def pipeline(server, compiler: nil)
       Herb::Dev::Pipeline.new(server: server, compiler: -> { compiler })
     end
@@ -69,6 +77,24 @@ module Dev
 
       assert_nil schemas[0][:changed_statics]
       assert_equal ["9:item"], schemas[1][:changed_statics]
+    end
+
+    test "another ruby_version reports which templates stop and start parsing" do
+      server = FakeServer.new
+      older, newer = ["3.4", "4.0"].map { |version| configuration_for(version) }
+      pipeline = Herb::Dev::Pipeline.new(server: server, configuration: older, compiler: -> {})
+      sources = { "a.html.erb" => "<% x = 1\n&& true %>", "b.html.erb" => "<p>Hi</p>" }
+
+      assert_equal ["a.html.erb"], pipeline.remember_broken(sources)
+
+      pipeline.reconfigure(newer, sources)
+
+      assert_equal [], pipeline.broken_files
+
+      pipeline.reconfigure(older, sources)
+
+      assert_equal ["a.html.erb"], pipeline.broken_files
+      assert_equal([["schema", "a.html.erb"], ["invalidate", "a.html.erb"], ["error", "a.html.erb"]], server.messages.map { |message, _| [message[:type].to_s, message[:file]] })
     end
 
     test "a whitespace change broadcasts nothing" do

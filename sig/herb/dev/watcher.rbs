@@ -48,6 +48,13 @@ module Herb
       # : (?String) -> Integer
       def index: (?String) -> Integer
 
+      # Switches to another configuration and returns how many templates it covers. A template
+      # it already knew keeps the last content it saw, so an edit that lands at the same time
+      # is still reported.
+      #
+      # : (Herb::Configuration, ?String) -> Integer
+      def reconfigure: (Herb::Configuration, ?String) -> Integer
+
       # : () -> Hash[String, String]
       def sources: () -> Hash[String, String]
 
@@ -79,6 +86,12 @@ module Herb
 
       # : (Cruise::Event) -> void
       def handle: (Cruise::Event) -> void
+
+      # : () -> void
+      def handle_config: () -> void
+
+      # : () -> String?
+      def read_config: () -> String?
 
       # : (String, String) -> void
       def handle_template: (String, String) -> void

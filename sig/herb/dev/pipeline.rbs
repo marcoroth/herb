@@ -49,6 +49,12 @@ module Herb
       # : (Hash[String, String]) -> Array[String]
       def remember_broken: (Hash[String, String]) -> Array[String]
 
+      # Checks every template again with another configuration, and tells the browsers which
+      # ones stopped parsing and which ones parse now.
+      #
+      # : (Herb::Configuration, Hash[String, String]) -> void
+      def reconfigure: (Herb::Configuration, Hash[String, String]) -> void
+
       # : () -> Array[String]
       def broken_files: () -> Array[String]
 
@@ -62,6 +68,18 @@ module Herb
       def handle_event: (Watcher::Event) -> void
 
       private
+
+      # : () -> Array[String]
+      def unparsable_files: () -> Array[String]
+
+      # : () -> Array[String]
+      def forget_unparsable_files: () -> Array[String]
+
+      # : (String) -> void
+      def broadcast_parsable: (String) -> void
+
+      # : (String, String) -> void
+      def broadcast_unparsable: (String, String) -> void
 
       # : (Watcher::Event) -> void
       def handle_removed: (Watcher::Event) -> void

@@ -383,6 +383,34 @@ module Dev
       assert_equal [], pipeline.broken_files
     end
 
+    test "a changed .herb.yml is reloaded, and one that can't be loaded keeps the previous configuration" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        config_path = File.join(root, ".herb.yml")
+        runner = Herb::Dev::Runner.new(path: root)
+        config = Herb::Configuration.load(root)
+        pipeline = Herb::Dev::Pipeline.new(server: FakeWebSocket.new, configuration: config, compiler: -> {})
+        watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| runner.send(:reload_config, event, watcher, pipeline) }
+        change = Struct.new(:kind, :path).new("modified", config_path)
+
+        File.write(File.join(root, "a.html.erb"), "<% x = 1\n&& true %>")
+
+        output, = capture_io do
+          ["parser:\n  ruby_version: \"3.4\"\n", "parser:\n  ruby_version: \"9.9\"\n", "- a\n", "parser:\n  ruby_version: \"4.0\"\n"].each do |content|
+            File.write(config_path, content)
+            watcher.send(:handle, change)
+          end
+        end
+
+        assert_equal <<-OUTPUT, output.gsub(/\d\d:\d\d:\d\d\.\d+/, "TIME")
+    TIME ↻ config  .herb.yml (reloaded, 1 template, 1 doesn't parse)
+    TIME ✗ config  .herb.yml (not reloaded: ruby_version "9.9" is not supported)
+    TIME ✗ config  .herb.yml (not reloaded: expected a mapping)
+    TIME ↻ config  .herb.yml (reloaded, 1 template)
+        OUTPUT
+      end
+    end
+
     test "a repeated event for unchanged content emits nothing from the watcher" do
       directory = Dir.mktmpdir("herb_dev_runner_test")
       path = File.join(directory, "index.html.erb")

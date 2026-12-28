@@ -33,6 +33,38 @@ module Dev
       path
     end
 
+    test "a changed .herb.yml is one :config event per change" do
+      with_watcher do |root, watcher, events|
+        path = write(root, ".herb.yml", "framework: ruby\n")
+
+        2.times { watcher.send(:handle, RawEvent.new("modified", path)) }
+        File.delete(path)
+        watcher.send(:handle, RawEvent.new("removed", path))
+
+        changes = events.map { |event| [event.kind, event.relative_path, event.previous, event.current] }
+
+        assert_equal [[:config, ".herb.yml", nil, "framework: ruby\n"], [:config, ".herb.yml", "framework: ruby\n", nil]], changes
+      end
+    end
+
+    test "another configuration changes which templates are watched and keeps unreported edits" do
+      with_watcher do |root, watcher, events|
+        kept = write(root, "app/index.html.erb", "<p>Old</p>")
+        excluded = write(root, "legacy/index.html.erb", "<p>Legacy</p>")
+        watcher.index
+
+        write(root, "app/index.html.erb", "<p>New</p>")
+        write(root, ".herb.yml", "files:\n  exclude:\n    - legacy/**/*\n")
+
+        assert_equal 1, watcher.reconfigure(Herb::Configuration.load(root))
+
+        write(root, "legacy/index.html.erb", "<p>Changed</p>")
+        [kept, excluded].each { |path| watcher.send(:handle, RawEvent.new("modified", path)) }
+
+        assert_equal [[:changed, "app/index.html.erb"]], summary(events)
+      end
+    end
+
     test "indexes the templates it finds and remembers their content" do
       with_watcher do |root, watcher, _events|
         path = write(root, "app/views/posts/index.html.erb", "<p>Hi</p>")

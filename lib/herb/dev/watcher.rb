@@ -48,6 +48,8 @@ module Herb
         @assets = Assets.new
         @include_patterns = config.file_include_patterns
         @exclude_patterns = config.file_exclude_patterns
+        @config_path = File.join(root, Herb::Configuration::CONFIG_FILENAMES.first) #: String
+        @config_source = read_config #: String?
         @thread = nil #: Thread?
         @stopped = false
       end
@@ -61,6 +63,29 @@ module Herb
         end
 
         @assets.index(path)
+
+        @file_states.size
+      end
+
+      # Switches to another configuration and returns how many templates it covers. A template
+      # it already knew keeps the last content it saw, so an edit that lands at the same time
+      # is still reported.
+      #
+      #: (Herb::Configuration, ?String) -> Integer
+      def reconfigure(config, path = @root)
+        known = @file_states
+
+        @config = config
+        @include_patterns = config.file_include_patterns
+        @exclude_patterns = config.file_exclude_patterns
+        @file_states = {}
+        @directories = Set.new
+
+        config.find_files(path).each do |file_path|
+          track(file_path, known[file_path] || File.read(file_path))
+        rescue StandardError
+          nil
+        end
 
         @file_states.size
       end
@@ -156,12 +181,31 @@ module Herb
 
         return unless path.start_with?("#{@root}/")
 
+        return handle_config if path == @config_path
+
         relative_path = relative_for(path)
 
         return handle_asset(path, relative_path) if @config.path_included?(relative_path, Assets::PATTERNS)
 
         handle_template(path, relative_path) if template?(relative_path)
         handle_directory(path) if @directories.include?(path) || (raw.kind == "renamed" && File.directory?(path))
+      end
+
+      #: () -> void
+      def handle_config
+        previous = @config_source
+        @config_source = read_config
+
+        return if @config_source == previous
+
+        @on_event.call(Event.new(kind: :config, path: @config_path, relative_path: relative_for(@config_path), previous: previous, current: @config_source))
+      end
+
+      #: () -> String?
+      def read_config
+        File.read(@config_path, encoding: "UTF-8") if File.file?(@config_path)
+      rescue SystemCallError
+        nil
       end
 
       #: (String, String) -> void

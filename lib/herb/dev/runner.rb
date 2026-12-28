@@ -72,7 +72,7 @@ module Herb
 
         watcher = Herb::Dev::Watcher.new(config: config, root: expanded_path) do |event|
           announce_first_change
-          pipeline.handle_event(event)
+          event.kind == :config ? reload_config(event, watcher, pipeline) : pipeline.handle_event(event)
         end
 
         @broken_files = Set.new(index_files(watcher, pipeline))
@@ -80,6 +80,7 @@ module Herb
         websocket.start
 
         puts "  #{fg("WebSocket:".ljust(11), 245)}#{fg(websocket.url, 250)}"
+        print_config_notice(expanded_path)
         puts
         puts "  #{fg("Ready!", 42)} #{fg("Watching for changes...", 241)}"
         puts
@@ -258,34 +259,31 @@ module Herb
         else
           puts "  #{fg("Config:".ljust(11), 245)}#{fg("(defaults)", 241)}"
         end
-
-        print_config_hint(expanded_path)
       end
 
       #: (String) -> void
-      def print_config_hint(expanded_path)
+      def print_config_notice(expanded_path)
         sync = Herb::Configuration::Sync.new(expanded_path)
-        rows = outdated_settings(sync)
+        settings = outdated_settings(sync)
 
-        return if rows.empty?
+        return if settings.empty?
 
-        width = rows.map { |name, _| name.length }.max
-
-        lines = rows.map { |name, change| "#{fg(name.ljust(width), 250)}  #{fg(change, 214)}" }
-        lines << fg("Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}`, then restart.", 241)
-
-        lines.each_with_index do |line, index|
-          puts "  #{fg((index.zero? ? "Outdated:" : "").ljust(11), 245)}#{line}"
-        end
+        puts
+        puts "  #{fg("\u26A0\uFE0F .herb.yml is #{File.exist?(sync.path) ? "outdated" : "missing"}:", 214)}"
+        puts
+        settings.each { |name, change| puts "     #{fg("#{name}:", 245)} #{fg(change, 250)}" }
+        puts
+        puts "     #{fg("Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` to update it.", 241)}"
       rescue Herb::Configuration::Sync::Error => e
-        puts "  #{" " * 11}#{fg(e.message, 214)}"
+        puts
+        puts "  #{fg("\u26A0\uFE0F #{e.message}", 214)}"
       end
 
       #: (Herb::Configuration::Sync) -> Array[[String, String]]
       def outdated_settings(sync)
-        rows = sync.changes.map { |change| [change.name, "#{change.current || "(not set)"} \u2192 #{change.expected}"] }
-        rows << ["version", "#{sync.configured_version} \u2192 #{Herb::VERSION}"] if sync.version_hint
-        rows
+        settings = sync.changes.map { |change| [change.name, "#{change.current || "(not set)"} \u2192 #{change.expected}"] }
+        settings << ["version", "#{sync.configured_version} \u2192 #{Herb::VERSION}"] if sync.version_hint
+        settings
       end
 
       #: (Watcher, Pipeline) -> Array[String]
@@ -336,6 +334,32 @@ module Herb
         badge = event == :connected ? bold(fg("+ client ", 75)) : bold(fg("- client ", 241))
 
         puts "    #{timestamp} #{badge} #{fg(event.to_s, 250)} #{fg("(#{count} open)", 241)}"
+      end
+
+      #: (Watcher::Event, Watcher, Pipeline) -> void
+      def reload_config(event, watcher, pipeline)
+        timestamp = fg(Time.now.strftime("%H:%M:%S.%L"), 241)
+        config = load_changed_config(event)
+        count = watcher.reconfigure(config, @path)
+
+        pipeline.reconfigure(config, watcher.sources)
+        @broken_files = Set.new(pipeline.broken_files)
+
+        puts "    #{timestamp} #{bold(fg("\u{21BB} config ", 75))} #{fg(event.relative_path, 250)} #{fg("(reloaded, #{pluralize(count, "template")}", 241)}#{broken_summary(@broken_files.size)}#{fg(")", 241)}"
+      rescue StandardError => e
+        puts "    #{timestamp} #{bold(fg("\u{2717} config ", 196))} #{fg(event.relative_path, 250)} #{fg("(not reloaded: #{e.message})", 241)}"
+      end
+
+      #: (Watcher::Event) -> Herb::Configuration
+      def load_changed_config(event)
+        source = Herb::Configuration.parse(event.current.to_s, filename: event.relative_path)
+
+        raise ArgumentError, "expected a mapping" unless source.is_a?(Hash)
+
+        config = Herb::Configuration.load(@path)
+        Herb.parse("", **config.parser_options)
+
+        config
       end
 
       #: (Watcher::Event, Classifier::Classification?) -> void

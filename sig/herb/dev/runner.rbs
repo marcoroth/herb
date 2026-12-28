@@ -67,7 +67,7 @@ module Herb
       def print_header: (Herb::Configuration, String) -> void
 
       # : (String) -> void
-      def print_config_hint: (String) -> void
+      def print_config_notice: (String) -> void
 
       # : (Herb::Configuration::Sync) -> Array[[String, String]]
       def outdated_settings: (Herb::Configuration::Sync) -> Array[[ String, String ]]
@@ -86,6 +86,12 @@ module Herb
 
       # : (Symbol, Integer) -> void
       def paint_client: (Symbol, Integer) -> void
+
+      # : (Watcher::Event, Watcher, Pipeline) -> void
+      def reload_config: (Watcher::Event, Watcher, Pipeline) -> void
+
+      # : (Watcher::Event) -> Herb::Configuration
+      def load_changed_config: (Watcher::Event) -> Herb::Configuration
 
       # : (Watcher::Event, Classifier::Classification?) -> void
       def paint: (Watcher::Event, Classifier::Classification?) -> void

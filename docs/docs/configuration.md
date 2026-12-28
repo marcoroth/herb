@@ -98,7 +98,7 @@ To see what is outdated without changing the file, run `config check`. It exits 
 bundle exec herb config check
 ```
 
-`herb dev` runs the same check when it starts and tells you to run `herb upgrade`. It never changes the file itself.
+`herb dev` runs the same check when it starts and tells you to run `herb upgrade`. It never changes the file itself. When `.herb.yml` changes while it is running, `herb dev` reloads the configuration on its own.
 
 A tool that runs inside your application can use the same check from Ruby. With `overwrite: false` it only adds missing settings and keeps every value that is already there:
 

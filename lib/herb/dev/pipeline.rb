@@ -29,6 +29,7 @@ module Herb
       #: (server: untyped, ?configuration: Herb::Configuration?, ?compiler: ^() -> Herb::Dev::_Compiler?) -> void
       def initialize(server:, configuration: nil, compiler: -> { Herb::Dev.compiler })
         @server = server
+        @parser_options = configuration&.parser_options || {} #: Hash[Symbol, untyped]
         @classifier = Classifier.new(configuration: configuration)
         @compiler = compiler
         @versions = {} #: Hash[String, String?]
@@ -48,7 +49,7 @@ module Herb
       #: (Hash[String, String]) -> Array[String]
       def remember_broken(sources)
         sources.each do |file, source|
-          errors = Herb.parse(source, strict: true, analyze: true).errors
+          errors = Herb.parse(source, strict: true, analyze: true, **@parser_options).errors
 
           next if errors.empty?
 
@@ -57,6 +58,22 @@ module Herb
         end
 
         broken_files
+      end
+
+      # Checks every template again with another configuration, and tells the browsers which
+      # ones stopped parsing and which ones parse now.
+      #
+      #: (Herb::Configuration, Hash[String, String]) -> void
+      def reconfigure(configuration, sources)
+        previous = forget_unparsable_files
+
+        @parser_options = configuration.parser_options
+        @classifier = Classifier.new(configuration: configuration)
+
+        remember_broken(sources)
+
+        (previous - unparsable_files).each { |file| broadcast_parsable(file) }
+        (unparsable_files - previous).each { |file| broadcast_unparsable(file, sources[file].to_s) }
       end
 
       #: () -> Array[String]
@@ -89,6 +106,32 @@ module Herb
       end
 
       private
+
+      #: () -> Array[String]
+      def unparsable_files
+        @file_state.select { |_, state| state == :parse_error }.keys
+      end
+
+      #: () -> Array[String]
+      def forget_unparsable_files
+        unparsable_files.each do |file|
+          @file_state.delete(file)
+          @broken.delete(file)
+        end
+      end
+
+      #: (String) -> void
+      def broadcast_parsable(file)
+        broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil))
+        broadcast(Protocol.invalidate(file: file, version: nil, node_path: [], scope: :fetch, debug_disabled: false))
+      end
+
+      #: (String, String) -> void
+      def broadcast_unparsable(file, source)
+        errors = Herb.parse(source, strict: true, analyze: true, **@parser_options).errors
+
+        broadcast(Protocol.error(file: file, source: source, errors: errors))
+      end
 
       #: (Watcher::Event) -> void
       def handle_removed(event)
