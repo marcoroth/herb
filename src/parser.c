@@ -828,7 +828,6 @@ static AST_HTML_ATTRIBUTE_NODE_T* parser_parse_html_attribute(parser_T* parser) 
       token_T* equals = parser_advance(parser);
 
       if (equals_start_present == false) {
-        equals_start_present = true;
         equals_start = equals->location.start;
         range_start = equals->range.from;
       }

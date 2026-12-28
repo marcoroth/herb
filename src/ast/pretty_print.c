@@ -239,7 +239,7 @@ void pretty_print_string_property(
 ) {
   hb_string_T value = hb_string("∅");
   hb_string_T escaped = HB_STRING_NULL;
-  hb_string_T quoted;
+  hb_string_T quoted = HB_STRING_NULL;
 
   if (!hb_string_is_empty(string)) {
     escaped = escape_newlines(buffer->allocator, string);
