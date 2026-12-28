@@ -148,6 +148,8 @@ readability-string-compare,
 readability-uniqueptr-delete-release,
 readability-use-anyofallof'
 
+WarningsAsErrors: 'clang-analyzer-*'
+
 ExcludeHeaderFilterRegex: '/prism[^/]*/include/'
 
 CheckOptions:
