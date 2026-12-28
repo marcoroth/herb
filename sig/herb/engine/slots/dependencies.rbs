@@ -21,6 +21,8 @@ module Herb
       # A conditional is reported against its own condition rather than everything inside it. What
       # the branches read belongs to the slots in them, which carry their own state.
       class Dependencies
+        MAX_ENVELOPES: Integer
+
         # : (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
         def initialize: (String | Pathname, ?compile: ^(String, String) -> untyped) -> void
 
@@ -48,7 +50,25 @@ module Herb
         # : (String) -> String
         def version_for: (String) -> String
 
+        # : () -> void
+        def clear_cache!: () -> void
+
+        # : (String | Pathname) -> void
+        def invalidate: (String | Pathname) -> void
+
         private
+
+        # : [T] () { () -> T } -> T
+        def with_ephemeral_caches: [T] () { () -> T } -> T
+
+        # : (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
+        def across_for: (String) -> Hash[String, Array[Hash[Symbol, untyped]]]
+
+        # : (String, Hash[String, String]) -> Hash[String, untyped]
+        def payload_for: (String, Hash[String, String]) -> Hash[String, untyped]
+
+        # : (String) -> Hash[Symbol, untyped]
+        def compile_template: (String) -> Hash[Symbol, untyped]
 
         # : (String, ?Array[String]?) -> Hash[Symbol, untyped]
         def template: (String, ?Array[String]?) -> Hash[Symbol, untyped]
@@ -74,14 +94,17 @@ module Herb
         # : (String) -> String
         def relative_to_project: (String) -> String
 
-        # : (String) -> String
-        def absolute: (String) -> String
+        # : (Hash[String, String]) -> Hash[String, String]
+        def snapshot_params: (Hash[String, String]) -> Hash[String, String]
+
+        # : (String | Pathname) -> String
+        def absolute: (String | Pathname) -> String
 
         # : (String, String) -> untyped
         def visitor_for: (String, String) -> untyped
 
-        # : (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
-        def reached_paths: (untyped, String, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        # : (untyped, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
+        def reached_paths: (untyped, Array[String]) -> Hash[String, Hash[Array[Integer], Array[String?]]]
 
         # : (untyped) -> Array[String]
         def state_names: (untyped) -> Array[String]
