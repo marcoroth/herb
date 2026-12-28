@@ -89,9 +89,11 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: base
         run: |-
+          compiler=$(grep -E '^clang-[0-9]+$' ../Aptfile)
+
           bundle install --jobs 4
           bundle exec rake templates
-          make native
+          make native cc="$compiler"
           bundle exec rake compile
 
       - name: Wait for the corpus clone
@@ -290,9 +292,11 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: base
         run: |-
+          compiler=$(grep -E '^clang-[0-9]+$' ../Aptfile)
+
           bundle install --jobs 4
           bundle exec rake templates
-          make native
+          make native cc="$compiler"
           bundle exec rake compile
 
       - name: Build this branch
