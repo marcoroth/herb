@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0067_tag.div with aria attribute from a nil local"
+input: "{source: \"<%= tag.div \\\"Saved\\\", aria: { expanded: expanded } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {expanded: nil}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (expanded)).nil?; _buf << ' aria-expanded="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.nested_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '>Saved</div>'.freeze;
+_buf.to_s

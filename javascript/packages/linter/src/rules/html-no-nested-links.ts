@@ -1,17 +1,39 @@
-import { BaseRuleVisitor, getTagName } from "./rule-utils.js"
+import { ElementStackVisitor, tagNameLocation } from "../utils/rule-utils.js"
+import { getTagLocalName } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLOpenTagNode, HTMLElementNode, ParseResult } from "@herb-tools/core"
+import type { HTMLOpenTagNode, HTMLElementNode, Location, ParseResult, ParserOptions } from "@herb-tools/core"
 
-class NestedLinkVisitor extends BaseRuleVisitor {
-  private linkStack: HTMLOpenTagNode[] = []
+class NestedLinkVisitor extends ElementStackVisitor {
+  private linkDepth = 0
 
-  private checkNestedLink(openTag: HTMLOpenTagNode): boolean {
-    if (this.linkStack.length > 0) {
+  private checkNestedLink(location: Location): boolean {
+    if (this.linkDepth > 0) {
       this.addOffense(
         "Nested `<a>` elements are not allowed. Links cannot contain other links.",
-        openTag.tag_name!.location,
+        location,
+      )
+
+      return true
+    }
+
+    const verdict = this.isRenderedInsideElement("a")
+
+    if (verdict === "always") {
+      this.addOffenseWithCallChain(
+        "Nested `<a>` elements are not allowed. Every call site renders this file inside an `<a>` element.",
+        location,
+      )
+
+      return true
+    }
+
+    if (verdict === "mixed") {
+      this.addOffenseWithCallChain(
+        "Nested `<a>` elements are not allowed. At least one call site renders this file inside an `<a>` element.",
+        location,
+        this.renderedChainInside("a"),
       )
 
       return true
@@ -21,33 +43,24 @@ class NestedLinkVisitor extends BaseRuleVisitor {
   }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    if (!node.open_tag || node.open_tag.type !== "AST_HTML_OPEN_TAG_NODE") {
+    if (getTagLocalName(node) !== "a") {
       super.visitHTMLElementNode(node)
       return
     }
 
-    const openTag = node.open_tag as HTMLOpenTagNode
-    const tagName = getTagName(openTag)
+    this.checkNestedLink(tagNameLocation(node))
 
-    if (tagName !== "a") {
-      super.visitHTMLElementNode(node)
-      return
-    }
-
-    // If we're already inside a link, this is a nested link
-    this.checkNestedLink(openTag)
-
-    this.linkStack.push(openTag)
+    this.linkDepth++
     super.visitHTMLElementNode(node)
-    this.linkStack.pop()
+    this.linkDepth--
   }
 
   // Handle self-closing <a> tags (though they're not valid HTML, they might exist)
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    const tagName = getTagName(node)
+    const tagName = getTagLocalName(node)
 
     if (tagName === "a" && node.is_void) {
-      this.checkNestedLink(node)
+      this.checkNestedLink(tagNameLocation(node))
     }
 
     super.visitHTMLOpenTagNode(node)
@@ -55,17 +68,26 @@ class NestedLinkVisitor extends BaseRuleVisitor {
 }
 
 export class HTMLNoNestedLinksRule extends ParserRule {
-  name = "html-no-nested-links"
+  static ruleName = "html-no-nested-links"
+  static needsPartialCallerIndex = true
+  static introducedIn = this.version("0.4.0")
+  static defaultEnabledIn = this.version("0.4.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
-      severity: "error"
+      severity: "error",
+    }
+  }
+
+  get parserOptions(): Partial<ParserOptions> {
+    return {
+      action_view_helpers: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new NestedLinkVisitor(this.name, context)
+    const visitor = new NestedLinkVisitor(this.ruleName, context)
     visitor.visit(result.value)
     return visitor.offenses
   }

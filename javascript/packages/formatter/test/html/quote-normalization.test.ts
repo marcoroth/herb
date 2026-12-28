@@ -171,14 +171,7 @@ describe("Quote normalization", () => {
 
       const result = formatter.format(source)
 
-      expect(result).toBe(dedent`
-        <input
-          type="checkbox"
-          checked
-          disabled
-          readonly
-        />
-      `)
+      expect(result).toBe(`<input type="checkbox" checked disabled readonly />`)
     })
 
     test("handles data attributes with complex JSON", () => {
@@ -300,10 +293,7 @@ describe("Quote normalization", () => {
 
       const result = formatter.format(source)
 
-      expect(result).toBe(dedent`
-        <input type="text" value="hello">
-        <br>
-      `)
+      expect(result).toBe(`<input type="text" value="hello"><br>`)
     })
 
     test("handles ARIA attributes with quotes", () => {

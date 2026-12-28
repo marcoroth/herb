@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0013_tag.attributes with a splat between attributes"
+input: "{source: \"<div id=\\\"root\\\" <%= tag.attributes(**attrs) %> role=\\\"button\\\">x</div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {title: \"\\\"<&>\", hidden: false}}}}"
+---
+_buf = ::String.new; _buf << '<div id="root" '.freeze; _buf << (tag.attributes({**attrs})).to_s; _buf << ' role="button">x</div>'.freeze;
+_buf.to_s

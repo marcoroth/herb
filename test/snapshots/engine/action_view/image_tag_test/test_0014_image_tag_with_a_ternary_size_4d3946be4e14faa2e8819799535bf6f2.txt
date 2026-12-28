@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0014_image_tag with a ternary size"
+input: "{source: \"<%= image_tag \\\"/icon.png\\\", size: large ? \\\"32x32\\\" : \\\"16x16\\\" %>\", locals: {large: true}, options: {action_view_helpers: true}}"
+---
+<img width="32" height="32" src="/icon.png" />

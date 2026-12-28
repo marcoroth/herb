@@ -1,11 +1,19 @@
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ERBContentNode } from "@herb-tools/core"
+import type { ParseResult, ERBCommentNode, ERBContentNode } from "@herb-tools/core"
 
 class ERBNoEmptyTagsVisitor extends BaseRuleVisitor {
   visitERBContentNode(node: ERBContentNode): void {
+    this.checkEmpty(node)
+  }
+
+  visitERBCommentNode(node: ERBCommentNode): void {
+    this.checkEmpty(node)
+  }
+
+  private checkEmpty(node: ERBContentNode | ERBCommentNode): void {
     this.visitChildNodes(node)
 
     const { content, tag_closing } = node
@@ -17,22 +25,30 @@ class ERBNoEmptyTagsVisitor extends BaseRuleVisitor {
     this.addOffense(
       "ERB tag should not be empty. Remove empty ERB tags or add content.",
       node.location,
+      undefined,
+      undefined,
+      ["unnecessary"],
     )
   }
 }
 
 export class ERBNoEmptyTagsRule extends ParserRule {
-  name = "erb-no-empty-tags"
+  static ruleName = "erb-no-empty-tags"
+  static introducedIn = this.version("0.4.0")
+  static defaultEnabledIn = this.version("0.4.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
-      severity: "error"
+      severity: {
+        cli: "error",
+        editor: "info",
+      }
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new ERBNoEmptyTagsVisitor(this.name, context)
+    const visitor = new ERBNoEmptyTagsVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
 

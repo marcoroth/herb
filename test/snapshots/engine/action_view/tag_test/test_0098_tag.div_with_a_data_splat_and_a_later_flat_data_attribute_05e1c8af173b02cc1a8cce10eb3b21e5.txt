@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0098_tag.div with a data splat and a later flat data attribute"
+input: "{source: \"<%= tag.div(**attrs, \\\"data-controller\\\": \\\"a\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {data: {action: \"x\"}}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["data-controller", false]], [], keys: nil)))).to_s; _buf << ' data-controller="a"></div>'.freeze;
+_buf.to_s

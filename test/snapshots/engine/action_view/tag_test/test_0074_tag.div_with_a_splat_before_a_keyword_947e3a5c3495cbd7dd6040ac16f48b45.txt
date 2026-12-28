@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0074_tag.div with a splat before a keyword"
+input: "{source: \"<%= tag.div(**attrs, class: \\\"card\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {id: \"x\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["class", false]], [], keys: nil)))).to_s; _buf << ' class="card"></div>'.freeze;
+_buf.to_s

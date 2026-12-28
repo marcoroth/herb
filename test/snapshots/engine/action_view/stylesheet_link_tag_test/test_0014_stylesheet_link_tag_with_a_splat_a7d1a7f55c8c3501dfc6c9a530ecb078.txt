@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0014_stylesheet_link_tag with a splat"
+input: "{source: \"<%= stylesheet_link_tag \\\"/app.css\\\", **attrs %>\", locals: {attrs: {media: \"print\"}}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/app.css" media="print" />

@@ -1,16 +1,22 @@
 import type { SerializedParseResult } from "./parse-result.js"
 import type { SerializedLexResult } from "./lex-result.js"
-import type { ParserOptions } from "./parser-options.js"
+import type { LexOptions, ParseOptions } from "./parser-options.js"
+import type { ExtractRubyOptions } from "./extract-ruby-options.js"
+import type { DiffOptions, DiffResult } from "./diff-result.js"
 
 interface LibHerbBackendFunctions {
-  lex: (source: string) => SerializedLexResult
-  lexFile: (path: string) => SerializedLexResult
+  lex: (source: string, options?: LexOptions) => SerializedLexResult
 
-  parse: (source: string, options?: ParserOptions) => SerializedParseResult
-  parseFile: (path: string) => SerializedParseResult
+  parse: (source: string, options?: ParseOptions) => SerializedParseResult
 
-  extractRuby: (source: string) => string
+  diff: (oldSource: string, newSource: string, options?: DiffOptions) => DiffResult
+
+  extractRuby: (source: string, options?: ExtractRubyOptions) => string
   extractHTML: (source: string) => string
+
+  parseRuby: (source: string) => Uint8Array | null
+
+  defaultERBOpenings: () => string[]
 
   version: () => string
 }
@@ -20,10 +26,11 @@ export type BackendPromise = () => Promise<LibHerbBackend>
 const expectedFunctions = [
   "parse",
   "lex",
-  "parseFile",
-  "lexFile",
+  "diff",
   "extractRuby",
   "extractHTML",
+  "parseRuby",
+  "defaultERBOpenings",
   "version",
 ] as const
 

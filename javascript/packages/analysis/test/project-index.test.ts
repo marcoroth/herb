@@ -1,0 +1,368 @@
+import { describe, test, expect, beforeAll, afterEach } from "vitest"
+
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs"
+import { join, dirname } from "node:path"
+import { tmpdir } from "node:os"
+import { pathToFileURL } from "node:url"
+
+import { Herb } from "@herb-tools/node-wasm"
+
+import { ProjectIndex } from "../src/project-index"
+
+const FILES = {
+  "app/views/posts/index.html.erb": `<%= render "posts/card", post: post %>\n`,
+  "app/views/posts/_card.html.erb": `<%# locals: (post:) %>\n<article></article>\n`,
+  "app/views/shared/_header.html.erb": `<header></header>\n`,
+}
+
+describe("ProjectIndex", () => {
+  let root: string
+
+  beforeAll(async () => {
+    await Herb.load()
+  })
+
+  afterEach(() => {
+    if (root) {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  function projectWith(files: Record<string, string>): string {
+    root = mkdtempSync(join(tmpdir(), "herb-index-"))
+
+    for (const [path, contents] of Object.entries(files)) {
+      const file = join(root, path)
+
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, contents, "utf-8")
+    }
+
+    return root
+  }
+
+  function uriFor(path: string): string {
+    return pathToFileURL(join(root, path)).toString()
+  }
+
+  async function analyzerFor(files: Record<string, string> = FILES, resolveLayouts = false): Promise<ProjectIndex> {
+    const index = new ProjectIndex({ root: projectWith(files), backend: Herb, resolveLayouts })
+
+    await index.indexAll()
+
+    return index
+  }
+
+  describe("indexAll", () => {
+    test("indexes the partials and the call sites together", async () => {
+      const index = await analyzerFor()
+
+      expect(index.partials?.size).toBe(2)
+      expect(index.callers?.size).toBeGreaterThan(0)
+    })
+
+    test("reports the view root it found", async () => {
+      const index = await analyzerFor()
+
+      expect(index.viewRoots).toEqual(["app/views"])
+    })
+
+    test("falls back to the project root when there is no app/views", async () => {
+      const index = await analyzerFor({ "templates/_card.html.erb": `<article></article>\n` })
+
+      expect(index.viewRoots).toEqual(["."])
+    })
+  })
+
+  describe("relativePathFor", () => {
+    test("answers with a project relative path", async () => {
+      const index = await analyzerFor()
+
+      expect(index.relativePathFor(uriFor("app/views/posts/_card.html.erb"))).toBe("app/views/posts/_card.html.erb")
+    })
+
+    test("refuses a document outside the project", async () => {
+      const index = await analyzerFor()
+
+      expect(index.relativePathFor("file:///somewhere/else/a.html.erb")).toBeNull()
+    })
+
+    test("refuses a document that has no path", async () => {
+      const index = await analyzerFor()
+
+      expect(index.relativePathFor("untitled:Untitled-1")).toBeNull()
+    })
+  })
+
+  describe("handleCreate", () => {
+    test("indexes a created partial before it rebuilds the caller graph", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %>\n`,
+        "app/views/posts/_card.html.erb": `<article></article>\n`,
+      })
+
+      const created = "app/views/posts/_card.turbo_stream.erb"
+
+      writeFileSync(join(root, created), `<turbo-stream></turbo-stream>\n`, "utf-8")
+
+      await index.handleCreate(uriFor(created))
+
+      expect(index.partials?.lookup("posts/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe(created)
+      expect(index.callers?.callersOf(created).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
+    })
+
+    test("keeps the open buffer declaration when the created partial is being edited", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<%= render "posts/card" %>\n`,
+      })
+
+      const created = "app/views/posts/_card.html.erb"
+
+      writeFileSync(join(root, created), `<%# locals: (post:) %>\n<article></article>\n`, "utf-8")
+
+      await index.handleCreate(uriFor(created), `<%# locals: (post:, featured:) %>\n<article></article>\n`)
+
+      expect(index.partials?.lookup("posts/card", "app/views/posts/index.html.erb")?.locals.map(local => local.name)).toEqual(["post", "featured"])
+    })
+
+    test("keeps the unsaved caller edges after a partial is created", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<div></div>\n`,
+        "app/views/posts/_card.html.erb": `<article></article>\n`,
+      })
+
+      const caller = "app/views/posts/index.html.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "shared/header" %>\n`)
+
+      const created = "app/views/shared/_header.html.erb"
+
+      mkdirSync(dirname(join(root, created)), { recursive: true })
+      writeFileSync(join(root, created), `<header></header>\n`, "utf-8")
+
+      await index.handleCreate(uriFor(created))
+
+      expect(index.callers?.callersOf(created).map(site => site.caller)).toEqual([caller])
+    })
+  })
+
+  describe("forget", () => {
+    test("drops the cached buffer so a later removal reads the caller from disk", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<div></div>\n`,
+        "app/views/posts/_card.html.erb": `<article></article>\n`,
+        "app/views/shared/_header.html.erb": `<header></header>\n`,
+      })
+
+      const caller = "app/views/posts/index.html.erb"
+      const header = "app/views/shared/_header.html.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "shared/header" %>\n`)
+
+      expect(index.callers?.callersOf(header).map(site => site.caller)).toEqual([caller])
+
+      index.forget(uriFor(caller))
+
+      rmSync(join(root, "app/views/posts/_card.html.erb"))
+      index.remove(uriFor("app/views/posts/_card.html.erb"))
+
+      expect(index.callers?.callersOf(header)).toEqual([])
+    })
+  })
+
+  describe("handleChange", () => {
+    test("takes a new strict locals declaration from the given source", async () => {
+      const index = await analyzerFor()
+      const uri = uriFor("app/views/posts/_card.html.erb")
+
+      expect(index.handleChange(uri, `<%# locals: (post:, featured: false) %>\n`)).toBe(true)
+
+      const declaration = index.partials?.lookup("posts/card", undefined)
+
+      expect(declaration?.locals.map(local => local.name)).toContain("featured")
+    })
+
+    test("reads from disk once the editor update is replaced by a saved change", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/shared/_header.html.erb": "<header></header>",
+        "app/views/posts/index.html.erb": `<%= render "posts/card" %>`,
+      })
+
+      const caller = "app/views/posts/index.html.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "posts/card" %>`)
+
+      writeFileSync(join(root, caller), `<%= render "shared/header" %>`, "utf-8")
+
+      index.handleChange(uriFor(caller))
+
+      expect(index.callers?.callersOf("app/views/shared/_header.html.erb").map(site => site.caller)).toEqual([caller])
+      expect(index.callers?.callersOf("app/views/posts/_card.html.erb")).toEqual([])
+    })
+
+    test("reads from disk when no source is given", async () => {
+      const index = await analyzerFor()
+
+      writeFileSync(join(root, "app/views/posts/_card.html.erb"), `<%# locals: (post:, rank: 1) %>\n`, "utf-8")
+
+      expect(index.handleChange(uriFor("app/views/posts/_card.html.erb"))).toBe(true)
+      expect(index.partials?.lookup("posts/card", undefined)?.locals.map(local => local.name)).toContain("rank")
+    })
+
+    test("picks up a render call added to a template", async () => {
+      const index = await analyzerFor()
+      const uri = uriFor("app/views/posts/index.html.erb")
+
+      index.handleChange(uri, `<%= render "shared/header" %>\n`)
+
+      expect(index.callers?.contextOf("app/views/shared/_header.html.erb")).toBeDefined()
+    })
+
+    test("ignores a document outside the project", async () => {
+      const index = await analyzerFor()
+
+      expect(index.handleChange("file:///elsewhere/_card.html.erb", `<article></article>`)).toBe(false)
+    })
+
+    test("ignores a file that is not a template", async () => {
+      const index = await analyzerFor()
+
+      expect(index.handleChange(uriFor("app/views/posts/card.rb"), `class Card; end`)).toBe(false)
+    })
+  })
+
+  describe("remove", () => {
+    test("drops the partial from the index", async () => {
+      const index = await analyzerFor()
+
+      expect(index.remove(uriFor("app/views/posts/_card.html.erb"))).toBe(true)
+      expect(index.partials?.lookup("posts/card", undefined)?.file).toBeUndefined()
+    })
+
+    test("re-resolves callers of a removed candidate to the surviving one", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/_card.turbo_stream.erb": "<div></div>",
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %>`,
+      })
+
+      const turbo = "app/views/posts/_card.turbo_stream.erb"
+      const html = "app/views/posts/_card.html.erb"
+
+      expect(index.callers?.callersOf(turbo).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
+
+      index.remove(uriFor(turbo))
+
+      expect(index.callers?.callersOf(html).map(site => site.caller)).toEqual(["app/views/posts/index.turbo_stream.erb"])
+    })
+
+    test("re-resolves from the editor's source instead of the saved file", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/_card.turbo_stream.erb": "<div></div>",
+        "app/views/shared/_header.html.erb": "<div></div>",
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %>`,
+      })
+
+      const caller = "app/views/posts/index.turbo_stream.erb"
+
+      index.handleChange(uriFor(caller), `<%= render "posts/card" %><%= render "shared/header" %>`)
+
+      expect(index.callers?.callersOf("app/views/shared/_header.html.erb").map(site => site.caller)).toEqual([caller])
+
+      index.remove(uriFor("app/views/posts/_card.turbo_stream.erb"))
+
+      expect(index.callers?.callersOf("app/views/shared/_header.html.erb").map(site => site.caller)).toEqual([caller])
+    })
+
+    test("keeps the unresolved render count when re-resolving a caller", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/_card.turbo_stream.erb": "<div></div>",
+        "app/views/posts/index.turbo_stream.erb": `<%= render "posts/card" %><%= render "posts/missing" %>`,
+      })
+
+      expect(index.callers?.unresolvedRenderCount).toBe(1)
+
+      index.remove(uriFor("app/views/posts/_card.turbo_stream.erb"))
+
+      expect(index.callers?.unresolvedRenderCount).toBe(1)
+    })
+
+    test("keeps the layout context of a caller it re-resolves", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= render "posts/card" %><%= yield %></body>`,
+        "app/views/posts/_card.html.erb": "<div></div>",
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.via)).toEqual(["layout"])
+
+      index.remove(uriFor("app/views/posts/_card.html.erb"))
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
+    })
+
+    test("drops the layout edge when the layout stops yielding", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
+
+      index.handleChange(uriFor(layout), `<body></body>`)
+
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb")).toEqual([])
+    })
+
+    test("keeps the layout edge when the layout changes around its yield", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+
+      expect(index.handleChange(uriFor(layout), `<body><%= yield %></body>`)).toBe(false)
+      expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
+    })
+
+    test("refreshes the ancestor attributes when only those change in the layout", async () => {
+      const index = await analyzerFor({
+        "app/views/layouts/application.html.erb": `<body class="one"><%= yield %></body>`,
+        "app/views/posts/index.html.erb": `<h1></h1>`,
+      }, true)
+
+      const layout = "app/views/layouts/application.html.erb"
+      const attributes = () => index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.ancestorAttributes)
+
+      expect(attributes()).toEqual([[{ class: "one" }]])
+
+      expect(index.handleChange(uriFor(layout), `<body class="two"><%= yield %></body>`)).toBe(true)
+      expect(attributes()).toEqual([[{ class: "two" }]])
+    })
+
+    test("says nothing changed for a file it never indexed", async () => {
+      const index = await analyzerFor()
+
+      expect(index.remove("file:///elsewhere/_card.html.erb")).toBe(false)
+    })
+  })
+
+  describe("without an index", () => {
+    test("stays quiet rather than throwing", async () => {
+      const index = new ProjectIndex({ root: projectWith(FILES), backend: Herb })
+
+      expect(index.partials).toBeUndefined()
+      expect(index.callers).toBeUndefined()
+      expect(index.handleChange(uriFor("app/views/posts/_card.html.erb"), `<article></article>`)).toBe(false)
+      expect(index.remove(uriFor("app/views/posts/_card.html.erb"))).toBe(false)
+    })
+  })
+})

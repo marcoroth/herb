@@ -1,14 +1,14 @@
 import { pathToFileURL } from "url"
-import { glob } from "glob"
+import { glob } from "tinyglobby"
 
 import type { RuleClass } from "./types.js"
 
 export interface CustomRuleLoaderOptions {
   /**
-   * Base directory to search for custom rules
+   * Base directory, or directories, to search for custom rules
    * Defaults to current working directory
    */
-  baseDir?: string
+  baseDir?: string | string[]
 
   /**
    * Glob patterns to search for custom rule files
@@ -23,6 +23,13 @@ export interface CustomRuleLoaderOptions {
   silent?: boolean
 }
 
+export class DeprecatedCustomRuleError extends Error {
+  constructor(filePath: string, name: string) {
+    super(`Custom rule in "${filePath}" sets 'name' as an instance property, which is no longer supported. Use 'static ruleName = "${name}"' instead.`)
+    this.name = "DeprecatedCustomRuleError"
+  }
+}
+
 const DEFAULT_PATTERNS = [
   ".herb/rules/**/*.mjs",
 ]
@@ -31,12 +38,13 @@ const DEFAULT_PATTERNS = [
  * Loads custom linter rules from the user's project
  */
 export class CustomRuleLoader {
-  private baseDir: string
+  private baseDirs: string[]
   private patterns: string[]
   private silent: boolean
 
   constructor(options: CustomRuleLoaderOptions = {}) {
-    this.baseDir = options.baseDir || process.cwd()
+    const baseDirs = [options.baseDir ?? []].flat()
+    this.baseDirs = baseDirs.length > 0 ? baseDirs : [process.cwd()]
     this.patterns = options.patterns || DEFAULT_PATTERNS
     this.silent = options.silent || false
   }
@@ -47,18 +55,20 @@ export class CustomRuleLoader {
   async discoverRuleFiles(): Promise<string[]> {
     const allFiles: string[] = []
 
-    for (const pattern of this.patterns) {
-      try {
-        const files = await glob(pattern, {
-          cwd: this.baseDir,
-          absolute: true,
-          nodir: true
-        })
+    for (const baseDir of this.baseDirs) {
+      for (const pattern of this.patterns) {
+        try {
+          const files = await glob(pattern, {
+            cwd: baseDir,
+            absolute: true,
+            onlyFiles: true
+          })
 
-        allFiles.push(...files)
-      } catch (error) {
-        if (!this.silent) {
-          console.warn(`Warning: Failed to search pattern "${pattern}": ${error}`)
+          allFiles.push(...files.sort())
+        } catch (error) {
+          if (!this.silent) {
+            console.warn(`Warning: Failed to search pattern "${pattern}": ${error}`)
+          }
         }
       }
     }
@@ -75,8 +85,12 @@ export class CustomRuleLoader {
       const cacheBustedUrl = `${fileUrl}?t=${Date.now()}`
       const module = await import(cacheBustedUrl)
 
-      if (module.default && this.isValidRuleClass(module.default)) {
+      if (this.isValidRuleClass(module.default)) {
         return [module.default]
+      }
+
+      if (this.hasDeprecatedNameProperty(module.default)) {
+        throw new DeprecatedCustomRuleError(filePath, new module.default().name)
       }
 
       if (!this.silent) {
@@ -85,6 +99,8 @@ export class CustomRuleLoader {
 
       return []
     } catch (error) {
+      if (error instanceof DeprecatedCustomRuleError) throw error
+
       if (!this.silent) {
         console.error(`Error loading rule file "${filePath}": ${error}`)
       }
@@ -96,32 +112,31 @@ export class CustomRuleLoader {
    * Type guard to check if an export is a valid rule class
    */
   private isValidRuleClass(value: any): value is RuleClass {
+    if (!value) return false
     if (typeof value !== 'function') return false
     if (!value.prototype) return false
 
-    const instance = new value()
+    return typeof value.ruleName === 'string' && typeof value.prototype.check === 'function'
+  }
 
-    return typeof instance.check === 'function' && typeof instance.name === 'string'
+  /**
+   * Check for usage of deprecated 'name' property instead of 'static ruleName'
+   */
+  private hasDeprecatedNameProperty(value: any): boolean {
+    if (!value) return false
+    if (typeof value !== 'function') return false
+
+    const instance = new value()
+    return Object.prototype.hasOwnProperty.call(instance, 'name')
   }
 
   /**
    * Loads all custom rules from the project
    */
   async loadRules(): Promise<RuleClass[]> {
-    const ruleFiles = await this.discoverRuleFiles()
+    const { rules } = await this.loadRulesWithInfo()
 
-    if (ruleFiles.length === 0) {
-      return []
-    }
-
-    const allRules: RuleClass[] = []
-
-    for (const filePath of ruleFiles) {
-      const rules = await this.loadRuleFile(filePath)
-      allRules.push(...rules)
-    }
-
-    return allRules
+    return rules
   }
 
   /**
@@ -134,35 +149,35 @@ export class CustomRuleLoader {
       return { rules: [], ruleInfo: [], duplicateWarnings: [] }
     }
 
-    const allRules: RuleClass[] = []
-    const ruleInfo: Array<{ name: string, path: string }> = []
     const duplicateWarnings: string[] = []
-    const seenNames = new Map<string, string>()
+    const loaded = new Map<string, { rule: RuleClass, path: string }>()
 
     for (const filePath of ruleFiles) {
       const rules = await this.loadRuleFile(filePath)
-      for (const RuleClass of rules) {
-        const instance = new RuleClass()
-        const ruleName = instance.name
 
-        if (seenNames.has(ruleName)) {
-          const firstPath = seenNames.get(ruleName)!
+      for (const RuleClass of rules) {
+        const ruleName = RuleClass.ruleName
+        const previous = loaded.get(ruleName)
+
+        if (previous) {
           duplicateWarnings.push(
-            `Custom rule "${ruleName}" is defined in multiple files: "${firstPath}" and "${filePath}". The later one will be used.`
+            `Custom rule "${ruleName}" is defined in multiple files: "${previous.path}" and "${filePath}". The later one will be used.`
           )
-        } else {
-          seenNames.set(ruleName, filePath)
+
+          loaded.delete(ruleName)
         }
 
-        allRules.push(RuleClass)
-        ruleInfo.push({
-          name: ruleName,
-          path: filePath
-        })
+        loaded.set(ruleName, { rule: RuleClass, path: filePath })
       }
     }
 
-    return { rules: allRules, ruleInfo, duplicateWarnings }
+    const entries = [...loaded.values()]
+
+    return {
+      rules: entries.map(entry => entry.rule),
+      ruleInfo: entries.map(entry => ({ name: entry.rule.ruleName, path: entry.path })),
+      duplicateWarnings
+    }
   }
 
   /**

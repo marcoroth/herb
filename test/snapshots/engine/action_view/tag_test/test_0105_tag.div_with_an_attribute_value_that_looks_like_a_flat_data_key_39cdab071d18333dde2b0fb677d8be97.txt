@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0105_tag.div with an attribute value that looks like a flat data key"
+input: "{source: \"<%= tag.div(title: \\\"data-controller:\\\", data: { controller: \\\"a\\\" }, **attrs) %>\", locals: {attrs: {data: {action: \"b\"}}}, options: {action_view_helpers: true}}"
+---
+<div title="data-controller:" data-action="b"></div>

@@ -2,32 +2,41 @@
 
 module Herb
   class Engine
-    attr_reader src: untyped
+    attr_reader src: String
 
-    attr_reader filename: untyped
+    attr_reader context: Visitor::Context
 
-    attr_reader project_path: untyped
+    attr_reader bufvar: String
 
-    attr_reader relative_file_path: untyped
+    attr_reader visitors: Visitor::Stack
 
-    attr_reader bufvar: untyped
+    # : () -> Pathname?
+    def filename: () -> Pathname?
 
-    attr_reader debug: untyped
+    # : () -> Pathname
+    def project_path: () -> Pathname
 
-    attr_reader content_for_head: untyped
+    # : () -> String
+    def relative_file_path: () -> String
 
-    attr_reader validation_error_template: untyped
+    # : (String) -> String
+    def string_literal: (String) -> String
 
-    attr_reader visitors: untyped
+    STRING_LITERAL_ESCAPES: Hash[String, String]
+
+    # : (String) -> String
+    def escaped_string_literal: (String) -> String
 
     ESCAPE_TABLE: untyped
 
-    class CompilationError < StandardError
-    end
+    ATTRIBUTE_ESCAPE_TABLE: untyped
 
     def initialize: (untyped input, ?untyped properties) -> untyped
 
     def self.h: (untyped value) -> untyped
+
+    # : (untyped) -> String
+    def self.raw: (untyped) -> String
 
     def self.attr: (untyped value) -> untyped
 
@@ -35,11 +44,36 @@ module Herb
 
     def self.css: (untyped value) -> untyped
 
+    def self.nested_attribute_value: (untyped value) -> untyped
+
+    def self.spaced_attributes: (untyped value) -> untyped
+
+    def self.attribute_overridden?: (untyped name, untyped splats, ?grouped: untyped, ?keys: untyped, ?truthy: untyped) -> untyped
+
+    def self.splat_attributes: (untyped hash, untyped prefix, untyped names, untyped splats, ?keys: untyped) -> untyped
+
+    def self.splat_key_token: (untyped key, untyped prefix, untyped keys) -> untyped
+
+    def self.splat_key_covers?: (untyped token, untyped prefix, untyped other, untyped grouped) -> untyped
+
+    # : () -> untyped
+    def compiler_class: () -> untyped
+
     def add_text: (untyped text) -> untyped
+
+    def add_generated_text: (untyped text) -> untyped
 
     def add_code: (untyped code) -> untyped
 
+    def expression_block?: () -> untyped
+
     def add_expression: (untyped indicator, untyped code) -> untyped
+
+    def add_context_aware_expression: (untyped indicator, untyped code, untyped context) -> untyped
+
+    def add_context_aware_expression_block: (untyped indicator, untyped code, untyped context) -> untyped
+
+    def context_escape_function: (untyped context) -> untyped
 
     def add_expression_result: (untyped code) -> untyped
 
@@ -51,6 +85,10 @@ module Herb
 
     def add_expression_block_result_escaped: (untyped code) -> untyped
 
+    def add_expression_block_end: (untyped code, ?escaped: untyped) -> untyped
+
+    def trailing_newline: (untyped code) -> untyped
+
     def add_postamble: (untyped postamble) -> untyped
 
     def with_buffer: () ?{ (?) -> untyped } -> untyped
@@ -59,19 +97,43 @@ module Herb
 
     private
 
-    def run_validation: (untyped ast) -> untyped
+    # : (Hash[Symbol, untyped]) -> bool
+    def buffer_required?: (Hash[Symbol, untyped]) -> bool
+
+    # : (String) -> String
+    def wrap_postamble: (String) -> String
+
+    # : (untyped) -> String?
+    def compile_static_body: (untyped) -> String?
+
+    # : () -> Array[Herb::Diagnostic]
+    def collected_diagnostics: () -> Array[Herb::Diagnostic]
+
+    # : (Hash[Symbol, untyped], String) -> void
+    def write_buffer_prelude: (Hash[Symbol, untyped], String) -> void
+
+    # : () -> void
+    def insert_herb_alias!: () -> void
 
     def handle_parser_errors: (untyped parser_errors, untyped input, untyped _ast) -> untyped
 
-    def handle_validation_errors: (untyped errors, untyped input) -> untyped
+    # : (String) -> void
+    def report: (String) -> void
 
-    def add_validation_overlay: (untyped errors, ?untyped input) -> untyped
+    # : (Array[Herb::Diagnostic]) -> void
+    def emit_compile_diagnostics: (Array[Herb::Diagnostic]) -> void
 
-    def escape_attr: (untyped text) -> untyped
+    # : (Array[Herb::Diagnostic], String) -> void
+    def raise_for: (Array[Herb::Diagnostic], String) -> void
 
-    def add_parser_error_overlay: (untyped parser_errors, untyped input) -> untyped
+    def context_options: (untyped properties) -> untyped
 
-    # : () -> Array[Herb::Visitor]
-    def default_visitors: () -> Array[Herb::Visitor]
+    # : () -> Hash[Symbol, untyped]
+    def parse_options: () -> Hash[Symbol, untyped]
+
+    # : () -> Hash[Symbol, untyped]
+    def default_parser_options: () -> Hash[Symbol, untyped]
+
+    def ensure_valid_ruby!: (untyped source) -> untyped
   end
 end

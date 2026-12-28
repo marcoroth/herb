@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0026_link_to with class from a nil local"
+input: "{source: \"<%= link_to \\\"Cart\\\", \\\"/cart\\\", class: css_class %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {css_class: nil}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = (css_class)).nil?; _buf << ' class="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' href="/cart">Cart</a>'.freeze;
+_buf.to_s

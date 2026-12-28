@@ -1,0 +1,90 @@
+#include "parser_options_helpers.h"
+#include "extension_helpers.h"
+
+#include "../../src/include/util/utf8.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+bool herb_extract_parser_options(JNIEnv* env, jobject options, parser_options_T* parser_options) {
+  if (options == NULL) { return true; }
+
+  jclass optionsClass = (*env)->GetObjectClass(env, options);
+<%- parser_options.extractable_fields_for(:java).each do |field| -%>
+
+<%- if field.boolean? -%>
+  {
+    jmethodID method = (*env)->GetMethodID(env, optionsClass, "<%= field.java_getter %>", "<%= field.java_jni_signature %>");
+
+    if (method != NULL) {
+      jboolean value = (*env)->CallBooleanMethod(env, options, method);
+      parser_options-><%= field.c_name %> = (value == JNI_TRUE);
+    }
+  }
+<%- elsif field.string? -%>
+  {
+    jmethodID method = (*env)->GetMethodID(env, optionsClass, "<%= field.java_getter %>", "<%= field.java_jni_signature %>");
+
+    if (method != NULL) {
+      jstring value = (jstring) (*env)->CallObjectMethod(env, options, method);
+
+      if (value != NULL) {
+        size_t length = 0;
+        char* string = CreateUTF8FromJavaString(env, value, &length);
+        if (string == NULL) { return false; }
+
+<%- if field.validator -%>
+        if (!<%= field.validator %>(string, length)) {
+          char message[96];
+          hb_string_T quoted = utf8_truncate(hb_string_from_data(string, length), 32);
+          snprintf(message, sizeof(message), "<%= field.snake_case %> \"%.*s\" is not supported", (int) quoted.length, quoted.data);
+          free(string);
+          ThrowIllegalArgument(env, message);
+
+          return false;
+        }
+<%- else -%>
+        if (length >= HERB_PARSER_OPTIONS_STRING_CAPACITY) {
+          free(string);
+          ThrowIllegalArgument(env, "<%= field.snake_case %> is too long");
+
+          return false;
+        }
+<%- end -%>
+
+        memcpy(parser_options-><%= field.c_name %>, string, length + 1);
+        free(string);
+      }
+    }
+  }
+<%- elsif field.nullable? -%>
+  {
+    jmethodID method = (*env)->GetMethodID(env, optionsClass, "<%= field.java_getter %>", "<%= field.java_jni_signature %>");
+
+    if (method != NULL) {
+      jobject value = (*env)->CallObjectMethod(env, options, method);
+
+      if (value == NULL) {
+        parser_options-><%= field.c_name %> = <%= field.null_sentinel %>;
+      } else {
+        jclass integerClass = (*env)->FindClass(env, "java/lang/Integer");
+        jmethodID intValue = (*env)->GetMethodID(env, integerClass, "intValue", "()I");
+        parser_options-><%= field.c_name %> = (uint32_t) (*env)->CallIntMethod(env, value, intValue);
+      }
+    }
+  }
+<%- else -%>
+  {
+    jmethodID method = (*env)->GetMethodID(env, optionsClass, "<%= field.java_getter %>", "<%= field.java_jni_signature %>");
+
+    if (method != NULL) {
+      jint value = (*env)->CallIntMethod(env, options, method);
+      parser_options-><%= field.c_name %> = (uint32_t) value;
+    }
+  }
+<%- end -%>
+<%- end -%>
+
+  return true;
+}

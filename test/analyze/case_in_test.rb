@@ -126,5 +126,160 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "case in with a capture in a hash pattern" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern and an if guard" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } if title.present? %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern and an unless guard" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } unless title.empty? %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a block in the guard of a hash pattern with a capture" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } if title.chars.any? { |char| char == "a" } %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with captures in an array pattern" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in [Integer => first, *] %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a find pattern" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in [*, Integer => number, *] %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a hash pattern with a capture inside a find pattern" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in [*, { title: String => title }, *] %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a nested hash pattern" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { post: { title: String => title } } %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with captures in multiple nested hash patterns" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in [{ title: String => title }, { count: Integer => count }] %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with keyword named keys in a hash pattern with captures" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { begin: Integer => first, end: Integer => last } %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern and then" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } then %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern, a guard and then" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } if title.present? then %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern and a body after then" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } then log(title) %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with captures in a multi-line hash pattern" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in {
+          title: String => title,
+          count: Integer => count
+        } %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern and end in same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } then log(title)
+        end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern and another in clause in same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in Integer then log(1); in { title: String => title } %>
+          Match
+        <% end %>
+      HTML
+    end
+
+    test "case in with a capture in a hash pattern and else in same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% in { title: String => title } then log(title); else %>
+          Other
+        <% end %>
+      HTML
+    end
   end
 end

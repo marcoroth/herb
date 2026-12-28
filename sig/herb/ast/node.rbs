@@ -1,6 +1,11 @@
 # Generated from lib/herb/ast/node.rb with RBS::Inline
 
 module Herb
+  # : type serialized_node = {
+  # |  type: String,
+  # |  location: serialized_location?,
+  # |  errors: Array[serialized_error]
+  # | }
   module AST
     class Node
       attr_reader type: String
@@ -9,8 +14,13 @@ module Herb
 
       attr_reader errors: Array[Herb::Errors::Error]
 
-      # : (String, Location, Array[Herb::Errors::Error]) -> void
-      def initialize: (String, Location, Array[Herb::Errors::Error]) -> void
+      attr_reader source: String?
+
+      # : (String, Location, ?Array[Herb::Errors::Error]) -> void
+      def initialize: (String, Location, ?Array[Herb::Errors::Error]) -> void
+
+      # : (String?) -> void
+      def source=: (String?) -> void
 
       # : () -> serialized_node
       def to_hash: () -> serialized_node
@@ -51,8 +61,17 @@ module Herb
       # : () -> Array[Herb::AST::Node]
       def compact_child_nodes: () -> Array[Herb::AST::Node]
 
+      # : (Herb::Position) -> Herb::Locate::Result?
+      def locate: (Herb::Position) -> Herb::Locate::Result?
+
+      # : (Herb::Position) -> bool
+      def locatable?: (Herb::Position) -> bool
+
       # : () -> Array[Herb::Errors::Error]
       def recursive_errors: () -> Array[Herb::Errors::Error]
+
+      # : (Array[Herb::Errors::Error] accumulator) -> void
+      def collect_errors: (Array[Herb::Errors::Error] accumulator) -> void
     end
   end
 end

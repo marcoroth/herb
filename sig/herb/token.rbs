@@ -1,6 +1,12 @@
 # Generated from lib/herb/token.rb with RBS::Inline
 
 module Herb
+  # : type serialized_token = {
+  # |  value: String,
+  # |  range: serialized_range?,
+  # |  location: serialized_location?,
+  # |  type: String
+  # | }
   class Token
     include Colors
 
@@ -11,6 +17,9 @@ module Herb
     attr_reader location: Location
 
     attr_reader type: String
+
+    # : (String | Symbol, String, ?location: Location, ?range: Range) -> Token
+    def self.from: (String | Symbol, String, ?location: Location, ?range: Range) -> Token
 
     # : (String, Range, Location, String) -> void
     def initialize: (String, Range, Location, String) -> void
@@ -30,8 +39,8 @@ module Herb
     # : () -> String
     def colorize_range: () -> String
 
-    # : (Position) -> String
-    def colorize_position: (Position) -> String
+    # : (Position?) -> String
+    def colorize_position: (Position?) -> String
 
     # : () -> String
     def inspect: () -> String

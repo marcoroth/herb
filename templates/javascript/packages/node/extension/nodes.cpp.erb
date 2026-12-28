@@ -4,18 +4,18 @@
 #include "nodes.h"
 
 extern "C" {
-#include "../extension/libherb/include/ast_node.h"
-#include "../extension/libherb/include/ast_nodes.h"
+#include "../extension/libherb/include/ast/ast_node.h"
+#include "../extension/libherb/include/ast/ast_nodes.h"
 #include "../extension/libherb/include/herb.h"
-#include "../extension/libherb/include/token.h"
-#include "../extension/libherb/include/util/hb_array.h"
+#include "../extension/libherb/include/lexer/token.h"
+#include "../extension/libherb/include/lib/hb_array.h"
 }
 
-napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node);
-napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array);
+napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node, const parser_options_T* options);
+napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array, const parser_options_T* options);
 
 <%- nodes.each do |node| -%>
-napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %>* <%= node.human %>) {
+napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %>* <%= node.human %>, const parser_options_T* options) {
   if (!<%= node.human %>) {
     napi_value null_value;
     napi_get_null(env, &null_value);
@@ -28,7 +28,12 @@ napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %
   napi_value type = CreateStringFromHbString(env, ast_node_type_to_string(&<%= node.human %>->base));
   napi_set_named_property(env, result, "type", type);
 
-  napi_value location = CreateLocation(env, <%= node.human %>->base.location);
+  napi_value location;
+  if (options->track_locations) {
+    location = CreateLocation(env, <%= node.human %>->base.location);
+  } else {
+    napi_get_null(env, &location);
+  }
   napi_set_named_property(env, result, "location", location);
 
   napi_value errors = ErrorsArrayFromCArray(env, <%= node.human %>->base.errors);
@@ -37,15 +42,15 @@ napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %
   <%- node.fields.each do |field| -%>
   <%- case field -%>
   <%- when Herb::Template::StringField -%>
-  napi_value <%= field.name %> = CreateString(env, <%= node.human %>-><%= field.name %>);
+  napi_value <%= field.name %> = CreateStringFromHbString(env, <%= node.human %>-><%= field.name %>);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
-  <%- when Herb::Template::NodeField -%>
-  napi_value <%= field.name %> = NodeFromCStruct(env, (AST_NODE_T*) <%= node.human %>-><%= field.name %>);
+  <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+  napi_value <%= field.name %> = NodeFromCStruct(env, (AST_NODE_T*) <%= node.human %>-><%= field.name %>, options);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::TokenField -%>
-  napi_value <%= field.name %> = CreateToken(env, <%= node.human %>-><%= field.name %>);
+  napi_value <%= field.name %> = CreateToken(env, <%= node.human %>-><%= field.name %>, options);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::BooleanField -%>
@@ -54,14 +59,60 @@ napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::ArrayField -%>
-  napi_value <%= field.name %> = NodesArrayFromCArray(env, <%= node.human %>-><%= field.name %>);
+  napi_value <%= field.name %> = NodesArrayFromCArray(env, <%= node.human %>-><%= field.name %>, options);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- when Herb::Template::ElementSourceField -%>
-  napi_value <%= field.name %> = CreateStringFromHbString(env, element_source_to_string(<%= node.human %>-><%= field.name %>));
+  napi_value <%= field.name %> = CreateStringFromHbString(env, <%= node.human %>-><%= field.name %>);
+  napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
+
+  <%- when Herb::Template::LocationField -%>
+  napi_value <%= field.name %>;
+  if (options->track_locations && <%= node.human %>-><%= field.name %> != NULL) {
+    <%= field.name %> = CreateLocation(env, *<%= node.human %>-><%= field.name %>);
+  } else {
+    napi_get_null(env, &<%= field.name %>);
+  }
+  napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
+
+  <%- when Herb::Template::PrismSerializedField -%>
+  napi_value <%= field.name %>;
+  if (<%= node.human %>-><%= field.name %>.data != NULL && <%= node.human %>-><%= field.name %>.length > 0) {
+    void* buffer_data;
+    napi_create_buffer_copy(env, <%= node.human %>-><%= field.name %>.length,
+      <%= node.human %>-><%= field.name %>.data, &buffer_data, &<%= field.name %>);
+  } else {
+    napi_get_null(env, &<%= field.name %>);
+  }
+  napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
+
+  <%- when Herb::Template::PrismNodeField -%>
+  napi_value <%= field.name %>;
+  if (<%= node.human %>-><%= field.name %>.node != NULL && <%= node.human %>-><%= field.name %>.parser != NULL) {
+    pm_buffer_t* pm_buffer = pm_buffer_new();
+    herb_prism_node_serialize(<%= node.human %>-><%= field.name %>, pm_buffer);
+
+    if (pm_buffer_length(pm_buffer) > 0) {
+      void* buffer_data;
+      napi_create_buffer_copy(env, pm_buffer_length(pm_buffer), pm_buffer_value(pm_buffer), &buffer_data, &<%= field.name %>);
+    } else {
+      napi_get_null(env, &<%= field.name %>);
+    }
+
+    pm_buffer_free(pm_buffer);
+  } else {
+    napi_get_null(env, &<%= field.name %>);
+  }
+  napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
+
+  <%- when Herb::Template::AnalyzedRubyField, Herb::Template::PrismContextField, Herb::Template::VoidPointerField -%>
+  /* <%= field.name %> is internal parser state, not exposed to JavaScript */
+  napi_value <%= field.name %>;
+  napi_get_null(env, &<%= field.name %>);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
 
   <%- else -%>
+  /* Unhandled field type: <%= field.class.name %> */
   napi_value <%= field.name %>;
   napi_get_null(env, &<%= field.name %>);
   napi_set_named_property(env, result, "<%= field.name %>", <%= field.name %>);
@@ -73,16 +124,18 @@ napi_value <%= node.human %>NodeFromCStruct(napi_env env, <%= node.struct_type %
 }
 <%- end -%>
 
-napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array) {
+napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array, const parser_options_T* options) {
   napi_value result;
   napi_create_array(env, &result);
 
   if (array) {
-    for (size_t i = 0; i < array->size; i++) {
-      AST_NODE_T* child_node = (AST_NODE_T*) hb_array_get(array, i);
+    uint32_t index = 0;
+
+    for (size_t i = 0; i < hb_array_size(array); i++) {
+      AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
       if (child_node) {
-        napi_value js_child = NodeFromCStruct(env, child_node);
-        napi_set_element(env, result, i, js_child);
+        napi_value js_child = NodeFromCStruct(env, child_node, options);
+        napi_set_element(env, result, index++, js_child);
       }
     }
   }
@@ -90,7 +143,7 @@ napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array) {
   return result;
 }
 
-napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node) {
+napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node, const parser_options_T* options) {
   if (!node) {
     napi_value null_value;
     napi_get_null(env, &null_value);
@@ -100,7 +153,7 @@ napi_value NodeFromCStruct(napi_env env, AST_NODE_T* node) {
   switch (node->type) {
   <%- nodes.each do |node| -%>
     case <%= node.type %>:
-      return <%= node.human %>NodeFromCStruct(env, (<%= node.struct_type %>*) node);
+      return <%= node.human %>NodeFromCStruct(env, (<%= node.struct_type %>*) node, options);
       break;
   <%- end -%>
     default:

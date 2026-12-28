@@ -12,23 +12,27 @@ permissions:
 jobs:
   build:
     name: Build
-    runs-on: ubicloud-standard-2
-    timeout-minutes: 10
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
           sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 5
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Install valgrind
+        timeout-minutes: 5
         run: |-
           sudo apt install -y libc6-dbg
           sudo snap install --classic valgrind
@@ -44,29 +48,18 @@ jobs:
       - name: Render Templates
         run: bundle exec rake templates
 
-      - name: Compile Herb
-        run: bundle exec rake make
+      # TODO: Drop `BUNDLE_GEMFILE` and the separate cop test run once https://github.com/rubocop/rubocop-ast/pull/420 is released.
+      - name: RuboCop
+        env:
+          BUNDLE_GEMFILE: gemfiles/rubocop.gemfile
+        run: |-
+          bundle install
+          bundle exec rubocop
+          bundle exec ruby test/rubocop/anonymous_parameters_test.rb
+          bundle exec ruby test/rubocop/includes_assertion_test.rb
 
-      - name: Compile Ruby extension
-        run: bundle exec rake compile
-
-      - name: Run Ruby Tests
-        run: bundle exec rake test
-
-      - name: Steep
-        run: bundle exec steep check
-
-      - name: RBS Inline
-        run: bundle exec rake rbs_inline
-
-      # - name: Sorbet
-      #   run: bundle exec srb tc
-
-      - name: Run C tests
-        run: ./run_herb_tests
-
-      - name: Run valgrind on examples/
-        run: ./bin/valgrind_check_examples
+      - name: Yerba
+        run: bundle exec yerba check
 
       - name: clang-format version
         run: clang-format-21 --version
@@ -74,11 +67,88 @@ jobs:
       - name: Lint
         run: bin/lint
 
+      - name: RBS Validation
+        run: |-
+          bundle exec rbs collection install --frozen
+          bundle exec rbs -Isig validate
+
+      - name: Steep
+        run: bundle exec steep check
+
+      - name: Sorbet
+        run: bundle exec srb tc
+
+      - name: RBS Inline
+        run: bundle exec rake rbs_inline
+
       - name: clang-tidy version
         run: clang-tidy-21 --version
 
       - name: Tidy
         run: bin/tidy
 
-      - name: RuboCop
-        run: bundle exec rubocop
+      - name: Compile Herb
+        run: make native
+
+      - name: Compile Ruby extension
+        run: bundle exec rake compile
+
+      - name: Run Ruby Tests
+        run: bundle exec rake test:all
+
+      - name: Run Prism gem compatibility tests
+        run: |-
+          gem install minitest --version 6.1.0 --no-document
+
+          for version in 1.5.1 1.9.0 2.1.0 2.2.0; do
+            gem install prism --version "$version" --no-document
+            PRISM_VERSION="$version" ruby test/prism_gem_compatibility_test.rb
+          done
+
+      - name: Run C tests
+        run: ./run_herb_tests
+
+      - name: Run allocation benchmark
+        run: make bench_allocs
+
+      - name: Run valgrind on examples/
+        run: ./bin/valgrind_check_examples
+
+      - name: Run valgrind on examples/ with the tracking allocator
+        run: ./bin/valgrind_check_allocations
+
+  ruby:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby:
+          - "3.3"
+          - "3.4"
+          - "4.0"
+          - "4.1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Render Templates
+        run: bundle exec rake templates
+
+      - name: Vendor Prism
+        run: bundle exec rake prism:vendor
+
+      - name: Compile Ruby extension
+        run: bundle exec rake compile
+
+      - name: Run Ruby Tests
+        run: bundle exec rake test:all

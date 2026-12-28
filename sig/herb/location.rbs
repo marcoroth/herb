@@ -1,6 +1,10 @@
 # Generated from lib/herb/location.rb with RBS::Inline
 
 module Herb
+  # : type serialized_location = {
+  # | start: serialized_position,
+  # | end: serialized_position
+  # | }
   class Location
     attr_reader start: Position
 
@@ -14,6 +18,18 @@ module Herb
 
     # : (Integer, Integer, Integer, Integer) -> Location
     def self.[]: (Integer, Integer, Integer, Integer) -> Location
+
+    # : () -> Location
+    def self.zero: () -> Location
+
+    # : (Position) -> bool
+    def contains?: (Position) -> bool
+
+    # : (Location) -> bool
+    def covers?: (Location) -> bool
+
+    # : () -> bool
+    def empty?: () -> bool
 
     # : () -> serialized_location
     def to_hash: () -> serialized_location

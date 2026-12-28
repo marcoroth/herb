@@ -1,0 +1,35 @@
+---
+source: "Engine::CLITest#test_0050_slots exits with 1 when a template does not compile"
+input: "test_0050_slots exits with 1 when a template does not compile"
+---
+TEMPLATE
+
+✘ [RubyParseError] conditional_if_predicate: expected a predicate expression for the `if` statement
+
+    TEMPLATE:2:4:
+      2 │ <% if %>
+        ╵    ~~
+
+  Check the Ruby syntax inside the ERB tag.
+
+✘ [RubyParseError] unexpected_token_close_context: unexpected end-of-input, assuming it is closing the parent top level context
+
+    TEMPLATE:2:9:
+      2 │ <% if %>
+        ╵         ~
+
+  Check the Ruby syntax inside the ERB tag.
+
+✘ [RubyParseError] conditional_term: expected an `end` to close the conditional clause
+
+    TEMPLATE:2:4:
+      2 │ <% if %>
+        ╵    ~~
+
+  Check the Ruby syntax inside the ERB tag.
+
+✘ [MissingERBEndTagError] `<% if %>` started here but never closed with an end tag. The end tag may be in a different scope.
+
+    TEMPLATE:2:1:
+      2 │ <% if %>
+        ╵ ~~~~~~~~

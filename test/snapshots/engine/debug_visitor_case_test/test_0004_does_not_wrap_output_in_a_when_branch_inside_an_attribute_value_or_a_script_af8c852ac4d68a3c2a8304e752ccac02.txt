@@ -1,0 +1,8 @@
+---
+source: "Engine::DebugVisitorCaseTest#test_0004_does not wrap output in a when branch inside an attribute value or a script"
+input: "{source: \"<div class=\\\"<% case @status %><% when :draft %><%= @draft %><% end %>\\\"></div>\\n<script><% case @status %><% when :draft %><%= @draft %><% end %></script>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>], filename: \"app/views/posts/show.html.erb\"}}"
+---
+_buf = ::String.new; _buf << '<div class="'.freeze; case @status; when :draft; _buf << ::Herb::Engine.attr((@draft)); end; _buf << '" data-herb-debug-outline-type="view" data-herb-debug-file-name="show.html.erb" data-herb-debug-file-relative-path="app/views/posts/show.html.erb" data-herb-debug-file-full-path="app/views/posts/show.html.erb" data-herb-debug-attach-to-parent="true"></div>
+<script>'.freeze; case @status; when :draft; _buf << ::Herb::Engine.js((@draft)); end; _buf << '</script>
+'.freeze;
+_buf.to_s

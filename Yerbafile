@@ -1,0 +1,354 @@
+# Yerbafile
+#
+# Formatting rules for Herb's YAML configuration files, enforced with Yerba.
+#
+#   bundle exec yerba check   verify every file matches the rules (exits 1 if not)
+#   bundle exec yerba apply   rewrite the files so they match the rules
+#
+# See: https://github.com/marcoroth/yerba
+
+pipeline:
+  - directives:
+      ensure: true
+      max: 1
+
+  - sequence_indent:
+      style: indented
+
+  - final_newline:
+      count: 1
+
+rules:
+  - files: "config.yml"
+    pipeline:
+      - sort_keys:
+          order:
+            - errors
+            - warnings
+            - parser_options
+            - nodes
+
+      - sort_keys:
+          selector: "errors"
+          order:
+            - fields
+            - types
+
+      - sort_keys:
+          selector: "errors.fields[]"
+          order:
+            - name
+            - type
+
+      - sort_keys:
+          selector: "errors.types[]"
+          order:
+            - name
+            - message
+            - suggestion
+            - fields
+
+      - sort_keys:
+          selector: "errors.types[].message"
+          order:
+            - template
+            - arguments
+
+      - sort_keys:
+          selector: "errors.types[].suggestion"
+          order:
+            - template
+            - arguments
+
+      - sort_keys:
+          selector: "errors.types[].fields[]"
+          order:
+            - name
+            - type
+
+      - sort_keys:
+          selector: "warnings"
+          order:
+            - fields
+            - types
+
+      - sort_keys:
+          selector: "parser_options"
+          order:
+            - fields
+            - internal_fields
+
+      - sort_keys:
+          selector: "parser_options.fields[]"
+          order:
+            - name
+            - type
+            - c_name
+            - count_name
+            - const_name
+            - default
+            - default_ms
+            - nullable
+            - null_sentinel
+            - ruby_unit
+            - lex
+            - only
+            - skip
+            - validator
+            - description
+
+      - sort_keys:
+          selector: "parser_options.internal_fields[]"
+          order:
+            - name
+            - type
+            - default
+
+      - sort:
+          selector: "parser_options.fields"
+          by: name
+
+      - sort:
+          selector: "parser_options.internal_fields"
+          by: name
+
+      - sort_keys:
+          selector: "nodes"
+          order:
+            - fields
+            - types
+
+      - sort_keys:
+          selector: "nodes.types[]"
+          order:
+            - name
+            - fields
+
+      - sort_keys:
+          selector: "nodes.types[].fields[]"
+          order:
+            - name
+            - type
+            - writable
+            - kind
+
+      - quote_style:
+          key_style: plain
+          value_style: double
+
+      - blank_lines:
+          count: 1
+
+      - blank_lines:
+          selector: "errors.fields"
+          count: 1
+
+      - blank_lines:
+          selector: "errors.types"
+          count: 1
+
+      - blank_lines:
+          selector: "errors.types[].message.arguments"
+          count: 0
+
+      - blank_lines:
+          selector: "errors.types[].suggestion.arguments"
+          count: 0
+
+      - blank_lines:
+          selector: "errors.types[].fields"
+          count: 1
+
+      - blank_lines:
+          selector: "parser_options.fields"
+          count: 1
+
+      - blank_lines:
+          selector: "parser_options.internal_fields"
+          count: 1
+
+      - blank_lines:
+          selector: "nodes.types"
+          count: 1
+
+      - blank_lines:
+          selector: "nodes.types[].fields"
+          count: 1
+
+      - blank_lines:
+          selector: "nodes.types[].fields[].kind"
+          count: 0
+
+  - files: "config/options.yml"
+    pipeline:
+      - blank_lines:
+          count: 1
+
+  - files: "config/view_context_methods/**/*.yml"
+    pipeline:
+      - sort_keys:
+          order:
+            - name
+            - source
+            - gem
+            - category
+            - output
+            - description
+            - aliases
+
+      - quote_style:
+          key_style: plain
+          value_style: double
+
+      - quote_style:
+          selector: "description"
+          value_style: literal
+
+      - blank_lines:
+          count: 0
+
+  - files: "config/action_view_helpers/**/*.yml"
+    pipeline:
+      - sort_keys:
+          order:
+            - name
+            - source
+            - gem
+            - output
+            - visibility
+            - receiver
+            - supported
+            - supports_block
+            - signature
+            - documentation_url
+            - attributes_arg
+            - attributes_arg_with_block
+            - transform_style
+            - custom_transform
+            - content
+            - splat
+            - description
+            - tag
+            - arguments
+            - options
+            - block_arguments
+            - special_behaviors
+            - aliases
+
+      - sort_keys:
+          selector: "tag"
+          order:
+            - name
+            - is_void
+            - preferred
+            - detect_style
+            - implicit_attribute
+
+      - sort_keys:
+          selector: "tag.implicit_attribute"
+          order:
+            - name
+            - source
+            - source_with_block
+            - wrapper
+            - wrapper_quotes_arg
+            - splat_override
+            - skip_wrapping_for
+
+      - sort_keys:
+          selector: "content"
+          order:
+            - source
+            - arg_position
+            - skip_if_hash
+            - to_s_suffix_when_single
+            - positional_arguments_with_block
+
+      - sort_keys:
+          selector: "arguments[]"
+          order:
+            - name
+            - position
+            - type
+            - optional
+            - default
+            - splat
+            - description
+
+      - sort_keys:
+          selector: "options[]"
+          order:
+            - name
+            - type
+            - maps_to
+            - description
+
+      - sort_keys:
+          selector: "special_behaviors[]"
+          order:
+            - type
+            - source
+            - attribute
+            - when_attribute
+            - add_attribute
+            - add_value
+            - width_attribute
+            - height_attribute
+            - wrapper
+            - options
+
+      - quote_style:
+          key_style: plain
+          value_style: double
+
+      - quote_style:
+          selector: "description"
+          value_style: literal
+
+      - quote_style:
+          selector: "arguments[].description"
+          value_style: literal
+
+      - quote_style:
+          selector: "options[].description"
+          value_style: literal
+
+      - blank_lines:
+          count: 0
+
+      - blank_lines:
+          count: 1
+          skip_empty: true
+          before:
+            - content
+            - description
+            - tag
+            - arguments
+            - options
+            - block_arguments
+            - special_behaviors
+
+          after:
+            - content
+            - description
+            - tag
+            - arguments
+            - options
+            - block_arguments
+            - special_behaviors
+
+      - blank_lines:
+          selector: "arguments"
+          count: 1
+
+      - blank_lines:
+          selector: "options"
+          count: 1
+
+      - blank_lines:
+          selector: "block_arguments"
+          count: 1
+
+      - blank_lines:
+          selector: "special_behaviors"
+          count: 1

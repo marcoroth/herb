@@ -1,0 +1,115 @@
+# Generated from lib/herb/dev/server.rb with RBS::Inline
+
+module Herb
+  module Dev
+    class Server
+      DEFAULT_PORT: Integer
+
+      HANDSHAKE_TIMEOUT: Integer
+
+      MAX_PENDING_FRAMES: Integer
+
+      ROLES: Array[Symbol]
+
+      ALLOWED_ORIGINS_VARIABLE: String
+
+      DEFAULT_HOST: String
+
+      HOST_VARIABLE: String
+
+      class Client < Struct[untyped]
+        attr_accessor socket(): untyped
+
+        attr_accessor version(): untyped
+
+        attr_accessor mutex(): untyped
+
+        attr_accessor role(): untyped
+
+        attr_accessor pending(): untyped
+
+        def self.new: (?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped) -> instance
+                    | ({ ?socket: untyped, ?version: untyped, ?mutex: untyped, ?role: untyped, ?pending: untyped }) -> instance
+      end
+
+      attr_reader host: String
+
+      attr_reader port: Integer
+
+      attr_reader instance: String
+
+      attr_reader project_path: String?
+
+      # : (String) -> [String, String, Integer]?
+      def self.origin_key: (String) -> [ String, String, Integer ]?
+
+      # : (?String?) -> String
+      def self.resolve_host: (?String?) -> String
+
+      # : (?host: String?, ?port: Integer, ?project_path: String?, ?kind: String, ?allowed_origins: Array[String]) -> void
+      def initialize: (?host: String?, ?port: Integer, ?project_path: String?, ?kind: String, ?allowed_origins: Array[String]) -> void
+
+      # : () -> String
+      def url: () -> String
+
+      # : () -> void
+      def start: () -> void
+
+      # : () -> void
+      def stop: () -> void
+
+      # : (Hash[Symbol, untyped] | String, ?to: Symbol) -> void
+      def broadcast: (Hash[Symbol, untyped] | String, ?to: Symbol) -> void
+
+      # : () { (Symbol, Integer) -> void } -> void
+      def on_client: () { (Symbol, Integer) -> void } -> void
+
+      # : () { () -> Array[Hash[Symbol, untyped]]? } -> void
+      def on_welcome: () { () -> Array[Hash[Symbol, untyped]]? } -> void
+
+      # : (Client) -> void
+      def register: (Client) -> void
+
+      # : (untyped) -> void
+      def unregister: (untyped) -> void
+
+      # : () -> Integer
+      def client_count: () -> Integer
+
+      # : (String, Integer) -> TCPServer
+      def self.bind: (String, Integer) -> TCPServer
+
+      # : (Integer, ?host: String?) -> bool
+      def self.port_available?: (Integer, ?host: String?) -> bool
+
+      # : (?Integer, ?host: String?) -> Integer?
+      def self.find_available_port: (?Integer, ?host: String?) -> Integer?
+
+      # : (Client, String) -> void
+      def handle_text_frame: (Client, String) -> void
+
+      # : (String?) -> bool
+      def allowed_origin?: (String?) -> bool
+
+      private
+
+      # : ([String, String, Integer], [String, String, Integer]) -> bool
+      def origin_matches?: ([ String, String, Integer ], [ String, String, Integer ]) -> bool
+
+      # : (untyped, String) -> void
+      def refuse: (untyped, String) -> void
+
+      # : () -> Array[Hash[Symbol, untyped]]?
+      def broken_entries: () -> Array[Hash[Symbol, untyped]]?
+
+      # : (untyped) -> void
+      def safely_close: (untyped) -> void
+
+      # : (Client) -> void
+      def deliver_pending: (Client) -> void
+
+      # : (untyped) -> void
+      def handle_connection: (untyped) -> void
+    end
+  end
+end

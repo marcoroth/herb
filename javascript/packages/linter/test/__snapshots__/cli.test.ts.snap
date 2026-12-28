@@ -1,7 +1,238 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > \`--all-rules\` replaces the counts from a disabled \`all\` 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        184 enabled | all rules via --all-rules"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > \`--only\` replaces the counts from a disabled \`all\` 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        1 enabled | filtered by --only"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > \`all: enabled: false\` reports no enabled rules and the rest as not enabled 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+✓ test-file-with-errors.html.erb - No issues found
+
+
+ Summary:
+  Checked      1 file
+  Offenses     0 offenses
+  Fixable      0 offenses
+  Rules        0 enabled | 184 not enabled
+
+ No rules enabled:
+  Every linter rule is turned off, so no offenses can be reported.
+  from Herb config: /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+  Enable rules under linter.rules in your .herb.yml, or run herb-lint --all-rules
+  to lint with every rule for a single run.
+
+  https://herb-tools.dev/configuration#setting-the-default-for-all-rules"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > \`all: enabled: false\` swallows the version-skipped rules into \`not enabled\` 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+✓ test-file-with-errors.html.erb - No issues found
+
+
+ Summary:
+  Checked      1 file
+  Offenses     0 offenses
+  Fixable      0 offenses
+  Rules        0 enabled | 184 not enabled
+
+ No rules enabled:
+  Every linter rule is turned off, so no offenses can be reported.
+  from Herb config: /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+  Enable rules under linter.rules in your .herb.yml, or run herb-lint --all-rules
+  to lint with every rule for a single run.
+
+  https://herb-tools.dev/configuration#setting-the-default-for-all-rules"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > \`all: enabled: true\` reports every rule as enabled and nothing else 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        184 enabled"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > \`all: enabled: true\` reports no version-skipped rules 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        184 enabled"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > reports enabled and not-enabled rules when no \`all\` is configured 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > rules opted back in on top of \`all: enabled: false\` count as enabled 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      0 offenses
+  Rules        1 enabled | 183 not enabled"
+`;
+
+exports[`CLI Output Formatting > \`all\` pseudo rule in .herb.yml > \`Rules\` summary line > rules opted out on top of \`all: enabled: true\` count as disabled 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        183 enabled | 1 disabled"
+`;
+
+exports[`CLI Output Formatting > --all-rules > reports every offense for the fixture with --all-rules 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/all-rules.html.erb:
+  2:45 ⚠ Avoid using generic link text such as "click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+  2:18 ⚠ Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+  6:38 ⚠ Avoid using the \`autofocus\` attribute. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+  5:24 ⚠ \`<img>\` \`alt\` prop should not contain "image" or "picture" as screen readers already announce the element as an image. (a11y-no-redundant-image-alt)
+  1:1  ⚠ The navigation landmark should have a unique accessible name via \`aria-label\` or \`aria-labelledby\`. Remember that the name does not need to include "navigation" or "nav" since it will already be announced. (html-navigation-has-label)
+  2:32 ⚠ The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+
+ Most frequent rule offenses:
+  a11y-avoid-generic-link-text (1 offense in 1 file)
+  a11y-no-accesskey-attribute (1 offense in 1 file)
+  a11y-no-autofocus-attribute (1 offense in 1 file)
+  a11y-no-redundant-image-alt (1 offense in 1 file)
+  html-navigation-has-label (1 offense in 1 file)
+
+  ...and 1 more rule with 1 offense
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  6 warnings (6 offenses across 1 file, below --fail-level=error)
+  Fixable      0 offenses
+  Rules        184 enabled | all rules via --all-rules"
+`;
+
+exports[`CLI Output Formatting > --all-rules > reports nothing for the fixture with the default rule set 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+✓ test/fixtures/all-rules.html.erb - No issues found
+
+
+ Summary:
+  Checked      1 file
+  Offenses     0 offenses
+  Fixable      0 offenses
+  Rules        161 enabled | 23 not enabled"
+`;
+
 exports[`CLI Output Formatting > --ignore-disable-comments 1`] = `
-"[error] ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
 
 test/fixtures/ignored.html.erb:8:2
 
@@ -15,7 +246,7 @@ test/fixtures/ignored.html.erb:8:2
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/7] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/ignored.html.erb:6:3
 
@@ -26,10 +257,19 @@ test/fixtures/ignored.html.erb:6:3
       7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
       8 │   <% %> <%# herb:disable erb-no-empty-tags %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/ignored.html.erb
+
+              5 │ 
+          -   6 │   <DIV>hello</DIV>
+          +     │   <div>hello</div>
+              7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/7] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/ignored.html.erb:6:14
 
@@ -40,10 +280,19 @@ test/fixtures/ignored.html.erb:6:14
       7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
       8 │   <% %> <%# herb:disable erb-no-empty-tags %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/ignored.html.erb
+
+              5 │ 
+          -   6 │   <DIV>hello</DIV>
+          +     │   <div>hello</div>
+              7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/7] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/ignored.html.erb:7:3
 
@@ -54,10 +303,19 @@ test/fixtures/ignored.html.erb:7:3
       8 │   <% %> <%# herb:disable erb-no-empty-tags %>
       9 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/ignored.html.erb
+
+              6 │   <DIV>hello</DIV>
+          -   7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
+          +     │   <div>hello</div> <%# herb:disable html-tag-name-lowercase %>
+              8 │   <% %> <%# herb:disable erb-no-empty-tags %>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [4/7] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/ignored.html.erb:7:14
 
@@ -67,6 +325,15 @@ test/fixtures/ignored.html.erb:7:14
         │               ~~~
       8 │   <% %> <%# herb:disable erb-no-empty-tags %>
       9 │ </div>
+
+        Running --fix would correct this to:
+
+        test/fixtures/ignored.html.erb
+
+              6 │   <DIV>hello</DIV>
+          -   7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
+          +     │   <div>hello</div> <%# herb:disable html-tag-name-lowercase %>
+              8 │   <% %> <%# herb:disable erb-no-empty-tags %>
 
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/7] ⎯⎯⎯⎯
@@ -96,6 +363,8 @@ test/fixtures/ignored.html.erb:8:8
       9 │ </div>
      10 │
 
+
+
  Rule offenses:
   html-tag-name-lowercase (4 offenses in 1 file)
   herb-disable-comment-unnecessary (2 offenses in 1 file)
@@ -104,19 +373,340 @@ test/fixtures/ignored.html.erb:8:8
 
  Summary:
   Checked      1 file
-  Offenses     5 errors | 2 warnings (7 offenses across 1 file)
+  Failing      5 errors (5 offenses across 1 file)
+  Not failing  2 warnings (2 offenses across 1 file, below --fail-level=error)
   Note         3 additional offenses reported (would have been ignored)
-  Fixable      7 offenses | 4 autocorrectable using \`--fix\`"
+  Fixable      7 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > --log-level > counts the hidden offenses and suggests the level that reveals them 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  2 info | 1 hint (3 offenses across 1 file, below --fail-level=error)
+  Not shown    3 offenses hidden, show them with --log-level=hint
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > --log-level > doesn't report offenses below the given level 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Not shown    1 offense hidden, show it with --log-level=hint
+  Fixable      0 offenses
+  Rules        160 enabled | 23 not enabled | 1 disabled"
+`;
+
+exports[`CLI Output Formatting > --log-level > prefers the CLI flag over the config file 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Fixable      0 offenses
+  Rules        160 enabled | 23 not enabled | 1 disabled"
+`;
+
+exports[`CLI Output Formatting > --log-level > reads logLevel from the config file 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Not shown    1 offense hidden, show it with --log-level=hint
+  Fixable      0 offenses
+  Rules        160 enabled | 23 not enabled | 1 disabled"
+`;
+
+exports[`CLI Output Formatting > --log-level > still counts hidden offenses towards the exit code 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Offenses     1 hint (1 offense across 1 file)
+  Not shown    1 offense hidden, show it with --log-level=hint
+  Fixable      0 offenses
+  Rules        160 enabled | 23 not enabled | 1 disabled"
+`;
+
+exports[`CLI Output Formatting > --log-level > still reports offenses at or above the given level 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Fixable      0 offenses
+  Rules        160 enabled | 23 not enabled | 1 disabled"
+`;
+
+exports[`CLI Output Formatting > --log-level > with --all-rules > keeps the log level when it is passed explicitly 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Not shown    1 offense hidden, show it with --log-level=hint
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        184 enabled | all rules via --all-rules"
+`;
+
+exports[`CLI Output Formatting > --log-level > with --all-rules > lowers the log level to report the rules it was asked for 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Log level    hint | lowered from warning by --all-rules
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        184 enabled | all rules via --all-rules"
+`;
+
+exports[`CLI Output Formatting > --log-level > with --only > keeps the log level when it is passed explicitly 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Not shown    1 offense hidden, show it with --log-level=hint
+  Fixable      0 offenses
+  Rules        1 enabled | filtered by --only"
+`;
+
+exports[`CLI Output Formatting > --log-level > with --only > lowers the log level to report the rules it was asked for 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=error)
+  Log level    hint | lowered from warning by --only
+  Fixable      0 offenses
+  Rules        1 enabled | filtered by --only"
+`;
+
+exports[`CLI Output Formatting > --log-level > with --only > lowers the log level to the lowest severity of the run 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  3:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+
+ Rule offenses:
+  html-img-require-alt (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 info (1 offense across 1 file, below --fail-level=error)
+  Log level    info | lowered from error by --only
+  Fixable      0 offenses
+  Rules        1 enabled | filtered by --only"
+`;
+
+exports[`CLI Output Formatting > --log-level > with --only > stays quiet when the configured log level hides nothing 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+test-file-with-errors.html.erb:
+  2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        1 enabled | filtered by --only"
+`;
+
+exports[`CLI Output Formatting > Excluded Files > keeps excluded file notices out of JSON on stdout and writes a report for a skipped file 1`] = `
+{
+  "clean": false,
+  "completed": true,
+  "message": null,
+  "offenses": [
+    {
+      "code": "html-img-require-alt",
+      "filename": "test-file-with-errors.html.erb",
+      "location": {
+        "end": {
+          "column": 6,
+          "line": 3,
+        },
+        "start": {
+          "column": 3,
+          "line": 3,
+        },
+      },
+      "message": "Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images.",
+      "severity": "warning",
+      "source": "Herb Linter",
+    },
+    {
+      "code": "html-tag-name-lowercase",
+      "filename": "test-file-with-errors.html.erb",
+      "location": {
+        "end": {
+          "column": 7,
+          "line": 2,
+        },
+        "start": {
+          "column": 3,
+          "line": 2,
+        },
+      },
+      "message": "Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead.",
+      "severity": "error",
+      "source": "Herb Linter",
+    },
+    {
+      "code": "html-tag-name-lowercase",
+      "filename": "test-file-with-errors.html.erb",
+      "location": {
+        "end": {
+          "column": 26,
+          "line": 2,
+        },
+        "start": {
+          "column": 22,
+          "line": 2,
+        },
+      },
+      "message": "Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead.",
+      "severity": "error",
+      "source": "Herb Linter",
+    },
+  ],
+  "summary": {
+    "filesChecked": 1,
+    "filesWithOffenses": 1,
+    "ruleCount": 161,
+    "totalErrors": 2,
+    "totalHints": 0,
+    "totalIgnored": 0,
+    "totalInfo": 0,
+    "totalNotReported": 0,
+    "totalOffenses": 3,
+    "totalWarnings": 1,
+  },
+  "timing": null,
+}
+`;
+
+exports[`CLI Output Formatting > Excluded Files > keeps excluded file notices out of JSON on stdout and writes a report for a skipped file 2`] = `
+"⚠️  Forcing linter on excluded file: test/fixtures/test-file-with-errors.html.erb
+
+"
+`;
+
+exports[`CLI Output Formatting > Excluded Files > keeps excluded file notices out of JSON on stdout and writes a report for a skipped file 3`] = `
+"⚠️  File test/fixtures/test-file-with-errors.html.erb is excluded by configuration patterns. Use --force to lint it anyway.
+"
+`;
+
+exports[`CLI Output Formatting > Excluded Files > skips excluded file in subdirectory with README.md project indicator 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+⚠️  File test/fixtures/subdir/excluded.html.erb is excluded by configuration patterns. Use --force to lint it anyway."
 `;
 
 exports[`CLI Output Formatting > GitHub Actions format escapes special characters in messages 1`] = `
-"::error file=test/fixtures/test-file-with-errors.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.8.5::Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. [html-img-require-alt]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <SPAN>Test content</SPAN>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A      5 │%0A
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
-::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=3,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:3%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │    ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+::warning file=test/fixtures/test-file-with-errors.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. [html-img-require-alt]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <SPAN>Test content</SPAN>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A      5 │%0A
 
-::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=22,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:22%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │                       ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=3,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:3%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │    ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
 
-[error] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=22,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:22%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │                       ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+
+[warning] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
 
 test/fixtures/test-file-with-errors.html.erb:3:3
 
@@ -130,7 +720,7 @@ test/fixtures/test-file-with-errors.html.erb:3:3
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/3] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:3
 
@@ -140,10 +730,19 @@ test/fixtures/test-file-with-errors.html.erb:2:3
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/3] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:22
 
@@ -153,6 +752,17 @@ test/fixtures/test-file-with-errors.html.erb:2:22
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
   html-img-require-alt (1 offense in 1 file)
@@ -160,19 +770,32 @@ test/fixtures/test-file-with-errors.html.erb:2:22
 
  Summary:
   Checked      1 file
-  Offenses     3 errors | 0 warnings (3 offenses across 1 file)
-  Fixable      3 offenses | 2 autocorrectable using \`--fix\`"
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > GitHub Actions format includes rule codes 1`] = `
-"::error file=test/fixtures/no-trailing-newline.html.erb,line=1,col=29,title=erb-require-trailing-newline • @herb-tools/linter@0.8.5::File must end with trailing newline. [erb-require-trailing-newline]%0A%0A%0Atest/fixtures/no-trailing-newline.html.erb:1:29%0A%0A  →   1 │ <div>No trailing newline</div>%0A        │                              ~%0A
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
-[error] File must end with trailing newline. [Correctable] (erb-require-trailing-newline)
+::error file=test/fixtures/no-trailing-newline.html.erb,line=1,col=29,title=erb-require-trailing-newline • @herb-tools/linter@0.12.0::File must end with trailing newline. [erb-require-trailing-newline]%0A%0A%0Atest/fixtures/no-trailing-newline.html.erb:1:29%0A%0A  →   1 │ <div>No trailing newline</div>%0A        │                              ~%0A
+
+[error] File must end with trailing newline. (erb-require-trailing-newline) [Correctable]
 
 test/fixtures/no-trailing-newline.html.erb:1:29
 
   →   1 │ <div>No trailing newline</div>
         │                              ~
+
+        Running --fix would correct this to:
+
+        test/fixtures/no-trailing-newline.html.erb
+
+              1 │ <div>No trailing newline</div>
+          +     │
+
+
 
  Rule offenses:
   erb-require-trailing-newline (1 offense in 1 file)
@@ -180,12 +803,63 @@ test/fixtures/no-trailing-newline.html.erb:1:29
 
  Summary:
   Checked      1 file
-  Offenses     1 error | 0 warnings (1 offense across 1 file)
-  Fixable      1 offense | 1 autocorrectable using \`--fix\`"
+  Offenses     1 error (1 offense across 1 file)
+  Fixable      1 offense | 1 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > GitHub Actions format includes rule codes 2`] = `
-"[error] Remove extra whitespace after \`<%\`. [Correctable] (erb-no-extra-whitespace-inside-tags)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Put the tag on one line as \`<% ... %>\`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block. (erb-closing-tag-indent) [Correctable]
+
+test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:5:0
+
+      3 │ <%
+      4 │   if valid?
+  →   5 │ %>
+        │ ~~
+      6 │   Hello
+      7 │ <% end %>
+
+        Running --fix would correct this to:
+
+        test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb
+
+              2 │ 
+          -   3 │ <%
+          -   4 │   if valid?
+          -   5 │ %>
+          +     │ <% if valid? %>
+              6 │   Hello
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/6] ⎯⎯⎯⎯
+
+[error] Move \`%>\` up to the end of the last line of code. The opening \`<%=\` shares its line with code, so a closing tag alone on a line adds a line that carries nothing. (erb-closing-tag-indent) [Correctable]
+
+test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:11:0
+
+      9 │ <%=  render partial: "post",
+     10 │            as: :post
+  →  11 │ %>
+        │ ~~
+     12 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb
+
+              9 │ <%=  render partial: "post",
+          -  10 │            as: :post
+          -  11 │ %>
+          +     │            as: :post %>
+             12 │
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/6] ⎯⎯⎯⎯
+
+[error] Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags) [Correctable]
 
 test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:1:2
 
@@ -194,10 +868,18 @@ test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:1:2
       2 │ 
       3 │ <%
 
+        Running --fix would correct this to:
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/3] ⎯⎯⎯⎯
+        test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb
 
-[error] Remove extra whitespace before \`%>\`. [Correctable] (erb-no-extra-whitespace-inside-tags)
+          -   1 │ <%  extra_whitespace  %>
+          +     │ <% extra_whitespace  %>
+              2 │
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/6] ⎯⎯⎯⎯
+
+[error] Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags) [Correctable]
 
 test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:1:20
 
@@ -206,32 +888,68 @@ test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:1:20
       2 │ 
       3 │ <%
 
+        Running --fix would correct this to:
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/3] ⎯⎯⎯⎯
+        test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb
 
-[error] Remove extra whitespace after \`<%\`. [Correctable] (erb-no-extra-whitespace-inside-tags)
+          -   1 │ <%  extra_whitespace  %>
+          +     │ <%  extra_whitespace %>
+              2 │
 
-test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:8:2
 
-      6 │ <% end %>
-      7 │ 
-  →   8 │ <%  render partial: "post",
-        │   ~~
-      9 │            as: :post
-     10 │ %>
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [4/6] ⎯⎯⎯⎯
+
+[error] Remove extra whitespace after \`<%=\`. (erb-no-extra-whitespace-inside-tags) [Correctable]
+
+test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:9:3
+
+      7 │ <% end %>
+      8 │ 
+  →   9 │ <%=  render partial: "post",
+        │    ~~
+     10 │            as: :post
+     11 │ %>
+
+        Running --fix would correct this to:
+
+        test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb
+
+              8 │ 
+          -   9 │ <%=  render partial: "post",
+          +     │ <%= render partial: "post",
+             10 │            as: :post
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/6] ⎯⎯⎯⎯
+
+[error] Avoid unused expressions in silent ERB tags. \`<% extra_whitespace %>\` is evaluated but its return value is discarded. Use \`<%= extra_whitespace %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+test/fixtures/erb-no-extra-whitespace-inside-tags.html.erb:1:4
+
+  →   1 │ <%  extra_whitespace  %>
+        │     ~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <%
+
+
 
  Rule offenses:
   erb-no-extra-whitespace-inside-tags (3 offenses in 1 file)
+  erb-closing-tag-indent (2 offenses in 1 file)
+  erb-no-unused-expressions (1 offense in 1 file)
 
 
  Summary:
   Checked      1 file
-  Offenses     3 errors | 0 warnings (3 offenses across 1 file)
-  Fixable      3 offenses | 3 autocorrectable using \`--fix\`"
+  Offenses     6 errors (6 offenses across 1 file)
+  Fixable      6 offenses | 5 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > Ignores disabled rules 1`] = `
-"[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. [Correctable] (html-tag-name-lowercase)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/ignored.html.erb:6:3
 
@@ -242,10 +960,19 @@ test/fixtures/ignored.html.erb:6:3
       7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
       8 │   <% %> <%# herb:disable erb-no-empty-tags %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/ignored.html.erb
+
+              5 │ 
+          -   6 │   <DIV>hello</DIV>
+          +     │   <div>hello</div>
+              7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/2] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/ignored.html.erb:6:14
 
@@ -256,26 +983,258 @@ test/fixtures/ignored.html.erb:6:14
       7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
       8 │   <% %> <%# herb:disable erb-no-empty-tags %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/ignored.html.erb
+
+              5 │ 
+          -   6 │   <DIV>hello</DIV>
+          +     │   <div>hello</div>
+              7 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase %>
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
 
 
  Summary:
   Checked      1 file
-  Offenses     2 errors | 0 warnings | 3 ignored (2 offenses across 1 file)
-  Fixable      2 offenses | 2 autocorrectable using \`--fix\`"
+  Offenses     2 errors (2 offenses across 1 file)
+  Ignored      3 offenses suppressed with herb:disable
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > JUnit output > fails offenses that fail the run even when --log-level hides them 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="herb-lint" tests="1" failures="1" errors="0">
+  <testsuite name="test/fixtures/test-file-with-errors.html.erb" tests="1" failures="1" errors="0" skipped="0" time="0">
+    <testcase classname="test/fixtures/test-file-with-errors.html.erb" name="html-img-require-alt:3:3" file="test/fixtures/test-file-with-errors.html.erb" line="3" time="0">
+      <failure type="warning">Missing required \`alt\` attribute on \`&lt;img&gt;\` tag. Add \`alt=&quot;&quot;\` for decorative images or \`alt=&quot;description&quot;\` for informative images.
+
+test/fixtures/test-file-with-errors.html.erb:3:3
+
+      1 │ &lt;div&gt;
+      2 │   &lt;SPAN&gt;Test content&lt;/SPAN&gt;
+  →   3 │   &lt;img src=&quot;test.jpg&quot;&gt;
+        │    ~~~
+      4 │ &lt;/div&gt;
+      5 │
+
+https://herb-tools.dev/linter/rules/html-img-require-alt</failure>
+    </testcase>
+  </testsuite>
+</testsuites>"
+`;
+
+exports[`CLI Output Formatting > JUnit output > formats JUnit output with a passing testcase for a clean file 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="herb-lint" tests="1" failures="0" errors="0">
+  <testsuite name="test/fixtures/clean-file.html.erb" tests="1" failures="0" errors="0" skipped="0" time="0">
+    <testcase classname="test/fixtures/clean-file.html.erb" name="test/fixtures/clean-file.html.erb" file="test/fixtures/clean-file.html.erb" time="0"/>
+  </testsuite>
+</testsuites>"
+`;
+
+exports[`CLI Output Formatting > JUnit output > formats JUnit output with a testcase per offense, failing only at the fail level 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="herb-lint" tests="3" failures="2" errors="0">
+  <testsuite name="test/fixtures/test-file-with-errors.html.erb" tests="3" failures="2" errors="0" skipped="0" time="0">
+    <testcase classname="test/fixtures/test-file-with-errors.html.erb" name="html-img-require-alt:3:3" file="test/fixtures/test-file-with-errors.html.erb" line="3" time="0">
+      <system-out>[warning] Missing required \`alt\` attribute on \`&lt;img&gt;\` tag. Add \`alt=&quot;&quot;\` for decorative images or \`alt=&quot;description&quot;\` for informative images. (html-img-require-alt)
+
+test/fixtures/test-file-with-errors.html.erb:3:3
+
+      1 │ &lt;div&gt;
+      2 │   &lt;SPAN&gt;Test content&lt;/SPAN&gt;
+  →   3 │   &lt;img src=&quot;test.jpg&quot;&gt;
+        │    ~~~
+      4 │ &lt;/div&gt;
+      5 │</system-out>
+    </testcase>
+    <testcase classname="test/fixtures/test-file-with-errors.html.erb" name="html-tag-name-lowercase:2:3" file="test/fixtures/test-file-with-errors.html.erb" line="2" time="0">
+      <failure type="error">Opening tag name \`&lt;SPAN&gt;\` should be lowercase. Use \`&lt;span&gt;\` instead.
+
+test/fixtures/test-file-with-errors.html.erb:2:3
+
+      1 │ &lt;div&gt;
+  →   2 │   &lt;SPAN&gt;Test content&lt;/SPAN&gt;
+        │    ~~~~
+      3 │   &lt;img src=&quot;test.jpg&quot;&gt;
+      4 │ &lt;/div&gt;
+
+https://herb-tools.dev/linter/rules/html-tag-name-lowercase</failure>
+    </testcase>
+    <testcase classname="test/fixtures/test-file-with-errors.html.erb" name="html-tag-name-lowercase:2:22" file="test/fixtures/test-file-with-errors.html.erb" line="2" time="0">
+      <failure type="error">Closing tag name \`&lt;/SPAN&gt;\` should be lowercase. Use \`&lt;/span&gt;\` instead.
+
+test/fixtures/test-file-with-errors.html.erb:2:22
+
+      1 │ &lt;div&gt;
+  →   2 │   &lt;SPAN&gt;Test content&lt;/SPAN&gt;
+        │                       ~~~~
+      3 │   &lt;img src=&quot;test.jpg&quot;&gt;
+      4 │ &lt;/div&gt;
+
+https://herb-tools.dev/linter/rules/html-tag-name-lowercase</failure>
+    </testcase>
+  </testsuite>
+</testsuites>"
+`;
+
+exports[`CLI Output Formatting > JUnit output > reports a disabled linter as a skipped testcase 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="herb-lint" tests="1" failures="0" errors="0" skipped="1">
+  <testsuite name="herb-lint" tests="1" failures="0" errors="0" skipped="1" time="0">
+    <testcase classname="herb-lint" name="herb-lint" time="0">
+      <skipped message="Linter is disabled in .herb.yml configuration. Use --force to lint anyway.">Linter is disabled in .herb.yml configuration. Use --force to lint anyway.</skipped>
+    </testcase>
+  </testsuite>
+</testsuites>"
+`;
+
+exports[`CLI Output Formatting > JUnit output > reports a missing config file as an error 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="herb-lint" tests="1" failures="0" errors="1" skipped="0">
+  <testsuite name="herb-lint" tests="1" failures="0" errors="1" skipped="0" time="0">
+    <testcase classname="herb-lint" name="herb-lint" time="0">
+      <error message="✗ Config file not found: /test/herb/javascript/packages/linter/does-not-exist/.herb.yml">✗ Config file not found: /test/herb/javascript/packages/linter/does-not-exist/.herb.yml</error>
+    </testcase>
+  </testsuite>
+</testsuites>"
+`;
+
+exports[`CLI Output Formatting > JUnit output > reports a pattern without matching files as an error 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="herb-lint" tests="1" failures="0" errors="1" skipped="0">
+  <testsuite name="herb-lint" tests="1" failures="0" errors="1" skipped="0" time="0">
+    <testcase classname="herb-lint" name="herb-lint" time="0">
+      <error message="✗ No files found matching pattern: test/fixtures/does-not-exist-*.html.erb">✗ No files found matching pattern: test/fixtures/does-not-exist-*.html.erb</error>
+    </testcase>
+  </testsuite>
+</testsuites>"
+`;
+
+exports[`CLI Output Formatting > Multiple outputs > prints only GitHub Actions annotations when every format is written to a file 1`] = `
+"
+::warning file=test/fixtures/test-file-with-errors.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. [html-img-require-alt]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <SPAN>Test content</SPAN>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A      5 │%0A
+
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=3,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:3%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │    ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=22,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:22%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │                       ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+"
+`;
+
+exports[`CLI Output Formatting > Multiple outputs > writes an error report next to the human output for ["test/fixtures/clean-file.html.erb","--config-file","does-not-exist/.herb.yml"] 1`] = `
+"✗ Config file not found: /test/herb/javascript/packages/linter/does-not-exist/.herb.yml
+"
+`;
+
+exports[`CLI Output Formatting > Multiple outputs > writes an error report next to the human output for ["test/fixtures/does-not-exist-*.html.erb"] 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+✗ No files found matching pattern: test/fixtures/does-not-exist-*.html.erb
+"
+`;
+
+exports[`CLI Output Formatting > New rules available hint > keeps the space before the version label inside the gray sequence 1`] = `"  ]8;;https://herb-tools.dev/linter/rules/svg-tag-name-capitalization\\[37msvg-tag-name-capitalization[0m]8;;\\[90m (introduced in 0.4.2)[0m"`;
+
+exports[`CLI Output Formatting > allows tag.attributes in attribute position 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/actionview.herb.yml
+
+[warning] Avoid using \`tag.attributes\` to set all attributes on \`<div>\`. Use \`tag.div\` or add the attributes directly to the \`<div>\` tag instead. (actionview-no-unnecessary-tag-attributes) [Correctable]
+
+test/fixtures/tag-attributes.html.erb:1:0
+
+  →   1 │ <div <%= tag.attributes(class: ["one", "two", "three"]) %>>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   Content
+      3 │ </div>
+
+        Running --fix would correct this to:
+
+        test/fixtures/tag-attributes.html.erb
+
+          -   1 │ <div <%= tag.attributes(class: ["one", "two", "three"]) %>>
+          +     │ <%= tag.div(class: ["one", "two", "three"]) do %>
+              2 │   Content
+          -   3 │ </div>
+          +     │ <% end %>
+              4 │
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/3] ⎯⎯⎯⎯
+
+[warning] Avoid using \`tag.attributes\` to set all attributes on \`<input>\`. Use \`tag.input\` or add the attributes directly to the \`<input>\` tag instead. (actionview-no-unnecessary-tag-attributes) [Correctable]
+
+test/fixtures/tag-attributes.html.erb:5:0
+
+      3 │ </div>
+      4 │ 
+  →   5 │ <input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │ 
+      7 │ <button class="primary" <%= tag.attributes(id: "cta", aria: { expanded: false }) %>>Click</button>
+
+        Running --fix would correct this to:
+
+        test/fixtures/tag-attributes.html.erb
+
+              4 │ 
+          -   5 │ <input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>
+          +     │ <%= tag.input(type: :text, aria: { label: "Search" }) %>
+              6 │
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/3] ⎯⎯⎯⎯
+
+[warning] Avoid using \`tag.attributes\` with only static values. Use \`id="cta" aria-expanded="false"\` instead. (actionview-no-unnecessary-tag-attributes) [Correctable]
+
+test/fixtures/tag-attributes.html.erb:7:24
+
+      5 │ <input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>
+      6 │ 
+  →   7 │ <button class="primary" <%= tag.attributes(id: "cta", aria: { expanded: false }) %>>Click</button>
+        │                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      8 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/tag-attributes.html.erb
+
+              6 │ 
+          -   7 │ <button class="primary" <%= tag.attributes(id: "cta", aria: { expanded: false }) %>>Click</button>
+          +     │ <button class="primary" id="cta" aria-expanded="false">Click</button>
+              8 │
+
+
+
+ Rule offenses:
+  actionview-no-unnecessary-tag-attributes (3 offenses in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  3 warnings (3 offenses across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 3 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > diplays only parsers errors if one is present 1`] = `
-"[error] Unexpected Token. Expected: \`TOKEN_IDENTIFIER, TOKEN_AT, TOKEN_ERB_START,TOKEN_WHITESPACE, or TOKEN_NEWLINE\`, found: \`TOKEN_CHARACTER\`. (\`UNEXPECTED_ERROR\`) (parser-no-errors)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
-test/fixtures/parser-errors.html.erb:2:16
+[error] Missing whitespace between attributes at (2:22). \`alt\` is parsed as the start of a new attribute. (\`MISSING_WHITESPACE_BETWEEN_ATTRIBUTES_ERROR\`) (parser-no-errors)
+
+test/fixtures/parser-errors.html.erb:2:22
 
       1 │ <div id=test class=foo>
-  →   2 │   <img src=image.jpg>
-        │                 ~
+  →   2 │   <img src="image.jpg"alt="Image">
+        │                       ~~~
       3 │ </div>
       4 │
+
+
 
  Rule offenses:
   parser-no-errors (1 offense in 1 file)
@@ -283,12 +1242,15 @@ test/fixtures/parser-errors.html.erb:2:16
 
  Summary:
   Checked      1 file
-  Offenses     1 error | 0 warnings (1 offense across 1 file)
-  Fixable      1 offense"
+  Offenses     1 error (1 offense across 1 file)
+  Fixable      0 offenses
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > displays most violated rules with multiple offenses 1`] = `
-"[error] Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. (html-anchor-require-href)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
 
 test/fixtures/multiple-rule-offenses.html.erb:5:3
 
@@ -302,7 +1264,7 @@ test/fixtures/multiple-rule-offenses.html.erb:5:3
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/14] ⎯⎯⎯⎯
 
-[error] Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. (html-anchor-require-href)
+[error] Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
 
 test/fixtures/multiple-rule-offenses.html.erb:10:1
 
@@ -316,7 +1278,7 @@ test/fixtures/multiple-rule-offenses.html.erb:10:1
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/14] ⎯⎯⎯⎯
 
-[error] Add an \`href\` attribute to \`<a>\` to ensure it is focusable and accessible. (html-anchor-require-href)
+[error] Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
 
 test/fixtures/multiple-rule-offenses.html.erb:10:4
 
@@ -330,7 +1292,7 @@ test/fixtures/multiple-rule-offenses.html.erb:10:4
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/14] ⎯⎯⎯⎯
 
-[warning] Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. [Correctable] (html-attribute-double-quotes)
+[warning] Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
 
 test/fixtures/multiple-rule-offenses.html.erb:3:20
 
@@ -341,10 +1303,19 @@ test/fixtures/multiple-rule-offenses.html.erb:3:20
       4 │   <img />
       5 │   <a class="" class="">Link 1</a>
 
+        Running --fix would correct this to:
+
+        test/fixtures/multiple-rule-offenses.html.erb
+
+              2 │ 
+          -   3 │ <div id=test1 class='' data-value=bar>
+          +     │ <div id=test1 class="" data-value=bar>
+              4 │   <img />
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [4/14] ⎯⎯⎯⎯
 
-[error] Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. [Correctable] (html-attribute-values-require-quotes)
+[error] Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
 
 test/fixtures/multiple-rule-offenses.html.erb:3:8
 
@@ -355,10 +1326,19 @@ test/fixtures/multiple-rule-offenses.html.erb:3:8
       4 │   <img />
       5 │   <a class="" class="">Link 1</a>
 
+        Running --fix would correct this to:
+
+        test/fixtures/multiple-rule-offenses.html.erb
+
+              2 │ 
+          -   3 │ <div id=test1 class='' data-value=bar>
+          +     │ <div id="test1" class='' data-value=bar>
+              4 │   <img />
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/14] ⎯⎯⎯⎯
 
-[error] Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. [Correctable] (html-attribute-values-require-quotes)
+[error] Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
 
 test/fixtures/multiple-rule-offenses.html.erb:3:34
 
@@ -369,10 +1349,19 @@ test/fixtures/multiple-rule-offenses.html.erb:3:34
       4 │   <img />
       5 │   <a class="" class="">Link 1</a>
 
+        Running --fix would correct this to:
+
+        test/fixtures/multiple-rule-offenses.html.erb
+
+              2 │ 
+          -   3 │ <div id=test1 class='' data-value=bar>
+          +     │ <div id=test1 class='' data-value="bar">
+              4 │   <img />
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [6/14] ⎯⎯⎯⎯
 
-[error] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+[warning] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
 
 test/fixtures/multiple-rule-offenses.html.erb:4:3
 
@@ -386,7 +1375,7 @@ test/fixtures/multiple-rule-offenses.html.erb:4:3
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [7/14] ⎯⎯⎯⎯
 
-[error] Duplicate attribute \`class\` found on tag. Remove the duplicate occurrence. (html-no-duplicate-attributes)
+[error] Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
 
 test/fixtures/multiple-rule-offenses.html.erb:5:14
 
@@ -442,14 +1431,14 @@ test/fixtures/multiple-rule-offenses.html.erb:5:14
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [11/14] ⎯⎯⎯⎯
 
-[error] Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+[warning] Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
 
-test/fixtures/multiple-rule-offenses.html.erb:8:0
+test/fixtures/multiple-rule-offenses.html.erb:8:1
 
       6 │ </div>
       7 │ 
   →   8 │ <h1></h1>
-        │ ~~~~~~~~~
+        │  ~~
       9 │ 
      10 │ <a><a>Nested</a></a>
 
@@ -470,16 +1459,27 @@ test/fixtures/multiple-rule-offenses.html.erb:10:4
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [13/14] ⎯⎯⎯⎯
 
-[error] Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. [Correctable] (html-no-self-closing)
+[error] Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
 
-test/fixtures/multiple-rule-offenses.html.erb:4:2
+test/fixtures/multiple-rule-offenses.html.erb:4:7
 
       2 │ 
       3 │ <div id=test1 class='' data-value=bar>
   →   4 │   <img />
-        │   ~~~~~~~
+        │        ~~
       5 │   <a class="" class="">Link 1</a>
       6 │ </div>
+
+        Running --fix would correct this to:
+
+        test/fixtures/multiple-rule-offenses.html.erb
+
+              3 │ <div id=test1 class='' data-value=bar>
+          -   4 │   <img />
+          +     │   <img>
+              5 │   <a class="" class="">Link 1</a>
+
+
 
  Most frequent rule offenses:
   html-anchor-require-href (3 offenses in 1 file)
@@ -493,12 +1493,16 @@ test/fixtures/multiple-rule-offenses.html.erb:4:2
 
  Summary:
   Checked      1 file
-  Offenses     10 errors | 4 warnings (14 offenses across 1 file)
-  Fixable      14 offenses | 4 autocorrectable using \`--fix\`"
+  Failing      8 errors (8 offenses across 1 file)
+  Not failing  6 warnings (6 offenses across 1 file, below --fail-level=error)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > displays rule offenses when showing all rules 1`] = `
-"[error] Attribute value should be quoted: \`id="test"\`. Always wrap attribute values in quotes. [Correctable] (html-attribute-values-require-quotes)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Attribute value should be quoted: \`id="test"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
 
 test/fixtures/few-rule-offenses.html.erb:2:8
 
@@ -508,10 +1512,19 @@ test/fixtures/few-rule-offenses.html.erb:2:8
       3 │   <img src=image>
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/few-rule-offenses.html.erb
+
+              1 │ <!-- Just a few different rule offenses to test "Rule offenses:" vs "Most frequent rule offenses:" -->
+          -   2 │ <div id=test class=foo>
+          +     │ <div id="test" class=foo>
+              3 │   <img src=image>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/6] ⎯⎯⎯⎯
 
-[error] Attribute value should be quoted: \`class="foo"\`. Always wrap attribute values in quotes. [Correctable] (html-attribute-values-require-quotes)
+[error] Attribute value should be quoted: \`class="foo"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
 
 test/fixtures/few-rule-offenses.html.erb:2:19
 
@@ -521,10 +1534,19 @@ test/fixtures/few-rule-offenses.html.erb:2:19
       3 │   <img src=image>
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/few-rule-offenses.html.erb
+
+              1 │ <!-- Just a few different rule offenses to test "Rule offenses:" vs "Most frequent rule offenses:" -->
+          -   2 │ <div id=test class=foo>
+          +     │ <div id=test class="foo">
+              3 │   <img src=image>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/6] ⎯⎯⎯⎯
 
-[error] Attribute value should be quoted: \`src="image"\`. Always wrap attribute values in quotes. [Correctable] (html-attribute-values-require-quotes)
+[error] Attribute value should be quoted: \`src="image"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
 
 test/fixtures/few-rule-offenses.html.erb:3:11
 
@@ -535,10 +1557,19 @@ test/fixtures/few-rule-offenses.html.erb:3:11
       4 │ </div>
       5 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/few-rule-offenses.html.erb
+
+              2 │ <div id=test class=foo>
+          -   3 │   <img src=image>
+          +     │   <img src="image">
+              4 │ </div>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/6] ⎯⎯⎯⎯
 
-[error] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+[warning] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
 
 test/fixtures/few-rule-offenses.html.erb:3:3
 
@@ -554,27 +1585,29 @@ test/fixtures/few-rule-offenses.html.erb:3:3
 
 [error] Duplicate ID \`duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
 
-test/fixtures/few-rule-offenses.html.erb:9:5
+test/fixtures/few-rule-offenses.html.erb:9:8
 
       7 │ 
       8 │ <div id="duplicate"></div>
   →   9 │ <div id="duplicate"></div>
-        │      ~~~~~~~~~~~~~~
+        │         ~~~~~~~~~~~
      10 │
 
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/6] ⎯⎯⎯⎯
 
-[error] Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+[warning] Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
 
-test/fixtures/few-rule-offenses.html.erb:6:0
+test/fixtures/few-rule-offenses.html.erb:6:1
 
       4 │ </div>
       5 │ 
   →   6 │ <h1></h1>
-        │ ~~~~~~~~~
+        │  ~~
       7 │ 
       8 │ <div id="duplicate"></div>
+
+
 
  Rule offenses:
   html-attribute-values-require-quotes (3 offenses in 1 file)
@@ -585,16 +1618,20 @@ test/fixtures/few-rule-offenses.html.erb:6:0
 
  Summary:
   Checked      1 file
-  Offenses     6 errors | 0 warnings (6 offenses across 1 file)
-  Fixable      6 offenses | 3 autocorrectable using \`--fix\`"
+  Failing      4 errors (4 offenses across 1 file)
+  Not failing  2 warnings (2 offenses across 1 file, below --fail-level=error)
+  Fixable      6 offenses | 3 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats GitHub Actions output correctly for bad file 1`] = `
-"::error file=test/fixtures/bad-file.html.erb,line=1,col=1,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/bad-file.html.erb:1:1%0A%0A  →   1 │ <SPAN>Bad file</SPAN>%0A        │  ~~~~%0A      2 │%0A
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
-::error file=test/fixtures/bad-file.html.erb,line=1,col=16,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/bad-file.html.erb:1:16%0A%0A  →   1 │ <SPAN>Bad file</SPAN>%0A        │                 ~~~~%0A      2 │%0A
+::error file=test/fixtures/bad-file.html.erb,line=1,col=1,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/bad-file.html.erb:1:1%0A%0A  →   1 │ <SPAN>Bad file</SPAN>%0A        │  ~~~~%0A      2 │%0A
 
-[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [Correctable] (html-tag-name-lowercase)
+::error file=test/fixtures/bad-file.html.erb,line=1,col=16,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/bad-file.html.erb:1:16%0A%0A  →   1 │ <SPAN>Bad file</SPAN>%0A        │                 ~~~~%0A      2 │%0A
+
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/bad-file.html.erb:1:1
 
@@ -602,10 +1639,18 @@ test/fixtures/bad-file.html.erb:1:1
         │  ~~~~
       2 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/bad-file.html.erb
+
+          -   1 │ <SPAN>Bad file</SPAN>
+          +     │ <span>Bad file</span>
+              2 │
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/2] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/bad-file.html.erb:1:16
 
@@ -613,33 +1658,49 @@ test/fixtures/bad-file.html.erb:1:16
         │                 ~~~~
       2 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/bad-file.html.erb
+
+          -   1 │ <SPAN>Bad file</SPAN>
+          +     │ <span>Bad file</span>
+              2 │
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
 
 
  Summary:
   Checked      1 file
-  Offenses     2 errors | 0 warnings (2 offenses across 1 file)
-  Fixable      2 offenses | 2 autocorrectable using \`--fix\`"
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats GitHub Actions output correctly for clean file 1`] = `
-"✓ test/fixtures/clean-file.html.erb - No issues found
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+✓ test/fixtures/clean-file.html.erb - No issues found
 
 
  Summary:
   Checked      1 file
-  Offenses     0 offenses"
+  Offenses     0 offenses
+  Fixable      0 offenses
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats GitHub Actions output correctly for file with errors 1`] = `
-"::error file=test/fixtures/test-file-with-errors.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.8.5::Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. [html-img-require-alt]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <SPAN>Test content</SPAN>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A      5 │%0A
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
-::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=3,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:3%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │    ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+::warning file=test/fixtures/test-file-with-errors.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. [html-img-require-alt]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <SPAN>Test content</SPAN>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A      5 │%0A
 
-::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=22,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:22%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │                       ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=3,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:3%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │    ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
 
-[error] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=22,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:22%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │                       ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+
+[warning] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
 
 test/fixtures/test-file-with-errors.html.erb:3:3
 
@@ -653,7 +1714,7 @@ test/fixtures/test-file-with-errors.html.erb:3:3
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/3] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:3
 
@@ -663,10 +1724,19 @@ test/fixtures/test-file-with-errors.html.erb:2:3
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/3] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:22
 
@@ -676,6 +1746,17 @@ test/fixtures/test-file-with-errors.html.erb:2:22
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
   html-img-require-alt (1 offense in 1 file)
@@ -683,12 +1764,16 @@ test/fixtures/test-file-with-errors.html.erb:2:22
 
  Summary:
   Checked      1 file
-  Offenses     3 errors | 0 warnings (3 offenses across 1 file)
-  Fixable      3 offenses | 2 autocorrectable using \`--fix\`"
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats GitHub Actions output with --format=github option 1`] = `
-"[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [Correctable] (html-tag-name-lowercase)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-simple.html.erb:2:3
 
@@ -698,10 +1783,19 @@ test/fixtures/test-file-simple.html.erb:2:3
       3 │ </div>
       4 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-simple.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │ </div>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/2] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-simple.html.erb:2:22
 
@@ -711,14 +1805,26 @@ test/fixtures/test-file-simple.html.erb:2:22
       3 │ </div>
       4 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-simple.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │ </div>
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
 
 
  Summary:
   Checked      1 file
-  Offenses     2 errors | 0 warnings (2 offenses across 1 file)
-  Fixable      2 offenses | 2 autocorrectable using \`--fix\`"
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats JSON output correctly for bad file 1`] = `
@@ -765,11 +1871,12 @@ exports[`CLI Output Formatting > formats JSON output correctly for bad file 1`] 
   "summary": {
     "filesChecked": 1,
     "filesWithOffenses": 1,
-    "ruleCount": 46,
+    "ruleCount": 161,
     "totalErrors": 2,
     "totalHints": 0,
     "totalIgnored": 0,
     "totalInfo": 0,
+    "totalNotReported": 0,
     "totalOffenses": 2,
     "totalWarnings": 0,
   },
@@ -786,11 +1893,12 @@ exports[`CLI Output Formatting > formats JSON output correctly for clean file 1`
   "summary": {
     "filesChecked": 1,
     "filesWithOffenses": 0,
-    "ruleCount": 46,
+    "ruleCount": 161,
     "totalErrors": 0,
     "totalHints": 0,
     "totalIgnored": 0,
     "totalInfo": 0,
+    "totalNotReported": 0,
     "totalOffenses": 0,
     "totalWarnings": 0,
   },
@@ -818,7 +1926,7 @@ exports[`CLI Output Formatting > formats JSON output correctly for file with err
         },
       },
       "message": "Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images.",
-      "severity": "error",
+      "severity": "warning",
       "source": "Herb Linter",
     },
     {
@@ -859,20 +1967,23 @@ exports[`CLI Output Formatting > formats JSON output correctly for file with err
   "summary": {
     "filesChecked": 1,
     "filesWithOffenses": 1,
-    "ruleCount": 46,
-    "totalErrors": 3,
+    "ruleCount": 161,
+    "totalErrors": 2,
     "totalHints": 0,
     "totalIgnored": 0,
     "totalInfo": 0,
+    "totalNotReported": 0,
     "totalOffenses": 3,
-    "totalWarnings": 0,
+    "totalWarnings": 1,
   },
   "timing": null,
 }
 `;
 
 exports[`CLI Output Formatting > formats detailed error output correctly 1`] = `
-"[error] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[warning] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
 
 test/fixtures/test-file-with-errors.html.erb:3:3
 
@@ -886,7 +1997,7 @@ test/fixtures/test-file-with-errors.html.erb:3:3
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/3] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:3
 
@@ -896,10 +2007,19 @@ test/fixtures/test-file-with-errors.html.erb:2:3
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/3] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:22
 
@@ -909,6 +2029,17 @@ test/fixtures/test-file-with-errors.html.erb:2:22
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
   html-img-require-alt (1 offense in 1 file)
@@ -916,29 +2047,38 @@ test/fixtures/test-file-with-errors.html.erb:2:22
 
  Summary:
   Checked      1 file
-  Offenses     3 errors | 0 warnings (3 offenses across 1 file)
-  Fixable      3 offenses | 2 autocorrectable using \`--fix\`"
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats simple output correctly 1`] = `
-"test/fixtures/test-file-simple.html.erb:
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/test-file-simple.html.erb:
   2:3  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
   2:22 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
 
 
  Summary:
   Checked      1 file
-  Offenses     2 errors | 0 warnings (2 offenses across 1 file)
-  Fixable      2 offenses | 2 autocorrectable using \`--fix\`"
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats simple output for bad-file correctly 1`] = `
-"test/fixtures/bad-file.html.erb:
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/bad-file.html.erb:
   1:1  ✗ Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
   1:16 ✗ Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
 
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
@@ -946,30 +2086,39 @@ exports[`CLI Output Formatting > formats simple output for bad-file correctly 1`
 
  Summary:
   Checked      1 file
-  Offenses     2 errors | 0 warnings (2 offenses across 1 file)
-  Fixable      2 offenses | 2 autocorrectable using \`--fix\`"
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > formats success output correctly 1`] = `
-"✓ test/fixtures/clean-file.html.erb - No issues found
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+✓ test/fixtures/clean-file.html.erb - No issues found
 
 
  Summary:
   Checked      1 file
-  Offenses     0 offenses"
+  Offenses     0 offenses
+  Fixable      0 offenses
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > handles boolean attributes 1`] = `
-"✓ test/fixtures/boolean-attribute.html.erb - No issues found
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+✓ test/fixtures/boolean-attribute.html.erb - No issues found
 
 
  Summary:
   Checked      1 file
-  Offenses     0 offenses"
+  Offenses     0 offenses
+  Fixable      0 offenses
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > handles multiple errors correctly 1`] = `
-"[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [Correctable] (html-tag-name-lowercase)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/bad-file.html.erb:1:1
 
@@ -977,10 +2126,18 @@ test/fixtures/bad-file.html.erb:1:1
         │  ~~~~
       2 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/bad-file.html.erb
+
+          -   1 │ <SPAN>Bad file</SPAN>
+          +     │ <span>Bad file</span>
+              2 │
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/2] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/bad-file.html.erb:1:16
 
@@ -988,72 +2145,67 @@ test/fixtures/bad-file.html.erb:1:16
         │                 ~~~~
       2 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/bad-file.html.erb
+
+          -   1 │ <SPAN>Bad file</SPAN>
+          +     │ <span>Bad file</span>
+              2 │
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
 
 
  Summary:
   Checked      1 file
-  Offenses     2 errors | 0 warnings (2 offenses across 1 file)
-  Fixable      2 offenses | 2 autocorrectable using \`--fix\`"
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > herb:disable rules 1`] = `
-"[error] Use \`<%#\` instead of \`<% #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`). [Correctable] (erb-comment-syntax)
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Use \`<%#\` instead of \`<% #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`). (erb-comment-syntax) [Correctable]
 
 test/fixtures/disabled-1.html.erb:12:19
 
      10 │   <div>hello</div> <%# herb:disable %>
      11 │ 
   →  12 │   <div>hello</div> <% # herb:disable %>
-        │                    ~~~~~~~~~~~~~~~~~~~~
+        │                    ~~~~
      13 │ 
      14 │   <div>hello</div> <%# herb:disable html-tag-name-lowercase %>
+
+        Running --fix would correct this to:
+
+        test/fixtures/disabled-1.html.erb
+
+             11 │ 
+          -  12 │   <div>hello</div> <% # herb:disable %>
+          +     │   <div>hello</div> <%# herb:disable %>
+             13 │
 
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/8] ⎯⎯⎯⎯
 
-[warning] Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
+[error] \`herb:disable\` comment is missing rule names. Specify \`all\` or list specific rules to disable. (herb-disable-comment-missing-rules)
 
-test/fixtures/disabled-1.html.erb:2:36
+test/fixtures/disabled-1.html.erb:10:19
 
-      1 │ <div>
-  →   2 │   <DIV>hello</DIV> <%# herb:disable all, html-tag-name-lowercase %>
-        │                                     ~~~
-      3 │ 
-      4 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, all %>
+      8 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, 
+        │ html-tag-name-lowercase %>
+      9 │ 
+  →  10 │   <div>hello</div> <%# herb:disable %>
+        │                    ~~~~~~~~~~~~~~~~~~~
+     11 │ 
+     12 │   <div>hello</div> <% # herb:disable %>
 
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/8] ⎯⎯⎯⎯
-
-[warning] Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
-
-test/fixtures/disabled-1.html.erb:4:61
-
-      2 │   <DIV>hello</DIV> <%# herb:disable all, html-tag-name-lowercase %>
-      3 │ 
-  →   4 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, all %>
-        │                                                              ~~~
-      5 │ 
-      6 │   <DIV>hello</DIV> <%# herb:disable all, all %>
-
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/8] ⎯⎯⎯⎯
-
-[warning] Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
-
-test/fixtures/disabled-1.html.erb:6:36
-
-      4 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, all %>
-      5 │ 
-  →   6 │   <DIV>hello</DIV> <%# herb:disable all, all %>
-        │                                     ~~~
-      7 │ 
-      8 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, 
-        │ html-tag-name-lowercase %>
-
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [4/8] ⎯⎯⎯⎯
 
 [warning] Duplicate rule \`all\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
 
@@ -1068,7 +2220,7 @@ test/fixtures/disabled-1.html.erb:6:41
         │ html-tag-name-lowercase %>
 
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/8] ⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/8] ⎯⎯⎯⎯
 
 [warning] Duplicate rule \`html-tag-name-lowercase\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
 
@@ -1083,19 +2235,46 @@ test/fixtures/disabled-1.html.erb:8:61
      10 │   <div>hello</div> <%# herb:disable %>
 
 
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [4/8] ⎯⎯⎯⎯
+
+[warning] Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
+
+test/fixtures/disabled-1.html.erb:2:36
+
+      1 │ <div>
+  →   2 │   <DIV>hello</DIV> <%# herb:disable all, html-tag-name-lowercase %>
+        │                                     ~~~
+      3 │ 
+      4 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, all %>
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/8] ⎯⎯⎯⎯
+
+[warning] Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
+
+test/fixtures/disabled-1.html.erb:4:61
+
+      2 │   <DIV>hello</DIV> <%# herb:disable all, html-tag-name-lowercase %>
+      3 │ 
+  →   4 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, all %>
+        │                                                              ~~~
+      5 │ 
+      6 │   <DIV>hello</DIV> <%# herb:disable all, all %>
+
+
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [6/8] ⎯⎯⎯⎯
 
-[error] \`herb:disable\` comment is missing rule names. Specify \`all\` or list specific rules to disable. (herb-disable-comment-missing-rules)
+[warning] Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
 
-test/fixtures/disabled-1.html.erb:10:19
+test/fixtures/disabled-1.html.erb:6:36
 
+      4 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, all %>
+      5 │ 
+  →   6 │   <DIV>hello</DIV> <%# herb:disable all, all %>
+        │                                     ~~~
+      7 │ 
       8 │   <DIV>hello</DIV> <%# herb:disable html-tag-name-lowercase, 
         │ html-tag-name-lowercase %>
-      9 │ 
-  →  10 │   <div>hello</div> <%# herb:disable %>
-        │                    ~~~~~~~~~~~~~~~~~~~
-     11 │ 
-     12 │   <div>hello</div> <% # herb:disable %>
 
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [7/8] ⎯⎯⎯⎯
@@ -1111,6 +2290,8 @@ test/fixtures/disabled-1.html.erb:14:19
      15 │ </div>
      16 │
 
+
+
  Rule offenses:
   herb-disable-comment-no-redundant-all (3 offenses in 1 file)
   herb-disable-comment-no-duplicate-rules (2 offenses in 1 file)
@@ -1121,83 +2302,15 @@ test/fixtures/disabled-1.html.erb:14:19
 
  Summary:
   Checked      1 file
-  Offenses     2 errors | 6 warnings | 8 ignored (8 offenses across 1 file)
-  Fixable      8 offenses | 1 autocorrectable using \`--fix\`"
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  6 warnings (6 offenses across 1 file, below --fail-level=error)
+  Ignored      8 offenses suppressed with herb:disable
+  Fixable      8 offenses | 1 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;
 
 exports[`CLI Output Formatting > herb:disable rules 2`] = `
-"[warning] Unknown rule \`this-rule-doesnt-exist\`. Did you mean \`erb-no-empty-tags\`? (herb-disable-comment-valid-rule-name)
-
-test/fixtures/disabled-2.html.erb:4:30
-
-      2 │   <% %> <%# herb:disable erb-no-empty-tags, html-tag-name-lowercase %>
-      3 │ 
-  →   4 │   <DIV></DIV><%# herb:disable this-rule-doesnt-exist %>
-        │                               ~~~~~~~~~~~~~~~~~~~~~~
-      5 │ 
-      6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
-
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/13] ⎯⎯⎯⎯
-
-[warning] Unknown rule \`this-rule-doesnt-exist\`. Did you mean \`erb-no-empty-tags\`? (herb-disable-comment-valid-rule-name)
-
-test/fixtures/disabled-2.html.erb:6:35
-
-      4 │   <DIV></DIV><%# herb:disable this-rule-doesnt-exist %>
-      5 │ 
-  →   6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
-        │                                    ~~~~~~~~~~~~~~~~~~~~~~
-      7 │ 
-      8 │   <DIV></DIV><%# herb:disable html-tag-name-lowercase, 
-        │ this-rule-doesnt-exist %>
-
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/13] ⎯⎯⎯⎯
-
-[warning] Unknown rule \`this-rule-doesnt-exist\`. Did you mean \`erb-no-empty-tags\`? (herb-disable-comment-valid-rule-name)
-
-test/fixtures/disabled-2.html.erb:8:55
-
-      6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
-      7 │ 
-  →   8 │   <DIV></DIV><%# herb:disable html-tag-name-lowercase, 
-        │ this-rule-doesnt-exist %>
-        │                                                        ~~~~~~~~~~~~~~~~~~~~~~
-      9 │ 
-     10 │   <DIV></DIV><%# herb:disable herb %>
-
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/13] ⎯⎯⎯⎯
-
-[warning] Unknown rule \`herb\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
-
-test/fixtures/disabled-2.html.erb:10:30
-
-      8 │   <DIV></DIV><%# herb:disable html-tag-name-lowercase, 
-        │ this-rule-doesnt-exist %>
-      9 │ 
-  →  10 │   <DIV></DIV><%# herb:disable herb %>
-        │                               ~~~~
-     11 │ 
-     12 │   <DIV></DIV><%# herb:disable disable %>
-
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [4/13] ⎯⎯⎯⎯
-
-[warning] Unknown rule \`disable\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
-
-test/fixtures/disabled-2.html.erb:12:30
-
-     10 │   <DIV></DIV><%# herb:disable herb %>
-     11 │ 
-  →  12 │   <DIV></DIV><%# herb:disable disable %>
-        │                               ~~~~~~~
-     13 │ </div>
-     14 │
-
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/13] ⎯⎯⎯⎯
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
 [warning] Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
 
@@ -1212,9 +2325,82 @@ test/fixtures/disabled-2.html.erb:6:30
         │ this-rule-doesnt-exist %>
 
 
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/13] ⎯⎯⎯⎯
+
+[warning] Unknown rule \`this-rule-doesnt-exist\`. Did you mean \`source-indentation\`? (herb-disable-comment-valid-rule-name)
+
+test/fixtures/disabled-2.html.erb:4:30
+
+      2 │   <% %> <%# herb:disable erb-no-empty-tags, html-tag-name-lowercase %>
+      3 │ 
+  →   4 │   <DIV></DIV><%# herb:disable this-rule-doesnt-exist %>
+        │                               ~~~~~~~~~~~~~~~~~~~~~~
+      5 │ 
+      6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/13] ⎯⎯⎯⎯
+
+[warning] Unknown rule \`this-rule-doesnt-exist\`. Did you mean \`source-indentation\`? (herb-disable-comment-valid-rule-name)
+
+test/fixtures/disabled-2.html.erb:6:35
+
+      4 │   <DIV></DIV><%# herb:disable this-rule-doesnt-exist %>
+      5 │ 
+  →   6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
+        │                                    ~~~~~~~~~~~~~~~~~~~~~~
+      7 │ 
+      8 │   <DIV></DIV><%# herb:disable html-tag-name-lowercase, 
+        │ this-rule-doesnt-exist %>
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [3/13] ⎯⎯⎯⎯
+
+[warning] Unknown rule \`this-rule-doesnt-exist\`. Did you mean \`source-indentation\`? (herb-disable-comment-valid-rule-name)
+
+test/fixtures/disabled-2.html.erb:8:55
+
+      6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
+      7 │ 
+  →   8 │   <DIV></DIV><%# herb:disable html-tag-name-lowercase, 
+        │ this-rule-doesnt-exist %>
+        │                                                        ~~~~~~~~~~~~~~~~~~~~~~
+      9 │ 
+     10 │   <DIV></DIV><%# herb:disable herb %>
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [4/13] ⎯⎯⎯⎯
+
+[warning] Unknown rule \`herb\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+test/fixtures/disabled-2.html.erb:10:30
+
+      8 │   <DIV></DIV><%# herb:disable html-tag-name-lowercase, 
+        │ this-rule-doesnt-exist %>
+      9 │ 
+  →  10 │   <DIV></DIV><%# herb:disable herb %>
+        │                               ~~~~
+     11 │ 
+     12 │   <DIV></DIV><%# herb:disable disable %>
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [5/13] ⎯⎯⎯⎯
+
+[warning] Unknown rule \`disable\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+test/fixtures/disabled-2.html.erb:12:30
+
+     10 │   <DIV></DIV><%# herb:disable herb %>
+     11 │ 
+  →  12 │   <DIV></DIV><%# herb:disable disable %>
+        │                               ~~~~~~~
+     13 │ </div>
+     14 │
+
+
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [6/13] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/disabled-2.html.erb:4:3
 
@@ -1225,10 +2411,19 @@ test/fixtures/disabled-2.html.erb:4:3
       5 │ 
       6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/disabled-2.html.erb
+
+              3 │ 
+          -   4 │   <DIV></DIV><%# herb:disable this-rule-doesnt-exist %>
+          +     │   <div></div><%# herb:disable this-rule-doesnt-exist %>
+              5 │
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [7/13] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/disabled-2.html.erb:4:9
 
@@ -1239,10 +2434,19 @@ test/fixtures/disabled-2.html.erb:4:9
       5 │ 
       6 │   <DIV></DIV><%# herb:disable all, this-rule-doesnt-exist %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/disabled-2.html.erb
+
+              3 │ 
+          -   4 │   <DIV></DIV><%# herb:disable this-rule-doesnt-exist %>
+          +     │   <div></div><%# herb:disable this-rule-doesnt-exist %>
+              5 │
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [8/13] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/disabled-2.html.erb:10:3
 
@@ -1254,10 +2458,19 @@ test/fixtures/disabled-2.html.erb:10:3
      11 │ 
      12 │   <DIV></DIV><%# herb:disable disable %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/disabled-2.html.erb
+
+              9 │ 
+          -  10 │   <DIV></DIV><%# herb:disable herb %>
+          +     │   <div></div><%# herb:disable herb %>
+             11 │
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [9/13] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/disabled-2.html.erb:10:9
 
@@ -1269,10 +2482,19 @@ test/fixtures/disabled-2.html.erb:10:9
      11 │ 
      12 │   <DIV></DIV><%# herb:disable disable %>
 
+        Running --fix would correct this to:
+
+        test/fixtures/disabled-2.html.erb
+
+              9 │ 
+          -  10 │   <DIV></DIV><%# herb:disable herb %>
+          +     │   <div></div><%# herb:disable herb %>
+             11 │
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [10/13] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/disabled-2.html.erb:12:3
 
@@ -1283,10 +2505,19 @@ test/fixtures/disabled-2.html.erb:12:3
      13 │ </div>
      14 │
 
+        Running --fix would correct this to:
+
+        test/fixtures/disabled-2.html.erb
+
+             11 │ 
+          -  12 │   <DIV></DIV><%# herb:disable disable %>
+          +     │   <div></div><%# herb:disable disable %>
+             13 │ </div>
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [11/13] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/disabled-2.html.erb:12:9
 
@@ -1296,6 +2527,15 @@ test/fixtures/disabled-2.html.erb:12:9
         │          ~~~
      13 │ </div>
      14 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/disabled-2.html.erb
+
+             11 │ 
+          -  12 │   <DIV></DIV><%# herb:disable disable %>
+          +     │   <div></div><%# herb:disable disable %>
+             13 │ </div>
 
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [12/13] ⎯⎯⎯⎯
@@ -1310,6 +2550,8 @@ test/fixtures/disabled-2.html.erb:2:44
       3 │ 
       4 │   <DIV></DIV><%# herb:disable this-rule-doesnt-exist %>
 
+
+
  Rule offenses:
   html-tag-name-lowercase (6 offenses in 1 file)
   herb-disable-comment-valid-rule-name (5 offenses in 1 file)
@@ -1319,18 +2561,607 @@ test/fixtures/disabled-2.html.erb:2:44
 
  Summary:
   Checked      1 file
-  Offenses     6 errors | 7 warnings | 5 ignored (13 offenses across 1 file)
-  Fixable      13 offenses | 6 autocorrectable using \`--fix\`"
+  Failing      6 errors (6 offenses across 1 file)
+  Not failing  7 warnings (7 offenses across 1 file, below --fail-level=error)
+  Ignored      5 offenses suppressed with herb:disable
+  Fixable      13 offenses | 6 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > missing \`framework\` option > reports the missing option per template 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+clean-file.html.erb:
+  1:0  ⚠ No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+
+ Rule offenses:
+  herb-config-framework-option (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 info (1 offense across 1 file, below --fail-level=error)
+  Fixable      0 offenses
+  Rules        1 enabled | 183 not enabled"
+`;
+
+exports[`CLI Output Formatting > non-failing offenses tip > points at --log-level when many offenses don't fail the build 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+multiple-rule-offenses.html.erb:
+  5:3  ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ⚠ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ⚠ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Failing      3 errors (3 offenses across 1 file)
+  Not failing  1 info | 10 hints (11 offenses across 1 file, below --fail-level=error)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled
+
+ TIP: 11 of the logged offenses don't fail the build.
+      Run herb-lint --log-level=error to stop logging them, or set linter.logLevel in your .herb.yml.
+      To start enforcing them instead, set linter.failLevel to hint in your .herb.yml."
+`;
+
+exports[`CLI Output Formatting > non-failing offenses tip > stays quiet when --log-level is already narrowing the output 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+multiple-rule-offenses.html.erb:
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Failing      3 errors (3 offenses across 1 file)
+  Not failing  1 info | 10 hints (11 offenses across 1 file, below --fail-level=error)
+  Not shown    11 offenses hidden, show them with --log-level=hint
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > non-failing offenses tip > stays quiet when --log-level is passed explicitly, even when it hides nothing 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+multiple-rule-offenses.html.erb:
+  5:3  ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ⚠ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ⚠ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Failing      3 errors (3 offenses across 1 file)
+  Not failing  1 info | 10 hints (11 offenses across 1 file, below --fail-level=error)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > non-failing offenses tip > stays quiet when logLevel is set in the config file 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+multiple-rule-offenses.html.erb:
+  5:3  ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ⚠ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ⚠ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ⚠ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Failing      3 errors (3 offenses across 1 file)
+  Not failing  1 info | 10 hints (11 offenses across 1 file, below --fail-level=error)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > non-failing offenses tip > stays quiet when only a handful of offenses don't fail the build 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+multiple-rule-offenses.html.erb:
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Failing      8 errors (8 offenses across 1 file)
+  Not failing  6 warnings (6 offenses across 1 file, below --fail-level=error)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > points at the flag instead of previewing once there are too many corrections 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+test/fixtures/many-correctable.html.erb:2:3
+
+      1 │ <div>
+  →   2 │   <SPAN>item 1</SPAN>
+        │    ~~~~
+      3 │   <SPAN>item 2</SPAN>
+      4 │   <SPAN>item 3</SPAN>
+
+        Tip: run with --show-fix-diff to preview the correction"
+`;
+
+exports[`CLI Output Formatting > previews every correction when --show-fix-diff is passed, however many there are 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+test/fixtures/many-correctable.html.erb:2:3
+
+      1 │ <div>
+  →   2 │   <SPAN>item 1</SPAN>
+        │    ~~~~
+      3 │   <SPAN>item 2</SPAN>
+      4 │   <SPAN>item 3</SPAN>
+
+        Running --fix would correct this to:
+
+        test/fixtures/many-correctable.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>item 1</SPAN>
+          +     │   <span>item 1</span>
+              3 │   <SPAN>item 2</SPAN>"
+`;
+
+exports[`CLI Output Formatting > previews the correction the same way when --show-fix-diff is passed explicitly 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+test/fixtures/test-file-simple.html.erb:2:3
+
+      1 │ <div>
+  →   2 │   <SPAN>Test content</SPAN>
+        │    ~~~~
+      3 │ </div>
+      4 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-simple.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │ </div>
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/2] ⎯⎯⎯⎯
+
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+test/fixtures/test-file-simple.html.erb:2:22
+
+      1 │ <div>
+  →   2 │   <SPAN>Test content</SPAN>
+        │                       ~~~~
+      3 │ </div>
+      4 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-simple.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │ </div>
+
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > previews the correction under each correctable offense 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+test/fixtures/test-file-simple.html.erb:2:3
+
+      1 │ <div>
+  →   2 │   <SPAN>Test content</SPAN>
+        │    ~~~~
+      3 │ </div>
+      4 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-simple.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │ </div>
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/2] ⎯⎯⎯⎯
+
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
+
+test/fixtures/test-file-simple.html.erb:2:22
+
+      1 │ <div>
+  →   2 │   <SPAN>Test content</SPAN>
+        │                       ~~~~
+      3 │ </div>
+      4 │
+
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-simple.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │ </div>
+
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Offenses     2 errors (2 offenses across 1 file)
+  Fixable      2 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > summary offense buckets > groups every severity into one line when --fail-level is hint 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/multiple-rule-offenses.html.erb:
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Offenses     8 errors | 6 warnings (14 offenses across 1 file)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > summary offense buckets > groups every severity into one line when --fail-level is info 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/multiple-rule-offenses.html.erb:
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Offenses     8 errors | 6 warnings (14 offenses across 1 file)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > summary offense buckets > groups every severity into one line when --fail-level is warning 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/multiple-rule-offenses.html.erb:
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Offenses     8 errors | 6 warnings (14 offenses across 1 file)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > summary offense buckets > moves a severity between buckets as --fail-level is lowered 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+multiple-rule-offenses.html.erb:
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Failing      8 errors | 4 warnings | 1 info (13 offenses across 1 file)
+  Not failing  1 hint (1 offense across 1 file, below --fail-level=info)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > summary offense buckets > splits the buckets when only some severities fail the build 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/test/fixtures/.herb.yml
+
+multiple-rule-offenses.html.erb:
+  5:3  ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:1 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  10:4 ✗ Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+  3:20 ⚠ Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class=""\`. (html-attribute-double-quotes) [Correctable]
+  3:8  ✗ Attribute value should be quoted: \`id="test1"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  3:34 ✗ Attribute value should be quoted: \`data-value="bar"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes) [Correctable]
+  4:3  ⚠ Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+  5:14 ✗ Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+  3:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:5  ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  5:14 ⚠ Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+  8:1  ⚠ Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+  10:4 ✗ Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+  4:7  ✗ Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing) [Correctable]
+
+
+ Most frequent rule offenses:
+  html-anchor-require-href (3 offenses in 1 file)
+  html-no-empty-attributes (3 offenses in 1 file)
+  html-attribute-values-require-quotes (2 offenses in 1 file)
+  html-attribute-double-quotes (1 offense in 1 file)
+  html-img-require-alt (1 offense in 1 file)
+
+  ...and 4 more rules with 4 offenses
+
+
+ Summary:
+  Checked      1 file
+  Failing      8 errors | 4 warnings (12 offenses across 1 file)
+  Not failing  1 info | 1 hint (2 offenses across 1 file, below --fail-level=warning)
+  Fixable      14 offenses | 4 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
+`;
+
+exports[`CLI Output Formatting > unsafe autocorrectable offenses > counts and tags them separately from offenses --fix can correct 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/unsafe-autocorrectable.html.erb:
+  1:9  ⚠ Text content contains an unescaped \`&\` character. Use \`&amp;\` instead. (html-no-unescaped-entities) [Correctable with --fix-unsafely]
+  2:1  ✗ Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase) [Correctable]
+  2:19 ✗ Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase) [Correctable]
+
+
+ Rule offenses:
+  html-tag-name-lowercase (2 offenses in 1 file)
+  html-no-unescaped-entities (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\` | 1 more using \`--fix-unsafely\`
+  Rules        2 enabled | filtered by --only"
+`;
+
+exports[`CLI Output Formatting > unsafe autocorrectable offenses > labels unsafe offenses as autocorrectable when no safe fix is available 1`] = `
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
+
+test/fixtures/unsafe-autocorrectable.html.erb:
+  1:9  ⚠ Text content contains an unescaped \`&\` character. Use \`&amp;\` instead. (html-no-unescaped-entities) [Correctable with --fix-unsafely]
+
+
+ Rule offenses:
+  html-no-unescaped-entities (1 offense in 1 file)
+
+
+ Summary:
+  Checked      1 file
+  Failing      0 offenses
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      1 offense | 1 autocorrectable using \`--fix-unsafely\`
+  Rules        1 enabled | filtered by --only"
 `;
 
 exports[`CLI Output Formatting > uses GitHub Actions format by default when GITHUB_ACTIONS is true 1`] = `
-"::error file=test/fixtures/test-file-with-errors.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.8.5::Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. [html-img-require-alt]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <SPAN>Test content</SPAN>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A      5 │%0A
+"✓ Using Herb config file at /test/herb/javascript/packages/linter/.herb.yml
 
-::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=3,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:3%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │    ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+::warning file=test/fixtures/test-file-with-errors.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. [html-img-require-alt]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <SPAN>Test content</SPAN>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A      5 │%0A
 
-::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=22,title=html-tag-name-lowercase • @herb-tools/linter@0.8.5::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:22%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │                       ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=3,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:3%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │    ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
 
-[error] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+::error file=test/fixtures/test-file-with-errors.html.erb,line=2,col=22,title=html-tag-name-lowercase • @herb-tools/linter@0.12.0::Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [html-tag-name-lowercase]%0A%0A%0Atest/fixtures/test-file-with-errors.html.erb:2:22%0A%0A      1 │ <div>%0A  →   2 │   <SPAN>Test content</SPAN>%0A        │                       ~~~~%0A      3 │   <img src="test.jpg">%0A      4 │ </div>%0A
+
+[warning] Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
 
 test/fixtures/test-file-with-errors.html.erb:3:3
 
@@ -1344,7 +3175,7 @@ test/fixtures/test-file-with-errors.html.erb:3:3
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [1/3] ⎯⎯⎯⎯
 
-[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:3
 
@@ -1354,10 +3185,19 @@ test/fixtures/test-file-with-errors.html.erb:2:3
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯  [2/3] ⎯⎯⎯⎯
 
-[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. [Correctable] (html-tag-name-lowercase)
+[error] Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase) [Correctable]
 
 test/fixtures/test-file-with-errors.html.erb:2:22
 
@@ -1367,6 +3207,17 @@ test/fixtures/test-file-with-errors.html.erb:2:22
       3 │   <img src="test.jpg">
       4 │ </div>
 
+        Running --fix would correct this to:
+
+        test/fixtures/test-file-with-errors.html.erb
+
+              1 │ <div>
+          -   2 │   <SPAN>Test content</SPAN>
+          +     │   <span>Test content</span>
+              3 │   <img src="test.jpg">
+
+
+
  Rule offenses:
   html-tag-name-lowercase (2 offenses in 1 file)
   html-img-require-alt (1 offense in 1 file)
@@ -1374,6 +3225,8 @@ test/fixtures/test-file-with-errors.html.erb:2:22
 
  Summary:
   Checked      1 file
-  Offenses     3 errors | 0 warnings (3 offenses across 1 file)
-  Fixable      3 offenses | 2 autocorrectable using \`--fix\`"
+  Failing      2 errors (2 offenses across 1 file)
+  Not failing  1 warning (1 offense across 1 file, below --fail-level=error)
+  Fixable      3 offenses | 2 autocorrectable using \`--fix\`
+  Rules        161 enabled | 23 not enabled"
 `;

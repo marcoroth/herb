@@ -4,9 +4,15 @@ import { ensureString } from "./util.js"
 import { LexResult } from "./lex-result.js"
 import { ParseResult } from "./parse-result.js"
 import { DEFAULT_PARSER_OPTIONS } from "./parser-options.js"
+import { DEFAULT_EXTRACT_RUBY_OPTIONS } from "./extract-ruby-options.js"
+import { deserializePrismParseResult } from "./prism/index.js"
 
 import type { LibHerbBackend, BackendPromise } from "./backend.js"
-import type { ParserOptions } from "./parser-options.js"
+import type { ParseResultFor } from "./parse-result.js"
+import type { LexOptions, ParseOptions } from "./parser-options.js"
+import type { ExtractRubyOptions } from "./extract-ruby-options.js"
+import type { PrismParseResult } from "./prism/index.js"
+import type { DiffOptions, DiffResult } from "./diff-result.js"
 
 /**
  * The main Herb parser interface, providing methods to lex and parse input.
@@ -42,26 +48,22 @@ export abstract class HerbBackend {
   /**
    * Lexes the given source string into a `LexResult`.
    * @param source - The source code to lex.
+   * @param options - Optional lexing options.
    * @returns A `LexResult` instance.
    * @throws Error if the backend is not loaded.
    */
-  lex(source: string): LexResult {
+  lex(source: string, options?: LexOptions): LexResult {
     this.ensureBackend()
 
-    return LexResult.from(this.backend.lex(ensureString(source)))
+    return LexResult.from(this.backend.lex(ensureString(source), options))
   }
 
   /**
    * Lexes a file.
    * @param path - The file path to lex.
    * @returns A `LexResult` instance.
-   * @throws Error if the backend is not loaded.
    */
-  lexFile(path: string): LexResult {
-    this.ensureBackend()
-
-    return LexResult.from(this.backend.lexFile(ensureString(path)))
-  }
+  abstract lexFile(path: string, options?: LexOptions): LexResult
 
   /**
    * Parses the given source string into a `ParseResult`.
@@ -70,36 +72,82 @@ export abstract class HerbBackend {
    * @returns A `ParseResult` instance.
    * @throws Error if the backend is not loaded.
    */
-  parse(source: string, options?: ParserOptions): ParseResult {
+  parse<const Options extends ParseOptions>(source: string, options?: Options): ParseResultFor<Options> {
     this.ensureBackend()
 
     const mergedOptions = { ...DEFAULT_PARSER_OPTIONS, ...options }
 
-    return ParseResult.from(this.backend.parse(ensureString(source), mergedOptions))
+    return ParseResult.from(this.backend.parse(ensureString(source), mergedOptions)) as ParseResultFor<Options>
   }
 
   /**
    * Parses a file.
    * @param path - The file path to parse.
    * @returns A `ParseResult` instance.
-   * @throws Error if the backend is not loaded.
    */
-  parseFile(path: string): ParseResult {
-    this.ensureBackend()
-
-    return ParseResult.from(this.backend.parseFile(ensureString(path)))
-  }
+  abstract parseFile(path: string): ParseResult
 
   /**
    * Extracts embedded Ruby code from the given source.
    * @param source - The source code to extract Ruby from.
+   * @param options - Optional extraction options.
    * @returns The extracted Ruby code as a string.
    * @throws Error if the backend is not loaded.
    */
-  extractRuby(source: string): string {
+  extractRuby(source: string, options?: ExtractRubyOptions): string {
     this.ensureBackend()
 
-    return this.backend.extractRuby(ensureString(source))
+    const mergedOptions = { ...DEFAULT_EXTRACT_RUBY_OPTIONS, ...options }
+
+    return this.backend.extractRuby(ensureString(source), mergedOptions)
+  }
+
+  /**
+   * The ERB tag openings the lexer always recognizes, as defined in libherb.
+   *
+   * Custom openings configured through the `erb_openers` option are everything
+   * else a `tag_opening` token can hold, so this is the list to check an opening
+   * against to find out whether it is a custom one.
+   *
+   * @returns The built-in ERB tag openings, including the leading `<%`.
+   * @throws Error if the backend is not loaded.
+   */
+  defaultERBOpenings(): string[] {
+    this.ensureBackend()
+
+    return this.backend.defaultERBOpenings()
+  }
+
+  /**
+   * Parses a Ruby source string using Prism via the libherb backend.
+   * @param source - The Ruby source code to parse.
+   * @returns A Prism ParseResult containing the AST.
+   * @throws Error if the backend is not loaded.
+   */
+  parseRuby(source: string): PrismParseResult {
+    this.ensureBackend()
+
+    const bytes = this.backend.parseRuby(ensureString(source))
+
+    if (!bytes) {
+      throw new Error("Failed to parse Ruby source")
+    }
+
+    return deserializePrismParseResult(bytes, source)
+  }
+
+  /**
+   * Diffs two source strings and returns the minimal set of AST differences.
+   * @param oldSource - The old source code.
+   * @param newSource - The new source code.
+   * @param options - Optional diff options.
+   * @returns A DiffResult containing the operations.
+   * @throws Error if the backend is not loaded.
+   */
+  diff(oldSource: string, newSource: string, options?: DiffOptions): DiffResult {
+    this.ensureBackend()
+
+    return this.backend.diff(ensureString(oldSource), ensureString(newSource), options)
   }
 
   /**

@@ -1,0 +1,5 @@
+---
+source: "Engine::CLITest#test_0051_slots rejects a path that does not exist"
+input: "test_0051_slots rejects a path that does not exist"
+---
+Not a file or directory: '/path/that/does/not/exist.erb'.

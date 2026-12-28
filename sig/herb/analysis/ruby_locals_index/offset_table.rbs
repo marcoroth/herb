@@ -1,0 +1,22 @@
+# Generated from lib/herb/analysis/ruby_locals_index/offset_table.rb with RBS::Inline
+
+module Herb
+  module Analysis
+    class RubyLocalsIndex
+      class OffsetTable
+        attr_reader source: String
+
+        attr_reader line_starts: Array[Integer]
+
+        # : (String) -> void
+        def initialize: (String) -> void
+
+        # : (NamedReference) -> Herb::Location
+        def location_for: (NamedReference) -> Herb::Location
+
+        # : (Integer) -> [Integer, Integer]
+        def position_at: (Integer) -> [ Integer, Integer ]
+      end
+    end
+  end
+end

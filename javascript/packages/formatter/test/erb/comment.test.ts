@@ -1,10 +1,12 @@
 import { describe, test, expect, beforeAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
 import { Formatter } from "../../src"
+import { createExpectFormattedToMatch } from "../helpers"
 
 import dedent from "dedent"
 
 let formatter: Formatter
+let expectFormattedToMatch: ReturnType<typeof createExpectFormattedToMatch>
 
 describe("@herb-tools/formatter", () => {
   beforeAll(async () => {
@@ -14,6 +16,8 @@ describe("@herb-tools/formatter", () => {
       indentWidth: 2,
       maxLineLength: 80
     })
+
+    expectFormattedToMatch = createExpectFormattedToMatch(formatter)
   })
 
   test("formats ERB comments", () => {
@@ -308,10 +312,7 @@ describe("@herb-tools/formatter", () => {
   })
 
   test("handles long ERB comments that exceed maxLineLength", () => {
-    const source = '<%# herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp %>'
-
-    const result = formatter.format(source)
-    expect(result).toEqual(source)
+    expectFormattedToMatch('<%# herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp herb lsp %>')
   })
 
   test("handles various long ERB comment lengths", () => {
@@ -322,5 +323,613 @@ describe("@herb-tools/formatter", () => {
     const source100 = '<%# This is a very long ERB comment that exceeds 100 characters and should be handled gracefully %>'
     const result100 = formatter.format(source100)
     expect(result100).toEqual(source100)
+  })
+
+  test("preserves <%#= commented-out output tag (https://github.com/marcoroth/herb/issues/1754)", () => {
+    const source = '<%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>'
+    const result = formatter.format(source)
+
+    expect(result).toEqual('<%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>')
+  })
+
+  test("does not rewrite a genuine comment whose body starts with =", () => {
+    const source = '<%# = not an output tag %>'
+    const result = formatter.format(source)
+
+    expect(result).toEqual('<%# = not an output tag %>')
+  })
+
+  test("preserve newline after ERB comment", () => {
+    const source = dedent`
+      <div>
+        <%# just a regular comment %>
+        Some text that should wrap normally when it gets very long and exceeds the maximum line length limit.
+      </div>
+    `
+
+    const result = formatter.format(source)
+
+    expect(result).toBe(dedent`
+      <div>
+        <%# just a regular comment %>
+        Some text that should wrap normally when it gets very long and exceeds the
+        maximum line length limit.
+      </div>
+    `)
+  })
+
+  test("keeps block layout for multi-line ERB comment after a preceding sibling in a single pass", () => {
+    const source = dedent`
+      <div>x</div>
+      y and <%# multi
+      line
+      comment %>
+    `
+
+    const result = formatter.format(source)
+
+    expect(result).toEqual(dedent`
+      <div>x</div>
+      y and
+      <%#
+        multi
+        line
+        comment
+      %>
+    `)
+
+    expectFormattedToMatch(result, { passes: 2 })
+  })
+
+  test("keeps block layout for multi-line ERB comment in text flow in a single pass", () => {
+    const source = dedent`
+      hello <%# multi
+      line
+      comment %> world
+    `
+
+    const result = formatter.format(source)
+
+    expect(result).toEqual(dedent`
+      hello
+      <%#
+        multi
+        line
+        comment
+      %>
+      world
+    `)
+
+    expectFormattedToMatch(result, { passes: 2 })
+  })
+
+  test("keeps block layout for multi-line ERB comment inside an element in a single pass", () => {
+    const source = dedent`
+      <p>hello <%# multi
+      line
+      comment %> world</p>
+    `
+
+    const result = formatter.format(source)
+
+    expect(result).toEqual(dedent`
+      <p>
+        hello
+        <%#
+          multi
+          line
+          comment
+        %>
+        world
+      </p>
+    `)
+
+    expectFormattedToMatch(result, { passes: 2 })
+  })
+
+  describe("preserves deliberately formatted ERB comments", () => {
+    test("single-line comment on its own line", () => {
+      expectFormattedToMatch(dedent`
+        <%# a standalone comment %>
+      `, { passes: 2 })
+    })
+
+    test("single-line comment indented inside an element", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%# a comment inside a div %>
+          <span>content</span>
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("single-line comment surrounded by text", () => {
+      expectFormattedToMatch(dedent`
+        hello <%# note %> world
+      `, { passes: 2 })
+    })
+
+    test("single-line comment inside an inline element", () => {
+      expectFormattedToMatch(dedent`
+        <p>hello <%# note %> world</p>
+      `, { passes: 2 })
+    })
+
+    test("single-line comment after a preceding sibling", () => {
+      expectFormattedToMatch(dedent`
+        <div>x</div>
+        y and <%# note %>
+      `, { passes: 2 })
+    })
+
+    test("single-line comment separated by blank lines", () => {
+      expectFormattedToMatch(dedent`
+        <div>a</div>
+
+        <%# section divider %>
+
+        <div>b</div>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment on its own lines", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          hello
+          this is a
+          multi-line ERB
+          comment
+        %>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment indented inside an element", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%#
+            hello
+            world
+          %>
+          <span>content</span>
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment indented inside nested elements", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <section>
+            <%#
+              hello
+              world
+            %>
+          </section>
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment after a preceding sibling", () => {
+      expectFormattedToMatch(dedent`
+        <div>x</div>
+        y and
+        <%#
+          multi
+          line
+        %>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment between text", () => {
+      expectFormattedToMatch(dedent`
+        hello
+        <%#
+          multi
+          line
+        %>
+        world
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment inside an inline element", () => {
+      expectFormattedToMatch(dedent`
+        <p>
+          hello
+          <%#
+            multi
+            line
+          %>
+          world
+        </p>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment with relative indentation in its content", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          Options:
+            - first
+            - second
+        %>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment with a blank line in its content", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          first paragraph
+
+          second paragraph
+        %>
+      `, { passes: 2 })
+    })
+
+    test("multi-line comment wrapping a single line of content collapses and stays in the text flow", () => {
+      const source = dedent`
+        hello <%#
+          note
+        %> world
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        hello <%# note %> world
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+  })
+
+  describe("a silent tag whose ruby is a comment", () => {
+    test("stays an ERBContentNode and is still treated as a comment", () => {
+      const result = Herb.parse("<% # a ruby comment %>")
+      const node = result.value.children[0]
+
+      expect(node.type).toBe("AST_ERB_CONTENT_NODE")
+      expect(formatter.format("<% # a ruby comment %>")).toEqual("<% # a ruby comment %>")
+    })
+
+    test("keeps its block layout over several lines", () => {
+      const source = dedent`
+        <%
+          # a ruby comment
+          # over several lines
+        %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(source)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("flows inline alongside text", () => {
+      expect(formatter.format("hello <% # note %> world")).toEqual("hello <% # note %> world")
+    })
+
+    test("a tag that only starts with a comment and then runs code is not a comment", () => {
+      const source = dedent`
+        <%
+          # a note
+          puts 1
+        %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(source)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+  })
+
+  describe("Ruby block comments (=begin/=end)", () => {
+    test("keeps `=begin`/`=end` delimiters anchored to column 0", () => {
+      const source = dedent`
+        <%
+        =begin %>
+        commented out
+        <%
+        =end %>
+        <div>Content</div>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(source)
+      expect(Herb.parse(result).value.recursiveErrors()).toEqual([])
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("leaves a delimiter in column 0 when the tag itself is indented", () => {
+      const source = dedent`
+        <div>
+          <%
+        =begin %>
+          x
+          <%
+        =end %>
+        </div>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(source)
+      expect(Herb.parse(result).value.recursiveErrors()).toEqual([])
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("does not collapse a block comment onto a single line", () => {
+      const source = dedent`
+        <%
+        =begin %>
+        <span class="x">x</span>
+        <%
+        =end %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).not.toContain("<% =begin %>")
+      expect(result).not.toContain("<% =end %>")
+
+      for (const line of result.split("\n")) {
+        if (/=(begin|end)\b/.test(line)) {
+          expect(line).toMatch(/^=(begin|end)\b/)
+        }
+      }
+
+      expect(Herb.parse(result).value.recursiveErrors()).toEqual([])
+    })
+
+    test("keeps a heredoc carrying the delimiter text on its own lines inside a text flow", () => {
+      const source = dedent`
+        <p>before <%= <<HEREDOC
+        =begin literal
+        HEREDOC
+        %> after</p>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <p>
+          before
+          <%= <<HEREDOC
+        =begin literal
+        HEREDOC
+        %>
+          after
+        </p>
+      `)
+      expect(Herb.parse(result).value.recursiveErrors()).toEqual([])
+    })
+
+    test("does not treat heredoc body text as a block-comment delimiter", () => {
+      const source = dedent`
+        <%= <<HEREDOC
+        =begin literal
+        HEREDOC
+        %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toBe(dedent`
+        <%= <<HEREDOC
+        =begin literal
+        HEREDOC
+        %>
+      `)
+      expect(Herb.parse(result).value.recursiveErrors()).toEqual([])
+    })
+
+    test("an already-expanded block comment is a fixed point", () => {
+      expectFormattedToMatch(dedent`
+        <%
+        =begin
+        %>
+        commented out
+        <%
+        =end
+        %>
+      `, { passes: 2 })
+    })
+  })
+  describe("comment directly after an ERB opening tag (#2868)", () => {
+    test("keeps a comment on the opening line of an iteration block", () => {
+      expectFormattedToMatch(dedent`
+        <% ["foo", "bar", "baz"].each do |item| %><%# rubocop:disable Style/StringLiterals %>
+          <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of an if block", () => {
+      expectFormattedToMatch(dedent`
+        <% if "a" %><%# rubocop:disable Style/StringLiterals %>
+          hi
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a plain ERB comment on the opening line, not only directive comments", () => {
+      expectFormattedToMatch(dedent`
+        <% ["foo", "bar", "baz"].each do |item| %><%# TODO: comment %>
+          <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a while block", () => {
+      expectFormattedToMatch(dedent`
+        <% while pending? %><%# why %>
+          <%= tick %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the else branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% if ready? %>
+          <%= content %>
+        <% else %><%# fallback %>
+          <%= fallback %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the when branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% case status %>
+        <% when "active" %><%# happy path %>
+          <%= content %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a block with text and ERB in its body", () => {
+      expectFormattedToMatch(dedent`
+        <% items.each do |item| %><%# rubocop:disable Style/StringLiterals %>
+          hello <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a render block", () => {
+      expectFormattedToMatch(dedent`
+        <%= render CardComponent.new do |card| %><%# rubocop:disable Style/StringLiterals %>
+          hello <%= card.title %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("moves a multi-line comment after the opening tag into the body", () => {
+      const source = dedent`
+        <% if x %><%# a
+          b %>
+          <%= y %>
+        <% end %>
+      `
+
+      expect(formatter.format(source)).toEqual(dedent`
+        <% if x %>
+          <%#
+            a
+            b
+          %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps every comment on the opening line of a block", () => {
+      expectFormattedToMatch(dedent`
+        <% if x %><%# explanation %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a case/in", () => {
+      expectFormattedToMatch(dedent`
+        <% case value %><%# rubocop:disable Style/StringLiterals %>
+        <% in Integer %>
+          <%= value %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a content-preserving block", () => {
+      expectFormattedToMatch(dedent`
+        <%= content_tag :pre do %><%# rubocop:disable Style/StringLiterals %>
+          text
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment after a closing HTML tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <p><%= "a" %></p><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after an end tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <% if "a" %>
+          <%= x %>
+        <% end %><%# rubocop:enable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after an output tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <%= "a" %><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after a statement tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <% x = "a" %><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment on the elsif branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% if a %>
+          <%= x %>
+        <% elsif "b" %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of an unless block", () => {
+      expectFormattedToMatch(dedent`
+        <% unless "a" %><%# rubocop:disable Style/StringLiterals %>
+          <%= x %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the rescue clause opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% begin %>
+          <%= x %>
+        <% rescue "a" %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a block nested in an element", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <% if "a" %><%# rubocop:disable Style/StringLiterals %>
+            <%= x %>
+          <% end %>
+        </div>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a block with trimming tags", () => {
+      expectFormattedToMatch(dedent`
+        <%- if "a" -%><%# rubocop:disable Style/StringLiterals %>
+          <%= x %>
+        <%- end -%>
+      `)
+    })
+
+    test("still moves a comment that sits on its own line inside a block", () => {
+      expectFormattedToMatch(dedent`
+        <% if ready? %>
+          <%# a comment %>
+          <%= content %>
+        <% end %>
+      `, { passes: 2 })
+    })
   })
 })

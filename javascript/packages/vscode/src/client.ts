@@ -1,8 +1,11 @@
 import * as path from "path"
 
 import { workspace, ExtensionContext, Disposable, window } from "vscode"
-import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from "vscode-languageclient/node"
-import { Config } from "@herb-tools/config"
+import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind, WorkspaceEdit } from "vscode-languageclient/node"
+import { Config, defaultPersonalSettings } from "@herb-tools/config"
+
+const inlayHintDefaults = defaultPersonalSettings.inlayHints!
+const runtimeReportDefaults = defaultPersonalSettings.runtimeReports!
 
 export class Client {
   private client!: LanguageClient
@@ -11,7 +14,7 @@ export class Client {
   private languageClientName = "Herb Language Server "
   private context: ExtensionContext
   private configurationListener?: Disposable
-  private outputChannel = window.createOutputChannel("Herb Language Server")
+  private outputChannel = window.createOutputChannel("Herb Language Server", { log: true })
 
   constructor(context: ExtensionContext) {
     this.context = context
@@ -65,6 +68,20 @@ export class Client {
     return await this.client.sendNotification(method, params)
   }
 
+  onNotification(method: string, handler: (params: any) => void) {
+    return this.client.onNotification(method, handler)
+  }
+
+  async sendRequest<T>(method: string, params: any): Promise<T> {
+    return await this.client.sendRequest(method, params)
+  }
+
+  async applyWorkspaceEdit(edit: WorkspaceEdit): Promise<boolean> {
+    const workspaceEdit = await this.client.protocol2CodeConverter.asWorkspaceEdit(edit)
+
+    return await workspace.applyEdit(workspaceEdit)
+  }
+
   async updateConfiguration() {
     const workspaceRoot = workspace.workspaceFolders?.[0]?.uri.fsPath
     let settings: any
@@ -81,15 +98,24 @@ export class Client {
           formatter: {
             enabled: projectConfig.formatter?.enabled ?? vscodeConfig.get('formatter.enabled', false),
             indentWidth: projectConfig.formatter?.indentWidth ?? 2,
+            indentStyle: projectConfig.formatter?.indentStyle ?? 'space',
             maxLineLength: projectConfig.formatter?.maxLineLength ?? 80,
             exclude: projectConfig.formatter?.exclude,
             rewriter: projectConfig.formatter?.rewriter,
+          },
+          inlayHints: {
+            enabled: vscodeConfig.get('inlayHints.enabled', inlayHintDefaults.enabled),
+            minimumLines: vscodeConfig.get('inlayHints.minimumLines', inlayHintDefaults.minimumLines),
+            maximumClasses: vscodeConfig.get('inlayHints.maximumClasses', inlayHintDefaults.maximumClasses),
+          },
+          runtimeReports: {
+            inlayHints: vscodeConfig.get('runtimeReports.inlayHints', runtimeReportDefaults.inlayHints),
           },
           trace: {
             server: vscodeConfig.get('trace.server', 'verbose'),
           },
         }
-      } catch (error) {
+      } catch (_error) {
         const vscodeConfig = workspace.getConfiguration('languageServerHerb')
 
         settings = {
@@ -99,7 +125,16 @@ export class Client {
           formatter: {
             enabled: vscodeConfig.get('formatter.enabled', false),
             indentWidth: vscodeConfig.get('formatter.indentWidth', 2),
+            indentStyle: vscodeConfig.get('formatter.indentStyle', 'space'),
             maxLineLength: vscodeConfig.get('formatter.maxLineLength', 80),
+          },
+          inlayHints: {
+            enabled: vscodeConfig.get('inlayHints.enabled', inlayHintDefaults.enabled),
+            minimumLines: vscodeConfig.get('inlayHints.minimumLines', inlayHintDefaults.minimumLines),
+            maximumClasses: vscodeConfig.get('inlayHints.maximumClasses', inlayHintDefaults.maximumClasses),
+          },
+          runtimeReports: {
+            inlayHints: vscodeConfig.get('runtimeReports.inlayHints', runtimeReportDefaults.inlayHints),
           },
           trace: {
             server: vscodeConfig.get('trace.server', 'verbose'),
@@ -109,7 +144,9 @@ export class Client {
     } else {
       settings = {
         linter: { enabled: true },
-        formatter: { enabled: false, indentWidth: 2, maxLineLength: 80 },
+        formatter: { enabled: false, indentWidth: 2, indentStyle: 'space', maxLineLength: 80 },
+        inlayHints: { ...inlayHintDefaults },
+        runtimeReports: { ...runtimeReportDefaults },
         trace: { server: 'verbose' },
       }
     }
@@ -148,7 +185,10 @@ export class Client {
       documentSelector: [
         { scheme: "file", language: "erb" },
         { scheme: "file", language: "html" },
-        { scheme: "file", language: "yaml", pattern: "**/.herb.yml" },
+        { scheme: "file", language: "yaml", pattern: `**/${Config.configPath}` },
+        ...Config.misnamedConfigPaths.map(misnamedPath => ({
+          scheme: "file", language: "yaml", pattern: `**/${misnamedPath}`
+        })),
       ],
       synchronize: {
         fileEvents: workspace.createFileSystemWatcher("**/.clientrc"),
@@ -156,6 +196,13 @@ export class Client {
       },
       initializationOptions: await this.getInitializationOptions(),
       outputChannel: this.outputChannel,
+    }
+  }
+
+  private get experimentalCapabilities() {
+    return {
+      extractToPartialCommand: true,
+      runtimeOverlays: true,
     }
   }
 
@@ -174,15 +221,25 @@ export class Client {
           formatter: {
             enabled: projectConfig.formatter?.enabled ?? vscodeConfig.get('formatter.enabled', false),
             indentWidth: projectConfig.formatter?.indentWidth ?? 2,
+            indentStyle: projectConfig.formatter?.indentStyle ?? 'space',
             maxLineLength: projectConfig.formatter?.maxLineLength ?? 80,
             exclude: projectConfig.formatter?.exclude,
             rewriter: projectConfig.formatter?.rewriter,
           },
+          inlayHints: {
+            enabled: vscodeConfig.get('inlayHints.enabled', inlayHintDefaults.enabled),
+            minimumLines: vscodeConfig.get('inlayHints.minimumLines', inlayHintDefaults.minimumLines),
+            maximumClasses: vscodeConfig.get('inlayHints.maximumClasses', inlayHintDefaults.maximumClasses),
+          },
+          runtimeReports: {
+            inlayHints: vscodeConfig.get('runtimeReports.inlayHints', runtimeReportDefaults.inlayHints),
+          },
           trace: {
             server: vscodeConfig.get('trace.server', 'verbose'), // Trace is always from VS Code
           },
+          experimental: this.experimentalCapabilities,
         }
-      } catch (error) {
+      } catch (_error) {
         const vscodeConfig = workspace.getConfiguration('languageServerHerb')
 
         return {
@@ -192,18 +249,31 @@ export class Client {
           formatter: {
             enabled: vscodeConfig.get('formatter.enabled', false),
             indentWidth: vscodeConfig.get('formatter.indentWidth', 2),
+            indentStyle: vscodeConfig.get('formatter.indentStyle', 'space'),
             maxLineLength: vscodeConfig.get('formatter.maxLineLength', 80),
+          },
+          inlayHints: {
+            enabled: vscodeConfig.get('inlayHints.enabled', inlayHintDefaults.enabled),
+            minimumLines: vscodeConfig.get('inlayHints.minimumLines', inlayHintDefaults.minimumLines),
+            maximumClasses: vscodeConfig.get('inlayHints.maximumClasses', inlayHintDefaults.maximumClasses),
+          },
+          runtimeReports: {
+            inlayHints: vscodeConfig.get('runtimeReports.inlayHints', runtimeReportDefaults.inlayHints),
           },
           trace: {
             server: vscodeConfig.get('trace.server', 'verbose'),
           },
+          experimental: this.experimentalCapabilities,
         }
       }
     } else {
       return {
         linter: { enabled: true },
-        formatter: { enabled: false, indentWidth: 2, maxLineLength: 80 },
+        formatter: { enabled: false, indentWidth: 2, indentStyle: 'space', maxLineLength: 80 },
+        inlayHints: { ...inlayHintDefaults },
+        runtimeReports: { ...runtimeReportDefaults },
         trace: { server: 'verbose' },
+        experimental: this.experimentalCapabilities,
       }
     }
   }

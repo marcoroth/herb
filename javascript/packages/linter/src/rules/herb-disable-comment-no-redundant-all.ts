@@ -2,11 +2,11 @@ import { ParserRule } from "../types.js"
 import { HerbDisableCommentParsedVisitor } from "./herb-disable-comment-base.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ERBContentNode, ParseResult } from "@herb-tools/core"
+import type { HerbDirectiveNode, ParseResult } from "@herb-tools/core"
 import type { HerbDisableComment } from "../herb-disable-comment-utils.js"
 
 class HerbDisableCommentNoRedundantAllVisitor extends HerbDisableCommentParsedVisitor {
-  protected checkParsedHerbDisable(node: ERBContentNode, _content: string, herbDisable: HerbDisableComment): void {
+  protected checkParsedHerbDisable(node: HerbDirectiveNode, _content: string, herbDisable: HerbDisableComment): void {
     if (!herbDisable.ruleNames.includes("all")) return
     if (herbDisable.ruleNames.length <= 1) return
 
@@ -21,7 +21,15 @@ class HerbDisableCommentNoRedundantAllVisitor extends HerbDisableCommentParsedVi
 }
 
 export class HerbDisableCommentNoRedundantAllRule extends ParserRule {
-  name = "herb-disable-comment-no-redundant-all"
+  static ruleName = "herb-disable-comment-no-redundant-all"
+  static introducedIn = this.version("0.8.0")
+  static defaultEnabledIn = this.version("0.8.0")
+
+  get parserOptions() {
+    return {
+      herb_directives: true,
+    }
+  }
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -31,7 +39,7 @@ export class HerbDisableCommentNoRedundantAllRule extends ParserRule {
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new HerbDisableCommentNoRedundantAllVisitor(this.name, context)
+    const visitor = new HerbDisableCommentNoRedundantAllVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
 

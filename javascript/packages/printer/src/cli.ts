@@ -4,7 +4,6 @@ import dedent from "dedent"
 
 import { readFileSync, writeFileSync, existsSync } from "fs"
 import { resolve } from "path"
-import { glob } from "glob"
 
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
@@ -21,6 +20,7 @@ interface CLIOptions {
   help?: boolean
   glob?: boolean
   force?: boolean
+  verbose?: boolean
 }
 
 export class CLI {
@@ -53,6 +53,9 @@ export class CLI {
           break
         case '--force':
           options.force = true
+          break
+        case '--verbose':
+          options.verbose = true
           break
         case '-h':
         case '--help':
@@ -88,6 +91,7 @@ export class CLI {
         --stats                      Show parsing and printing statistics
         --glob                       Treat input as glob pattern
         --force                      Process files even if excluded by configuration
+        --verbose                    Print a line for every file, not just failures
         -h, --help                   Show this help message
 
       Examples:
@@ -121,14 +125,13 @@ export class CLI {
       await Herb.load()
 
       const startPath = options.input || process.cwd()
-      const config = await Config.loadForCLI(options.configFile || startPath, version, true)
+      const config = await Config.loadForCLI(options.configFile || startPath, version, !options.configFile)
 
       if (options.glob) {
 
         let files: string[]
         if (options.input) {
-          const filesConfig = config.getFilesConfigForTool('linter')
-          files = await glob(options.input, { ignore: filesConfig.exclude || [] })
+          files = await config.globFilesForTool('linter', options.input, process.cwd(), { includeOverrides: false })
         } else {
           files = await config.findFilesForTool('linter', startPath)
         }
@@ -165,12 +168,14 @@ export class CLI {
 
             if (options.verify) {
               if (input === output) {
-                console.log(`\x1b[32m✓\x1b[0m \x1b[1m${file}\x1b[0m: \x1b[32mPerfect match\x1b[0m`)
+                if (options.verbose) {
+                  console.log(`\x1b[32m✓\x1b[0m \x1b[1m${file}\x1b[0m: \x1b[32mPerfect match\x1b[0m`)
+                }
               } else {
                 console.error(`\x1b[31m✗\x1b[0m \x1b[1m${file}\x1b[0m: \x1b[1m\x1b[31mVerification failed\x1b[0m - differences detected`)
                 verificationFailures++
               }
-            } else {
+            } else if (options.verbose) {
               console.log(`\x1b[32m✓\x1b[0m \x1b[1m${file}\x1b[0m: \x1b[32mProcessed\x1b[0m`)
             }
 
@@ -197,13 +202,7 @@ export class CLI {
       } else {
         const inputPath = resolve(options.input!)
 
-        const filesConfig = config.getFilesConfigForTool('linter')
-        const testFiles = await glob(options.input!, {
-          cwd: process.cwd(),
-          ignore: filesConfig.exclude || []
-        })
-
-        if (testFiles.length === 0 && existsSync(inputPath)) {
+        if (existsSync(inputPath) && config.isPathExcludedForTool(inputPath, 'linter', process.cwd(), { includeOverrides: false })) {
           if (!options.force) {
             console.error(`⚠️  File ${options.input} is excluded by configuration patterns.`)
             console.error(`   Use --force to print it anyway.\n`)

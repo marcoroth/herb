@@ -4,10 +4,8 @@ import { themes } from "../src/themes.js"
 import { Range } from "@herb-tools/core"
 import { Herb } from "@herb-tools/node-wasm"
 import { SyntaxRenderer } from "../src/syntax-renderer.js"
-
-function stripAnsiColors(text: string): string {
-  return text.replace(/\x1b\[[0-9;]*m/g, '')
-}
+import { ANSI_REGEX } from "../src/ansi.js"
+import { colorize } from "../src/color.js"
 
 describe("SyntaxRenderer", () => {
   let renderer: SyntaxRenderer
@@ -75,8 +73,8 @@ describe("SyntaxRenderer", () => {
     it("should highlight simple HTML", () => {
       const content = "<div>hello</div>"
       const result = renderer.highlight(content)
-      expect(result).toContain("div")
-      expect(result).toContain("hello")
+
+      expect(result).toMatchSnapshot()
     })
 
     it("should handle empty content", () => {
@@ -111,7 +109,8 @@ describe("SyntaxRenderer", () => {
 
       const content = "<div>test</div>"
       const result = githubLightRenderer.highlight(content)
-      expect(result).toContain("div")
+
+      expect(result).toMatchSnapshot()
     })
 
     it("should work with simple theme", async () => {
@@ -120,7 +119,8 @@ describe("SyntaxRenderer", () => {
 
       const content = "<div>test</div>"
       const result = simpleRenderer.highlight(content)
-      expect(result).toContain("div")
+
+      expect(result).toMatchSnapshot()
     })
   })
 
@@ -136,7 +136,8 @@ describe("SyntaxRenderer", () => {
         const content = "<div>test</div>"
         const result = noColorRenderer.highlight(content)
 
-        expect(result).not.toMatch(/\x1b\\[[0-9;]*m/)
+        expect(result).not.toMatch(ANSI_REGEX)
+        expect(result).toMatchSnapshot()
       } finally {
         if (originalNoColor === undefined) {
           delete process.env.NO_COLOR
@@ -167,8 +168,53 @@ describe("SyntaxRenderer", () => {
 
       const content = "<% if true %>"
       const result = erbRenderer.highlight(content)
-      expect(result).toContain("if")
-      expect(result).toContain("true")
+
+      expect(result).toMatchSnapshot()
+    })
+
+    it("highlights ERB comments as comments", async () => {
+      const result = renderer.highlight("<%# if true %>")
+
+      expect(result).toMatchSnapshot()
+    })
+
+    it("highlights trim mode ERB comments as comments", async () => {
+      const result = renderer.highlight("<%-# if true -%>")
+
+      expect(result).toMatchSnapshot()
+    })
+
+    it("keeps Ruby colors for escaped ERB tags starting with a hash", async () => {
+      const result = renderer.highlight("<%%# if true %>")
+
+      expect(result).toMatchSnapshot()
+    })
+
+    it("preserves ERB comment state across nested openers and resets after the closing delimiter", () => {
+      const nestedHerb = {
+        isLoaded: true,
+        load: async () => {},
+        lex: () => ({
+          errors: [],
+          value: [
+            { type: "TOKEN_ERB_START", range: Range.from(0, 3) },
+            { type: "TOKEN_ERB_CONTENT", range: Range.from(3, 12) },
+            { type: "TOKEN_ERB_START", range: Range.from(12, 14) },
+            { type: "TOKEN_ERB_CONTENT", range: Range.from(14, 23) },
+            { type: "TOKEN_ERB_END", range: Range.from(23, 25) },
+            { type: "TOKEN_ERB_START", range: Range.from(25, 27) },
+            { type: "TOKEN_ERB_CONTENT", range: Range.from(27, 36) },
+            { type: "TOKEN_ERB_END", range: Range.from(36, 38) },
+          ],
+        }),
+      }
+      const nestedRenderer = new SyntaxRenderer(themes.onedark, nestedHerb as any)
+      const content = "<%# mention <% if true %><% if true %>"
+      const result = nestedRenderer.highlight(content)
+
+      expect(result.replace(ANSI_REGEX, "")).toBe(content)
+      expect(result).toContain(colorize(" if true ", themes.onedark.TOKEN_HTML_COMMENT_START))
+      expect(result.split(colorize("if", themes.onedark.RUBY_KEYWORD)).length - 1).toBe(1)
     })
   })
 
@@ -195,7 +241,8 @@ describe("SyntaxRenderer", () => {
 
       const content = "<!-- comment -->"
       const result = commentRenderer.highlight(content)
-      expect(stripAnsiColors(result)).toContain("comment")
+
+      expect(result).toMatchSnapshot()
     })
 
     it("should preserve ERB highlighting in comments", async () => {
@@ -222,9 +269,8 @@ describe("SyntaxRenderer", () => {
 
       const content = "<!-- <% code %> -->"
       const result = erbCommentRenderer.highlight(content)
-      expect(result).toMatchInlineSnapshot(
-        `"[38;2;92;99;112m<!--[0m [38;2;190;80;70m<%[0m code[38;2;190;80;70m %[0m>[38;2;92;99;112m --[0m>"`,
-      )
+
+      expect(result).toMatchSnapshot()
     })
   })
 })

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0106_tag.input with a splat and a later literal false boolean attribute"
+input: "{source: \"<%= tag.input(**attrs, disabled: false) %>\", locals: {attrs: {disabled: true}}, options: {action_view_helpers: true}}"
+---
+<input>

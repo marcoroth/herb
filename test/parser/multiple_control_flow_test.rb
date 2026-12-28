@@ -361,5 +361,181 @@ module Parser
         %>
       ERB
     end
+
+    test "case and when in same ERB tag" do
+      template = <<~ERB
+        <% case variable when "a" %>
+          A
+        <% when "b" %>
+          B
+        <% end %>
+      ERB
+
+      assert_parsed_snapshot(template, strict: true)
+      assert_parsed_snapshot(template, strict: false)
+    end
+
+    test "case in pattern in same ERB tag" do
+      template = <<~ERB
+        <% case value in 1 %>
+          One
+        <% in 2 %>
+          Two
+        <% end %>
+      ERB
+
+      assert_parsed_snapshot(template, strict: true)
+      assert_parsed_snapshot(template, strict: false)
+    end
+
+    test "case and when on newline in same ERB tag" do
+      template = <<~ERB
+        <% case variable
+           when "a" %>
+          A
+        <% when "b" %>
+          B
+        <% end %>
+      ERB
+
+      assert_parsed_snapshot(template, strict: true)
+      assert_parsed_snapshot(template, strict: false)
+    end
+
+    test "case in pattern on newline in same ERB tag" do
+      template = <<~ERB
+        <% case value
+           in 1 %>
+          One
+        <% in 2 %>
+          Two
+        <% end %>
+      ERB
+
+      assert_parsed_snapshot(template, strict: true)
+      assert_parsed_snapshot(template, strict: false)
+    end
+
+    test "case and when with a then keyword in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB)
+        <% case variable when "a" then %>
+          A
+        <% end %>
+      ERB
+    end
+
+    test "case and when in separate ERB tags" do
+      assert_parsed_snapshot(<<~ERB)
+        <% case variable %>
+        <% when "a" %>
+          A
+        <% end %>
+      ERB
+    end
+    test "else and end in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB)
+        <% if a %>
+          x
+        <%
+        else
+          y
+        end
+        %>
+      ERB
+    end
+
+    test "elsif and end in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB)
+        <% if a %>
+          x
+        <% elsif b
+          y
+        end %>
+      ERB
+    end
+
+    test "when and end in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB)
+        <% case t %>
+        <% when 1
+          a
+        end %>
+      ERB
+    end
+
+    test "rescue and end in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB)
+        <% begin %>
+          x
+        <% rescue
+          y
+        end %>
+      ERB
+    end
+
+    test "ensure and end in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB)
+        <% begin %>
+          x
+        <% ensure
+          y
+        end %>
+      ERB
+    end
+    test "escaped ERB tag with a continuation and an end" do
+      assert_parsed_snapshot(<<~ERB)
+        <%% if a %>x<%% else
+          y
+        end %>
+      ERB
+    end
+
+    test "in after case and when in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case variable when "a" %>
+          A
+        <% in "b" %>
+          B
+        <% end %>
+      ERB
+    end
+
+    test "when after case in pattern in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case value in 1 %>
+          A
+        <% when 2 %>
+          B
+        <% end %>
+      ERB
+    end
+
+    test "else after case and when in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case variable when "a" %>
+          A
+        <% else %>
+          B
+        <% end %>
+      ERB
+    end
+
+    test "if/else inside case and when in same ERB tag" do
+      assert_parsed_snapshot(<<~ERB, strict: false)
+        <% case variable when "a" %>
+          <% if condition %>
+            A
+          <% else %>
+            B
+          <% end %>
+        <% when "c" %>
+          C
+        <% end %>
+      ERB
+    end
+
+    test "else and end split across CRLF line endings in the same ERB tag" do
+      assert_parsed_snapshot("<% if a %>x<% else\r\n  y\r\n end %>")
+    end
   end
 end

@@ -1,0 +1,224 @@
+---
+source: "Analyze::TernaryConditionalTest#test_0022_ternary with render calls on their own lines after multibyte characters"
+input: |2-
+é <%= user ?
+render("é", user: user) :
+render("empty") %>
+options: {render_nodes: true, transform_conditionals: true, prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(4:0))
+└── children: (3 items)
+    ├── @ HTMLTextNode (location: (1:0)-(1:2))
+    │   └── content: "é "
+    │
+    ├── @ ERBIfNode (location: (1:2)-(3:18))
+    │   ├── tag_opening: "<%" (location: (1:2)-(1:2))
+    │   ├── content: " if user " (location: (1:2)-(3:18))
+    │   ├── tag_closing: "%>" (location: (3:18)-(3:18))
+    │   ├── then_keyword: ∅
+    │   ├── prism_node:
+    │   │   └── @ IfNode (location: (1:7)-(3:15))
+    │   │       ├── if_keyword_loc: ∅
+    │   │       ├── predicate:
+    │   │       │   └── @ CallNode (location: (1:7)-(1:11))
+    │   │       │       ├── receiver: ∅
+    │   │       │       ├── call_operator_loc: ∅
+    │   │       │       ├── name: :user
+    │   │       │       ├── message_loc: (1:7)-(1:11)
+    │   │       │       ├── opening_loc: ∅
+    │   │       │       ├── arguments: ∅
+    │   │       │       ├── closing_loc: ∅
+    │   │       │       ├── equal_loc: ∅
+    │   │       │       ├── block: ∅
+    │   │       │       ├── call_operator: ∅
+    │   │       │       ├── message: "user"
+    │   │       │       ├── opening: ∅
+    │   │       │       ├── closing: ∅
+    │   │       │       └── equal: ∅
+    │   │       ├── then_keyword_loc: (1:12)-(1:13)
+    │   │       ├── statements: ∅
+    │   │       ├── subsequent:
+    │   │       │   └── @ ElseNode (location: (2:25)-(3:15))
+    │   │       │       ├── else_keyword_loc: (2:25)-(2:26)
+    │   │       │       ├── statements: ∅
+    │   │       │       ├── end_keyword_loc: ∅
+    │   │       │       ├── else_keyword: ":"
+    │   │       │       └── end_keyword: ∅
+    │   │       ├── end_keyword_loc: ∅
+    │   │       ├── if_keyword: ∅
+    │   │       ├── then_keyword: "?"
+    │   │       └── end_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ ERBRenderNode (location: (1:2)-(3:18))
+    │   │       ├── tag_opening: "<%=" (location: (1:2)-(1:5))
+    │   │       ├── content: " render("é", user: user) " (location: (2:0)-(2:24))
+    │   │       ├── tag_closing: "%>" (location: (3:16)-(3:18))
+    │   │       ├── prism_node:
+    │   │       │   └── @ CallNode (location: (2:0)-(2:24))
+    │   │       │       ├── receiver: ∅
+    │   │       │       ├── call_operator_loc: ∅
+    │   │       │       ├── name: :render
+    │   │       │       ├── message_loc: (2:0)-(2:6)
+    │   │       │       ├── opening_loc: (2:6)-(2:7)
+    │   │       │       ├── arguments:
+    │   │       │       │   └── @ ArgumentsNode (location: (2:7)-(2:23))
+    │   │       │       │       └── arguments: (2 items)
+    │   │       │       │           ├── @ StringNode (location: (2:7)-(2:11))
+    │   │       │       │           │   ├── opening_loc: (2:7)-(2:8)
+    │   │       │       │           │   ├── content_loc: (2:8)-(2:10)
+    │   │       │       │           │   ├── closing_loc: (2:10)-(2:11)
+    │   │       │       │           │   ├── unescaped: "é"
+    │   │       │       │           │   ├── opening: "\""
+    │   │       │       │           │   ├── content: "é"
+    │   │       │       │           │   └── closing: "\""
+    │   │       │       │           └── @ KeywordHashNode (location: (2:13)-(2:23))
+    │   │       │       │               └── elements: (1 item)
+    │   │       │       │                   └── @ AssocNode (location: (2:13)-(2:23))
+    │   │       │       │                       ├── key:
+    │   │       │       │                       │   └── @ SymbolNode (location: (2:13)-(2:18))
+    │   │       │       │                       │       ├── opening_loc: ∅
+    │   │       │       │                       │       ├── content_loc: (2:13)-(2:17)
+    │   │       │       │                       │       ├── closing_loc: (2:17)-(2:18)
+    │   │       │       │                       │       ├── unescaped: "user"
+    │   │       │       │                       │       ├── opening: ∅
+    │   │       │       │                       │       ├── content: "user"
+    │   │       │       │                       │       └── closing: ":"
+    │   │       │       │                       ├── value:
+    │   │       │       │                       │   └── @ CallNode (location: (2:19)-(2:23))
+    │   │       │       │                       │       ├── receiver: ∅
+    │   │       │       │                       │       ├── call_operator_loc: ∅
+    │   │       │       │                       │       ├── name: :user
+    │   │       │       │                       │       ├── message_loc: (2:19)-(2:23)
+    │   │       │       │                       │       ├── opening_loc: ∅
+    │   │       │       │                       │       ├── arguments: ∅
+    │   │       │       │                       │       ├── closing_loc: ∅
+    │   │       │       │                       │       ├── equal_loc: ∅
+    │   │       │       │                       │       ├── block: ∅
+    │   │       │       │                       │       ├── call_operator: ∅
+    │   │       │       │                       │       ├── message: "user"
+    │   │       │       │                       │       ├── opening: ∅
+    │   │       │       │                       │       ├── closing: ∅
+    │   │       │       │                       │       └── equal: ∅
+    │   │       │       │                       ├── operator_loc: ∅
+    │   │       │       │                       └── operator: ∅
+    │   │       │       ├── closing_loc: (2:23)-(2:24)
+    │   │       │       ├── equal_loc: ∅
+    │   │       │       ├── block: ∅
+    │   │       │       ├── call_operator: ∅
+    │   │       │       ├── message: "render"
+    │   │       │       ├── opening: "("
+    │   │       │       ├── closing: ")"
+    │   │       │       └── equal: ∅
+    │   │       ├── keywords:
+    │   │       │   └── @ RubyRenderKeywordsNode (location: (1:2)-(3:18))
+    │   │       │       ├── partial: "é" (location: (2:7)-(2:10))
+    │   │       │       ├── template_path: ∅
+    │   │       │       ├── layout: ∅
+    │   │       │       ├── file: ∅
+    │   │       │       ├── inline_template: ∅
+    │   │       │       ├── body: ∅
+    │   │       │       ├── plain: ∅
+    │   │       │       ├── html: ∅
+    │   │       │       ├── renderable: ∅
+    │   │       │       ├── collection: ∅
+    │   │       │       ├── object: ∅
+    │   │       │       ├── as_name: ∅
+    │   │       │       ├── spacer_template: ∅
+    │   │       │       ├── formats: ∅
+    │   │       │       ├── variants: ∅
+    │   │       │       ├── handlers: ∅
+    │   │       │       ├── content_type: ∅
+    │   │       │       ├── locals: (1 item)
+    │   │       │       │   └── @ RubyRenderLocalNode (location: (2:12)-(2:22))
+    │   │       │       │       ├── name: "user" (location: (2:12)-(2:17))
+    │   │       │       │       └── value:
+    │   │       │       │           └── @ RubyLiteralNode (location: (2:18)-(2:22))
+    │   │       │       │               └── content: "user"
+    │   │       │       │
+    │   │       │       │
+    │   │       │       ├── state: []
+    │   │       │       └── state_location: ∅
+    │   │       │
+    │   │       ├── body: []
+    │   │       ├── block_arguments: []
+    │   │       ├── rescue_clause: ∅
+    │   │       ├── else_clause: ∅
+    │   │       ├── ensure_clause: ∅
+    │   │       └── end_node: ∅
+    │   │
+    │   ├── subsequent:
+    │   │   └── @ ERBElseNode (location: (3:18)-(3:18))
+    │   │       ├── tag_opening: "<%" (location: (3:18)-(3:18))
+    │   │       ├── content: " else " (location: (3:18)-(3:18))
+    │   │       ├── tag_closing: "%>" (location: (3:18)-(3:18))
+    │   │       └── statements: (1 item)
+    │   │           └── @ ERBRenderNode (location: (1:2)-(3:18))
+    │   │               ├── tag_opening: "<%=" (location: (1:2)-(1:5))
+    │   │               ├── content: " render("empty") " (location: (3:0)-(3:16))
+    │   │               ├── tag_closing: "%>" (location: (3:16)-(3:18))
+    │   │               ├── prism_node:
+    │   │               │   └── @ CallNode (location: (3:0)-(3:15))
+    │   │               │       ├── receiver: ∅
+    │   │               │       ├── call_operator_loc: ∅
+    │   │               │       ├── name: :render
+    │   │               │       ├── message_loc: (3:0)-(3:6)
+    │   │               │       ├── opening_loc: (3:6)-(3:7)
+    │   │               │       ├── arguments:
+    │   │               │       │   └── @ ArgumentsNode (location: (3:7)-(3:14))
+    │   │               │       │       └── arguments: (1 item)
+    │   │               │       │           └── @ StringNode (location: (3:7)-(3:14))
+    │   │               │       │               ├── opening_loc: (3:7)-(3:8)
+    │   │               │       │               ├── content_loc: (3:8)-(3:13)
+    │   │               │       │               ├── closing_loc: (3:13)-(3:14)
+    │   │               │       │               ├── unescaped: "empty"
+    │   │               │       │               ├── opening: "\""
+    │   │               │       │               ├── content: "empty"
+    │   │               │       │               └── closing: "\""
+    │   │               │       ├── closing_loc: (3:14)-(3:15)
+    │   │               │       ├── equal_loc: ∅
+    │   │               │       ├── block: ∅
+    │   │               │       ├── call_operator: ∅
+    │   │               │       ├── message: "render"
+    │   │               │       ├── opening: "("
+    │   │               │       ├── closing: ")"
+    │   │               │       └── equal: ∅
+    │   │               ├── keywords:
+    │   │               │   └── @ RubyRenderKeywordsNode (location: (1:2)-(3:18))
+    │   │               │       ├── partial: "empty" (location: (3:7)-(3:14))
+    │   │               │       ├── template_path: ∅
+    │   │               │       ├── layout: ∅
+    │   │               │       ├── file: ∅
+    │   │               │       ├── inline_template: ∅
+    │   │               │       ├── body: ∅
+    │   │               │       ├── plain: ∅
+    │   │               │       ├── html: ∅
+    │   │               │       ├── renderable: ∅
+    │   │               │       ├── collection: ∅
+    │   │               │       ├── object: ∅
+    │   │               │       ├── as_name: ∅
+    │   │               │       ├── spacer_template: ∅
+    │   │               │       ├── formats: ∅
+    │   │               │       ├── variants: ∅
+    │   │               │       ├── handlers: ∅
+    │   │               │       ├── content_type: ∅
+    │   │               │       ├── locals: []
+    │   │               │       ├── state: []
+    │   │               │       └── state_location: ∅
+    │   │               │
+    │   │               ├── body: []
+    │   │               ├── block_arguments: []
+    │   │               ├── rescue_clause: ∅
+    │   │               ├── else_clause: ∅
+    │   │               ├── ensure_clause: ∅
+    │   │               └── end_node: ∅
+    │   │
+    │   │
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (3:18)-(3:18))
+    │           ├── tag_opening: "<%" (location: (3:18)-(3:18))
+    │           ├── content: " end " (location: (3:18)-(3:18))
+    │           └── tag_closing: "%>" (location: (3:18)-(3:18))
+    │
+    │
+    └── @ HTMLTextNode (location: (3:18)-(4:0))
+        └── content: "\n"

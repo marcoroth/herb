@@ -7,7 +7,27 @@ require "rake/testtask"
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.libs << "lib"
-  t.test_files = FileList["test/**/*_test.rb"]
+  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
+end
+
+Rake::TestTask.new("test:engine") do |t|
+  t.libs << "test"
+  t.libs << "lib"
+  t.test_files = FileList["test/engine/**/*_test.rb"]
+end
+
+Rake::TestTask.new("test:integration") do |t|
+  t.libs << "test"
+  t.libs << "lib"
+  t.test_files = FileList["test/integration/**/*_test.rb"]
+end
+
+Rake::TestTask.new("test:all") do |t|
+  t.libs << "test"
+  t.libs << "lib"
+  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
 end
 
 task "make" do
@@ -22,17 +42,17 @@ end
 begin
   require "rake/extensiontask"
 
-  PLATFORMS = %w[
-    aarch64-linux-gnu
-    aarch64-linux-musl
-    arm-linux-gnu
-    arm-linux-musl
-    arm64-darwin
-    x86_64-darwin
-    x86_64-linux-gnu
-    x86_64-linux-musl
-    x86-linux-gnu
-    x86-linux-musl
+  PLATFORMS = [
+    "aarch64-linux-gnu",
+    "aarch64-linux-musl",
+    "arm-linux-gnu",
+    "arm-linux-musl",
+    "arm64-darwin",
+    "x86_64-darwin",
+    "x86_64-linux-gnu",
+    "x86_64-linux-musl",
+    "x86-linux-gnu",
+    "x86-linux-musl"
   ].freeze
 
   exttask = Rake::ExtensionTask.new do |ext|
@@ -43,6 +63,10 @@ begin
     ext.gem_spec = Gem::Specification.load("herb.gemspec")
     ext.cross_compile = true
     ext.cross_platform = PLATFORMS
+
+    ext.cross_compiling do |spec|
+      spec.files = spec.files.reject { |file| file.start_with?("ext/", "src/", "vendor/prism/include/", "vendor/prism/src/") }
+    end
   end
 
   Rake::Task[:compile].enhance do
@@ -62,7 +86,7 @@ begin
     sh "bundle config set cache_all true"
 
     PLATFORMS.each do |platform|
-      Rake::Cross::Compiler.sh "bundle --local && rake native:#{platform} gem", platform: platform
+      Rake::Cross::Compiler.sh "rake native:#{platform} gem", platform: platform
     end
 
     # RakeCompilerDock.sh "bundle --local && rake java gem", rubyvm: :jruby
@@ -90,7 +114,7 @@ begin
       desc "Build the native gem for #{platform}"
       task platform => "prepare" do
         Rake::Cross::Compiler.sh(
-          "bundle --local && rake native:#{platform} gem",
+          "rake native:#{platform} gem",
           platform: platform,
           ruby_cc_version: ENV.fetch("RUBY_CC_VERSION", nil)
         )
@@ -117,48 +141,35 @@ end
 
 desc "Render out template files"
 task :templates do
-  require_relative "templates/template"
+  require_relative "lib/herb/bootstrap"
 
-  Dir.glob("#{__dir__}/templates/**/*.erb").each do |template|
-    Herb::Template.render(template)
-  end
+  Herb::Bootstrap.generate_templates
 end
-
-prism_vendor_path = "vendor/prism"
 
 namespace :prism do
   desc "Setup and vendor Prism"
   task :vendor do
+    require_relative "lib/herb/bootstrap"
+
     Rake::Task["prism:clean"].execute
 
     prism_bundle_path = `bundle show prism`.chomp
-
-    puts prism_bundle_path
 
     if prism_bundle_path.empty?
       puts "Make sure to run `bundle install` in the herb project directory first"
       exit 1
     end
 
-    FileUtils.mkdir_p(prism_vendor_path)
+    puts prism_bundle_path
 
-    files = [
-      "config.yml",
-      "Rakefile",
-      "src/",
-      "include/",
-      "templates/"
-    ]
-
-    files.each do |file|
-      vendored_file_path = prism_vendor_path + "/#{file}"
-      puts "Vendoring '#{file}' Prism file to #{vendored_file_path}"
-      FileUtils.cp_r(prism_bundle_path + "/#{file}", prism_vendor_path)
-    end
+    Herb::Bootstrap.vendor_prism(prism_gem_path: prism_bundle_path)
   end
 
   desc "Clean vendored Prism in vendor/prism/"
   task :clean do
+    require_relative "lib/herb/bootstrap"
+
+    prism_vendor_path = Herb::Bootstrap::PRISM_VENDOR_DIR
     puts "Cleaning up vendored Prism at #{prism_vendor_path}..."
     begin
       FileUtils.rm_r(prism_vendor_path)
@@ -217,6 +228,7 @@ namespace :parse do
   desc "Parse ERB files in a project directory"
   task :project, [:path, :output_file] do |_t, args|
     require_relative "lib/herb"
+    require_relative "lib/herb/project"
 
     Herb::Project.new(args[:path], output_file: args[:output_file]).parse!
   end

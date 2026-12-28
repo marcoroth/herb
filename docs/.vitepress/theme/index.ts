@@ -1,6 +1,5 @@
 import type { EnhanceAppContext } from "vitepress"
 import Theme from "vitepress/theme"
-import { h } from "vue"
 import { onMounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vitepress'
 import mediumZoom from 'medium-zoom'
@@ -8,6 +7,7 @@ import mediumZoom from 'medium-zoom'
 import TwoslashFloatingVue from "@shikijs/vitepress-twoslash/client"
 
 import GitHubContributors from "./components/GitHubContributors.vue"
+import HerbLanding from "./components/HerbLanding.vue"
 
 import "virtual:group-icons.css"
 import "./custom.css"
@@ -18,12 +18,13 @@ export default {
   enhanceApp({ app }: EnhanceAppContext) {
     app.use(TwoslashFloatingVue)
     app.component("GitHubContributors", GitHubContributors)
+    app.component("HerbLanding", HerbLanding)
   },
   setup() {
     const route = useRoute()
 
     const initZoom = () => {
-      mediumZoom('.main img', {
+      mediumZoom('.main img:not([data-no-zoom])', {
         background: 'var(--vp-c-bg)',
         margin: 24,
         scrollOffset: 0

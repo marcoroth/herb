@@ -1,0 +1,53 @@
+---
+source: "Analyze::ActionView::TagHelper::ContentTagTest#test_0040_content_tag with nested content_tag as content argument"
+input: |2-
+<%= content_tag(:div, content_tag(:p, "Hello world!"), class: "strong") %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:74))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:74))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " content_tag(:div, content_tag(:p, "Hello world!"), class: "strong") " (location: (1:3)-(1:72))
+    │   │       ├── tag_closing: "%>" (location: (1:72)-(1:74))
+    │   │       ├── tag_name: "div" (location: (1:4)-(1:15))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (1 item)
+    │   │           └── @ HTMLAttributeNode (location: (1:55)-(1:70))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:55)-(1:60))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:55)-(1:60))
+    │   │               │               └── content: "class"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ": " (location: (1:60)-(1:62))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:62)-(1:70))
+    │   │                       ├── open_quote: """ (location: (1:62)-(1:63))
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ LiteralNode (location: (1:63)-(1:69))
+    │   │                       │       └── content: "strong"
+    │   │                       │
+    │   │                       ├── close_quote: """ (location: (1:69)-(1:70))
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "div" (location: (1:4)-(1:15))
+    │   ├── body: (1 item)
+    │   │   └── @ RubyLiteralNode (location: (1:0)-(1:74))
+    │   │       └── content: "content_tag(:p, \"Hello world!\")"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (1:74)-(1:74))
+    │   │       └── tag_name: "div" (location: (1:4)-(1:15))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::TagHelper#content_tag"
+    │
+    └── @ HTMLTextNode (location: (1:74)-(2:0))
+        └── content: "\n"

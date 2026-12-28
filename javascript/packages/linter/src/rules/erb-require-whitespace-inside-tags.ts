@@ -1,19 +1,12 @@
-import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { ParserRule } from "../types.js"
+import { CommentedERBTagVisitor, commentedTagPrefixesFor, respacedCommentedTag } from "../utils/commented-erb-tag-utils.js"
+import { isERBEscapedNode } from "@herb-tools/core"
 
 import type { ParseResult, Token, ERBNode } from "@herb-tools/core"
+import type { CommentedERBTagAutofixContext } from "../utils/commented-erb-tag-utils.js"
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 
-interface ERBRequireWhitespaceAutofixContext extends BaseAutofixContext {
-  node: Mutable<ERBNode>
-  openTag: Token
-  closeTag: Token
-  content: string
-  fixType: "after-open" | "before-close" | "after-comment-equals"
-}
-
-class RequireWhitespaceInsideTags extends BaseRuleVisitor<ERBRequireWhitespaceAutofixContext> {
-
+class RequireWhitespaceInsideTags extends CommentedERBTagVisitor {
   visitERBNode(node: ERBNode): void {
     const openTag = node.tag_opening
     const closeTag = node.tag_closing
@@ -27,6 +20,8 @@ class RequireWhitespaceInsideTags extends BaseRuleVisitor<ERBRequireWhitespaceAu
 
     if (openTag.value === "<%#") {
       this.checkCommentTagWhitespace(node, openTag, closeTag, value)
+    } else if (isERBEscapedNode(node) && value.startsWith("#")) {
+      this.checkCloseTagWhitespace(node, openTag, closeTag, value)
     } else {
       this.checkOpenTagWhitespace(node, openTag, closeTag, value)
       this.checkCloseTagWhitespace(node, openTag, closeTag, value)
@@ -34,7 +29,28 @@ class RequireWhitespaceInsideTags extends BaseRuleVisitor<ERBRequireWhitespaceAu
   }
 
   private checkCommentTagWhitespace(node: ERBNode, openTag: Token, closeTag: Token, content: string): void {
-    if (!content.startsWith(" ") && !content.startsWith("\n") && !content.startsWith("=")) {
+    const commentedTagPrefix = this.getCommentedTagPrefix(content)
+
+    if (commentedTagPrefix) {
+      const afterPrefix = content.substring(commentedTagPrefix.length)
+      const tag = `<%#${commentedTagPrefix}`
+
+      if (afterPrefix.length > 0 && !afterPrefix[0].match(/\s/)) {
+        this.addOffense(
+          `Add whitespace after \`${tag}\`. This looks like a temporarily commented ERB tag.`,
+          openTag.location,
+          {
+            node,
+            openTag,
+            closeTag,
+            content,
+            fixType: "after-comment-equals",
+            unsafe: true,
+          },
+          "info"
+        )
+      }
+    } else if (!content.startsWith(" ") && !content.startsWith("\n")) {
       this.addOffense(
         `Add whitespace after \`${openTag.value}\`.`,
         openTag.location,
@@ -44,18 +60,6 @@ class RequireWhitespaceInsideTags extends BaseRuleVisitor<ERBRequireWhitespaceAu
           closeTag,
           content,
           fixType: "after-open"
-        }
-      )
-    } else if (content.startsWith("=") && content.length > 1 && !content[1].match(/\s/)) {
-      this.addOffense(
-        `Add whitespace after \`<%#=\`.`,
-        openTag.location,
-        {
-          node,
-          openTag,
-          closeTag,
-          content,
-          fixType: "after-comment-equals"
         }
       )
     }
@@ -112,9 +116,11 @@ class RequireWhitespaceInsideTags extends BaseRuleVisitor<ERBRequireWhitespaceAu
   }
 }
 
-export class ERBRequireWhitespaceRule extends ParserRule<ERBRequireWhitespaceAutofixContext> {
+export class ERBRequireWhitespaceRule extends ParserRule<CommentedERBTagAutofixContext> {
   static autocorrectable = true
-  name = "erb-require-whitespace-inside-tags"
+  static ruleName = "erb-require-whitespace-inside-tags"
+  static introducedIn = this.version("0.4.0")
+  static defaultEnabledIn = this.version("0.4.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -123,15 +129,15 @@ export class ERBRequireWhitespaceRule extends ParserRule<ERBRequireWhitespaceAut
     }
   }
 
-  check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<ERBRequireWhitespaceAutofixContext>[] {
-    const visitor = new RequireWhitespaceInsideTags(this.name, context)
+  check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<CommentedERBTagAutofixContext>[] {
+    const visitor = new RequireWhitespaceInsideTags(this.ruleName, commentedTagPrefixesFor(result, context), context)
 
     visitor.visit(result.value)
 
     return visitor.offenses
   }
 
-  autofix(offense: LintOffense<ERBRequireWhitespaceAutofixContext>, result: ParseResult, _context?: Partial<LintContext>): ParseResult | null {
+  autofix(offense: LintOffense<CommentedERBTagAutofixContext>, result: ParseResult, context?: Partial<LintContext>): ParseResult | null {
     if (!offense.autofixContext) return null
 
     const { node, fixType } = offense.autofixContext
@@ -152,10 +158,14 @@ export class ERBRequireWhitespaceRule extends ParserRule<ERBRequireWhitespaceAut
       return result
     }
 
-    if (fixType === "after-comment-equals" && content.startsWith("=")) {
-      node.content.value = "= " + content.substring(1)
+    if (fixType === "after-comment-equals") {
+      const respaced = respacedCommentedTag(content, commentedTagPrefixesFor(result, context))
 
-      return result
+      if (respaced) {
+        node.content.value = respaced
+
+        return result
+      }
     }
 
     return null

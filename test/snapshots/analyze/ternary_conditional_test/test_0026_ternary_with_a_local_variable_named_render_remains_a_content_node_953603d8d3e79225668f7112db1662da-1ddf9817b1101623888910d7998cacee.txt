@@ -1,0 +1,91 @@
+---
+source: "Analyze::TernaryConditionalTest#test_0026_ternary with a local variable named render remains a content node"
+input: |2-
+<%= (render = title) ? render : "None" %>
+options: {render_nodes: true, transform_conditionals: true, prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(1:41))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:0))
+    │   ├── content: " if (render = title) " (location: (1:0)-(1:41))
+    │   ├── tag_closing: "%>" (location: (1:41)-(1:41))
+    │   ├── then_keyword: ∅
+    │   ├── prism_node:
+    │   │   └── @ IfNode (location: (1:4)-(1:38))
+    │   │       ├── if_keyword_loc: ∅
+    │   │       ├── predicate:
+    │   │       │   └── @ ParenthesesNode (location: (1:4)-(1:20))
+    │   │       │       ├── body:
+    │   │       │       │   └── @ StatementsNode (location: (1:5)-(1:19))
+    │   │       │       │       └── body: (1 item)
+    │   │       │       │           └── @ LocalVariableWriteNode (location: (1:5)-(1:19))
+    │   │       │       │               ├── name: :render
+    │   │       │       │               ├── depth: 0
+    │   │       │       │               ├── name_loc: (1:5)-(1:11)
+    │   │       │       │               ├── value:
+    │   │       │       │               │   └── @ CallNode (location: (1:14)-(1:19))
+    │   │       │       │               │       ├── receiver: ∅
+    │   │       │       │               │       ├── call_operator_loc: ∅
+    │   │       │       │               │       ├── name: :title
+    │   │       │       │               │       ├── message_loc: (1:14)-(1:19)
+    │   │       │       │               │       ├── opening_loc: ∅
+    │   │       │       │               │       ├── arguments: ∅
+    │   │       │       │               │       ├── closing_loc: ∅
+    │   │       │       │               │       ├── equal_loc: ∅
+    │   │       │       │               │       ├── block: ∅
+    │   │       │       │               │       ├── call_operator: ∅
+    │   │       │       │               │       ├── message: "title"
+    │   │       │       │               │       ├── opening: ∅
+    │   │       │       │               │       ├── closing: ∅
+    │   │       │       │               │       └── equal: ∅
+    │   │       │       │               ├── operator_loc: (1:12)-(1:13)
+    │   │       │       │               └── operator: "="
+    │   │       │       ├── opening_loc: (1:4)-(1:5)
+    │   │       │       ├── closing_loc: (1:19)-(1:20)
+    │   │       │       ├── opening: "("
+    │   │       │       └── closing: ")"
+    │   │       ├── then_keyword_loc: (1:21)-(1:22)
+    │   │       ├── statements: ∅
+    │   │       ├── subsequent:
+    │   │       │   └── @ ElseNode (location: (1:30)-(1:38))
+    │   │       │       ├── else_keyword_loc: (1:30)-(1:31)
+    │   │       │       ├── statements: ∅
+    │   │       │       ├── end_keyword_loc: ∅
+    │   │       │       ├── else_keyword: ":"
+    │   │       │       └── end_keyword: ∅
+    │   │       ├── end_keyword_loc: ∅
+    │   │       ├── if_keyword: ∅
+    │   │       ├── then_keyword: "?"
+    │   │       └── end_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ ERBContentNode (location: (1:0)-(1:41))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " render " (location: (1:22)-(1:30))
+    │   │       ├── tag_closing: "%>" (location: (1:39)-(1:41))
+    │   │       ├── parsed: false
+    │   │       ├── valid: true
+    │   │       └── prism_node:
+    │   │           └── @ LocalVariableReadNode (location: (1:23)-(1:29))
+    │   │               ├── name: :render
+    │   │               └── depth: 0
+    │   │
+    │   ├── subsequent:
+    │   │   └── @ ERBElseNode (location: (1:41)-(1:41))
+    │   │       ├── tag_opening: "<%" (location: (1:41)-(1:41))
+    │   │       ├── content: " else " (location: (1:41)-(1:41))
+    │   │       ├── tag_closing: "%>" (location: (1:41)-(1:41))
+    │   │       └── statements: (1 item)
+    │   │           └── @ HTMLTextNode (location: (1:32)-(1:38))
+    │   │               └── content: "None"
+    │   │
+    │   │
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:41)-(1:41))
+    │           ├── tag_opening: "<%" (location: (1:41)-(1:41))
+    │           ├── content: " end " (location: (1:41)-(1:41))
+    │           └── tag_closing: "%>" (location: (1:41)-(1:41))
+    │
+    │
+    └── @ HTMLTextNode (location: (1:41)-(2:0))
+        └── content: "\n"

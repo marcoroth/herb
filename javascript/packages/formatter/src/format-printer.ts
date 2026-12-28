@@ -1,60 +1,83 @@
-import dedent from "dedent"
-
 import { Printer, IdentityPrinter } from "@herb-tools/printer"
+import { TextFlowEngine } from "./text-flow-engine.js"
+import { AttributeRenderer } from "./attribute-renderer.js"
+import { SpacingAnalyzer } from "./spacing-analyzer.js"
+import { HerbDisableCollector } from "./herb-disable-collector.js"
+import { HerbDisablePositions, type CapturedPosition } from "./herb-disable-positions.js"
+import { getPreservedBodyTags, hasMultilinePreservedBody, matchPreservedBodies, preservedBodySource } from "./format-ignore.js"
+
+import { isTextFlowNode, hasFlowContentBefore, hasFlowContentAfter, isControlFlowGluedToOutput } from "./text-flow-helpers.js"
+import { extractHTMLCommentContent, formatHTMLCommentInner, formatERBCommentLines } from "./comment-helpers.js"
+
+import type { ERBNode, HerbBackend } from "@herb-tools/core"
+import type { FormatOptions } from "./options.js"
+import type { TextFlowDelegate } from "./text-flow-engine.js"
+import type { CollectedHerbDisable } from "./herb-disable-collector.js"
+import type { AttributeRendererDelegate } from "./attribute-renderer.js"
+import type { ElementFormattingAnalysis } from "./format-helpers.js"
+
+interface ChildVisitResult {
+  newIndex: number
+  lastMeaningfulNode: Node | null
+  hasHandledSpacing: boolean
+}
 
 import {
   getTagName,
   getCombinedAttributeName,
-  getCombinedStringFromNodes,
   isNode,
   isToken,
   isParseResult,
   isNoneOf,
   isERBNode,
-  isCommentNode,
   isERBControlFlowNode,
   isERBCommentNode,
-  isERBOutputNode,
+  isInlineRubyCommentNode,
+  isHTMLOpenTagNode,
   filterNodes,
+  getHelper,
+  continuesIntoNextNode,
+  continuesFromPreviousNode,
+  stringIndexFromByteOffset,
 } from "@herb-tools/core"
 
 import {
+  adjacentTextSeparator,
   areAllNestedElementsInline,
-  buildLineWithWord,
-  countAdjacentInlineElements,
-  endsWithWhitespace,
-  filterEmptyNodesForHerbDisable,
   filterSignificantChildren,
-  findPreviousMeaningfulSibling,
+  followsTextWithTrailingWhitespace,
   hasComplexERBControlFlow,
   hasMixedTextAndInlineContent,
   hasMultilineTextContent,
-  hasWhitespaceBetween,
-  isBlockLevelNode,
-  isClosingPunctuation,
   isContentPreserving,
+  endsWithWhitespace,
+  endsWithHeredocTerminator,
   isFrontmatter,
-  isHerbDisableComment,
   isInlineElement,
-  isLineBreakingElement,
+  isAsciiWhitespaceNode,
+  isOwnLineERBTag,
+  isERBBlockCommentDelimiter,
+  NON_SQUIGGLY_HEREDOC,
+  LEADING_ASCII_WHITESPACE,
+  trimAsciiWhitespace,
+  trimTrailingAsciiWhitespace,
+  LEADING_LINE_BREAK,
+  LEADING_NEWLINE,
+  WHITESPACE_ONLY,
+  setEdgeWhitespace,
+  startsWithWhitespace,
   isNonWhitespaceNode,
-  isPureWhitespaceNode,
-  needsSpaceBetween,
-  normalizeAndSplitWords,
   shouldAppendToLastLine,
+  isMultilineERBComment,
   shouldPreserveUserSpacing,
+  countBlankLines,
+  normalizeBlankLineCount,
 } from "./format-helpers.js"
 
 import {
-  FORMATTABLE_ATTRIBUTES,
-  INLINE_ELEMENTS,
+  ASCII_WHITESPACE,
+  CONTENT_PRESERVING_ELEMENTS,
   SPACEABLE_CONTAINERS,
-  TOKEN_LIST_ATTRIBUTES,
-} from "./format-helpers.js"
-
-import type {
-  ContentUnitWithNode,
-  ElementFormattingAnalysis,
 } from "./format-helpers.js"
 
 import {
@@ -62,18 +85,21 @@ import {
   Node,
   DocumentNode,
   HTMLOpenTagNode,
+  HTMLConditionalOpenTagNode,
   HTMLCloseTagNode,
   HTMLElementNode,
+  HTMLConditionalElementNode,
   HTMLAttributeNode,
   HTMLAttributeValueNode,
   HTMLAttributeNameNode,
   HTMLTextNode,
   HTMLCommentNode,
   HTMLDoctypeNode,
-  LiteralNode,
   WhitespaceNode,
+  ERBCommentNode,
   ERBContentNode,
   ERBBlockNode,
+  ERBIterationBlockNode,
   ERBEndNode,
   ERBElseNode,
   ERBIfNode,
@@ -89,19 +115,85 @@ import {
   ERBUnlessNode,
   ERBYieldNode,
   ERBInNode,
+  ERBRenderNode,
+  RubyRenderKeywordsNode,
+  RubyParameterNode,
+  RubyRenderLocalNode,
+  ERBOpenTagNode,
+  HTMLVirtualCloseTagNode,
   XMLDeclarationNode,
+  XMLProcessingInstructionNode,
   CDATANode,
   Token
 } from "@herb-tools/core"
 
-import type { ERBNode } from "@herb-tools/core"
-import type { FormatOptions } from "./options.js"
+/**
+ * The subset of `ERBNode` that carries the given property.
+ */
+type ERBNodeWith<Property extends string> = Extract<ERBNode, Record<Property, unknown>>
+
+/**
+ * Narrows a node to the ERB nodes carrying the given property, so that node types
+ * added to `ERBNode` are picked up without maintaining a list of classes here.
+ */
+function hasERBProperty<Property extends string>(node: Node, property: Property): node is ERBNodeWith<Property> {
+  return isERBNode(node) && property in node
+}
+
+/**
+ * Gets the children of an open tag, narrowing from the union type.
+ * Returns empty array for conditional open tags.
+ */
+function getOpenTagChildren(element: HTMLElementNode): Node[] {
+  return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.children : []
+}
+
+/**
+ * Gets the tag_closing token of an open tag, narrowing from the union type.
+ * Returns null for conditional open tags.
+ */
+function getOpenTagClosing(element: HTMLElementNode): Token | null {
+  return isHTMLOpenTagNode(element.open_tag) ? element.open_tag.tag_closing : null
+}
+
+/**
+ * Checks if an element is an Action View helper call without a block, whose body comes from the call's arguments.
+ */
+function hasHelperCallBody(element: HTMLElementNode): boolean {
+  return isNode(element.open_tag, ERBOpenTagNode) && !isNode(element.close_tag, ERBEndNode)
+}
+
+const MARKER_CANDIDATE_RANGES = [[0xFDD0, 0xFDEF], [0xE000, 0xF8FF]]
+
+function characterNotIn(source: string): string | null {
+  const preferred = String.fromCharCode(MARKER_CANDIDATE_RANGES[0][0])
+
+  if (!source.includes(preferred)) return preferred
+
+  const used = new Set<number>()
+
+  for (let index = 0; index < source.length; index++) used.add(source.charCodeAt(index))
+
+  for (const [first, last] of MARKER_CANDIDATE_RANGES) {
+    for (let code = first; code <= last; code++) {
+      if (!used.has(code)) return String.fromCharCode(code)
+    }
+  }
+
+  return null
+}
+
+interface PreservedBody {
+  element: HTMLElementNode
+  source: string
+  placeholder: string
+}
 
 /**
  * Printer traverses the Herb AST using the Visitor pattern
  * and emits a formatted string with proper indentation, line breaks, and attribute wrapping.
  */
-export class FormatPrinter extends Printer {
+export class FormatPrinter extends Printer implements TextFlowDelegate, AttributeRendererDelegate {
   /**
    * @deprecated integrate indentWidth into this.options and update FormatOptions to extend from @herb-tools/printer options
    */
@@ -110,7 +202,9 @@ export class FormatPrinter extends Printer {
   /**
    * @deprecated integrate maxLineLength into this.options and update FormatOptions to extend from @herb-tools/printer options
    */
-  private maxLineLength: number
+  maxLineLength: number
+
+  public source: string
 
   /**
    * @deprecated refactor to use @herb-tools/printer infrastructre (or rework printer use push and this.lines)
@@ -118,41 +212,288 @@ export class FormatPrinter extends Printer {
   private lines: string[] = []
   private indentLevel: number = 0
   private inlineMode: boolean = false
-  private currentAttributeName: string | null = null
+  private capturingNodes: boolean = false
+  private captureDepth: number = 0
+  private preserveInlineWhitespace: boolean = false
+  private inContentPreservingContext: boolean = false
+  private inConditionalOpenTagContext: boolean = false
   private elementStack: HTMLElementNode[] = []
+  private embeddedNewlineBoundaries: Array<{ hasEmbeddedNewline: boolean }> = []
+  private preservedBodies: PreservedBody[] = []
+  private preservedBodiesByElement = new Map<HTMLElementNode, PreservedBody>()
+  private preservedBodyMarker: string | null | undefined
+  private preservedBodyMarkerMissing = false
+  private rewrittenSource = ""
+  private originalPreservedBodies?: Map<HTMLElementNode, string>
+  private preservedBodySources = new Map<HTMLElementNode, string>()
   private elementFormattingAnalysis = new Map<HTMLElementNode, ElementFormattingAnalysis>()
   private nodeIsMultiline = new Map<Node, boolean>()
+  private inlineFlowContext = new Map<Node, { before: boolean, after: boolean }>()
   private stringLineCount: number = 0
-  private tagGroupsCache = new Map<Node[], Map<number, { tagName: string; groupStart: number; groupEnd: number }>>()
-  private allSingleLineCache = new Map<Node[], boolean>()
+  private textFlow: TextFlowEngine
+  private attributeRenderer: AttributeRenderer
+  private spacingAnalyzer: SpacingAnalyzer
+  private collectedHerbDisable: CollectedHerbDisable[] = []
+  private herbDisablePositions = new HerbDisablePositions()
+  private sourceLines: string[] | null = null
+  private herb?: HerbBackend
+  private erbBlockTagNameCache = new Map<Node, string | null>()
 
-
-  public source: string
-
-  constructor(source: string, options: Required<FormatOptions>) {
+  /**
+   * @param preservedBodies - The bodies of the elements with a `herb:formatter ignore:content` directive, read from
+   * `source` before pre-rewriters changed the tree.
+   */
+  constructor(source: string, options: Required<FormatOptions>, herb?: HerbBackend, preservedBodies?: Map<HTMLElementNode, string>) {
     super()
 
+    this.herb = herb
     this.source = source
+    this.originalPreservedBodies = preservedBodies
     this.indentWidth = options.indentWidth
     this.maxLineLength = options.maxLineLength
+    this.textFlow = new TextFlowEngine(this)
+    this.attributeRenderer = new AttributeRenderer(this, this.maxLineLength, this.indentWidth)
+    this.spacingAnalyzer = new SpacingAnalyzer(this.nodeIsMultiline)
   }
+
+  /**
+   * Whether the last `print` returned the source unchanged because the preserved bodies could not be restored.
+   */
+  returnedSource = false
 
   print(input: Node | ParseResult | Token): string {
     if (isToken(input)) return input.value
 
     const node: Node = isParseResult(input) ? input.value : input
 
-    // TODO: refactor to use @herb-tools/printer infrastructre (or rework printer use push and this.lines)
+    this.returnedSource = false
+    this.rewrittenSource = this.originalPreservedBodies ? IdentityPrinter.print(node) : ""
+
+    const collector = new HerbDisableCollector()
+    collector.visit(node)
+    this.collectedHerbDisable = collector.collected
+    this.herbDisablePositions = new HerbDisablePositions(collector.collected)
+
     this.lines = []
     this.indentLevel = 0
     this.stringLineCount = 0
+    this.preservedBodies = []
+    this.preservedBodiesByElement.clear()
+    this.preservedBodyMarker = undefined
+    this.preservedBodyMarkerMissing = false
     this.nodeIsMultiline.clear()
-    this.tagGroupsCache.clear()
-    this.allSingleLineCache.clear()
+    this.inlineFlowContext.clear()
+    this.erbBlockTagNameCache.clear()
+    this.spacingAnalyzer.clear()
+
+    this.preservedBodySources = new Map()
+
+    if (this.originalPreservedBodies) {
+      const matched = matchPreservedBodies(node, this.originalPreservedBodies)
+
+      if (!matched) return this.returnSource()
+
+      this.preservedBodySources = matched
+    }
+
+    this.collectInlineFlowContext(node, false, false)
 
     this.visit(node)
 
-    return this.lines.join("\n")
+    if (this.preservedBodyMarkerMissing) return this.returnSource()
+
+    this.spliceHerbDisableComments()
+
+    return this.restorePreservedBodies(this.lines.join("\n"))
+  }
+
+  private returnSource(): string {
+    this.returnedSource = true
+
+    return this.source
+  }
+
+  private inlineFlowChildren(node: Node): Node[] | null {
+    if (isNode(node, DocumentNode)) return node.children
+    if (isNode(node, HTMLElementNode)) return node.body
+    if (hasERBProperty(node, "statements")) return node.statements
+    if (Array.isArray((node as any).body)) return (node as any).body
+
+    return null
+  }
+
+  /**
+   * Alternative branches (`else`, `elsif`, `when`, `rescue`, ...) hold their own inline flow,
+   * but are not part of the parent's `statements` list.
+   */
+  private inlineFlowBranches(node: Node): Node[] {
+    const branches: Node[] = []
+
+    if (hasERBProperty(node, "subsequent") && node.subsequent) branches.push(node.subsequent)
+    if (hasERBProperty(node, "conditions")) branches.push(...node.conditions)
+    if (hasERBProperty(node, "rescue_clause") && node.rescue_clause) branches.push(node.rescue_clause)
+    if (hasERBProperty(node, "ensure_clause") && node.ensure_clause) branches.push(node.ensure_clause)
+    if (hasERBProperty(node, "else_clause") && node.else_clause) branches.push(node.else_clause)
+
+    return branches
+  }
+
+  private collectInlineFlowContext(node: Node, inheritedBefore: boolean, inheritedAfter: boolean): void {
+    const list = this.inlineFlowChildren(node)
+
+    if (!list) {
+      for (const child of node.compactChildNodes()) {
+        this.collectInlineFlowContext(child, false, false)
+      }
+
+      return
+    }
+
+    for (const branch of this.inlineFlowBranches(node)) {
+      this.collectInlineFlowContext(branch, inheritedBefore, inheritedAfter)
+    }
+
+    const firstIndex = list.findIndex(child => !isAsciiWhitespaceNode(child))
+    const lastIndex = list.reduce((found, child, index) => isAsciiWhitespaceNode(child) ? found : index, -1)
+
+    list.forEach((child, index) => {
+      const before = hasFlowContentBefore(list, index) || (firstIndex >= 0 && index <= firstIndex && inheritedBefore)
+      const after = hasFlowContentAfter(list, index) || (lastIndex >= 0 && index >= lastIndex && inheritedAfter)
+
+      this.inlineFlowContext.set(child, { before, after })
+
+      const staysInline =
+        (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) ||
+        isERBControlFlowNode(child) ||
+        hasERBProperty(child, "statements")
+
+      this.collectInlineFlowContext(child, staysInline && before, staysInline && after)
+    })
+  }
+
+  private edgeWhitespaceIsRendered(node: Node | null): { before: boolean, after: boolean } {
+    if (!node) return { before: false, after: false }
+
+    return this.inlineFlowContext.get(node) ?? { before: false, after: false }
+  }
+
+  private spliceHerbDisableComments(): void {
+    const isDocumentRoot = (entry: CollectedHerbDisable) => !entry.anchor && isNode(entry.parentNode, DocumentNode)
+    const documentRootComments = this.collectedHerbDisable.filter(isDocumentRoot).map(entry => entry.commentText)
+    const anchored = this.lines.length > 0 ? this.collectedHerbDisable.filter(entry => !isDocumentRoot(entry) && !this.isERBOpeningTagHerbDisable(entry)) : []
+    const sentinelled = anchored.filter(entry => entry.shouldStayOnOpeningTag && this.hasOpeningTagSentinel(entry))
+    const lastLine = this.lines.length - 1
+
+    const placements = anchored.filter(entry => !sentinelled.includes(entry)).map(entry => {
+      const { line, column } = this.herbDisablePositions.positionFor(entry) ?? { line: lastLine, column: this.lines[lastLine].length }
+      const lineBreak = this.lines[line].indexOf("\n", column)
+      const lineEnd = lineBreak >= 0 ? lineBreak : this.lines[line].length
+
+      return { entry, line, insertAt: entry.shouldStayOnOpeningTag ? column : lineEnd }
+    })
+
+    // Splice back to front so each insertion leaves the positions still to come intact. Comments
+    // sharing a spot go in last-to-first, which leaves them in source order.
+    placements.sort((a, b) =>
+      b.line - a.line ||
+      b.insertAt - a.insertAt ||
+      b.entry.node.location.start.line - a.entry.node.location.start.line ||
+      b.entry.node.location.start.column - a.entry.node.location.start.column
+    )
+
+    for (const { entry, line, insertAt } of placements) {
+      const before = trimTrailingAsciiWhitespace(this.lines[line].slice(0, insertAt))
+      const separator = before.endsWith(" ") ? "" : " "
+
+      this.lines[line] = before + separator + entry.commentText + this.lines[line].slice(insertAt)
+    }
+
+    sentinelled.forEach(entry => this.replaceOpeningTagSentinel(entry))
+
+    if (documentRootComments.length > 0) {
+      this.lines.unshift(...documentRootComments, "")
+    }
+
+    this.removeOpeningTagSentinels()
+  }
+
+  /**
+   * An element rendered inline as a string never visits its opening tag, so no output position is recorded for it.
+   * Its rendered opening tag is followed by a sentinel that marks where a `herb:disable` comment held back from its
+   * body goes.
+   */
+  private openingTagSentinel(openTag: Node | null): string {
+    const marker = this.marker()
+
+    if (!marker) return ""
+
+    return this.collectedHerbDisable
+      .filter(entry => entry.shouldStayOnOpeningTag && entry.anchor === openTag)
+      .sort((a, b) =>
+        a.node.location.start.line - b.node.location.start.line ||
+        a.node.location.start.column - b.node.location.start.column
+      )
+      .map(entry => this.sentinelFor(entry))
+      .join("")
+  }
+
+  private sentinelFor(entry: CollectedHerbDisable): string | null {
+    const marker = this.marker()
+
+    if (!marker) return null
+
+    return `${marker}h${this.collectedHerbDisable.indexOf(entry)}${marker}`
+  }
+
+  private hasOpeningTagSentinel(entry: CollectedHerbDisable): boolean {
+    const sentinel = this.sentinelFor(entry)
+
+    return sentinel !== null && this.lines.some(line => line.includes(sentinel))
+  }
+
+  private replaceOpeningTagSentinel(entry: CollectedHerbDisable): void {
+    const sentinel = this.sentinelFor(entry)
+
+    if (!sentinel) return
+
+    const index = this.lines.findIndex(line => line.includes(sentinel))
+
+    if (index === -1) return
+
+    this.lines[index] = this.lines[index].replace(sentinel, () => entry.commentText)
+  }
+
+  private removeOpeningTagSentinels(): void {
+    const marker = this.marker()
+
+    if (!marker) return
+
+    const sentinels = new RegExp(`${marker}h\\d+${marker}`, "g")
+
+    this.lines = this.lines.map(line => line.replace(sentinels, ""))
+  }
+
+  private isERBOpeningTagHerbDisable(entry: CollectedHerbDisable): boolean {
+    return !entry.anchor && isERBNode(entry.parentNode) &&
+      entry.parentNode.tag_closing?.location.end.line === entry.node.location.start.line
+  }
+
+  visit(node: Node | null | undefined): void {
+    super.visit(node)
+
+    if (node) this.markOutputEnd(node)
+  }
+
+  markOutputEnd(target: Node | Token): void {
+    this.herbDisablePositions.mark(target, this.lines)
+  }
+
+  collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] } {
+    return this.herbDisablePositions.collect(callback)
+  }
+
+  deferMarks(targets: (Node | Token)[]): void {
+    this.herbDisablePositions.defer(targets)
   }
 
   /**
@@ -166,7 +507,7 @@ export class FormatPrinter extends Printer {
    * Get the current tag name from the current element context
    */
   private get currentTagName(): string {
-    return this.currentElement?.open_tag?.tag_name?.value ?? ""
+    return this.currentElement?.tag_name?.value ?? ""
   }
 
   /**
@@ -178,6 +519,8 @@ export class FormatPrinter extends Printer {
     } else {
       this.lines.push(text)
     }
+
+    this.herbDisablePositions.resolvePending(this.lines)
   }
 
   /**
@@ -185,32 +528,69 @@ export class FormatPrinter extends Printer {
    * Useful for testing what output would be generated without affecting the main output
    */
   private capture(callback: () => void): string[] {
-    const previousLines = this.lines
-    const previousInlineMode = this.inlineMode
-    const previousStringLineCount = this.stringLineCount
-
-    this.lines = []
-    this.stringLineCount = 0
-
-    try {
-      callback()
-      return this.lines
-    } finally {
-      this.lines = previousLines
-      this.inlineMode = previousInlineMode
-      this.stringLineCount = previousStringLineCount
-    }
+    return this.captureWithPositions(callback).lines
   }
 
   /**
-   * Track a boundary node's multiline status by comparing line count before/after rendering.
+   * Capture output like `capture()`, and also return where each herb:disable anchor ended within the captured
+   * lines, for a caller that writes those lines one by one.
    */
-  private trackBoundary(node: Node, callback: () => void): void {
+  private captureWithPositions(callback: () => void): { lines: string[], positions: CapturedPosition[] } {
+    const previousLines = this.lines
+    const previousInlineMode = this.inlineMode
+    const previousStringLineCount = this.stringLineCount
+    let lines: string[] = []
+    let positions: CapturedPosition[] = []
+
+    this.lines = []
+    this.stringLineCount = 0
+    this.herbDisablePositions.enterCapture()
+    this.captureDepth++
+
+    try {
+      callback()
+      lines = this.lines
+    } finally {
+      positions = this.herbDisablePositions.exitCapture()
+      this.lines = previousLines
+      this.inlineMode = previousInlineMode
+      this.stringLineCount = previousStringLineCount
+      this.captureDepth--
+    }
+
+    return { lines, positions }
+  }
+
+  /**
+   * Track a boundary node's multiline status without counting embedded newlines as output entries.
+   */
+  private trackBoundary(node: Node, callback: () => void, hasEmbeddedNewline = false): void {
     const startLineCount = this.stringLineCount
-    callback()
+    const boundary = { hasEmbeddedNewline }
+
+    if (!this.capturingNodes && hasERBProperty(node, "end_node") && node.tag_closing?.value === "-%>" &&
+        node.location.start.line === node.location.end.line) {
+      // Expanding a trimmed inline block adds rendered whitespace inside its body.
+      this.push((this.inlineMode ? "" : this.indent) + IdentityPrinter.print(node))
+    } else {
+      this.embeddedNewlineBoundaries.push(boundary)
+
+      try {
+        callback()
+      } finally {
+        this.embeddedNewlineBoundaries.pop()
+      }
+    }
+
     const endLineCount = this.stringLineCount
 
-    this.nodeIsMultiline.set(node, (endLineCount - startLineCount) > 1)
+    this.nodeIsMultiline.set(node, boundary.hasEmbeddedNewline || (endLineCount - startLineCount) > 1)
+  }
+
+  private markEmbeddedNewline(): void {
+    for (const boundary of this.embeddedNewlineBoundaries) {
+      boundary.hasEmbeddedNewline = true
+    }
   }
 
   /**
@@ -221,14 +601,18 @@ export class FormatPrinter extends Printer {
     const capturedNodes: Node[] = []
     const previousLines = this.lines
     const previousInlineMode = this.inlineMode
+    const previousCapturingNodes = this.capturingNodes
 
     const originalPush = this.push.bind(this)
     const originalPushToLastLine = this.pushToLastLine.bind(this)
     const originalVisit = this.visit.bind(this)
+    const originalMarkOutputEnd = this.markOutputEnd.bind(this)
 
     this.lines = []
+    this.capturingNodes = true
     this.push = () => {}
     this.pushToLastLine = () => {}
+    this.markOutputEnd = () => {}
 
     this.visit = (node: Node) => {
       capturedNodes.push(node)
@@ -242,8 +626,10 @@ export class FormatPrinter extends Printer {
     } finally {
       this.lines = previousLines
       this.inlineMode = previousInlineMode
+      this.capturingNodes = previousCapturingNodes
       this.push = originalPush
       this.pushToLastLine = originalPushToLastLine
+      this.markOutputEnd = originalMarkOutputEnd
       this.visit = originalVisit
     }
   }
@@ -251,16 +637,17 @@ export class FormatPrinter extends Printer {
   /**
    * @deprecated refactor to use @herb-tools/printer infrastructre (or rework printer use push and this.lines)
    */
-  private push(line: string) {
+  push(line: string) {
     this.lines.push(line)
     this.stringLineCount++
+    this.herbDisablePositions.resolvePending(this.lines)
   }
 
   /**
    * @deprecated refactor to use @herb-tools/printer infrastructre (or rework printer use push and this.lines)
    */
-  private pushWithIndent(line: string) {
-    const indent = line.trim() === "" ? "" : this.indent
+  pushWithIndent(line: string) {
+    const indent = WHITESPACE_ONLY.test(line) ? "" : this.indent
 
     this.push(indent + line)
   }
@@ -273,16 +660,55 @@ export class FormatPrinter extends Printer {
     return result
   }
 
-  private get indent(): string {
+  private withInlineMode<T>(callback: () => T): T {
+    const was = this.inlineMode
+    this.inlineMode = true
+    const result = callback()
+    this.inlineMode = was
+
+    return result
+  }
+
+  private withPreservedInlineWhitespace<T>(callback: () => T): T {
+    const was = this.preserveInlineWhitespace
+    this.preserveInlineWhitespace = true
+    const result = callback()
+    this.preserveInlineWhitespace = was
+
+    return result
+  }
+
+  private withContentPreserving<T>(callback: () => T): T {
+    const was = this.inContentPreservingContext
+    this.inContentPreservingContext = true
+    const result = callback()
+    this.inContentPreservingContext = was
+
+    return result
+  }
+
+  get indent(): string {
     return " ".repeat(this.indentLevel * this.indentWidth)
   }
 
   /**
    * Format ERB content with proper spacing around the inner content.
-   * Returns empty string if content is empty, otherwise wraps content with single spaces.
+   * Returns a single space if content is empty, so that an empty tag stays `<% %>`
+   * rather than collapsing into the `<%%` literal escape sequence. Otherwise adds a
+   * leading space and a trailing space, or a newline when the content ends on a heredoc
+   * terminator or a Ruby comment, which needs the closing delimiter on a new line.
    */
   private formatERBContent(content: string): string {
-    return content.trim() ? ` ${content.trim()} ` : ""
+    const trimmedContent = content.trim();
+
+    const endsWithComment = trimmedContent.includes("#") && this.herb?.parseRuby(trimmedContent).comments.some(comment => {
+      const { startOffset, length } = comment.location
+
+      return comment.type === 0 && stringIndexFromByteOffset(trimmedContent, startOffset + length) === trimmedContent.length
+    })
+    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
+
+    return trimmedContent ? ` ${trimmedContent}${suffix}` : " "
   }
 
   /**
@@ -311,435 +737,21 @@ export class FormatPrinter extends Printer {
   }
 
   /**
-   * Check if a node will render as multiple lines when formatted.
-   */
-  private isMultilineElement(node: Node): boolean {
-    if (isNode(node, ERBContentNode)) {
-      return (node.content?.value || "").includes("\n")
-    }
-
-    if (isNode(node, HTMLElementNode) && isContentPreserving(node)) {
-      return true
-    }
-
-    const tracked = this.nodeIsMultiline.get(node)
-
-    if (tracked !== undefined) {
-      return tracked
-    }
-
-    return false
-  }
-
-  /**
-   * Get a grouping key for a node (tag name for HTML, ERB type for ERB)
-   */
-  private getGroupingKey(node: Node): string | null {
-    if (isNode(node, HTMLElementNode)) {
-      return getTagName(node)
-    }
-
-    if (isERBOutputNode(node)) return "erb-output"
-    if (isERBCommentNode(node)) return "erb-comment"
-    if (isERBNode(node)) return "erb-code"
-
-    return null
-  }
-
-  /**
-   * Detect groups of consecutive same-tag/same-type single-line elements
-   * Returns a map of index -> group info for efficient lookup
-   */
-  private detectTagGroups(siblings: Node[]): Map<number, { tagName: string; groupStart: number; groupEnd: number }> {
-    const cached = this.tagGroupsCache.get(siblings)
-    if (cached) return cached
-
-    const groupMap = new Map<number, { tagName: string; groupStart: number; groupEnd: number }>()
-    const meaningfulNodes: Array<{ index: number; groupKey: string }> = []
-
-    for (let i = 0; i < siblings.length; i++) {
-      const node = siblings[i]
-
-      if (!this.isMultilineElement(node)) {
-        const groupKey = this.getGroupingKey(node)
-
-        if (groupKey) {
-          meaningfulNodes.push({ index: i, groupKey })
-        }
-      }
-    }
-
-    let groupStart = 0
-
-    while (groupStart < meaningfulNodes.length) {
-      const startGroupKey = meaningfulNodes[groupStart].groupKey
-      let groupEnd = groupStart
-
-      while (groupEnd + 1 < meaningfulNodes.length && meaningfulNodes[groupEnd + 1].groupKey === startGroupKey) {
-        groupEnd++
-      }
-
-      if (groupEnd > groupStart) {
-        const groupStartIndex = meaningfulNodes[groupStart].index
-        const groupEndIndex = meaningfulNodes[groupEnd].index
-
-        for (let i = groupStart; i <= groupEnd; i++) {
-          groupMap.set(meaningfulNodes[i].index, {
-            tagName: startGroupKey,
-            groupStart: groupStartIndex,
-            groupEnd: groupEndIndex
-          })
-        }
-      }
-
-      groupStart = groupEnd + 1
-    }
-
-    this.tagGroupsCache.set(siblings, groupMap)
-
-    return groupMap
-  }
-
-  /**
-   * Determine if spacing should be added between sibling elements
-   *
-   * This implements the "rule of three" intelligent spacing system:
-   * - Adds spacing between 3 or more meaningful siblings
-   * - Respects semantic groupings (e.g., ul/li, nav/a stay tight)
-   * - Groups comments with following elements
-   * - Preserves user-added spacing
-   *
-   * @param parentElement - The parent element containing the siblings
-   * @param siblings - Array of all sibling nodes
-   * @param currentIndex - Index of the current node being evaluated
-   * @param hasExistingSpacing - Whether user-added spacing already exists
-   * @returns true if spacing should be added before the current element
-   */
-  private shouldAddSpacingBetweenSiblings(parentElement: HTMLElementNode | null, siblings: Node[], currentIndex: number): boolean {
-    const currentNode = siblings[currentIndex]
-    const previousMeaningfulIndex = findPreviousMeaningfulSibling(siblings, currentIndex)
-    const previousNode = previousMeaningfulIndex !== -1 ? siblings[previousMeaningfulIndex] : null
-
-    if (previousNode && (isNode(previousNode, XMLDeclarationNode) || isNode(previousNode, HTMLDoctypeNode))) {
-      return true
-    }
-
-    const hasMixedContent = siblings.some(child => isNode(child, HTMLTextNode) && child.content.trim() !== "")
-
-    if (hasMixedContent) return false
-
-    const isCurrentComment = isCommentNode(currentNode)
-    const isPreviousComment = previousNode ? isCommentNode(previousNode) : false
-    const isCurrentMultiline = this.isMultilineElement(currentNode)
-    const isPreviousMultiline = previousNode ? this.isMultilineElement(previousNode) : false
-
-    if (isPreviousComment && !isCurrentComment && (isNode(currentNode, HTMLElementNode) || isERBNode(currentNode))) {
-      return isPreviousMultiline && isCurrentMultiline
-    }
-
-    if (isPreviousComment && isCurrentComment) {
-      return false
-    }
-
-    if (isCurrentMultiline || isPreviousMultiline) {
-      return true
-    }
-
-    const meaningfulSiblings = siblings.filter(child => isNonWhitespaceNode(child))
-    const parentTagName = parentElement ? getTagName(parentElement) : null
-    const isSpaceableContainer = !parentTagName || SPACEABLE_CONTAINERS.has(parentTagName)
-    const tagGroups = this.detectTagGroups(siblings)
-
-    const cached = this.allSingleLineCache.get(siblings)
-    let allSingleLineHTMLElements: boolean
-    if (cached !== undefined) {
-      allSingleLineHTMLElements = cached
-    } else {
-      allSingleLineHTMLElements = meaningfulSiblings.every(node => isNode(node, HTMLElementNode) && !this.isMultilineElement(node))
-      this.allSingleLineCache.set(siblings, allSingleLineHTMLElements)
-    }
-
-    if (!isSpaceableContainer && meaningfulSiblings.length < 5) {
-      return false
-    }
-
-    const currentGroup = tagGroups.get(currentIndex)
-    const previousGroup = previousNode ? tagGroups.get(previousMeaningfulIndex) : undefined
-
-    if (currentGroup && previousGroup && currentGroup.groupStart === previousGroup.groupStart && currentGroup.groupEnd === previousGroup.groupEnd) {
-      return false
-    }
-
-    if (previousGroup && previousGroup.groupEnd === previousMeaningfulIndex) {
-      return true
-    }
-
-    if (allSingleLineHTMLElements && tagGroups.size === 0) {
-      return false
-    }
-
-    if (isNode(currentNode, HTMLElementNode)) {
-      const currentTagName = getTagName(currentNode)
-
-      if (currentTagName && INLINE_ELEMENTS.has(currentTagName)) {
-        return false
-      }
-    }
-
-    const isBlockElement = isBlockLevelNode(currentNode)
-    const isERBBlock = isERBNode(currentNode) && isERBControlFlowNode(currentNode)
-    const isComment = isCommentNode(currentNode)
-
-    return isBlockElement || isERBBlock || isComment
-  }
-
-  /**
-   * Check if we're currently processing a token list attribute that needs spacing
-   */
-  private get isInTokenListAttribute(): boolean {
-    return this.currentAttributeName !== null && TOKEN_LIST_ATTRIBUTES.has(this.currentAttributeName)
-  }
-
-  /**
-   * Render attributes as a space-separated string
-   */
-  private renderAttributesString(attributes: HTMLAttributeNode[]): string {
-    if (attributes.length === 0) return ""
-
-    return ` ${attributes.map(attribute => this.renderAttribute(attribute)).join(" ")}`
-  }
-
-  /**
-   * Determine if a tag should be rendered inline based on attribute count and other factors
-   */
-  private shouldRenderInline(
-    totalAttributeCount: number,
-    inlineLength: number,
-    indentLength: number,
-    maxLineLength: number = this.maxLineLength,
-    hasComplexERB: boolean = false,
-    hasMultilineAttributes: boolean = false,
-    attributes: HTMLAttributeNode[] = []
-  ): boolean {
-    if (hasComplexERB || hasMultilineAttributes) return false
-
-    if (totalAttributeCount === 0) {
-      return inlineLength + indentLength <= maxLineLength
-    }
-
-    if (totalAttributeCount === 1 && attributes.length === 1) {
-      const attribute = attributes[0]
-      const attributeName = this.getAttributeName(attribute)
-
-      if (attributeName === 'class') {
-        const attributeValue = this.getAttributeValue(attribute)
-        const wouldBeMultiline = this.wouldClassAttributeBeMultiline(attributeValue, indentLength)
-
-        if (!wouldBeMultiline) {
-          return true
-        } else {
-          return false
-        }
-      }
-    }
-
-    if (totalAttributeCount > 3 || inlineLength + indentLength > maxLineLength) {
-      return false
-    }
-
-    return true
-  }
-
-  private wouldClassAttributeBeMultiline(content: string, indentLength: number): boolean {
-    const normalizedContent = content.replace(/\s+/g, ' ').trim()
-    const hasActualNewlines = /\r?\n/.test(content)
-
-    if (hasActualNewlines && normalizedContent.length > 80) {
-      const lines = content.split(/\r?\n/).map(line => line.trim()).filter(line => line)
-
-      if (lines.length > 1) {
-        return true
-      }
-    }
-
-    const attributeLine = `class="${normalizedContent}"`
-    const currentIndent = indentLength
-
-    if (currentIndent + attributeLine.length > this.maxLineLength && normalizedContent.length > 60) {
-      if (/<%[^%]*%>/.test(normalizedContent)) {
-        return false
-      }
-
-      const classes = normalizedContent.split(' ')
-      const lines = this.breakTokensIntoLines(classes, currentIndent)
-      return lines.length > 1
-    }
-
-    return false
-  }
-
-  // TOOD: extract to core or reuse function from core
-  private getAttributeName(attribute: HTMLAttributeNode): string {
-    return attribute.name ? getCombinedAttributeName(attribute.name) : ""
-  }
-
-  // TOOD: extract to core or reuse function from core
-  private getAttributeValue(attribute: HTMLAttributeNode): string {
-    if (isNode(attribute.value, HTMLAttributeValueNode)) {
-      return attribute.value.children.map(child => isNode(child, HTMLTextNode) ? child.content : IdentityPrinter.print(child)).join('')
-    }
-
-    return ''
-  }
-
-  private hasMultilineAttributes(attributes: HTMLAttributeNode[]): boolean {
-    return attributes.some(attribute => {
-      if (isNode(attribute.value, HTMLAttributeValueNode)) {
-        const content = getCombinedStringFromNodes(attribute.value.children)
-
-        if (/\r?\n/.test(content)) {
-          const name = attribute.name ? getCombinedAttributeName(attribute.name) : ""
-
-          if (name === "class") {
-            const normalizedContent = content.replace(/\s+/g, ' ').trim()
-
-            return normalizedContent.length > 80
-          }
-
-          const lines = content.split(/\r?\n/)
-
-          if (lines.length > 1) {
-            return lines.slice(1).some(line => /^\s+/.test(line))
-          }
-        }
-      }
-
-      return false
-    })
-  }
-
-  private formatClassAttribute(content: string, name: string, equals: string, open_quote: string, close_quote: string): string {
-    const normalizedContent = content.replace(/\s+/g, ' ').trim()
-    const hasActualNewlines = /\r?\n/.test(content)
-
-    if (hasActualNewlines && normalizedContent.length > 80) {
-      const lines = content.split(/\r?\n/).map(line => line.trim()).filter(line => line)
-
-      if (lines.length > 1) {
-        return open_quote + this.formatMultilineAttributeValue(lines) + close_quote
-      }
-    }
-
-    const currentIndent = this.indentLevel * this.indentWidth
-    const attributeLine = `${name}${equals}${open_quote}${normalizedContent}${close_quote}`
-
-    if (currentIndent + attributeLine.length > this.maxLineLength && normalizedContent.length > 60) {
-      if (/<%[^%]*%>/.test(normalizedContent)) {
-        return open_quote + normalizedContent + close_quote
-      }
-
-      const classes = normalizedContent.split(' ')
-      const lines = this.breakTokensIntoLines(classes, currentIndent)
-
-      if (lines.length > 1) {
-        return open_quote + this.formatMultilineAttributeValue(lines) + close_quote
-      }
-    }
-
-    return open_quote + normalizedContent + close_quote
-  }
-
-  private isFormattableAttribute(attributeName: string, tagName: string): boolean {
-    const globalFormattable = FORMATTABLE_ATTRIBUTES['*'] || []
-    const tagSpecificFormattable = FORMATTABLE_ATTRIBUTES[tagName.toLowerCase()] || []
-
-    return globalFormattable.includes(attributeName) || tagSpecificFormattable.includes(attributeName)
-  }
-
-  private formatMultilineAttribute(content: string, name: string, open_quote: string, close_quote: string): string {
-    if (name === 'srcset' || name === 'sizes') {
-      const normalizedContent = content.replace(/\s+/g, ' ').trim()
-
-      return open_quote + normalizedContent + close_quote
-    }
-
-    const lines = content.split('\n')
-
-    if (lines.length <= 1) {
-      return open_quote + content + close_quote
-    }
-
-    const formattedContent = this.formatMultilineAttributeValue(lines)
-
-    return open_quote + formattedContent + close_quote
-  }
-
-  private formatMultilineAttributeValue(lines: string[]): string {
-    const indent = " ".repeat((this.indentLevel + 1) * this.indentWidth)
-    const closeIndent = " ".repeat(this.indentLevel * this.indentWidth)
-
-    return "\n" + lines.map(line => indent + line).join("\n") + "\n" + closeIndent
-  }
-
-  private breakTokensIntoLines(tokens: string[], currentIndent: number, separator: string = ' '): string[] {
-    const lines: string[] = []
-    let currentLine = ''
-
-    for (const token of tokens) {
-      const testLine = currentLine ? currentLine + separator + token : token
-
-      if (testLine.length > (this.maxLineLength - currentIndent - 6)) {
-        if (currentLine) {
-          lines.push(currentLine)
-          currentLine = token
-        } else {
-          lines.push(token)
-        }
-      } else {
-        currentLine = testLine
-      }
-    }
-
-    if (currentLine) lines.push(currentLine)
-
-    return lines
-  }
-
-  /**
    * Render multiline attributes for a tag
    */
-  private renderMultilineAttributes(tagName: string, allChildren: Node[] = [], isSelfClosing: boolean = false,) {
-    const herbDisableComments = allChildren.filter(child =>
-      isNode(child, ERBContentNode) && isHerbDisableComment(child)
-    )
+  private renderMultilineAttributes(node: HTMLOpenTagNode, isSelfClosing: boolean = false) {
+    const tagName = getTagName(node)
 
-    let openingLine = `<${tagName}`
-
-    if (herbDisableComments.length > 0) {
-      const commentLines = this.capture(() => {
-        herbDisableComments.forEach(comment => {
-          const wasInlineMode = this.inlineMode
-          this.inlineMode = true
-          this.lines.push(" ")
-          this.visit(comment)
-          this.inlineMode = wasInlineMode
-        })
-      })
-
-      openingLine += commentLines.join("")
-    }
-
-    this.pushWithIndent(openingLine)
+    this.pushWithIndent(`<${tagName}`)
+    if (node.tag_name) this.markOutputEnd(node.tag_name)
 
     this.withIndent(() => {
-      allChildren.forEach(child => {
+      this.attributeRenderer.indentLevel = this.indentLevel
+      node.children.forEach(child => {
         if (isNode(child, HTMLAttributeNode)) {
-          this.pushWithIndent(this.renderAttribute(child))
+          this.pushWithIndent(this.attributeRenderer.renderAttribute(child, tagName))
+          this.markOutputEnd(child)
         } else if (!isNode(child, WhitespaceNode)) {
-          if (isNode(child, ERBContentNode) && isHerbDisableComment(child)) {
-            return
-          }
-
           this.visit(child)
         }
       })
@@ -756,9 +768,9 @@ export class FormatPrinter extends Printer {
    * Reconstruct the text representation of an ERB node
    * @param withFormatting - if true, format the content; if false, preserve original
    */
-  private reconstructERBNode(node: ERBNode, withFormatting: boolean = true): string {
-    const open = node.tag_opening?.value ?? ""
-    const close = node.tag_closing?.value ?? ""
+  reconstructERBNode(node: ERBNode, withFormatting: boolean = true): string {
+    const open = node.tag_opening?.value ?? (continuesFromPreviousNode(node) ? "<%" : "")
+    const close = node.tag_closing?.value ?? (continuesIntoNextNode(node) ? "%>" : "")
     const content = node.content?.value ?? ""
     const inner = withFormatting ? this.formatERBContent(content) : content
 
@@ -771,72 +783,37 @@ export class FormatPrinter extends Printer {
   printERBNode(node: ERBNode) {
     const indent = this.inlineMode ? "" : this.indent
     const erbText = this.reconstructERBNode(node, true)
+    const comments = this.collectedHerbDisable
+      .filter(entry => entry.parentNode === node && this.isERBOpeningTagHerbDisable(entry))
+      .map(entry => ` ${entry.commentText}`)
+      .join("")
 
-    this.push(indent + erbText)
+    this.push(indent + erbText + comments)
   }
 
   // --- Visitor methods ---
 
   visitDocumentNode(node: DocumentNode) {
     const children = this.formatFrontmatter(node)
-    const hasTextFlow = this.isInTextFlowContext(null, children)
+    const hasTextFlow = this.textFlow.isInTextFlowContext(children)
 
     if (hasTextFlow) {
-      const wasInlineMode = this.inlineMode
-      this.inlineMode = true
-
-      this.visitTextFlowChildren(children)
-
-      this.inlineMode = wasInlineMode
+      this.withInlineMode(() => {
+        this.textFlow.visitTextFlowChildren(children)
+      })
 
       return
     }
 
-    let lastMeaningfulNode: Node | null = null
-    let hasHandledSpacing = false
-
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i]
-
-      if (shouldPreserveUserSpacing(child, children, i)) {
-        this.push("")
-        hasHandledSpacing = true
-        continue
-      }
-
-      if (isPureWhitespaceNode(child)) {
-        continue
-      }
-
-      if (shouldAppendToLastLine(child, children, i)) {
-        this.appendChildToLastLine(child, children, i)
-        lastMeaningfulNode = child
-        hasHandledSpacing = false
-        continue
-      }
-
-      if (!isNonWhitespaceNode(child)) continue
-
-      const childStartLine = this.stringLineCount
-      this.visit(child)
-
-      if (lastMeaningfulNode && !hasHandledSpacing) {
-        const shouldAddSpacing = this.shouldAddSpacingBetweenSiblings( null, children, i)
-
-        if (shouldAddSpacing) {
-          this.lines.splice(childStartLine, 0, "")
-          this.stringLineCount++
-        }
-      }
-
-      lastMeaningfulNode = child
-      hasHandledSpacing = false
-    }
+    this.visitElementChildren(children, null)
   }
 
   visitHTMLElementNode(node: HTMLElementNode) {
     this.elementStack.push(node)
     this.elementFormattingAnalysis.set(node, this.analyzeElementFormatting(node))
+
+    const preserved = this.preservedBody(node)
+    const preservedIsMultiline = preserved?.source.includes("\n")
 
     this.trackBoundary(node, () => {
       if (this.inlineMode && node.is_void && this.indentLevel === 0) {
@@ -847,78 +824,141 @@ export class FormatPrinter extends Printer {
 
       this.visit(node.open_tag)
 
-      if (node.body.length > 0) {
+      if (this.capturingNodes || this.captureDepth > 0) {
+        const sentinel = this.openingTagSentinel(node.open_tag)
+
+        if (sentinel) this.pushToLastLine(sentinel)
+      }
+
+      if (preserved !== null) {
+        this.pushToLastLine(preserved.placeholder)
+
+        if (preservedIsMultiline) {
+          this.markEmbeddedNewline()
+        }
+      } else if (node.body.length > 0 && !hasHelperCallBody(node)) {
         this.visitHTMLElementBody(node.body, node)
       }
 
       if (node.close_tag) {
         this.visit(node.close_tag)
       }
-    })
+    }, preservedIsMultiline)
 
     this.elementStack.pop()
   }
 
-  visitHTMLElementBody(body: Node[], element: HTMLElementNode) {
-    const tagName = getTagName(element)
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode) {
+    this.trackBoundary(node, () => {
+      if (node.open_conditional) {
+        this.visit(node.open_conditional)
+      }
 
-    if (isContentPreserving(element)) {
+      if (node.body.length > 0) {
+        this.push("")
+
+        this.withIndent(() => {
+          for (const child of node.body) {
+            if (!isAsciiWhitespaceNode(child)) {
+              this.visit(child)
+            }
+          }
+        })
+
+        this.push("")
+      }
+
+      if (node.close_conditional) {
+        this.visit(node.close_conditional)
+      }
+    })
+  }
+
+  visitHTMLConditionalOpenTagNode(node: HTMLConditionalOpenTagNode) {
+    const wasInConditionalOpenTagContext = this.inConditionalOpenTagContext
+    this.inConditionalOpenTagContext = true
+
+    this.trackBoundary(node, () => {
+      if (node.conditional) {
+        this.visit(node.conditional)
+      }
+    })
+
+    this.inConditionalOpenTagContext = wasInConditionalOpenTagContext
+  }
+
+  visitHTMLElementBody(body: Node[], element: HTMLElementNode) {
+    if (isContentPreserving(element) || this.inContentPreservingContext) {
+      this.visitContentPreservingBody(element)
+      return
+    }
+
+    const tagName = getTagName(element)
+    const analysis = this.elementFormattingAnalysis.get(element)
+    const hasTextFlow = this.textFlow.isInTextFlowContext(body)
+    const children = filterSignificantChildren(body)
+
+    if (analysis?.elementContentInline) {
+      this.visitInlineElementBody(body, tagName, hasTextFlow, children)
+      return
+    }
+
+    if (children.length === 0) return
+
+    this.withIndent(() => {
+      if (hasTextFlow) {
+        this.textFlow.visitTextFlowChildren(body)
+      } else {
+        this.visitElementChildren(body, element)
+      }
+    })
+  }
+
+  private visitContentPreservingBody(element: HTMLElementNode) {
+    this.withContentPreserving(() => {
       element.body.map(child => {
         if (isNode(child, HTMLElementNode)) {
-          const wasInlineMode = this.inlineMode
-          this.inlineMode = true
-
-          const formattedElement = this.capture(() => this.visit(child)).join("")
+          const formattedElement = this.withInlineMode(() => this.capture(() => this.visit(child)).join(""))
           this.pushToLastLine(formattedElement)
-
-          this.inlineMode = wasInlineMode
         } else {
           this.pushToLastLine(IdentityPrinter.print(child))
         }
       })
+    })
+  }
 
-      return
-    }
+  private visitInlineElementBody(body: Node[], tagName: string, hasTextFlow: boolean, children: Node[]) {
+    if (children.length === 0) return
 
-    const analysis = this.elementFormattingAnalysis.get(element)
-    const hasTextFlow = this.isInTextFlowContext(null, body)
-    const children = filterSignificantChildren(body)
+    const nodesToRender = hasTextFlow || isInlineElement(tagName) ? body : children
 
-    if (analysis?.elementContentInline) {
-      if (children.length === 0) return
+    const hasOnlyTextContent = nodesToRender.every(child => isNode(child, HTMLTextNode) || isNode(child, WhitespaceNode))
+    const shouldPreserveSpaces = hasOnlyTextContent && isInlineElement(tagName)
 
-      const oldInlineMode = this.inlineMode
-      const nodesToRender = hasTextFlow ? body : children
-
-      const hasOnlyTextContent = nodesToRender.every(child => isNode(child, HTMLTextNode) || isNode(child, WhitespaceNode))
-      const shouldPreserveSpaces = hasOnlyTextContent && isInlineElement(tagName)
-
-      this.inlineMode = true
-
-      const lines = this.capture(() => {
-        nodesToRender.forEach(child => {
+    const lines = this.withInlineMode(() => {
+      return this.capture(() => {
+        nodesToRender.forEach((child, index) => {
           if (isNode(child, HTMLTextNode)) {
-            if (hasTextFlow) {
-              const normalizedContent = child.content.replace(/\s+/g, ' ')
+            const collapsedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+            const normalizedContent = followsTextWithTrailingWhitespace(nodesToRender, index)
+              ? collapsedContent.replace(LEADING_ASCII_WHITESPACE, "")
+              : collapsedContent
 
+            if (hasTextFlow) {
               if (normalizedContent && normalizedContent !== ' ') {
                 this.push(normalizedContent)
               } else if (normalizedContent === ' ') {
                 this.push(' ')
               }
+            } else if (shouldPreserveSpaces && normalizedContent) {
+              this.push(normalizedContent)
             } else {
-              const normalizedContent = child.content.replace(/\s+/g, ' ')
+              const trimmedContent = trimAsciiWhitespace(normalizedContent)
 
-              if (shouldPreserveSpaces && normalizedContent) {
-                this.push(normalizedContent)
-              } else {
-                const trimmedContent = normalizedContent.trim()
-
-                if (trimmedContent) {
-                  this.push(trimmedContent)
-                } else if (normalizedContent === ' ') {
-                  this.push(' ')
-                }
+              if (trimmedContent) {
+                this.push(adjacentTextSeparator(nodesToRender, index) + trimmedContent)
+              } else if (normalizedContent === ' ') {
+                this.push(' ')
               }
             }
           } else if (isNode(child, WhitespaceNode)) {
@@ -928,103 +968,39 @@ export class FormatPrinter extends Printer {
           }
         })
       })
-
-      const content = lines.join('')
-
-      const inlineContent = shouldPreserveSpaces
-        ? (hasTextFlow ? content.replace(/\s+/g, ' ') : content)
-        : (hasTextFlow ? content.replace(/\s+/g, ' ').trim() : content.trim())
-
-      if (inlineContent) {
-        this.pushToLastLine(inlineContent)
-      }
-
-      this.inlineMode = oldInlineMode
-
-      return
-    }
-
-    if (children.length === 0) return
-
-    let leadingHerbDisableComment: Node | null = null
-    let leadingHerbDisableIndex = -1
-    let firstWhitespaceIndex = -1
-    let remainingChildren = children
-    let remainingBodyUnfiltered = body
-
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i]
-
-      if (isNode(child, WhitespaceNode) || isPureWhitespaceNode(child)) {
-        if (firstWhitespaceIndex < 0) {
-          firstWhitespaceIndex = i
-        }
-
-        continue
-      }
-
-      if (isNode(child, ERBContentNode) && isHerbDisableComment(child)) {
-        leadingHerbDisableComment = child
-        leadingHerbDisableIndex = i
-      }
-
-      break
-    }
-
-    if (leadingHerbDisableComment && leadingHerbDisableIndex >= 0) {
-      remainingChildren = children.filter((_, index) => {
-        if (index === leadingHerbDisableIndex) return false
-
-        if (firstWhitespaceIndex >= 0 && index === leadingHerbDisableIndex - 1) {
-          const child = children[index]
-
-          if (isNode(child, WhitespaceNode) || isPureWhitespaceNode(child)) {
-            return false
-          }
-        }
-
-        return true
-      })
-
-      remainingBodyUnfiltered = body.filter((_, index) => {
-        if (index === leadingHerbDisableIndex) return false
-
-        if (firstWhitespaceIndex >= 0 && index === leadingHerbDisableIndex - 1) {
-          const child = body[index]
-
-          if (isNode(child, WhitespaceNode) || isPureWhitespaceNode(child)) {
-            return false
-          }
-        }
-
-        return true
-      })
-    }
-
-    if (leadingHerbDisableComment) {
-      const herbDisableString = this.capture(() => {
-        const savedIndentLevel = this.indentLevel
-        this.indentLevel = 0
-        this.inlineMode = true
-        this.visit(leadingHerbDisableComment)
-        this.inlineMode = false
-        this.indentLevel = savedIndentLevel
-      }).join("")
-
-      const hasLeadingWhitespace = firstWhitespaceIndex >= 0 && firstWhitespaceIndex < leadingHerbDisableIndex
-
-      this.pushToLastLine((hasLeadingWhitespace ? ' ' : '') + herbDisableString)
-    }
-
-    if (remainingChildren.length === 0) return
-
-    this.withIndent(() => {
-      if (hasTextFlow) {
-        this.visitTextFlowChildren(remainingBodyUnfiltered)
-      } else {
-        this.visitElementChildren(leadingHerbDisableComment ? remainingChildren : body, element)
-      }
     })
+
+    const content = lines.join('')
+
+    let inlineContent: string
+
+    if (shouldPreserveSpaces) {
+      inlineContent = hasTextFlow ? content.replace(ASCII_WHITESPACE, ' ') : content
+    } else {
+      const edge = this.edgeWhitespaceIsRendered(this.currentElement)
+
+      inlineContent = setEdgeWhitespace(content, edge.before, edge.after)
+    }
+
+    if (inlineContent) {
+      this.pushToLastLine(inlineContent)
+    }
+  }
+
+  /**
+   * Visit ERB control-flow statements (the body of an `if`, `while`, `when`, …).
+   *
+   * These go through the same path as element bodies so that they get the
+   * whitespace-preserving machinery, `shouldAppendToLastLine` and text-flow
+   * runs, which plain `visitAll` skipped, letting line breaks land on glued
+   * content and inject whitespace into the rendered output (#1729).
+   *
+   * Blank-line insertion stays off: the "rule of three" spacing is a layout
+   * choice for sibling *elements*, and applying it inside a control-flow body
+   * would start inserting blank lines into ERB that never had them.
+   */
+  private visitStatements(statements: Node[], openingTag: Node | null = null) {
+    this.visitElementChildren(this.appendOpeningLineComment(statements, openingTag), null, { allowBlankLines: false })
   }
 
   /**
@@ -1032,95 +1008,123 @@ export class FormatPrinter extends Printer {
    *
    * Tracks line positions and immediately splices blank lines after rendering each child.
    */
-  private visitElementChildren(body: Node[], parentElement: HTMLElementNode | null) {
+  private visitElementChildren(body: Node[], parentElement: HTMLElementNode | null, options: { allowBlankLines?: boolean } = {}) {
+    const { allowBlankLines = true } = options
+
     let lastMeaningfulNode: Node | null = null
     let hasHandledSpacing = false
 
     for (let index = 0; index < body.length; index++) {
       const child = body[index]
 
-      if (isNode(child, HTMLTextNode)) {
-        const isWhitespaceOnly = child.content.trim() === ""
+      if (shouldPreserveUserSpacing(child, body, index)) {
+        if (!hasHandledSpacing) {
+          const blankLines = isNode(child, HTMLTextNode) ? normalizeBlankLineCount(countBlankLines(child.content)) : 1
 
-        if (isWhitespaceOnly) {
-          const hasPreviousNonWhitespace = index > 0 && isNonWhitespaceNode(body[index - 1])
-          const hasNextNonWhitespace = index < body.length - 1 && isNonWhitespaceNode(body[index + 1])
-          const hasMultipleNewlines = child.content.includes('\n\n')
-
-          if (hasPreviousNonWhitespace && hasNextNonWhitespace && hasMultipleNewlines) {
+          for (let blankLine = 0; blankLine < blankLines; blankLine++) {
             this.push("")
-            hasHandledSpacing = true
           }
-
-          continue
         }
+
+        hasHandledSpacing = true
+        continue
       }
 
       if (!isNonWhitespaceNode(child)) continue
 
-      let hasTrailingHerbDisable = false
+      const textFlowResult = this.visitTextFlowRunInChildren(body, index, lastMeaningfulNode, hasHandledSpacing)
 
-      if (isNode(child, HTMLElementNode) && child.close_tag) {
-        for (let j = index + 1; j < body.length; j++) {
-          const nextChild = body[j]
-
-          if (isNode(nextChild, WhitespaceNode) || isPureWhitespaceNode(nextChild)) {
-            continue
-          }
-
-          if (isNode(nextChild, ERBContentNode) && isHerbDisableComment(nextChild)) {
-            hasTrailingHerbDisable = true
-
-            const childStartLine = this.stringLineCount
-            this.visit(child)
-
-            if (lastMeaningfulNode && !hasHandledSpacing) {
-              const shouldAddSpacing = this.shouldAddSpacingBetweenSiblings(parentElement, body, index)
-
-              if (shouldAddSpacing) {
-                this.lines.splice(childStartLine, 0, "")
-                this.stringLineCount++
-              }
-            }
-
-            const herbDisableString = this.capture(() => {
-              const savedIndentLevel = this.indentLevel
-              this.indentLevel = 0
-              this.inlineMode = true
-              this.visit(nextChild)
-              this.inlineMode = false
-              this.indentLevel = savedIndentLevel
-            }).join("")
-
-            this.pushToLastLine(' ' + herbDisableString)
-
-            index = j
-            lastMeaningfulNode = child
-            hasHandledSpacing = false
-
-            break
-          }
-
-          break
-        }
+      if (textFlowResult) {
+        index = textFlowResult.newIndex
+        lastMeaningfulNode = textFlowResult.lastMeaningfulNode
+        hasHandledSpacing = textFlowResult.hasHandledSpacing
+        continue
       }
 
-      if (!hasTrailingHerbDisable) {
-        const childStartLine = this.stringLineCount
-        this.visit(child)
-
-        if (lastMeaningfulNode && !hasHandledSpacing) {
-          const shouldAddSpacing = this.shouldAddSpacingBetweenSiblings(parentElement, body, index)
-
-          if (shouldAddSpacing) {
-            this.lines.splice(childStartLine, 0, "")
-            this.stringLineCount++
-          }
-        }
-
+      if (shouldAppendToLastLine(child, body, index)) {
+        this.appendChildToLastLine(child, body, index)
         lastMeaningfulNode = child
         hasHandledSpacing = false
+        continue
       }
+
+      const childStartLine = this.stringLineCount
+      this.visit(child)
+
+      if (allowBlankLines && lastMeaningfulNode && !hasHandledSpacing) {
+        const shouldAddSpacing = this.spacingAnalyzer.shouldAddSpacingBetweenSiblings(parentElement, body, index)
+
+        if (shouldAddSpacing) {
+          this.lines.splice(childStartLine, 0, "")
+          this.stringLineCount++
+
+          if (!this.capturingNodes) {
+            this.herbDisablePositions.shiftFrom(childStartLine)
+          }
+        }
+      }
+
+      lastMeaningfulNode = child
+      hasHandledSpacing = false
+    }
+  }
+
+  /**
+   * Appends a single-line ERB comment written right after an opening tag to the line that tag was printed on, and
+   * returns the body that is left to print. A comment on the same line as code applies to that line only, so moving
+   * it into the body would change what a `rubocop:disable` or similar directive covers.
+   */
+  private appendOpeningLineComment(body: Node[], openingTag: Node | null): Node[] {
+    if (!isERBNode(openingTag) || !openingTag.tag_closing) return body
+
+    const openingLine = openingTag.tag_closing.location.end.line
+    let remainingStart = 0
+
+    for (let index = 0; index < body.length; index++) {
+      const child = body[index]
+
+      if (!isNonWhitespaceNode(child)) continue
+      if (!isNode(child, ERBCommentNode) || isMultilineERBComment(child)) break
+      if (child.location.start.line !== openingLine) break
+
+      this.appendChildToLastLine(child, body, index)
+      remainingStart = index + 1
+    }
+
+    return remainingStart === 0 ? body : body.slice(remainingStart)
+  }
+
+  private visitTextFlowRunInChildren(body: Node[], index: number, lastMeaningfulNode: Node | null, hasHandledSpacing: boolean): ChildVisitResult | null {
+    const child = body[index]
+
+    if (!isTextFlowNode(child) && !isControlFlowGluedToOutput(body, index)) return null
+
+    const run = this.textFlow.collectTextFlowRun(body, index)
+
+    if (!run) return null
+
+    if (lastMeaningfulNode && !hasHandledSpacing) {
+      const blankLinesBefore = normalizeBlankLineCount(this.spacingAnalyzer.blankLinesBetween(body, index))
+
+      for (let blankLine = 0; blankLine < blankLinesBefore; blankLine++) {
+        this.push("")
+      }
+    }
+
+    this.textFlow.visitTextFlowChildren(run.nodes)
+
+    const lastRunNode = run.nodes[run.nodes.length - 1]
+    const blankLinesInTrailing = isNode(lastRunNode, HTMLTextNode) ? countBlankLines(lastRunNode.content) : 0
+    const blankLinesAfter = normalizeBlankLineCount(Math.max(blankLinesInTrailing, this.spacingAnalyzer.blankLinesBetween(body, run.endIndex)))
+
+    for (let blankLine = 0; blankLine < blankLinesAfter; blankLine++) {
+      this.push("")
+    }
+
+    return {
+      newIndex: run.endIndex - 1,
+      lastMeaningfulNode: run.nodes[run.nodes.length - 1],
+      hasHandledSpacing: blankLinesAfter > 0,
     }
   }
 
@@ -1128,6 +1132,12 @@ export class FormatPrinter extends Printer {
     const attributes = filterNodes(node.children, HTMLAttributeNode)
     const inlineNodes = this.extractInlineNodes(node.children)
     const isSelfClosing = node.tag_closing?.value === "/>"
+
+    if (this.inConditionalOpenTagContext) {
+      const inline = this.renderInlineOpen(getTagName(node), attributes, isSelfClosing, inlineNodes, node.children)
+      this.push(this.indent + inline)
+      return
+    }
 
     if (this.currentElement && this.elementFormattingAnalysis.has(this.currentElement)) {
       const analysis = this.elementFormattingAnalysis.get(this.currentElement)!
@@ -1138,7 +1148,7 @@ export class FormatPrinter extends Printer {
         this.push(this.inlineMode ? inline : this.indent + inline)
         return
       } else {
-        this.renderMultilineAttributes(getTagName(node), node.children, isSelfClosing)
+        this.renderMultilineAttributes(node, isSelfClosing)
 
         return
       }
@@ -1146,20 +1156,21 @@ export class FormatPrinter extends Printer {
 
     const inline = this.renderInlineOpen(getTagName(node), attributes, isSelfClosing, inlineNodes, node.children)
     const totalAttributeCount = this.getTotalAttributeCount(attributes, inlineNodes)
-    const shouldKeepInline = this.shouldRenderInline(
+    this.attributeRenderer.indentLevel = this.indentLevel
+    const shouldKeepInline = this.attributeRenderer.shouldRenderInline(
       totalAttributeCount,
       inline.length,
       this.indent.length,
       this.maxLineLength,
       false,
-      this.hasMultilineAttributes(attributes),
+      this.attributeRenderer.hasMultilineAttributes(attributes),
       attributes
     )
 
     if (shouldKeepInline) {
       this.push(this.inlineMode ? inline : this.indent + inline)
     } else {
-      this.renderMultilineAttributes(getTagName(node), node.children, isSelfClosing)
+      this.renderMultilineAttributes(node, isSelfClosing)
     }
   }
 
@@ -1168,7 +1179,7 @@ export class FormatPrinter extends Printer {
     const analysis = this.currentElement && this.elementFormattingAnalysis.get(this.currentElement)
     const closeTagInline = analysis?.closeTagInline
 
-    if (this.currentElement && closeTagInline) {
+    if (this.inContentPreservingContext || (this.currentElement && closeTagInline)) {
       this.pushToLastLine(closingTag)
     } else {
       this.pushWithIndent(closingTag)
@@ -1177,7 +1188,11 @@ export class FormatPrinter extends Printer {
 
   visitHTMLTextNode(node: HTMLTextNode) {
     if (this.inlineMode) {
-      const normalizedContent = node.content.replace(/\s+/g, ' ').trim()
+      const collapsed = node.content.replace(ASCII_WHITESPACE, ' ')
+      const edge = this.edgeWhitespaceIsRendered(node)
+      const normalizedContent = this.preserveInlineWhitespace
+        ? collapsed
+        : setEdgeWhitespace(collapsed, edge.before, edge.after)
 
       if (normalizedContent) {
         this.push(normalizedContent)
@@ -1186,12 +1201,12 @@ export class FormatPrinter extends Printer {
       return
     }
 
-    let text = node.content.trim()
+    const text = trimAsciiWhitespace(node.content)
 
     if (!text) return
 
     const wrapWidth = this.maxLineLength - this.indent.length
-    const words = text.split(/\s+/)
+    const words = text.split(/[ \t\n\r]+/)
     const lines: string[] = []
 
     let line = ""
@@ -1211,7 +1226,14 @@ export class FormatPrinter extends Printer {
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode) {
-    this.pushWithIndent(this.renderAttribute(node))
+    this.attributeRenderer.indentLevel = this.indentLevel
+    const attribute = this.attributeRenderer.renderAttribute(node, this.currentTagName)
+
+    if (this.inlineMode) {
+      this.push(` ${attribute}`)
+    } else {
+      this.pushWithIndent(attribute)
+    }
   }
 
   visitHTMLAttributeNameNode(node: HTMLAttributeNameNode) {
@@ -1222,119 +1244,44 @@ export class FormatPrinter extends Printer {
     this.pushWithIndent(IdentityPrinter.print(node))
   }
 
-  // TODO: rework
   visitHTMLCommentNode(node: HTMLCommentNode) {
     const open = node.comment_start?.value ?? ""
     const close = node.comment_end?.value ?? ""
-
-    let inner: string
-
-    if (node.children && node.children.length > 0) {
-      inner = node.children.map(child => {
-        if (isNode(child, HTMLTextNode) || isNode(child, LiteralNode)) {
-          return child.content
-        } else if (isERBNode(child)) {
-          return IdentityPrinter.print(child)
-        } else {
-          return ""
-        }
-      }).join("")
-
-      const trimmedInner = inner.trim()
-
-      if (trimmedInner.startsWith('[if ') && trimmedInner.endsWith('<![endif]')) {
-        this.pushWithIndent(open + inner + close)
-
-        return
-      }
-
-      const hasNewlines = inner.includes('\n')
-
-      if (hasNewlines) {
-        const lines = inner.split('\n')
-        const childIndent = " ".repeat(this.indentWidth)
-        const firstLineHasContent = lines[0].trim() !== ''
-
-        if (firstLineHasContent && lines.length > 1) {
-          const contentLines = lines.map(line => line.trim()).filter(line => line !== '')
-          inner = '\n' + contentLines.map(line => childIndent + line).join('\n') + '\n'
-        } else {
-          const contentLines = lines.filter((line, index) => {
-            return line.trim() !== '' && !(index === 0 || index === lines.length - 1)
-          })
-
-          const minIndent = contentLines.length > 0 ? Math.min(...contentLines.map(line => line.length - line.trimStart().length)) : 0
-
-          const processedLines = lines.map((line, index) => {
-            const trimmedLine = line.trim()
-
-            if ((index === 0 || index === lines.length - 1) && trimmedLine === '') {
-              return line
-            }
-
-            if (trimmedLine !== '') {
-              const currentIndent = line.length - line.trimStart().length
-              const relativeIndent = Math.max(0, currentIndent - minIndent)
-
-              return childIndent + " ".repeat(relativeIndent) + trimmedLine
-            }
-
-            return line
-          })
-
-          inner = processedLines.join('\n')
-        }
-      } else {
-        inner = ` ${inner.trim()} `
-      }
-    } else {
-      inner = ""
-    }
+    const rawInner = node.children && node.children.length > 0
+      ? extractHTMLCommentContent(node.children)
+      : ""
+    const inner = rawInner ? formatHTMLCommentInner(rawInner, this.indentWidth, this.indent) : ""
 
     this.pushWithIndent(open + inner + close)
   }
 
-  visitERBCommentNode(node: ERBContentNode) {
-    const open = node.tag_opening?.value || "<%#"
-    const content = node?.content?.value || ""
-    const close = node.tag_closing?.value || "%>"
+  visitERBCommentNode(node: ERBCommentNode | ERBContentNode) {
+    const result = formatERBCommentLines(
+      node.tag_opening?.value || "<%#",
+      node?.content?.value || "",
+      node.tag_closing?.value || "%>"
+    )
 
-    const contentLines = content.split("\n")
-    const contentTrimmedLines = content.trim().split("\n")
-
-    if (contentLines.length === 1 && contentTrimmedLines.length === 1) {
-      const startsWithSpace = content[0] === " "
-      const before = startsWithSpace ? "" : " "
-
+    if (result.type === 'single-line') {
       if (this.inlineMode) {
-        this.push(open + before + content.trimEnd() + ' ' + close)
+        this.push(result.text)
       } else {
-        this.pushWithIndent(open + before + content.trimEnd() + ' ' + close)
+        this.pushWithIndent(result.text)
       }
+    } else if (this.inlineMode) {
+      const childIndent = " ".repeat(this.indentWidth)
+      const contentLines = result.contentLines.map(line => line.trim() === "" ? "" : childIndent + line)
 
-      return
+      this.push([result.header, ...contentLines, result.footer].join("\n"))
+    } else {
+      this.pushWithIndent(result.header)
+
+      this.withIndent(() => {
+        result.contentLines.forEach(line => this.pushWithIndent(line))
+      })
+
+      this.pushWithIndent(result.footer)
     }
-
-    if (contentTrimmedLines.length === 1) {
-      if (this.inlineMode) {
-        this.push(open + ' ' + content.trim() + ' ' + close)
-      } else {
-        this.pushWithIndent(open + ' ' + content.trim() + ' ' + close)
-      }
-
-      return
-    }
-
-    const firstLineEmpty = contentLines[0].trim() === ""
-    const dedentedContent = dedent(firstLineEmpty ? content : content.trimStart())
-
-    this.pushWithIndent(open)
-
-    this.withIndent(() => {
-      dedentedContent.split("\n").forEach(line => this.pushWithIndent(line))
-    })
-
-    this.pushWithIndent(close)
   }
 
   visitHTMLDoctypeNode(node: HTMLDoctypeNode) {
@@ -1345,20 +1292,147 @@ export class FormatPrinter extends Printer {
     this.pushWithIndent(IdentityPrinter.print(node))
   }
 
+  visitXMLProcessingInstructionNode(node: XMLProcessingInstructionNode) {
+    this.pushWithIndent(IdentityPrinter.print(node))
+  }
+
   visitCDATANode(node: CDATANode) {
     this.pushWithIndent(IdentityPrinter.print(node))
   }
 
   visitERBContentNode(node: ERBContentNode) {
-    if (isERBCommentNode(node)) {
+    if ((isERBCommentNode(node) || isInlineRubyCommentNode(node))) {
       this.visitERBCommentNode(node)
+    } else if (isERBBlockCommentDelimiter(node)) {
+      this.printVerbatimERBNode(node)
+    } else if (!this.inlineMode && this.shouldExpandERBContent(node)) {
+      this.printExpandedERBNode(node)
     } else {
       this.printERBNode(node)
     }
   }
 
+  /**
+   * An ERB content tag is kept expanded (delimiters on their own lines) when
+   * the author placed a newline directly after the opening tag and the
+   * content spans multiple lines, mirroring how Prettier preserves
+   * user-authored expansion of object literals.
+   *
+   * Non-squiggly heredocs (`<<` and `<<-`) are excluded: their bodies are
+   * whitespace-significant, so re-indenting them would change the string
+   * value. Those fall back to the default single-header rendering.
+   *
+   * @todo revisit once we have access to Prism nodes
+   */
+  private shouldExpandERBContent(node: ERBContentNode): boolean {
+    const content = node.content?.value ?? ""
+
+    if (!LEADING_LINE_BREAK.test(content)) return false
+    if (!content.trim().includes("\n")) return false
+
+    return !NON_SQUIGGLY_HEREDOC.test(content)
+  }
+
+  /**
+   * Print an ERB tag expanded across multiple lines:
+   *
+   *   <%=
+   *     content
+   *   %>
+   *
+   * Content lines are dedented by their common leading whitespace, then
+   * re-indented one level below the tag.
+   */
+  private printExpandedERBNode(node: ERBContentNode) {
+    const open = node.tag_opening?.value ?? "<%"
+    const close = node.tag_closing?.value ?? "%>"
+    const content = node.content?.value ?? ""
+
+    const lines = content.replace(/\r\n/g, "\n").split("\n").map(line => line.trimEnd())
+
+    while (lines.length > 0 && lines[0] === "") lines.shift()
+    while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop()
+
+    const commonIndent = lines
+      .filter(line => line !== "")
+      .reduce((minimum, line) => Math.min(minimum, line.match(/^[ \t]*/)![0].length), Infinity)
+
+    const dedentedLines = lines.map(line => line === "" ? "" : line.slice(commonIndent))
+
+    this.pushWithIndent(open)
+
+    this.withIndent(() => {
+      dedentedLines.forEach(line => {
+        this.push(line === "" ? "" : this.indent + line)
+      })
+    })
+
+    this.pushWithIndent(close)
+  }
+
+  /**
+   * Print an ERB tag exactly as it was written, indenting only its first line.
+   *
+   * Ruby recognizes `=begin` / `=end` only at the start of a line, so a tag carrying one
+   * is reproduced byte for byte and its later lines are left in the column the author put
+   * them in.
+   */
+  private printVerbatimERBNode(node: ERBContentNode) {
+    const [first, ...rest] = IdentityPrinter.print(node).split("\n")
+
+    this.pushWithIndent(first)
+
+    rest.forEach(line => this.push(line))
+  }
+
+  visitERBOpenTagNode(node: ERBOpenTagNode) {
+    this.printERBNode(node)
+  }
+
+  visitHTMLVirtualCloseTagNode(_node: HTMLVirtualCloseTagNode) {
+    // Virtual closing tags don't print anything (they are synthetic)
+  }
+
   visitERBEndNode(node: ERBEndNode) {
     this.printERBNode(node)
+  }
+
+  visitERBRenderNode(node: ERBRenderNode) {
+    if (node.end_node) {
+      this.trackBoundary(node, () => {
+        this.printERBNode(node)
+
+        this.withIndent(() => {
+          const body = this.appendOpeningLineComment(node.body, node)
+
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
+          } else {
+            this.visitElementChildren(body, null)
+          }
+        })
+
+        if (node.rescue_clause) this.visit(node.rescue_clause)
+        if (node.else_clause) this.visit(node.else_clause)
+        if (node.ensure_clause) this.visit(node.ensure_clause)
+
+        this.visit(node.end_node)
+      })
+    } else {
+      this.printERBNode(node)
+    }
+  }
+
+  visitRubyRenderKeywordsNode(_node: RubyRenderKeywordsNode) {
+    // no-op: extracted metadata, nothing to print
+  }
+
+  visitRubyParameterNode(_node: RubyParameterNode) {
+    // no-op: extracted metadata, nothing to print
+  }
+
+  visitRubyRenderLocalNode(_node: RubyRenderLocalNode) {
+    // extracted metadata, nothing to print
   }
 
   visitERBYieldNode(node: ERBYieldNode) {
@@ -1370,7 +1444,7 @@ export class FormatPrinter extends Printer {
   visitERBInNode(node: ERBInNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.withIndent(() => this.visitAll(node.statements))
+      this.visitBranchStatements(node.statements, node)
     })
   }
 
@@ -1378,7 +1452,7 @@ export class FormatPrinter extends Printer {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => this.visitAll(node.children))
+      this.withIndent(() => this.visitStatements(node.children, node))
       this.visitAll(node.conditions)
 
       if (node.else_clause) this.visit(node.else_clause)
@@ -1386,90 +1460,171 @@ export class FormatPrinter extends Printer {
     })
   }
 
-  visitERBBlockNode(node: ERBBlockNode) {
+  visitERBIterationBlockNode(node: ERBIterationBlockNode) {
+    this.visitERBBlockNode(node)
+  }
+
+  visitERBBlockNode(node: ERBBlockNode | ERBIterationBlockNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => {
-        const hasTextFlow = this.isInTextFlowContext(null, node.body)
+      if (this.isContentPreservingBlock(node)) {
+        this.visitPreservedERBBlockBody(node)
+      } else {
+        const visitBody = () => {
+          const body = this.appendOpeningLineComment(node.body, node)
 
-        if (hasTextFlow) {
-          this.visitTextFlowChildren(node.body)
-        } else {
-          this.visitElementChildren(node.body, null)
+          if (this.textFlow.isInTextFlowContext(body)) {
+            this.textFlow.visitTextFlowChildren(body)
+          } else {
+            this.visitElementChildren(body, null)
+          }
         }
-      })
 
+        if (this.inlineMode) {
+          visitBody()
+        } else {
+          this.withIndent(visitBody)
+        }
+      }
+
+      if (node.rescue_clause) this.visit(node.rescue_clause)
+      if (node.else_clause) this.visit(node.else_clause)
+      if (node.ensure_clause) this.visit(node.ensure_clause)
       if (node.end_node) this.visit(node.end_node)
     })
   }
 
-  visitERBIfNode(node: ERBIfNode) {
-    this.trackBoundary(node, () => {
-      if (this.inlineMode) {
-        this.printERBNode(node)
+  private visitPreservedERBBlockBody(node: ERBBlockNode | ERBIterationBlockNode): void {
+    const raw = node.body.map(child => IdentityPrinter.print(child)).join("")
+    const lines = raw.split("\n")
 
-        node.statements.forEach(child => {
-          if (isNode(child, HTMLAttributeNode)) {
-            this.lines.push(" ")
-            this.lines.push(this.renderAttribute(child))
-          } else {
-            const shouldAddSpaces = this.isInTokenListAttribute
+    if (lines.length > 0 && lines[0].trim() !== "") this.pushToLastLine(lines[0])
 
-            if (shouldAddSpaces) {
-              this.lines.push(" ")
-            }
+    lines.shift()
 
-            this.visit(child)
+    if (lines.length > 0 && lines[lines.length - 1].trim() === "") lines.pop()
 
-            if (shouldAddSpaces) {
-              this.lines.push(" ")
-            }
-          }
-        })
+    lines.forEach(line => this.push(line))
+  }
 
-        const hasHTMLAttributes = node.statements.some(child => isNode(child, HTMLAttributeNode))
-        const isTokenList = this.isInTokenListAttribute
+  private isContentPreservingBlock(node: ERBBlockNode | ERBIterationBlockNode): boolean {
+    const tagName = this.resolveERBBlockTagName(node)
 
-        if ((hasHTMLAttributes || isTokenList) && node.end_node) {
-          this.lines.push(" ")
+    return tagName !== null && CONTENT_PRESERVING_ELEMENTS.has(tagName)
+  }
+
+  private resolveERBBlockTagName(node: ERBBlockNode | ERBIterationBlockNode): string | null {
+    if (this.erbBlockTagNameCache.has(node)) return this.erbBlockTagNameCache.get(node)!
+
+    const resolved = this.prismERBBlockTagName(node)
+    this.erbBlockTagNameCache.set(node, resolved)
+
+    return resolved
+  }
+
+  private prismERBBlockTagName(node: ERBBlockNode | ERBIterationBlockNode): string | null {
+    if (!this.herb) return null
+
+    const content = node.content?.value ?? ""
+
+    try {
+      const result = this.herb.parse(`<%${content}%><% end %>`, { prism_nodes: true })
+      const block = result.value.children.find(child => isNode(child, ERBBlockNode)) as ERBBlockNode | undefined
+      const call = block?.prismNode
+
+      if (!call) return null
+
+      if (call.receiver) {
+        const receiver = call.receiver
+
+        if (receiver.name === "tag" && !receiver.receiver && typeof call.name === "string") {
+          return call.name.toLowerCase()
         }
 
-        if (node.subsequent) this.visit(node.subsequent)
-        if (node.end_node) this.visit(node.end_node)
-      } else {
-        this.printERBNode(node)
-
-        this.withIndent(() => {
-          node.statements.forEach(child => this.visit(child))
-        })
-
-        if (node.subsequent) this.visit(node.subsequent)
-        if (node.end_node) this.visit(node.end_node)
+        return null
       }
+
+      const helper = getHelper(call.name)
+
+      if (helper?.supportsBlock && helper.tagName) return helper.tagName.toLowerCase()
+
+      if (call.name === "content_tag") {
+        const first = call.arguments_?.arguments_?.[0]
+        const value = first?.unescaped?.value
+
+        return typeof value === "string" ? value.toLowerCase() : null
+      }
+    } catch {
+      return null
+    }
+
+    return null
+  }
+
+  visitERBIfNode(node: ERBIfNode) {
+    this.trackBoundary(node, () => {
+      this.printERBNode(node)
+
+      if (this.inlineMode) {
+        this.visitInlineStatements(node.statements, statement => this.visit(statement))
+      } else {
+        this.visitBranchStatements(node.statements, node)
+      }
+
+      if (node.subsequent) this.visit(node.subsequent)
+      if (node.end_node) this.visit(node.end_node)
     })
+  }
+
+  /**
+   * Visits the statements of an ERB control flow node or one of its branches.
+   * Indenting them would inject whitespace into the surrounding text flow when inline.
+   */
+  private visitBranchStatements(statements: Node[], branch: Node | null = null) {
+    if (this.inlineMode) {
+      this.visitInlineStatements(statements)
+    } else {
+      this.withIndent(() => this.visitStatements(statements, branch))
+    }
+  }
+
+  /**
+   * Visits statements inline, with a space between an HTML attribute and the ERB tag after it.
+   * Without the space, `disabled <%= name %>` would turn into a single attribute.
+   *
+   * Attributes never go through `visit()`, and other statements only do for `if`, because the layout depends on
+   * which nodes `captureNodes()` sees there.
+   */
+  private visitInlineStatements(statements: Node[], visitStatement = (statement: Node) => statement.accept(this)) {
+    statements.forEach((statement, index) => {
+      const next = statements[index + 1]
+
+      if (!isNode(statement, HTMLAttributeNode)) return visitStatement(statement)
+
+      statement.accept(this)
+
+      if (next && !isNode(next, HTMLAttributeNode)) this.pushToLastLine(" ")
+    })
+
+    if (statements.some(statement => isNode(statement, HTMLAttributeNode))) this.pushToLastLine(" ")
   }
 
   visitERBElseNode(node: ERBElseNode) {
     this.printERBNode(node)
-
-    if (this.inlineMode) {
-      this.visitAll(node.statements)
-    } else {
-      this.withIndent(() => this.visitAll(node.statements))
-    }
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBWhenNode(node: ERBWhenNode) {
     this.printERBNode(node)
-    this.withIndent(() => this.visitAll(node.statements))
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBCaseNode(node: ERBCaseNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
 
-      this.withIndent(() => this.visitAll(node.children))
+      this.withIndent(() => this.visitStatements(node.children, node))
       this.visitAll(node.conditions)
 
       if (node.else_clause) this.visit(node.else_clause)
@@ -1480,7 +1635,7 @@ export class FormatPrinter extends Printer {
   visitERBBeginNode(node: ERBBeginNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.withIndent(() => this.visitAll(node.statements))
+      this.visitBranchStatements(node.statements, node)
 
       if (node.rescue_clause) this.visit(node.rescue_clause)
       if (node.else_clause) this.visit(node.else_clause)
@@ -1492,7 +1647,7 @@ export class FormatPrinter extends Printer {
   visitERBWhileNode(node: ERBWhileNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.withIndent(() => this.visitAll(node.statements))
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1501,7 +1656,7 @@ export class FormatPrinter extends Printer {
   visitERBUntilNode(node: ERBUntilNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.withIndent(() => this.visitAll(node.statements))
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1510,7 +1665,7 @@ export class FormatPrinter extends Printer {
   visitERBForNode(node: ERBForNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.withIndent(() => this.visitAll(node.statements))
+      this.visitBranchStatements(node.statements, node)
 
       if (node.end_node) this.visit(node.end_node)
     })
@@ -1518,18 +1673,18 @@ export class FormatPrinter extends Printer {
 
   visitERBRescueNode(node: ERBRescueNode) {
     this.printERBNode(node)
-    this.withIndent(() => this.visitAll(node.statements))
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBEnsureNode(node: ERBEnsureNode) {
     this.printERBNode(node)
-    this.withIndent(() => this.visitAll(node.statements))
+    this.visitBranchStatements(node.statements, node)
   }
 
   visitERBUnlessNode(node: ERBUnlessNode) {
     this.trackBoundary(node, () => {
       this.printERBNode(node)
-      this.withIndent(() => this.visitAll(node.statements))
+      this.visitBranchStatements(node.statements, node)
 
       if (node.else_clause) this.visit(node.else_clause)
       if (node.end_node) this.visit(node.end_node)
@@ -1557,7 +1712,14 @@ export class FormatPrinter extends Printer {
    * Determines if the open tag should be rendered inline
    */
   private shouldRenderOpenTagInline(node: HTMLElementNode): boolean {
-    const children = node.open_tag?.children || []
+    if (isNode(node.open_tag, HTMLConditionalOpenTagNode)) {
+      return false
+    }
+
+    if (this.inContentPreservingContext) return true
+
+    const openTag = node.open_tag
+    const children = openTag?.children || []
     const attributes = filterNodes(children, HTMLAttributeNode)
     const inlineNodes = this.extractInlineNodes(children)
     const hasERBControlFlow = inlineNodes.some(node => isERBControlFlowNode(node)) || children.some(node => isERBControlFlowNode(node))
@@ -1566,19 +1728,20 @@ export class FormatPrinter extends Printer {
     if (hasComplexERB) return false
 
     const totalAttributeCount = this.getTotalAttributeCount(attributes, inlineNodes)
-    const hasMultilineAttrs = this.hasMultilineAttributes(attributes)
+    this.attributeRenderer.indentLevel = this.indentLevel
+    const hasMultilineAttrs = this.attributeRenderer.hasMultilineAttributes(attributes)
 
     if (hasMultilineAttrs) return false
 
     const inline = this.renderInlineOpen(
       getTagName(node),
       attributes,
-      node.open_tag?.tag_closing?.value === "/>",
+      openTag?.tag_closing?.value === "/>",
       inlineNodes,
       children
     )
 
-    return this.shouldRenderInline(
+    return this.attributeRenderer.shouldRenderInline(
       totalAttributeCount,
       inline.length,
       this.indent.length,
@@ -1596,8 +1759,10 @@ export class FormatPrinter extends Printer {
     const tagName = getTagName(node)
     const children = filterSignificantChildren(node.body)
     const openTagInline = this.shouldRenderOpenTagInline(node)
+    const openTagClosing = getOpenTagClosing(node)
 
     if (!openTagInline) return false
+
     if (children.length === 0) return true
 
     const hasNonInlineChildElements = children.some(child => {
@@ -1610,31 +1775,41 @@ export class FormatPrinter extends Printer {
 
     if (hasNonInlineChildElements) return false
 
-    let hasLeadingHerbDisable = false
+    if (openTagClosing && this.startsItsOwnLine(node)) {
+      const first = children[0]
+      const startsOnNewLine = first.location.start.line > openTagClosing.location.end.line
+      const hasLeadingNewline = isNode(first, HTMLTextNode) && LEADING_NEWLINE.test(first.content)
 
-    for (const child of node.body) {
-      if (isNode(child, WhitespaceNode) || isPureWhitespaceNode(child)) {
-        continue
+      if (startsOnNewLine || hasLeadingNewline) {
+        return false
       }
-      if (isNode(child, ERBContentNode) && isHerbDisableComment(child)) {
-        hasLeadingHerbDisable = true
-      }
-      break
-    }
-
-    if (hasLeadingHerbDisable && !isInlineElement(tagName)) {
-      return false
     }
 
     if (isInlineElement(tagName)) {
-      const fullInlineResult = this.tryRenderInlineFull(node, tagName, filterNodes(node.open_tag?.children, HTMLAttributeNode), node.body)
+      const fullInlineResult = this.tryRenderInlineFull(node, tagName, filterNodes(getOpenTagChildren(node), HTMLAttributeNode), node.body)
 
       if (fullInlineResult) {
-        const totalLength = this.indent.length + fullInlineResult.length
-        return totalLength <= this.maxLineLength
+        return this.fitsOnCurrentLine(fullInlineResult) || this.contentIsGluedToTags(node)
       }
 
       return false
+    }
+
+    if (SPACEABLE_CONTAINERS.has(tagName)) {
+      const allChildrenAreERB = children.length > 1 && children.every(child => isERBNode(child))
+
+      if (allChildrenAreERB) return false
+    }
+
+    if (!isInlineElement(tagName) && openTagClosing) {
+      const first = children[0]
+      const startsOnNewLine = first.location.start.line > openTagClosing.location.end.line
+      const hasLeadingNewline = isNode(first, HTMLTextNode) && LEADING_NEWLINE.test(first.content)
+      const contentStartsOnNewLine = startsOnNewLine || hasLeadingNewline
+
+      if (contentStartsOnNewLine) {
+        return false
+      }
     }
 
     const allNestedAreInline = areAllNestedElementsInline(children)
@@ -1642,14 +1817,10 @@ export class FormatPrinter extends Printer {
     const hasMixedContent = hasMixedTextAndInlineContent(children)
 
     if (allNestedAreInline && (!hasMultilineText || hasMixedContent)) {
-      const fullInlineResult = this.tryRenderInlineFull(node, tagName, filterNodes(node.open_tag?.children, HTMLAttributeNode), node.body)
+      const fullInlineResult = this.tryRenderInlineFull(node, tagName, filterNodes(getOpenTagChildren(node), HTMLAttributeNode), node.body)
 
-      if (fullInlineResult) {
-        const totalLength = this.indent.length + fullInlineResult.length
-
-        if (totalLength <= this.maxLineLength) {
-          return true
-        }
+      if (fullInlineResult && this.fitsOnCurrentLine(fullInlineResult)) {
+        return true
       }
     }
 
@@ -1658,17 +1829,16 @@ export class FormatPrinter extends Printer {
     if (inlineResult) {
       const openTagResult = this.renderInlineOpen(
         tagName,
-        filterNodes(node.open_tag?.children, HTMLAttributeNode),
+        filterNodes(getOpenTagChildren(node), HTMLAttributeNode),
         false,
         [],
-        node.open_tag?.children || []
+        getOpenTagChildren(node)
       )
 
       const childrenContent = this.renderChildrenInline(children)
       const fullLine = openTagResult + childrenContent + `</${tagName}>`
-      const totalLength = this.indent.length + fullLine.length
 
-      if (totalLength <= this.maxLineLength) {
+      if (this.fitsOnCurrentLine(fullLine)) {
         return true
       }
     }
@@ -1681,7 +1851,8 @@ export class FormatPrinter extends Printer {
    */
   private shouldRenderCloseTagInline(node: HTMLElementNode, elementContentInline: boolean): boolean {
     if (node.is_void) return true
-    if (node.open_tag?.tag_closing?.value === "/>") return true
+    if (getOpenTagClosing(node)?.value === "/>") return true
+    if (getPreservedBodyTags(node)) return true
     if (isContentPreserving(node)) return true
 
     const children = filterSignificantChildren(node.body)
@@ -1693,6 +1864,76 @@ export class FormatPrinter extends Printer {
 
 
   // --- Utility methods ---
+
+  private preservedBody(node: HTMLElementNode): PreservedBody | null {
+    const existing = this.preservedBodiesByElement.get(node)
+
+    if (existing) return existing
+
+    const source = this.preservedBodySources.get(node) ?? preservedBodySource(node, this.source)
+
+    if (source === null) return null
+
+    const marker = this.marker()
+
+    if (marker === null) {
+      this.preservedBodyMarkerMissing = true
+
+      return null
+    }
+
+    const placeholder = `${marker}${this.preservedBodies.length}`.padEnd(source.length - 1, marker) + marker
+    const preserved = { element: node, source, placeholder }
+
+    this.preservedBodies.push(preserved)
+    this.preservedBodiesByElement.set(node, preserved)
+
+    return preserved
+  }
+
+  private marker(): string | null {
+    if (this.preservedBodyMarker === undefined) this.preservedBodyMarker = characterNotIn(this.source + this.rewrittenSource)
+
+    return this.preservedBodyMarker
+  }
+
+  private restorePreservedBodies(output: string): string {
+    if (this.preservedBodies.length === 0 || !this.preservedBodyMarker) return output
+
+    const placeholders = new RegExp(`${this.preservedBodyMarker}(\\d+)${this.preservedBodyMarker}+`, "g")
+
+    return output.replace(placeholders, (placeholder, index) => this.preservedBodies[Number(index)]?.source ?? placeholder)
+  }
+
+  private contentIsGluedToTags(node: HTMLElementNode): boolean {
+    const body = node.body
+
+    if (body.length === 0) return false
+
+    const first = body[0]
+    const last = body[body.length - 1]
+
+    const gluedStart = !isAsciiWhitespaceNode(first) && !(isNode(first, HTMLTextNode) && startsWithWhitespace(first.content))
+    const gluedEnd = !isAsciiWhitespaceNode(last) && !(isNode(last, HTMLTextNode) && endsWithWhitespace(last.content))
+
+    return gluedStart || gluedEnd
+  }
+
+  private startsItsOwnLine(node: HTMLElementNode): boolean {
+    const start = node.open_tag?.location.start
+    if (!start) return false
+
+    this.sourceLines ||= this.source.split("\n")
+
+    const line = this.sourceLines[start.line - 1]
+    if (line === undefined) return false
+
+    return WHITESPACE_ONLY.test(line.slice(0, start.column))
+  }
+
+  private fitsOnCurrentLine(content: string): boolean {
+    return this.indent.length + content.length <= this.maxLineLength
+  }
 
   private formatFrontmatter(node: DocumentNode): Node[] {
     const firstChild = node.children[0]
@@ -1714,677 +1955,146 @@ export class FormatPrinter extends Printer {
    */
   private appendChildToLastLine(child: Node, siblings?: Node[], index?: number): void {
     if (isNode(child, HTMLTextNode)) {
-      this.pushToLastLine(child.content.trim())
+      this.pushToLastLine(trimAsciiWhitespace(child.content))
     } else {
       let hasSpaceBefore = false
 
       if (siblings && index !== undefined && index > 0) {
         const prevSibling = siblings[index - 1]
 
-        if (isPureWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode)) {
+        if (isAsciiWhitespaceNode(prevSibling) || isNode(prevSibling, WhitespaceNode) || isNode(prevSibling, HTMLAttributeNode)) {
+          hasSpaceBefore = true
+        }
+
+        if (isNode(prevSibling, HTMLTextNode) && endsWithWhitespace(prevSibling.content)) {
           hasSpaceBefore = true
         }
       }
 
-      const oldInlineMode = this.inlineMode
-      this.inlineMode = true
-      const inlineContent = this.capture(() => this.visit(child)).join("")
-      this.inlineMode = oldInlineMode
+      if (isNode(child, HTMLElementNode) && !this.analyzeElementFormatting(child).elementContentInline) {
+        const { lines, positions } = this.captureWithPositions(() => this.visit(child))
+        const [firstLine = "", ...remainingLines] = lines
+        const prefix = hasSpaceBefore ? " " : ""
+        const startLine = Math.max(this.lines.length - 1, 0)
+        const startColumn = this.lines[startLine]?.length ?? 0
+        const leadingWhitespace = firstLine.length - firstLine.trimStart().length
+
+        this.herbDisablePositions.place(positions, startLine, startColumn + prefix.length - leadingWhitespace)
+        this.pushToLastLine(prefix + firstLine.trimStart())
+        remainingLines.forEach(line => this.push(line))
+
+        return
+      }
+
+      const inlineContent = this.withInlineMode(() => this.capture(() => this.visit(child)).join(""))
       this.pushToLastLine((hasSpaceBefore ? " " : "") + inlineContent)
     }
   }
 
-  /**
-   * Visit children in a text flow context (mixed text and inline elements)
-   * Handles word wrapping and keeps adjacent inline elements together
-   */
-  private visitTextFlowChildren(children: Node[]) {
-    const adjacentInlineCount = countAdjacentInlineElements(children)
 
-    if (adjacentInlineCount >= 2) {
-      const { processedIndices } = this.renderAdjacentInlineElements(children, adjacentInlineCount)
-      this.visitRemainingChildren(children, processedIndices)
-
-      return
-    }
-
-    this.buildAndWrapTextFlow(children)
-  }
-
-  /**
-   * Wrap remaining words that don't fit on the current line
-   * Returns the wrapped lines with proper indentation
-   */
-  private wrapRemainingWords(words: string[], wrapWidth: number): string[] {
-    const lines: string[] = []
-    let line = ""
-
-    for (const word of words) {
-      const testLine = line + (line ? " " : "") + word
-
-      if (testLine.length > wrapWidth && line) {
-        lines.push(this.indent + line)
-        line = word
-      } else {
-        line = testLine
-      }
-    }
-
-    if (line) {
-      lines.push(this.indent + line)
-    }
-
-    return lines
-  }
-
-  /**
-   * Try to merge text starting with punctuation to inline content
-   * Returns object with merged content and whether processing should stop
-   */
-  private tryMergePunctuationText(inlineContent: string, trimmedText: string, wrapWidth: number): { mergedContent: string, shouldStop: boolean, wrappedLines: string[] } {
-    const combined = inlineContent + trimmedText
-
-    if (combined.length <= wrapWidth) {
-      return {
-        mergedContent: inlineContent + trimmedText,
-        shouldStop: false,
-        wrappedLines: []
-      }
-    }
-
-    const match = trimmedText.match(/^[.!?:;]+/)
-
-    if (!match) {
-      return {
-        mergedContent: inlineContent,
-        shouldStop: false,
-        wrappedLines: []
-      }
-    }
-
-    const punctuation = match[0]
-    const restText = trimmedText.substring(punctuation.length).trim()
-
-    if (!restText) {
-      return {
-        mergedContent: inlineContent + punctuation,
-        shouldStop: false,
-        wrappedLines: []
-      }
-    }
-
-    const words = restText.split(/\s+/)
-    let toMerge = punctuation
-    let mergedWordCount = 0
-
-    for (const word of words) {
-      const testMerge = toMerge + ' ' + word
-
-      if ((inlineContent + testMerge).length <= wrapWidth) {
-        toMerge = testMerge
-        mergedWordCount++
-      } else {
-        break
-      }
-    }
-
-    const mergedContent = inlineContent + toMerge
-
-    if (mergedWordCount >= words.length) {
-      return {
-        mergedContent,
-        shouldStop: false,
-        wrappedLines: []
-      }
-    }
-
-    const remainingWords = words.slice(mergedWordCount)
-    const wrappedLines = this.wrapRemainingWords(remainingWords, wrapWidth)
-
-    return {
-      mergedContent,
-      shouldStop: true,
-      wrappedLines
-    }
-  }
-
-  /**
-   * Render adjacent inline elements together on one line
-   */
-  private renderAdjacentInlineElements(children: Node[], count: number): { processedIndices: Set<number> } {
-    let inlineContent = ""
-    let processedCount = 0
-    let lastProcessedIndex = -1
-    const processedIndices = new Set<number>()
-
-    for (let index = 0; index < children.length && processedCount < count; index++) {
-      const child = children[index]
-
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
-        continue
-      }
-
-      if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
-        inlineContent += this.renderInlineElementAsString(child)
-        processedCount++
-        lastProcessedIndex = index
-        processedIndices.add(index)
-
-        if (inlineContent && isLineBreakingElement(child)) {
-          this.pushWithIndent(inlineContent)
-          inlineContent = ""
-        }
-      } else if (isNode(child, ERBContentNode)) {
-        inlineContent += this.renderERBAsString(child)
-        processedCount++
-        lastProcessedIndex = index
-        processedIndices.add(index)
-      }
-    }
-
-    if (lastProcessedIndex >= 0) {
-      for (let index = lastProcessedIndex + 1; index < children.length; index++) {
-        const child = children[index]
-
-        if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
-          continue
-        }
-
-        if (isNode(child, ERBContentNode)) {
-          inlineContent += this.renderERBAsString(child)
-          processedIndices.add(index)
-          continue
-        }
-
-        if (isNode(child, HTMLTextNode)) {
-          const trimmed = child.content.trim()
-
-          if (trimmed && /^[.!?:;]/.test(trimmed)) {
-            const wrapWidth = this.maxLineLength - this.indent.length
-            const result = this.tryMergePunctuationText(inlineContent, trimmed, wrapWidth)
-
-            inlineContent = result.mergedContent
-            processedIndices.add(index)
-
-            if (result.shouldStop) {
-              if (inlineContent) {
-                this.pushWithIndent(inlineContent)
-              }
-
-              result.wrappedLines.forEach(line => this.push(line))
-
-              return { processedIndices }
-            }
-          }
-        }
-
-        break
-      }
-    }
-
-    if (inlineContent) {
-      this.pushWithIndent(inlineContent)
-    }
-
-    return { processedIndices }
-  }
+  // --- TextFlowDelegate implementation ---
 
   /**
    * Render an inline element as a string
    */
-  private renderInlineElementAsString(element: HTMLElementNode): string {
-    const tagName = getTagName(element)
-
-    if (element.is_void || element.open_tag?.tag_closing?.value === "/>") {
-      const attributes = filterNodes(element.open_tag?.children, HTMLAttributeNode)
-      const attributesString = this.renderAttributesString(attributes)
-      const isSelfClosing = element.open_tag?.tag_closing?.value === "/>"
-
-      return `<${tagName}${attributesString}${isSelfClosing ? " />" : ">"}`
+  renderInlineElementAsString(element: HTMLElementNode): string | null {
+    if (isNode(element.open_tag, ERBOpenTagNode)) {
+      return this.tryRenderInlineHelperElement(element)
     }
 
-    const childrenToRender = this.getFilteredChildren(element.body)
+    const tagName = getTagName(element)
+    const tagClosing = getOpenTagClosing(element)
+
+    if (element.is_void || tagClosing?.value === "/>") {
+      const children = getOpenTagChildren(element)
+      const attributes = filterNodes(children, HTMLAttributeNode)
+      const isSelfClosing = tagClosing?.value === "/>"
+
+      return this.renderInlineOpen(tagName, attributes, isSelfClosing, this.extractInlineNodes(children), children)
+    }
 
     const childInline = this.tryRenderInlineFull(element, tagName,
-      filterNodes(element.open_tag?.children, HTMLAttributeNode),
-      childrenToRender
+      filterNodes(getOpenTagChildren(element), HTMLAttributeNode),
+      element.body
     )
 
-    return childInline !== null ? childInline : ""
+    return childInline ?? this.tryRenderEmptyInlineElement(element) ?? ""
+  }
+
+  /**
+   * Render an element with an empty body as its opening and closing tag, or null when the body has content.
+   * `tryRenderInlineFull` rejects an empty body, so a run of adjacent inline elements renders it here to keep it in the run.
+   */
+  private tryRenderEmptyInlineElement(element: HTMLElementNode): string | null {
+    if (element.body.length > 0) return null
+
+    if (!isHTMLOpenTagNode(element.open_tag)) return null
+
+    const tagName = getTagName(element)
+    const openTagChildren = getOpenTagChildren(element)
+    const attributes = filterNodes(openTagChildren, HTMLAttributeNode)
+
+    return this.renderInlineOpen(tagName, attributes, false, this.extractInlineNodes(openTagChildren), openTagChildren) +
+      this.openingTagSentinel(element.open_tag) +
+      `</${tagName}>`
   }
 
   /**
    * Render an ERB node as a string
    */
-  private renderERBAsString(node: ERBContentNode): string {
-    return this.capture(() => {
-      this.inlineMode = true
-      this.visit(node)
-    }).join("")
+  renderERBAsString(node: ERBContentNode | ERBCommentNode): string {
+    return this.withInlineMode(() => this.capture(() => this.visit(node)).join(""))
   }
 
   /**
-   * Visit remaining children after processing adjacent inline elements
+   * Render an ERB control-flow node (`<% if %> … <% end %>`) as a single
+   * atomic token for text flow, preserving every space that is significant in
+   * the rendered output.
+   *
+   * Returns null when the node cannot be represented on one line, it wraps a
+   * block-level element, or one of its ERB tags spans multiple lines, in
+   * which case the caller falls back to the normal block layout.
    */
-  private visitRemainingChildren(children: Node[], processedIndices: Set<number>): void {
-    for (let index = 0; index < children.length; index++) {
-      const child = children[index]
+  tryRenderControlFlowInline(node: Node): string | null {
+    const contained = this.captureNodes(() => this.visit(node))
 
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
-        continue
-      }
+    const hasBlockContent = contained.some(child =>
+      isNode(child, HTMLElementNode) && !isInlineElement(getTagName(child))
+    )
 
-      if (processedIndices.has(index)) {
-        continue
-      }
+    if (hasBlockContent) return null
 
-      this.visit(child)
-    }
+    const hasMultilineERB = contained.some(child =>
+      isERBNode(child) && (child.content?.value ?? "").includes("\n")
+    )
+
+    if (hasMultilineERB) return null
+
+    const rendered = this.withInlineMode(() =>
+      this.withPreservedInlineWhitespace(() => this.capture(() => this.visit(node)).join(""))
+    )
+
+    return trimAsciiWhitespace(rendered) ? rendered : null
   }
 
   /**
-   * Build words array from text/inline/ERB and wrap them
+   * Try to render an inline element, returning the full inline string or null if it can't be inlined.
    */
-  private buildAndWrapTextFlow(children: Node[]): void {
-    const unitsWithNodes: ContentUnitWithNode[] = this.buildContentUnitsWithNodes(children)
-    const words: Array<{ word: string, isHerbDisable: boolean }> = []
+  tryRenderInlineElement(element: HTMLElementNode): string | null {
+    const tagName = getTagName(element)
+    const tagClosing = getOpenTagClosing(element)
 
-    for (const { unit, node } of unitsWithNodes) {
-      if (unit.breaksFlow) {
-        this.flushWords(words)
-
-        if (node) {
-          this.visit(node)
-        }
-      } else if (unit.isAtomic) {
-        words.push({ word: unit.content, isHerbDisable: unit.isHerbDisable || false })
-      } else {
-        const text = unit.content.replace(/\s+/g, ' ')
-        const hasLeadingSpace = text.startsWith(' ')
-        const hasTrailingSpace = text.endsWith(' ')
-        const trimmedText = text.trim()
-
-        if (trimmedText) {
-          if (hasLeadingSpace && words.length > 0) {
-            const lastWord = words[words.length - 1]
-
-            if (!lastWord.word.endsWith(' ')) {
-              lastWord.word += ' '
-            }
-          }
-
-          const textWords = trimmedText.split(' ').map(w => ({ word: w, isHerbDisable: false }))
-          words.push(...textWords)
-
-          if (hasTrailingSpace && words.length > 0) {
-            const lastWord = words[words.length - 1]
-
-            if (!isClosingPunctuation(lastWord.word)) {
-              lastWord.word += ' '
-            }
-          }
-        } else if (text === ' ' && words.length > 0) {
-          const lastWord = words[words.length - 1]
-
-          if (!lastWord.word.endsWith(' ')) {
-            lastWord.word += ' '
-          }
-        }
-      }
+    if (isNode(element.open_tag, ERBOpenTagNode) || element.is_void || tagClosing?.value === "/>") {
+      return this.renderInlineElementAsString(element)
     }
 
-    this.flushWords(words)
+    return this.tryRenderInlineFull(element, tagName, filterNodes(getOpenTagChildren(element), HTMLAttributeNode), element.body)
   }
 
-  /**
-   * Try to merge text that follows an atomic unit (ERB/inline) with no whitespace
-   * Returns true if merge was performed
-   */
-  private tryMergeTextAfterAtomic(result: ContentUnitWithNode[], textNode: HTMLTextNode): boolean {
-    if (result.length === 0) return false
-
-    const lastUnit = result[result.length - 1]
-
-    if (!lastUnit.unit.isAtomic || (lastUnit.unit.type !== 'erb' && lastUnit.unit.type !== 'inline')) {
-      return false
-    }
-
-    const words = normalizeAndSplitWords(textNode.content)
-    if (words.length === 0 || !words[0]) return false
-
-    const firstWord = words[0]
-    const firstChar = firstWord[0]
-
-    if (/\s/.test(firstChar)) {
-      return false
-    }
-
-    lastUnit.unit.content += firstWord
-
-    if (words.length > 1) {
-      let remainingText = words.slice(1).join(' ')
-
-      if (endsWithWhitespace(textNode.content)) {
-        remainingText += ' '
-      }
-
-      result.push({
-        unit: { content: remainingText, type: 'text', isAtomic: false, breaksFlow: false },
-        node: textNode
-      })
-    } else if (endsWithWhitespace(textNode.content)) {
-      result.push({
-        unit: { content: ' ', type: 'text', isAtomic: false, breaksFlow: false },
-        node: textNode
-      })
-    }
-
-    return true
-  }
-
-  /**
-   * Try to merge an atomic unit (ERB/inline) with preceding text that has no whitespace
-   * Returns true if merge was performed
-   */
-  private tryMergeAtomicAfterText(result: ContentUnitWithNode[], children: Node[], lastProcessedIndex: number, atomicContent: string, atomicType: 'erb' | 'inline', atomicNode: Node): boolean {
-    if (result.length === 0) return false
-
-    const lastUnit = result[result.length - 1]
-
-    if (lastUnit.unit.type !== 'text' || lastUnit.unit.isAtomic) return false
-
-    const words = normalizeAndSplitWords(lastUnit.unit.content)
-    const lastWord = words[words.length - 1]
-
-    if (!lastWord) return false
-
-    result.pop()
-
-    if (words.length > 1) {
-      const remainingText = words.slice(0, -1).join(' ')
-
-      result.push({
-        unit: { content: remainingText, type: 'text', isAtomic: false, breaksFlow: false },
-        node: children[lastProcessedIndex]
-      })
-    }
-
-    result.push({
-      unit: { content: lastWord + atomicContent, type: atomicType, isAtomic: true, breaksFlow: false },
-      node: atomicNode
-    })
-
-    return true
-  }
-
-  /**
-   * Check if there's whitespace between current node and last processed node
-   */
-  private hasWhitespaceBeforeNode(children: Node[], lastProcessedIndex: number, currentIndex: number, currentNode: Node): boolean {
-    if (hasWhitespaceBetween(children, lastProcessedIndex, currentIndex)) {
-      return true
-    }
-
-    if (isNode(currentNode, HTMLTextNode) && /^\s/.test(currentNode.content)) {
-      return true
-    }
-
-    return false
-  }
-
-  /**
-   * Check if last unit in result ends with whitespace
-   */
-  private lastUnitEndsWithWhitespace(result: ContentUnitWithNode[]): boolean {
-    if (result.length === 0) return false
-
-    const lastUnit = result[result.length - 1]
-
-    return lastUnit.unit.type === 'text' && endsWithWhitespace(lastUnit.unit.content)
-  }
-
-  /**
-   * Process a text node and add it to results (with potential merging)
-   */
-  private processTextNode(result: ContentUnitWithNode[], children: Node[], child: HTMLTextNode, index: number, lastProcessedIndex: number): void {
-    const isAtomic = child.content === ' '
-
-    if (!isAtomic && lastProcessedIndex >= 0 && result.length > 0) {
-      const hasWhitespace = this.hasWhitespaceBeforeNode(children, lastProcessedIndex, index, child)
-      const lastUnit = result[result.length - 1]
-      const lastIsAtomic = lastUnit.unit.isAtomic && (lastUnit.unit.type === 'erb' || lastUnit.unit.type === 'inline')
-
-      if (lastIsAtomic && !hasWhitespace && this.tryMergeTextAfterAtomic(result, child)) {
-        return
-      }
-    }
-
-    result.push({
-      unit: { content: child.content, type: 'text', isAtomic, breaksFlow: false },
-      node: child
-    })
-  }
-
-  /**
-   * Process an inline element and add it to results (with potential merging)
-   */
-  private processInlineElement(result: ContentUnitWithNode[], children: Node[], child: HTMLElementNode, index: number, lastProcessedIndex: number): boolean {
-    const tagName = getTagName(child)
-    const childrenToRender = this.getFilteredChildren(child.body)
-    const inlineContent = this.tryRenderInlineFull(child, tagName, filterNodes(child.open_tag?.children, HTMLAttributeNode), childrenToRender)
-
-    if (inlineContent === null) {
-      result.push({
-        unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
-        node: child
-      })
-
-      return false
-    }
-
-    if (lastProcessedIndex >= 0) {
-      const hasWhitespace = hasWhitespaceBetween(children, lastProcessedIndex, index) || this.lastUnitEndsWithWhitespace(result)
-
-      if (!hasWhitespace && this.tryMergeAtomicAfterText(result, children, lastProcessedIndex, inlineContent, 'inline', child)) {
-        return true
-      }
-    }
-
-    result.push({
-      unit: { content: inlineContent, type: 'inline', isAtomic: true, breaksFlow: false },
-      node: child
-    })
-
-    return false
-  }
-
-  /**
-   * Process an ERB content node and add it to results (with potential merging)
-   */
-  private processERBContentNode(result: ContentUnitWithNode[], children: Node[], child: ERBContentNode, index: number, lastProcessedIndex: number): boolean {
-    const erbContent = this.renderERBAsString(child)
-    const isHerbDisable = isHerbDisableComment(child)
-
-    if (lastProcessedIndex >= 0) {
-      const hasWhitespace = hasWhitespaceBetween(children, lastProcessedIndex, index) || this.lastUnitEndsWithWhitespace(result)
-
-      if (!hasWhitespace && this.tryMergeAtomicAfterText(result, children, lastProcessedIndex, erbContent, 'erb', child)) {
-        return true
-      }
-
-      if (hasWhitespace && result.length > 0) {
-        const lastUnit = result[result.length - 1]
-        const lastIsAtomic = lastUnit.unit.isAtomic && (lastUnit.unit.type === 'inline' || lastUnit.unit.type === 'erb')
-
-        if (lastIsAtomic && !this.lastUnitEndsWithWhitespace(result)) {
-          result.push({
-            unit: { content: ' ', type: 'text', isAtomic: true, breaksFlow: false },
-            node: null
-          })
-        }
-      }
-    }
-
-    result.push({
-      unit: { content: erbContent, type: 'erb', isAtomic: true, breaksFlow: false, isHerbDisable },
-      node: child
-    })
-
-    return false
-  }
-
-  /**
-   * Convert AST nodes to content units with node references
-   */
-  private buildContentUnitsWithNodes(children: Node[]): ContentUnitWithNode[] {
-    const result: ContentUnitWithNode[] = []
-    let lastProcessedIndex = -1
-
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i]
-
-      if (isNode(child, WhitespaceNode)) continue
-
-      if (isPureWhitespaceNode(child) && !(isNode(child, HTMLTextNode) && child.content === ' ')) {
-        if (lastProcessedIndex >= 0) {
-          const hasNonWhitespaceAfter = children.slice(i + 1).some(node =>
-            !isNode(node, WhitespaceNode) && !isPureWhitespaceNode(node)
-          )
-
-          if (hasNonWhitespaceAfter) {
-            const previousNode = children[lastProcessedIndex]
-
-            if (!isLineBreakingElement(previousNode)) {
-              result.push({
-                unit: { content: ' ', type: 'text', isAtomic: true, breaksFlow: false },
-                node: child
-              })
-            }
-          }
-        }
-
-        continue
-      }
-
-      if (isNode(child, HTMLTextNode)) {
-        this.processTextNode(result, children, child, i, lastProcessedIndex)
-
-        lastProcessedIndex = i
-      } else if (isNode(child, HTMLElementNode)) {
-        const tagName = getTagName(child)
-
-        if (isInlineElement(tagName)) {
-          const merged = this.processInlineElement(result, children, child, i, lastProcessedIndex)
-
-          if (merged) {
-            lastProcessedIndex = i
-
-            continue
-          }
-        } else {
-          result.push({
-            unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
-            node: child
-          })
-        }
-
-        lastProcessedIndex = i
-      } else if (isNode(child, ERBContentNode)) {
-        const merged = this.processERBContentNode(result, children, child, i, lastProcessedIndex)
-
-        if (merged) {
-          lastProcessedIndex = i
-
-          continue
-        }
-
-        lastProcessedIndex = i
-      } else {
-        result.push({
-          unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
-          node: child
-        })
-
-        lastProcessedIndex = i
-      }
-    }
-
-    return result
-  }
-
-  /**
-   * Flush accumulated words to output with wrapping
-   */
-  private flushWords(words: Array<{ word: string, isHerbDisable: boolean }>): void {
-    if (words.length > 0) {
-      this.wrapAndPushWords(words)
-      words.length = 0
-    }
-  }
-
-  /**
-   * Wrap words to fit within line length and push to output
-   * Handles punctuation spacing intelligently
-   * Excludes herb:disable comments from line length calculations
-   */
-  private wrapAndPushWords(words: Array<{ word: string, isHerbDisable: boolean }>): void {
-    const wrapWidth = this.maxLineLength - this.indent.length
-    const lines: string[] = []
-    let currentLine = ""
-    let effectiveLength = 0
-
-    for (const { word, isHerbDisable } of words) {
-      const nextLine = buildLineWithWord(currentLine, word)
-
-      let nextEffectiveLength = effectiveLength
-
-      if (!isHerbDisable) {
-        const spaceBefore = currentLine && needsSpaceBetween(currentLine, word) ? 1 : 0
-        nextEffectiveLength = effectiveLength + spaceBefore + word.length
-      }
-
-      if (currentLine && !isClosingPunctuation(word) && nextEffectiveLength >= wrapWidth) {
-        lines.push(this.indent + currentLine.trimEnd())
-
-        currentLine = word
-        effectiveLength = isHerbDisable ? 0 : word.length
-      } else {
-        currentLine = nextLine
-        effectiveLength = nextEffectiveLength
-      }
-    }
-
-    if (currentLine) {
-      lines.push(this.indent + currentLine.trimEnd())
-    }
-
-    lines.forEach(line => this.push(line))
-  }
-
-  private isInTextFlowContext(_parent: Node | null, children: Node[]): boolean {
-    const hasTextContent = children.some(child => isNode(child, HTMLTextNode) &&child.content.trim() !== "")
-    const nonTextChildren = children.filter(child => !isNode(child, HTMLTextNode))
-
-    if (!hasTextContent) return false
-    if (nonTextChildren.length === 0) return false
-
-    const allInline = nonTextChildren.every(child => {
-      if (isNode(child, ERBContentNode)) return true
-
-      if (isNode(child, HTMLElementNode)) {
-        return isInlineElement(getTagName(child))
-      }
-
-      return false
-    })
-
-    if (!allInline) return false
-
-    return true
-  }
 
   private renderInlineOpen(name: string, attributes: HTMLAttributeNode[], selfClose: boolean, inlineNodes: Node[] = [], allChildren: Node[] = []): string {
-    const parts = attributes.map(attribute => this.renderAttribute(attribute))
+    this.attributeRenderer.indentLevel = this.indentLevel
+    const parts = attributes.map(attribute => this.attributeRenderer.renderAttribute(attribute, name))
 
     if (inlineNodes.length > 0) {
       let result = `<${name}`
@@ -2393,15 +2103,12 @@ export class FormatPrinter extends Printer {
         const lines = this.capture(() => {
           allChildren.forEach(child => {
             if (isNode(child, HTMLAttributeNode)) {
-              this.lines.push(" " + this.renderAttribute(child))
+              this.lines.push(" " + this.attributeRenderer.renderAttribute(child, name))
             } else if (!(isNode(child, WhitespaceNode))) {
-              const wasInlineMode = this.inlineMode
-
-              this.inlineMode = true
-
-              this.lines.push(" ")
-              this.visit(child)
-              this.inlineMode = wasInlineMode
+              this.withInlineMode(() => {
+                this.lines.push(" ")
+                this.visit(child)
+              })
             }
           })
         })
@@ -2414,15 +2121,11 @@ export class FormatPrinter extends Printer {
 
         const lines = this.capture(() => {
           inlineNodes.forEach(node => {
-            const wasInlineMode = this.inlineMode
-
             if (!isERBControlFlowNode(node)) {
-              this.inlineMode = true
+              this.withInlineMode(() => this.visit(node))
+            } else {
+              this.visit(node)
             }
-
-            this.visit(node)
-
-            this.inlineMode = wasInlineMode
           })
         })
 
@@ -2437,73 +2140,20 @@ export class FormatPrinter extends Printer {
     return `<${name}${parts.length ? " " + parts.join(" ") : ""}${selfClose ? " />" : ">"}`
   }
 
-  renderAttribute(attribute: HTMLAttributeNode): string {
-    const name = attribute.name ? getCombinedAttributeName(attribute.name) : ""
-    const equals = attribute.equals?.value ?? ""
-
-    this.currentAttributeName = name
-
-    let value = ""
-
-    if (isNode(attribute.value, HTMLAttributeValueNode)) {
-      const attributeValue = attribute.value
-
-      let open_quote = attributeValue.open_quote?.value ?? ""
-      let close_quote = attributeValue.close_quote?.value ?? ""
-      let htmlTextContent = ""
-
-      const content = attributeValue.children.map((child: Node) => {
-        if (isNode(child, HTMLTextNode) || isNode(child, LiteralNode)) {
-          htmlTextContent += child.content
-
-          return child.content
-        } else if (isNode(child, ERBContentNode)) {
-          return this.reconstructERBNode(child, true)
-        } else {
-          const printed = IdentityPrinter.print(child)
-
-          if (this.isInTokenListAttribute) {
-            return printed.replace(/%>([^<\s])/g, '%> $1').replace(/([^>\s])<%/g, '$1 <%')
-          }
-
-          return printed
-        }
-      }).join("")
-
-      if (open_quote === "" && close_quote === "") {
-        open_quote = '"'
-        close_quote = '"'
-      } else if (open_quote === "'" && close_quote === "'" && !htmlTextContent.includes('"')) {
-        open_quote = '"'
-        close_quote = '"'
-      }
-
-      if (this.isFormattableAttribute(name, this.currentTagName)) {
-        if (name === 'class') {
-          value = this.formatClassAttribute(content, name, equals, open_quote, close_quote)
-        } else {
-          value = this.formatMultilineAttribute(content, name, open_quote, close_quote)
-        }
-      } else {
-        value = open_quote + content + close_quote
-      }
-    }
-
-    this.currentAttributeName = null
-
-    return name + equals + value
-  }
-
   /**
    * Try to render a complete element inline including opening tag, children, and closing tag
    */
   private tryRenderInlineFull(_node: HTMLElementNode, tagName: string, attributes: HTMLAttributeNode[], children: Node[]): string | null {
-    let result = `<${tagName}`
+    if (isNode(_node.open_tag, ERBOpenTagNode)) {
+      return this.tryRenderInlineHelperElement(_node)
+    }
 
-    result += this.renderAttributesString(attributes)
-    result += ">"
+    const openTagChildren = getOpenTagChildren(_node)
+    const inlineNodes = this.extractInlineNodes(openTagChildren)
 
-    const childrenContent = this.tryRenderChildrenInline(children, tagName)
+    let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren) + this.openingTagSentinel(_node.open_tag)
+
+    const childrenContent = this.preservedBody(_node)?.placeholder ?? this.tryRenderChildrenInline(children, tagName, _node)
 
     if (!childrenContent) return null
 
@@ -2514,38 +2164,55 @@ export class FormatPrinter extends Printer {
   }
 
   /**
-   * Check if children contain a leading herb:disable comment (after optional whitespace)
+   * Render an Action View helper element as its helper call, with its block body and `<% end %>` when it takes a block.
+   * Returns null when the call, the body or the end tag cannot be rendered on one line.
+   * The body of a helper without a block comes from the call's arguments, so it is never rendered separately.
    */
-  private hasLeadingHerbDisable(children: Node[]): boolean {
-    for (const child of children) {
-      if (isNode(child, WhitespaceNode) || (isNode(child, HTMLTextNode) && child.content.trim() === "")) {
-        continue
-      }
+  private tryRenderInlineHelperElement(element: HTMLElementNode): string | null {
+    const render = (node: Node) => this.withInlineMode(() => this.capture(() => this.visit(node))).join("\n")
+    const call = render(element.open_tag!) + this.openingTagSentinel(element.open_tag)
 
-      return isNode(child, ERBContentNode) && isHerbDisableComment(child)
+    if (!isNode(element.close_tag, ERBEndNode)) {
+      return call.includes("\n") ? null : call
     }
 
-    return false
+    const body = this.tryRenderChildrenInline(element.body, getTagName(element), element)
+
+    if (body === null) return null
+
+    const result = call + body + render(element.close_tag)
+
+    return result.includes("\n") ? null : result
   }
 
   /**
    * Try to render just the children inline (without tags)
    */
-  private tryRenderChildrenInline(children: Node[], tagName?: string): string | null {
+  private tryRenderChildrenInline(children: Node[], tagName?: string, element?: Node): string | null {
     let result = ""
     let hasInternalWhitespace = false
-    let addedLeadingSpace = false
 
-    const hasHerbDisable = this.hasLeadingHerbDisable(children)
     const hasOnlyTextContent = children.every(child => isNode(child, HTMLTextNode) || isNode(child, WhitespaceNode))
     const shouldPreserveSpaces = hasOnlyTextContent && tagName && isInlineElement(tagName)
 
+    const edge = this.edgeWhitespaceIsRendered(element ?? null)
+    const leadingWhitespaceIsRendered = edge.before
+    const trailingWhitespaceIsRendered = edge.after
+
     for (const child of children) {
+      if (isOwnLineERBTag(child)) {
+        return null
+      }
+
+      if (isERBControlFlowNode(child) && child.location.start.line !== child.location.end.line) {
+        return null
+      }
+
       if (isNode(child, HTMLTextNode)) {
-        const normalizedContent = child.content.replace(/\s+/g, ' ')
-        const hasLeadingSpace = /^\s/.test(child.content)
-        const hasTrailingSpace = /\s$/.test(child.content)
-        const trimmedContent = normalizedContent.trim()
+        const normalizedContent = child.content.replace(ASCII_WHITESPACE, ' ')
+        const hasLeadingSpace = startsWithWhitespace(child.content)
+        const hasTrailingSpace = endsWithWhitespace(child.content)
+        const trimmedContent = trimAsciiWhitespace(normalizedContent)
 
         if (trimmedContent) {
           if (hasLeadingSpace && (result || shouldPreserveSpaces) && !result.endsWith(' ')) {
@@ -2562,15 +2229,12 @@ export class FormatPrinter extends Printer {
         }
       }
 
-      const isWhitespace = isNode(child, WhitespaceNode) || (isNode(child, HTMLTextNode) && child.content.trim() === "")
-
-      if (isWhitespace && !result.endsWith(' ')) {
-        if (!result && hasHerbDisable && !addedLeadingSpace) {
-          result += ' '
-          addedLeadingSpace = true
-        } else if (result) {
+      if (isAsciiWhitespaceNode(child) && !result.endsWith(' ')) {
+        if (result) {
           result += ' '
           hasInternalWhitespace = true
+        } else if (leadingWhitespaceIsRendered) {
+          result += ' '
         }
       } else if (isNode(child, HTMLElementNode)) {
         const tagName = getTagName(child)
@@ -2579,10 +2243,9 @@ export class FormatPrinter extends Printer {
           return null
         }
 
-        const childrenToRender = this.getFilteredChildren(child.body)
         const childInline = this.tryRenderInlineFull(child, tagName,
-          filterNodes(child.open_tag?.children, HTMLAttributeNode),
-          childrenToRender
+          filterNodes(getOpenTagChildren(child), HTMLAttributeNode),
+          child.body
         )
 
         if (!childInline) {
@@ -2590,11 +2253,8 @@ export class FormatPrinter extends Printer {
         }
 
         result += childInline
-      } else if (!isNode(child, HTMLTextNode) && !isWhitespace) {
-        const wasInlineMode = this.inlineMode
-        this.inlineMode = true
-        const captured = this.capture(() => this.visit(child)).join("")
-        this.inlineMode = wasInlineMode
+      } else if (!isNode(child, HTMLTextNode) && !isAsciiWhitespaceNode(child)) {
+        const captured = this.withInlineMode(() => this.capture(() => this.visit(child)).join(""))
         result += captured
       }
     }
@@ -2603,11 +2263,7 @@ export class FormatPrinter extends Printer {
       return result
     }
 
-    if (hasHerbDisable && result.startsWith(' ') || hasInternalWhitespace) {
-      return result.trimEnd()
-    }
-
-    return result.trim()
+    return setEdgeWhitespace(result, leadingWhitespaceIsRendered, trailingWhitespaceIsRendered)
   }
 
   /**
@@ -2625,7 +2281,9 @@ export class FormatPrinter extends Printer {
           return null
         }
       } else if (isNode(child, ERBContentNode)) {
-        // ERB content nodes are allowed in inline rendering
+        if (isOwnLineERBTag(child)) {
+          return null
+        }
       } else {
         return null
       }
@@ -2640,22 +2298,6 @@ export class FormatPrinter extends Printer {
     return `<${tagName}>${content}</${tagName}>`
   }
 
-  /**
-   * Get filtered children, using smart herb:disable filtering if needed
-   */
-  private getFilteredChildren(body: Node[]): Node[] {
-    const hasHerbDisable = body.some(child =>
-      isNode(child, ERBContentNode) && isHerbDisableComment(child)
-    )
-
-    return hasHerbDisable ? filterEmptyNodesForHerbDisable(body) : body
-  }
-
-  private renderElementInline(element: HTMLElementNode): string {
-    const children = this.getFilteredChildren(element.body)
-
-    return this.renderChildrenInline(children)
-  }
 
   private renderChildrenInline(children: Node[]) {
     let content = ''
@@ -2663,11 +2305,14 @@ export class FormatPrinter extends Printer {
     for (const child of children) {
       if (isNode(child, HTMLTextNode)) {
         content += child.content
-      } else if (isNode(child, HTMLElementNode) ) {
+      } else if (isNode(child, HTMLElementNode) && isNode(child.open_tag, ERBOpenTagNode)) {
+        content += this.tryRenderInlineHelperElement(child) ?? this.reconstructERBNode(child.open_tag, true)
+      } else if (isNode(child, HTMLElementNode)) {
         const tagName = getTagName(child)
-        const attributes = filterNodes(child.open_tag?.children, HTMLAttributeNode)
-        const attributesString = this.renderAttributesString(attributes)
-        const childContent = this.renderElementInline(child)
+        const attributes = filterNodes(getOpenTagChildren(child), HTMLAttributeNode)
+        this.attributeRenderer.indentLevel = this.indentLevel
+        const attributesString = this.attributeRenderer.renderAttributesString(attributes, tagName)
+        const childContent = this.renderChildrenInline(child.body)
 
         content += `<${tagName}${attributesString}>${childContent}</${tagName}>`
       } else if (isNode(child, ERBContentNode)) {
@@ -2675,6 +2320,6 @@ export class FormatPrinter extends Printer {
       }
     }
 
-    return content.replace(/\s+/g, ' ').trim()
+    return trimAsciiWhitespace(content.replace(ASCII_WHITESPACE, ' '))
   }
 }

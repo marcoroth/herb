@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0109_tag.div with a splat and a later nil attribute"
+input: "{source: \"<%= tag.div(**attrs, class: nil) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {class: \"a\", id: \"b\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["class", false]], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

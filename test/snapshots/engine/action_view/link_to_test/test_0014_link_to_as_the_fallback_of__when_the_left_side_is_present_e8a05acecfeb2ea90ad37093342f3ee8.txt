@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0014_link_to as the fallback of || when the left side is present"
+input: "{source: \"<%= @primary || link_to(\\\"Fallback\\\", \\\"/fallback\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@primary\": \"Primary\"}}}"
+---
+_buf = ::String.new; _buf << (@primary || link_to("Fallback", "/fallback")).to_s;
+_buf.to_s

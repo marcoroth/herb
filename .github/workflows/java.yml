@@ -12,15 +12,16 @@ permissions:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -30,24 +31,24 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Cache junit jar
+        uses: actions/cache@v6
+        with:
+          path: java/lib
+          key: ${{ runner.os }}-junit-${{ hashFiles('java/Makefile') }}
+
+      - name: Ensure junit jar
+        run: make ensure-junit
+        working-directory: java
+
       - name: Render Templates
-        run: bundle exec rake templates
+        run: make templates
+        working-directory: java
 
       - name: Compile Herb
-        run: bundle exec rake make
-
-      - name: Build JNI library
-        run: make jni
+        run: make herb
         working-directory: java
 
-      - name: Compile Java classes
-        run: make java
-        working-directory: java
-
-      - name: Run tests
-        run: ./run_tests.sh
-        working-directory: java
-
-      - name: Test CLI version command
-        run: ./bin/herb-java version
+      - name: Build and test
+        run: make test
         working-directory: java

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0047_tag.div with hash rocket symbol key and dynamic value"
+input: "{source: \"<%= tag.div \\\"Content\\\", :title => title %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {title: \"Saved\"}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (title)).nil?; _buf << ' title="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '>Content</div>'.freeze;
+_buf.to_s

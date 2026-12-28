@@ -1,9 +1,9 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
-import { BaseRuleVisitor, findParent } from "./rule-utils.js"
-import { isNode, getTagName, HTMLOpenTagNode, isHTMLElementNode } from "@herb-tools/core"
+import { BaseRuleVisitor, ElementStackVisitor, findParent, SVG_CAMEL_CASE_ELEMENTS } from "../utils/rule-utils.js"
+import { getTagName, getOpenTag, isHTMLOpenTagNode, isHTMLElementNode, isKnownHTMLElement, isBuiltInComponent } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLElementNode, HTMLCloseTagNode, ParseResult, XMLDeclarationNode, Node } from "@herb-tools/core"
+import type { HTMLOpenTagNode, HTMLCloseTagNode, ParseResult, XMLDeclarationNode, Node } from "@herb-tools/core"
 
 interface TagNameAutofixContext extends BaseAutofixContext {
   node: Mutable<HTMLOpenTagNode | HTMLCloseTagNode>
@@ -24,35 +24,56 @@ class XMLDeclarationChecker extends BaseRuleVisitor {
   }
 }
 
-class TagNameLowercaseVisitor extends BaseRuleVisitor<TagNameAutofixContext> {
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (getTagName(node).toLowerCase() === "svg") {
-      this.checkTagName(node.open_tag)
-      this.checkTagName(node.close_tag)
-    } else {
-      super.visitHTMLElementNode(node)
-    }
-  }
-
+class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext> {
   visitHTMLOpenTagNode(node: HTMLOpenTagNode) {
-    this.checkTagName(node)
+    if (!this.mayBeInsideSVG || this.currentTagName === "svg") {
+      this.checkTagName(node)
+    }
+
+    super.visitHTMLOpenTagNode(node)
   }
 
   visitHTMLCloseTagNode(node: HTMLCloseTagNode) {
-    this.checkTagName(node)
+    if (!this.mayBeInsideSVG || this.currentTagName === "svg") {
+      this.checkTagName(node)
+    }
+
+    super.visitHTMLCloseTagNode(node)
   }
 
-  private checkTagName(node: HTMLOpenTagNode | HTMLCloseTagNode | null): void {
-    if (!node) return
+  /**
+   * Whether this position could be inside an `<svg>`, counting the elements the
+   * call sites nest this file in.
+   *
+   * SVG tag names are case sensitive, so lowercasing `<linearGradient>` breaks
+   * it. That makes the safe direction to stay quiet whenever an `<svg>` is
+   * possible, including when only some call sites supply one, rather than to
+   * lowercase markup that is already correct.
+   *
+   * Without a render graph the callers are unknown, so `checkTagName` also
+   * leaves SVG's camelCase names such as `<linearGradient>` alone.
+   */
+  private get mayBeInsideSVG(): boolean {
+    const verdict = this.isInsideElementAcrossCallers("svg")
 
+    return verdict === "always" || verdict === "mixed"
+  }
+
+  private checkTagName(node: HTMLOpenTagNode | HTMLCloseTagNode): void {
     const tagName = getTagName(node)
 
     if (!tagName) return
 
+    if (isBuiltInComponent(tagName)) return
+
+    if (SVG_CAMEL_CASE_ELEMENTS.has(tagName) && this.isInsideElementAcrossCallers("svg") === "unknown") return
+
+    if (/^[A-Z]/.test(tagName) && /[a-z]/.test(tagName) && !isKnownHTMLElement(tagName.toLowerCase())) return
+
     const lowercaseTagName = tagName.toLowerCase()
 
-    const type = isNode(node, HTMLOpenTagNode) ? "Opening" : "Closing"
-    const open = isNode(node, HTMLOpenTagNode) ? "<" : "</"
+    const type = isHTMLOpenTagNode(node) ? "Opening" : "Closing"
+    const open = isHTMLOpenTagNode(node) ? "<" : "</"
 
     if (tagName !== lowercaseTagName) {
       this.addOffense(
@@ -70,7 +91,10 @@ class TagNameLowercaseVisitor extends BaseRuleVisitor<TagNameAutofixContext> {
 
 export class HTMLTagNameLowercaseRule extends ParserRule<TagNameAutofixContext> {
   static autocorrectable = true
-  name = "html-tag-name-lowercase"
+  static ruleName = "html-tag-name-lowercase"
+  static needsPartialCallerIndex = true
+  static introducedIn = this.version("0.4.0")
+  static defaultEnabledIn = this.version("0.4.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -81,7 +105,7 @@ export class HTMLTagNameLowercaseRule extends ParserRule<TagNameAutofixContext> 
   }
 
   isEnabled(result: ParseResult, _context?: Partial<LintContext>): boolean {
-    const checker = new XMLDeclarationChecker(this.name)
+    const checker = new XMLDeclarationChecker(this.ruleName)
 
     checker.visit(result.value)
 
@@ -89,7 +113,7 @@ export class HTMLTagNameLowercaseRule extends ParserRule<TagNameAutofixContext> 
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<TagNameAutofixContext>[] {
-    const visitor = new TagNameLowercaseVisitor(this.name, context)
+    const visitor = new TagNameLowercaseVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
 
@@ -115,8 +139,10 @@ export class HTMLTagNameLowercaseRule extends ParserRule<TagNameAutofixContext> 
         closeTag.tag_name!.value = correctedTagName
         break
       case "AST_HTML_CLOSE_TAG_NODE":
-        const openTag = parentElement.open_tag as Mutable<HTMLOpenTagNode>
-        openTag.tag_name!.value = correctedTagName
+        const openTag = getOpenTag(parentElement) as Mutable<HTMLOpenTagNode> | null
+        if (openTag?.tag_name) {
+          openTag.tag_name.value = correctedTagName
+        }
         break
       default:
         break

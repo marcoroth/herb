@@ -1,0 +1,5 @@
+---
+source: "Engine::Slots::StatesTest#test_0143_an unclosed state directive is refused with its missing closing tag"
+input: "states_test-unclosed-directive"
+---
+app/views/test.html.erb:1:1: ERB tag `<%#` at (1:0) is missing closing `%>`.

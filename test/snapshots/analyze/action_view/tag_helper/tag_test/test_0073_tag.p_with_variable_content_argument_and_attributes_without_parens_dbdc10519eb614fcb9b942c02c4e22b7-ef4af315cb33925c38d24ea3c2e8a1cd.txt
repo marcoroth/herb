@@ -1,0 +1,53 @@
+---
+source: "Analyze::ActionView::TagHelper::TagTest#test_0073_tag.p with variable content argument and attributes without parens"
+input: |2-
+<%= tag.p message, class: message_classes %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:44))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:44))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " tag.p message, class: message_classes " (location: (1:3)-(1:42))
+    │   │       ├── tag_closing: "%>" (location: (1:42)-(1:44))
+    │   │       ├── tag_name: "p" (location: (1:8)-(1:9))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (1 item)
+    │   │           └── @ HTMLAttributeNode (location: (1:19)-(1:41))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:19)-(1:24))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:19)-(1:24))
+    │   │               │               └── content: "class"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ": " (location: (1:24)-(1:26))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:26)-(1:41))
+    │   │                       ├── open_quote: ∅
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ RubyLiteralNode (location: (1:26)-(1:41))
+    │   │                       │       └── content: "message_classes"
+    │   │                       │
+    │   │                       ├── close_quote: ∅
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "p" (location: (1:8)-(1:9))
+    │   ├── body: (1 item)
+    │   │   └── @ RubyLiteralNode (location: (1:0)-(1:44))
+    │   │       └── content: "message"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (1:44)-(1:44))
+    │   │       └── tag_name: "p" (location: (1:8)-(1:9))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │
+    └── @ HTMLTextNode (location: (1:44)-(2:0))
+        └── content: "\n"

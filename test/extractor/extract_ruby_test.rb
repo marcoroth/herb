@@ -42,6 +42,18 @@ module Extractor
       assert_equal expected, actual
     end
 
+    test "standalone ruby comment" do
+      actual = Herb.extract_ruby("<% # test %>")
+
+      assert_equal "   # test   ", actual
+    end
+
+    test "standalone ruby comment after newline" do
+      actual = Herb.extract_ruby("<% \n# test %>")
+
+      assert_equal "   \n# test  ;", actual
+    end
+
     test "erb comment" do
       actual = Herb.extract_ruby(<<~HTML)
         <%# comment ' %>
@@ -69,10 +81,11 @@ module Extractor
         %>
       HTML
 
-      expected = "            \n"
-
-      # TODO: it should also preserve the newlines in the ERB content
-      # expected = "\n  #\n  end\n  "
+      expected = <<~EXPECTED
+        \s\s\s
+        \s\s\s\s\s
+        \s\s
+      EXPECTED
 
       assert_equal expected, actual
     end
@@ -87,10 +100,52 @@ module Extractor
         %>
       HTML
 
-      expected = "                              \n"
+      expected = <<~EXPECTED
+        \s\s\s
+        \s\s\s\s\s
+        \s\s\s\s\s
+        \s\s\s\s\s
+        \s\s\s\s\s
+        \s\s
+      EXPECTED
 
-      # TODO: it should also preserve the newlines in the ERB content
-      # expected = "   \n     \n      \n     \n     \n  \n"
+      assert_equal expected, actual
+    end
+
+    test "multi-line erb comment with comments: true" do
+      actual = Herb.extract_ruby(<<~HTML, comments: true)
+        <%#
+          end
+          end
+          end
+          end
+        %>
+      HTML
+
+      expected = <<~EXPECTED
+        #\s\s
+        # end
+        # end
+        # end
+        # end
+        #\s\s
+      EXPECTED
+
+      assert_equal expected, actual
+    end
+
+    test "erb comment broken up over multiple lines with comments: true" do
+      actual = Herb.extract_ruby(<<~HTML, comments: true)
+        <%#
+          end
+        %>
+      HTML
+
+      expected = <<~EXPECTED
+        #\s\s
+        # end
+        #\s\s
+      EXPECTED
 
       assert_equal expected, actual
     end
@@ -113,6 +168,40 @@ module Extractor
       expected = "   if  ;   # comment  ;   end  ;\n"
 
       assert_equal expected, actual
+    end
+
+    test "custom tag content is left out by default" do
+      actual = Herb.extract_ruby(%(<%herb slot :header %><%= name %>), erb_openers: ["herb"])
+
+      assert_equal "                     ;    name  ;", actual
+    end
+
+    test "custom tag content is extracted with custom_tags" do
+      actual = Herb.extract_ruby(%(<%herb slot :header %><%= name %>), erb_openers: ["herb"], custom_tags: true)
+
+      assert_equal "       slot :header  ;    name  ;", actual
+    end
+
+    test "custom_tags does nothing without a configured opener" do
+      actual = Herb.extract_ruby(%(<%herb slot :header %>), custom_tags: true)
+
+      assert_equal "  herb slot :header  ;", actual
+    end
+
+    test "a tag that is not a configured opener is extracted either way" do
+      actual = Herb.extract_ruby(%(<%herb_helper %>), erb_openers: ["herb"])
+
+      assert_equal "  herb_helper  ;", actual
+    end
+
+    test "nil source" do
+      assert_equal "", Herb.extract_ruby(nil)
+    end
+
+    test "an empty erb opener raises before extracting" do
+      error = assert_raises(ArgumentError) { Herb.extract_ruby("<% x %>", erb_openers: [""]) }
+
+      assert_equal "erb_openers entries must not be empty", error.message
     end
   end
 end

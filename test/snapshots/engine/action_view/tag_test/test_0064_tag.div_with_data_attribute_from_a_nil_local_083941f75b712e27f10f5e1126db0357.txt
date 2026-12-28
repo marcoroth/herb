@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0064_tag.div with data attribute from a nil local"
+input: "{source: \"<%= tag.div \\\"Saved\\\", data: { turbo_permanent: permanent } %>\", locals: {permanent: nil}, options: {action_view_helpers: true}}"
+---
+<div>Saved</div>

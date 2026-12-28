@@ -1,0 +1,6 @@
+---
+source: "Engine::DebugModeTest#test_0104_partial with a table row root does NOT get a debug span around its cells"
+input: "{source: \"<tr id=\\\"row_1\\\"><%= tag.td \\\"Ada\\\" %></tr>\", options: {visitors: [#<Herb::Engine::DebugVisitor>], filename: \"app/views/people/_row.html.erb\"}}"
+---
+_buf = ::String.new; _buf << '<tr id="row_1" data-herb-debug-outline-type="partial" data-herb-debug-file-name="_row.html.erb" data-herb-debug-file-relative-path="app/views/people/_row.html.erb" data-herb-debug-file-full-path="app/views/people/_row.html.erb">'.freeze; _buf << (tag.td "Ada").to_s; _buf << '</tr>'.freeze;
+_buf.to_s

@@ -1,20 +1,21 @@
-import { BaseRuleVisitor, isInlineElement, isBlockElement } from "./rule-utils.js"
-
+import { BaseRuleVisitor, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
+import { isHTMLOpenTagNode } from "@herb-tools/core"
+
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, HTMLElementNode, ParseResult } from "@herb-tools/core"
 
+const SVG_HTML_INTEGRATION_POINTS = new Set(["foreignobject", "desc", "title"])
+
+// TODO: refactor using ElementStackVisitor
 class BlockInsideInlineVisitor extends BaseRuleVisitor {
   private inlineStack: string[] = []
-
-  private isValidHTMLOpenTag(node: HTMLElementNode): boolean {
-    return !!(node.open_tag && node.open_tag.type === "AST_HTML_OPEN_TAG_NODE")
-  }
+  private insideSVG = false
 
   private getElementType(tagName: string): { isInline: boolean; isBlock: boolean; isUnknown: boolean } {
     const isInline = isInlineElement(tagName)
     const isBlock = isBlockElement(tagName)
-    const isUnknown = !isInline && !isBlock
+    const isUnknown = !isKnownHTMLElement(tagName)
 
     return { isInline, isBlock, isUnknown }
   }
@@ -42,26 +43,51 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
     this.inlineStack = savedStack
   }
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (!this.isValidHTMLOpenTag(node)) {
-      super.visitHTMLElementNode(node)
+  private visitSVGElement(node: HTMLElementNode): void {
+    const savedStack = this.inlineStack
+    const wasInsideSVG = this.insideSVG
 
+    this.inlineStack = []
+    this.insideSVG = true
+    super.visitHTMLElementNode(node)
+    this.insideSVG = wasInsideSVG
+    this.inlineStack = savedStack
+  }
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    if (!isHTMLOpenTagNode(node.open_tag)) {
+      super.visitHTMLElementNode(node)
       return
     }
 
-    const openTag = node.open_tag as HTMLOpenTagNode
-    const tagName = openTag.tag_name?.value.toLowerCase()
+    const tagName = node.open_tag.tag_name?.value.toLowerCase()
 
     if (!tagName) {
       super.visitHTMLElementNode(node)
+      return
+    }
 
+    if (this.insideSVG) {
+      if (SVG_HTML_INTEGRATION_POINTS.has(tagName)) {
+        this.insideSVG = false
+        super.visitHTMLElementNode(node)
+        this.insideSVG = true
+        return
+      }
+
+      super.visitHTMLElementNode(node)
+      return
+    }
+
+    if (tagName === "svg") {
+      this.visitSVGElement(node)
       return
     }
 
     const { isInline, isBlock, isUnknown } = this.getElementType(tagName)
 
     if ((isBlock || isUnknown) && this.inlineStack.length > 0) {
-      this.addOffenseMessage(tagName, isBlock, openTag)
+      this.addOffenseMessage(tagName, isBlock, node.open_tag)
     }
 
     if (isInline) {
@@ -74,7 +100,8 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
 }
 
 export class HTMLNoBlockInsideInlineRule extends ParserRule {
-  name = "html-no-block-inside-inline"
+  static ruleName = "html-no-block-inside-inline"
+  static introducedIn = this.version("0.4.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -84,7 +111,7 @@ export class HTMLNoBlockInsideInlineRule extends ParserRule {
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new BlockInsideInlineVisitor(this.name, context)
+    const visitor = new BlockInsideInlineVisitor(this.ruleName, context)
     visitor.visit(result.value)
     return visitor.offenses
   }

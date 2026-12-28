@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0022_tag.div with a splat overriding an explicit attribute with slots on"
+input: "tag_attributes_test-slots-splat-override"
+---
+<!--herb-region:app/views/test.html.erb:98868ea0:0-->
+<div class="override" id="b">x</div><!--/herb-region:app/views/test.html.erb-->

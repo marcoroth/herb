@@ -1,0 +1,28 @@
+---
+source: "Analyze::HerbDirectivesTest#test_0068_disable directive inside an HTML comment"
+input: |2-
+<!-- <%# herb:disable html-no-title-attribute %> -->
+options: {herb_directives: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLCommentNode (location: (1:0)-(1:52))
+    │   ├── comment_start: "<!--" (location: (1:0)-(1:4))
+    │   ├── children: (3 items)
+    │   │   ├── @ LiteralNode (location: (1:4)-(1:5))
+    │   │   │   └── content: " "
+    │   │   │
+    │   │   ├── @ HerbDirectiveNode (location: (1:5)-(1:48))
+    │   │   │   ├── tag_opening: "<%#" (location: (1:5)-(1:8))
+    │   │   │   ├── content: " herb:disable html-no-title-attribute " (location: (1:8)-(1:46))
+    │   │   │   ├── tag_closing: "%>" (location: (1:46)-(1:48))
+    │   │   │   ├── key: "disable" (location: (1:14)-(1:21))
+    │   │   │   └── arguments: "html-no-title-attribute" (location: (1:22)-(1:45))
+    │   │   │
+    │   │   └── @ LiteralNode (location: (1:48)-(1:49))
+    │   │       └── content: " "
+    │   │
+    │   └── comment_end: "-->" (location: (1:49)-(1:52))
+    │
+    └── @ HTMLTextNode (location: (1:52)-(2:0))
+        └── content: "\n"

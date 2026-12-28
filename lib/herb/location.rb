@@ -2,6 +2,10 @@
 # typed: true
 
 module Herb
+  #: type serialized_location = {
+  #| start: serialized_position,
+  #| end: serialized_position
+  #| }
   class Location
     attr_reader :start #: Position
     attr_reader :end #: Position
@@ -25,12 +29,32 @@ module Herb
       from(start_line, start_column, end_line, end_column)
     end
 
+    #: () -> Location
+    def self.zero
+      new(Position.zero, Position.zero)
+    end
+
+    #: (Position) -> bool
+    def contains?(position)
+      position >= start && position < self.end
+    end
+
+    #: (Location) -> bool
+    def covers?(other)
+      start <= other.start && other.end <= self.end
+    end
+
+    #: () -> bool
+    def empty?
+      start == self.end
+    end
+
     #: () -> serialized_location
     def to_hash
       {
-        start: start,
-        end: self.end,
-      } #: Herb::serialized_location
+        start: start.to_hash,
+        end: self.end.to_hash,
+      }
     end
 
     #: (?untyped) -> String

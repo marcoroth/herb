@@ -1,0 +1,53 @@
+---
+source: "Analyze::ActionView::UrlHelper::LinkToTest#test_0032_link_to with old-style controller action hash and class"
+input: |2-
+<%= link_to "Profile", controller: "profiles", action: "show", id: @profile, class: "btn" %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:92))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:92))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " link_to "Profile", controller: "profiles", action: "show", id: @profile, class: "btn" " (location: (1:3)-(1:90))
+    │   │       ├── tag_closing: "%>" (location: (1:90)-(1:92))
+    │   │       ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (1 item)
+    │   │           └── @ HTMLAttributeNode (location: (1:23)-(1:89))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:23)-(1:89))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:23)-(1:89))
+    │   │               │               └── content: "href"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ":" (location: (1:23)-(1:89))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:23)-(1:89))
+    │   │                       ├── open_quote: ∅
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ RubyLiteralNode (location: (1:23)-(1:89))
+    │   │                       │       └── content: "url_for(controller: \"profiles\", action: \"show\", id: @profile, class: \"btn\")"
+    │   │                       │
+    │   │                       ├── close_quote: ∅
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:0)-(1:92))
+    │   │       └── content: "Profile"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (1:92)-(1:92))
+    │   │       └── tag_name: "a" (location: (1:4)-(1:11))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::UrlHelper#link_to"
+    │
+    └── @ HTMLTextNode (location: (1:92)-(2:0))
+        └── content: "\n"

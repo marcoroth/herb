@@ -1,0 +1,106 @@
+# Generated from lib/herb/dev/runner.rb with RBS::Inline
+
+module Herb
+  module Dev
+    class Runner
+      include Herb::Colors
+
+      PATCHABLE_TYPES: Array[String]
+
+      # : (Array[Herb::Diff::Operation]) -> bool
+      def self.can_patch?: (Array[Herb::Diff::Operation]) -> bool
+
+      CLEAR_SCREEN: String
+
+      HIDE_CURSOR: String
+
+      SHOW_CURSOR: String
+
+      # : (?path: String, ?host: String?, ?port: Integer?) -> void
+      def initialize: (?path: String, ?host: String?, ?port: Integer?) -> void
+
+      # : () -> void
+      def run: () -> void
+
+      # : () -> void
+      def stop: () -> void
+
+      # : () -> void
+      def restart: () -> void
+
+      # : () -> void
+      def status: () -> void
+
+      private
+
+      # : () -> bool
+      def interactive?: () -> bool
+
+      # : () -> bool
+      def process_manager?: () -> bool
+
+      # : (String) -> void
+      def terminal: (String) -> void
+
+      # : (String, Array[Herb::Diagnostic], String) -> void
+      def print_diagnostics: (String, Array[Herb::Diagnostic], String) -> void
+
+      # : (Integer, String) -> String
+      def pluralize: (Integer, String) -> String
+
+      # : () -> void
+      def require_cruise: () -> void
+
+      # : (String) -> void
+      def check_existing_server: (String) -> void
+
+      # : () -> void
+      def check_host: () -> void
+
+      # : (StandardError) -> void
+      def abort_unusable_host: (StandardError) -> void
+
+      # : () -> Integer
+      def find_port: () -> Integer
+
+      # : (Herb::Configuration, String) -> void
+      def print_header: (Herb::Configuration, String) -> void
+
+      # : (Watcher, Pipeline) -> Array[String]
+      def index_files: (Watcher, Pipeline) -> Array[String]
+
+      # : (Integer) -> String
+      def broken_summary: (Integer) -> String
+
+      # : () -> Thread?
+      def watch_stdin: () -> Thread?
+
+      # : () -> void
+      def announce_first_change: () -> void
+
+      # : (Symbol, Integer) -> void
+      def paint_client: (Symbol, Integer) -> void
+
+      # : (Watcher::Event, Classifier::Classification?) -> void
+      def paint: (Watcher::Event, Classifier::Classification?) -> void
+
+      # : (Watcher::Event, Classifier::Classification, String, String) -> void
+      def paint_change: (Watcher::Event, Classifier::Classification, String, String) -> void
+
+      # : (Watcher::Event, Classifier::Classification) -> Array[Herb::Errors::Error]
+      def new_errors: (Watcher::Event, Classifier::Classification) -> Array[Herb::Errors::Error]
+
+      # : (Watcher::Event, String, String) -> void
+      def paint_cleared: (Watcher::Event, String, String) -> void
+
+      # : (Classifier::Classification, String, String) -> void
+      def print_diff_summary: (Classifier::Classification, String, String) -> void
+
+      # : (String, String, Integer, Herb::AST::Node, String) -> void
+      def print_diff_node: (String, String, Integer, Herb::AST::Node, String) -> void
+
+      # : (Herb::AST::Node?) -> String?
+      def extract_node_value: (Herb::AST::Node?) -> String?
+    end
+  end
+end

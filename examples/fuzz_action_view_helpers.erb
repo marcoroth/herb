@@ -1,0 +1,41 @@
+{{<%= content_tag :div, "Hello", class: "greeting", id: "hello" %>
+<%= content_tag(:section, class: ["card", { active: @active }], data: { controller: "card", action: "click->card#open" }) do %>
+  <%= tag.h2 @title, class: "card-title" %>
+  <%= tag.p do %>
+    <%= @body %>
+  <% end %>
+  <%= tag.br %>
+  <%= tag.input type: "text", name: "query", value: params[:query], disabled: true %>
+<% end %>
+
+<%= link_to "Home", root_path, class: "nav-link", data: { turbo: false } %>
+<%= link_to "Delete", post_path(@post), method: :delete, remote: true, rel: "nofollow", target: "_blank" %>
+<%= link_to post_path(@post), class: "card-link" do %>
+  <span><%= @post.title %></span>
+<% end %>
+
+<%= image_tag "logo.png", alt: "Logo", size: "40x20", class: "logo" %>
+<%= image_tag @user.avatar_url, width: 32, height: 32, skip_pipeline: true %>
+
+<%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true, nonce: true %>
+<%= stylesheet_link_tag "application", media: "all", integrity: true %>
+
+<%= javascript_tag nonce: true do %>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (1 < 2 && "<%= @name %>" !== "") { console.log("<div>") }
+  })
+<% end %>
+<%= javascript_tag "alert('hi')", type: "module" %>
+
+<%= turbo_frame_tag "comments", src: comments_path, loading: :lazy do %>
+  <p>Loading</p>
+<% end %>
+<%= turbo_frame_tag dom_id(@post) %>
+
+<%= tag.svg viewBox: "0 0 10 10" do %>
+  <%= tag.circle cx: 5, cy: 5, r: 4 %>
+<% end %>
+<%= content_tag :script, "var x = 1;" %>
+<%= content_tag :br %>
+<%= tag.div(**attributes) %>
+<%= content_tag tag_name, "dynamic" %>

@@ -1,7 +1,7 @@
 #include "error_helpers.h"
 #include "extension_helpers.h"
 
-#include "../../src/include/ast_node.h"
+#include "../../src/include/ast/ast_node.h"
 #include "../../src/include/errors.h"
 
 #include <stdlib.h>
@@ -18,7 +18,7 @@ jobject <%= error.name %>FromCStruct(JNIEnv* env, <%= error.struct_type %>* <%= 
 
   jstring jtype = (*env)->NewStringUTF(env, "<%= error.name %>");
   jobject location = CreateLocation(env, <%= error.human %>->base.location);
-  jstring jmessage = (*env)->NewStringUTF(env, <%= error.human %>->base.message);
+  jstring jmessage = CreateStringFromHbString(env, <%= error.human %>->base.message);
 
   return (*env)->NewObject(env, errorClass, constructor, jtype, location, jmessage);
 }
@@ -46,8 +46,8 @@ jobject ErrorsArrayFromCArray(JNIEnv* env, hb_array_T* array) {
   jobject javaList = (*env)->NewObject(env, arrayListClass, arrayListConstructor, 0);
 
   if (array) {
-    for (size_t i = 0; i < array->size; i++) {
-      ERROR_T* error = (ERROR_T*) hb_array_get(array, i);
+    for (size_t i = 0; i < hb_array_size(array); i++) {
+      ERROR_T* error = (ERROR_T*) hb_array_pointer_get(array, i);
 
       if (error) {
         jobject errorObj = ErrorFromCStruct(env, error);

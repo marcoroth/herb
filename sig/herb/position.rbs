@@ -1,7 +1,10 @@
 # Generated from lib/herb/position.rb with RBS::Inline
 
 module Herb
+  # : type serialized_position = { line: Integer, column: Integer }
   class Position
+    include Comparable
+
     attr_reader line: Integer
 
     attr_reader column: Integer
@@ -15,8 +18,17 @@ module Herb
     # : (Integer, Integer) -> Position
     def self.from: (Integer, Integer) -> Position
 
+    # : () -> Position
+    def self.zero: () -> Position
+
+    # : (untyped) -> Integer?
+    def <=>: (untyped) -> Integer?
+
     # : () -> serialized_position
     def to_hash: () -> serialized_position
+
+    # : () -> serialized_position
+    def to_one_based: () -> serialized_position
 
     # : (?untyped) -> String
     def to_json: (?untyped) -> String

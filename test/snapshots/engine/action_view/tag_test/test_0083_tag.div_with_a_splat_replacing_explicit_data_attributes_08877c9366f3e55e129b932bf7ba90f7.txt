@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0083_tag.div with a splat replacing explicit data attributes"
+input: "{source: \"<%= tag.div(data: { controller: \\\"a\\\", action: \\\"click\\\" }, **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {data: {target: \"t\"}}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; unless ::Herb::Engine.attribute_overridden?("data-controller", [[_herb_attributes_1, nil]], grouped: true, keys: nil, truthy: false); _buf << ' data-controller="a"'.freeze; end; unless ::Herb::Engine.attribute_overridden?("data-action", [[_herb_attributes_1, nil]], grouped: true, keys: nil, truthy: false); _buf << ' data-action="click"'.freeze; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

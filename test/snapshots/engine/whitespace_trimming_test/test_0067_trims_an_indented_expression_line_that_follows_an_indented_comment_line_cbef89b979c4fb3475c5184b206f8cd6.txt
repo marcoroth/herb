@@ -1,0 +1,8 @@
+---
+source: "Engine::WhitespaceTrimmingTest#test_0067_trims an indented expression line that follows an indented comment line"
+input: "{source: \"  <%# a comment %>\\n  <%= 1 %>\\n\", options: {}}"
+---
+_buf = ::String.new;
+ _buf << '  '.freeze; _buf << (1).to_s; _buf << '
+'.freeze;
+_buf.to_s

@@ -1,18 +1,33 @@
 # frozen_string_literal: true
 # typed: true
 
+require_relative "../locate"
+
 module Herb
+  #: type serialized_node = {
+  #|  type: String,
+  #|  location: serialized_location?,
+  #|  errors: Array[serialized_error]
+  #| }
   module AST
     class Node
       attr_reader :type #: String
       attr_reader :location #: Location
       attr_reader :errors #: Array[Herb::Errors::Error]
+      attr_reader :source #: String?
 
-      #: (String, Location, Array[Herb::Errors::Error]) -> void
+      #: (String, Location, ?Array[Herb::Errors::Error]) -> void
       def initialize(type, location, errors = [])
         @type = type
         @location = location
         @errors = errors
+        @source = nil
+      end
+
+      #: (String?) -> void
+      def source=(source)
+        @source = source
+        compact_child_nodes.each { |child| child.source = source }
       end
 
       #: () -> serialized_node
@@ -102,9 +117,37 @@ module Herb
         child_nodes.compact
       end
 
+      #: (Herb::Position) -> Herb::Locate::Result?
+      def locate(position)
+        Herb::Locate.call(self, position)
+      end
+
+      #: (Herb::Position) -> bool
+      def locatable?(position)
+        Herb::Locate.locatable?(self, position)
+      end
+
       #: () -> Array[Herb::Errors::Error]
       def recursive_errors
-        errors + compact_child_nodes.flat_map(&:recursive_errors)
+        accumulator = [] #: Array[Herb::Errors::Error]
+        collect_errors(accumulator)
+        accumulator
+      end
+
+      protected
+
+      #: (Array[Herb::Errors::Error] accumulator) -> void
+      def collect_errors(accumulator)
+        accumulator.concat(errors) unless errors.empty?
+
+        children = child_nodes
+        index = 0
+        count = children.size
+
+        while index < count
+          children[index]&.collect_errors(accumulator)
+          index += 1
+        end
       end
     end
   end

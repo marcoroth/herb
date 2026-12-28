@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -26,7 +26,9 @@ class ERBRightTrimVisitor extends BaseRuleVisitor<ERBRightTrimAutofixContext> {
 
 export class ERBRightTrimRule extends ParserRule<ERBRightTrimAutofixContext> {
   static autocorrectable = true
-  name = "erb-right-trim"
+  static ruleName = "erb-right-trim"
+  static introducedIn = this.version("0.7.5")
+  static defaultEnabledIn = this.version("0.7.5")
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -36,7 +38,7 @@ export class ERBRightTrimRule extends ParserRule<ERBRightTrimAutofixContext> {
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<ERBRightTrimAutofixContext>[] {
-    const visitor = new ERBRightTrimVisitor(this.name, context)
+    const visitor = new ERBRightTrimVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
 

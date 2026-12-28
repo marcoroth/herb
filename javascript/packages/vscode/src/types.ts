@@ -1,6 +1,7 @@
 import * as vscode from 'vscode'
 
 import type { LintOffense, LintSeverity, LinterRule } from '@herb-tools/linter'
+import type { Range, WorkspaceEdit } from 'vscode-languageclient'
 
 export type Status = 'processing' | 'ok' | 'failed' | 'timeout' | 'formatter'
 
@@ -14,6 +15,7 @@ export interface FileStatus {
   linterDisabled?: boolean
   formatterIssues?: boolean
   formatterDisabled?: boolean
+  formatterSkipped?: boolean
 }
 
 export interface StatusGroup {
@@ -126,6 +128,25 @@ export type TreeNode =
   | NoLintIssuesNode
   | NoFormatterIssuesNode
 
+export interface ExtractToPartialArguments {
+  uri: string
+  range: Range
+  suggestedName: string
+  locals: string[]
+}
+
+export interface ExtractToPartialSuccess {
+  edit: WorkspaceEdit
+  uri: string
+  renderKey: string
+}
+
+export interface ExtractToPartialFailure {
+  error: string
+}
+
+export type ExtractToPartialResult = ExtractToPartialSuccess | ExtractToPartialFailure
+
 export interface AnalysisResult {
   status: Status
   errors: number
@@ -135,4 +156,5 @@ export interface AnalysisResult {
   linterDisabled: boolean
   formatterIssues: boolean
   formatterDisabled: boolean
+  formatterSkipped?: boolean
 }

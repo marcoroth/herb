@@ -1,5 +1,5 @@
 import { SourceRule } from "../types.js"
-import { BaseSourceRuleVisitor, createEndOfFileLocation } from "./rule-utils.js"
+import { BaseSourceRuleVisitor, createEndOfFileLocation } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 
@@ -24,17 +24,22 @@ class ERBRequireTrailingNewlineVisitor extends BaseSourceRuleVisitor {
 
 export class ERBRequireTrailingNewlineRule extends SourceRule {
   static autocorrectable = true
-  name = "erb-require-trailing-newline"
+  static ruleName = "erb-require-trailing-newline"
+  static introducedIn = this.version("0.8.0")
+  static defaultEnabledIn = this.version("0.8.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
-      severity: "error"
+      severity: {
+        cli: "error",
+        editor: "info",
+      }
     }
   }
 
   check(source: string, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new ERBRequireTrailingNewlineVisitor(this.name, context)
+    const visitor = new ERBRequireTrailingNewlineVisitor(this.ruleName, context)
 
     visitor.visit(source)
 

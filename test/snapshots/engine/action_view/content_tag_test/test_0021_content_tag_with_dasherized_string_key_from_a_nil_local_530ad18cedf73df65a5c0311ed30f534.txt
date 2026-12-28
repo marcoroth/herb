@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0021_content_tag with dasherized string key from a nil local"
+input: "{source: \"<%= content_tag :div, \\\"1 item\\\", id: \\\"cart\\\", \\\"data-turbo-permanent\\\": permanent %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {permanent: nil}}}"
+---
+_buf = ::String.new; _buf << '<div id="cart"'.freeze; unless (__herb_attribute = (permanent)).nil?; _buf << ' data-turbo-permanent="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '>1 item</div>'.freeze;
+_buf.to_s

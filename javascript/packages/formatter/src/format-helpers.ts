@@ -1,5 +1,5 @@
-import { isNode, isERBNode, getTagName, isAnyOf, isERBControlFlowNode, hasERBOutput } from "@herb-tools/core"
-import { Node, HTMLDoctypeNode, HTMLTextNode, HTMLElementNode, HTMLCommentNode, HTMLOpenTagNode, HTMLCloseTagNode, ERBIfNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
+import { isNode, isERBNode, isERBCommentNode, isInlineRubyCommentNode, isERBContentNode, getTagName, isAnyOf, isERBControlFlowNode, hasERBOutput, getStaticAttributeValue, getTokenList, isLiteralNode, HTML_WHITESPACE_PRESERVING_ELEMENTS, isInlineElement } from "@herb-tools/core"
+import { Node, HTMLDoctypeNode, HTMLTextNode, HTMLElementNode, HTMLCommentNode, HTMLOpenTagNode, HTMLCloseTagNode, ERBIfNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 // --- Types ---
 
@@ -21,7 +21,6 @@ export interface ContentUnit {
   type: 'text' | 'inline' | 'erb' | 'block'
   isAtomic: boolean
   breaksFlow: boolean
-  isHerbDisable?: boolean
 }
 
 /**
@@ -30,9 +29,50 @@ export interface ContentUnit {
 export interface ContentUnitWithNode {
   unit: ContentUnit
   node: Node | null
+  mergedNodes?: Node[]
 }
 
 // --- Constants ---
+
+/**
+ * ASCII whitespace pattern - use instead of \s to preserve Unicode whitespace
+ * characters like NBSP (U+00A0) and full-width space (U+3000)
+ */
+export const ASCII_WHITESPACE = /[ \t\n\r]+/g
+
+export const NON_SQUIGGLY_HEREDOC = /<<(?!~)-?['"`]?[A-Za-z_]/
+
+/**
+ * Matches a line break, with or without a carriage return.
+ */
+export const LINE_BREAK = /\r?\n/
+
+/**
+ * Matches ASCII whitespace at the very start of a string.
+ *
+ * Deliberately not `\s`, for the reason {@link ASCII_WHITESPACE} gives.
+ */
+export const LEADING_ASCII_WHITESPACE = /^[ \t\n\r]+/
+
+/**
+ * Matches an ERB tag appearing anywhere inside a string.
+ */
+export const ERB_TAG = /<%[^%]*%>/
+
+/**
+ * Matches a line break at the very start of a string, after optional horizontal space.
+ */
+export const LEADING_LINE_BREAK = /^[ \t]*\r?\n/
+
+/**
+ * Matches a newline at the start of a string, after optional ASCII whitespace.
+ */
+export const LEADING_NEWLINE = /^[ \t\n\r]*\n/
+
+/**
+ * Matches a string that is empty or entirely ASCII whitespace.
+ */
+export const WHITESPACE_ONLY = /^[ \t\n\r]*$/
 
 // TODO: we can probably expand this list with more tags/attributes
 export const FORMATTABLE_ATTRIBUTES: Record<string, string[]> = {
@@ -40,15 +80,22 @@ export const FORMATTABLE_ATTRIBUTES: Record<string, string[]> = {
   'img': ['srcset', 'sizes']
 }
 
-export const INLINE_ELEMENTS = new Set([
-  'a', 'abbr', 'acronym', 'b', 'bdo', 'big', 'br', 'cite', 'code',
-  'dfn', 'em', 'hr', 'i', 'img', 'kbd', 'label', 'map', 'object', 'q',
-  'samp', 'small', 'span', 'strong', 'sub', 'sup',
-  'tt', 'var', 'del', 'ins', 'mark', 's', 'u', 'time', 'wbr'
-])
+export const CONTENT_PRESERVING_ELEMENTS = HTML_WHITESPACE_PRESERVING_ELEMENTS
 
-export const CONTENT_PRESERVING_ELEMENTS = new Set([
-  'script', 'style', 'pre', 'textarea'
+// https://tailwindcss.com/docs/white-space
+export const WHITESPACE_PRESERVING_CLASSES = [
+  'whitespace-pre-line',
+  'whitespace-pre-wrap',
+  'whitespace-pre',
+  'whitespace-break-spaces',
+]
+
+// https://developer.mozilla.org/en-US/docs/Web/CSS/white-space
+export const WHITESPACE_PRESERVING_STYLE_VALUES = new Set([
+  'pre',
+  'pre-line',
+  'pre-wrap',
+  'break-spaces',
 ])
 
 export const SPACEABLE_CONTAINERS = new Set([
@@ -56,32 +103,27 @@ export const SPACEABLE_CONTAINERS = new Set([
   'figure', 'details', 'summary', 'dialog', 'fieldset'
 ])
 
-/**
- * Token list attributes that contain space-separated values and benefit from
- * spacing around ERB content for readability
- */
-export const TOKEN_LIST_ATTRIBUTES = new Set([
-  'class', 'data-controller', 'data-action'
-])
-
 
 // --- Node Utility Functions ---
 
 /**
- * Check if a node is pure whitespace (empty text node with only whitespace)
+ * Check if a node only holds ASCII whitespace.
+ *
+ * Deliberately not `isPureWhitespaceNode` from `@herb-tools/core`, which also
+ * matches Unicode whitespace such as NBSP (U+00A0). That is content here.
  */
-export function isPureWhitespaceNode(node: Node): boolean {
-  return isNode(node, HTMLTextNode) && node.content.trim() === ""
+export function isAsciiWhitespaceNode(node: Node): boolean {
+  if (isNode(node, WhitespaceNode)) return true
+  if (isLiteralNode(node) || isNode(node, HTMLTextNode)) return isAsciiWhitespaceOnly(node.content ?? "")
+
+  return false
 }
 
 /**
  * Check if a node is non-whitespace (has meaningful content)
  */
 export function isNonWhitespaceNode(node: Node): boolean {
-  if (isNode(node, WhitespaceNode)) return false
-  if (isNode(node, HTMLTextNode)) return node.content.trim() !== ""
-
-  return true
+  return !isAsciiWhitespaceNode(node)
 }
 
 /**
@@ -99,11 +141,24 @@ export function findPreviousMeaningfulSibling(siblings: Node[], currentIndex: nu
 }
 
 /**
+ * Find the index of the next non-whitespace sibling, or -1 when there is none
+ */
+export function findNextMeaningfulSibling(siblings: Node[], currentIndex: number): number {
+  for (let i = currentIndex + 1; i < siblings.length; i++) {
+    if (isNonWhitespaceNode(siblings[i])) {
+      return i
+    }
+  }
+
+  return -1
+}
+
+/**
  * Check if there's whitespace between two indices in children array
  */
 export function hasWhitespaceBetween(children: Node[], startIndex: number, endIndex: number): boolean {
   for (let j = startIndex + 1; j < endIndex; j++) {
-    if (isNode(children[j], WhitespaceNode) || isPureWhitespaceNode(children[j])) {
+    if (isNode(children[j], WhitespaceNode) || isAsciiWhitespaceNode(children[j])) {
       return true
     }
   }
@@ -115,45 +170,18 @@ export function hasWhitespaceBetween(children: Node[], startIndex: number, endIn
  * Filter children to remove insignificant whitespace
  */
 export function filterSignificantChildren(body: Node[]): Node[] {
-  return body.filter(child => {
+  return body.filter((child, index) => {
     if (isNode(child, WhitespaceNode)) return false
 
     if (isNode(child, HTMLTextNode)) {
       if (child.content === " ") return true
+      if (!isAsciiWhitespaceOnly(child.content)) return true
 
-      return child.content.trim() !== ""
+      return isNode(body[index - 1], HTMLTextNode) && isNode(body[index + 1], HTMLTextNode)
     }
 
     return true
   })
-}
-
-/**
- * Smart filter that preserves exactly ONE whitespace before herb:disable comments
- */
-export function filterEmptyNodesForHerbDisable(nodes: Node[]): Node[] {
-  const result: Node[] = []
-  let pendingWhitespace: Node | null = null
-
-  for (const node of nodes) {
-    const isWhitespace = isNode(node, WhitespaceNode) || (isNode(node, HTMLTextNode) && node.content.trim() === "")
-    const isHerbDisable = isNode(node, ERBContentNode) && isHerbDisableComment(node)
-
-    if (isWhitespace) {
-      if (!pendingWhitespace) {
-        pendingWhitespace = node
-      }
-    } else {
-      if (isHerbDisable && pendingWhitespace) {
-        result.push(pendingWhitespace)
-      }
-
-      pendingWhitespace = null
-      result.push(node)
-    }
-  }
-
-  return result
 }
 
 // --- Punctuation and Word Spacing Functions ---
@@ -169,7 +197,7 @@ export function isClosingPunctuation(word: string): boolean {
  * Check if a line ends with opening punctuation
  */
 export function lineEndsWithOpeningPunctuation(line: string): boolean {
-  return /[(\[]$/.test(line)
+  return /[([]$/.test(line)
 }
 
 /**
@@ -185,14 +213,14 @@ export function isERBTag(text: string): boolean {
 export function endsWithERBTag(text: string): boolean {
   const trimmed = text.trim()
 
-  return /%>$/.test(trimmed) || /%>\S+$/.test(trimmed)
+  return trimmed.endsWith('%>') || /%>\S+$/.test(trimmed)
 }
 
 /**
  * Check if a string starts with an ERB tag
  */
 export function startsWithERBTag(text: string): boolean {
-  return /^<%/.test(text.trim())
+  return text.trim().startsWith('<%')
 }
 
 /**
@@ -219,8 +247,6 @@ export function buildLineWithWord(currentLine: string, word: string): string {
   }
 
   if (isClosingPunctuation(word)) {
-    currentLine = currentLine.trimEnd()
-
     return `${currentLine}${word}`
   }
 
@@ -234,12 +260,7 @@ export function isInlineOrERBNode(node: Node): boolean {
   return isERBNode(node) || (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node)))
 }
 
-/**
- * Check if an element should be treated as inline based on its tag name
- */
-export function isInlineElement(tagName: string): boolean {
-  return INLINE_ELEMENTS.has(tagName.toLowerCase())
-}
+export { isInlineElement }
 
 /**
  * Check if the current inline element is adjacent to a previous inline element (no whitespace between)
@@ -251,7 +272,7 @@ export function isAdjacentToPreviousInline(siblings: Node[], index: number): boo
     return true
   }
 
-  if (index > 1 && isNode(previousNode, HTMLTextNode) && !/^\s/.test(previousNode.content)) {
+  if (index > 1 && isNode(previousNode, HTMLTextNode) && !startsWithWhitespace(previousNode.content)) {
     const twoBack = siblings[index - 2]
 
     return isInlineOrERBNode(twoBack)
@@ -261,12 +282,92 @@ export function isAdjacentToPreviousInline(siblings: Node[], index: number): boo
 }
 
 /**
+ * Check if a node is a plain ERB tag: `<% %>`, `<%= %>` or `<%# %>`, as opposed
+ * to a control flow node like `ERBIfNode` that owns children.
+ */
+export function isERBTagNode(node: Node | null | undefined): node is ERBContentNode | ERBCommentNode {
+  return isERBContentNode(node) || isERBCommentNode(node)
+}
+
+/**
+ * Check if a node is an ERB comment that renders as a block.
+ */
+export function isMultilineERBComment(node: Node): boolean {
+  return isERBTagNode(node) && (isERBCommentNode(node) || isInlineRubyCommentNode(node)) && (node.content?.value ?? "").trim().includes("\n")
+}
+
+/**
+ * Matches a Ruby block-comment delimiter (`=begin` / `=end`) at the start of a line.
+ */
+export const ERB_BLOCK_COMMENT_DELIMITER = /\n=(begin|end)\b/
+
+/**
+ * Check if an ERB tag carries a Ruby block-comment delimiter (`=begin` / `=end`).
+ */
+export function isERBBlockCommentDelimiter(node: Node): boolean {
+  if (!isNode(node, ERBContentNode)) return false
+
+  const content = node.content?.value ?? ""
+
+  return ERB_BLOCK_COMMENT_DELIMITER.test(content)
+}
+
+/**
+ * Matches a heredoc opener and captures the identifier that terminates it.
+ */
+const HEREDOC_OPENER = /<<[-~]?(?<quote>["'`]?)(?<identifier>[A-Za-z_]\w*)\k<quote>/g
+
+/**
+ * Check if ERB content ends on a heredoc terminator line.
+ *
+ * A heredoc opened inside an ERB tag has to close inside the same tag, so its terminator
+ * is always the last line of the content. Matching the opener alone would also catch the
+ * `<<` operator written without a space, so the identifier it captures has to be the last
+ * line for this to report a heredoc.
+ */
+export function endsWithHeredocTerminator(content: string): boolean {
+  const trimmed = content.trim()
+
+  if (!trimmed.includes("\n")) return false
+
+  const lastLine = trimmed.slice(trimmed.lastIndexOf("\n") + 1).trim()
+
+  if (!lastLine) return false
+
+  for (const opener of trimmed.matchAll(HEREDOC_OPENER)) {
+    if (opener.groups?.identifier === lastLine) return true
+  }
+
+  return false
+}
+
+/**
+ * Check if an ERB tag ends with a heredoc.
+ */
+export function isERBHeredoc(node: Node): boolean {
+  return isERBTagNode(node) && endsWithHeredocTerminator(node.content?.value ?? "")
+}
+
+/**
+ * Check if an ERB tag has to sit on a line of its own.
+ *
+ * Ruby only recognizes `=begin` / `=end` as block-comment delimiters at the start of a
+ * line, a comment that already spans lines cannot be joined onto one, and a heredoc
+ * terminator has to be alone on its line. All three are lost as soon as the tag is
+ * inlined, appended to a preceding line, or fused into a text-flow run, so all three are
+ * kept block-level.
+ */
+export function isOwnLineERBTag(node: Node): boolean {
+  return isMultilineERBComment(node) || isERBBlockCommentDelimiter(node) || isERBHeredoc(node)
+}
+
+/**
  * Check if a node should be appended to the last line (for adjacent inline elements and punctuation)
  */
 export function shouldAppendToLastLine(child: Node, siblings: Node[], index: number): boolean {
   if (index === 0) return false
 
-  if (isNode(child, HTMLTextNode) && !/^\s/.test(child.content)) {
+  if (isNode(child, HTMLTextNode) && !startsWithWhitespace(child.content)) {
     const previousNode = siblings[index - 1]
 
     return isInlineOrERBNode(previousNode)
@@ -276,11 +377,13 @@ export function shouldAppendToLastLine(child: Node, siblings: Node[], index: num
     return isAdjacentToPreviousInline(siblings, index)
   }
 
-  if (isNode(child, ERBContentNode)) {
+  if (isERBTagNode(child)) {
+    if (isOwnLineERBTag(child)) return false
+
     for (let i = index - 1; i >= 0; i--) {
       const previousSibling = siblings[i]
 
-      if (isPureWhitespaceNode(previousSibling) || isNode(previousSibling, WhitespaceNode)) {
+      if (isAsciiWhitespaceNode(previousSibling) || isNode(previousSibling, WhitespaceNode)) {
         continue
       }
 
@@ -299,13 +402,39 @@ export function shouldAppendToLastLine(child: Node, siblings: Node[], index: num
  * Check if user-intentional spacing should be preserved (double newlines between elements)
  */
 export function shouldPreserveUserSpacing(child: Node, siblings: Node[], index: number): boolean {
-  if (!isPureWhitespaceNode(child)) return false
+  if (!isAsciiWhitespaceNode(child)) return false
 
   const hasPreviousNonWhitespace = index > 0 && isNonWhitespaceNode(siblings[index - 1])
   const hasNextNonWhitespace = index < siblings.length - 1 && isNonWhitespaceNode(siblings[index + 1])
   const hasMultipleNewlines = isNode(child, HTMLTextNode) && child.content.includes('\n\n')
 
   return hasPreviousNonWhitespace && hasNextNonWhitespace && hasMultipleNewlines
+}
+
+/**
+ * Count the blank lines represented by a run of consecutive newlines.
+ * The longest newline run in the content determines the count. Two
+ * newlines separate two lines with one blank line between them.
+ */
+export function countBlankLines(content: string): number {
+  let longestRun = 0
+
+  for (const run of content.match(/\n+/g) || []) {
+    if (run.length > longestRun) longestRun = run.length
+  }
+
+  return Math.max(0, longestRun - 1)
+}
+
+/**
+ * Map a user-authored blank line count to the count the formatter emits.
+ * A single blank line passes through, exactly two are kept as an
+ * intentional wider break, and anything larger collapses back to one.
+ */
+export function normalizeBlankLineCount(count: number): number {
+  if (count === 2) return 2
+
+  return count > 0 ? 1 : 0
 }
 
 
@@ -378,7 +507,7 @@ export function hasMixedTextAndInlineContent(children: Node[]): boolean {
 
   for (const child of children) {
     if (isNode(child, HTMLTextNode)) {
-      if (child.content.trim() !== "") {
+      if (!isAsciiWhitespaceOnly(child.content)) {
         hasText = true
       }
     } else if (isNode(child, HTMLElementNode)) {
@@ -391,27 +520,53 @@ export function hasMixedTextAndInlineContent(children: Node[]): boolean {
   return (hasText && hasInlineElements) || (hasERBOutput(children) && hasText)
 }
 
+export function hasWhitespacePreservingStyle(element: HTMLElementNode): boolean {
+  if (getTokenList(element, "class").some(klass => WHITESPACE_PRESERVING_CLASSES.some(whitespace => klass.includes(whitespace)))) return true
+
+  const styleValue = getStaticAttributeValue(element, "style")
+  if (styleValue) {
+    const match = styleValue.match(/white-space\s*:\s*([^;!]+)/)
+
+    if (match) {
+      const value = match[1].trim().toLowerCase()
+      if (WHITESPACE_PRESERVING_STYLE_VALUES.has(value)) return true
+    }
+  }
+
+  return false
+}
+
 export function isContentPreserving(element: HTMLElementNode | HTMLOpenTagNode | HTMLCloseTagNode): boolean {
   const tagName = getTagName(element)
+  if (CONTENT_PRESERVING_ELEMENTS.has(tagName)) return true
 
-  return CONTENT_PRESERVING_ELEMENTS.has(tagName)
+  if (isNode(element, HTMLElementNode)) {
+    return hasWhitespacePreservingStyle(element)
+  }
+
+  return false
 }
 
 /**
- * Count consecutive inline elements/ERB at the start of children (with no whitespace between)
+ * Count consecutive inline elements/ERB with no whitespace between them.
+ * Starts from startIndex and skips indices in processedIndices.
  */
-export function countAdjacentInlineElements(children: Node[]): number {
+export function countAdjacentInlineElements(children: Node[], startIndex = 0, processedIndices?: Set<number>): number {
   let count = 0
   let lastSignificantIndex = -1
 
-  for (let i = 0; i < children.length; i++) {
+  for (let i = startIndex; i < children.length; i++) {
     const child = children[i]
 
-    if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+    if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
       continue
     }
 
-    const isInlineOrERB = (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) || isNode(child, ERBContentNode)
+    if (processedIndices?.has(i)) {
+      break
+    }
+
+    const isInlineOrERB = (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) || isERBTagNode(child)
 
     if (!isInlineOrERB) {
       break
@@ -438,7 +593,7 @@ export function isBlockLevelNode(node: Node): boolean {
 
   const tagName = getTagName(node)
 
-  if (INLINE_ELEMENTS.has(tagName)) {
+  if (isInlineElement(tagName)) {
     return false
   }
 
@@ -463,22 +618,121 @@ export function isLineBreakingElement(node: Node): boolean {
  * Then split into words
  */
 export function normalizeAndSplitWords(text: string): string[] {
-  const normalized = text.replace(/\s+/g, ' ')
-  return normalized.trim().split(' ')
+  const normalized = text.replace(ASCII_WHITESPACE, ' ')
+
+  return trimAsciiWhitespace(normalized).split(' ')
+}
+
+/**
+ * Check if a character is ASCII whitespace.
+ *
+ * Deliberately not `\s`: Unicode whitespace such as NBSP (U+00A0) is content,
+ * not layout, and must survive formatting — the same reason
+ * {@link ASCII_WHITESPACE} exists.
+ */
+export function isAsciiWhitespace(character: string): boolean {
+  return character === " " || character === "\t" || character === "\n" || character === "\r"
+}
+
+/**
+ * Check if text consists only of ASCII whitespace, so NBSP and other
+ * non-ASCII whitespace count as content
+ */
+export function isAsciiWhitespaceOnly(text: string): boolean {
+  for (const character of text) {
+    if (!isAsciiWhitespace(character)) return false
+  }
+
+  return true
+}
+
+/**
+ * Check if text starts with whitespace
+ */
+export function startsWithWhitespace(text: string): boolean {
+  return text.length > 0 && isAsciiWhitespace(text[0])
 }
 
 /**
  * Check if text ends with whitespace
  */
 export function endsWithWhitespace(text: string): boolean {
-  return /\s$/.test(text)
+  return text.length > 0 && isAsciiWhitespace(text[text.length - 1])
+}
+
+export function followsTextWithTrailingWhitespace(nodes: Node[], index: number): boolean {
+  const previous = nodes[index - 1]
+
+  return isNode(previous, HTMLTextNode) && endsWithWhitespace(previous.content)
+}
+
+export function adjacentTextSeparator(nodes: Node[], index: number): string {
+  const current = nodes[index]
+  const previous = nodes[index - 1]
+
+  if (!isNode(current, HTMLTextNode) || !isNode(previous, HTMLTextNode)) return ""
+
+  if (isAsciiWhitespaceOnly(previous.content)) {
+    let runStart = index - 1
+
+    while (runStart > 0) {
+      const before = nodes[runStart - 1]
+
+      if (!isNode(before, HTMLTextNode) || !isAsciiWhitespaceOnly(before.content)) break
+
+      runStart--
+    }
+
+    return followsTextWithTrailingWhitespace(nodes, runStart) ? " " : ""
+  }
+
+  return endsWithWhitespace(previous.content) || startsWithWhitespace(current.content) ? " " : ""
+}
+
+/**
+ * Collapse the whitespace runs at either end of `text` down to a single space
+ * when that edge is rendered, or remove them when it isn't.
+ */
+export function setEdgeWhitespace(text: string, keepLeading: boolean, keepTrailing: boolean): string {
+  let start = 0
+  let end = text.length
+
+  while (start < end && isAsciiWhitespace(text[start])) start++
+  while (end > start && isAsciiWhitespace(text[end - 1])) end--
+
+  if (start === end) {
+    return text.length > 0 && keepLeading && keepTrailing ? " " : ""
+  }
+
+  const leading = start > 0 && keepLeading ? " " : ""
+  const trailing = end < text.length && keepTrailing ? " " : ""
+
+  return leading + text.slice(start, end) + trailing
+}
+
+/**
+ * Remove the ASCII whitespace at both ends of `text`
+ */
+export function trimAsciiWhitespace(text: string): string {
+  return setEdgeWhitespace(text, false, false)
+}
+
+/**
+ * Remove the ASCII whitespace at the end of `text`
+ */
+export function trimTrailingAsciiWhitespace(text: string): string {
+  let end = text.length
+
+  while (end > 0 && isAsciiWhitespace(text[end - 1])) end--
+
+  return text.slice(0, end)
 }
 
 /**
  * Check if an ERB content node is a herb:disable comment
  */
-export function isHerbDisableComment(node: Node): boolean {
-  if (!isNode(node, ERBContentNode)) return false
+export function isHerbDisableComment(node: Node): node is ERBContentNode | ERBCommentNode {
+  if (!isERBTagNode(node)) return false
   if (node.tag_opening?.value !== "<%#") return false
 
   const content = node?.content?.value || ""

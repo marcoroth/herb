@@ -1,14 +1,35 @@
-#include "include/lexer_peek_helpers.h"
-#include "include/token.h"
-#include "include/utf8.h"
-#include "include/util.h"
-#include "include/util/hb_buffer.h"
-#include "include/util/hb_string.h"
+#include "include/lexer/lexer_peek_helpers.h"
+#include "include/lexer/token.h"
+#include "include/lib/hb_string.h"
+#include "include/macros.h"
+#include "include/prism/ruby_parser.h"
+#include "include/util/utf8.h"
+#include "include/util/util.h"
 
-#include <ctype.h>
+#include <stdint.h>
 #include <string.h>
 
 #define LEXER_STALL_LIMIT 5
+#define LEXER_ERB_END_CANDIDATE_LIMIT 16
+#define LEXER_ERB_SPACED_DELIMITER_LIMIT 8
+
+typedef enum {
+  ERB_END_CANDIDATE_PERCENT,
+  ERB_END_CANDIDATE_HTML_TAG,
+  ERB_END_CANDIDATE_ANGLE_BRACKET,
+} erb_end_candidate_kind_T;
+
+typedef struct {
+  uint32_t position;
+  uint32_t line;
+  uint32_t column;
+  uint8_t delimiter_length;
+  erb_end_candidate_kind_T kind;
+} erb_end_candidate_T;
+
+const hb_string_T HERB_DEFAULT_ERB_OPENINGS[] = HB_STRING_LIST("<%", "<%=", "<%==", "<%#", "<%-", "<%%", "<%%=");
+
+const size_t HERB_DEFAULT_ERB_OPENINGS_COUNT = sizeof(HERB_DEFAULT_ERB_OPENINGS) / sizeof(HERB_DEFAULT_ERB_OPENINGS[0]);
 
 static bool lexer_eof(const lexer_T* lexer) {
   return lexer->current_character == '\0' || lexer->stalled;
@@ -31,15 +52,18 @@ static bool lexer_stalled(lexer_T* lexer) {
   return lexer->stalled;
 }
 
-void lexer_init(lexer_T* lexer, const char* source) {
+void lexer_init(lexer_T* lexer, const char* source, hb_allocator_T* allocator) {
+  lexer->allocator = allocator;
+
   if (source != NULL) {
     lexer->source = hb_string(source);
   } else {
-    lexer->source = hb_string("");
+    lexer->source = HB_STRING_EMPTY;
   }
 
   lexer->current_character = lexer->source.data[0];
   lexer->state = STATE_DATA;
+  lexer->erb_openers = (erb_openers_T) { .items = NULL, .count = 0 };
 
   lexer->current_line = 1;
   lexer->current_column = 0;
@@ -52,14 +76,18 @@ void lexer_init(lexer_T* lexer, const char* source) {
   lexer->stall_counter = 0;
   lexer->last_position = 0;
   lexer->stalled = false;
+  lexer->in_erb_comment = false;
+  lexer->malformed_erb_close_length = 0;
+  lexer->erb_tokens = NULL;
+  lexer->token_pool = NULL;
 }
 
 token_T* lexer_error(lexer_T* lexer, const char* message) {
-  char error_message[128];
+  char buffer[128];
 
   snprintf(
-    error_message,
-    sizeof(error_message),
+    buffer,
+    sizeof(buffer),
     "[Lexer] Error: %s (character '%c', line %u, col %u)\n",
     message,
     lexer->current_character,
@@ -67,7 +95,10 @@ token_T* lexer_error(lexer_T* lexer, const char* message) {
     lexer->current_column
   );
 
-  return token_init(hb_string(error_message), TOKEN_ERROR, lexer);
+  size_t length = strlen(buffer);
+  char* error_message = hb_allocator_strndup(lexer->allocator, buffer, length);
+
+  return token_init(hb_string_from_data(error_message, length), TOKEN_ERROR, lexer);
 }
 
 static void lexer_advance(lexer_T* lexer) {
@@ -79,8 +110,8 @@ static void lexer_advance(lexer_T* lexer) {
   }
 }
 
-static void lexer_advance_utf8_bytes(lexer_T* lexer, int byte_count) {
-  if (byte_count <= 0) { return; }
+static void lexer_advance_utf8_bytes(lexer_T* lexer, uint32_t byte_count) {
+  if (byte_count == 0) { return; }
 
   if (lexer_has_more_characters(lexer) && !lexer_eof(lexer)) {
     if (!is_newline(lexer->current_character)) { lexer->current_column++; }
@@ -120,19 +151,17 @@ static token_T* lexer_advance_with_next(lexer_T* lexer, size_t count, token_type
 }
 
 static token_T* lexer_advance_current(lexer_T* lexer, const token_type_T type) {
-  char buffer[2];
-  buffer[0] = lexer->current_character;
-  buffer[1] = '\0';
-
-  return lexer_advance_with(lexer, hb_string(buffer), type);
+  return lexer_advance_with_next(lexer, 1, type);
 }
 
 static token_T* lexer_advance_utf8_character(lexer_T* lexer, const token_type_T type) {
-  int char_byte_length = utf8_sequence_length(lexer->source.data, lexer->current_position, lexer->source.length);
+  uint32_t char_byte_length = utf8_sequence_length(hb_string_slice(lexer->source, lexer->current_position));
+
   if (char_byte_length <= 1) { return lexer_advance_current(lexer, type); }
+
   uint32_t start_position = lexer->current_position;
 
-  for (int i = 0; i < char_byte_length; i++) {
+  for (uint32_t i = 0; i < char_byte_length; i++) {
     if (lexer->current_position + i >= lexer->source.length) { return lexer_advance_current(lexer, type); }
   }
 
@@ -155,8 +184,8 @@ static token_T* lexer_match_and_advance(lexer_T* lexer, hb_string_T value, const
 static token_T* lexer_parse_whitespace(lexer_T* lexer) {
   uint32_t start_position = lexer->current_position;
 
-  while (isspace(lexer->current_character) && lexer->current_character != '\n' && lexer->current_character != '\r'
-         && !lexer_eof(lexer)) {
+  while (is_ascii_whitespace(lexer->current_character) && lexer->current_character != '\n'
+         && lexer->current_character != '\r' && !lexer_eof(lexer)) {
     lexer_advance(lexer);
   }
 
@@ -169,9 +198,10 @@ static token_T* lexer_parse_whitespace(lexer_T* lexer) {
 static token_T* lexer_parse_identifier(lexer_T* lexer) {
   uint32_t start_position = lexer->current_position;
 
-  while ((isalnum(lexer->current_character) || lexer->current_character == '-' || lexer->current_character == '_'
-          || lexer->current_character == ':')
-         && !lexer_peek_for_html_comment_end(lexer, 0) && !lexer_eof(lexer)) {
+  while ((is_ascii_alphanumeric(lexer->current_character) || lexer->current_character == '-'
+          || lexer->current_character == '_' || lexer->current_character == ':')
+         && !lexer_peek_for_html_comment_end(lexer, 0) && !lexer_peek_for_html_comment_invalid_end(lexer, 0)
+         && !lexer_eof(lexer)) {
 
     lexer_advance(lexer);
   }
@@ -184,38 +214,192 @@ static token_T* lexer_parse_identifier(lexer_T* lexer) {
 
 // ===== ERB Parsing
 
+static bool is_erb_opener_word_character(const char character) {
+  return is_ascii_alphanumeric(character) || character == '_';
+}
+
+static bool lexer_matches_erb_opener(const lexer_T* lexer, hb_string_T opener) {
+  if (hb_string_is_empty(opener)) { return false; }
+
+  hb_string_T remaining_source = hb_string_slice(lexer->source, lexer->current_position + 2);
+
+  if (!hb_string_starts_with(remaining_source, opener)) { return false; }
+  if (!is_erb_opener_word_character(opener.data[opener.length - 1])) { return true; }
+
+  return !is_erb_opener_word_character(lexer_peek(lexer, 2 + opener.length));
+}
+
 static token_T* lexer_parse_erb_open(lexer_T* lexer) {
-  hb_string_T erb_patterns[] = { hb_string("<%=="), hb_string("<%%="), hb_string("<%="),       hb_string("<%#"),
-                                 hb_string("<%-"),  hb_string("<%%"),  hb_string("<%graphql"), hb_string("<%") };
-
   lexer->state = STATE_ERB_CONTENT;
+  lexer->in_erb_comment = false;
 
-  for (size_t i = 0; i < sizeof(erb_patterns) / sizeof(erb_patterns[0]); i++) {
-    token_T* match = lexer_match_and_advance(lexer, erb_patterns[i], TOKEN_ERB_START);
-    if (match) { return match; }
+  if (lexer_peek(lexer, 2) == '%' && lexer_peek(lexer, 3) == '>') {
+    return lexer_advance_with(lexer, hb_string("<%"), TOKEN_ERB_START);
+  }
+
+  hb_string_T remaining_source = hb_string_slice(lexer->source, lexer->current_position);
+  hb_string_T longest_default = HB_STRING_NULL;
+  uint32_t custom_length = 0;
+
+  for (size_t i = 0; i < HERB_DEFAULT_ERB_OPENINGS_COUNT; i++) {
+    hb_string_T opening = HERB_DEFAULT_ERB_OPENINGS[i];
+
+    if (hb_string_starts_with(remaining_source, opening) && opening.length > longest_default.length) {
+      longest_default = opening;
+    }
+  }
+
+  for (size_t i = 0; i < lexer->erb_openers.count; i++) {
+    hb_string_T opener = lexer->erb_openers.items[i];
+
+    if (lexer_matches_erb_opener(lexer, opener) && opener.length + 2 > custom_length) {
+      custom_length = opener.length + 2;
+    }
+  }
+
+  if (custom_length > longest_default.length) { return lexer_advance_with_next(lexer, custom_length, TOKEN_ERB_START); }
+
+  if (longest_default.length > 0) {
+    lexer->in_erb_comment = hb_string_equals(longest_default, hb_string("<%#"));
+
+    return lexer_advance_with(lexer, longest_default, TOKEN_ERB_START);
   }
 
   return lexer_error(lexer, "Unexpected ERB start");
 }
 
+static uint8_t lexer_erb_percent_delimiter_length(const lexer_T* lexer) {
+  if (lexer->current_character != '%') { return 0; }
+
+  char next = lexer_peek(lexer, 1);
+
+  if (is_newline(next) || next == '<' || next == '"' || next == '\'' || next == '\0') { return 1; }
+
+  for (uint8_t offset = 1; offset <= LEXER_ERB_SPACED_DELIMITER_LIMIT; offset++) {
+    char character = lexer_peek(lexer, offset);
+
+    if (character == '>') { return offset + 1; }
+    if (character != ' ' && character != '\t') { break; }
+  }
+
+  return 0;
+}
+
+static bool lexer_recover_erb_tag_end(
+  lexer_T* lexer,
+  uint32_t start_position,
+  const erb_end_candidate_T* candidates,
+  size_t candidate_count
+) {
+  for (int pass = ERB_END_CANDIDATE_PERCENT; pass <= ERB_END_CANDIDATE_ANGLE_BRACKET; pass++) {
+    bool last_first = (pass == ERB_END_CANDIDATE_ANGLE_BRACKET);
+
+    for (size_t offset = 0; offset < candidate_count; offset++) {
+      const erb_end_candidate_T* candidate = &candidates[last_first ? candidate_count - 1 - offset : offset];
+
+      if (candidate->kind != (erb_end_candidate_kind_T) pass) { continue; }
+
+      if (!herb_ruby_fragment_is_parseable(hb_string_range(lexer->source, start_position, candidate->position))) {
+        continue;
+      }
+
+      lexer->current_position = candidate->position;
+      lexer->current_line = candidate->line;
+      lexer->current_column = candidate->column;
+      lexer->current_character = lexer->source.data[candidate->position];
+
+      if (candidate->delimiter_length > 0) {
+        lexer->state = STATE_ERB_CLOSE;
+        lexer->malformed_erb_close_length = candidate->delimiter_length;
+      } else {
+        lexer->state = STATE_DATA;
+      }
+
+      return true;
+    }
+  }
+
+  return false;
+}
+
+static bool lexer_erb_content_spans_nested_start(lexer_T* lexer, uint32_t start_position) {
+  for (uint32_t position = lexer->current_position; position + 1 < lexer->source.length; position++) {
+    if (lexer->source.data[position] != '%' || lexer->source.data[position + 1] != '>') { continue; }
+
+    return herb_ruby_fragment_is_parseable(hb_string_range(lexer->source, start_position, position));
+  }
+
+  return false;
+}
+
 static token_T* lexer_parse_erb_content(lexer_T* lexer) {
   uint32_t start_position = lexer->current_position;
 
+  erb_end_candidate_T candidates[LEXER_ERB_END_CANDIDATE_LIMIT];
+  size_t candidate_count = 0;
+
   while (!lexer_peek_erb_end(lexer, 0)) {
-    if (lexer_eof(lexer)) {
-      token_T* token = token_init(
-        hb_string_range(lexer->source, start_position, lexer->current_position),
-        TOKEN_ERROR,
-        lexer
-      ); // Handle unexpected EOF
+    bool nested_start = !lexer->in_erb_comment && lexer_peek_erb_start(lexer, 0);
+
+    if (lexer_eof(lexer) || nested_start) {
+      if (!lexer_recover_erb_tag_end(lexer, start_position, candidates, candidate_count)) {
+        if (nested_start && lexer_erb_content_spans_nested_start(lexer, start_position)) {
+          lexer->current_position += 2;
+          lexer->current_column += 2;
+          lexer->current_character = lexer->source.data[lexer->current_position];
+
+          continue;
+        }
+
+        if (!lexer_eof(lexer)) { lexer->state = STATE_DATA; }
+      }
+
+      token_T* token =
+        token_init(hb_string_range(lexer->source, start_position, lexer->current_position), TOKEN_ERB_CONTENT, lexer);
 
       return token;
     }
 
-    if (is_newline(lexer->current_character)) {
+    if (candidate_count < LEXER_ERB_END_CANDIDATE_LIMIT) {
+      char next = lexer_peek(lexer, 1);
+      uint8_t trailing = lexer_erb_percent_delimiter_length(lexer);
+
+      if (trailing > 0) {
+        uint8_t leading = 0;
+
+        if (lexer->current_position > start_position) {
+          char preceding = lexer->source.data[lexer->current_position - 1];
+
+          if (preceding == '-' || preceding == '=' || preceding == '%') { leading = 1; }
+        }
+
+        candidates[candidate_count++] = (erb_end_candidate_T) { .position = lexer->current_position - leading,
+                                                                .line = lexer->current_line,
+                                                                .column = lexer->current_column - leading,
+                                                                .delimiter_length = leading + trailing,
+                                                                .kind = ERB_END_CANDIDATE_PERCENT };
+      } else if (lexer->current_character == '<'
+                 && (is_ascii_letter(next) || next == '!' || (next == '/' && is_ascii_letter(lexer_peek(lexer, 2))))) {
+        candidates[candidate_count++] = (erb_end_candidate_T) { .position = lexer->current_position,
+                                                                .line = lexer->current_line,
+                                                                .column = lexer->current_column,
+                                                                .delimiter_length = 0,
+                                                                .kind = ERB_END_CANDIDATE_HTML_TAG };
+      } else if (lexer->current_character == '>') {
+        candidates[candidate_count++] = (erb_end_candidate_T) { .position = lexer->current_position,
+                                                                .line = lexer->current_line,
+                                                                .column = lexer->current_column,
+                                                                .delimiter_length = 1,
+                                                                .kind = ERB_END_CANDIDATE_ANGLE_BRACKET };
+      }
+    }
+
+    if (lexer->current_character == '\r' && lexer_peek(lexer, 1) == '\n') {
+      lexer->current_column++;
+    } else if (is_newline(lexer->current_character)) {
       lexer->current_line++;
       lexer->current_column = 0;
-    } else {
+    } else if (!utf8_is_valid_continuation_byte((unsigned char) lexer->current_character)) {
       lexer->current_column++;
     }
 
@@ -233,6 +417,14 @@ static token_T* lexer_parse_erb_content(lexer_T* lexer) {
 
 static token_T* lexer_parse_erb_close(lexer_T* lexer) {
   lexer->state = STATE_DATA;
+  lexer->in_erb_comment = false;
+
+  if (lexer->malformed_erb_close_length > 0) {
+    uint8_t length = lexer->malformed_erb_close_length;
+    lexer->malformed_erb_close_length = 0;
+
+    return lexer_advance_with_next(lexer, length, TOKEN_ERB_END);
+  }
 
   if (lexer_peek_erb_percent_close_tag(lexer, 0)) { return lexer_advance_with(lexer, hb_string("%%>"), TOKEN_ERB_END); }
   if (lexer_peek_erb_equals_close_tag(lexer, 0)) { return lexer_advance_with(lexer, hb_string("=%>"), TOKEN_ERB_END); }
@@ -241,10 +433,42 @@ static token_T* lexer_parse_erb_close(lexer_T* lexer) {
   return lexer_advance_with(lexer, hb_string("%>"), TOKEN_ERB_END);
 }
 
+void lexer_skip_data_to(lexer_T* lexer, uint32_t position) {
+  if (position > lexer->source.length) { position = lexer->source.length; }
+
+  while (lexer->current_position < position && !lexer_eof(lexer)) {
+    char character = lexer->current_character;
+
+    if (character == '\r' && lexer_peek(lexer, 1) == '\n') {
+      lexer->current_position += 2;
+      lexer->current_line++;
+      lexer->current_column = 0;
+    } else if (is_newline(character)) {
+      lexer->current_position++;
+      lexer->current_line++;
+      lexer->current_column = 0;
+    } else if ((unsigned char) character < 0x80) {
+      lexer->current_position++;
+      lexer->current_column++;
+    } else {
+      uint32_t length = utf8_sequence_length(hb_string_slice(lexer->source, lexer->current_position));
+
+      lexer->current_position += length > 0 ? length : 1;
+      lexer->current_column++;
+    }
+
+    lexer->current_character = lexer->source.data[lexer->current_position];
+  }
+
+  lexer->previous_line = lexer->current_line;
+  lexer->previous_column = lexer->current_column;
+  lexer->previous_position = lexer->current_position;
+}
+
 // ===== Tokenizing Function
 
 token_T* lexer_next_token(lexer_T* lexer) {
-  if (lexer_eof(lexer)) { return token_init(hb_string(""), TOKEN_EOF, lexer); }
+  if (lexer_eof(lexer)) { return token_init(HB_STRING_EMPTY, TOKEN_EOF, lexer); }
   if (lexer_stalled(lexer)) { return lexer_error(lexer, "Lexer stalled after 5 iterations"); }
 
   if (lexer->state == STATE_ERB_CONTENT) { return lexer_parse_erb_content(lexer); }
@@ -256,7 +480,7 @@ token_T* lexer_next_token(lexer_T* lexer) {
   if (lexer->current_character == '\n') { return lexer_advance_current(lexer, TOKEN_NEWLINE); }
   if (lexer->current_character == '\r') { return lexer_advance_current(lexer, TOKEN_NEWLINE); }
 
-  if (isspace(lexer->current_character)) { return lexer_parse_whitespace(lexer); }
+  if (is_ascii_whitespace(lexer->current_character)) { return lexer_parse_whitespace(lexer); }
 
   if (lexer->current_character == '\xC2' && lexer_peek(lexer, 1) == '\xA0') {
     return lexer_advance_utf8_character(lexer, TOKEN_NBSP);
@@ -274,11 +498,15 @@ token_T* lexer_next_token(lexer_T* lexer) {
         return lexer_advance_with_next(lexer, strlen("<?xml"), TOKEN_XML_DECLARATION);
       }
 
+      if (lexer_peek_for_xml_processing_instruction(lexer, 0)) {
+        return lexer_advance_with(lexer, hb_string("<?"), TOKEN_XML_PROCESSING_INSTRUCTION_START);
+      }
+
       if (lexer_peek_for_cdata_start(lexer, 0)) {
         return lexer_advance_with_next(lexer, strlen("<![CDATA["), TOKEN_CDATA_START);
       }
 
-      if (isalpha(lexer_peek(lexer, 1))) { return lexer_advance_current(lexer, TOKEN_HTML_TAG_START); }
+      if (is_ascii_letter(lexer_peek(lexer, 1))) { return lexer_advance_current(lexer, TOKEN_HTML_TAG_START); }
 
       if (lexer_peek_for_html_comment_start(lexer, 0)) {
         return lexer_advance_with(lexer, hb_string("<!--"), TOKEN_HTML_COMMENT_START);
@@ -302,7 +530,10 @@ token_T* lexer_next_token(lexer_T* lexer) {
     }
 
     case '-': {
-      token_T* token = lexer_match_and_advance(lexer, hb_string("-->"), TOKEN_HTML_COMMENT_END);
+      token_T* token = lexer_match_and_advance(lexer, hb_string("--!>"), TOKEN_HTML_COMMENT_INVALID_END);
+      if (token) { return token; }
+
+      token = lexer_match_and_advance(lexer, hb_string("-->"), TOKEN_HTML_COMMENT_END);
       return token ? token : lexer_advance_current(lexer, TOKEN_DASH);
     }
 
@@ -327,7 +558,7 @@ token_T* lexer_next_token(lexer_T* lexer) {
     case '\\': return lexer_advance_current(lexer, TOKEN_BACKSLASH);
 
     default: {
-      if (isalnum(lexer->current_character)) { return lexer_parse_identifier(lexer); }
+      if (is_ascii_alphanumeric(lexer->current_character)) { return lexer_parse_identifier(lexer); }
 
       return lexer_advance_utf8_character(lexer, TOKEN_CHARACTER);
     }

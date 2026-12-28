@@ -3,10 +3,10 @@ import { HerbDisableCommentBaseVisitor } from "./herb-disable-comment-base.js"
 import { parseHerbDisableContent } from "../herb-disable-comment-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ERBContentNode, ParseResult } from "@herb-tools/core"
+import type { HerbDirectiveNode, ParseResult } from "@herb-tools/core"
 
 class HerbDisableCommentMalformedVisitor extends HerbDisableCommentBaseVisitor {
-  protected checkHerbDisableComment(node: ERBContentNode, content: string): void {
+  protected checkHerbDisableComment(node: HerbDirectiveNode, content: string): void {
     const trimmed = content.trim()
     const looksLikeHerbDisable = trimmed.startsWith("herb:disable")
     if (!looksLikeHerbDisable) return
@@ -47,7 +47,15 @@ class HerbDisableCommentMalformedVisitor extends HerbDisableCommentBaseVisitor {
 }
 
 export class HerbDisableCommentMalformedRule extends ParserRule {
-  name = "herb-disable-comment-malformed"
+  static ruleName = "herb-disable-comment-malformed"
+  static introducedIn = this.version("0.8.0")
+  static defaultEnabledIn = this.version("0.8.0")
+
+  get parserOptions() {
+    return {
+      herb_directives: true,
+    }
+  }
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -57,7 +65,7 @@ export class HerbDisableCommentMalformedRule extends ParserRule {
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new HerbDisableCommentMalformedVisitor(this.name, context)
+    const visitor = new HerbDisableCommentMalformedVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
 

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0094_javascript_include_tag with a splat carrying src"
+input: "{source: \"<%= javascript_include_tag \\\"/app.js\\\", **attrs %>\", locals: {attrs: {src: \"/other.js\"}}, options: {action_view_helpers: true}}"
+---
+<script src="/other.js"></script>

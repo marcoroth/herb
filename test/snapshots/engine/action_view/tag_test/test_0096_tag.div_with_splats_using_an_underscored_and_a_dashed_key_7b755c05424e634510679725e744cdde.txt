@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0096_tag.div with splats using an underscored and a dashed key"
+input: "{source: \"<%= tag.div(**first, **second) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {first: {foo_bar: \"x\"}, second: {\"foo-bar\": \"y\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(first || {})}; _herb_attributes_2 = {**(second || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [[_herb_attributes_2, nil]], keys: nil)))).to_s; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_2, nil, [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

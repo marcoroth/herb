@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0087_content_tag with a splat overriding an explicit attribute"
+input: "{source: \"<%= content_tag(:div, \\\"x\\\", class: \\\"a\\\", **attrs) %>\", locals: {attrs: {class: \"b\"}}, options: {action_view_helpers: true}}"
+---
+<div class="b">x</div>

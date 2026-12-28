@@ -1,0 +1,36 @@
+---
+source: "Engine::CLITest#test_0052_slots shows the case subject, nested conditionals and item markup"
+input: "test_0052_slots shows the case subject, nested conditionals and item markup"
+---
+TEMPLATE
+
+  Line 3  picked on the server, every visitor receives every branch
+
+    <% case comment.status %>
+    <% when "flagged" %>
+      <em>Flagged</em>
+
+  Line 9  picked on the server, every visitor receives every branch
+
+    <% if current_user %>
+      <span>Signed in</span>
+      …
+
+  Line 11  picked on the server, every visitor receives every branch
+
+    <% if current_user.admin? %>
+      <button>Ban user</button>
+
+  Line 15  picked by `herb:state` on the client
+
+    <% if open %>
+      <ul>
+        …
+      </ul>
+
+  Line 17  item markup, sent even when the collection renders no items
+
+    <% comment.replies.each do |reply| %>
+      <li>… <button>Delete</button></li>
+
+  3 conditionals picked on the server, 1 picked by `herb:state`.

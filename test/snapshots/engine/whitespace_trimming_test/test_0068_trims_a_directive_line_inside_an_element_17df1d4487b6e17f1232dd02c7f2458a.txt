@@ -1,0 +1,7 @@
+---
+source: "Engine::WhitespaceTrimmingTest#test_0068_trims a directive line inside an element"
+input: "{source: \"<div>\\n  <%# herb:disable all %>\\n  hi\\n</div>\\n\", locals: {}, options: {parser_options: {herb_directives: true}}}"
+---
+<div>
+  hi
+</div>

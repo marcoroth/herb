@@ -1,0 +1,12 @@
+---
+source: "Engine::CLITest#test_0047_slots previews client mode for a template without a directive"
+input: "test_0047_slots previews client mode for a template without a directive"
+---
+TEMPLATE
+
+  Line 1  picked on the server, every visitor receives every branch
+
+    <% if current_user&.admin? %>
+      <button>Ban user</button>
+
+  1 conditional picked on the server, 0 picked by `herb:state`.

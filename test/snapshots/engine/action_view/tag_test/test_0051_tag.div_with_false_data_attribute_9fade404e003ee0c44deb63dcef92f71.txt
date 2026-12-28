@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0051_tag.div with false data attribute"
+input: "{source: \"<%= tag.div data: { turbo_permanent: false } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div data-turbo-permanent="false"></div>

@@ -1,0 +1,256 @@
+---
+source: "Analyze::ActionView::TagHelper::TagTest#test_0080_tag.div with nested tag helpers and postfix conditions"
+input: |2-
+<%= tag.div(class: wrapper_classes) do %>
+  <%= tag.div(render("icons/#{icon}"), class: icon_classes) if icon.present? %>
+
+  <%= tag.div do %>
+    <%= tag.h3(title, class: title_classes) if title.present? %>
+    <%= tag.p(message, class: message_classes) %>
+  <% end %>
+<% end %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(9:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(8:9))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:41))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " tag.div(class: wrapper_classes) do " (location: (1:3)-(1:39))
+    │   │       ├── tag_closing: "%>" (location: (1:39)-(1:41))
+    │   │       ├── tag_name: "div" (location: (1:8)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (1 item)
+    │   │           └── @ HTMLAttributeNode (location: (1:12)-(1:34))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:12)-(1:17))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:12)-(1:17))
+    │   │               │               └── content: "class"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ": " (location: (1:17)-(1:19))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:19)-(1:34))
+    │   │                       ├── open_quote: ∅
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ RubyLiteralNode (location: (1:19)-(1:34))
+    │   │                       │       └── content: "wrapper_classes"
+    │   │                       │
+    │   │                       ├── close_quote: ∅
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "div" (location: (1:8)-(1:11))
+    │   ├── body: (5 items)
+    │   │   ├── @ HTMLTextNode (location: (1:41)-(2:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ ERBIfNode (location: (2:2)-(2:79))
+    │   │   │   ├── tag_opening: "<%" (location: (2:2)-(2:2))
+    │   │   │   ├── content: " if icon.present? " (location: (2:2)-(2:79))
+    │   │   │   ├── tag_closing: "%>" (location: (2:79)-(2:79))
+    │   │   │   ├── then_keyword: ∅
+    │   │   │   ├── statements: (1 item)
+    │   │   │   │   └── @ HTMLElementNode (location: (2:2)-(2:79))
+    │   │   │   │       ├── open_tag:
+    │   │   │   │       │   └── @ ERBOpenTagNode (location: (2:2)-(2:79))
+    │   │   │   │       │       ├── tag_opening: "<%=" (location: (2:2)-(2:5))
+    │   │   │   │       │       ├── content: " tag.div(render("icons/#{icon}"), class: icon_classes) " (location: (2:5)-(2:60))
+    │   │   │   │       │       ├── tag_closing: "%>" (location: (2:77)-(2:79))
+    │   │   │   │       │       ├── tag_name: "div" (location: (2:10)-(2:13))
+    │   │   │   │       │       ├── escape_disabled: false
+    │   │   │   │       │       ├── escape_dynamic: false
+    │   │   │   │       │       └── children: (1 item)
+    │   │   │   │       │           └── @ HTMLAttributeNode (location: (2:39)-(2:58))
+    │   │   │   │       │               ├── name:
+    │   │   │   │       │               │   └── @ HTMLAttributeNameNode (location: (2:39)-(2:44))
+    │   │   │   │       │               │       └── children: (1 item)
+    │   │   │   │       │               │           └── @ LiteralNode (location: (2:39)-(2:44))
+    │   │   │   │       │               │               └── content: "class"
+    │   │   │   │       │               │
+    │   │   │   │       │               │
+    │   │   │   │       │               ├── equals: ": " (location: (2:44)-(2:46))
+    │   │   │   │       │               └── value:
+    │   │   │   │       │                   └── @ HTMLAttributeValueNode (location: (2:46)-(2:58))
+    │   │   │   │       │                       ├── open_quote: ∅
+    │   │   │   │       │                       ├── children: (1 item)
+    │   │   │   │       │                       │   └── @ RubyLiteralNode (location: (2:46)-(2:58))
+    │   │   │   │       │                       │       └── content: "icon_classes"
+    │   │   │   │       │                       │
+    │   │   │   │       │                       ├── close_quote: ∅
+    │   │   │   │       │                       └── quoted: true
+    │   │   │   │       │
+    │   │   │   │       │
+    │   │   │   │       │
+    │   │   │   │       ├── tag_name: "div" (location: (2:10)-(2:13))
+    │   │   │   │       ├── body: (1 item)
+    │   │   │   │       │   └── @ RubyLiteralNode (location: (2:2)-(2:79))
+    │   │   │   │       │       └── content: "render(\"icons/\#{icon}\")"
+    │   │   │   │       │
+    │   │   │   │       ├── close_tag:
+    │   │   │   │       │   └── @ HTMLVirtualCloseTagNode (location: (2:79)-(2:79))
+    │   │   │   │       │       └── tag_name: "div" (location: (2:10)-(2:13))
+    │   │   │   │       │
+    │   │   │   │       ├── is_void: false
+    │   │   │   │       └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │   │   │   │
+    │   │   │   ├── subsequent: ∅
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (2:79)-(2:79))
+    │   │   │           ├── tag_opening: "<%" (location: (2:79)-(2:79))
+    │   │   │           ├── content: " end " (location: (2:79)-(2:79))
+    │   │   │           └── tag_closing: "%>" (location: (2:79)-(2:79))
+    │   │   │
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (2:79)-(4:2))
+    │   │   │   └── content: "\n\n  "
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (4:2)-(7:11))
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ ERBOpenTagNode (location: (4:2)-(4:19))
+    │   │   │   │       ├── tag_opening: "<%=" (location: (4:2)-(4:5))
+    │   │   │   │       ├── content: " tag.div do " (location: (4:5)-(4:17))
+    │   │   │   │       ├── tag_closing: "%>" (location: (4:17)-(4:19))
+    │   │   │   │       ├── tag_name: "div" (location: (4:10)-(4:13))
+    │   │   │   │       ├── escape_disabled: false
+    │   │   │   │       ├── escape_dynamic: false
+    │   │   │   │       └── children: []
+    │   │   │   │
+    │   │   │   ├── tag_name: "div" (location: (4:10)-(4:13))
+    │   │   │   ├── body: (5 items)
+    │   │   │   │   ├── @ HTMLTextNode (location: (4:19)-(5:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   ├── @ ERBIfNode (location: (5:4)-(5:64))
+    │   │   │   │   │   ├── tag_opening: "<%" (location: (5:4)-(5:4))
+    │   │   │   │   │   ├── content: " if title.present? " (location: (5:4)-(5:64))
+    │   │   │   │   │   ├── tag_closing: "%>" (location: (5:64)-(5:64))
+    │   │   │   │   │   ├── then_keyword: ∅
+    │   │   │   │   │   ├── statements: (1 item)
+    │   │   │   │   │   │   └── @ HTMLElementNode (location: (5:4)-(5:64))
+    │   │   │   │   │   │       ├── open_tag:
+    │   │   │   │   │   │       │   └── @ ERBOpenTagNode (location: (5:4)-(5:64))
+    │   │   │   │   │   │       │       ├── tag_opening: "<%=" (location: (5:4)-(5:7))
+    │   │   │   │   │   │       │       ├── content: " tag.h3(title, class: title_classes) " (location: (5:7)-(5:44))
+    │   │   │   │   │   │       │       ├── tag_closing: "%>" (location: (5:62)-(5:64))
+    │   │   │   │   │   │       │       ├── tag_name: "h3" (location: (5:12)-(5:14))
+    │   │   │   │   │   │       │       ├── escape_disabled: false
+    │   │   │   │   │   │       │       ├── escape_dynamic: false
+    │   │   │   │   │   │       │       └── children: (1 item)
+    │   │   │   │   │   │       │           └── @ HTMLAttributeNode (location: (5:22)-(5:42))
+    │   │   │   │   │   │       │               ├── name:
+    │   │   │   │   │   │       │               │   └── @ HTMLAttributeNameNode (location: (5:22)-(5:27))
+    │   │   │   │   │   │       │               │       └── children: (1 item)
+    │   │   │   │   │   │       │               │           └── @ LiteralNode (location: (5:22)-(5:27))
+    │   │   │   │   │   │       │               │               └── content: "class"
+    │   │   │   │   │   │       │               │
+    │   │   │   │   │   │       │               │
+    │   │   │   │   │   │       │               ├── equals: ": " (location: (5:27)-(5:29))
+    │   │   │   │   │   │       │               └── value:
+    │   │   │   │   │   │       │                   └── @ HTMLAttributeValueNode (location: (5:29)-(5:42))
+    │   │   │   │   │   │       │                       ├── open_quote: ∅
+    │   │   │   │   │   │       │                       ├── children: (1 item)
+    │   │   │   │   │   │       │                       │   └── @ RubyLiteralNode (location: (5:29)-(5:42))
+    │   │   │   │   │   │       │                       │       └── content: "title_classes"
+    │   │   │   │   │   │       │                       │
+    │   │   │   │   │   │       │                       ├── close_quote: ∅
+    │   │   │   │   │   │       │                       └── quoted: true
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       ├── tag_name: "h3" (location: (5:12)-(5:14))
+    │   │   │   │   │   │       ├── body: (1 item)
+    │   │   │   │   │   │       │   └── @ RubyLiteralNode (location: (5:4)-(5:64))
+    │   │   │   │   │   │       │       └── content: "title"
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       ├── close_tag:
+    │   │   │   │   │   │       │   └── @ HTMLVirtualCloseTagNode (location: (5:64)-(5:64))
+    │   │   │   │   │   │       │       └── tag_name: "h3" (location: (5:12)-(5:14))
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       ├── is_void: false
+    │   │   │   │   │   │       └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── subsequent: ∅
+    │   │   │   │   │   └── end_node:
+    │   │   │   │   │       └── @ ERBEndNode (location: (5:64)-(5:64))
+    │   │   │   │   │           ├── tag_opening: "<%" (location: (5:64)-(5:64))
+    │   │   │   │   │           ├── content: " end " (location: (5:64)-(5:64))
+    │   │   │   │   │           └── tag_closing: "%>" (location: (5:64)-(5:64))
+    │   │   │   │   │
+    │   │   │   │   │
+    │   │   │   │   ├── @ HTMLTextNode (location: (5:64)-(6:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   ├── @ HTMLElementNode (location: (6:4)-(6:49))
+    │   │   │   │   │   ├── open_tag:
+    │   │   │   │   │   │   └── @ ERBOpenTagNode (location: (6:4)-(6:49))
+    │   │   │   │   │   │       ├── tag_opening: "<%=" (location: (6:4)-(6:7))
+    │   │   │   │   │   │       ├── content: " tag.p(message, class: message_classes) " (location: (6:7)-(6:47))
+    │   │   │   │   │   │       ├── tag_closing: "%>" (location: (6:47)-(6:49))
+    │   │   │   │   │   │       ├── tag_name: "p" (location: (6:12)-(6:13))
+    │   │   │   │   │   │       ├── escape_disabled: false
+    │   │   │   │   │   │       ├── escape_dynamic: false
+    │   │   │   │   │   │       └── children: (1 item)
+    │   │   │   │   │   │           └── @ HTMLAttributeNode (location: (6:23)-(6:45))
+    │   │   │   │   │   │               ├── name:
+    │   │   │   │   │   │               │   └── @ HTMLAttributeNameNode (location: (6:23)-(6:28))
+    │   │   │   │   │   │               │       └── children: (1 item)
+    │   │   │   │   │   │               │           └── @ LiteralNode (location: (6:23)-(6:28))
+    │   │   │   │   │   │               │               └── content: "class"
+    │   │   │   │   │   │               │
+    │   │   │   │   │   │               │
+    │   │   │   │   │   │               ├── equals: ": " (location: (6:28)-(6:30))
+    │   │   │   │   │   │               └── value:
+    │   │   │   │   │   │                   └── @ HTMLAttributeValueNode (location: (6:30)-(6:45))
+    │   │   │   │   │   │                       ├── open_quote: ∅
+    │   │   │   │   │   │                       ├── children: (1 item)
+    │   │   │   │   │   │                       │   └── @ RubyLiteralNode (location: (6:30)-(6:45))
+    │   │   │   │   │   │                       │       └── content: "message_classes"
+    │   │   │   │   │   │                       │
+    │   │   │   │   │   │                       ├── close_quote: ∅
+    │   │   │   │   │   │                       └── quoted: true
+    │   │   │   │   │   │
+    │   │   │   │   │   │
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── tag_name: "p" (location: (6:12)-(6:13))
+    │   │   │   │   │   ├── body: (1 item)
+    │   │   │   │   │   │   └── @ RubyLiteralNode (location: (6:4)-(6:49))
+    │   │   │   │   │   │       └── content: "message"
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── close_tag:
+    │   │   │   │   │   │   └── @ HTMLVirtualCloseTagNode (location: (6:49)-(6:49))
+    │   │   │   │   │   │       └── tag_name: "p" (location: (6:12)-(6:13))
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── is_void: false
+    │   │   │   │   │   └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │   │   │   │   │
+    │   │   │   │   └── @ HTMLTextNode (location: (6:49)-(7:2))
+    │   │   │   │       └── content: "\n  "
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ ERBEndNode (location: (7:2)-(7:11))
+    │   │   │   │       ├── tag_opening: "<%" (location: (7:2)-(7:4))
+    │   │   │   │       ├── content: " end " (location: (7:4)-(7:9))
+    │   │   │   │       └── tag_closing: "%>" (location: (7:9)-(7:11))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (7:11)-(8:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ ERBEndNode (location: (8:0)-(8:9))
+    │   │       ├── tag_opening: "<%" (location: (8:0)-(8:2))
+    │   │       ├── content: " end " (location: (8:2)-(8:7))
+    │   │       └── tag_closing: "%>" (location: (8:7)-(8:9))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │
+    └── @ HTMLTextNode (location: (8:9)-(9:0))
+        └── content: "\n"

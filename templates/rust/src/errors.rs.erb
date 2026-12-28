@@ -1,5 +1,5 @@
-use crate::{Location, Token};
-use colored::*;
+use crate::{Location, Position, Token};
+use crate::style::Colorize;
 
 fn escape_string(s: &str) -> String {
   s.replace('\\', "\\\\")
@@ -136,6 +136,7 @@ pub struct <%= error.name %> {
   <%- end -%>
 }
 
+#[allow(clippy::too_many_arguments)]
 impl <%= error.name %> {
   pub fn new(
     message: String,

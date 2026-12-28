@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::JavascriptTagTest#test_0006_javascript_tag with an output tag in the block and a tag after it"
+input: "{source: \"<%= javascript_tag do %>\\n  console.log(\\\"<%= @name %>\\\");\\n<% end %>\\n<p><%= @after %></p>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@name\": \"Alice\", \"@after\": \"done\"}}}"
+---
+_buf = ::String.new; _buf << '<script>'.freeze; _buf << ::Herb::Engine.raw("\n//<![CDATA[\n".freeze); _buf << '
+  console.log("'.freeze; _buf << ::Herb::Engine.js((@name)); _buf << '");
+'.freeze; _buf << ::Herb::Engine.raw("\n//]]>\n".freeze); _buf << '</script>'.freeze;
+ _buf << '<p>'.freeze; _buf << (@after).to_s; _buf << '</p>
+'.freeze;
+_buf.to_s

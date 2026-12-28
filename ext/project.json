@@ -5,6 +5,10 @@
   "projectType": "library",
   "targets": {
     "build": {
+      "outputs": [
+        "{workspaceRoot}/lib/herb/herb.*",
+        "{workspaceRoot}/tmp"
+      ],
       "executor": "nx:run-commands",
       "options": {
         "command": "bundle exec rake compile"
@@ -21,7 +25,7 @@
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "bundle exec mtest"
+        "command": "bundle exec rake test:all"
       },
       "dependsOn": ["ruby-gem:build"]
     }

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0087_content_tag with a splat overriding an explicit attribute"
+input: "{source: \"<%= content_tag(:div, \\\"x\\\", class: \\\"a\\\", **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {class: \"b\"}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; unless ::Herb::Engine.attribute_overridden?("class", [[_herb_attributes_1, nil]], grouped: false, keys: nil, truthy: false); _buf << ' class="a"'.freeze; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '>x</div>'.freeze;
+_buf.to_s

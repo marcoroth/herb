@@ -24,8 +24,12 @@ First, install the Herb Language Server globally:
 npm install -g @herb-tools/language-server
 ```
 
-```bash [yarn]
+```bash [yarn 1]
 yarn global add @herb-tools/language-server
+```
+
+```bash [yarn 4]
+yarn dlx -q @herb-tools/language-server --stdio
 ```
 
 ```bash [pnpm]
@@ -77,8 +81,12 @@ First, install the language server globally:
 npm install -g @herb-tools/language-server
 ```
 
-```bash [yarn]
+```bash [yarn 1]
 yarn global add @herb-tools/language-server
+```
+
+```bash [yarn 4]
+yarn dlx -q @herb-tools/language-server --stdio
 ```
 
 ```bash [pnpm]
@@ -125,6 +133,45 @@ function! s:StartHerbLSP()
 endfunction
 ```
 :::
+
+## Linting with [`nvim-lint`](https://github.com/mfussenegger/nvim-lint)
+
+If you use `nvim-lint` for your linters, it ships a built-in `herb` linter that runs `herb-lint` and shows its offenses as Neovim diagnostics. You don't need it if you already use the Herb Language Server, since the language server reports the same linter offenses.
+
+First, install the Herb Linter globally so the `herb-lint` executable is on your `PATH`:
+
+:::code-group
+
+```bash [npm]
+npm install -g @herb-tools/linter
+```
+
+```bash [yarn 1]
+yarn global add @herb-tools/linter
+```
+
+```bash [pnpm]
+pnpm add -g @herb-tools/linter
+```
+
+```bash [bun]
+bun add -g @herb-tools/linter
+```
+:::
+
+Then register the `herb` linter for the `eruby` filetype and trigger it from an autocommand:
+
+```lua
+require('lint').linters_by_ft.eruby = { 'herb' }
+
+vim.api.nvim_create_autocmd({ "BufWritePost" }, {
+  callback = function()
+    require('lint').try_lint()
+  end,
+})
+```
+
+The `herb` linter reads the file from disk, so it lints the saved state of the buffer. Running it on `BufWritePost` keeps the diagnostics in sync with what `herb-lint` sees.
 
 ## Troubleshooting
 

@@ -1,0 +1,56 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0001_records every branch of a conditional the server picks"
+input: |2-
+<%# herb:slots client %>
+<% if comment.editable_by?(current_user) %>
+  <a href="/comments/<%= comment.id %>/edit">Edit</a>
+<% elsif current_user %>
+  <span>Reply</span>
+<% else %>
+  <a href="/login">Sign in</a>
+<% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 2,
+    "tag": "<% if comment.editable_by?(current_user) %>",
+    "head_line": 2,
+    "head": "<% if comment.editable_by?(current_user) %>",
+    "picked_by": "server",
+    "markup": "\n  <a href=\"/comments//edit\" data-herb-slot=\"1:attribute_interpolation:href\">Edit</a>\n",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<a href=\"/comments//edit\">Edit</a>"
+  },
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 1,
+    "line": 4,
+    "tag": "<% elsif current_user %>",
+    "head_line": 2,
+    "head": "<% if comment.editable_by?(current_user) %>",
+    "picked_by": "server",
+    "markup": "\n  <span>Reply</span>\n",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<span>Reply</span>"
+  },
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 2,
+    "line": 6,
+    "tag": "<% else %>",
+    "head_line": 2,
+    "head": "<% if comment.editable_by?(current_user) %>",
+    "picked_by": "server",
+    "markup": "\n  <a href=\"/login\">Sign in</a>\n",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<a href=\"/login\">Sign in</a>"
+  }
+]

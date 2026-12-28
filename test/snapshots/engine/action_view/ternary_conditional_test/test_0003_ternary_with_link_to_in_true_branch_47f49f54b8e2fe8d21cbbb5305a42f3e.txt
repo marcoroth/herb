@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TernaryConditionalTest#test_0003_ternary with link_to in true branch"
+input: "{source: \"<%= admin ? link_to(\\\"Dashboard\\\", \\\"/admin\\\") : link_to(\\\"Home\\\", \\\"/\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {admin: true}}}"
+---
+if admin ; "<a href=\"/admin\">Dashboard</a>".freeze;else; "<a href=\"/\">Home</a>".freeze;end;

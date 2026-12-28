@@ -1,0 +1,6 @@
+---
+source: "Engine::EscapeTest::unquoted attribute#test_0003_custom attrfunc"
+input: "{source: \"<div class=btn-<%= value %> id=static></div>\", options: {attrfunc: \"CustomEscape.attribute\"}}"
+---
+_buf = ::String.new; _buf << '<div class="btn-'.freeze; _buf << CustomEscape.attribute((value)); _buf << '" id=static></div>'.freeze;
+_buf.to_s

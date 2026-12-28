@@ -1,9 +1,9 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, StaticAttributeStaticValueParams, StaticAttributeDynamicValueParams } from "./rule-utils.js"
+import { AttributeVisitorMixin, StaticAttributeStaticValueParams, StaticAttributeDynamicValueParams, attributeValueLocation } from "../utils/rule-utils.js"
 import { getValidatableStaticContent, hasERBOutput, filterLiteralNodes, filterERBContentNodes, isERBOutputNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, HTMLAttributeNode } from "@herb-tools/core"
+import type { ParseResult, HTMLAttributeNode, ParserOptions } from "@herb-tools/core"
 
 class HTMLAriaLevelMustBeValidVisitor extends AttributeVisitorMixin {
   protected checkStaticAttributeStaticValue({ attributeName, attributeValue, attributeNode }: StaticAttributeStaticValueParams) {
@@ -36,7 +36,7 @@ class HTMLAriaLevelMustBeValidVisitor extends AttributeVisitorMixin {
 
       this.addOffense(
         `The \`aria-level\` attribute must be an integer between 1 and 6, got \`${staticPart}\` and the ERB expression \`${erbText}\`.`,
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
     }
   }
@@ -45,7 +45,7 @@ class HTMLAriaLevelMustBeValidVisitor extends AttributeVisitorMixin {
     if (!attributeValue || attributeValue === "") {
       this.addOffense(
         `The \`aria-level\` attribute must be an integer between 1 and 6, got an empty value.`,
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
 
       return
@@ -56,24 +56,32 @@ class HTMLAriaLevelMustBeValidVisitor extends AttributeVisitorMixin {
     if (isNaN(number) || number < 1 || number > 6 || attributeValue !== number.toString()) {
       this.addOffense(
         `The \`aria-level\` attribute must be an integer between 1 and 6, got \`${attributeValue}\`.`,
-        attributeNode.location,
+        attributeValueLocation(attributeNode),
       )
     }
   }
 }
 
 export class HTMLAriaLevelMustBeValidRule extends ParserRule {
-  name = "html-aria-level-must-be-valid"
+  static ruleName = "html-aria-level-must-be-valid"
+  static introducedIn = this.version("0.4.3")
+  static defaultEnabledIn = this.version("0.4.3")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
-      severity: "error"
+      severity: "warning"
+    }
+  }
+
+  get parserOptions(): Partial<ParserOptions> {
+    return {
+      action_view_helpers: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new HTMLAriaLevelMustBeValidVisitor(this.name, context)
+    const visitor = new HTMLAriaLevelMustBeValidVisitor(this.ruleName, context)
 
     visitor.visit(result.value)
 

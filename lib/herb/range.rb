@@ -2,6 +2,7 @@
 # typed: true
 
 module Herb
+  #: type serialized_range = [Integer, Integer]
   class Range
     attr_reader :from #: Integer
     attr_reader :to #: Integer
@@ -20,6 +21,11 @@ module Herb
     #: (Integer, Integer) -> Range
     def self.from(from, to)
       new(from, to)
+    end
+
+    #: () -> Range
+    def self.zero
+      new(0, 0)
     end
 
     #: () -> serialized_range

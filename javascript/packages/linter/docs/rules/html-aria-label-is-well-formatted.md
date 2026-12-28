@@ -4,7 +4,7 @@
 
 ## Description
 
-Ensure that the value of the `aria-label` attribute is formatted like natural, visual text. The text should use sentence case (capitalize the first letter), avoid line breaks, and not look like an ID or code identifier.
+Ensure that the value of the `aria-label` attribute is formatted like natural, visual text. Use sentence case for multi-word labels. Single words such as `optional` can be lowercase. Avoid line breaks and code identifiers.
 
 ## Rationale
 

@@ -1,3 +1,7 @@
+import "./monaco-environment.js"
+import "monaco-editor/features/register.all"
+import "monaco-editor/languages/definitions/ruby/register"
+
 import {
   editor as MonacoEditor,
   Selection,
@@ -6,7 +10,29 @@ import {
   KeyMod,
   KeyCode,
   languages,
-} from "monaco-editor/esm/vs/editor/edcore.main.js"
+} from "monaco-editor/editor"
+
+const OVERFLOW_WIDGETS_ROOT_ID = "monaco-overflow-widgets-root"
+
+/**
+ * Returns the shared body-level node Monaco renders overflow widgets into
+ *
+ * @returns {HTMLElement} - The overflow widgets root
+ */
+function overflowWidgetsRoot() {
+  const existing = document.getElementById(OVERFLOW_WIDGETS_ROOT_ID)
+
+  if (existing) return existing
+
+  const root = document.createElement("div")
+
+  root.id = OVERFLOW_WIDGETS_ROOT_ID
+  root.classList.add("monaco-editor")
+
+  document.body.appendChild(root)
+
+  return root
+}
 
 /**
  * Replaces a textarea with a Monaco editor instance
@@ -16,11 +42,7 @@ import {
  * @param {Object} options - Monaco editor options
  * @returns {Object} - The Monaco editor instance
  */
-export function replaceTextareaWithMonaco(
-  textareaId,
-  textareaElement = null,
-  options = {},
-) {
+export function replaceTextareaWithMonaco(textareaId, textareaElement = null, options = {}) {
   const textarea =
     textareaElement ||
     document.getElementById(textareaId) ||
@@ -69,6 +91,8 @@ export function replaceTextareaWithMonaco(
     fontSize: 14,
     suggestFontSize: 14,
     lineHeight: 21,
+    fixedOverflowWidgets: true,
+    overflowWidgetsDomNode: overflowWidgetsRoot(),
   }
 
   const editor = MonacoEditor.create(container, {
@@ -99,7 +123,7 @@ export function replaceTextareaWithMonaco(
         [/"/, { token: "string.double", next: "@string_double" }],
         [/'/, { token: "string.single", next: "@string_single" }],
         [/\d+/, "number"],
-        [/[{}()\[\]]/, "@brackets"],
+        [/[{}()[\]]/, "@brackets"],
         [/@|@@|$/, "variable"],
       ],
       string_double: [
@@ -125,7 +149,8 @@ export function replaceTextareaWithMonaco(
   })
   // }
 
-  MonacoEditor.setModelLanguage(editor.getModel(), "erb")
+  const finalLanguage = options.language || "erb"
+  MonacoEditor.setModelLanguage(editor.getModel(), finalLanguage)
 
   editor.onDidChangeModelContent(() => {
     textarea.value = editor.getValue()

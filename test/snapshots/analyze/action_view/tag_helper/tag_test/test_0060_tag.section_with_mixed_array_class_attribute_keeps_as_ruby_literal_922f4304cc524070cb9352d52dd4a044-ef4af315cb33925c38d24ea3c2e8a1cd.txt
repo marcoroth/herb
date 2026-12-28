@@ -1,0 +1,50 @@
+---
+source: "Analyze::ActionView::TagHelper::TagTest#test_0060_tag.section with mixed array class attribute keeps as ruby literal"
+input: |2-
+<%= tag.section class: ["kitties", variable] %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:47))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:47))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " tag.section class: ["kitties", variable] " (location: (1:3)-(1:45))
+    │   │       ├── tag_closing: "%>" (location: (1:45)-(1:47))
+    │   │       ├── tag_name: "section" (location: (1:8)-(1:15))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (1 item)
+    │   │           └── @ HTMLAttributeNode (location: (1:16)-(1:44))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:16)-(1:21))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:16)-(1:21))
+    │   │               │               └── content: "class"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: ": " (location: (1:21)-(1:23))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:23)-(1:44))
+    │   │                       ├── open_quote: ∅
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ RubyLiteralNode (location: (1:23)-(1:44))
+    │   │                       │       └── content: "token_list([\"kitties\", variable])"
+    │   │                       │
+    │   │                       ├── close_quote: ∅
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "section" (location: (1:8)-(1:15))
+    │   ├── body: []
+    │   ├── close_tag:
+    │   │   └── @ HTMLVirtualCloseTagNode (location: (1:47)-(1:47))
+    │   │       └── tag_name: "section" (location: (1:8)-(1:15))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::TagHelper#tag"
+    │
+    └── @ HTMLTextNode (location: (1:47)-(2:0))
+        └── content: "\n"
