@@ -223,7 +223,7 @@ module Configuration
       assert_equal expected, herb("config", "check", @root)
       assert_equal expected, herb("config", "sync", @root)
       assert_equal(
-        "             #{hint}\n             Run `bundle exec herb upgrade` to update .herb.yml, then restart.\n",
+        "  Outdated:  version  0.1.0 → #{Herb::VERSION}\n             Run `bundle exec herb upgrade`, then restart.\n",
         capture_io { Herb::Dev::Runner.new.send(:print_config_hint, @root) }.first
       )
       assert_equal "version: 0.1.0\n#{settings}", config
@@ -301,15 +301,17 @@ module Configuration
     end
 
     test "herb dev prints a hint and leaves the file alone" do
-      write(".herb.yml", "parser:\n  ruby_version: \"#{OUTDATED}\"\n")
+      settings = "version: 0.1.0\nparser:\n  ruby_version: \"#{OUTDATED}\"\n"
+      write(".herb.yml", settings)
 
       output, = capture_io { Herb::Dev::Runner.new.send(:print_config_hint, @root) }
 
       assert_equal <<-OUTPUT, output
-             parser.ruby_version is #{OUTDATED}, but the running Ruby says #{CURRENT}
-             Run `bundle exec herb upgrade` to update .herb.yml, then restart.
+  Outdated:  parser.ruby_version  #{OUTDATED} → #{CURRENT}
+             version              0.1.0 → #{Herb::VERSION}
+             Run `bundle exec herb upgrade`, then restart.
       OUTPUT
-      assert_equal "parser:\n  ruby_version: \"#{OUTDATED}\"\n", config
+      assert_equal settings, config
     end
   end
 end

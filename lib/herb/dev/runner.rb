@@ -265,17 +265,27 @@ module Herb
       #: (String) -> void
       def print_config_hint(expanded_path)
         sync = Herb::Configuration::Sync.new(expanded_path)
+        rows = outdated_settings(sync)
 
-        hints = sync.changes.map do |change|
-          "#{change.name} #{change.missing? ? "is not set" : "is #{change.current}"}, but #{change.source} says #{change.expected}"
+        return if rows.empty?
+
+        width = rows.map { |name, _| name.length }.max
+
+        lines = rows.map { |name, change| "#{fg(name.ljust(width), 250)}  #{fg(change, 214)}" }
+        lines << fg("Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}`, then restart.", 241)
+
+        lines.each_with_index do |line, index|
+          puts "  #{fg((index.zero? ? "Outdated:" : "").ljust(11), 245)}#{line}"
         end
-
-        hints << sync.version_hint if sync.version_hint
-        hints << "Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` to update .herb.yml, then restart." if hints.any?
-
-        hints.each { |hint| puts "  #{" " * 11}#{fg(hint, 214)}" }
       rescue Herb::Configuration::Sync::Error => e
         puts "  #{" " * 11}#{fg(e.message, 214)}"
+      end
+
+      #: (Herb::Configuration::Sync) -> Array[[String, String]]
+      def outdated_settings(sync)
+        rows = sync.changes.map { |change| [change.name, "#{change.current || "(not set)"} \u2192 #{change.expected}"] }
+        rows << ["version", "#{sync.configured_version} \u2192 #{Herb::VERSION}"] if sync.version_hint
+        rows
       end
 
       #: (Watcher, Pipeline) -> Array[String]

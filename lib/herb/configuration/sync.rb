@@ -58,6 +58,11 @@ module Herb
         [framework_change(config), ruby_version_change(config)].compact
       end
 
+      #: () -> String
+      def configured_version
+        config["version"].to_s
+      end
+
       # The version decides which linter rules are on, so it is never synced. `herb upgrade`
       # has the linter check the new rules against the project before the version changes.
       #
@@ -105,11 +110,6 @@ module Herb
       end
 
       private
-
-      #: () -> String
-      def configured_version
-        config["version"].to_s
-      end
 
       #: () -> String
       def content

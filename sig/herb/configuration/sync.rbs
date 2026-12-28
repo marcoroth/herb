@@ -49,6 +49,9 @@ module Herb
       # : () -> Array[Change]
       def changes: () -> Array[Change]
 
+      # : () -> String
+      def configured_version: () -> String
+
       # The version decides which linter rules are on, so it is never synced. `herb upgrade`
       # has the linter check the new rules against the project before the version changes.
       #
@@ -70,9 +73,6 @@ module Herb
       def apply: (?overwrite: bool) -> Array[Change]
 
       private
-
-      # : () -> String
-      def configured_version: () -> String
 
       # : () -> String
       def content: () -> String

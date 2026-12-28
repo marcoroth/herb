@@ -69,6 +69,9 @@ module Herb
       # : (String) -> void
       def print_config_hint: (String) -> void
 
+      # : (Herb::Configuration::Sync) -> Array[[String, String]]
+      def outdated_settings: (Herb::Configuration::Sync) -> Array[[ String, String ]]
+
       # : (Watcher, Pipeline) -> Array[String]
       def index_files: (Watcher, Pipeline) -> Array[String]
 
