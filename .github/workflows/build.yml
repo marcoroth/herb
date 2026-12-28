@@ -128,7 +128,8 @@ jobs:
         ruby:
           - "3.3"
           - "3.4"
-          # TODO: Add 4.1 once our development dependencies with native extensions support it. Building them from source is not an option, since the Charm gems and `sorbet-static` cannot be built that way.
+          - "4.0"
+          - "4.1"
 
     steps:
       - name: Checkout
