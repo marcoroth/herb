@@ -12,16 +12,16 @@ void create_test_file(const char* filename, const char* content) {
   fclose(fp);
 }
 
-// Test that reading a non-existent file correctly exits
-// Note: Check verifies the exit code via tcase_add_exit_test, so no assertions.
-TEST(test_herb_read_file_nonexistent_exits)
+TEST(test_herb_read_file_nonexistent_returns_null)
   hb_allocator_T allocator = hb_allocator_with_malloc();
-  herb_read_file("non_existent_file.txt", &allocator);
+
+  ck_assert_ptr_null(herb_read_file("non_existent_file.txt", &allocator));
 END
 
-TEST(test_herb_read_file_directory_exits)
+TEST(test_herb_read_file_directory_returns_null)
   hb_allocator_T allocator = hb_allocator_with_malloc();
-  herb_read_file(".", &allocator);
+
+  ck_assert_ptr_null(herb_read_file(".", &allocator));
 END
 
 // Test reading from a file
@@ -45,8 +45,8 @@ TCase* io_tests(void) {
   TCase* io = tcase_create("IO");
 
   tcase_add_test(io, test_herb_read_file);
-  tcase_add_exit_test(io, test_herb_read_file_nonexistent_exits, 1);
-  tcase_add_exit_test(io, test_herb_read_file_directory_exits, 1);
+  tcase_add_test(io, test_herb_read_file_nonexistent_returns_null);
+  tcase_add_test(io, test_herb_read_file_directory_returns_null);
 
   return io;
 }
