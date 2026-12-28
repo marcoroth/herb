@@ -1,3 +1,4 @@
+#include "include/lexer/lexer.h"
 #include "include/lexer/lexer_peek_helpers.h"
 #include "include/lexer/token.h"
 #include "include/lib/hb_string.h"
