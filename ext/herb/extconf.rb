@@ -87,14 +87,12 @@ $srcs = core_src_files + herb_src_files + prism_src_files
 
 puts "Sources to be compiled: #{$srcs.inspect}"
 
-unless defined?(CROSS_COMPILING) && CROSS_COMPILING
-  abort("could not find prism.h") unless find_header("prism.h")
-  abort("could not find herb.h") unless find_header("herb.h")
+abort("could not find prism.h") unless find_header("prism.h")
+abort("could not find herb.h") unless find_header("herb.h")
 
-  abort("could not find nodes.h (run `ruby templates/template.rb` to generate the file)") unless find_header("nodes.h")
-  abort("could not find extension.h") unless find_header("extension.h")
-  abort("could not find extension_helpers.h") unless find_header("extension_helpers.h")
-end
+abort("could not find nodes.h (run `ruby templates/template.rb` to generate the file)") unless find_header("nodes.h")
+abort("could not find extension.h") unless find_header("extension.h")
+abort("could not find extension_helpers.h") unless find_header("extension_helpers.h")
 
 create_header
 create_makefile("#{extension_name}/#{extension_name}")

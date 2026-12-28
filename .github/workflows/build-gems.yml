@@ -75,6 +75,11 @@ jobs:
       - name: Render Templates
         run: bundle exec rake templates
 
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
       - name: Vendor Prism
         run: bundle exec rake prism:vendor
 

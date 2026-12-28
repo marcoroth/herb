@@ -1,4 +1,11 @@
 GIT
+  remote: https://github.com/marcoroth/rake-cross-compiler.git
+  revision: eb5540697633491056c0d8b5e2d2689c822750c3
+  specs:
+    rake-cross-compiler (0.0.1)
+      rake (>= 13.0)
+
+GIT
   remote: https://github.com/marcoroth/reactionview.git
   revision: f73fbf865251fda93f0f536941437c2fa625754b
   branch: herb-v0.11
@@ -8,13 +15,6 @@ GIT
       cruise (>= 0.3.0)
       herb (>= 0.11.0)
       websocket (~> 1.2)
-
-GIT
-  remote: https://github.com/marcoroth/rake-cross-compiler.git
-  revision: 0e6070af00050ce0fcb580e5478f92661dfe23e0
-  specs:
-    rake-cross-compiler (0.0.1)
-      rake (>= 13.0)
 
 GIT
   remote: https://github.com/ruby/prism.git
