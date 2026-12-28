@@ -29,17 +29,13 @@ jobs:
 
       - name: Install APT dependencies
         timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends libclang-rt-23-dev llvm-23
 
       - name: Install valgrind
         timeout-minutes: 5
         run: |-
           sudo apt install -y libc6-dbg
           sudo snap install --classic valgrind
-
-      - name: Install sanitizer runtime
-        timeout-minutes: 5
-        run: sudo apt-get install -y --no-install-recommends libclang-rt-23-dev llvm-23
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
