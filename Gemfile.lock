@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/marcoroth/rake-cross-compiler.git
-  revision: eb5540697633491056c0d8b5e2d2689c822750c3
+  revision: e619175dcee69a2ce6d6b251ccdd90bdc632bdd9
   specs:
     rake-cross-compiler (0.0.1)
       rake (>= 13.0)

@@ -41,6 +41,7 @@ end
 
 begin
   require "rake/extensiontask"
+  require "rake/cross/compiler"
 
   PLATFORMS = [
     "aarch64-linux-gnu",
