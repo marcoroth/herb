@@ -108,6 +108,9 @@ jobs:
       - name: Run C tests
         run: ./run_herb_tests
 
+      - name: Run C tests with sanitizers
+        run: make -j4 test_sanitize
+
       - name: Run allocation benchmark
         run: make bench_allocs
 

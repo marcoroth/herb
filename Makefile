@@ -20,6 +20,11 @@ test_sources = $(wildcard test/**/*.c)
 test_objects = $(test_sources:%.c=$(obj_dir)/%.o)
 non_main_objects = $(filter-out $(obj_dir)/src/main.o, $(objects))
 
+sanitize_exec = $(build_dir)/run_herb_tests_sanitize
+sanitize_obj_dir = $(build_dir)/obj-sanitize
+sanitize_objects = $(patsubst %.c,$(sanitize_obj_dir)/%.o,$(filter-out src/main.c, $(sources)) $(test_sources))
+sanitize_flags = -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
+
 bench_allocs_exec = bench_allocs
 bench_allocs_source = bench/bench_allocs.c
 
@@ -120,6 +125,15 @@ $(obj_dir)/test/%.o: test/%.c templates prism | $(obj_dir)
 test: $(test_objects) $(non_main_objects)
 	$(cc) $(test_objects) $(non_main_objects) $(test_cflags) $(test_ldflags) -o $(test_exec)
 
+$(sanitize_obj_dir)/%.o: %.c templates prism
+	@mkdir -p $(dir $@)
+	$(cc) -c $(test_cflags) $(sanitize_flags) $< -o $@
+
+.PHONY: test_sanitize
+test_sanitize: $(sanitize_objects)
+	$(cc) $(sanitize_objects) $(test_cflags) $(sanitize_flags) $(test_ldflags) -o $(sanitize_exec)
+	CK_FORK=no ASAN_OPTIONS=detect_leaks=1 ./$(sanitize_exec)
+
 .PHONY: bench_allocs
 bench_allocs: $(non_main_objects)
 	$(cc) $(bench_allocs_source) $(non_main_objects) $(flags) $(prism_ldflags) -o $(bench_allocs_exec)
@@ -127,8 +141,8 @@ bench_allocs: $(non_main_objects)
 
 .PHONY: clean
 clean:
-	rm -f $(exec) $(test_exec) $(bench_allocs_exec) $(lib_name) $(shared_lib_name) $(ruby_extension)
-	rm -rf $(obj_dir) $(extension_objects) lib/herb/*.bundle tmp
+	rm -f $(exec) $(test_exec) $(sanitize_exec) $(bench_allocs_exec) $(lib_name) $(shared_lib_name) $(ruby_extension)
+	rm -rf $(obj_dir) $(sanitize_obj_dir) $(extension_objects) lib/herb/*.bundle tmp
 	find src test -name '*.o' -delete
 	rm -rf $(prism_path)
 	rake prism:clean
