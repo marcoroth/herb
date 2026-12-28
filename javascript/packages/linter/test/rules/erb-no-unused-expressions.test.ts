@@ -653,4 +653,131 @@ describe("ERBNoUnusedExpressionsRule", () => {
       <% selected %>
     `)
   })
+
+  describe("block return values", () => {
+    const summaryError = "Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression."
+
+    test.each([
+      'data = Rails.cache.fetch("key") do',
+      "@rows = items.map do |item|",
+      "rows ||= items.flat_map do |item|",
+      "rows = items.map.with_index do |item, index|",
+      "formatter = ->(item) do",
+    ])("passes for the last expression of `%s`", (call) => {
+      expectNoOffenses(dedent`
+        <% ${call} %>
+          <% count = 1 %>
+
+          <% stats.summary %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the last expression of a block with a chained call", () => {
+      expectNoOffenses(dedent`
+        <%= items.map do |item| %>
+          <% item.name %>
+        <% end.to_sentence %>
+      `)
+    })
+
+    test("passes for the last expression of a block passed as an argument", () => {
+      expectNoOffenses(dedent`
+        <% concat(items.sum do |item| %>
+          <% item.price %>
+        <% end) %>
+      `)
+    })
+
+    test("passes for the last expression of a block with a fallback", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch do %>
+          <% stats.summary %>
+        <% end || {} %>
+      `)
+    })
+
+    test("passes for reads as the last expression of an assigned block", () => {
+      expectNoOffenses(dedent`
+        <% user = fetch do %>
+          <% @user %>
+        <% end %>
+        <% limit = fetch do %>
+          <% LIMIT %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the last expression of an assigned brace block", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch { %>
+          <% stats.summary %>
+        <% } %>
+      `)
+    })
+
+    test("fails for an expression that isn't last in the block", () => {
+      expectError(summaryError, [2, 5])
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% stats.summary %>
+          <% stats.total %>
+        <% end %>
+      `)
+    })
+
+    test("fails for an expression before the last statement of the same tag", () => {
+      expectError(summaryError, [2, 5])
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% stats.summary; stats.total %>
+        <% end %>
+      `)
+    })
+
+    test.each(["Text", "<p></p>", "<%= stats.total %>", ""])("fails when `%s` follows the expression on its own line", (content) => {
+      expectError(summaryError, [2, 5])
+
+      assertOffenses(`<% data = fetch do %>\n  <% stats.summary %>\n  ${content}\n<% end %>\n`)
+    })
+
+    test.each([
+      "result = items.each do |item|",
+      "result = items.each_with_index do |item, index|",
+      "result = 3.times do",
+      "items.each do |item|",
+    ])("fails for the last expression of `%s`, which ignores the block's value", (call) => {
+      expectError(summaryError, [2, 5])
+
+      assertOffenses(dedent`
+        <% ${call} %>
+          <% stats.summary %>
+        <% end %>
+      `)
+    })
+
+    test("fails when the result of the block call isn't used", () => {
+      expectError(summaryError, [2, 5])
+      expectError(summaryError, [5, 5])
+      expectError(summaryError, [8, 5])
+      expectError(summaryError, [11, 5])
+
+      assertOffenses(dedent`
+        <% custom_helper do %>
+          <% stats.summary %>
+        <% end %>
+        <% custom_helper do %>
+          <% stats.summary %>
+        <% end if visible? %>
+        <%= custom_helper do %>
+          <% stats.summary %>
+        <% end %>
+        <% visible? && custom_helper do %>
+          <% stats.summary %>
+        <% end %>
+      `)
+    })
+  })
 })

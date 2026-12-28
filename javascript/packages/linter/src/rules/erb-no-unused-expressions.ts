@@ -4,6 +4,7 @@ import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { isERBOutputNode, isPrismNodeType } from "@herb-tools/core"
 import { isAssignmentNode, isAttributeWriteCall, isDebugOutputCall, isSleepCall, isStringEvalCall, isCallOnLocal, isSlotSetterCall, blockArgumentNames, SIDE_EFFECT_METHODS } from "../utils/prism-rule-utils.js"
+import { blockValueTag, usesBlockCallResult } from "../utils/block-value-utils.js"
 import { StateScopeMap } from "../utils/state-directives-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -116,6 +117,7 @@ class UnusedExpressionCollector extends PrismVisitor {
 class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
   private exemptLocalNames: Set<string> = new Set()
   private blockLocalNames: Set<string> = new Set()
+  private readonly blockValueTags = new Set<ERBContentNode>()
   private states: StateScopeMap
   private scopeStack: (ERBBlockNode | null)[] = [null]
 
@@ -130,6 +132,9 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
   }
 
   visitERBBlockNode(node: ERBBlockNode): void {
+    const valueTag = usesBlockCallResult(node) ? blockValueTag(node) : null
+    if (valueTag) this.blockValueTags.add(valueTag)
+
     this.scopeStack.push(node)
 
     const prismNode = node.prismNode
@@ -169,6 +174,7 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
 
   visitERBContentNode(node: ERBContentNode): void {
     if (isERBOutputNode(node)) return
+    if (this.blockValueTags.has(node)) return
 
     const prismNode = node.prismNode
     if (!prismNode) return
