@@ -13,10 +13,11 @@ module Engine
 
       FLOAT_DEFAULT = "The state `rate` has a Float default. Ruby and JavaScript disagree on how to print a float, so the server and the client would render different text." #: String
 
+      # TODO: Drop the `to_a` once we drop Ruby 3.3.
       THREE_BAD_STATES = <<~ERB
         <h1>Report</h1>
         <%# herb:state (rate: 1.0, draft: { title: "" }, tally: []) %>
-        <div><%= rate %><%= draft %><%= tally %></div>
+        <div><%= rate %><%= draft.to_a %><%= tally %></div>
       ERB
 
       THREE_FAMILIES = <<~ERB
