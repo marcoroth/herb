@@ -329,6 +329,44 @@ export function openedBlockCall(node: ERBBlockNode): PrismNode | null {
   return finder.call
 }
 
+// Methods that call their block for its side effects and never read what it returns.
+const BLOCK_VALUE_IGNORING_METHODS = new Set([
+  "cycle",
+  "downto",
+  "each",
+  "each_char",
+  "each_cons",
+  "each_entry",
+  "each_index",
+  "each_key",
+  "each_line",
+  "each_pair",
+  "each_slice",
+  "each_value",
+  "each_with_index",
+  "each_with_object",
+  "find_each",
+  "find_in_batches",
+  "in_batches",
+  "loop",
+  "reverse_each",
+  "step",
+  "tap",
+  "times",
+  "upto",
+])
+
+/**
+ * Whether a call discards the return value of its block, as in `items.each do |item|`. For `with_index`
+ * it depends on the enumerator it is called on: `each.with_index` discards the value, `map.with_index` doesn't.
+ */
+export function ignoresBlockValue(call: PrismNode | null | undefined): boolean {
+  if (!isPrismNodeType(call, "CallNode")) return false
+  if (call.name === "with_index") return ignoresBlockValue(call.receiver)
+
+  return BLOCK_VALUE_IGNORING_METHODS.has(call.name)
+}
+
 const STORED_BLOCK_METHODS = new Set(["content_for", "provide"])
 
 /**
