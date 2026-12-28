@@ -121,12 +121,6 @@ GEM
     erb (6.0.4)
     erubi (1.13.1)
     ffi (1.17.3)
-    ffi (1.17.3-aarch64-linux-gnu)
-    ffi (1.17.3-aarch64-linux-musl)
-    ffi (1.17.3-arm64-darwin)
-    ffi (1.17.3-x86_64-darwin)
-    ffi (1.17.3-x86_64-linux-gnu)
-    ffi (1.17.3-x86_64-linux-musl)
     fileutils (1.8.0)
     glamour (0.3.0-aarch64-linux-gnu)
     glamour (0.3.0-aarch64-linux-musl)
@@ -326,17 +320,18 @@ DEPENDENCIES
   actionview (~> 8.1)
   benchmark
   charm
-  cruise
+  cruise (~> 0.4)
   css_inline (~> 0.21)
   digest (~> 3.2)
   erubi
+  ffi (~> 1.17)
   herb!
   irb (~> 1.18)
-  lightningcss (~> 1.33)
+  lightningcss (~> 1.33, >= 1.33.0.4)
   lz_string
   maxitest (~> 6.0)
   minitest-difftastic (~> 0.2)
-  nokogiri (~> 1.19)
+  nokogiri (~> 1.20)
   oxc (~> 0.164.0)
   parallel (~> 1.27)
   prism!
@@ -347,13 +342,13 @@ DEPENDENCIES
   rbs-inline (~> 0.14)
   reactionview!
   reline (~> 0.7)
-  rolldown (~> 1.2)
+  rolldown (~> 1.6)
   sorbet
   steep (~> 2.1)
   turbo-rails (~> 2.0)
   webrick (~> 1.9)
   websocket (~> 1.2)
-  yerba (~> 0.10)
+  yerba (~> 0.11)
 
 BUNDLED WITH
-   4.1.4
+  4.1.4
