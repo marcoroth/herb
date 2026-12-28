@@ -1,6 +1,6 @@
 import { RUBY_KEYWORDS } from "./ruby-keywords.js"
 
-import { PrismVisitor, PrismNodes } from "./prism/index.js"
+import { PrismVisitor, PrismNodes, isPrismNodeType } from "./prism/index.js"
 import { viewHelperExists } from "./action-view-helpers.js"
 
 import type { PrismLocation } from "./prism/index.js"
@@ -42,6 +42,16 @@ export class RubyReferenceCollector extends PrismVisitor {
     this.push(this.localReads, node.name, node.location)
 
     this.visitChildNodes(node)
+  }
+
+  override visitImplicitNode(node: PrismNodes.ImplicitNode): void {
+    if (isPrismNodeType(node.value, "LocalVariableReadNode")) {
+      const { startOffset, length } = node.value.location
+
+      this.localReads.push({ name: node.value.name, startOffset, length: length - 1 })
+    } else {
+      this.visitChildNodes(node)
+    }
   }
 
   override visitLocalVariableWriteNode(node: PrismNodes.LocalVariableWriteNode): void {

@@ -397,5 +397,57 @@ module Analyze
         <%# locals: (user:,) %>
       HTML
     end
+
+    PINNED_TITLE = "<% case @row %><% in {a: ^title} %>x<% end %>"
+
+    test "pinning a declared local in a pattern" do
+      result = assert_parsed_snapshot("<%# locals: (title:) %>#{PINNED_TITLE}", strict_locals: true)
+
+      assert_empty result.errors
+    end
+
+    test "pinning a declared local without the strict_locals option" do
+      result = assert_parsed_snapshot("<%# locals: (title:) %>#{PINNED_TITLE}")
+
+      assert_empty result.errors
+    end
+
+    test "pinning a local that is declared at the end of the template" do
+      assert_empty Herb.parse("#{PINNED_TITLE}<%# locals: (title:) %>").errors
+    end
+
+    test "pinning a local that is declared inside an open tag" do
+      assert_empty Herb.parse("<div <%# locals: (title:) %>></div>#{PINNED_TITLE}").errors
+    end
+
+    test "pinning a local that is declared as the keyword rest" do
+      assert_empty Herb.parse("<%# locals: (**title) %>#{PINNED_TITLE}").errors
+    end
+
+    test "pinning a local that is assigned in another default" do
+      assert_empty Herb.parse("<%# locals: (other: (title = 1)) %>#{PINNED_TITLE}").errors
+    end
+
+    test "pinning a declared local with multi-byte characters in its name" do
+      assert_empty Herb.parse("<%# locals: (ünïcode:) %><% case @row %><% in {a: ^ünïcode} %>x<% end %>").errors
+    end
+
+    test "pinning a local that is not declared" do
+      assert_parsed_snapshot("<%# locals: (other:) %>#{PINNED_TITLE}", strict_locals: true)
+    end
+
+    test "pinning a local that is not declared without the strict_locals option" do
+      assert_parsed_snapshot("<%# locals: (other:) %>#{PINNED_TITLE}")
+    end
+
+    test "pinning a local that only a second declaration names" do
+      messages = Herb.parse("<%# locals: (other:) %><%# locals: (title:) %>#{PINNED_TITLE}").errors.map(&:message)
+
+      assert_equal ["no_local_variable: title: no such local variable"], messages
+    end
+
+    test "a declared local is a local read in the prism program and the prism nodes" do
+      assert_parsed_snapshot("<%# locals: (title:) %><%= title %><%= title.size %><%= other %>", strict_locals: true, prism_program: true, prism_nodes: true)
+    end
   end
 end

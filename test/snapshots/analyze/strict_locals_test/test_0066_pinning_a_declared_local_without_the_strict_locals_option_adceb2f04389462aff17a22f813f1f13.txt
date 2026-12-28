@@ -1,0 +1,33 @@
+---
+source: "Analyze::StrictLocalsTest#test_0066_pinning a declared local without the strict_locals option"
+input: "<%# locals: (title:) %><% case @row %><% in {a: ^title} %>x<% end %>"
+---
+@ DocumentNode (location: (1:0)-(1:68))
+└── children: (2 items)
+    ├── @ ERBCommentNode (location: (1:0)-(1:23))
+    │   ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+    │   ├── content: " locals: (title:) " (location: (1:3)-(1:21))
+    │   └── tag_closing: "%>" (location: (1:21)-(1:23))
+    │
+    └── @ ERBCaseMatchNode (location: (1:23)-(1:68))
+        ├── tag_opening: "<%" (location: (1:23)-(1:25))
+        ├── content: " case @row " (location: (1:25)-(1:36))
+        ├── tag_closing: "%>" (location: (1:36)-(1:38))
+        ├── children: []
+        ├── conditions: (1 item)
+        │   └── @ ERBInNode (location: (1:38)-(1:58))
+        │       ├── tag_opening: "<%" (location: (1:38)-(1:40))
+        │       ├── content: " in {a: ^title} " (location: (1:40)-(1:56))
+        │       ├── tag_closing: "%>" (location: (1:56)-(1:58))
+        │       ├── then_keyword: ∅
+        │       └── statements: (1 item)
+        │           └── @ HTMLTextNode (location: (1:58)-(1:59))
+        │               └── content: "x"
+        │
+        │
+        ├── else_clause: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:59)-(1:68))
+                ├── tag_opening: "<%" (location: (1:59)-(1:61))
+                ├── content: " end " (location: (1:61)-(1:66))
+                └── tag_closing: "%>" (location: (1:66)-(1:68))

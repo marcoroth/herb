@@ -1,0 +1,48 @@
+---
+source: "Analyze::StrictLocalsTest#test_0072_pinning a local that is not declared"
+input: "<%# locals: (other:) %><% case @row %><% in {a: ^title} %>x<% end %>"
+options: {strict_locals: true}
+---
+@ DocumentNode (location: (1:0)-(1:68))
+├── errors: (1 error)
+│   └── @ RubyParseError (location: (1:49)-(1:54))
+│       ├── message: "no_local_variable: title: no such local variable"
+│       ├── error_message: "title: no such local variable"
+│       ├── diagnostic_id: "no_local_variable"
+│       └── level: "syntax"
+│
+└── children: (2 items)
+    ├── @ ERBStrictLocalsNode (location: (1:0)-(1:23))
+    │   ├── tag_opening: "<%#" (location: (1:0)-(1:3))
+    │   ├── content: " locals: (other:) " (location: (1:3)-(1:21))
+    │   ├── tag_closing: "%>" (location: (1:21)-(1:23))
+    │   └── locals: (1 item)
+    │       └── @ RubyParameterNode (location: (1:13)-(1:19))
+    │           ├── name: "other" (location: (1:13)-(1:19))
+    │           ├── default_value: ∅
+    │           ├── kind: "keyword"
+    │           └── required: true
+    │
+    │
+    └── @ ERBCaseMatchNode (location: (1:23)-(1:68))
+        ├── tag_opening: "<%" (location: (1:23)-(1:25))
+        ├── content: " case @row " (location: (1:25)-(1:36))
+        ├── tag_closing: "%>" (location: (1:36)-(1:38))
+        ├── children: []
+        ├── conditions: (1 item)
+        │   └── @ ERBInNode (location: (1:38)-(1:58))
+        │       ├── tag_opening: "<%" (location: (1:38)-(1:40))
+        │       ├── content: " in {a: ^title} " (location: (1:40)-(1:56))
+        │       ├── tag_closing: "%>" (location: (1:56)-(1:58))
+        │       ├── then_keyword: ∅
+        │       └── statements: (1 item)
+        │           └── @ HTMLTextNode (location: (1:58)-(1:59))
+        │               └── content: "x"
+        │
+        │
+        ├── else_clause: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:59)-(1:68))
+                ├── tag_opening: "<%" (location: (1:59)-(1:61))
+                ├── content: " end " (location: (1:61)-(1:66))
+                └── tag_closing: "%>" (location: (1:66)-(1:68))

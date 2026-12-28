@@ -264,6 +264,43 @@ describe("DocumentHighlightProvider", () => {
       expect(shadowed[1].kind).toBe(DocumentHighlightKind.Read)
     })
 
+    it("highlights a strict local pinned in a pattern", () => {
+      const content = dedent`
+        <%# locals: (title:) %>
+        <% case @row %>
+        <% in { a: ^title } %>
+          <%= title %>
+        <% end %>
+      `
+
+      const highlights = getHighlights(content, 0, 15)
+
+      expect(highlights.map(highlight => highlight.range.start.line)).toEqual([0, 2, 3])
+    })
+
+    it("keeps a brace block parameter that shadows a strict local out of its group", () => {
+      const content = dedent`
+        <%# locals: (title:, items:) %>
+        <%= items.map { |title| title } %>
+        <%= title %>
+      `
+
+      expect(getHighlights(content, 0, 15).map(highlight => highlight.range.start.line)).toEqual([0, 2])
+      expect(getHighlights(content, 1, 26).map(highlight => highlight.range.start.line)).toEqual([1, 1])
+    })
+
+    it("keeps reads after a reassigned strict local with the assignment", () => {
+      const content = dedent`
+        <%# locals: (title:) %>
+        <%= title %>
+        <% title = 1 %>
+        <%= title %>
+      `
+
+      expect(getHighlights(content, 0, 15).map(highlight => highlight.range.start.line)).toEqual([0, 1])
+      expect(getHighlights(content, 3, 6).map(highlight => highlight.range.start.line)).toEqual([2, 3])
+    })
+
     it("ignores a template without a strict locals declaration", () => {
       const content = "<p><%= title %></p>"
       const highlights = getHighlights(content, 0, 9)

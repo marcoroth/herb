@@ -134,6 +134,10 @@ module Herb
     # : () -> Hash[Symbol, untyped]
     def default_parser_options: () -> Hash[Symbol, untyped]
 
-    def ensure_valid_ruby!: (untyped source) -> untyped
+    # : (String, ?String?) -> void
+    def ensure_valid_ruby!: (String, ?String?) -> void
+
+    # : (String) -> Array[Symbol]
+    def strict_local_names: (String) -> Array[Symbol]
   end
 end

@@ -1,4 +1,5 @@
 #include "../include/analyze/analyze.h"
+#include "../include/analyze/strict_locals.h"
 #include "../include/ast/ast_node.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
@@ -78,6 +79,8 @@ static pm_visit_result_t search_missing_node_before(const pm_node_t* node, void*
 
 static void parse_erb_content_errors(
   AST_NODE_T* erb_node,
+  const AST_DOCUMENT_NODE_T* document,
+  const char* source,
   const source_offsets_T* source_offsets,
   const parser_options_T* parser_options,
   hb_allocator_T* allocator
@@ -94,6 +97,7 @@ static void parse_erb_content_errors(
   pm_options_t* options = pm_options_new();
   pm_options_partial_script_set(options, true);
   herb_prism_options_set_ruby_version(options, parser_options);
+  herb_prism_options_declare_strict_locals(options, document, source, parser_options);
   pm_parser_t* parser = herb_prism_parser_new_with_options(arena, (const uint8_t*) content, strlen(content), options);
 
   pm_node_t* root = pm_parse(parser);
@@ -187,7 +191,7 @@ void herb_analyze_parse_errors(
 
           if (erb_node && !contains_node(reparsed_nodes, erb_node)) {
             if (reparsed_nodes) { hb_array_pointer_append(reparsed_nodes, erb_node); }
-            parse_erb_content_errors(erb_node, source_offsets, parser_options, allocator);
+            parse_erb_content_errors(erb_node, document, source, source_offsets, parser_options, allocator);
           }
 
           continue;

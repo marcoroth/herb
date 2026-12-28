@@ -1,0 +1,5 @@
+---
+source: "Engine::StrictLocalsTest#test_0007_pinning a local that is not declared raises"
+input: "<%# locals: (other:) %><% case { a: \"hi\" } %><% in { a: ^title } %>yes<% else %>no<% end %>"
+---
+[source]:1:58: no_local_variable: title: no such local variable

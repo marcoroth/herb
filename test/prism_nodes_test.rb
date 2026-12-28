@@ -198,4 +198,11 @@ class PrismNodesTest < Minitest::Spec
       error.message
     )
   end
+
+  test "reparsing keeps a declared strict local a local read" do
+    template = "<%# locals: (title:) %><% case @row %><% in {a: ^title} %><%= title %><% end %>"
+
+    assert_equal loaded(template), reparsed(template, ast_compatible: true)
+    assert_equal loaded(template), reparsed(template, ast_compatible: false)
+  end
 end

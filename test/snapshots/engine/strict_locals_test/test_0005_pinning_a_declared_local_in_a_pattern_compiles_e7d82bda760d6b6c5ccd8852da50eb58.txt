@@ -1,0 +1,6 @@
+---
+source: "Engine::StrictLocalsTest#test_0005_pinning a declared local in a pattern compiles"
+input: "<%# locals: (title:) %><% case { a: \"hi\" } %><% in { a: ^title } %>yes<% else %>no<% end %>"
+---
+_buf = ::String.new; case { a: "hi" } ; in { a: ^title } ; _buf << 'yes'.freeze; else; _buf << 'no'.freeze; end;
+_buf.to_s

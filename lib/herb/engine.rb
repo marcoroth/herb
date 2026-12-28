@@ -152,7 +152,7 @@ module Herb
       end
 
       if properties.fetch(:validate_ruby, false)
-        ensure_valid_ruby!(@src)
+        ensure_valid_ruby!(@src, input)
       end
 
       @src.freeze
@@ -551,7 +551,8 @@ module Herb
       Herb.configuration.engine_option("parser_options", fallback)
     end
 
-    def ensure_valid_ruby!(source)
+    #: (String, ?String?) -> void
+    def ensure_valid_ruby!(source, input = nil)
       RubyVM::InstructionSequence.compile(source)
     rescue SyntaxError => e
       return if e.message.include?("Invalid yield")
@@ -564,13 +565,23 @@ module Herb
 
       raise InvalidRubyError.new("Compiled template produced invalid Ruby:\n  - #{e.message}", compiled_source: @src) unless defined?(Prism)
 
-      prism_result = Prism.parse(@src)
+      prism_result = input ? Prism.parse(@src, scopes: [strict_local_names(input)]) : Prism.parse(@src)
       syntax_errors = prism_result.errors.reject { |error| error.type == :invalid_yield }
 
       if syntax_errors.any?
         details = syntax_errors.map { |error| "  - #{error.message} (line #{error.location.start_line})" }.join("\n")
         raise InvalidRubyError.new("Compiled template produced invalid Ruby:\n#{details}", compiled_source: @src)
       end
+    end
+
+    #: (String) -> Array[Symbol]
+    def strict_local_names(input)
+      nodes = [::Herb.parse(input, **parse_options, strict_locals: true).value] #: Array[untyped]
+      nodes.each { |node| nodes.concat(node.compact_child_nodes) }
+
+      declaration = nodes.grep(AST::ERBStrictLocalsNode).first
+
+      declaration ? declaration.locals.filter_map { |local| local.name&.value&.to_sym } : []
     end
   end
 end
