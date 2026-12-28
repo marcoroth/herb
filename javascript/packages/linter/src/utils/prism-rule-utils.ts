@@ -356,15 +356,38 @@ const BLOCK_VALUE_IGNORING_METHODS = new Set([
   "upto",
 ])
 
+// Methods that return an enumerator without a block, and whose result depends on what the block returns.
+const BLOCK_VALUE_ENUMERATORS = new Set([
+  "collect",
+  "filter",
+  "filter_map",
+  "find_index",
+  "flat_map",
+  "group_by",
+  "map",
+  "max_by",
+  "min_by",
+  "partition",
+  "reject",
+  "select",
+  "sort_by",
+])
+
 /**
- * Whether a call discards the return value of its block, as in `items.each do |item|`. For `with_index`
- * it depends on the enumerator it is called on: `each.with_index` discards the value, `map.with_index` doesn't.
+ * Whether a call discards the return value of its block, as in `items.each do |item|`. An index method
+ * passes the value on to the enumerator it is called on: `each.with_index` discards it, `map.with_index`
+ * and `map.each_with_index` don't.
  */
 export function ignoresBlockValue(call: PrismNode | null | undefined): boolean {
   if (!isPrismNodeType(call, "CallNode")) return false
   if (call.name === "with_index") return ignoresBlockValue(call.receiver)
+  if (call.name === "each_with_index" && isBlockValueEnumerator(call.receiver)) return false
 
   return BLOCK_VALUE_IGNORING_METHODS.has(call.name)
+}
+
+function isBlockValueEnumerator(node: PrismNode | null | undefined): boolean {
+  return isPrismNodeType(node, "CallNode") && !node.block && !node.arguments_ && BLOCK_VALUE_ENUMERATORS.has(node.name)
 }
 
 const STORED_BLOCK_METHODS = new Set(["content_for", "provide"])

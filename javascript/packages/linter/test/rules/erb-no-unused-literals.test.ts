@@ -828,5 +828,65 @@ describe("ERBNoUnusedLiteralsRule", () => {
         <% end %>
       `)
     })
+
+    test.each([
+      "items.map do |item|",
+      "items.flat_map do |item|",
+      "items.filter_map do |item|",
+      "items.to_h do |item|",
+      "items.reduce do |memo, item|",
+      "items.inject({}) do |memo, item|",
+      "items.sort_by do |item|",
+      "items.group_by do |item|",
+      "items.select do |item|",
+      "items.reject do |item|",
+      "items.sum do |item|",
+      "items.map.with_index do |item, index|",
+      "items.map.each_with_index do |item, index|",
+      'Rails.cache.fetch("key") do',
+      "custom_helper do",
+      "builder.custom_method do |item|",
+    ])("passes for the last expression of `%s`", (call) => {
+      expectNoOffenses(dedent`
+        <% result = ${call} %>
+          <% {name: name} %>
+        <% end %>
+
+        <% ${call} %>
+          <% {name: name} %>
+        <% end %>
+      `)
+    })
+
+    test.each([
+      "items.each do |item|",
+      "items.each_with_index do |item, index|",
+      "items.active.each_with_index do |item, index|",
+      "items.each_with_object({}) do |item, memo|",
+      "items.each.with_index(1) do |item, index|",
+      "3.times do |index|",
+      "1.upto(3) do |index|",
+      "3.downto(1) do |index|",
+      "loop do",
+    ])("fails for the last expression of `%s`", (call) => {
+      expectError("Avoid using silent ERB tags for literals. `{name: name}` is evaluated but never used or output.", [2, 5])
+
+      assertOffenses(dedent`
+        <% ${call} %>
+          <% {name: name} %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal that isn't last in a map block", () => {
+      expectError("Avoid using silent ERB tags for literals. `{name: item.name}` is evaluated but never used or output.", [2, 5])
+
+      assertOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% {name: item.name} %>
+          <% [item.name, item.count] %>
+        <% end %>
+      `)
+    })
   })
 })
