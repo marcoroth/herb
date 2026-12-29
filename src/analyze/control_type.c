@@ -1,8 +1,6 @@
 #include "../include/analyze/control_type.h"
-#include "../include/analyze/analyze.h"
 #include "../include/analyze/analyzed_ruby.h"
 #include "../include/analyze/helpers.h"
-#include "../include/ast/ast_node.h"
 #include "../include/errors.h"
 #include "../include/lib/hb_array.h"
 

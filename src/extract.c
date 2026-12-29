@@ -5,7 +5,6 @@
 #include "include/lib/hb_array.h"
 #include "include/lib/hb_buffer.h"
 #include "include/lib/hb_string.h"
-#include "include/lib/string.h"
 #include "include/prism/prism_helpers.h"
 #include "include/util/source_length.h"
 #include "include/util/util.h"

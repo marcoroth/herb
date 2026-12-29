@@ -1,5 +1,4 @@
 #include "../include/analyze/builders.h"
-#include "../include/analyze/analyze.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/lexer/token_struct.h"
 #include "../include/lib/hb_allocator.h"
