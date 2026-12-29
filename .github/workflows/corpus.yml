@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: corpus-${{ github.ref }}
@@ -172,34 +171,13 @@ jobs:
             --expected .github/corpus-expectations.yml \
             "${flags[@]}" | tee comparison.txt
 
-      - name: Comment on the pull request
+      - name: Upload the comment
         if: (!cancelled()) && github.event_name == 'pull_request' && hashFiles('comment.md') != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
-        run: |-
-          if [ "$FROM_FORK" = "true" ]; then
-            echo "Pull request comes from a fork, so the token cannot comment. Report follows."
-            echo
-
-            cat comment.md
-
-            exit 0
-          fi
-
-          existing=$(gh api "repos/${{ github.repository }}/issues/$NUMBER/comments" \
-            --jq 'map(select(.body | contains("<!-- corpus-report -->"))) | .[0].id // empty')
-
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -F body=@comment.md >/dev/null
-            echo "Updated comment $existing."
-          elif grep -q "<!-- corpus-no-changes -->" comment.md; then
-            echo "No outcome changes; not posting a comment."
-          else
-            gh pr comment "$NUMBER" --body-file comment.md
-            echo "Posted a new comment."
-          fi
+        uses: actions/upload-artifact@v7
+        with:
+          name: corpus-comment-analyze
+          path: comment.md
+          retention-days: 1
 
       - name: Job summary
         if: always()
@@ -398,43 +376,15 @@ jobs:
           exit 1 if change > threshold
           RUBY
 
-      - name: Comment on the pull request
+      - name: Upload the comment
         if: (!cancelled()) && github.event_name == 'pull_request' && hashFiles('performance-comparison-complete') != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
-        run: |-
-          existing=$(gh api "repos/${{ github.repository }}/issues/$NUMBER/comments" \
-            --jq 'map(select(.body | contains("<!-- corpus-performance-report -->"))) | .[0].id // empty')
-
-          if [ ! -f performance-comment.md ]; then
-            if [ -n "$existing" ] && [ "$FROM_FORK" != "true" ]; then
-              gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$existing"
-              echo "Removed obsolete performance comment $existing."
-            else
-              echo "Performance changed by no more than 5%; not posting a comment."
-            fi
-
-            exit 0
-          fi
-
-          if [ "$FROM_FORK" = "true" ]; then
-            echo "Pull request comes from a fork, so the token cannot comment. Report follows."
-            echo
-
-            cat performance-comment.md
-
-            exit 0
-          fi
-
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -F body=@performance-comment.md >/dev/null
-            echo "Updated comment $existing."
-          else
-            gh pr comment "$NUMBER" --body-file performance-comment.md
-            echo "Posted a new comment."
-          fi
+        uses: actions/upload-artifact@v7
+        with:
+          name: corpus-comment-performance
+          path: |-
+            performance-comment.md
+            performance-comparison-complete
+          retention-days: 1
 
       - name: Job summary
         if: always()
@@ -736,35 +686,17 @@ jobs:
             --head "$HEAD_SHA" \
             --out linter-comment.md
 
-      - name: Comment on the pull request
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
-        run: |-
-          if [ "$FROM_FORK" = "true" ]; then
-            echo "Pull request comes from a fork, so the token cannot comment. The report is in the job summary."
-            exit 0
-          fi
+      - name: Mark the comparison as complete
+        run: touch linter-comparison-complete
 
-          comments=$(gh api --paginate "repos/${{ github.repository }}/issues/$NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id')
-          existing=${comments%%$'\n'*}
-
-          if [ ! -f linter-comment.md ]; then
-            if [ -n "$existing" ]; then
-              gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$existing"
-              echo "Removed obsolete linter comment $existing."
-            else
-              echo "No linter rule was added or changed; not posting a comment."
-            fi
-          elif [ -n "$existing" ]; then
-            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -F body=@linter-comment.md >/dev/null
-            echo "Updated comment $existing."
-          else
-            gh pr comment "$NUMBER" --body-file linter-comment.md
-            echo "Posted a new comment."
-          fi
+      - name: Upload the comment
+        uses: actions/upload-artifact@v7
+        with:
+          name: corpus-comment-linter
+          path: |-
+            linter-comment.md
+            linter-comparison-complete
+          retention-days: 1
 
       - name: Job summary
         if: always()
@@ -989,3 +921,88 @@ jobs:
             javascript-failures.txt
           if-no-files-found: ignore
           retention-days: 30
+
+  comment:
+    name: Comment
+    needs: [analyze, performance, linter]
+    if: (!cancelled()) && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      pull-requests: write
+
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+
+    steps:
+      - name: Download the comments
+        id: download
+        uses: actions/download-artifact@v8
+        with:
+          pattern: corpus-comment-*
+          path: comments
+          merge-multiple: true
+
+      - name: Comment the outcome changes
+        if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/comment.md') != ''
+        run: |-
+          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-report -->"))) | .id')
+          existing=${comments%%$'\n'*}
+
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comments/comment.md >/dev/null
+            echo "Updated comment $existing."
+          elif grep -q "<!-- corpus-no-changes -->" comments/comment.md; then
+            echo "No outcome changes; not posting a comment."
+          else
+            gh pr comment "$NUMBER" --body-file comments/comment.md
+            echo "Posted a new comment."
+          fi
+
+      - name: Comment the performance change
+        if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/performance-comparison-complete') != ''
+        run: |-
+          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-performance-report -->"))) | .id')
+          existing=${comments%%$'\n'*}
+
+          if [ ! -f comments/performance-comment.md ]; then
+            if [ -n "$existing" ]; then
+              gh api -X DELETE "repos/$GH_REPO/issues/comments/$existing"
+              echo "Removed obsolete performance comment $existing."
+            else
+              echo "Performance changed by no more than 5%; not posting a comment."
+            fi
+          elif [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comments/performance-comment.md >/dev/null
+            echo "Updated comment $existing."
+          else
+            gh pr comment "$NUMBER" --body-file comments/performance-comment.md
+            echo "Posted a new comment."
+          fi
+
+      - name: Comment the linter offenses
+        if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/linter-comparison-complete') != ''
+        run: |-
+          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id')
+          existing=${comments%%$'\n'*}
+
+          if [ ! -f comments/linter-comment.md ]; then
+            if [ -n "$existing" ]; then
+              gh api -X DELETE "repos/$GH_REPO/issues/comments/$existing"
+              echo "Removed obsolete linter comment $existing."
+            else
+              echo "No linter rule was added or changed; not posting a comment."
+            fi
+          elif [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comments/linter-comment.md >/dev/null
+            echo "Updated comment $existing."
+          else
+            gh pr comment "$NUMBER" --body-file comments/linter-comment.md
+            echo "Posted a new comment."
+          fi
