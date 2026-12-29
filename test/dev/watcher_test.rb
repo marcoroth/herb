@@ -65,6 +65,21 @@ module Dev
       end
     end
 
+    test "a configuration it can't use leaves the watched templates as they are" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "index.html.erb", "<p>Old</p>")
+        watcher.index
+        write(root, ".herb.yml", "files:\n  include: \"**/*.erb\"\n")
+
+        assert_raises(NoMethodError) { watcher.reconfigure(Herb::Configuration.load(root)) }
+
+        write(root, "index.html.erb", "<p>New</p>")
+        watcher.send(:handle, RawEvent.new("modified", path))
+
+        assert_equal [[:changed, "index.html.erb"]], summary(events)
+      end
+    end
+
     test "indexes the templates it finds and remembers their content" do
       with_watcher do |root, watcher, _events|
         path = write(root, "app/views/posts/index.html.erb", "<p>Hi</p>")

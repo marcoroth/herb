@@ -90,8 +90,8 @@ module Herb
       # : (Watcher::Event, Watcher, Pipeline) -> void
       def reload_config: (Watcher::Event, Watcher, Pipeline) -> void
 
-      # : (Watcher::Event) -> Herb::Configuration
-      def load_changed_config: (Watcher::Event) -> Herb::Configuration
+      # : () -> Herb::Configuration
+      def load_changed_config: () -> Herb::Configuration
 
       # : (Watcher::Event, Classifier::Classification?) -> void
       def paint: (Watcher::Event, Classifier::Classification?) -> void

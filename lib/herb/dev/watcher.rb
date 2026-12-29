@@ -74,6 +74,7 @@ module Herb
       #: (Herb::Configuration, ?String) -> Integer
       def reconfigure(config, path = @root)
         known = @file_states
+        file_paths = config.find_files(path)
 
         @config = config
         @include_patterns = config.file_include_patterns
@@ -81,7 +82,7 @@ module Herb
         @file_states = {}
         @directories = Set.new
 
-        config.find_files(path).each do |file_path|
+        file_paths.each do |file_path|
           track(file_path, known[file_path] || File.read(file_path))
         rescue StandardError
           nil

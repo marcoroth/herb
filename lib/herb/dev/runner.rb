@@ -281,7 +281,7 @@ module Herb
 
       #: (Herb::Configuration::Sync) -> Array[[String, String]]
       def outdated_settings(sync)
-        settings = sync.changes.map { |change| [change.name, "#{change.current || "(not set)"} \u2192 #{change.expected}"] }
+        settings = sync.changes.map { |change| [change.name, change.to_s] }
         settings << ["version", "#{sync.configured_version} \u2192 #{Herb::VERSION}"] if sync.version_hint
         settings
       end
@@ -339,7 +339,7 @@ module Herb
       #: (Watcher::Event, Watcher, Pipeline) -> void
       def reload_config(event, watcher, pipeline)
         timestamp = fg(Time.now.strftime("%H:%M:%S.%L"), 241)
-        config = load_changed_config(event)
+        config = load_changed_config
         count = watcher.reconfigure(config, @path)
 
         pipeline.reconfigure(config, watcher.sources)
@@ -350,11 +350,9 @@ module Herb
         puts "    #{timestamp} #{bold(fg("\u{2717} config ", 196))} #{fg(event.relative_path, 250)} #{fg("(not reloaded: #{e.message})", 241)}"
       end
 
-      #: (Watcher::Event) -> Herb::Configuration
-      def load_changed_config(event)
-        Herb::Configuration.parse(event.current.to_s, filename: event.relative_path)
-
-        config = Herb::Configuration.load(@path)
+      #: () -> Herb::Configuration
+      def load_changed_config
+        config = Herb::Configuration.load!(@path)
         Herb.parse("", **config.parser_options)
 
         config

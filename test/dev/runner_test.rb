@@ -396,7 +396,7 @@ module Dev
         File.write(File.join(root, "a.html.erb"), "<% x = 1\n&& true %>")
 
         output, = capture_io do
-          ["parser:\n  ruby_version: \"3.4\"\n", "parser:\n  ruby_version: \"9.9\"\n", "- a\n", "parser:\n  ruby_version: \"4.0\"\n"].each do |content|
+          ["parser:\n  ruby_version: \"3.4\"\n", "parser:\n  ruby_version: \"9.9\"\n", "- a\n", "false\n", "files:\n  exclude: \"tmp/**\"\n", "parser:\n  ruby_version: \"4.0\"\n"].each do |content|
             File.write(config_path, content)
             watcher.send(:handle, change)
           end
@@ -406,8 +406,29 @@ module Dev
     TIME ↻ config  .herb.yml (reloaded, 1 template, 1 doesn't parse)
     TIME ✗ config  .herb.yml (not reloaded: ruby_version "9.9" is not supported)
     TIME ✗ config  .herb.yml (not reloaded: expected a mapping, but got ["a"])
+    TIME ✗ config  .herb.yml (not reloaded: expected a mapping, but got false)
+    TIME ✗ config  .herb.yml (not reloaded: `files.exclude` must be a list of patterns, but got "tmp/**")
     TIME ↻ config  .herb.yml (reloaded, 1 template)
         OUTPUT
+      end
+    end
+
+    test "a .herb.yml that breaks right before it is reloaded keeps the previous configuration" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        config_path = File.join(root, ".herb.yml")
+        runner = Herb::Dev::Runner.new(path: root)
+        config = Herb::Configuration.load(root)
+        pipeline = Herb::Dev::Pipeline.new(server: FakeWebSocket.new, configuration: config, compiler: -> {})
+        watcher = Herb::Dev::Watcher.new(config: config, root: root) { nil }
+        event = Herb::Dev::Watcher::Event.new(kind: :config, path: config_path, relative_path: ".herb.yml", previous: nil, current: "framework: ruby\n")
+
+        File.write(config_path, "- a\n")
+
+        output, error = capture_io { runner.send(:reload_config, event, watcher, pipeline) }
+
+        assert_equal "    TIME ✗ config  .herb.yml (not reloaded: expected a mapping, but got [\"a\"])\n", output.gsub(/\d\d:\d\d:\d\d\.\d+/, "TIME")
+        assert_equal "", error
       end
     end
 

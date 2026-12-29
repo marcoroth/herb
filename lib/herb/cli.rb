@@ -1613,7 +1613,7 @@ class Herb::CLI
 
   def print_config_changes(changes)
     changes.each do |change|
-      puts "  #{change.name}: #{change.missing? ? "(not set)" : change.current} → #{change.expected} #{dimmed("(from #{change.source})")}"
+      puts "  #{change.name}: #{change} #{dimmed("(from #{change.source})")}"
     end
   end
 

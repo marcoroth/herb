@@ -127,6 +127,22 @@ module Configuration
       assert_equal "# note\nversion: #{Herb::VERSION}\nparser:\n  ruby_version: \"#{CURRENT}\"\n", config
     end
 
+    test "leaves an unquoted ruby_version that is current as it is" do
+      settings = "parser:\n  ruby_version: #{CURRENT} # ours\n"
+      write(".herb.yml", settings)
+
+      assert_equal [], sync.apply
+      assert_equal settings, config
+    end
+
+    test "updates an unquoted ruby_version that is outdated" do
+      write(".herb.yml", "parser:\n  ruby_version: #{OUTDATED} # ours\n")
+
+      assert_equal [["parser.ruby_version", OUTDATED, CURRENT, "the running Ruby"]], summary(sync.apply)
+      assert_equal "parser:\n  ruby_version: \"#{CURRENT}\" # ours\n", config
+      assert_equal [], sync.changes
+    end
+
     test "only detects a framework from the application class" do
       write("config/application.rb", "# class Application < Rails::Application\nNAME = \"class A < Rails::Application\"\n")
       detector = Herb::Configuration::Detector.new(@root)

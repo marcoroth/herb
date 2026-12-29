@@ -71,7 +71,7 @@ Some settings describe your project and go out of date when the project or Herb 
 bundle exec herb upgrade
 ```
 
-The command first syncs the settings, and then upgrades the linter when the `version` in your `.herb.yml` is missing or older than the installed Herb. The linter checks the new rules against your templates, disables the ones that report offenses, and updates the `version`. That step needs Node.js. When you set `linter.enabled` to `false`, there are no rules to check, so the command updates the `version` itself.
+The command first syncs the settings, and then upgrades the linter when the `version` in your `.herb.yml` is missing or older than the installed Herb. The linter checks the new rules against your templates, disables the ones that report offenses, and updates the `version`. That step needs Node.js. A new file, or one without any settings, gets the installed version during the sync, so the linter step is skipped. When you set `linter.enabled` to `false`, there are no rules to check, so the command updates the `version` itself.
 
 To only sync the settings, run `config sync`:
 
@@ -452,7 +452,7 @@ parser:
   ruby_version: "3.4"
 ```
 
-Quote the version so YAML reads it as a string. The accepted values are `"3.3"`, `"3.4"`, `"4.0"` and `"4.1"`. See [Parser Options](/parser-options#ruby-version) for the full behavior.
+The version works with and without quotes. Herb versions before 0.12.1 need the quotes. The accepted values are `"3.3"`, `"3.4"`, `"4.0"` and `"4.1"`. See [Parser Options](/parser-options#ruby-version) for the full behavior.
 
 Unlike the `engine` section below, `parser` is read by every tool, since all of them have to agree on how a template is read.
 

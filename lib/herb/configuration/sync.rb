@@ -39,6 +39,11 @@ module Herb
         def missing?
           current.nil?
         end
+
+        #: () -> String
+        def to_s
+          "#{missing? ? "(not set)" : current} → #{expected}"
+        end
       end
 
       #: (?String?) -> void
@@ -167,13 +172,14 @@ module Herb
       #: (Hash[String, untyped]) -> Change?
       def ruby_version_change(config)
         parser = config["parser"]
-        current = parser["ruby_version"] if parser.is_a?(Hash)
+        current = Configuration.normalize_ruby_version(parser["ruby_version"]) if parser.is_a?(Hash)
 
         return nil if current && !current.to_s.match?(/\A\d/)
 
         version = @detector.ruby_version
 
-        return nil if version.nil? || current.to_s[/\A\d+\.\d+/] == version
+        return nil if version.nil?
+        return nil if current.to_s[/\A\d+\.\d+/] == version
 
         Change.new(keys: ["parser", "ruby_version"], current: current, expected: version, source: "the running Ruby")
       end

@@ -39,6 +39,9 @@ module Herb
 
         # : () -> bool
         def missing?: () -> bool
+
+        # : () -> String
+        def to_s: () -> String
       end
 
       # : (?String?) -> void

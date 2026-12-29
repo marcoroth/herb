@@ -35,7 +35,7 @@ module Herb
 
     attr_reader misnamed_config_paths: untyped
 
-    def initialize: (?untyped project_path) -> untyped
+    def initialize: (?untyped project_path, ?strict: untyped) -> untyped
 
     def []: (untyped key) -> untyped
 
@@ -115,10 +115,20 @@ module Herb
 
     def self.load: (?untyped project_path) -> untyped
 
+    # Raises a `ParseError` for a file that `load` would replace with the defaults.
+    #
+    # : (?String?) -> Herb::Configuration
+    def self.load!: (?String?) -> Herb::Configuration
+
     def self.default: () -> untyped
 
     # : (String, ?filename: String?) -> Hash[String, untyped]
     def self.parse: (String, ?filename: String?) -> Hash[String, untyped]
+
+    # YAML reads an unquoted version such as `3.4` as a number.
+    #
+    # : (untyped) -> untyped
+    def self.normalize_ruby_version: (untyped) -> untyped
 
     def self.default_file_patterns: () -> untyped
 
@@ -135,6 +145,9 @@ module Herb
     def project_root?: (untyped path) -> untyped
 
     def load_user_config: () -> untyped
+
+    # : () -> void
+    def validate_file_patterns: () -> void
 
     def deep_merge: (untyped base, untyped override, ?additive_keys: untyped) -> untyped
   end

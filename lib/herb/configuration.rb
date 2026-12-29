@@ -35,12 +35,15 @@ module Herb
 
     attr_reader :config, :user_config, :config_path, :project_root, :misnamed_config_paths
 
-    def initialize(project_path = nil)
+    def initialize(project_path = nil, strict: false)
+      @strict = strict
       @start_path = project_path ? Pathname.new(project_path) : Pathname.pwd
       @config_path, @project_root = find_config_file
       @misnamed_config_paths = find_misnamed_config_paths
       @user_config = load_user_config
       @config = deep_merge(DEFAULTS, @user_config)
+
+      validate_file_patterns if strict
 
       warn_about_misnamed_config_files
     end
@@ -104,7 +107,7 @@ module Herb
 
     #: () -> String?
     def ruby_version
-      parser["ruby_version"]
+      self.class.normalize_ruby_version(parser["ruby_version"])
     end
 
     #: () -> Hash[Symbol, untyped]
@@ -248,19 +251,37 @@ module Herb
         new(project_path)
       end
 
+      # Raises a `ParseError` for a file that `load` would replace with the defaults.
+      #
+      #: (?String?) -> Herb::Configuration
+      def load!(project_path = nil)
+        new(project_path, strict: true)
+      end
+
       def default
         @default ||= new
       end
 
       #: (String, ?filename: String?) -> Hash[String, untyped]
       def parse(source, filename: nil)
-        config = YAML.safe_load(source, permitted_classes: [Symbol], aliases: true, filename: filename) || {}
+        config = YAML.safe_load(source, permitted_classes: [Symbol], aliases: true, filename: filename)
 
+        return {} if config.nil?
         raise ParseError, "expected a mapping, but got #{config.inspect}" unless config.is_a?(Hash)
 
         config
       rescue Psych::Exception => e
         raise ParseError, e.message
+      end
+
+      # YAML reads an unquoted version such as `3.4` as a number.
+      #
+      #: (untyped) -> untyped
+      def normalize_ruby_version(version)
+        case version
+        when Integer, Float then version.to_f.to_s
+        else version
+        end
       end
 
       def default_file_patterns
@@ -322,9 +343,20 @@ module Herb
       begin
         self.class.parse(File.read(@config_path, mode: "r:bom|utf-8"), filename: @config_path.to_s)
       rescue ParseError => e
+        raise if @strict
+
         warn "Warning: Invalid YAML in #{@config_path}: #{e.message}"
 
         {}
+      end
+    end
+
+    #: () -> void
+    def validate_file_patterns
+      { "files.include" => file_include_patterns, "files.exclude" => file_exclude_patterns }.each do |name, patterns|
+        next if patterns.is_a?(Array) && patterns.all?(String)
+
+        raise ParseError, "`#{name}` must be a list of patterns, but got #{patterns.inspect}"
       end
     end
 

@@ -46,34 +46,39 @@ module Herb
         @on_classified = block
       end
 
+      # Returns the templates that don't parse.
+      #
       #: (Hash[String, String]) -> Array[String]
       def remember_broken(sources)
-        sources.each do |file, source|
+        sources.filter_map do |file, source|
           errors = Herb.parse(source, strict: true, analyze: true, **@parser_options).errors
 
           next if errors.empty?
 
           @file_state[file] = :parse_error
           @broken[file] = Protocol.broken(file: file, source: source, errors: errors)
-        end
 
-        broken_files
+          file
+        end
       end
 
-      # Checks every template again with another configuration, and tells the browsers which
-      # ones stopped parsing and which ones parse now.
+      # Checks every template again with another configuration. The browsers hear about the
+      # templates that are no longer covered, the ones that parse now, and the ones with other
+      # parse errors than before.
       #
       #: (Herb::Configuration, Hash[String, String]) -> void
       def reconfigure(configuration, sources)
-        previous = forget_unparsable_files
+        previous = parse_errors
 
         @parser_options = configuration.parser_options
         @classifier = Classifier.new(configuration: configuration)
 
-        remember_broken(sources)
+        forget_all_except(sources.keys)
 
-        (previous - unparsable_files).each { |file| broadcast_parsable(file) }
-        (unparsable_files - previous).each { |file| broadcast_unparsable(file, sources[file].to_s) }
+        unparsable = remember_broken(sources)
+
+        sources.slice(*(previous.keys - unparsable)).each { |file, source| recover(file, source) }
+        broadcast_changed_errors(previous)
       end
 
       #: () -> Array[String]
@@ -107,46 +112,49 @@ module Herb
 
       private
 
-      #: () -> Array[String]
-      def unparsable_files
-        @file_state.select { |_, state| state == :parse_error }.keys
+      #: () -> Hash[String, Hash[Symbol, untyped]]
+      def parse_errors
+        @broken.select { |file, _| @file_state[file] == :parse_error }
       end
 
-      #: () -> Array[String]
-      def forget_unparsable_files
-        unparsable_files.each do |file|
-          @file_state.delete(file)
-          @broken.delete(file)
+      #: (Hash[String, Hash[Symbol, untyped]]) -> void
+      def broadcast_changed_errors(previous)
+        parse_errors.each do |file, entry|
+          broadcast({ type: "error", **entry }) unless entry == previous[file]
         end
       end
 
-      #: (String) -> void
-      def broadcast_parsable(file)
-        broadcast(Protocol.schema(file: file, mode: nil, from: nil, to: nil))
-        broadcast(Protocol.invalidate(file: file, version: nil, node_path: [], scope: :fetch, debug_disabled: false))
+      #: (Array[String]) -> void
+      def forget_all_except(files)
+        ((@file_state.keys | @versions.keys) - files).each { |file| forget(file) }
       end
 
+      # Nothing says how the template changed since it last compiled, so the slots it had then
+      # are dropped and can't be mapped to the new ones.
+      #
       #: (String, String) -> void
-      def broadcast_unparsable(file, source)
-        errors = Herb.parse(source, strict: true, analyze: true, **@parser_options).errors
+      def recover(file, source)
+        @slot_entries.delete(file)
 
-        broadcast(Protocol.error(file: file, source: source, errors: errors))
+        event = Watcher::Event.new(kind: :changed, path: file, relative_path: file, previous: source, current: source)
+        classification = Classifier::Classification.new(kind: :dynamic, operations: [], node_path: [], errors: [])
+
+        handle_content_change(event, classification)
+      end
+
+      #: (String) -> void
+      def forget(file)
+        was_broken = @file_state[file] && @file_state[file] != :ok
+        from = @versions[file]
+
+        [@versions, @slot_entries, @state_manifests, @statics, @file_state, @broken].each { |known| known.delete(file) }
+
+        broadcast(Protocol.schema(file: file, mode: nil, from: from, to: nil)) if was_broken
       end
 
       #: (Watcher::Event) -> void
       def handle_removed(event)
-        file = event.relative_path
-        was_broken = @file_state[file] && @file_state[file] != :ok
-        from = @versions[file]
-
-        @versions.delete(file)
-        @slot_entries.delete(file)
-        @state_manifests.delete(file)
-        @statics.delete(file)
-        @file_state.delete(file)
-        @broken.delete(file)
-
-        broadcast(Protocol.schema(file: file, mode: nil, from: from, to: nil)) if was_broken
+        forget(event.relative_path)
 
         notify(event, nil)
       end

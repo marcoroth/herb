@@ -310,6 +310,29 @@ describe("@herb-tools/config", () => {
       expect(config.parserOptions).toEqual({ erb_openers: ["graphql"], ruby_version: "3.4" })
     })
 
+    test("parserOptions accepts an unquoted ruby_version", async () => {
+      const versions = []
+
+      for (const version of ["3.4", "4.0", "4", "3.4.2"]) {
+        createTestFile(testDir, ".herb.yml", `parser:\n  ruby_version: ${version}\n`)
+
+        const config = await Config.load(testDir, { silent: true })
+        versions.push(config.parserOptions.ruby_version)
+      }
+
+      expect(versions).toEqual(["3.4", "4.0", "4.0", "3.4.2"])
+    })
+
+    test("validateConfigText accepts a string or a number as ruby_version", async () => {
+      expect(await Config.validateConfigText("parser:\n  ruby_version: 3.4\n")).toEqual([])
+
+      const errors = await Config.validateConfigText("parser:\n  ruby_version: true\n")
+
+      expect(errors.map(error => [error.path, error.message])).toEqual([
+        [["parser", "ruby_version"], 'Invalid input: expected a Ruby version such as "3.4"']
+      ])
+    })
+
     test("getConfiguredSeverity returns default severity when not configured", () => {
       const config = Config.fromObject({}, { projectPath: testDir })
 

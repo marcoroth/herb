@@ -97,6 +97,68 @@ module Dev
       assert_equal([["schema", "a.html.erb"], ["invalidate", "a.html.erb"], ["error", "a.html.erb"]], server.messages.map { |message, _| [message[:type].to_s, message[:file]] })
     end
 
+    OLDER_SYNTAX_ERROR = "<% x = 1\n&& true %>" #: String
+
+    def reconfigured(source, compiler: nil, sources: { "a.html.erb" => source })
+      server = FakeServer.new
+      pipeline = Herb::Dev::Pipeline.new(server: server, configuration: configuration_for("3.4"), compiler: -> { compiler })
+
+      yield pipeline if block_given?
+      pipeline.remember_broken({ "a.html.erb" => source })
+      server.messages.clear
+      pipeline.reconfigure(configuration_for("4.0"), sources)
+
+      [pipeline, server.messages.map(&:first)]
+    end
+
+    test "another configuration clears the errors of templates it no longer covers" do
+      failing = ->(_source, _file) { compiled(diagnostics: [{ message: "no", severity: :error }]) }
+
+      pipeline, messages = reconfigured(OLDER_SYNTAX_ERROR, compiler: failing, sources: {}) do |started|
+        started.handle_event(event(:changed, "b.html.erb", "<p></p>", "<b></b>"))
+      end
+
+      assert_equal [], pipeline.broken_files
+      assert_equal([["schema", "b.html.erb", []], ["schema", "a.html.erb", []]], messages.map { |message| message.values_at(:type, :file, :diagnostics) })
+    end
+
+    test "another configuration sends the remaining errors of a template that still does not parse" do
+      pipeline, messages = reconfigured("#{OLDER_SYNTAX_ERROR}<div>")
+
+      assert_equal([["error", ["MissingClosingTagError"]]], messages.map { |message| [message[:type], message[:errors].map { |error| error[:name] }] })
+      assert_equal messages.first.except(:type), pipeline.broken_entries.first
+    end
+
+    test "another configuration sends nothing for a template with the same errors" do
+      assert_equal [], reconfigured("<div>").last
+    end
+
+    test "a template that parses with another configuration is compiled before it counts as clean" do
+      diagnostics = [{ message: "no", severity: :error }]
+      pipeline, messages = reconfigured(OLDER_SYNTAX_ERROR, compiler: ->(_source, _file) { compiled(diagnostics: diagnostics) })
+
+      assert_equal [{ file: "a.html.erb", diagnostics: diagnostics }], pipeline.broken_entries
+      assert_equal([["schema", diagnostics], ["invalidate", nil]], messages.map { |message| message.values_at(:type, :diagnostics) })
+    end
+
+    test "a template that parses with another configuration maps no slots from its last compile" do
+      entry = { index: 0, type: :text, node_path: [0], name: nil, attribute: nil }
+      versions = ["one", "two"].each
+      compiler = ->(_source, _file) { compiled(version: versions.next, slot_entries: [entry]) }
+
+      _, messages = reconfigured(OLDER_SYNTAX_ERROR, compiler: compiler) do |started|
+        started.handle_event(event(:changed, "a.html.erb", "<p></p>", "<b></b>"))
+      end
+
+      assert_equal([{ from: "one", to: "two" }, nil], messages.first.values_at(:version, :remap))
+    end
+
+    test "a template that parses with another configuration keeps its debug opt-out" do
+      _, messages = reconfigured("#{OLDER_SYNTAX_ERROR}<%# herb:debug disable %>")
+
+      assert_equal([["schema", nil], ["invalidate", true]], messages.map { |message| message.values_at(:type, :debug_disabled) })
+    end
+
     test "a whitespace change broadcasts nothing" do
       server = FakeServer.new
 

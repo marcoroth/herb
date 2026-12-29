@@ -819,6 +819,17 @@ class ConfigurationTest < Minitest::Spec
     assert_equal({ ruby_version: "3.4" }, config.parser_options)
   end
 
+  test "parser_options accepts an unquoted ruby_version" do
+    versions = ["3.4", "4.0", "4", "3.4.2"].map do |version|
+      write_config("parser:\n  ruby_version: #{version}\n")
+
+      Herb::Configuration.load(@temp_dir).parser_options
+    end
+
+    assert_equal [{ ruby_version: "3.4" }, { ruby_version: "4.0" }, { ruby_version: "4.0" }, { ruby_version: "3.4.2" }], versions
+    assert_equal(["3.4", "4.0", "4.0", "3.4.2"], versions.map { |options| Herb.parse("", **options).options.ruby_version })
+  end
+
   test "engine parser_options defaults to empty hash" do
     config = Herb::Configuration.load(@temp_dir)
 
