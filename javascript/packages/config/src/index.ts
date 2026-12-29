@@ -5,6 +5,7 @@ export { addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from ".
 
 export type {
   EnableRulesResult,
+  DisableRulesResult,
   Framework,
   TemplateEngine,
   HerbConfig,

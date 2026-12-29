@@ -35,6 +35,13 @@ export interface EnableRulesResult {
   created: boolean
 }
 
+export interface DisableRulesResult {
+  disabled: string[]
+  alreadyDisabled: string[]
+  aliasedTargets: string[]
+  created: boolean
+}
+
 /**
  * The preferences an editor owns rather than the project. Whether the linter
  * runs is a decision a team makes in `.herb.yml`, but whether fixes apply on
@@ -1644,6 +1651,34 @@ export class Config {
     ruleNames: string[],
     version: string = DEFAULT_VERSION
   ): Promise<EnableRulesResult> {
+    const { changed, unchanged, ...result } = await this.setRulesEnabled(configPath, ruleNames, version, true)
+
+    return { enabled: changed, alreadyEnabled: unchanged, ...result }
+  }
+
+  /**
+   * Turn off linter rules by setting `enabled: false` for each of them in the
+   * given config file. A missing config file is created from the default template.
+   *
+   * Rules that already set `enabled: false` are left alone. A rule that is only
+   * disabled by default is still written.
+   *
+   * @param configPath - Path to the .herb.yml file
+   * @param ruleNames - Names of the rules to disable
+   * @param version - The version to write when the file has to be created (defaults to package version)
+   * @returns The rules that were disabled, the ones that already were, and the written paths that are aliased elsewhere
+   */
+  static async disableRules(
+    configPath: string,
+    ruleNames: string[],
+    version: string = DEFAULT_VERSION
+  ): Promise<DisableRulesResult> {
+    const { changed, unchanged, ...result } = await this.setRulesEnabled(configPath, ruleNames, version, false)
+
+    return { disabled: changed, alreadyDisabled: unchanged, ...result }
+  }
+
+  private static async setRulesEnabled(configPath: string, ruleNames: string[], version: string, enabled: boolean) {
     let existingRules: Record<string, RuleConfig> = {}
     const isMissing = !this.exists(configPath)
 
@@ -1652,14 +1687,14 @@ export class Config {
     }
 
     const requested = [...new Set(ruleNames)]
-    const alreadyEnabled = requested.filter(ruleName => existingRules[ruleName]?.enabled === true)
-    const enabled = requested.filter(ruleName => !alreadyEnabled.includes(ruleName))
+    const unchanged = requested.filter(ruleName => existingRules[ruleName]?.enabled === enabled)
+    const changed = requested.filter(ruleName => !unchanged.includes(ruleName))
     let aliasedTargets: string[] = []
 
-    if (enabled.length > 0) {
+    if (changed.length > 0) {
       const mutation: Partial<HerbConfigOptions> = {
         linter: {
-          rules: Object.fromEntries(enabled.map(ruleName => [ruleName, { enabled: true }]))
+          rules: Object.fromEntries(changed.map(ruleName => [ruleName, { enabled }]))
         }
       }
 
@@ -1670,7 +1705,7 @@ export class Config {
       }
     }
 
-    return { enabled, alreadyEnabled, aliasedTargets, created: isMissing && enabled.length > 0 }
+    return { changed, unchanged, aliasedTargets, created: isMissing && changed.length > 0 }
   }
 
   /**

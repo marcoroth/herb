@@ -214,6 +214,75 @@ export class CLI {
     this.exitWithError(messages.filter(Boolean).join("\n"), formatOption)
   }
 
+  private async setRulesEnabled(action: "enable" | "disable", ruleNames: string[], configFile: string | undefined, loadCustomRules: boolean, formatOption: FormatOption): Promise<never> {
+    const enabling = action === "enable"
+    const explicitConfigPath = configFile?.endsWith(Config.configPath) ? resolve(configFile) : undefined
+
+    const config = explicitConfigPath && !existsSync(explicitConfigPath)
+      ? Config.fromObject({}, { projectPath: dirname(explicitConfigPath), version })
+      : await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
+
+    const targetPath = explicitConfigPath ?? config.path
+
+    const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
+
+    await this.rejectUnknownRules(ruleNames, `--${action}`, context, formatOption, enabling ? async () => {
+      const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)
+
+      if (disabledRules.length === 0) return ""
+
+      return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
+    } : undefined)
+
+    const configPath = relative(process.cwd(), targetPath)
+
+    const mutation = enabling ? Config.enableRules(targetPath, ruleNames, version) : Config.disableRules(targetPath, ruleNames, version)
+    const result = await mutation.catch((error: Error) => {
+      console.error(`\n✗ Could not update ${configPath}: ${error.message}\n`)
+      process.exit(1)
+    })
+
+    const { aliasedTargets, created } = result
+    const changed = "enabled" in result ? result.enabled : result.disabled
+    const unchanged = "alreadyEnabled" in result ? result.alreadyEnabled : result.alreadyDisabled
+    const verb = enabling ? "Enabled" : "Disabled"
+
+    if (created) {
+      console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)
+    }
+
+    if (changed.length > 0) {
+      console.log(`\n${colorize("✓", "brightGreen")} ${verb} ${colorize(String(changed.length), "bold")} ${changed.length === 1 ? "rule" : "rules"} in ${colorize(configPath, "cyan")}:\n`)
+
+      for (const ruleName of changed) {
+        console.log(`  ${colorize("✓", "brightGreen")} ${colorize(ruleName, "white")}`)
+      }
+    }
+
+    if (unchanged.length > 0) {
+      console.log(`\n${colorize("✓", "brightGreen")} Already ${verb.toLowerCase()} in ${colorize(configPath, "cyan")}:\n`)
+
+      for (const ruleName of unchanged) {
+        console.log(`  ${colorize("-", "gray")} ${colorize(ruleName, "white")}`)
+      }
+    }
+
+    if (aliasedTargets.length > 0) {
+      console.log(`\n${colorize("!", "yellow")} These values are aliased elsewhere in ${colorize(configPath, "cyan")}, so the keys using them changed too:\n`)
+
+      for (const target of aliasedTargets) {
+        console.log(`  ${colorize("!", "yellow")} ${colorize(target, "white")}`)
+      }
+    }
+
+    if (enabling && changed.length > 0) {
+      console.log(`\n  Run ${colorize(`herb-lint --only ${changed.join(",")}`, "cyan")} to see what ${changed.length === 1 ? "it reports" : "they report"}.`)
+    }
+
+    console.log("")
+    process.exit(0)
+  }
+
   protected async afterProcess(_results: any, _outputOptions: any): Promise<void> {
     // Hook for subclasses to add custom output after processing
   }
@@ -245,7 +314,7 @@ export class CLI {
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
 
     this.outputs = outputs
     this.determineProjectPath(patterns)
@@ -385,66 +454,10 @@ export class CLI {
       process.exit(0)
     }
 
-    if (enable) {
-      const explicitConfigPath = configFile?.endsWith(Config.configPath) ? resolve(configFile) : undefined
+    const ruleNames = enable ?? disable
 
-      const config = explicitConfigPath && !existsSync(explicitConfigPath)
-        ? Config.fromObject({}, { projectPath: dirname(explicitConfigPath), version })
-        : await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
-
-      const targetPath = explicitConfigPath ?? config.path
-
-      const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
-
-      await this.rejectUnknownRules(enable, "--enable", context, formatOption, async () => {
-        const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)
-
-        if (disabledRules.length === 0) return ""
-
-        return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
-      })
-
-      const configPath = relative(process.cwd(), targetPath)
-
-      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(targetPath, enable, version).catch((error: Error) => {
-        console.error(`\n✗ Could not update ${configPath}: ${error.message}\n`)
-        process.exit(1)
-      })
-
-      if (created) {
-        console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)
-      }
-
-      if (enabled.length > 0) {
-        console.log(`\n${colorize("✓", "brightGreen")} Enabled ${colorize(String(enabled.length), "bold")} ${enabled.length === 1 ? "rule" : "rules"} in ${colorize(configPath, "cyan")}:\n`)
-
-        for (const ruleName of enabled) {
-          console.log(`  ${colorize("✓", "brightGreen")} ${colorize(ruleName, "white")}`)
-        }
-      }
-
-      if (alreadyEnabled.length > 0) {
-        console.log(`\n${colorize("✓", "brightGreen")} Already enabled in ${colorize(configPath, "cyan")}:\n`)
-
-        for (const ruleName of alreadyEnabled) {
-          console.log(`  ${colorize("-", "gray")} ${colorize(ruleName, "white")}`)
-        }
-      }
-
-      if (aliasedTargets.length > 0) {
-        console.log(`\n${colorize("!", "yellow")} These values are aliased elsewhere in ${colorize(configPath, "cyan")}, so the keys using them changed too:\n`)
-
-        for (const target of aliasedTargets) {
-          console.log(`  ${colorize("!", "yellow")} ${colorize(target, "white")}`)
-        }
-      }
-
-      if (enabled.length > 0) {
-        console.log(`\n  Run ${colorize(`herb-lint --only ${enabled.join(",")}`, "cyan")} to see what ${enabled.length === 1 ? "it reports" : "they report"}.`)
-      }
-
-      console.log("")
-      process.exit(0)
+    if (ruleNames) {
+      await this.setRulesEnabled(enable ? "enable" : "disable", ruleNames, configFile, loadCustomRules, formatOption)
     }
 
     if (disableFailing) {

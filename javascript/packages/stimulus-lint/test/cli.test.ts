@@ -1,0 +1,44 @@
+import { describe, test, expect, beforeEach, afterEach } from "vitest"
+import { spawnSync } from "node:child_process"
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+
+const binary = resolve(__dirname, "../bin/stimulus-lint")
+
+describe("--disable", { timeout: 30_000 }, () => {
+  let directory: string
+
+  beforeEach(() => {
+    directory = realpathSync(mkdtempSync(join(tmpdir(), "stimulus-lint-disable-")))
+    writeFileSync(join(directory, "index.html.erb"), `<div data-controller="unknown"></div>\n`)
+  })
+
+  afterEach(() => {
+    rmSync(directory, { recursive: true, force: true })
+  })
+
+  function run(...args: string[]) {
+    const { stdout, status } = spawnSync(binary, args, {
+      cwd: directory,
+      encoding: "utf-8",
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+    })
+
+    return { stdout, status }
+  }
+
+  test("stops reporting a disabled Stimulus rule, except with --only and --all-rules", () => {
+    const rule = "stimulus-data-controller-valid"
+
+    expect(run("index.html.erb", "--simple").stdout).toContain(rule)
+    expect(run("--disable", rule).status).toBe(0)
+
+    const { stdout } = run("index.html.erb", "--simple")
+
+    expect(stdout).toContain("Stimulus Project Info")
+    expect(stdout).not.toContain(rule)
+    expect(run("index.html.erb", "--simple", "--only", rule).stdout).toContain(rule)
+    expect(run("index.html.erb", "--simple", "--all-rules").stdout).toContain(rule)
+  })
+})

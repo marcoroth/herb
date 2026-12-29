@@ -251,6 +251,16 @@ herb-lint --enable html-no-title-attribute,html-no-style-elements
 
 Each rule gets `enabled: true`, and the rest of the file, including your comments, is kept. If the project doesn't have a `.herb.yml` yet, Herb creates one.
 
+### Disabling Rules from the Command Line
+
+Use `--disable` to set `enabled: false` for a comma-separated list of rules:
+
+```bash
+herb-lint --disable html-no-title-attribute,html-no-style-elements
+```
+
+Herb creates `.herb.yml` if needed. Use `--config-file` to choose a different config file, for example `config/custom.herb.yml`.
+
 ### Enabling Framework-Specific Rules
 
 Setting `enabled: true` on a rule runs it whatever `framework` is set to. Combined with `only`, this lets a project that renders most of its templates without Action View apply Action View rules to the directories that do use it:
@@ -625,7 +635,7 @@ linter:
 ```
 
 ::: warning Editing aliased values
-Commands that write to `.herb.yml`, such as the VS Code settings commands and `herb-lint --enable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
+Commands that write to `.herb.yml`, such as the VS Code settings commands, `herb-lint --enable`, and `herb-lint --disable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
 :::
 
 Top-level keys that are not prefixed with `x-` are still validated, so a typo like `linterr:` is reported rather than silently ignored.
