@@ -4,6 +4,7 @@
 
 #include "../include/lib/hb_arena.h"
 #include "../include/lib/hb_arena_debug.h"
+#include "../include/macros.h"
 
 #define ANSI_COLOR_GREEN "\033[32m"
 #define ANSI_COLOR_YELLOW "\033[33m"
@@ -73,7 +74,7 @@ static void print_box_bottom(void) {
   printf("╝\n");
 }
 
-__attribute__((format(printf, 1, 2))) static void print_box_line(const char* format, ...) {
+HERB_PRINTF_FUNCTION(1, 2) static void print_box_line(const char* format, ...) {
   char line[256];
   va_list args;
   va_start(args, format);
@@ -83,7 +84,7 @@ __attribute__((format(printf, 1, 2))) static void print_box_line(const char* for
   printf("║%s%*s║\n", line, BOX_WIDTH - length, "");
 }
 
-__attribute__((format(printf, 1, 2))) static void print_box_line_centered(const char* format, ...) {
+HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_centered(const char* format, ...) {
   char line[256];
   va_list args;
   va_start(args, format);
@@ -97,7 +98,7 @@ __attribute__((format(printf, 1, 2))) static void print_box_line_centered(const 
   printf("║%*s%s%*s║\n", left_padding, "", line, right_padding, "");
 }
 
-__attribute__((format(printf, 1, 2))) static void print_box_line_with_bullet(const char* format, ...) {
+HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_with_bullet(const char* format, ...) {
   char line[256];
   va_list args;
   va_start(args, format);
@@ -107,11 +108,8 @@ __attribute__((format(printf, 1, 2))) static void print_box_line_with_bullet(con
   printf("║%s%*s║\n", line, BOX_WIDTH - (length - UTF8_BULLET_OVERHEAD), "");
 }
 
-__attribute__((format(printf, 2, 3))) static void print_box_line_with_bullet_and_color(
-  const char* color,
-  const char* format,
-  ...
-) {
+HERB_PRINTF_FUNCTION(2, 3)
+static void print_box_line_with_bullet_and_color(const char* color, const char* format, ...) {
   char line[256];
   va_list args;
   va_start(args, format);
