@@ -120,4 +120,78 @@ describe("ActionViewStrictLocalsFirstLineRule", () => {
       </div>
     `, { fileName: "_partial.html.erb" })
   })
+
+  test("allows a trailing herb:disable comment followed by a blank line", () => {
+    expectNoOffenses(dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+
+      <div>Content</div>
+    `, { fileName: "_partial.html.erb" })
+  })
+
+  test("allows a trailing herb:disable comment without a space before it", () => {
+    expectNoOffenses(dedent`
+      <%# locals: (user:) -%><%# herb:disable actionview-no-unused-strict-locals -%>
+
+      <div>Content</div>
+    `, { fileName: "_partial.html.erb" })
+  })
+
+  test("allows a trailing herb:disable comment with no content after", () => {
+    expectNoOffenses(`<%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>`, { fileName: "_partial.html.erb" })
+    expectNoOffenses(`<%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>\n`, { fileName: "_partial.html.erb" })
+  })
+
+  test("flags a trailing herb:disable comment without a blank line before content", () => {
+    expectError("Add a blank line after the strict locals declaration.", [1, 0])
+
+    assertOffenses(dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+      <div>Content</div>
+    `, { fileName: "_partial.html.erb" })
+  })
+
+  test("flags a herb:disable comment on the line after the declaration", () => {
+    expectError("Add a blank line after the strict locals declaration.")
+
+    assertOffenses(dedent`
+      <%# locals: (user:) %>
+      <%# herb:disable actionview-no-unused-strict-locals %>
+
+      <div>Content</div>
+    `, { fileName: "_partial.html.erb" })
+  })
+
+  test("flags other content on the line of the declaration", () => {
+    expectError("Add a blank line after the strict locals declaration.")
+
+    assertOffenses(dedent`
+      <%# locals: (user:) %> <%# Some helper comment %>
+
+      <div>Content</div>
+    `, { fileName: "_partial.html.erb" })
+  })
+
+  test("flags content after a trailing herb:disable comment", () => {
+    expectError("Add a blank line after the strict locals declaration.")
+
+    assertOffenses(dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %> <div>Content</div>
+    `, { fileName: "_partial.html.erb" })
+  })
+
+  test("flags a text-only body without a blank line before it", () => {
+    expectError("Add a blank line after the strict locals declaration.")
+
+    assertOffenses(dedent`
+      <%# locals: (user:) %>
+      Hello
+    `, { fileName: "_partial.html.erb" })
+  })
+
+  test("flags a text-only body after a trailing herb:disable comment", () => {
+    expectError("Add a blank line after the strict locals declaration.")
+
+    assertOffenses(`<%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>Hello`, { fileName: "_partial.html.erb" })
+  })
 })
