@@ -78,6 +78,9 @@ module Herb
       # : (String) -> String
       def relative_for: (String) -> String
 
+      # : (Array[String], ?Hash[String, String]) -> void
+      def track_all: (Array[String], ?Hash[String, String]) -> void
+
       # : (String, String) -> void
       def track: (String, String) -> void
 
@@ -89,6 +92,9 @@ module Herb
 
       # : () -> void
       def handle_config: () -> void
+
+      # : (Herb::Configuration) -> String?
+      def loaded_source: (Herb::Configuration) -> String?
 
       # : () -> String?
       def read_config: () -> String?

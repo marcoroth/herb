@@ -49,18 +49,14 @@ module Herb
         @include_patterns = config.file_include_patterns
         @exclude_patterns = config.file_exclude_patterns
         @config_path = File.join(root, Herb::Configuration::CONFIG_FILENAMES.first) #: String
-        @config_source = read_config #: String?
+        @config_source = loaded_source(config) #: String?
         @thread = nil #: Thread?
         @stopped = false
       end
 
       #: (?String) -> Integer
       def index(path = @root)
-        @config.find_files(path).each do |file_path|
-          track(file_path, File.read(file_path))
-        rescue StandardError
-          nil
-        end
+        track_all(@config.find_files(path))
 
         @assets.index(path)
 
@@ -81,12 +77,9 @@ module Herb
         @exclude_patterns = config.file_exclude_patterns
         @file_states = {}
         @directories = Set.new
+        @config_source = loaded_source(config)
 
-        file_paths.each do |file_path|
-          track(file_path, known[file_path] || File.read(file_path))
-        rescue StandardError
-          nil
-        end
+        track_all(file_paths, known)
 
         @file_states.size
       end
@@ -99,6 +92,8 @@ module Herb
       #: () -> void
       def run
         Herb::Dependencies.ensure_installed("cruise")
+
+        handle_config
 
         Cruise.watch(*@watch_paths, only: KINDS) do |raw|
           break if @stopped
@@ -162,6 +157,17 @@ module Herb
         path.delete_prefix("#{@root}/")
       end
 
+      #: (Array[String], ?Hash[String, String]) -> void
+      def track_all(paths, known = {})
+        paths.each do |path|
+          source = known[path] || (File.read(path) if File.file?(path))
+
+          track(path, source) if source
+        rescue StandardError
+          nil
+        end
+      end
+
       #: (String, String) -> void
       def track(path, source)
         @file_states[path] = source
@@ -202,9 +208,14 @@ module Herb
         @on_event.call(Event.new(kind: :config, path: @config_path, relative_path: relative_for(@config_path), previous: previous, current: @config_source))
       end
 
+      #: (Herb::Configuration) -> String?
+      def loaded_source(config)
+        config.source if File.identical?(config.project_root.to_s, @root)
+      end
+
       #: () -> String?
       def read_config
-        File.read(@config_path, encoding: "UTF-8") if File.file?(@config_path)
+        File.read(@config_path, mode: "r:bom|utf-8") if File.file?(@config_path)
       rescue SystemCallError
         nil
       end

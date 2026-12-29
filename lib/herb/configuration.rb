@@ -35,6 +35,9 @@ module Herb
 
     attr_reader :config, :user_config, :config_path, :project_root, :misnamed_config_paths
 
+    # The content of the config file this configuration was loaded from.
+    attr_reader :source #: String?
+
     def initialize(project_path = nil, strict: false)
       @strict = strict
       @start_path = project_path ? Pathname.new(project_path) : Pathname.pwd
@@ -341,7 +344,10 @@ module Herb
       return {} unless @config_path&.exist?
 
       begin
-        self.class.parse(File.read(@config_path, mode: "r:bom|utf-8"), filename: @config_path.to_s)
+        source = File.read(@config_path, mode: "r:bom|utf-8")
+        @source = source
+
+        self.class.parse(source, filename: @config_path.to_s)
       rescue ParseError => e
         raise if @strict
 

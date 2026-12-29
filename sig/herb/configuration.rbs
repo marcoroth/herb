@@ -35,6 +35,9 @@ module Herb
 
     attr_reader misnamed_config_paths: untyped
 
+    # The content of the config file this configuration was loaded from.
+    attr_reader source: String?
+
     def initialize: (?untyped project_path, ?strict: untyped) -> untyped
 
     def []: (untyped key) -> untyped
