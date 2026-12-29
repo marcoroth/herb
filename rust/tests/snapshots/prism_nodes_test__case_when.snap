@@ -55,6 +55,18 @@ expression: result.inspect()
         │   │   ├── content: " when \"admin\" " (location: (1:17)-(1:31))
         │   │   ├── tag_closing: "%>" (location: (1:31)-(1:33))
         │   │   ├── then_keyword: ∅
+        │   │   ├── prism_node: 
+        │   │   │   └── @ WhenNode (location: (0,18)-(0,30))
+        │   │   │       ├── when_keyword_loc: (0,18)-(0,22) = "when"
+        │   │   │       ├── conditions: (length: 1)
+        │   │   │       │   └── @ StringNode (location: (0,23)-(0,30))
+        │   │   │       │       ├── StringFlags: frozen
+        │   │   │       │       ├── opening_loc: (0,23)-(0,24) = "\""
+        │   │   │       │       ├── content_loc: (0,24)-(0,29) = "admin"
+        │   │   │       │       ├── closing_loc: (0,29)-(0,30) = "\""
+        │   │   │       │       └── unescaped: "admin"
+        │   │   │       ├── then_keyword_loc: nil
+        │   │   │       └── statements: nil
         │   │   └── statements: (1 item)
         │   │       └── @ ERBContentNode (location: (1:33)-(1:47))
         │   │           ├── tag_opening: "<%=" (location: (1:33)-(1:36))
@@ -75,6 +87,18 @@ expression: result.inspect()
         │       ├── content: " when \"user\" " (location: (1:49)-(1:62))
         │       ├── tag_closing: "%>" (location: (1:62)-(1:64))
         │       ├── then_keyword: ∅
+        │       ├── prism_node: 
+        │       │   └── @ WhenNode (location: (0,50)-(0,61))
+        │       │       ├── when_keyword_loc: (0,50)-(0,54) = "when"
+        │       │       ├── conditions: (length: 1)
+        │       │       │   └── @ StringNode (location: (0,55)-(0,61))
+        │       │       │       ├── StringFlags: frozen
+        │       │       │       ├── opening_loc: (0,55)-(0,56) = "\""
+        │       │       │       ├── content_loc: (0,56)-(0,60) = "user"
+        │       │       │       ├── closing_loc: (0,60)-(0,61) = "\""
+        │       │       │       └── unescaped: "user"
+        │       │       ├── then_keyword_loc: nil
+        │       │       └── statements: nil
         │       └── statements: (1 item)
         │           └── @ ERBContentNode (location: (1:64)-(1:77))
         │               ├── tag_opening: "<%=" (location: (1:64)-(1:67))

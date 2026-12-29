@@ -14,7 +14,7 @@ const presenceMessage = (code: string, name: string) =>
   `\`${code}\` checks for a local the template does not declare. Declare \`${name}: nil\` in a ${DECLARATION}, and keep the check only if it needs to tell an omitted \`${name}\` from one passed as \`nil\`.`
 
 const declaredPresenceMessage = (code: string, name: string) =>
-  `\`${code}\` checks whether a caller passed strict local \`${name}\`, which the declaration cannot express. Check \`${name}\` itself when an omitted \`${name}\` and one passed as \`nil\` can be treated the same, or keep it with a \`herb:disable\` comment if the template needs to tell them apart.`
+  `\`${code}\` checks whether a caller passed strict local \`${name}\`, which the declaration cannot express. Check \`!${name}.nil?\` instead when an omitted \`${name}\` and one passed as \`nil\` can be treated the same, or keep it with a \`herb:disable\` comment if the template needs to tell them apart.`
 
 const declaredBareMessage =
   "`local_assigns` is used next to a strict locals declaration. Read the declared locals by name, or keep it with a `herb:disable` comment where it forwards every local on purpose."

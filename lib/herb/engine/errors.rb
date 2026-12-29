@@ -17,7 +17,7 @@ module Herb
         super(message)
       end
 
-      def detailed_message(highlight: false, **)
+      def detailed_message(highlight: false, **options)
         report = formatted_errors(highlight: highlight)
 
         return super unless report

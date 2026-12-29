@@ -12,9 +12,12 @@ import { DiagnosticsPublisher } from "./diagnostics_publisher"
 import { ParserService, FoldingRangeProvider, SelectionRangeProvider, DocumentHighlightProvider, InlayHintProvider, HoverProvider, RewriteCodeActionProvider, CommentProvider, DocumentSymbolProvider, ExtractCodeActionProvider, DefinitionProvider, OnTypeFormattingProvider } from "@herb-tools/language-service"
 import { ConfigService } from "./config_service"
 import { SaveOrchestrator } from "./save_orchestrator"
+import { ChangeDebouncer } from "./change_debouncer"
 
 
 import { Projects } from "./projects"
+import { ConfigWatchers } from "./config_watchers"
+import { customDefinitionDirectories } from "./utils"
 
 import type { LinterWarning } from "./linter_service"
 
@@ -26,12 +29,14 @@ export class Session {
   userSettings: UserSettings
   workspaceFolders: WorkspaceFolders
   projects: Projects
+  configWatchers: ConfigWatchers
 
   diagnostics: DiagnosticsPublisher
   documents: Documents
   parserService: ParserService
   configService: ConfigService
   saveOrchestrator: SaveOrchestrator
+  changes: ChangeDebouncer
   foldingRangeProvider: FoldingRangeProvider
   selectionRangeProvider: SelectionRangeProvider
   documentHighlightProvider: DocumentHighlightProvider
@@ -68,8 +73,12 @@ export class Session {
       readFile,
     })
 
+    this.configWatchers = new ConfigWatchers(this.connection, this.capabilities, this.workspaceFolders)
+    this.projects.onDidChange(() => this.syncConfigWatchers())
+
     this.diagnostics = new DiagnosticsPublisher(this.connection, this.documents, this.parserService, this.configService, this.workspaceFolders, this.projects, warning => this.showWarning(warning))
     this.saveOrchestrator = new SaveOrchestrator(this.connection, this.projects)
+    this.changes = new ChangeDebouncer(uri => this.processChange(uri))
     this.foldingRangeProvider = new FoldingRangeProvider(this.parserService)
     this.selectionRangeProvider = new SelectionRangeProvider(this.parserService)
     this.documentHighlightProvider = new DocumentHighlightProvider(this.parserService)
@@ -107,7 +116,7 @@ export class Session {
 
   private viewRootFor(documentPath: string): string | null {
     const project = this.projects.containing(documentPath)
-    const viewRoot = project?.index.viewRoot
+    const viewRoot = project?.index.viewRoots?.[0]
 
     if (!project || viewRoot === undefined) return null
 
@@ -122,22 +131,32 @@ export class Session {
     this.documents.onDidClose((change) => {
       this.userSettings.forget(change.document.uri)
       this.saveOrchestrator.forget(change.document.uri)
+      this.changes.cancel(change.document.uri)
       this.diagnostics.clear(change.document.uri)
+      this.projects.get(change.document.uri)?.index.forget(change.document.uri)
     })
 
-    this.documents.onDidChangeContent(async (change) => {
-      const project = await this.projects.ensure(change.document.uri)
+    this.documents.onDidChangeContent((change) => {
+      this.changes.schedule(change.document.uri)
+    })
+  }
 
-      if (project) {
-        if (project.index.handleChange(change.document.uri, change.document.getText())) {
-          await this.diagnostics.refreshAllDocuments()
+  private async processChange(uri: string) {
+    const document = this.documents.get(uri)
 
-          return
-        }
+    if (!document) return
+
+    const project = await this.projects.ensure(uri)
+
+    if (project) {
+      if (project.index.handleChange(uri, document.getText())) {
+        await this.diagnostics.refreshAllDocuments()
+
+        return
       }
+    }
 
-      await this.diagnostics.refreshDocument(change.document)
-    })
+    await this.diagnostics.refreshDocument(document)
   }
 
   async refresh() {
@@ -156,6 +175,12 @@ export class Session {
     for (const project of this.projects.all()) {
       await project.refreshConfig()
     }
+
+    this.syncConfigWatchers()
+  }
+
+  syncConfigWatchers() {
+    this.configWatchers.sync(this.projects.all().flatMap(project => customDefinitionDirectories(project.root, project.config)))
   }
 }
 

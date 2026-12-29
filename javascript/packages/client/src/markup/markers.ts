@@ -1,12 +1,12 @@
-import type { Seeds, SlotType, StaticsIdentity } from "../types"
+import type { Occurrence, Seeds, SlotType, StaticsIdentity } from "../types"
 
-const REGION_OPEN = /^herb-region:(.*):([0-9a-f]+):(\d+)$/
+const REGION_OPEN = /^herb-region:(.*):([0-9a-f]+):([A-Za-z0-9_%.-]+)$/
 const REGION_CLOSE = /^\/herb-region:(.*)$/
 const SLOT_OPEN = /^herb-slot:(\d+)(?::([a-z_]+)(?::([\s\S]*))?)?$/
 const SLOT_CLOSE = /^\/herb-slot:(\d+)$/
 const ITEM_OPEN = /^herb-item:(\d+):([\s\S]*)$/
 const ITEM_CLOSE = /^\/herb-item:(\d+)$/
-const BRANCH = /^herb-branch:(\d+):(\w+)$/
+const BRANCH = /^herb-branch:(\d+):(\w+)(?::(provisional))?$/
 const SEEDS = /^herb-seeds:([\s\S]*)$/
 const MARKER = /^\/?herb-(region|slot|item|branch|seeds):/
 const STATICS_REGION = /^(.*):([0-9a-f]+)$/
@@ -23,7 +23,7 @@ export interface RegionOpenMarker {
   kind: "region-open"
   file: string
   version: string
-  occurrence: number
+  occurrence: Occurrence
 }
 
 export interface RegionCloseMarker {
@@ -63,6 +63,7 @@ export interface BranchMarker {
   kind: "branch"
   index: number
   branch: string
+  provisional?: true
 }
 
 export type MarkerData =
@@ -83,7 +84,7 @@ export function parseMarker(data: string): MarkerData | null {
   const regionOpen = REGION_OPEN.exec(data)
 
   if (regionOpen) {
-    return { kind: "region-open", file: regionOpen[1], version: regionOpen[2], occurrence: Number(regionOpen[3]) }
+    return { kind: "region-open", file: regionOpen[1], version: regionOpen[2], occurrence: parseOccurrence(regionOpen[3]) }
   }
 
   const regionClose = REGION_CLOSE.exec(data)
@@ -146,6 +147,10 @@ export function branchOf(data: string): BranchMarker | null {
     return null
   }
 
+  if (branch[3]) {
+    return { kind: "branch", index: Number(branch[1]), branch: branch[2], provisional: true }
+  }
+
   return { kind: "branch", index: Number(branch[1]), branch: branch[2] }
 }
 
@@ -167,7 +172,11 @@ export function numericBranch(branch: string): number | null {
   return Number(branch)
 }
 
-export function regionOpenMarker(file: string, version: string, occurrence: number): string {
+export function parseOccurrence(occurrence: string): Occurrence {
+  return /^\d+$/.test(occurrence) ? Number(occurrence) : occurrence
+}
+
+export function regionOpenMarker(file: string, version: string, occurrence: Occurrence): string {
   return `herb-region:${file}:${version}:${occurrence}`
 }
 
@@ -177,6 +186,10 @@ export function regionCloseMarker(file: string): string {
 
 export function itemMarker(index: number, key: string): string {
   return `herb-item:${index}:${key}`
+}
+
+export function branchMarker(index: number, branch: number | string): string {
+  return `herb-branch:${index}:${branch}`
 }
 
 export function keyedSlotMarker(index: number, key: string): string {

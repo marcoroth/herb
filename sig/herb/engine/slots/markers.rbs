@@ -8,11 +8,21 @@ module Herb
 
         ITEM_STATICS: String
 
+        PROVISIONAL: String
+
         SEED_VALUE_TYPES: String
 
         PREFIX: String
 
         COMMENT: Regexp
+
+        MARKER: Regexp
+
+        EMPTY_SLOT: Regexp
+
+        SLOT_ATTRIBUTE: String
+
+        SLOT_ATTRIBUTE_PATTERN: Regexp
 
         FOREIGN_ATTRIBUTE: String
 
@@ -24,6 +34,9 @@ module Herb
 
         # : (String) -> bool
         def self.marker?: (String) -> bool
+
+        # : (String, ?placeholder: String) -> String
+        def self.strip: (String, ?placeholder: String) -> String
 
         # : (String) -> String
         def self.seeds_expression: (String) -> String
@@ -45,6 +58,9 @@ module Herb
 
         # : (Integer, Integer | String) -> String
         def branch: (Integer, Integer | String) -> String
+
+        # : (Integer, Integer | String) -> String
+        def provisional_branch: (Integer, Integer | String) -> String
 
         # : (Integer, Integer | String) -> String
         def statics_key: (Integer, Integer | String) -> String

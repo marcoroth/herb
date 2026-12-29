@@ -1,0 +1,126 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0067_branch clauses with deep prism nodes"
+input: "<% case a %><% when 1 %><%= b %><% end %>"
+options: {prism_nodes: true, prism_nodes_deep: true}
+---
+@ DocumentNode (location: (1:0)-(1:41))
+└── children: (1 item)
+    └── @ ERBCaseNode (location: (1:0)-(1:41))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " case a " (location: (1:2)-(1:10))
+        ├── tag_closing: "%>" (location: (1:10)-(1:12))
+        ├── children: []
+        ├── prism_node:
+        │   └── @ CaseNode (location: (1:3)-(1:38))
+        │       ├── predicate:
+        │       │   └── @ CallNode (location: (1:8)-(1:9))
+        │       │       ├── receiver: ∅
+        │       │       ├── call_operator_loc: ∅
+        │       │       ├── name: :a
+        │       │       ├── message_loc: (1:8)-(1:9)
+        │       │       ├── opening_loc: ∅
+        │       │       ├── arguments: ∅
+        │       │       ├── closing_loc: ∅
+        │       │       ├── equal_loc: ∅
+        │       │       ├── block: ∅
+        │       │       ├── call_operator: ∅
+        │       │       ├── message: "a"
+        │       │       ├── opening: ∅
+        │       │       ├── closing: ∅
+        │       │       └── equal: ∅
+        │       ├── conditions: (1 item)
+        │       │   └── @ WhenNode (location: (1:15)-(1:29))
+        │       │       ├── when_keyword_loc: (1:15)-(1:19)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ IntegerNode (location: (1:20)-(1:21))
+        │       │       │       └── value: 1
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements:
+        │       │       │   └── @ StatementsNode (location: (1:28)-(1:29))
+        │       │       │       └── body: (1 item)
+        │       │       │           └── @ CallNode (location: (1:28)-(1:29))
+        │       │       │               ├── receiver: ∅
+        │       │       │               ├── call_operator_loc: ∅
+        │       │       │               ├── name: :b
+        │       │       │               ├── message_loc: (1:28)-(1:29)
+        │       │       │               ├── opening_loc: ∅
+        │       │       │               ├── arguments: ∅
+        │       │       │               ├── closing_loc: ∅
+        │       │       │               ├── equal_loc: ∅
+        │       │       │               ├── block: ∅
+        │       │       │               ├── call_operator: ∅
+        │       │       │               ├── message: "b"
+        │       │       │               ├── opening: ∅
+        │       │       │               ├── closing: ∅
+        │       │       │               └── equal: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
+        │       ├── else_clause: ∅
+        │       ├── case_keyword_loc: (1:3)-(1:7)
+        │       ├── end_keyword_loc: (1:35)-(1:38)
+        │       ├── case_keyword: "case"
+        │       └── end_keyword: "end"
+        ├── conditions: (1 item)
+        │   └── @ ERBWhenNode (location: (1:12)-(1:24))
+        │       ├── tag_opening: "<%" (location: (1:12)-(1:14))
+        │       ├── content: " when 1 " (location: (1:14)-(1:22))
+        │       ├── tag_closing: "%>" (location: (1:22)-(1:24))
+        │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ WhenNode (location: (1:15)-(1:29))
+        │       │       ├── when_keyword_loc: (1:15)-(1:19)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ IntegerNode (location: (1:20)-(1:21))
+        │       │       │       └── value: 1
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements:
+        │       │       │   └── @ StatementsNode (location: (1:28)-(1:29))
+        │       │       │       └── body: (1 item)
+        │       │       │           └── @ CallNode (location: (1:28)-(1:29))
+        │       │       │               ├── receiver: ∅
+        │       │       │               ├── call_operator_loc: ∅
+        │       │       │               ├── name: :b
+        │       │       │               ├── message_loc: (1:28)-(1:29)
+        │       │       │               ├── opening_loc: ∅
+        │       │       │               ├── arguments: ∅
+        │       │       │               ├── closing_loc: ∅
+        │       │       │               ├── equal_loc: ∅
+        │       │       │               ├── block: ∅
+        │       │       │               ├── call_operator: ∅
+        │       │       │               ├── message: "b"
+        │       │       │               ├── opening: ∅
+        │       │       │               ├── closing: ∅
+        │       │       │               └── equal: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
+        │       └── statements: (1 item)
+        │           └── @ ERBContentNode (location: (1:24)-(1:32))
+        │               ├── tag_opening: "<%=" (location: (1:24)-(1:27))
+        │               ├── content: " b " (location: (1:27)-(1:30))
+        │               ├── tag_closing: "%>" (location: (1:30)-(1:32))
+        │               ├── parsed: true
+        │               ├── valid: true
+        │               └── prism_node:
+        │                   └── @ CallNode (location: (1:28)-(1:29))
+        │                       ├── receiver: ∅
+        │                       ├── call_operator_loc: ∅
+        │                       ├── name: :b
+        │                       ├── message_loc: (1:28)-(1:29)
+        │                       ├── opening_loc: ∅
+        │                       ├── arguments: ∅
+        │                       ├── closing_loc: ∅
+        │                       ├── equal_loc: ∅
+        │                       ├── block: ∅
+        │                       ├── call_operator: ∅
+        │                       ├── message: "b"
+        │                       ├── opening: ∅
+        │                       ├── closing: ∅
+        │                       └── equal: ∅
+        │
+        │
+        ├── else_clause: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:32)-(1:41))
+                ├── tag_opening: "<%" (location: (1:32)-(1:34))
+                ├── content: " end " (location: (1:34)-(1:39))
+                └── tag_closing: "%>" (location: (1:39)-(1:41))

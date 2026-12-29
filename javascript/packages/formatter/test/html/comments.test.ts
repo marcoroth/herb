@@ -40,6 +40,61 @@ describe("@herb-tools/formatter", () => {
     `)
   })
 
+  test.each([
+    ["Cloudflare email_off", "<!--email_off-->"],
+    ["Cloudflare email_on", "<!--email_on-->"],
+    ["SSI include", `<!--#include virtual="/footer.html" -->`],
+    ["SSI echo", `<!--#echo var="DATE_LOCAL" -->`],
+    ["Google Search Appliance googleoff", "<!--googleoff: index-->"],
+    ["Google Search Appliance googleon", "<!--googleon: all-->"],
+    ["Yandex noindex", "<!--noindex-->"],
+    ["Yandex closing noindex", "<!--/noindex-->"],
+    ["WordPress more", "<!--more-->"],
+    ["WordPress more with text", "<!--more Keep reading-->"],
+    ["WordPress nextpage", "<!--nextpage-->"],
+    ["ESI", `<!--esi <esi:include src="/fragment" /> -->`],
+  ])("keeps %s directive comment verbatim", (_name, source) => {
+    expect(formatter.format(source)).toEqual(source)
+  })
+
+  test("keeps directive comment verbatim inside an element", () => {
+    const source = dedent`
+      <div>
+      <!--email_off-->
+      <a href="mailto:hello@example.com">hello@example.com</a>
+      <!--email_on-->
+      </div>
+    `
+    const result = formatter.format(source)
+    expect(result).toEqual(dedent`
+      <div>
+        <!--email_off-->
+        <a href="mailto:hello@example.com">hello@example.com</a>
+        <!--email_on-->
+      </div>
+    `)
+  })
+
+  test("pads directive-like comment that is not tight against the delimiters", () => {
+    const source = dedent`
+      <!--email_off -->
+    `
+    const result = formatter.format(source)
+    expect(result).toEqual(dedent`
+      <!-- email_off -->
+    `)
+  })
+
+  test("pads comment that only starts like a directive", () => {
+    const source = dedent`
+      <!--email_offset-->
+    `
+    const result = formatter.format(source)
+    expect(result).toEqual(dedent`
+      <!-- email_offset -->
+    `)
+  })
+
   test("formats HTML comments and ERB comments on the same line", () => {
     const source = dedent`
       <!-- HTML Comment --><%# ERB Comment %>

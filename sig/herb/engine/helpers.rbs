@@ -3,6 +3,17 @@
 module Herb
   class Engine
     module Helpers
+      NESTED_ATTRIBUTE_VALUE_PREFIX: String
+
+      # : (untyped) -> bool
+      def self.nil_attribute?: (untyped) -> bool
+
+      # : (untyped) -> Herb::AST::RubyLiteralNode?
+      def self.attribute_literal: (untyped) -> Herb::AST::RubyLiteralNode?
+
+      # : (String) -> [String, bool]
+      def self.attribute_expression: (String) -> [ String, bool ]
+
       # : (String) -> bool
       def self.comment?: (String) -> bool
 

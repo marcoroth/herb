@@ -1,12 +1,11 @@
+#include "include/lexer/lexer.h"
 #include "include/lexer/lexer_peek_helpers.h"
 #include "include/lexer/token.h"
 #include "include/lib/hb_string.h"
-#include "include/macros.h"
 #include "include/prism/ruby_parser.h"
 #include "include/util/utf8.h"
 #include "include/util/util.h"
 
-#include <ctype.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -79,6 +78,8 @@ void lexer_init(lexer_T* lexer, const char* source, hb_allocator_T* allocator) {
   lexer->stalled = false;
   lexer->in_erb_comment = false;
   lexer->malformed_erb_close_length = 0;
+  lexer->erb_tokens = NULL;
+  lexer->token_pool = NULL;
 }
 
 token_T* lexer_error(lexer_T* lexer, const char* message) {
@@ -183,8 +184,8 @@ static token_T* lexer_match_and_advance(lexer_T* lexer, hb_string_T value, const
 static token_T* lexer_parse_whitespace(lexer_T* lexer) {
   uint32_t start_position = lexer->current_position;
 
-  while (isspace(lexer->current_character) && lexer->current_character != '\n' && lexer->current_character != '\r'
-         && !lexer_eof(lexer)) {
+  while (is_ascii_whitespace(lexer->current_character) && lexer->current_character != '\n'
+         && lexer->current_character != '\r' && !lexer_eof(lexer)) {
     lexer_advance(lexer);
   }
 
@@ -197,8 +198,8 @@ static token_T* lexer_parse_whitespace(lexer_T* lexer) {
 static token_T* lexer_parse_identifier(lexer_T* lexer) {
   uint32_t start_position = lexer->current_position;
 
-  while ((isalnum(lexer->current_character) || lexer->current_character == '-' || lexer->current_character == '_'
-          || lexer->current_character == ':')
+  while ((is_ascii_alphanumeric(lexer->current_character) || lexer->current_character == '-'
+          || lexer->current_character == '_' || lexer->current_character == ':')
          && !lexer_peek_for_html_comment_end(lexer, 0) && !lexer_peek_for_html_comment_invalid_end(lexer, 0)
          && !lexer_eof(lexer)) {
 
@@ -214,7 +215,7 @@ static token_T* lexer_parse_identifier(lexer_T* lexer) {
 // ===== ERB Parsing
 
 static bool is_erb_opener_word_character(const char character) {
-  return isalnum(character) || character == '_';
+  return is_ascii_alphanumeric(character) || character == '_';
 }
 
 static bool lexer_matches_erb_opener(const lexer_T* lexer, hb_string_T opener) {
@@ -378,7 +379,7 @@ static token_T* lexer_parse_erb_content(lexer_T* lexer) {
                                                                 .delimiter_length = leading + trailing,
                                                                 .kind = ERB_END_CANDIDATE_PERCENT };
       } else if (lexer->current_character == '<'
-                 && (isalpha(next) || next == '!' || (next == '/' && isalpha(lexer_peek(lexer, 2))))) {
+                 && (is_ascii_letter(next) || next == '!' || (next == '/' && is_ascii_letter(lexer_peek(lexer, 2))))) {
         candidates[candidate_count++] = (erb_end_candidate_T) { .position = lexer->current_position,
                                                                 .line = lexer->current_line,
                                                                 .column = lexer->current_column,
@@ -393,7 +394,9 @@ static token_T* lexer_parse_erb_content(lexer_T* lexer) {
       }
     }
 
-    if (is_newline(lexer->current_character)) {
+    if (lexer->current_character == '\r' && lexer_peek(lexer, 1) == '\n') {
+      lexer->current_column++;
+    } else if (is_newline(lexer->current_character)) {
       lexer->current_line++;
       lexer->current_column = 0;
     } else if (!utf8_is_valid_continuation_byte((unsigned char) lexer->current_character)) {
@@ -477,7 +480,7 @@ token_T* lexer_next_token(lexer_T* lexer) {
   if (lexer->current_character == '\n') { return lexer_advance_current(lexer, TOKEN_NEWLINE); }
   if (lexer->current_character == '\r') { return lexer_advance_current(lexer, TOKEN_NEWLINE); }
 
-  if (isspace(lexer->current_character)) { return lexer_parse_whitespace(lexer); }
+  if (is_ascii_whitespace(lexer->current_character)) { return lexer_parse_whitespace(lexer); }
 
   if (lexer->current_character == '\xC2' && lexer_peek(lexer, 1) == '\xA0') {
     return lexer_advance_utf8_character(lexer, TOKEN_NBSP);
@@ -503,7 +506,7 @@ token_T* lexer_next_token(lexer_T* lexer) {
         return lexer_advance_with_next(lexer, strlen("<![CDATA["), TOKEN_CDATA_START);
       }
 
-      if (isalpha(lexer_peek(lexer, 1))) { return lexer_advance_current(lexer, TOKEN_HTML_TAG_START); }
+      if (is_ascii_letter(lexer_peek(lexer, 1))) { return lexer_advance_current(lexer, TOKEN_HTML_TAG_START); }
 
       if (lexer_peek_for_html_comment_start(lexer, 0)) {
         return lexer_advance_with(lexer, hb_string("<!--"), TOKEN_HTML_COMMENT_START);
@@ -555,7 +558,7 @@ token_T* lexer_next_token(lexer_T* lexer) {
     case '\\': return lexer_advance_current(lexer, TOKEN_BACKSLASH);
 
     default: {
-      if (isalnum(lexer->current_character)) { return lexer_parse_identifier(lexer); }
+      if (is_ascii_alphanumeric(lexer->current_character)) { return lexer_parse_identifier(lexer); }
 
       return lexer_advance_utf8_character(lexer, TOKEN_CHARACTER);
     }

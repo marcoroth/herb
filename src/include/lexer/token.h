@@ -26,8 +26,11 @@ int token_type(const token_T* token);
 
 token_T* token_copy(token_T* token, hb_allocator_T* allocator);
 bool token_split(const token_T* token, uint32_t offset, hb_allocator_T* allocator, token_T** head, token_T** tail);
+void token_rebase(token_T* token, const char* from, const char* to, size_t length);
 
 void token_free(token_T* token, hb_allocator_T* allocator);
+void token_release(token_T* token, lexer_T* lexer);
+void token_pool_free(lexer_token_pool_T* pool, hb_allocator_T* allocator);
 
 bool token_value_empty(const token_T* token);
 

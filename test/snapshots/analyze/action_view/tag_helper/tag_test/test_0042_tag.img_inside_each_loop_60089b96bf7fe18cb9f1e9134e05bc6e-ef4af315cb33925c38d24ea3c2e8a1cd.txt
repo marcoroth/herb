@@ -23,6 +23,8 @@ options: {action_view_helpers: true}
     │   │   │   │       ├── content: " tag.img src: item.image_url, alt: item.name " (location: (2:5)-(2:50))
     │   │   │   │       ├── tag_closing: "%>" (location: (2:50)-(2:52))
     │   │   │   │       ├── tag_name: "img" (location: (2:10)-(2:13))
+    │   │   │   │       ├── escape_disabled: false
+    │   │   │   │       ├── escape_dynamic: false
     │   │   │   │       └── children: (2 items)
     │   │   │   │           ├── @ HTMLAttributeNode (location: (2:14)-(2:33))
     │   │   │   │           │   ├── name:

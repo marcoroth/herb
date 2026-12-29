@@ -1,6 +1,6 @@
-import { hasAttribute, getTagLocalName } from "@herb-tools/core"
+import { getTagLocalName, getAttribute } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
@@ -16,7 +16,8 @@ class DisabledAttributeVisitor extends BaseRuleVisitor {
   }
 
   private checkDisabledAttribute(node: HTMLOpenTagNode): void {
-    if (!hasAttribute(node, "disabled")) return
+    const attribute = getAttribute(node, "disabled")
+    if (!attribute) return
 
     const tagName = getTagLocalName(node)
     if (!tagName) return
@@ -24,7 +25,7 @@ class DisabledAttributeVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `The \`disabled\` attribute is only valid on ${[...VALID_DISABLED_TAGS].join(", ")}.`,
-      node.tag_name!.location,
+      attributeNameLocation(attribute),
     )
   }
 }

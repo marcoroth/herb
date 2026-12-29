@@ -132,7 +132,7 @@ napi_value NodesArrayFromCArray(napi_env env, hb_array_T* array, const parser_op
     uint32_t index = 0;
 
     for (size_t i = 0; i < hb_array_size(array); i++) {
-      AST_NODE_T* child_node = (AST_NODE_T*) hb_array_get(array, i);
+      AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
       if (child_node) {
         napi_value js_child = NodeFromCStruct(env, child_node, options);
         napi_set_element(env, result, index++, js_child);

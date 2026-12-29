@@ -4,6 +4,18 @@
 
 **Default:** Disabled (opt-in)
 
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable erb-strict-locals-required
+```
+
+```shell [herb]
+bundle exec herb lint --enable erb-strict-locals-required
+```
+:::
+
 ## Description
 
 Requires that every Rails partial template includes a strict locals declaration comment using the supported syntax:
@@ -27,20 +39,7 @@ This rule encourages partials to be explicit about what they expect. Partials th
 
 ## Configuration
 
-Strict locals is an Action View feature, so this rule only applies to Action View projects and needs `framework` to be set:
-
-```yaml
-framework: actionview
-```
-
-This rule is disabled by default. To enable it, add to your [`.herb.yml`](/configuration):
-
-```yaml [.herb.yml]
-linter:
-  rules:
-    erb-strict-locals-required:
-      enabled: true
-```
+Strict locals is an Action View feature, but you don't have to set `framework: actionview` to use this rule. Enabling it by name, like the command above does, [runs it on any framework](https://herb-tools.dev/configuration#enabling-framework-specific-rules).
 
 ## Autofix
 
@@ -52,7 +51,7 @@ This rule supports **unsafe autofix** via `--fix-unsafely`. It inserts a declara
 
 Every inferred local is optional, which follows from how Action View behaves. A required local raises when a caller omits it, and the caller set is never guaranteed complete. Renders from controllers and mailers live in Ruby files the linter does not read, computed partial names cannot be resolved, and files excluded from linting are not scanned.
 
-The fix never adds `**`. A `**` splat accepts any local a caller passes without binding it as a local variable, so a local the declaration missed is swallowed silently and the body raises `NameError` where it reads it. Without `**`, the caller passing an undeclared local fails loudly with `unknown local`, which is how a gap in the inferred list gets noticed. A partial that reads undeclared keys through `local_assigns` needs either those keys declared or `**` added by hand.
+The fix never adds `**`. A `**` splat accepts any local a caller passes without binding it as a local variable, so a local the declaration missed is swallowed silently and the body raises `NameError` where it reads it. Without `**`, the caller passing an undeclared local fails loudly with `unknown local`, which is how a gap in the inferred list gets noticed. A partial that reads single keys through `local_assigns` needs those keys declared. One that forwards `local_assigns` as a whole can have `**` added by hand, which [`actionview-no-wildcard-strict-locals`](./actionview-no-wildcard-strict-locals.md) allows.
 
 Locals read by the body but passed by no visible caller are still named, since that is the only way to recover a local passed from a caller Herb cannot see. Herb cannot always tell such a local from an application-defined helper, because both parse the same way inside a template, so review what the fix produces.
 

@@ -88,5 +88,29 @@ module Engine
 
       assert_raises(NoMethodError) { evaluate(Herb::Engine.new(template, bufvar: BUFVAR).src) }
     end
+
+    test "captures a block that follows an erb comment" do
+      template = "<%# a comment %><%= wrap do %>\nbar\n<% end %>"
+
+      assert_equal "[\nbar\n]", assert_matches_capture_block_erubi(template)
+    end
+
+    test "captures a block that follows an indented erb comment" do
+      template = "  <%# a comment %><%= wrap do %>\nbar\n<% end %>"
+
+      assert_equal "  [\nbar\n]", assert_matches_capture_block_erubi(template)
+    end
+
+    test "captures a block that follows an inline ruby comment the way it does without one" do
+      template = "<% # a comment %><%= wrap do %>\nbar\n<% end %>"
+
+      assert_equal render_with_herb("<%= wrap do %>\nbar\n<% end %>"), render_with_herb(template)
+    end
+
+    test "captures a block that follows an indented inline ruby comment the way it does without one" do
+      template = "  <% # a comment %><%= wrap do %>\nbar\n<% end %>"
+
+      assert_equal render_with_herb("  <%= wrap do %>\nbar\n<% end %>"), render_with_herb(template)
+    end
   end
 end

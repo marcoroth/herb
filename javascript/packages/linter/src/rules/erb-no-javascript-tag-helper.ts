@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, tagNameLocation } from "../utils/rule-utils.js"
 import { getTagLocalName, isERBOpenTagNode, HELPER_REGISTRY } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -12,7 +12,7 @@ class ERBNoJavascriptTagHelperVisitor extends BaseRuleVisitor {
     if (this.isJavascriptTagHelper(node)) {
       this.addOffense(
         "Avoid `javascript_tag`. Use inline `<script>` tags instead.",
-        node.open_tag!.location,
+        tagNameLocation(node),
       )
     }
 

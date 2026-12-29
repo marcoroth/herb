@@ -1,5 +1,6 @@
 import dedent from "dedent"
 
+import { existsSync } from "node:fs"
 import { resolve } from "node:path"
 import { parseArgs } from "util"
 import { Herb } from "@herb-tools/node-wasm"
@@ -40,8 +41,10 @@ export interface ParsedArguments {
   force: boolean
   init: boolean
   upgrade: boolean
+  enable?: string[]
   disableFailing: boolean
   loadCustomRules: boolean
+  crossFile: boolean
   failLevel?: DiagnosticSeverity
   logLevel?: DiagnosticSeverity
   jobs: number
@@ -62,13 +65,16 @@ export class ArgumentParser {
       -v, --version                 show version
       --init                        create a .herb.yml configuration file in the current directory
       --upgrade                     update .herb.yml version and disable all newly introduced rules
+      --enable <rules>              enable the given rules in .herb.yml, creating the file if it doesn't exist
+                                    accepts a comma-separated list and can be passed multiple times
+                                    (e.g., herb-lint --enable html-no-title-attribute,html-no-style-elements)
       --disable-failing             lint the codebase and disable all rules that have offenses in .herb.yml
       -c, --config-file <path>      explicitly specify path to .herb.yml config file
       --force                       force linting even if disabled in .herb.yml
-      --only <rules>                only run the given rules, ignoring the rule configuration in .herb.yml
+      --only <rules>                only run the given rules, even if they are disabled in .herb.yml
                                     accepts a comma-separated list and can be passed multiple times
                                     (e.g., herb-lint --only html-img-require-alt,html-tag-name-lowercase)
-      --all-rules                   run every rule, ignoring the rule configuration in .herb.yml
+      --all-rules                   run every rule, even if it is disabled in .herb.yml
                                     including rules that are disabled, not enabled by default,
                                     or introduced after the version in .herb.yml
       --fix                         automatically fix auto-correctable offenses
@@ -93,6 +99,9 @@ export class ArgumentParser {
       --github                      enable GitHub Actions annotations (combines with --format)
       --no-github                   disable GitHub Actions annotations (even in GitHub Actions environment)
       --no-custom-rules             disable loading custom rules from project (custom rules are loaded by default from .herb/rules/**/*.{mjs,js})
+      --no-cross-file               lint each file independently, skipping the partial index and render graph
+                                    skips unused-suppression and stale-count checks for cross-file rules
+                                    cannot be combined with --update-disable-counts, --upgrade or --disable-failing
       -j, --jobs <n>                number of parallel workers for linting files [default: auto, CPU cores up to 8]
                                     use "auto" to detect based on available CPU cores
       --theme                       syntax highlighting theme (${THEME_NAMES.join("|")}) or path to custom theme file [default: ${DEFAULT_THEME}]
@@ -112,6 +121,7 @@ export class ArgumentParser {
         version: { type: "boolean", short: "v" },
         init: { type: "boolean" },
         upgrade: { type: "boolean" },
+        enable: { type: "string", multiple: true },
         "disable-failing": { type: "boolean" },
         "config-file": { type: "string", short: "c" },
         force: { type: "boolean" },
@@ -136,6 +146,7 @@ export class ArgumentParser {
         "truncate-lines": { type: "boolean" },
         "show-fix-diff": { type: "boolean" },
         "no-custom-rules": { type: "boolean" },
+        "no-cross-file": { type: "boolean" },
         jobs: { type: "string", short: "j" }
       },
       allowPositionals: true
@@ -200,21 +211,52 @@ export class ArgumentParser {
     const upgrade = values.upgrade || false
     const disableFailing = values["disable-failing"] || false
     const loadCustomRules = !values["no-custom-rules"]
+    const crossFile = !values["no-cross-file"]
+
+    if (!crossFile) {
+      const conflicting = [
+        updateCounters && "--update-disable-counts",
+        upgrade && "--upgrade",
+        disableFailing && "--disable-failing",
+      ].find(Boolean)
+
+      if (conflicting) {
+        console.error(`Error: --no-cross-file and ${conflicting} can't be combined.`)
+        process.exit(1)
+      }
+    }
 
     const allRules = values["all-rules"] || false
 
-    let only: string[] | undefined
+    const only = this.parseRuleNames(values.only, "--only")
+    const enable = this.parseRuleNames(values.enable, "--enable")
 
-    if (values.only) {
-      only = [...new Set(values.only.flatMap(value => value.split(",")).map(ruleName => ruleName.trim()).filter(Boolean))]
+    if (only && allRules) {
+      console.error(`Error: --only and --all-rules can't be combined.`)
+      process.exit(1)
+    }
 
-      if (only.length === 0) {
-        console.error(`Error: --only requires at least one rule name.`)
+    if (enable) {
+      const conflicting = [
+        init && "--init",
+        upgrade && "--upgrade",
+        disableFailing && "--disable-failing",
+        updateCounters && "--update-disable-counts",
+        fixUnsafe && "--fix-unsafely",
+        fix && "--fix",
+        only && "--only",
+        allRules && "--all-rules",
+      ].find(Boolean)
+
+      if (conflicting) {
+        console.error(`Error: --enable and ${conflicting} can't be combined.`)
         process.exit(1)
       }
 
-      if (allRules) {
-        console.error(`Error: --only and --all-rules can't be combined.`)
+      const missingPath = patterns.find(pattern => !existsSync(pattern))
+
+      if (missingPath) {
+        console.error(`Error: "${missingPath}" doesn't exist. To enable multiple rules, separate them with commas (e.g., --enable ${[...enable, missingPath].join(",")}).`)
         process.exit(1)
       }
     }
@@ -235,7 +277,7 @@ export class ArgumentParser {
       jobs = parsed
     }
 
-    return { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff: values["show-fix-diff"] === true, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, disableFailing, loadCustomRules, failLevel, logLevel, jobs, only, allRules }
+    return { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff: values["show-fix-diff"] === true, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules }
   }
 
   private parseOutputs(tokens: NonNullable<ReturnType<typeof parseArgs>["tokens"]>): OutputTarget[] {
@@ -292,6 +334,19 @@ export class ArgumentParser {
     }
 
     return selected.map(({ format, path }) => ({ format, path }))
+  }
+
+  private parseRuleNames(values: string[] | undefined, flag: string): string[] | undefined {
+    if (!values) return undefined
+
+    const ruleNames = [...new Set(values.flatMap(value => value.split(",")).map(ruleName => ruleName.trim()).filter(Boolean))]
+
+    if (ruleNames.length === 0) {
+      console.error(`Error: ${flag} requires at least one rule name.`)
+      process.exit(1)
+    }
+
+    return ruleNames
   }
 
   private parseSeverity(value: string | undefined, flag: string): DiagnosticSeverity | undefined {

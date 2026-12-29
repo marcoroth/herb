@@ -222,8 +222,8 @@
         <p class="sponsor-label" v-if="companies.length">Companies</p>
         <ul class="orgs" v-if="companies.length">
           <li v-for="company in companies" :key="company.login">
-            <a :href="`https://github.com/${company.login}`">
-              <img :src="`https://github.com/${company.login}.png?size=80`" :alt="company.name" width="28" height="28" loading="lazy" data-no-zoom>
+            <a :href="company.url" rel="sponsored">
+              <img :src="company.avatar" :alt="company.name" width="28" height="28" loading="lazy" data-no-zoom>
               <span>{{ company.name }}</span>
             </a>
           </li>
@@ -232,8 +232,8 @@
         <p class="sponsor-label" v-if="people.length">People</p>
         <ul class="people" v-if="people.length">
           <li v-for="person in people" :key="person.login">
-            <a :href="`https://github.com/${person.login}`" :title="person.name">
-              <img :src="`https://github.com/${person.login}.png?size=80`" :alt="person.name" width="40" height="40" loading="lazy" data-no-zoom>
+            <a :href="person.url" :title="person.name" rel="sponsored">
+              <img :src="person.avatar" :alt="person.name" width="40" height="40" loading="lazy" data-no-zoom>
             </a>
           </li>
         </ul>

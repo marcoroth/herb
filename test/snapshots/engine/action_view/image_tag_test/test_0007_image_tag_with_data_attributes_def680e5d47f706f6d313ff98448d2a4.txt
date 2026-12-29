@@ -2,5 +2,5 @@
 source: "Engine::ActionView::ImageTagTest#test_0007_image_tag with data attributes"
 input: "{source: \"<%= image_tag \\\"icon.png\\\", data: { controller: \\\"image\\\" } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
 ---
-_buf = ::String.new; _buf << '<img data-controller="image" src="'.freeze; _buf << ::Herb::Engine.attr((image_path("icon.png"))); _buf << '" />'.freeze;
+_buf = ::String.new; _buf << '<img data-controller="image"'.freeze; unless (__herb_attribute = (image_path("icon.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
 _buf.to_s

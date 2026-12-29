@@ -166,5 +166,17 @@ module Lexer
     test "erb tag missing its closing delimiter before another erb tag" do
       assert_lexed_snapshot(%(<% users.each do |user| %\n  <p>x</p>\n<% end %>))
     end
+
+    test "erb tag with a CRLF line ending" do
+      assert_lexed_snapshot("<%=\r\nfoo(1, %>")
+    end
+
+    test "erb tag with several CRLF line endings" do
+      assert_lexed_snapshot("<% a\r\nb\r\nc %>\r\n<p>x</p>")
+    end
+
+    test "erb tag with a lone carriage return" do
+      assert_lexed_snapshot("<% a\rb %>")
+    end
   end
 end

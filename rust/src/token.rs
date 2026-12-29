@@ -7,8 +7,8 @@ use std::fmt;
 pub struct Token {
   pub token_type: String,
   pub value: String,
-  pub location: Location,
-  pub range: Range,
+  pub location: Option<Location>,
+  pub range: Option<Range>,
 }
 
 impl Token {
@@ -16,8 +16,8 @@ impl Token {
     Self {
       token_type,
       value,
-      location,
-      range,
+      location: Some(location),
+      range: Some(range),
     }
   }
 
@@ -32,9 +32,9 @@ impl Token {
       "#<Herb::Token type=\"{}\" value=\"{}\" range={} start={} end={}>",
       self.token_type,
       display_value,
-      self.range.inspect(),
-      self.location.start.inspect(),
-      self.location.end.inspect()
+      self.range.map(|range| range.inspect()).unwrap_or_else(|| "∅".to_string()),
+      self.location.map(|location| location.start.inspect()).unwrap_or_else(|| "∅".to_string()),
+      self.location.map(|location| location.end.inspect()).unwrap_or_else(|| "∅".to_string())
     )
   }
 
@@ -48,17 +48,27 @@ impl Token {
       .replace('"', "\\\"")
   }
 
+  fn location_inspect(&self) -> String {
+    self.location.map(|location| location.to_string()).unwrap_or_else(|| "∅".to_string())
+  }
+
   pub fn tree_inspect(&self) -> String {
     format!(
       "{} {}",
       format!("\"{}\"", self.escaped_value()).green(),
-      format!("(location: {})", self.location).dimmed()
+      format!("(location: {})", self.location_inspect()).dimmed()
     )
   }
 }
 
 impl fmt::Display for Token {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    write!(f, "Token{{type='{}', value='{}', location={}}}", self.token_type, self.value, self.location)
+    write!(
+      f,
+      "Token{{type='{}', value='{}', location={}}}",
+      self.token_type,
+      self.value,
+      self.location_inspect()
+    )
   }
 }

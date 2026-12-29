@@ -20,6 +20,11 @@ test_sources = $(wildcard test/**/*.c)
 test_objects = $(test_sources:%.c=$(obj_dir)/%.o)
 non_main_objects = $(filter-out $(obj_dir)/src/main.o, $(objects))
 
+sanitize_exec = $(build_dir)/run_herb_tests_sanitize
+sanitize_obj_dir = $(build_dir)/obj-sanitize
+sanitize_objects = $(patsubst %.c,$(sanitize_obj_dir)/%.o,$(filter-out src/main.c, $(sources)) $(test_sources))
+sanitize_flags = -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
+
 bench_allocs_exec = bench_allocs
 bench_allocs_source = bench/bench_allocs.c
 
@@ -39,10 +44,13 @@ prism_include = $(prism_path)/include
 prism_build = $(prism_path)/build
 
 prism_flags = -I$(prism_include)
-prism_ldflags = $(prism_build)/libprism.a
+prism_static_lib = $(prism_build)/libprism.a
+prism_vendor_stamp = vendor/prism/.vendored-from
+prism_vendor_key = $(prism_path) $(shell cksum < lib/herb/bootstrap.rb)
+prism_ldflags = $(prism_static_lib)
 
 # Enable strict warnings
-warning_flags = -Wall -Wextra -Werror -pedantic
+warning_flags = -Wall -Wextra -Werror -pedantic -Wmissing-prototypes
 
 # Debug build (no optimizations, debug symbols)
 debug_flags = -g -O0 -Wno-unused-parameter
@@ -65,13 +73,13 @@ shared_flags = $(production_flags) $(shared_library_flags) $(prism_flags)
 ifeq ($(os),Linux)
   test_cflags = $(test_flags) -I/usr/include/check
   test_ldflags = -L/usr/lib/x86_64-linux-gnu -lcheck -lm -lsubunit $(prism_ldflags)
-  cc = clang-21
-  clang_format = clang-format-21
-  clang_tidy = clang-tidy-21
+  cc = clang-23
+  clang_format = clang-format-23
+  clang_tidy = clang-tidy-23
 endif
 
 ifeq ($(os),Darwin)
-  llvm_version := 21
+  llvm_version := 23
   llvm_prefix ?= $(shell brew --prefix llvm@$(llvm_version))
   check_prefix ?= $(shell brew --prefix check)
 
@@ -84,7 +92,10 @@ ifeq ($(os),Darwin)
 endif
 
 .PHONY: all
-all: templates prism $(exec) $(lib_name) $(static_lib_name) test wasm clangd_config
+all: native wasm
+
+.PHONY: native
+native: templates prism $(exec) $(lib_name) $(static_lib_name) test clangd_config
 
 $(exec): $(objects)
 	$(cc) $(objects) $(flags) $(ldflags) $(prism_ldflags) -o $(exec)
@@ -114,6 +125,15 @@ $(obj_dir)/test/%.o: test/%.c templates prism | $(obj_dir)
 test: $(test_objects) $(non_main_objects)
 	$(cc) $(test_objects) $(non_main_objects) $(test_cflags) $(test_ldflags) -o $(test_exec)
 
+$(sanitize_obj_dir)/%.o: %.c templates prism
+	@mkdir -p $(dir $@)
+	$(cc) -c $(test_cflags) $(sanitize_flags) $< -o $@
+
+.PHONY: test_sanitize
+test_sanitize: $(sanitize_objects)
+	$(cc) $(sanitize_objects) $(test_cflags) $(sanitize_flags) $(test_ldflags) -o $(sanitize_exec)
+	CK_FORK=no ASAN_OPTIONS=detect_leaks=1 ./$(sanitize_exec)
+
 .PHONY: bench_allocs
 bench_allocs: $(non_main_objects)
 	$(cc) $(bench_allocs_source) $(non_main_objects) $(flags) $(prism_ldflags) -o $(bench_allocs_exec)
@@ -121,8 +141,8 @@ bench_allocs: $(non_main_objects)
 
 .PHONY: clean
 clean:
-	rm -f $(exec) $(test_exec) $(bench_allocs_exec) $(lib_name) $(shared_lib_name) $(ruby_extension)
-	rm -rf $(obj_dir) $(extension_objects) lib/herb/*.bundle tmp
+	rm -f $(exec) $(test_exec) $(sanitize_exec) $(bench_allocs_exec) $(lib_name) $(shared_lib_name) $(ruby_extension)
+	rm -rf $(obj_dir) $(sanitize_obj_dir) $(extension_objects) lib/herb/*.bundle tmp
 	find src test -name '*.o' -delete
 	rm -rf $(prism_path)
 	rake prism:clean
@@ -137,8 +157,13 @@ templates: bundle_install
 
 .PHONY: prism
 prism: bundle_install
+	$(MAKE) $(prism_static_lib)
+	@if [ "$$(cat $(prism_vendor_stamp) 2>/dev/null)" != "$(prism_vendor_key)" ]; then \
+		rake prism:vendor && echo "$(prism_vendor_key)" > $(prism_vendor_stamp); \
+	fi
+
+$(prism_static_lib):
 	cd $(prism_path) && ruby templates/template.rb && make static && cd -
-	rake prism:vendor
 
 .PHONY: format
 format:

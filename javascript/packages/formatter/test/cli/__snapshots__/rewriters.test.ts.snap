@@ -82,3 +82,21 @@ exports[`CLI > Rewriters > should show warning for unknown rewriters on stderr 1
 
 "
 `;
+
+exports[`CLI > Rewriters > with --config-file in a subdirectory > loads custom rewriters next to the config file on top of the project root's 1`] = `
+"✓ Using Herb config file at test-rewriters/lint/strict/.herb.yml
+
+⚠️  Experimental Preview: The formatter is in early development. Please report any unexpected behavior or bugs to https://github.com/marcoroth/herb/issues/new?template=formatting-issue.md
+
+
+Loaded 2 custom rewriters:
+  • append-root (.herb/rewriters/append-root.mjs)
+  • append-strict (lint/strict/.herb/rewriters/append-strict.mjs)
+
+
+Using 2 post-format rewriters:
+  • append-root (.herb/rewriters/append-root.mjs)
+  • append-strict (lint/strict/.herb/rewriters/append-strict.mjs)
+
+"
+`;

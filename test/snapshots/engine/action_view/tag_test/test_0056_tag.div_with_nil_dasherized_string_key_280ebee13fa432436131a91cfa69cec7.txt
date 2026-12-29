@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0056_tag.div with nil dasherized string key"
+input: "{source: \"<%= tag.div \\\"data-turbo-permanent\\\": nil %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div></div>'.freeze

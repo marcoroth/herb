@@ -5,6 +5,7 @@
 #include "../include/lib/hb_string.h"
 #include "../include/location/location.h"
 #include "../include/location/position.h"
+#include "../include/prism/prism_walk.h"
 
 #include <prism.h>
 #include <prism/internal/comments.h>
@@ -22,11 +23,61 @@ bool herb_ruby_version_supported(const char* value, size_t length) {
   return supported;
 }
 
+bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start) {
+  if (hb_string_is_empty(code) || memchr(code.data, '#', code.length) == NULL) { return false; }
+
+  pm_arena_t* arena = pm_arena_new();
+  pm_options_t* options = pm_options_new();
+  pm_options_partial_script_set(options, true);
+  pm_parser_t* parser = herb_prism_parser_new_with_options(arena, (const uint8_t*) code.data, code.length, options);
+
+  pm_parse(parser);
+
+  bool found = false;
+
+  for (pm_list_node_t* entry = parser->comment_list.head; entry; entry = entry->next) {
+    pm_comment_t* comment = (pm_comment_t*) entry;
+
+    if (comment->type != PM_COMMENT_INLINE || herb_prism_location_end(comment->location) < code.length) { continue; }
+
+    *start = comment->location.start;
+    found = true;
+    break;
+  }
+
+  pm_parser_free(parser);
+  pm_arena_free(arena);
+  pm_options_free(options);
+
+  return found;
+}
+
 void herb_prism_options_set_ruby_version(pm_options_t* options, const parser_options_T* parser_options) {
   if (options == NULL || parser_options == NULL || parser_options->ruby_version[0] == '\0') { return; }
 
   const char* version = parser_options->ruby_version;
   pm_options_version_set(options, version, strnlen(version, HERB_PARSER_OPTIONS_STRING_CAPACITY));
+}
+
+pm_parser_t* herb_prism_parser_new_with_options(
+  pm_arena_t* arena,
+  const uint8_t* source,
+  size_t length,
+  pm_options_t* options
+) {
+  if (options != NULL) {
+    pm_options_stack_budget_set(options, HERB_PRISM_STACK_BUDGET);
+
+    return pm_parser_new(arena, source, length, options);
+  }
+
+  pm_options_t* budget_options = pm_options_new();
+  pm_options_stack_budget_set(budget_options, HERB_PRISM_STACK_BUDGET);
+
+  pm_parser_t* parser = pm_parser_new(arena, source, length, budget_options);
+  pm_options_free(budget_options);
+
+  return parser;
 }
 
 pm_parser_t* herb_prism_parser_new(
@@ -36,13 +87,13 @@ pm_parser_t* herb_prism_parser_new(
   const parser_options_T* parser_options
 ) {
   if (parser_options == NULL || parser_options->ruby_version[0] == '\0') {
-    return pm_parser_new(arena, source, length, NULL);
+    return herb_prism_parser_new_with_options(arena, source, length, NULL);
   }
 
   pm_options_t* options = pm_options_new();
   herb_prism_options_set_ruby_version(options, parser_options);
 
-  pm_parser_t* parser = pm_parser_new(arena, source, length, options);
+  pm_parser_t* parser = herb_prism_parser_new_with_options(arena, source, length, options);
   pm_options_free(options);
 
   return parser;
@@ -53,6 +104,8 @@ hb_string_T pm_error_level_to_string(pm_error_level_t level) {
     case PM_ERROR_LEVEL_SYNTAX: return hb_string("syntax");
     case PM_ERROR_LEVEL_ARGUMENT: return hb_string("argument");
     case PM_ERROR_LEVEL_LOAD: return hb_string("load");
+    case PM_ERROR_LEVEL_STACK: return hb_string("stack");
+    case PM_ERROR_LEVEL_ENCODING_COMPATIBILITY: return hb_string("encoding_compatibility");
   }
 }
 
@@ -153,9 +206,7 @@ static pm_visit_result_t search_then_keyword_location(const pm_node_t* node, voi
     default: break;
   }
 
-  pm_visit_child_nodes(node, search_then_keyword_location, context);
-
-  return PM_VISIT_SKIP;
+  return PM_VISIT_DESCEND;
 }
 
 location_T* get_then_keyword_location(analyzed_ruby_T* analyzed, const char* source, hb_allocator_T* allocator) {
@@ -163,7 +214,7 @@ location_T* get_then_keyword_location(analyzed_ruby_T* analyzed, const char* sou
 
   then_keyword_search_context_T context = { .then_keyword_loc = { .start = 0, .length = 0 }, .found = false };
 
-  pm_visit_child_nodes(analyzed->root, search_then_keyword_location, &context);
+  herb_prism_walk_children(analyzed->root, search_then_keyword_location, &context);
 
   if (!context.found) { return NULL; }
 
@@ -183,7 +234,8 @@ static location_T* parse_wrapped_and_find_then_keyword(
   hb_allocator_T* allocator
 ) {
   pm_arena_t* arena = pm_arena_new();
-  pm_parser_t* parser = pm_parser_new(arena, (const uint8_t*) hb_buffer_value(buffer), hb_buffer_length(buffer), NULL);
+  pm_parser_t* parser =
+    herb_prism_parser_new_with_options(arena, (const uint8_t*) hb_buffer_value(buffer), hb_buffer_length(buffer), NULL);
   pm_node_t* root = pm_parse(parser);
 
   if (root == NULL) {
@@ -195,7 +247,7 @@ static location_T* parse_wrapped_and_find_then_keyword(
 
   then_keyword_search_context_T context = { .then_keyword_loc = { .start = 0, .length = 0 }, .found = false };
 
-  pm_visit_child_nodes(root, search_then_keyword_location, &context);
+  herb_prism_walk_children(root, search_then_keyword_location, &context);
 
   location_T* location = NULL;
 

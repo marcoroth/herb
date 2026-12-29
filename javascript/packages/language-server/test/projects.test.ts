@@ -12,6 +12,7 @@ import { Projects } from "../src/projects"
 import { WorkspaceFolders } from "../src/workspace_folders"
 import { UserSettings } from "../src/user_settings"
 import { Capabilities } from "../src/capabilities"
+import { customDefinitionDirectories } from "../src/utils"
 import { ParserService } from "@herb-tools/language-service"
 import { DefinitionProvider } from "@herb-tools/language-service"
 
@@ -227,6 +228,46 @@ describe("Projects", () => {
     expect(await indexedOnResolve).toBeGreaterThan(0)
     expect(await first).toBe(await projects.ensure(uriFor(folder, "app/views/posts/_outer.html.erb")))
     expect(projects.all()).toHaveLength(1)
+  })
+
+  test("notifies listeners once a project's config is loaded and once it is removed", async () => {
+    const folder = workspaceFolder(FILES)
+    const projects = registryFor(folder)
+    const listener = vi.fn(() => projects.all().map(project => project.config?.projectPath))
+
+    projects.onDidChange(listener)
+
+    await projects.ensure(uriFor(folder, "app/views/posts/index.html.erb"))
+    await projects.ensure(uriFor(folder, "app/views/posts/_outer.html.erb"))
+
+    projects.remove(folder)
+    projects.remove(folder)
+
+    expect(listener.mock.results.map(result => result.value)).toEqual([[folder], []])
+  })
+
+  test("notifies listeners before the project is indexed", async () => {
+    const folder = workspaceFolder(FILES)
+    const projects = registryFor(folder)
+    const listener = vi.fn(() => projects.all().map(project => project.index.partials?.size ?? 0))
+
+    projects.onDidChange(listener)
+
+    const project = await projects.ensure(uriFor(folder, "app/views/posts/index.html.erb"))
+
+    expect(listener.mock.results.map(result => result.value)).toEqual([[0]])
+    expect(project?.index.partials?.size).toBeGreaterThan(0)
+  })
+
+  test("resolves a project to an ancestor config above the workspace folder", async () => {
+    const folder = workspaceFolder(FILES)
+    const app = join(folder, "app")
+    const projects = registryWith(folder, foldersFor(app))
+
+    const project = await projects.ensure(uriFor(folder, "app/views/posts/index.html.erb"))
+
+    expect(project?.root).toBe(folder)
+    expect(customDefinitionDirectories(project!.root, project!.config)).toEqual([folder])
   })
 
   describe("parser options", () => {

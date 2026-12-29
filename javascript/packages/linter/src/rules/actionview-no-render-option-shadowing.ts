@@ -1,24 +1,18 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 
-import { isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
+import { HELPER_REGISTRY, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
 
 import type { ERBRenderNode, ParseResult, ParserOptions, RubyRenderLocalNode } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
-const RENDER_OPTIONS = new Set([
-  "as",
-  "cached",
-  "collection",
-  "content_type",
-  "formats",
-  "handlers",
-  "layout",
-  "object",
-  "spacer_template",
-  "template",
-  "variants",
-])
+const REPORTED_BY_PARSER = new Set(["partial", "locals"])
+
+const RENDER_OPTIONS = new Set(
+  (HELPER_REGISTRY.render?.options ?? [])
+    .map(option => option.name)
+    .filter(name => !REPORTED_BY_PARSER.has(name)),
+)
 
 class ActionViewNoRenderOptionShadowingVisitor extends BaseRuleVisitor {
   visitERBRenderNode(node: ERBRenderNode): void {
@@ -30,10 +24,12 @@ class ActionViewNoRenderOptionShadowingVisitor extends BaseRuleVisitor {
   private checkRender(node: ERBRenderNode): void {
     if (!this.isShorthandForm(node)) return
 
+    const hasBlock = Boolean(node.prismNode?.block)
+
     for (const local of node.keywords?.locals ?? []) {
       if (!isRubyRenderLocalNode(local)) continue
 
-      this.checkLocal(local)
+      this.checkLocal(local, hasBlock)
     }
   }
 
@@ -49,14 +45,17 @@ class ActionViewNoRenderOptionShadowingVisitor extends BaseRuleVisitor {
     return !isPrismNodeType(first, "KeywordHashNode")
   }
 
-  private checkLocal(local: RubyRenderLocalNode): void {
+  private checkLocal(local: RubyRenderLocalNode, hasBlock: boolean): void {
     const name = local.name?.value
 
     if (!name) return
     if (!RENDER_OPTIONS.has(name)) return
 
+    const shorthand = hasBlock ? `render "partial", ... do` : `render "partial", ...`
+    const keywordForm = hasBlock ? `render layout: "...", ... do` : `render partial: "...", ...`
+
     this.addOffense(
-      `The local \`${name}\` shadows the \`render\` option of the same name. Every keyword in the shorthand \`render "partial", ...\` form becomes a local, but the same keyword after \`render partial: "..."\` is a render option instead. Move it into an explicit \`locals: { ${name}: ... }\` hash so there is only one way to read it.`,
+      `\`${name}:\` is passed to the partial as a local, but \`${name}:\` is also a \`render\` option. The shorthand \`${shorthand}\` form turns every keyword into a local, while \`${keywordForm}\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { ${name}: ... }\` hash so it can only be read as a local.`,
       local.name!.location,
     )
   }

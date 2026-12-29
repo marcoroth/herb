@@ -1,5 +1,6 @@
 import { attributeValue } from "../markup/fragments"
 import { itemStaticsKey } from "../markup/markers"
+import { withinPermanent } from "../markup/permanent"
 import { report as reportDiagnostic } from "../shared/report"
 
 import type { Slots } from "./slots"
@@ -13,7 +14,7 @@ export function leaves(values: PayloadSlots | undefined): SlotValues {
   const filled: SlotValues = {}
 
   for (const [key, value] of Object.entries(values ?? {})) {
-    if (typeof value === "string") {
+    if (typeof value === "string" || value === null) {
       filled[Number(key)] = value
     }
   }
@@ -74,6 +75,16 @@ function applySlots(slots: Slots, payload: Payload, container: SlotMap, values: 
         continue
       }
 
+      const write = (live: Slot) => applySlots(slots, payload, owner(live), { [key]: value }, report, mode)
+
+      if (slots.afterWrite(slot, write, () => defer(report, payload, index, "no-slot"))) {
+        continue
+      }
+
+      if (withinPermanent(slot.anchor)) {
+        continue
+      }
+
       if (slot.claimed) {
         if (
           slot.type === "conditional" &&
@@ -128,6 +139,12 @@ function applyValue(slots: Slots, payload: Payload, slot: Slot, index: number, v
       return
     }
 
+    if (value === null) {
+      applyAbsent(slots, payload, slot, index, report)
+
+      return
+    }
+
     if (typeof value === "string" || Array.isArray(value)) {
       applyLeaf(slots, payload, slot, index, value, report)
 
@@ -150,6 +167,10 @@ function applyKeyed(slots: Slots, payload: Payload, slot: Slot, value: KeyedValu
 
         return
       }
+    }
+
+    if (slot.key !== value.key) {
+      return
     }
 
     const held = slot.items.get(value.key)
@@ -197,6 +218,20 @@ function applyLeaf(slots: Slots, payload: Payload, slot: Slot, index: number, va
     report.applied += 1
   }
 
+function applyAbsent(slots: Slots, payload: Payload, slot: Slot, index: number, report: ApplyReport): void {
+    if (slots.holds(slot, null)) {
+      return
+    }
+
+    if (!slots.setAttribute(slot, null)) {
+      defer(report, payload, index, "partial-attribute")
+
+      return
+    }
+
+    report.applied += 1
+  }
+
 function parkBranchStatics(slots: Slots, payload: Payload, slot: Slot, value: Branched): boolean {
     if (value.branch === null || !value.statics) {
       return false
@@ -230,7 +265,7 @@ function applyBranch(slots: Slots, payload: Payload, slot: Slot, value: Branched
       report.applied += 1
     }
 
-    if (value.slots) {
+    if (value.slots && slot.branch === value.branch) {
       applySlots(slots, payload, owner(slot), value.slots, report, mode)
     }
   }
@@ -289,6 +324,12 @@ function withLeaving(slots: Slots, slot: Slot, wanted: string[], mode: ApplyMode
     const item = slot.items.get(key)
 
     if (!item) {
+      continue
+    }
+
+    if (slots.isUnsaved(item)) {
+      ordered.splice(positionAmong(slots, slot, ordered, key), 0, key)
+
       continue
     }
 

@@ -1,8 +1,8 @@
 import { IdentityPrinter } from "@herb-tools/printer"
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, locationFromContentRange, locationSpansContent } from "../utils/rule-utils.js"
 
-import { isLiteralNode, isPureWhitespaceNode, splitLiteralsAtWhitespace, groupNodesByClass } from "@herb-tools/core"
+import { Location, isLiteralNode, isPureWhitespaceNode, splitLiteralsAtWhitespace, groupNodesByClass } from "@herb-tools/core"
 
 import type { Node } from "@herb-tools/core"
 import type { StaticAttributeDynamicValueParams } from "../utils/rule-utils.js"
@@ -20,11 +20,17 @@ function groupToString(group: Node[]): string {
 }
 
 class ERBNoInterpolatedClassNamesVisitor extends AttributeVisitorMixin {
-  protected checkStaticAttributeDynamicValue({ attributeName, valueNodes, attributeNode }: StaticAttributeDynamicValueParams) {
+  protected checkStaticAttributeDynamicValue({ attributeName, valueNodes }: StaticAttributeDynamicValueParams) {
     if (attributeName !== "class") return
 
     const splitNodes = splitLiteralsAtWhitespace(valueNodes)
     const groups = groupNodesByClass(splitNodes)
+    const value = groupToString(valueNodes)
+
+    const valueLocation = new Location(valueNodes[0].location.start, valueNodes[valueNodes.length - 1].location.end)
+    const isPrintedAsWritten = locationSpansContent(valueLocation, value)
+
+    let offset = 0
 
     for (const group of groups) {
       if (group.every(node => isPureWhitespaceNode(node))) continue
@@ -36,10 +42,13 @@ class ERBNoInterpolatedClassNamesVisitor extends AttributeVisitorMixin {
       if (!hasAttachedLiteral) continue
 
       const className = groupToString(group)
+      const start = value.indexOf(className, offset)
+
+      offset = start + className.length
 
       this.addOffense(
         `Avoid ERB interpolation inside class names: \`${className}\`. Use standalone ERB expressions that output complete class names instead.`,
-        attributeNode.value!.location,
+        isPrintedAsWritten ? locationFromContentRange(valueLocation.start, value, start, className.length) : valueLocation,
       )
     }
   }

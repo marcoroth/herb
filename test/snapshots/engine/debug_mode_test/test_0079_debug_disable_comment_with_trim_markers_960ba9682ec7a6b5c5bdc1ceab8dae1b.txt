@@ -1,0 +1,6 @@
+---
+source: "Engine::DebugModeTest#test_0079_debug disable comment with trim markers"
+input: "{source: \"<%= @name -%><%#- herb:debug disable -%>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << (@name).to_s;
+_buf.to_s

@@ -478,5 +478,63 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "block rescue clause transforms conditional elements" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% rescue %>
+          <% if wrap? %>
+            <div class="wrapper">
+          <% end %>
+            fallback
+          <% if wrap? %>
+            </div>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "block else clause transforms conditional open tags" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% rescue %>
+          failed
+        <% else %>
+          <% if active? %>
+            <div class="active">
+          <% else %>
+            <div class="inactive">
+          <% end %>
+            done
+          </div>
+        <% end %>
+      HTML
+    end
+
+    test "block with control flow in ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% ensure %>
+          <% if a? %>
+            x
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "block with rescue after ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% ensure %>
+          cleanup
+        <% rescue %>
+          failed
+        <% end %>
+      HTML
+    end
   end
 end

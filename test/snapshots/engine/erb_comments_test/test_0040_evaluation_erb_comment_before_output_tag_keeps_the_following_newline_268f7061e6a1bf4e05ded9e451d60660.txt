@@ -1,0 +1,6 @@
+---
+source: "Engine::ERBCommentsTest#test_0040_evaluation: erb comment before output tag keeps the following newline"
+input: "{source: \"<%# a comment %><%= 1 %>\\ny\\n\", locals: {}, options: {}}"
+---
+1
+y

@@ -739,4 +739,197 @@ describe("@herb-tools/formatter", () => {
       `, { passes: 2 })
     })
   })
+  describe("comment directly after an ERB opening tag (#2868)", () => {
+    test("keeps a comment on the opening line of an iteration block", () => {
+      expectFormattedToMatch(dedent`
+        <% ["foo", "bar", "baz"].each do |item| %><%# rubocop:disable Style/StringLiterals %>
+          <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of an if block", () => {
+      expectFormattedToMatch(dedent`
+        <% if "a" %><%# rubocop:disable Style/StringLiterals %>
+          hi
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a plain ERB comment on the opening line, not only directive comments", () => {
+      expectFormattedToMatch(dedent`
+        <% ["foo", "bar", "baz"].each do |item| %><%# TODO: comment %>
+          <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a while block", () => {
+      expectFormattedToMatch(dedent`
+        <% while pending? %><%# why %>
+          <%= tick %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the else branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% if ready? %>
+          <%= content %>
+        <% else %><%# fallback %>
+          <%= fallback %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the when branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% case status %>
+        <% when "active" %><%# happy path %>
+          <%= content %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a block with text and ERB in its body", () => {
+      expectFormattedToMatch(dedent`
+        <% items.each do |item| %><%# rubocop:disable Style/StringLiterals %>
+          hello <%= item %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment on the opening line of a render block", () => {
+      expectFormattedToMatch(dedent`
+        <%= render CardComponent.new do |card| %><%# rubocop:disable Style/StringLiterals %>
+          hello <%= card.title %>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("moves a multi-line comment after the opening tag into the body", () => {
+      const source = dedent`
+        <% if x %><%# a
+          b %>
+          <%= y %>
+        <% end %>
+      `
+
+      expect(formatter.format(source)).toEqual(dedent`
+        <% if x %>
+          <%#
+            a
+            b
+          %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps every comment on the opening line of a block", () => {
+      expectFormattedToMatch(dedent`
+        <% if x %><%# explanation %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a case/in", () => {
+      expectFormattedToMatch(dedent`
+        <% case value %><%# rubocop:disable Style/StringLiterals %>
+        <% in Integer %>
+          <%= value %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a content-preserving block", () => {
+      expectFormattedToMatch(dedent`
+        <%= content_tag :pre do %><%# rubocop:disable Style/StringLiterals %>
+          text
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment after a closing HTML tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <p><%= "a" %></p><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after an end tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <% if "a" %>
+          <%= x %>
+        <% end %><%# rubocop:enable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after an output tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <%= "a" %><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment after a statement tag on its line", () => {
+      expectFormattedToMatch(dedent`
+        <% x = "a" %><%# rubocop:disable Style/StringLiterals %>
+      `)
+    })
+
+    test("keeps a comment on the elsif branch opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% if a %>
+          <%= x %>
+        <% elsif "b" %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of an unless block", () => {
+      expectFormattedToMatch(dedent`
+        <% unless "a" %><%# rubocop:disable Style/StringLiterals %>
+          <%= x %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the rescue clause opening line", () => {
+      expectFormattedToMatch(dedent`
+        <% begin %>
+          <%= x %>
+        <% rescue "a" %><%# rubocop:disable Style/StringLiterals %>
+          <%= y %>
+        <% end %>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a block nested in an element", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <% if "a" %><%# rubocop:disable Style/StringLiterals %>
+            <%= x %>
+          <% end %>
+        </div>
+      `)
+    })
+
+    test("keeps a comment on the opening line of a block with trimming tags", () => {
+      expectFormattedToMatch(dedent`
+        <%- if "a" -%><%# rubocop:disable Style/StringLiterals %>
+          <%= x %>
+        <%- end -%>
+      `)
+    })
+
+    test("still moves a comment that sits on its own line inside a block", () => {
+      expectFormattedToMatch(dedent`
+        <% if ready? %>
+          <%# a comment %>
+          <%= content %>
+        <% end %>
+      `, { passes: 2 })
+    })
+  })
 })

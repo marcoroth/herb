@@ -25,6 +25,12 @@ module Herb
   # : () -> String
   def self.version: () -> String
 
+  # : () -> String
+  def self.prism_version: () -> String
+
+  # : () -> Integer
+  def self.prism_ast_version: () -> Integer
+
   # : (String path, ?arena_stats: bool) -> LexResult
   def self.lex_file: (String path, ?arena_stats: bool) -> LexResult
 

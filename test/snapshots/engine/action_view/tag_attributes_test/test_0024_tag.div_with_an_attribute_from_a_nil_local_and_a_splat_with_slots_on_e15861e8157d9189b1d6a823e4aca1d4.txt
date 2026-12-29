@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0024_tag.div with an attribute from a nil local and a splat with slots on"
+input: "tag_attributes_test-slots-splat-nil-attribute"
+---
+<!--herb-region:app/views/test.html.erb:f61f88a3:0-->
+<div id="b" data-herb-slot="0:attribute:class">x</div><!--/herb-region:app/views/test.html.erb-->

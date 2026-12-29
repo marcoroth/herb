@@ -11,6 +11,8 @@ documentation_url: "https://api.rubyonrails.org/classes/ActionView/Helpers/Asset
 attributes_arg: 2
 transform_style: "generic"
 content: null
+splat:
+  key_type: "symbol"
 
 description: |-
   Returns an HTML `<img>` tag for the source. The source can be a full path, a file, or an Active Storage attachment. Options include `:size` (as `"WxH"` or `"N"`), `:srcset` (hash or array of [source, descriptor] pairs), and standard HTML attributes.

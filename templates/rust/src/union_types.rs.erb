@@ -24,10 +24,10 @@ impl <%= enum_name %> {
     }
   }
 
-  pub fn location(&self) -> &Location {
+  pub fn location(&self) -> Option<&Location> {
     match self {
       <%- kinds.each do |kind| -%>
-      <%= enum_name %>::<%= kind %>(n) => &n.location,
+      <%= enum_name %>::<%= kind %>(n) => n.location.as_ref(),
       <%- end -%>
     }
   }

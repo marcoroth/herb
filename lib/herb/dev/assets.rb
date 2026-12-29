@@ -39,7 +39,7 @@ module Herb
 
       #: (String) -> bool
       def changed?(path)
-        return false unless File.exist?(path)
+        return false unless File.file?(path)
 
         digest = Herb::Fingerprint.file(path)
 

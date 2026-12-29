@@ -49,6 +49,10 @@ describe("the marker grammar SlotMarkers builds", () => {
     expect(parseMarker(data(grammar.branch))).toEqual({ kind: "branch", index: 4, branch: "1" })
   })
 
+  test("a provisional branch", () => {
+    expect(parseMarker(data(grammar.provisional_branch))).toEqual({ kind: "branch", index: 4, branch: "1", provisional: true })
+  })
+
   test("an item opening and closing, with the key taken verbatim", () => {
     expect(parseMarker(data(grammar.item_open))).toEqual({ kind: "item-open", index: 5, key: "a&b" })
     expect(parseMarker(data(grammar.item_close))).toEqual({ kind: "item-close", index: 5 })

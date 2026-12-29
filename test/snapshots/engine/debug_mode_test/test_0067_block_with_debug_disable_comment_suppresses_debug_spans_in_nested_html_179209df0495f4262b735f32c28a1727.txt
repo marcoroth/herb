@@ -2,7 +2,7 @@
 source: "Engine::DebugModeTest#test_0067_block with debug disable comment suppresses debug spans in nested html"
 input: "{source: \"<%= content_for :sidebar do # herb:debug disable %>\\n  <div><%= \\\"First\\\" %></div>\\n  <p><%= \\\"Second\\\" %></p>\\n  <span><%= \\\"Third\\\" %></span>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
 ---
-_buf = ::String.new; _buf << (content_for :sidebar do; _buf << '
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.record_compile_diagnostics("unknown", [{ message: "A `# herb:debug disable` comment inside a block's opening tag is deprecated and will stop working in a future version.", severity: :warning, code: "debug-disable-inside-tag", origin: "Herb Compiler", suggestion: "Move it into its own `<%# herb:debug disable %>` tag at the top of the block.", line: 1, column: 0, end_line: 1, end_column: 51 }].freeze); _buf << (content_for :sidebar do; _buf << '
   <div>'.freeze; _buf << ("First").to_s; _buf << '</div>
   <p>'.freeze; _buf << ("Second").to_s; _buf << '</p>
   <span>'.freeze; _buf << ("Third").to_s; _buf << '</span>

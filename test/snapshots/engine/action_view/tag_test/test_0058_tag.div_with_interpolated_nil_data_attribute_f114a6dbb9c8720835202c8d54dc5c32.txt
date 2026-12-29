@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0058_tag.div with interpolated nil data attribute"
+input: "{source: \"<%= tag.div data: { turbo_permanent: \\\"\\\#{nil}\\\" } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<div data-turbo-permanent="'.freeze; _buf << ::Herb::Engine.attr((nil)); _buf << '"></div>'.freeze;
+_buf.to_s

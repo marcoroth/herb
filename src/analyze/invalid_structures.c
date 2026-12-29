@@ -2,10 +2,8 @@
 #include "../include/analyze/analyze.h"
 #include "../include/analyze/analyzed_ruby.h"
 #include "../include/analyze/helpers.h"
-#include "../include/ast/ast_node.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
-#include "../include/lexer/token_struct.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_string.h"
 #include "../include/visitor.h"
@@ -103,7 +101,7 @@ bool detect_invalid_erb_structures(const AST_NODE_T* node, void* data) {
 
     if (if_node->statements != NULL) {
       for (size_t i = 0; i < hb_array_size(if_node->statements); i++) {
-        AST_NODE_T* statement = (AST_NODE_T*) hb_array_get(if_node->statements, i);
+        AST_NODE_T* statement = (AST_NODE_T*) hb_array_pointer_get(if_node->statements, i);
 
         if (statement != NULL) { herb_visit_node(statement, detect_invalid_erb_structures, context); }
       }
@@ -137,7 +135,7 @@ bool detect_invalid_erb_structures(const AST_NODE_T* node, void* data) {
 
         if (elsif_node->statements != NULL) {
           for (size_t i = 0; i < hb_array_size(elsif_node->statements); i++) {
-            AST_NODE_T* statement = (AST_NODE_T*) hb_array_get(elsif_node->statements, i);
+            AST_NODE_T* statement = (AST_NODE_T*) hb_array_pointer_get(elsif_node->statements, i);
 
             if (statement != NULL) { herb_visit_node(statement, detect_invalid_erb_structures, context); }
           }
@@ -149,7 +147,7 @@ bool detect_invalid_erb_structures(const AST_NODE_T* node, void* data) {
 
         if (else_node->statements != NULL) {
           for (size_t i = 0; i < hb_array_size(else_node->statements); i++) {
-            AST_NODE_T* statement = (AST_NODE_T*) hb_array_get(else_node->statements, i);
+            AST_NODE_T* statement = (AST_NODE_T*) hb_array_pointer_get(else_node->statements, i);
 
             if (statement != NULL) { herb_visit_node(statement, detect_invalid_erb_structures, context); }
           }

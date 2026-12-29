@@ -29,6 +29,11 @@ module Engine
       test "javascript_include_tag with data attributes" do
         assert_optimized_mismatch_snapshot('<%= javascript_include_tag "application", data: { turbo_track: "reload" } %>')
       end
+
+      # TODO: Attribute ordering (splat attributes before src vs after)
+      test "javascript_include_tag with a splat" do
+        assert_optimized_mismatch_snapshot('<%= javascript_include_tag "/app.js", **attrs %>', { attrs: { defer: true, nonce: "abc" } })
+      end
     end
   end
 end

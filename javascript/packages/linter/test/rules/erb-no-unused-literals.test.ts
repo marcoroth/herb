@@ -576,4 +576,395 @@ describe("ERBNoUnusedLiteralsRule", () => {
       <% "hello".freeze %>
     `)
   })
+
+  describe("block return values", () => {
+    const hashError = "Avoid using silent ERB tags for literals. `{count: count}` is evaluated but never used or output."
+
+    test("passes for the last expression of an assigned block", () => {
+      expectNoOffenses(dedent`
+        <% data = Rails.cache.fetch("key") do %>
+          <% count = User.count %>
+
+          <% {count: count} %>
+        <% end %>
+
+        <%= data[:count] %>
+      `)
+    })
+
+    test("passes for the last expression of a brace block", () => {
+      expectNoOffenses(dedent`
+        <% data = Rails.cache.fetch("key") { %>
+          <% {count: count} %>
+        <% } %>
+      `)
+    })
+
+    test("passes for the last expression of a block passed to a chained call", () => {
+      expectNoOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% [item.name, item.count] %>
+        <% end.to_h %>
+      `)
+    })
+
+    test("passes for the last expression of a lambda", () => {
+      expectNoOffenses(dedent`
+        <% status = ->(item) do %>
+          <% :done %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the last expression of an unassigned block that isn't a known iterator", () => {
+      expectNoOffenses(dedent`
+        <% Rails.cache.fetch("key") do %>
+          <% {count: count} %>
+        <% end %>
+      `)
+    })
+
+    test("passes when the tags of the block are on the same line", () => {
+      expectNoOffenses(`<% data = fetch do %><% {count: count} %><% end %>`)
+    })
+
+    test("passes for trimmed lines with trailing spaces and CRLF line endings", () => {
+      expectNoOffenses("<% data = fetch do %>\r\n  <% {count: count} %>  \r\n  <% end %>\r\n")
+    })
+
+    test("passes for trimmed whitespace after multi-byte characters", () => {
+      expectNoOffenses(dedent`
+        <p>é 🌿</p>
+        <% data = fetch do %>
+          <% {count: count} %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the last expression followed by a Ruby comment", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch do %>
+          <%
+            {count: count} # the cached stats
+          %>
+        <% end %>
+      `)
+    })
+
+    test("passes for nested blocks", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch do %>
+          <% rows = items.map do |item| %>
+            <% [item.name, item.count] %>
+          <% end %>
+          <% {rows: rows} %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the last expression before an ensure clause", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+        <% ensure %>
+          <% cleanup! %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal that isn't last in the block", () => {
+      expectError(hashError, [2, 5])
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+          <% total = 1 %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal before the last statement of the same tag", () => {
+      expectError('Avoid using silent ERB tags for literals. `"dead"` is evaluated but never used or output.')
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% "dead"; {count: count} %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal in the body of a block with an else clause", () => {
+      expectError(hashError, [2, 5])
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+        <% rescue %>
+          <% log! %>
+        <% else %>
+          <% total = 1 %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal after the block", () => {
+      expectError(hashError, [4, 3])
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% count = 1 %>
+        <% end %>
+        <% {count: count} %>
+      `)
+    })
+
+    test("fails when text follows the literal", () => {
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+          Text
+        <% end %>
+      `)
+    })
+
+    test("fails when an element follows the literal", () => {
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+          <p></p>
+        <% end %>
+      `)
+    })
+
+    test("fails when an output tag follows the literal", () => {
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+          <%= count %>
+        <% end %>
+      `)
+    })
+
+    test("fails when a blank line follows the literal", () => {
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+
+        <% end %>
+      `)
+    })
+
+    test("fails when a space follows the literal on the same line", () => {
+      expectError(hashError)
+
+      assertOffenses(`<% data = fetch do %><% {count: count} %> <% end %>`)
+    })
+
+    test("fails when the newline after the literal isn't trimmed", () => {
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %><% {count: count} %>
+        <% end %>
+      `)
+    })
+
+    test("fails when the indentation of the closing tag isn't trimmed", () => {
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <% {count: count} %>
+          <% end %> Text
+      `)
+    })
+
+    test("fails for a literal nested in an element", () => {
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %>
+          <div>
+            <% {count: count} %>
+          </div>
+        <% end %>
+      `)
+    })
+
+    test("fails for blocks of methods that ignore the block's value", () => {
+      expectError("Avoid using silent ERB tags for literals. `{count: item}` is evaluated but never used or output.")
+      expectError("Avoid using silent ERB tags for literals. `{index: index}` is evaluated but never used or output.")
+      expectError("Avoid using silent ERB tags for literals. `:time` is evaluated but never used or output.")
+
+      assertOffenses(dedent`
+        <% items.each do |item| %><% {count: item} %><% end %>
+        <% items.each.with_index(1) do |item, index| %><% {index: index} %><% end %>
+        <% 3.times do %><% :time %><% end %>
+      `)
+    })
+
+    test("fails for an assigned call that ignores the block's value", () => {
+      expectError("Avoid using silent ERB tags for literals. `{count: item}` is evaluated but never used or output.")
+
+      assertOffenses(dedent`
+        <% result = items.each do |item| %>
+          <% {count: item} %>
+        <% end %>
+      `)
+    })
+
+    test("passes for with_index on an enumerator that uses the block's value", () => {
+      expectNoOffenses(dedent`
+        <% rows = items.map.with_index do |item, index| %>
+          <% [item, index] %>
+        <% end %>
+      `)
+    })
+
+    test.each([
+      "items.map do |item|",
+      "items.flat_map do |item|",
+      "items.filter_map do |item|",
+      "items.to_h do |item|",
+      "items.reduce do |memo, item|",
+      "items.inject({}) do |memo, item|",
+      "items.sort_by do |item|",
+      "items.group_by do |item|",
+      "items.select do |item|",
+      "items.reject do |item|",
+      "items.sum do |item|",
+      "items.map.with_index do |item, index|",
+      "items.map.each_with_index do |item, index|",
+      "items.map.each do |item|",
+      "items.map.with_index.each_with_index do |item, index|",
+      "items.map.each.with_index(1) do |item, index|",
+      'Rails.cache.fetch("key") do',
+      "custom_helper do",
+      "builder.custom_method do |item|",
+    ])("passes for the last expression of `%s`", (call) => {
+      expectNoOffenses(dedent`
+        <% result = ${call} %>
+          <% {name: name} %>
+        <% end %>
+
+        <% ${call} %>
+          <% {name: name} %>
+        <% end %>
+      `)
+    })
+
+    test.each([
+      "items.each do |item|",
+      "items.each_with_index do |item, index|",
+      "items.active.each_with_index do |item, index|",
+      "items.each_with_object({}) do |item, memo|",
+      "items.each.with_index(1) do |item, index|",
+      "items.each.with_index.each do |item|",
+      "User.select(:name).each do |user|",
+      "3.times do |index|",
+      "1.upto(3) do |index|",
+      "3.downto(1) do |index|",
+      "loop do",
+    ])("fails for the last expression of `%s`", (call) => {
+      expectError("Avoid using silent ERB tags for literals. `{name: name}` is evaluated but never used or output.", [2, 5])
+
+      assertOffenses(dedent`
+        <% ${call} %>
+          <% {name: name} %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal before the last statement inside a conditional", () => {
+      expectError('Avoid using silent ERB tags for literals. `"dead"` is evaluated but never used or output.')
+
+      assertOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% if ready?; "dead"; result; end %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal in a loop at the end of the block", () => {
+      expectError('Avoid using silent ERB tags for literals. `"dead"` is evaluated but never used or output.')
+
+      assertOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% while ready?; "dead"; end %>
+        <% end %>
+      `)
+    })
+
+    test.each([
+      "if ready?; [1]; else; [2]; end",
+      "[1] unless ready?",
+      "case item; when 1; [1]; else; [2]; end",
+      "case item; in Integer; [1]; end",
+      "begin; [1]; rescue; [2]; end",
+      "(prepare; [1])",
+      "ready? && [1]",
+      "[1, 2].sum",
+      "prepare; [1]",
+    ])("passes for the value of `%s`", (statement) => {
+      expectNoOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% ${statement} %>
+        <% end %>
+      `)
+    })
+
+    test("fails when Ruby precedes the closing keyword", () => {
+      expectError('Avoid using silent ERB tags for literals. `"dead"` is evaluated but never used or output.')
+      expectError('Avoid using silent ERB tags for literals. `"unused"` is evaluated but never used or output.')
+
+      assertOffenses(dedent`
+        <% rows = items.map do %><% "dead" %><% value; end %>
+        <% rows = fetch do %><% "unused" %><% value; ensure %><% cleanup! %><% end %>
+      `)
+    })
+
+    test("passes when only comment tags follow the literal", () => {
+      expectNoOffenses(dedent`
+        <% data = fetch do %><% {count: count} %><%# note %><% end %>
+        <% data = fetch do %>
+          <% {count: count} %>
+          <%# note %>
+          <% # another note %>
+        <% end %>
+      `)
+    })
+
+    test("fails when whitespace around a following comment tag is rendered", () => {
+      expectError(hashError)
+      expectError(hashError)
+
+      assertOffenses(dedent`
+        <% data = fetch do %><% {count: count} %> <%# note %><% end %>
+        <% data = fetch do %>
+          <% {count: count} %>
+          <%# note %>
+
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal that isn't last in a map block", () => {
+      expectError("Avoid using silent ERB tags for literals. `{name: item.name}` is evaluated but never used or output.", [2, 5])
+
+      assertOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% {name: item.name} %>
+          <% [item.name, item.count] %>
+        <% end %>
+      `)
+    })
+  })
 })

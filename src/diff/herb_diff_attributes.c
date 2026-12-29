@@ -12,7 +12,7 @@ void herb_diff_attributes(
 
   if (old_attributes == NULL) {
     for (size_t index = 0; index < hb_array_size(new_attributes); index++) {
-      const AST_NODE_T* new_attribute = (const AST_NODE_T*) hb_array_get(new_attributes, index);
+      const AST_NODE_T* new_attribute = (const AST_NODE_T*) hb_array_pointer_get(new_attributes, index);
 
       herb_diff_emit_operation(
         result,
@@ -30,7 +30,7 @@ void herb_diff_attributes(
 
   if (new_attributes == NULL) {
     for (size_t index = 0; index < hb_array_size(old_attributes); index++) {
-      const AST_NODE_T* old_attribute = (const AST_NODE_T*) hb_array_get(old_attributes, index);
+      const AST_NODE_T* old_attribute = (const AST_NODE_T*) hb_array_pointer_get(old_attributes, index);
 
       herb_diff_emit_operation(
         result,
@@ -51,7 +51,7 @@ void herb_diff_attributes(
 
   if (old_size == 0) {
     for (size_t index = 0; index < new_size; index++) {
-      const AST_NODE_T* new_attribute = (const AST_NODE_T*) hb_array_get(new_attributes, index);
+      const AST_NODE_T* new_attribute = (const AST_NODE_T*) hb_array_pointer_get(new_attributes, index);
 
       herb_diff_emit_operation(
         result,
@@ -69,7 +69,7 @@ void herb_diff_attributes(
 
   if (new_size == 0) {
     for (size_t index = 0; index < old_size; index++) {
-      const AST_NODE_T* old_attribute = (const AST_NODE_T*) hb_array_get(old_attributes, index);
+      const AST_NODE_T* old_attribute = (const AST_NODE_T*) hb_array_pointer_get(old_attributes, index);
 
       herb_diff_emit_operation(
         result,
@@ -92,7 +92,7 @@ void herb_diff_attributes(
   }
 
   for (size_t new_index = 0; new_index < new_size; new_index++) {
-    const AST_NODE_T* new_node = (const AST_NODE_T*) hb_array_get(new_attributes, new_index);
+    const AST_NODE_T* new_node = (const AST_NODE_T*) hb_array_pointer_get(new_attributes, new_index);
 
     if (new_node->type != AST_HTML_ATTRIBUTE_NODE) {
       bool found = false;
@@ -100,7 +100,7 @@ void herb_diff_attributes(
       for (size_t old_index = 0; old_index < old_size; old_index++) {
         if (old_matched[old_index]) { continue; }
 
-        const AST_NODE_T* old_node = (const AST_NODE_T*) hb_array_get(old_attributes, old_index);
+        const AST_NODE_T* old_node = (const AST_NODE_T*) hb_array_pointer_get(old_attributes, old_index);
 
         if (old_node->type == new_node->type) {
           old_matched[old_index] = true;
@@ -148,7 +148,7 @@ void herb_diff_attributes(
     for (size_t old_index = 0; old_index < old_size; old_index++) {
       if (old_matched[old_index]) { continue; }
 
-      const AST_NODE_T* old_node = (const AST_NODE_T*) hb_array_get(old_attributes, old_index);
+      const AST_NODE_T* old_node = (const AST_NODE_T*) hb_array_pointer_get(old_attributes, old_index);
       if (old_node->type != AST_HTML_ATTRIBUTE_NODE) { continue; }
 
       const AST_HTML_ATTRIBUTE_NODE_T* old_attribute = (const AST_HTML_ATTRIBUTE_NODE_T*) old_node;
@@ -192,7 +192,7 @@ void herb_diff_attributes(
 
   for (size_t old_index = 0; old_index < old_size; old_index++) {
     if (!old_matched[old_index]) {
-      const AST_NODE_T* old_node = (const AST_NODE_T*) hb_array_get(old_attributes, old_index);
+      const AST_NODE_T* old_node = (const AST_NODE_T*) hb_array_pointer_get(old_attributes, old_index);
 
       herb_diff_emit_operation(
         result,

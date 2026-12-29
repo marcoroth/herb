@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0051_tag.div with false data attribute"
+input: "{source: \"<%= tag.div data: { turbo_permanent: false } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div data-turbo-permanent="false"></div>'.freeze

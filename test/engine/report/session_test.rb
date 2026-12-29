@@ -234,9 +234,9 @@ module Engine
         [reached, refused, klass.current.diagnostics.map(&:code)]
       end
 
-      reached, refused, collected = ractor.value
+      reached, refused, collected = ractor.respond_to?(:value) ? ractor.value : ractor.take
 
-      assert reached, "expected fiber storage to still be inherited into the ractor"
+      assert_equal RUBY_VERSION < "4.1", reached, "expected fiber storage to only be inherited into a ractor before Ruby 4.1"
       assert refused, "expected the inherited session to be refused"
       assert_equal ["ractor"], collected
       assert_equal ["main"], session.diagnostics.map(&:code)

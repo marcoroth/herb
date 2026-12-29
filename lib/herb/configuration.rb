@@ -186,10 +186,10 @@ module Herb
     end
 
     def path_excluded?(path, patterns, include_patterns = [])
-      matching_excludes = patterns.select { |pattern| File.fnmatch?(pattern, path, File::FNM_PATHNAME) }
+      matching_excludes = patterns.select { |pattern| File.fnmatch?(pattern, path, File::FNM_PATHNAME | File::FNM_EXTGLOB) }
       return false if matching_excludes.empty?
 
-      matching_includes = include_patterns.select { |pattern| File.fnmatch?(pattern, path, File::FNM_PATHNAME) }
+      matching_includes = include_patterns.select { |pattern| File.fnmatch?(pattern, path, File::FNM_PATHNAME | File::FNM_EXTGLOB) }
       return true if matching_includes.empty?
 
       matching_excludes.any? do |exclude_pattern|
@@ -198,7 +198,7 @@ module Herb
     end
 
     def path_included?(path, patterns)
-      patterns.any? { |pattern| File.fnmatch?(pattern, path, File::FNM_PATHNAME) }
+      patterns.any? { |pattern| File.fnmatch?(pattern, path, File::FNM_PATHNAME | File::FNM_EXTGLOB) }
     end
 
     def include_overrides_exclude?(include_pattern, exclude_pattern)

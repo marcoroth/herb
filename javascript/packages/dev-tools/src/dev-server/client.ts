@@ -7,6 +7,8 @@ import { UnavailableAlert } from "./unavailable-alert"
 import { diagnosticsFromError, diagnosticsFromBrokenFile } from "./diagnostics"
 import { heldRuntime } from "./runtime-handle"
 
+import type { RuntimeDiagnostic } from "../runtime/report"
+
 import type { AssetMessage, BrokenFile, DiagnosticSink, HerbClientOptions, HerbMessage, WelcomeMessage, SchemaMessage, InvalidateMessage, ErrorMessage } from "./types"
 
 const DEFAULT_PORT = 8592
@@ -21,19 +23,27 @@ export class HerbClient {
   private state: ClientState = "disconnected"
   private hasConnectedBefore = false
   private projectMatch: boolean | null = null
+  private serverInstance: string | null = null
+  private reportedFiles = new Map<string, RuntimeDiagnostic[]>()
   private connectionDot: ConnectionDot
 
   constructor(options: HerbClientOptions = {}) {
     this.options = options
 
-    const port = options.port ?? this.detectPort() ?? DEFAULT_PORT
+    const hasExplicitAddress = options.host !== undefined || options.port !== undefined
+    const url = options.url?.trim() || (hasExplicitAddress ? null : this.detectUrl())
+    const port =
+      (url ? this.portFromUrl(url) : null) ??
+      options.port ??
+      this.detectPort() ??
+      DEFAULT_PORT
     const host = options.host ?? "localhost"
 
     this.port = port
     this.connectionDot = new ConnectionDot(this)
 
     this.connection = new Connection({
-      url: `ws://${host}:${port}`,
+      url: url ?? `ws://${host}:${port}`,
       onMessage: (message) => this.handleMessage(message),
       onConnect: () => this.onConnect(),
       onDisconnect: () => this.onDisconnect(),
@@ -164,24 +174,54 @@ export class HerbClient {
     } else {
       this.projectMatch = true
 
-      this.reportBroken(message.broken_files ?? [])
+      const sameServer = message.instance !== undefined && message.instance === this.serverInstance
+
+      if (!sameServer) this.reportedFiles.clear()
+
+      this.serverInstance = message.instance ?? null
+      this.reportBroken(message.broken_files, sameServer)
     }
   }
 
-  private reportBroken(files: BrokenFile[]): void {
+  private reportBroken(files: BrokenFile[] | undefined, replace: boolean): void {
+    const sink = this.getDiagnostics()
+
+    if (!sink || files === undefined) return
+
+    if (replace) {
+      const named = new Set(files.map(broken => broken.file))
+
+      for (const [file, diagnostics] of this.reportedFiles) {
+        if (named.has(file)) continue
+
+        sink.clear(file, diagnostics)
+        this.reportedFiles.delete(file)
+      }
+    }
+
+    for (const broken of files) {
+      this.report(broken.file, diagnosticsFromBrokenFile(broken))
+    }
+  }
+
+  private report(file: string, diagnostics: RuntimeDiagnostic[]): void {
     const sink = this.getDiagnostics()
 
     if (!sink) return
 
-    for (const broken of files) {
-      sink.report(broken.file, diagnosticsFromBrokenFile(broken))
+    sink.report(file, diagnostics)
+
+    if (diagnostics.length > 0) {
+      this.reportedFiles.set(file, diagnostics)
+    } else {
+      this.reportedFiles.delete(file)
     }
   }
 
   private handleSchema(message: SchemaMessage): void {
     this.options.onSchema?.(message)
 
-    this.getDiagnostics()?.report(message.file, message.diagnostics ?? [])
+    this.report(message.file, message.diagnostics ?? [])
 
     this.options.hotReload?.onSchema(message)
   }
@@ -200,7 +240,7 @@ export class HerbClient {
   private handleError(message: ErrorMessage): void {
     this.options.onError?.(message)
 
-    this.getDiagnostics()?.report(message.file, diagnosticsFromError(message))
+    this.report(message.file, diagnosticsFromError(message))
 
     this.options.hotReload?.onError(message)
   }
@@ -212,6 +252,29 @@ export class HerbClient {
 
   private getDiagnostics(): DiagnosticSink | null {
     return this.options.diagnostics?.() ?? null
+  }
+
+  private detectUrl(): string | null {
+    const url = document
+      .querySelector('meta[name="herb-dev-server-url"]')
+      ?.getAttribute("content")
+      ?.trim()
+
+    return url || null
+  }
+
+  private portFromUrl(url: string): number | null {
+    try {
+      const parsed = new URL(url, document.baseURI)
+
+      if (parsed.port) return parseInt(parsed.port, 10)
+      if (["ws:", "http:"].includes(parsed.protocol)) return 80
+      if (["wss:", "https:"].includes(parsed.protocol)) return 443
+    } catch {
+      return null
+    }
+
+    return null
   }
 
   private detectPort(): number | null {

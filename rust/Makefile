@@ -64,7 +64,13 @@ vendor:
 	@echo "Vendoring prism library..."
 	PRISM_PATH=$$(bundle show prism) && \
 	cp -r "$$PRISM_PATH/src" vendor/prism/ && \
-	cp -r "$$PRISM_PATH/include" vendor/prism/
+	cp -r "$$PRISM_PATH/include" vendor/prism/ && \
+	cp "$$PRISM_PATH/LICENSE.md" vendor/prism/
+	@echo "Vendoring herb-config and herb-highlighter assets..."
+	rm -rf herb-config/vendor/ herb-highlighter/vendor/
+	mkdir -p herb-config/vendor/ herb-highlighter/vendor/themes/
+	cp ../lib/herb/defaults.yml ../javascript/packages/config/src/config-template.yml herb-config/vendor/
+	cp ../javascript/packages/highlighter/themes/*.json herb-highlighter/vendor/themes/
 	@echo "Vendored C sources and prism successfully"
 
 help:

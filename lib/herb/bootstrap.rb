@@ -9,6 +9,7 @@ module Herb
     PRISM_VENDOR_DIR = File.join(ROOT_PATH, "vendor", "prism")
 
     PRISM_ENTRIES = [
+      "LICENSE.md",
       "config.yml",
       "Rakefile",
       "src/",
@@ -74,7 +75,7 @@ module Herb
     end
 
     def self.prism_source?(path)
-      File.directory?(File.join(path, "src")) && File.exist?(File.join(path, "config.yml"))
+      File.exist?(File.join(path, "include", "prism.h")) && File.exist?(File.join(path, "config.yml"))
     end
 
     def self.find_prism_from_gem_spec

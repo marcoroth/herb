@@ -77,7 +77,7 @@ export class TreeChildrenProvider {
           } else if (formatterIssueCount > 0) {
             return this.buildFormatterIssueFolderTree([])
           } else {
-            return [{ type: 'noFormatterIssues' }]
+            return [{ type: 'noFormatterIssues' }, ...this.buildFormatterIssueFolderTree([])]
           }
       }
     }
@@ -102,7 +102,9 @@ export class TreeChildrenProvider {
 
       const formatterIssueCount = this.files.filter(f => f.formatterIssues).length
       const formatterDisabled = this.files.some(f => f.formatterDisabled)
-      if (formatterIssueCount > 0 || formatterDisabled) {
+      const formatterSkipped = this.files.some(f => f.formatterSkipped)
+
+      if (formatterIssueCount > 0 || formatterDisabled || formatterSkipped) {
         groups.push({ type: 'formatterIssueGroup' })
       }
     }
@@ -152,7 +154,7 @@ export class TreeChildrenProvider {
     const map = new Map<string, { hasSubdir: boolean; files: FileStatus[] }>()
 
     for (const file of this.files) {
-      if (!file.formatterIssues) {
+      if (!file.formatterIssues && !file.formatterSkipped) {
         continue
       }
 

@@ -2,6 +2,8 @@
 
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev"
+require_relative "../../lib/herb/engine"
+require_relative "../../lib/herb/engine/visitors/debug_visitor"
 
 module Dev
   class PipelineTest < Minitest::Spec
@@ -14,6 +16,21 @@ module Dev
 
       def broadcast(message, to: :all)
         @messages << [message, to]
+      end
+    end
+
+    class BrokenRecordingServer < FakeServer
+      attr_accessor :pipeline #: Herb::Dev::Pipeline?
+      attr_reader :broken_at_broadcast #: Array[Array[untyped]]
+
+      def initialize
+        super
+        @broken_at_broadcast = []
+      end
+
+      def broadcast(message, to: :all)
+        @broken_at_broadcast << [message[:type], pipeline.broken_entries.map { |entry| entry[:file] }]
+        super
       end
     end
 
@@ -85,6 +102,56 @@ module Dev
       assert_equal "fetch", message[:scope]
       assert_nil message[:version]
       assert_equal :browsers, to
+    end
+
+    test "an invalidate says whether the file disables debug markup before or after the edit" do
+      enabled = "<td><%= a %></td>"
+      disabled = "<%# herb:debug disable %>\n<td><%= a %></td>"
+      edits = [
+        [disabled, disabled.sub("= a", "= b")],
+        [disabled, enabled.sub("= a", "= b")],
+        [enabled, disabled.sub("= a", "= b")],
+        [enabled, enabled.sub("= a", "= b")]
+      ]
+
+      [nil, ->(_source, _path) { compiled }].each do |compiler|
+        flags = edits.map { |previous, current|
+          server = FakeServer.new
+          pipeline(server, compiler: compiler).handle_event(event(:changed, "a.html.erb", previous, current))
+
+          server.messages.map(&:first).find { |message| message[:type] == "invalidate" }[:debug_disabled]
+        }
+
+        assert_equal [true, true, true, false], flags
+      end
+    end
+
+    test "an invalidate agrees with the debug visitor about which files disable debug markup" do
+      templates = {
+        "<%# herb:debug disable %>\n<%= a %>" => true,
+        "<%#herb:debug disable%>\n<%= a %>" => true,
+        "<%#- herb:debug disable -%>\n<%= a %>" => true,
+        "<%#\n  herb:debug\n  disable\n%>\n<%= a %>" => true,
+        "<%= a %><%# herb:debug disable %>" => true,
+        "<%= foo do # herb:debug disable %>\n  <%= a %>\n<% end %>" => true,
+        "<%= foo 1, # herb:debug disable\n  b: 2 do %>\n  <%= a %>\n<% end %>" => true,
+        "<%= a %>" => false,
+        "<p>herb:debug disable</p><%= a %>" => false,
+        "<%= a(\"# herb:debug disable\") %>" => false,
+        "<%# herb:debug disable later %>\n<%= a %>" => false,
+        "<%# about herb:debug disable %>\n<%= a %>" => false,
+        "<!-- herb:debug disable --><%= a %>" => false,
+      }
+
+      templates.each do |template, disabled|
+        server = FakeServer.new
+        pipeline(server).handle_event(event(:changed, "a.html.erb", template, "#{template}<%= changed %>"))
+
+        compiled = Herb::Engine.new(template, visitors: [Herb::Engine::DebugVisitor.new]).src
+
+        assert_equal disabled, server.messages.first.first[:debug_disabled], template
+        assert_equal disabled, !compiled.include?("data-herb-debug-erb"), template
+      end
     end
 
     test "without a compiler a static change is scoped static" do
@@ -254,6 +321,57 @@ module Dev
 
       assert_equal ["schema", "invalidate"], types
       assert_equal [], server.messages.find { |message, _| message[:type] == "schema" }.first[:diagnostics]
+    end
+
+    test "recovering from a parse error without a compiler clears the broken file before broadcasting" do
+      server = BrokenRecordingServer.new
+      server.pipeline = pipeline(server)
+
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<div></div>", "<div>\n  <form>\n</div>\n"))
+      server.broken_at_broadcast.clear
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<div>\n  <form>\n</div>\n", "<div>\n  <form></form>\n</div>\n"))
+
+      assert_equal [["schema", []], ["invalidate", []]], server.broken_at_broadcast
+    end
+
+    test "a clean compile clears the broken file before broadcasting" do
+      server = BrokenRecordingServer.new
+      results = [
+        compiled(diagnostics: [{ message: "bad state read", severity: :error }]),
+        compiled
+      ].each
+      server.pipeline = pipeline(server, compiler: ->(_source, _path) { results.next })
+
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<p>Hi</p>", "<p>Hello</p>"))
+      server.broken_at_broadcast.clear
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<p>Hello</p>", "<p>Howdy</p>"))
+
+      assert_equal [["schema", []], ["invalidate", []]], server.broken_at_broadcast
+    end
+
+    test "recovering from compile diagnostics without a compiler broadcasts a clearing schema" do
+      server = FakeServer.new
+      results = [compiled(diagnostics: [{ message: "bad state read", severity: :error }]), nil].each
+      subject = pipeline(server, compiler: ->(_source, _path) { results.next })
+
+      subject.handle_event(event(:changed, "a.html.erb", "<p>Hi</p>", "<p>Hello</p>"))
+      server.messages.clear
+      subject.handle_event(event(:changed, "a.html.erb", "<p>Hello</p>", "<p>Howdy</p>"))
+
+      types = server.messages.map { |message, _| message[:type] }
+
+      assert_equal ["schema", "invalidate"], types
+      assert_equal [], server.messages.find { |message, _| message[:type] == "schema" }.first[:diagnostics]
+      assert_equal [], subject.broken_entries
+    end
+
+    test "compile diagnostics are recorded before broadcasting" do
+      server = BrokenRecordingServer.new
+      server.pipeline = pipeline(server, compiler: ->(_source, _path) { compiled(diagnostics: [{ message: "bad state read", severity: :error }]) })
+
+      server.pipeline.handle_event(event(:changed, "a.html.erb", "<p>Hi</p>", "<p>Hello</p>"))
+
+      assert_equal [["schema", ["a.html.erb"]], ["invalidate", ["a.html.erb"]]], server.broken_at_broadcast
     end
 
     test "a rebuilt stylesheet broadcasts an asset message to browsers" do

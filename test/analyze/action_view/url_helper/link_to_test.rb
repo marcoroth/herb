@@ -353,5 +353,11 @@ module Analyze::ActionView::UrlHelper
         <%= link_to("Click me", "/path"); other %>
       HTML
     end
+
+    test "link_to with a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Home", "/", **attrs %>
+      HTML
+    end
   end
 end

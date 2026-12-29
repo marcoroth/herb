@@ -242,5 +242,31 @@ module Engine
 
       assert_raises(SyntaxError) { RubyVM::InstructionSequence.compile(erubi) }
     end
+
+    test "renders what an inline Ruby comment hides from Erubi on the same line" do
+      {
+        "a<% # c %>b" => ["ab", "a"],
+        %(<%  # C %> <% c = 1 %><%= c %>) => [" 1", ""],
+      }.each do |template, (expected_herb, expected_erubi)|
+        herb, erubi = assert_diverges_from_erubi(template)
+
+        assert_equal expected_herb, evaluate(herb, {})
+
+        assert_equal expected_erubi, evaluate(erubi, {})
+      end
+    end
+
+    test "compiles an inline Ruby comment that Erubi turns into invalid Ruby" do
+      {
+        "<% # a %><% # b %>\nx\n" => "x\n",
+        "<% # c %><%= 1 %>\ny" => "1\ny",
+      }.each do |template, expected|
+        herb, erubi = assert_diverges_from_erubi(template)
+
+        assert_equal expected, evaluate(herb, {})
+
+        assert_raises(SyntaxError) { RubyVM::InstructionSequence.compile(erubi) }
+      end
+    end
   end
 end

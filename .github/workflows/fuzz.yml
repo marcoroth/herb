@@ -36,7 +36,7 @@ jobs:
         target: [lex, parse, parse_options, extract, diff]
 
     env:
-      ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-21/bin/llvm-symbolizer
+      ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-23/bin/llvm-symbolizer
       DURATION: ${{ inputs.duration || '600' }}
 
     steps:
@@ -47,13 +47,15 @@ jobs:
         run: git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
       - name: Add LLVM apt Repo
+        timeout-minutes: 5
         run: |-
           wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
           sudo apt update
 
       - name: Install APT dependencies
-        run: sudo apt-get install -y --no-install-recommends clang-21 libclang-rt-21-dev llvm-21
+        timeout-minutes: 5
+        run: sudo apt-get install -y --no-install-recommends clang-23 libclang-rt-23-dev llvm-23
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1

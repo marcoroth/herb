@@ -226,6 +226,7 @@ rules:
             - transform_style
             - custom_transform
             - content
+            - splat
             - description
             - tag
             - arguments
@@ -251,6 +252,7 @@ rules:
             - source_with_block
             - wrapper
             - wrapper_quotes_arg
+            - splat_override
             - skip_wrapping_for
 
       - sort_keys:

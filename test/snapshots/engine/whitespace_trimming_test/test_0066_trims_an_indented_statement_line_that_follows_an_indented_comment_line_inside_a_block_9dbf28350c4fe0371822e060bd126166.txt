@@ -1,0 +1,10 @@
+---
+source: "Engine::WhitespaceTrimmingTest#test_0066_trims an indented statement line that follows an indented comment line inside a block"
+input: "{source: \"<% if true %>\\n  <%# a comment %>\\n  <% a = 1 %>\\n  hi\\n<% end %>\\n\", options: {}}"
+---
+_buf = ::String.new; if true 
+
+   a = 1 
+ _buf << '  hi
+'.freeze; end 
+_buf.to_s

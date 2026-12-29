@@ -2,5 +2,5 @@
 source: "Engine::ActionView::ImageTagTest#test_0002_image_tag with alt attribute"
 input: "{source: \"<%= image_tag \\\"icon.png\\\", alt: \\\"Icon\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
 ---
-_buf = ::String.new; _buf << '<img alt="Icon" src="'.freeze; _buf << ::Herb::Engine.attr((image_path("icon.png"))); _buf << '" />'.freeze;
+_buf = ::String.new; _buf << '<img alt="Icon"'.freeze; unless (__herb_attribute = (image_path("icon.png"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
 _buf.to_s

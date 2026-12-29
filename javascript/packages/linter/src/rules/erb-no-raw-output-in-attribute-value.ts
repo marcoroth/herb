@@ -22,7 +22,7 @@ class ERBNoRawOutputInAttributeValueVisitor extends AttributeVisitorMixin {
       if (node.tag_opening?.value === "<%==") {
         this.addOffense(
           "Avoid `<%==` in attribute values. Use `<%= %>` instead to ensure proper HTML escaping.",
-          node.location,
+          node.tag_opening.location,
         )
       }
     }

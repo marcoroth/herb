@@ -19,6 +19,10 @@ content:
   to_s_suffix_when_single: true
   positional_arguments_with_block: 1
 
+splat:
+  key_type: "string"
+  options_transform: "convert_options_to_data_attributes(nil, %{options})"
+
 description: |-
   Creates an anchor element of the given name using a URL created by the set of options. It is also possible to pass a String instead of an options hash, which generates an anchor element that uses the value of the String as the href for the link. If `nil` is passed as the name the value of the link itself will become the name.
 
@@ -32,6 +36,7 @@ tag:
     source: "second_arg"
     source_with_block: "first_arg"
     wrapper: "url_for"
+    splat_override: "truthy"
     skip_wrapping_for:
       - "string"
       - "route_helper"

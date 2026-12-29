@@ -52,6 +52,16 @@ describe("file-scoped herb:disable suppression semantics", () => {
     expect(lintWith(source).counterSuppressed).toBe(4)
   })
 
+  test("autofix updates a drifted count after a lone carriage return and keeps every line ending", () => {
+    const linter = new Linter(Herb, [HTMLTagNameLowercaseRule, HerbDisableCommentOutOfDateRule])
+    const source = "<p></p>\r<%# herb:disable html-tag-name-lowercase 8 %>\r\n<DIV></DIV>\n"
+    const drift = lintWith(source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")
+
+    expect(linter.autofix(source, undefined, drift).source).toBe(
+      "<p></p>\r<%# herb:disable html-tag-name-lowercase 2 %>\r\n<DIV></DIV>\n"
+    )
+  })
+
   test("N > E reports every offense AND emits herb-disable-comment-out-of-date", () => {
     const source = dedent`
       <%# herb:disable html-tag-name-lowercase 8 %>
@@ -178,6 +188,138 @@ describe("file-scoped herb:disable autofix", () => {
     const result = buildLinter().autofix(source, {}, drift)
 
     expect(result.source.split("\n")[0]).toBe("<%# herb:disable html-tag-name-lowercase 2, html-attribute-double-quotes 1 %>")
+  })
+
+  test("updateCounters rewrites every drifted count after a lone carriage return and keeps every line ending", () => {
+    const linter = buildLinter()
+    const source = "<%# herb:disable html-tag-name-lowercase 8 %>\r<%# herb:disable html-attribute-double-quotes 5 %>\r\n<DIV class='a'></DIV>\n"
+    const result = linter.updateCounters(source)
+
+    expect(result).toEqual({
+      source: "<%# herb:disable html-tag-name-lowercase 2 %>\r<%# herb:disable html-attribute-double-quotes 1 %>\r\n<DIV class='a'></DIV>\n",
+      inserted: 0,
+      rewritten: 2,
+      deleted: 0,
+    })
+    expect(linter.lint(result.source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")).toEqual([])
+  })
+
+  test("updateCounters deletes an unused entry after a lone carriage return and keeps every line ending", () => {
+    const source = "<p></p>\r<%# herb:disable html-attribute-double-quotes 3 %>\r\n<%# herb:disable html-tag-name-lowercase 1 %>\r<DIV></DIV>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r<%# herb:disable html-tag-name-lowercase 2 %>\r<DIV></DIV>",
+      inserted: 0,
+      rewritten: 1,
+      deleted: 1,
+    })
+  })
+
+  test("updateCounters keeps the blank line after an unused entry that follows a lone carriage return", () => {
+    const source = "<p></p>\r<%# herb:disable html-tag-name-lowercase 4 %>\r\n\n<p></p>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r\n\n<p></p>",
+      inserted: 0,
+      rewritten: 0,
+      deleted: 1,
+    })
+  })
+
+  test("updateCounters keeps the blank lines around an unused entry between a lone carriage return and a line feed", () => {
+    const source = "<p></p>\r\r<%# herb:disable html-tag-name-lowercase 4 %>\n\n<p></p>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r\r\n\n<p></p>",
+      inserted: 0,
+      rewritten: 0,
+      deleted: 1,
+    })
+  })
+
+  test("updateCounters rewrites the matching entry when one rule name ends with another", () => {
+    class NameLowercaseRule extends HTMLAttributeDoubleQuotesRule {
+      static ruleName = "name-lowercase"
+    }
+
+    const linter = new Linter(Herb, [HTMLTagNameLowercaseRule, NameLowercaseRule])
+    const source = dedent`
+      <%# herb:disable html-tag-name-lowercase 5, name-lowercase 2 %>
+      <DIV class='a' id='b' title='c'></DIV>
+    `
+
+    expect(linter.updateCounters(source)).toEqual({
+      source: dedent`
+        <%# herb:disable html-tag-name-lowercase 2, name-lowercase 3 %>
+        <DIV class='a' id='b' title='c'></DIV>
+      `,
+      inserted: 0,
+      rewritten: 2,
+      deleted: 0,
+    })
+  })
+
+  test("updateCounters rewrites the count in the comment when the same text comes before it on the line", () => {
+    const source = dedent`
+      <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 8 %>
+      <DIV></DIV>
+    `
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: dedent`
+        <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 2 %>
+        <DIV></DIV>
+      `,
+      inserted: 0,
+      rewritten: 1,
+      deleted: 0,
+    })
+  })
+
+  test("autofix rewrites the count in the comment when the same text comes before it on the line", () => {
+    const source = dedent`
+      <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 8 %>
+      <DIV></DIV>
+    `
+
+    const drift = buildLinter().lint(source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")
+
+    expect(buildLinter().autofix(source, {}, drift).source).toBe(dedent`
+      <p>herb:disable html-tag-name-lowercase 8</p><%# herb:disable html-tag-name-lowercase 2 %>
+      <DIV></DIV>
+    `)
+  })
+
+  test("updateCounters rewrites every drifted count in one directive", () => {
+    const linter = buildLinter()
+    const source = dedent`
+      <%# herb:disable html-tag-name-lowercase 1, html-attribute-double-quotes 1 %>
+      <DIV class='a' id='b' title='c'></DIV>
+    `
+
+    const result = linter.updateCounters(source)
+
+    expect(result).toEqual({
+      source: dedent`
+        <%# herb:disable html-tag-name-lowercase 2, html-attribute-double-quotes 3 %>
+        <DIV class='a' id='b' title='c'></DIV>
+      `,
+      inserted: 0,
+      rewritten: 2,
+      deleted: 0,
+    })
+    expect(linter.lint(result.source).offenses.filter(offense => offense.rule === "herb-disable-comment-out-of-date")).toEqual([])
+  })
+
+  test("updateCounters deletes an unused entry on the last line after a lone carriage return", () => {
+    const source = "<p></p>\r\n<p></p>\r<%# herb:disable html-tag-name-lowercase 4 %>"
+
+    expect(buildLinter().updateCounters(source)).toEqual({
+      source: "<p></p>\r\n<p></p>",
+      inserted: 0,
+      rewritten: 0,
+      deleted: 1,
+    })
   })
 })
 

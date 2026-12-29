@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, test } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
 
-import { PartialIndex, declarationFromDocument, templateVariant } from "../src/partial-index"
+import { PartialIndex, declarationFromDocument } from "../src/partial-index"
+import { templateVariant } from "../src/partial-resolution"
 
 import type { PartialDeclaration } from "../src/partial-index"
 
@@ -30,7 +31,7 @@ describe("templateVariant", () => {
 })
 
 describe("PartialIndex", () => {
-  const index = new PartialIndex("app/views", new Map([
+  const index = new PartialIndex(["app/views"], new Map([
     ["users/card", declaration("app/views/users/_card.html.erb", [{ name: "user", required: true }])],
     ["application/flash", declaration("app/views/application/_flash.html.erb", [{ name: "message", required: true }])],
   ]))
@@ -58,13 +59,13 @@ describe("PartialIndex", () => {
   test("round trips through its serialized form", () => {
     const restored = PartialIndex.from(index.toJSON())
 
-    expect(restored.viewRoot).toBe("app/views")
+    expect(restored.viewRoots).toEqual(["app/views"])
     expect(restored.size).toBe(2)
     expect(restored.lookup("users/card", "app/views/posts/index.html.erb")?.locals).toEqual([{ name: "user", required: true }])
   })
 
   test("round trips its variants through its serialized form", () => {
-    const partials = new PartialIndex("app/views", new Map(index.entries()))
+    const partials = new PartialIndex(["app/views"], new Map(index.entries()))
 
     partials.update(declaration("app/views/users/_card.html+phone.erb", [{ name: "phone", required: true }]))
 
@@ -83,7 +84,7 @@ describe("PartialIndex", () => {
 
 describe("PartialIndex updates", () => {
   function index(): PartialIndex {
-    return new PartialIndex("app/views", new Map([
+    return new PartialIndex(["app/views"], new Map([
       ["users/card", declaration("app/views/users/_card.html.erb", [{ name: "user", required: true }])],
     ]))
   }
@@ -133,17 +134,97 @@ describe("PartialIndex updates", () => {
   test("does not let a lower ranked template take over an indexed name", () => {
     const partials = index()
 
-    expect(partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))).toBeNull()
+    expect(partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))).toBe("users/card")
     expect(partials.lookup("users/card", "app/views/posts/index.html.erb")?.file).toBe("app/views/users/_card.html.erb")
+    expect(partials.lookup("users/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe("app/views/users/_card.turbo_stream.erb")
   })
 
   test("does not let a variant take over from the base template", () => {
     const partials = index()
 
     expect(partials.update(declaration("app/views/users/_card.html+phone.erb", []))).toBe("users/card")
-    expect(partials.update(declaration("app/views/users/_card.en.html.erb", []))).toBeNull()
+    expect(partials.update(declaration("app/views/users/_card.en.html.erb", []))).toBe("users/card")
     expect(partials.lookup("users/card", "app/views/posts/index.html.erb")?.file).toBe("app/views/users/_card.html.erb")
     expect(partials.size).toBe(1)
+  })
+
+  test("reports the name when a candidate other than the winner changes", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))
+
+    expect(partials.update(declaration("app/views/users/_card.turbo_stream.erb", [{ name: "user", required: true }]))).toBe("users/card")
+    expect(partials.lookup("users/card", "app/views/posts/index.turbo_stream.erb")?.locals).toEqual([{ name: "user", required: true }])
+  })
+
+  test("reports the name when a candidate other than the winner is removed", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))
+
+    expect(partials.remove("app/views/users/_card.turbo_stream.erb")).toBe("users/card")
+    expect(partials.lookup("users/card", "app/views/posts/index.turbo_stream.erb")?.file).toBe("app/views/users/_card.html.erb")
+  })
+
+  test("keeps a variant caller inside the format of the resolved partial", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.json+phone.erb", []))
+
+    expect(partials.lookup("users/card", "app/views/users/index.html+phone.erb")?.file).toBe("app/views/users/_card.html.erb")
+  })
+
+  test("promotes a surviving variant after the elected one is removed", () => {
+    const partials = new PartialIndex(["app/views", "engine/views"], new Map([
+      ["users/card", declaration("engine/views/users/_card.html.erb", [])],
+    ]))
+
+    partials.update(declaration("engine/views/users/_card.html+phone.erb", []))
+    partials.update(declaration("app/views/users/_card.html+phone.erb", []))
+    partials.remove("app/views/users/_card.html+phone.erb")
+
+    expect(partials.lookup("users/card", "app/views/users/index.html+phone.erb")?.file).toBe("engine/views/users/_card.html+phone.erb")
+  })
+
+  test("reaches the variant of the format the caller asked for", () => {
+    const partials = index()
+
+    partials.update(declaration("app/views/users/_card.html+phone.erb", []))
+    partials.update(declaration("app/views/users/_card.turbo_stream.erb", []))
+    partials.update(declaration("app/views/users/_card.turbo_stream+phone.erb", []))
+
+    expect(partials.lookup("users/card", "app/views/users/index.turbo_stream+phone.erb")?.file)
+      .toBe("app/views/users/_card.turbo_stream+phone.erb")
+  })
+
+  test("prefers a matching variant over a localised base for a formatless caller", () => {
+    const partials = new PartialIndex(["app/views"], new Map([
+      ["users/card", declaration("app/views/users/_card.en.html.erb", [])],
+    ]))
+
+    partials.update(declaration("app/views/users/_card.html+phone.erb", []))
+
+    expect(partials.lookup("users/card", "app/views/users/index+phone.erb")?.file)
+      .toBe("app/views/users/_card.html+phone.erb")
+  })
+
+  test("round trips a partial named like an object prototype key", () => {
+    const partials = new PartialIndex(["app/views"], new Map([
+      ["__proto__", declaration("app/views/___proto__.html.erb", [])],
+    ]))
+
+    partials.update(declaration("app/views/___proto__.turbo_stream.erb", []))
+
+    const restored = PartialIndex.from(structuredClone(partials.toJSON()))
+
+    expect(restored.lookup("__proto__", "app/views/index.turbo_stream.erb")?.file)
+      .toBe("app/views/___proto__.turbo_stream.erb")
+  })
+
+  test("reports nothing when a file the index never held is removed", () => {
+    const partials = index()
+
+    expect(partials.remove("app/views/users/_missing.html.erb")).toBeNull()
   })
 
   test("indexes a variant for callers of the same variant", () => {
@@ -176,7 +257,7 @@ describe("PartialIndex updates", () => {
   })
 
   test("lets the base template take over from a variant", () => {
-    const partials = new PartialIndex("app/views", new Map([
+    const partials = new PartialIndex(["app/views"], new Map([
       ["users/card", declaration("app/views/users/_card.en.html.erb", [{ name: "user", required: true }])],
     ]))
 
@@ -186,7 +267,7 @@ describe("PartialIndex updates", () => {
   })
 
   test("keeps the displaced variant for its own callers when the base template takes over", () => {
-    const partials = new PartialIndex("app/views", new Map([
+    const partials = new PartialIndex(["app/views"], new Map([
       ["users/card", declaration("app/views/users/_card.html+phone.erb", [])],
     ]))
 

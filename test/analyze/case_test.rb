@@ -161,5 +161,9 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "case and when split across a CRLF line ending in the same ERB tag" do
+      assert_parsed_snapshot("<% case x\r\n   when 1 %>a<% end %>")
+    end
   end
 end

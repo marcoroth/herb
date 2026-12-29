@@ -2,6 +2,20 @@
 
 **Rule:** `erb-prefer-explicit-conditionals`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable erb-prefer-explicit-conditionals
+```
+
+```shell [herb]
+bundle exec herb lint --enable erb-prefer-explicit-conditionals
+```
+:::
+
 ## Description
 
 Disallow inline (trailing) `if` and `unless` conditions in ERB output tags. The condition should be an explicit `<% if %>` block around the output tag.

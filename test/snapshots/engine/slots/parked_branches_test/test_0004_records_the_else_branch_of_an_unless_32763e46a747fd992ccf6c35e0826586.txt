@@ -1,0 +1,40 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0004_records the else branch of an unless"
+input: |2-
+<%# herb:slots client %>
+<% unless current_user %>
+  <a href="/login">Sign in</a>
+<% else %>
+  <a href="/logout">Sign out</a>
+<% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 2,
+    "tag": "<% unless current_user %>",
+    "head_line": 2,
+    "head": "<% unless current_user %>",
+    "picked_by": "server",
+    "markup": "\n  <a href=\"/login\">Sign in</a>\n",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<a href=\"/login\">Sign in</a>"
+  },
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 1,
+    "line": 4,
+    "tag": "<% else %>",
+    "head_line": 2,
+    "head": "<% unless current_user %>",
+    "picked_by": "server",
+    "markup": "\n  <a href=\"/logout\">Sign out</a>\n",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<a href=\"/logout\">Sign out</a>"
+  }
+]

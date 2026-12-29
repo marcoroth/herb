@@ -23,6 +23,7 @@ export class ServerState {
 
   private pending = new Map<string, string>()
   private restores: OptimisticWrite[] = []
+  private failed = new WeakSet<OptimisticWrite[]>()
   private previous = new Map<string, string | undefined>()
   private waiting: StateWaiter[] = []
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -83,7 +84,7 @@ export class ServerState {
       this.values.set(name, next)
     }
 
-    this.restores.push(...this.slots.building("client", () => this.optimistic(changed)))
+    this.slots.building("client", () => this.optimistic(changed, this.restores))
 
     if (this.options.debounce <= 0) {
       return this.flush()
@@ -133,6 +134,7 @@ export class ServerState {
         return this.settle({ ...IDLE, written: restores.length, stale: true }, waiting)
       }
 
+      this.failed.add(restores)
       this.slots.building("client", () => this.restore(restores))
 
       for (const [name, was] of previous) {
@@ -181,24 +183,30 @@ export class ServerState {
     return false
   }
 
-  private optimistic(changed: string[]): OptimisticWrite[] {
-    const restores: OptimisticWrite[] = []
-
+  private optimistic(changed: string[], restores: OptimisticWrite[]): void {
     for (const name of changed) {
       const value = this.values.get(name) ?? ""
 
       for (const entry of this.dependencies.get(this.stateName(name)) ?? []) {
         for (const slot of this.resolve(entry)) {
-          const was = this.slots.currentText(slot)
+          const write = (live: Slot) => {
+            if (this.failed.has(restores)) {
+              return
+            }
 
-          if (this.writeSlot(slot, value)) {
-            restores.push({ slot, value: was })
+            const was = this.slots.currentText(live)
+
+            if (this.writeSlot(live, value)) {
+              restores.push({ slot: live, value: was })
+            }
+          }
+
+          if (!this.slots.afterPending(slot, write)) {
+            write(slot)
           }
         }
       }
     }
-
-    return restores
   }
 
   private restore(restores: OptimisticWrite[]): void {

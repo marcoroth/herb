@@ -8,8 +8,8 @@ options: {render_nodes: true}
     └── @ ERBRenderNode (location: (1:0)-(1:31))
         ├── errors: (1 error)
         │   └── @ RenderLayoutWithoutBlockError (location: (1:0)-(1:31))
-        │       ├── message: "Layout rendering needs a block. Use `render layout: 'wrapper' do ... end` so the layout has content to wrap."
-        │       └── layout: "wrapper"
+        │       ├── message: "Layout rendering needs a block. Use `render layout: \"wrapper\" do ... end` so the layout has content to wrap."
+        │       └── layout: "\"wrapper\""
         │
         ├── tag_opening: "<%=" (location: (1:0)-(1:3))
         ├── content: " render layout: "wrapper" " (location: (1:3)-(1:29))

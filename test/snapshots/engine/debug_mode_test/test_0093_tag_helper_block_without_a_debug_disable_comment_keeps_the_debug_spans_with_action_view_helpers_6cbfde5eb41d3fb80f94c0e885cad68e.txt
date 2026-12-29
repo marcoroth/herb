@@ -1,0 +1,8 @@
+---
+source: "Engine::DebugModeTest#test_0093_tag helper block without a debug disable comment keeps the debug spans with action_view_helpers"
+input: "{source: \"<%= tag.div do %>\\n  <%= @name %>\\n<% end %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>], parser_options: {action_view_helpers: true}}}"
+---
+_buf = ::String.new; _buf << '<div data-herb-debug-outline-type="view" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown">
+  <span data-herb-debug-outline-type="erb-output" data-herb-debug-erb="&lt;%= @name %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="2" data-herb-debug-column="3" style="display: contents;">'.freeze; _buf << (@name).to_s; _buf << '</span>
+</div>'.freeze;
+_buf.to_s

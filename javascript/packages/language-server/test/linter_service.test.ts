@@ -1,5 +1,9 @@
 import { describe, test, expect, vi, beforeAll } from "vitest"
 
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
 import { TextDocument } from "vscode-languageserver-textdocument"
 
 import { LinterService } from "../src/linter_service"
@@ -409,6 +413,94 @@ describe("LinterService", () => {
       )
 
       expect(lowercaseDiagnostics).toHaveLength(0)
+    })
+  })
+
+  describe("custom rules", () => {
+    function writeRule(directory: string, fileName: string, ruleName: string) {
+      mkdirSync(join(directory, ".herb/rules"), { recursive: true })
+
+      writeFileSync(join(directory, `.herb/rules/${fileName}`), [
+        "export default class Rule {",
+        `  static ruleName = "${ruleName}"`,
+        "  check() { return [] }",
+        "}",
+      ].join("\n"))
+    }
+
+    async function loadedRulePaths(root: string, configPath: string): Promise<Record<string, string>> {
+      const userSettings = new UserSettings(mockConnection, capabilities)
+      const linterService = new LinterService(mockConnection, userSettings, capabilities, projectFor(userSettings, root), index)
+
+      linterService.setConfig(Config.fromObject({}, { projectPath: configPath }))
+
+      await linterService["loadCustomRules"]()
+
+      return Object.fromEntries(linterService["customRulePaths"])
+    }
+
+    test("loads custom rules from the workspace root and from the folder of a config file above it", async () => {
+      const configDir = mkdtempSync(join(tmpdir(), "herb-ls-rules-"))
+      const root = join(configDir, "app")
+
+      try {
+        writeRule(configDir, "config-rule.mjs", "config-rule")
+        writeRule(root, "root-rule.mjs", "root-rule")
+
+        expect(await loadedRulePaths(root, configDir)).toEqual({
+          "root-rule": join(root, ".herb/rules/root-rule.mjs"),
+          "config-rule": join(configDir, ".herb/rules/config-rule.mjs"),
+        })
+      } finally {
+        rmSync(configDir, { recursive: true, force: true })
+      }
+    })
+
+    test("prefers a custom rule next to the config file over a workspace root rule of the same name", async () => {
+      const configDir = mkdtempSync(join(tmpdir(), "herb-ls-rules-"))
+      const root = join(configDir, "app")
+
+      try {
+        writeRule(configDir, "shared-rule.mjs", "shared-rule")
+        writeRule(root, "shared-rule.mjs", "shared-rule")
+
+        expect(await loadedRulePaths(root, configDir)).toEqual({
+          "shared-rule": join(configDir, ".herb/rules/shared-rule.mjs"),
+        })
+      } finally {
+        rmSync(configDir, { recursive: true, force: true })
+      }
+    })
+
+    test("reports a custom rule with a 'name' instance property as a failure without exiting", async () => {
+      const configDir = mkdtempSync(join(tmpdir(), "herb-ls-rules-"))
+      const root = join(configDir, "app")
+      const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never)
+
+      try {
+        mkdirSync(join(configDir, ".herb/rules"), { recursive: true })
+        writeFileSync(join(configDir, ".herb/rules/legacy-rule.mjs"), [
+          "export default class Rule {",
+          "  name = \"legacy-rule\"",
+          "  check() { return [] }",
+          "}",
+        ].join("\n"))
+
+        const userSettings = new UserSettings(mockConnection, capabilities)
+        const linterService = new LinterService(mockConnection, userSettings, capabilities, projectFor(userSettings, root), index)
+
+        linterService.setConfig(Config.fromObject({}, { projectPath: configDir }))
+
+        await linterService["loadCustomRules"]()
+
+        expect(exit).not.toHaveBeenCalled()
+        expect(Object.fromEntries(linterService["failedCustomRules"])).toEqual({
+          "custom-rules": `Custom rule in "${join(configDir, ".herb/rules/legacy-rule.mjs")}" sets 'name' as an instance property, which is no longer supported. Use 'static ruleName = "legacy-rule"' instead.`,
+        })
+      } finally {
+        exit.mockRestore()
+        rmSync(configDir, { recursive: true, force: true })
+      }
     })
   })
 

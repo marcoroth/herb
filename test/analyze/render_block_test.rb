@@ -195,5 +195,77 @@ module Analyze
     test "render with layout keyword and a template does not need a block" do
       assert_parsed_snapshot(%(<%= render template: "posts/show", layout: "wrapper" %>), render_nodes: true)
     end
+
+    test "render block body transforms tag helpers" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, render_nodes: true)
+        <%= render LayoutComponent.new do %>
+          <%= link_to "Home", root_path %>
+          <p>
+            Read <%= link_to "more", about_path %>.
+          </p>
+        <% end %>
+      HTML
+    end
+
+    test "render block body transforms conditional elements" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render LayoutComponent.new do %>
+          <% if wrap? %>
+            <div class="wrapper">
+          <% end %>
+            content
+          <% if wrap? %>
+            </div>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "render block body transforms conditional open tags" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render LayoutComponent.new do %>
+          <% if active? %>
+            <div class="active">
+          <% else %>
+            <div class="inactive">
+          <% end %>
+            content
+          </div>
+        <% end %>
+      HTML
+    end
+
+    test "render block body reports multiple tags in a conditional open tag" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render LayoutComponent.new do %>
+          <% if active? %>
+            <div class="active">
+            <p>
+          <% else %>
+            <div class="inactive">
+          <% end %>
+            content
+          </div>
+        <% end %>
+      HTML
+    end
+
+    test "render with layout keyword and an inline block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render(layout: "wrapper") { "body" } %>
+      HTML
+    end
+
+    test "render with layout keyword and an inline do...end block" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render layout: "wrapper" do; end %>
+      HTML
+    end
+
+    test "render with layout keyword and a block argument" do
+      assert_parsed_snapshot(<<~HTML, render_nodes: true)
+        <%= render(layout: "wrapper", &block) %>
+      HTML
+    end
   end
 end

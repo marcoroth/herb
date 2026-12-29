@@ -124,6 +124,7 @@ const defaultSidebar = [
             collapsed: true,
             items: [
               { text: "Overview", link: "/projects/parser" },
+              { text: "How the Parser Works", link: "/projects/parser-architecture" },
               { text: "API Reference", link: "/c-reference/" },
               { text: "Structs", link: "/c-reference/structs" },
               { text: "Tokens", link: "/c-reference/tokens" },

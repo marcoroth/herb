@@ -1,0 +1,5 @@
+---
+source: "Engine::CaseTest#test_0005_case in with a capture in a hash pattern"
+input: "{source: \"<% case value %>\\n<% in { title: String => title } if title.start_with?(\\\"A\\\") %>\\n  <h1><%= title %></h1>\\n<% in { post: { title: String => title } } %>\\n  <h2><%= title %></h2>\\n<% in { count: Integer => count } then doubled = count * 2 %>\\n  <p><%= doubled %></p>\\n<% in {\\n  name: String => name\\n} %>\\n  <b><%= name %></b>\\n<% else %>\\n  <i>None</i>\\n<% end %>\\n\", locals: {value: {title: \"Banana\"}}, options: {escape: false}}"
+---
+  <i>None</i>

@@ -8,9 +8,23 @@
 #include "../../src/include/diff/herb_diff.h"
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_buffer.h"
+#include "../../src/include/util/source_length.h"
 
+#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+
+static void throw_source_too_large(JNIEnv* env, size_t length) {
+  char message[128];
+  snprintf(
+    message,
+    sizeof(message),
+    "Source is %zu bytes, but Herb can extract at most %zu bytes.",
+    length,
+    HERB_MAX_SOURCE_LENGTH
+  );
+
+  (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"), message);
+}
 
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_herbVersion(JNIEnv* env, jclass clazz) {
@@ -28,17 +42,18 @@ Java_org_herb_Herb_prismVersion(JNIEnv* env, jclass clazz) {
 
 JNIEXPORT jobject JNICALL
 Java_org_herb_Herb_parse(JNIEnv* env, jclass clazz, jstring source, jobject options) {
-  const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  char* src = CreateUTF8FromJavaString(env, source, NULL);
+  if (src == NULL) { return NULL; }
 
   parser_options_T parser_options = HERB_DEFAULT_PARSER_OPTIONS;
   if (!herb_extract_parser_options(env, options, &parser_options)) {
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
@@ -51,18 +66,19 @@ Java_org_herb_Herb_parse(JNIEnv* env, jclass clazz, jstring source, jobject opti
 
   ast_node_free((AST_NODE_T*) ast, &allocator);
   hb_allocator_destroy(&allocator);
-  (*env)->ReleaseStringUTFChars(env, source, src);
+  free(src);
 
   return result;
 }
 
 JNIEXPORT jobject JNICALL
 Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source) {
-  const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  char* src = CreateUTF8FromJavaString(env, source, NULL);
+  if (src == NULL) { return NULL; }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
@@ -72,26 +88,34 @@ Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source) {
 
   herb_free_tokens(&tokens, &allocator);
   hb_allocator_destroy(&allocator);
-  (*env)->ReleaseStringUTFChars(env, source, src);
+  free(src);
 
   return result;
 }
 
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobject options) {
-  const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  size_t length = 0;
+  char* src = CreateUTF8FromJavaString(env, source, &length);
+  if (src == NULL) { return NULL; }
+
+  if (!herb_source_length_supported(length)) {
+    throw_source_too_large(env, length);
+    free(src);
+    return NULL;
+  }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
   hb_buffer_T output;
 
-  if (!hb_buffer_init(&output, strlen(src), &allocator)) {
+  if (!hb_buffer_init(&output, length, &allocator)) {
     hb_allocator_destroy(&allocator);
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
@@ -119,26 +143,35 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
     }
   }
 
-  herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator);
+  if (!herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator)) {
+    throw_source_too_large(env, length);
 
-  jstring result = (*env)->NewStringUTF(env, output.value);
+    hb_buffer_free(&output);
+    hb_allocator_destroy(&allocator);
+    free(src);
+
+    return NULL;
+  }
+
+  jstring result = CreateStringFromHbString(env, hb_string_from_data(output.value, output.length));
 
   hb_buffer_free(&output);
   hb_allocator_destroy(&allocator);
-  (*env)->ReleaseStringUTFChars(env, source, src);
+  free(src);
 
   return result;
 }
 
 JNIEXPORT jbyteArray JNICALL
 Java_org_herb_Herb_parseRuby(JNIEnv* env, jclass clazz, jstring source) {
-  const char* src = (*env)->GetStringUTFChars(env, source, 0);
-  size_t src_len = strlen(src);
+  size_t src_len = 0;
+  char* src = CreateUTF8FromJavaString(env, source, &src_len);
+  if (src == NULL) { return NULL; }
 
   herb_ruby_parse_result_T* parse_result = herb_parse_ruby(src, src_len);
 
   if (!parse_result) {
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
@@ -155,15 +188,22 @@ Java_org_herb_Herb_parseRuby(JNIEnv* env, jclass clazz, jstring source) {
 
   pm_buffer_free(buffer);
   herb_free_ruby_parse_result(parse_result);
-  (*env)->ReleaseStringUTFChars(env, source, src);
+  free(src);
 
   return result;
 }
 
 JNIEXPORT jobject JNICALL
 Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring new_source, jobject options) {
-  const char* old_src = (*env)->GetStringUTFChars(env, old_source, 0);
-  const char* new_src = (*env)->GetStringUTFChars(env, new_source, 0);
+  char* old_src = CreateUTF8FromJavaString(env, old_source, NULL);
+  if (old_src == NULL) { return NULL; }
+
+  char* new_src = CreateUTF8FromJavaString(env, new_source, NULL);
+
+  if (new_src == NULL) {
+    free(old_src);
+    return NULL;
+  }
 
   herb_diff_options_T diff_options = HERB_DEFAULT_DIFF_OPTIONS;
 
@@ -186,16 +226,16 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
   hb_allocator_T diff_allocator;
 
   if (!hb_allocator_init(&old_allocator, HB_ALLOCATOR_ARENA)) {
-    (*env)->ReleaseStringUTFChars(env, old_source, old_src);
-    (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    free(old_src);
+    free(new_src);
 
     return NULL;
   }
 
   if (!hb_allocator_init(&new_allocator, HB_ALLOCATOR_ARENA)) {
     hb_allocator_destroy(&old_allocator);
-    (*env)->ReleaseStringUTFChars(env, old_source, old_src);
-    (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    free(old_src);
+    free(new_src);
 
     return NULL;
   }
@@ -204,8 +244,8 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
     hb_allocator_destroy(&old_allocator);
     hb_allocator_destroy(&new_allocator);
 
-    (*env)->ReleaseStringUTFChars(env, old_source, old_src);
-    (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    free(old_src);
+    free(new_src);
 
     return NULL;
   }
@@ -223,8 +263,8 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
     hb_allocator_destroy(&old_allocator);
     hb_allocator_destroy(&new_allocator);
 
-    (*env)->ReleaseStringUTFChars(env, old_source, old_src);
-    (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+    free(old_src);
+    free(new_src);
 
     return NULL;
   }
@@ -279,37 +319,53 @@ Java_org_herb_Herb_diff(JNIEnv* env, jclass clazz, jstring old_source, jstring n
   hb_allocator_destroy(&old_allocator);
   hb_allocator_destroy(&new_allocator);
 
-  (*env)->ReleaseStringUTFChars(env, old_source, old_src);
-  (*env)->ReleaseStringUTFChars(env, new_source, new_src);
+  free(old_src);
+  free(new_src);
 
   return result;
 }
 
 JNIEXPORT jstring JNICALL
 Java_org_herb_Herb_extractHTML(JNIEnv* env, jclass clazz, jstring source) {
-  const char* src = (*env)->GetStringUTFChars(env, source, 0);
+  size_t length = 0;
+  char* src = CreateUTF8FromJavaString(env, source, &length);
+  if (src == NULL) { return NULL; }
+
+  if (!herb_source_length_supported(length)) {
+    throw_source_too_large(env, length);
+    free(src);
+    return NULL;
+  }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
   hb_buffer_T output;
 
-  if (!hb_buffer_init(&output, strlen(src), &allocator)) {
+  if (!hb_buffer_init(&output, length, &allocator)) {
     hb_allocator_destroy(&allocator);
-    (*env)->ReleaseStringUTFChars(env, source, src);
+    free(src);
     return NULL;
   }
 
-  herb_extract_html_to_buffer(src, &output, &allocator);
+  if (!herb_extract_html_to_buffer(src, &output, &allocator)) {
+    throw_source_too_large(env, length);
 
-  jstring result = (*env)->NewStringUTF(env, output.value);
+    hb_buffer_free(&output);
+    hb_allocator_destroy(&allocator);
+    free(src);
+
+    return NULL;
+  }
+
+  jstring result = CreateStringFromHbString(env, hb_string_from_data(output.value, output.length));
 
   hb_buffer_free(&output);
   hb_allocator_destroy(&allocator);
-  (*env)->ReleaseStringUTFChars(env, source, src);
+  free(src);
 
   return result;
 }

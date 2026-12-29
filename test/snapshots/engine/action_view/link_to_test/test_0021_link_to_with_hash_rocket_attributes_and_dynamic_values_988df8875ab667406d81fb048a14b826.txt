@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0021_link_to with hash rocket attributes and dynamic values"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", \\\"data-turbo-frame\\\" => frame_id, :title => title %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {frame_id: \"_top\", title: \"Go home\"}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = (frame_id)).nil?; _buf << ' data-turbo-frame="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; unless (__herb_attribute = (title)).nil?; _buf << ' title="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' href="/">Home</a>'.freeze;
+_buf.to_s

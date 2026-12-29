@@ -31,9 +31,20 @@ void parser_append_unexpected_error_string(
 );
 void parser_append_unexpected_token_error(parser_T* parser, token_type_T expected_type, hb_array_T** errors);
 
-void parser_append_literal_node_from_buffer(
+typedef struct PARSER_TEXT_STRUCT {
+  hb_allocator_T* allocator;
+  hb_string_T span;
+  hb_buffer_T buffer;
+} parser_text_T;
+
+parser_text_T parser_text_init(const parser_T* parser);
+void parser_text_append(parser_text_T* text, hb_string_T value);
+hb_string_T parser_text_value(const parser_text_T* text);
+void parser_text_clear(parser_text_T* text);
+
+void parser_append_literal_node_from_text(
   const parser_T* parser,
-  hb_buffer_T* buffer,
+  parser_text_T* text,
   hb_array_T* children,
   position_T start
 );

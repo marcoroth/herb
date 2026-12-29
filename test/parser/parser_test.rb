@@ -52,6 +52,26 @@ module Parser
       assert_equal expected, parser.value.value.children.size
     end
 
+    test "deeply nested Ruby reports a stack error on the stack of a thread" do
+      source = "<%= #{"(" * 2000}1#{")" * 2000} %>"
+      error = Thread.new { Herb.parse(source) }.value.errors.first
+
+      assert_equal(
+        [Herb::Errors::RubyParseError, "stack_exhausted", "stack", "stack level too deep"],
+        [error.class, error.diagnostic_id, error.level, error.error_message]
+      )
+    end
+
+    test "deeply nested Ruby reports a stack error on the stack of a fiber" do
+      source = "<%= #{"(" * 2000}1#{")" * 2000} %>"
+      error = Fiber.new { Herb.parse(source) }.resume.errors.first
+
+      assert_equal(
+        [Herb::Errors::RubyParseError, "stack_exhausted", "stack", "stack level too deep"],
+        [error.class, error.diagnostic_id, error.level, error.error_message]
+      )
+    end
+
     test "parse_file" do
       file = Tempfile.new
       file.write(%(<h1><%= RUBY_VERSION %></h1>))

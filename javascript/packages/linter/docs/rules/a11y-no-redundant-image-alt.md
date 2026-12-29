@@ -2,6 +2,20 @@
 
 **Rule:** `a11y-no-redundant-image-alt`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-no-redundant-image-alt
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-no-redundant-image-alt
+```
+:::
+
 ## Description
 
 Enforce that `<img>` `alt` attributes do not contain the words "image" or "picture".

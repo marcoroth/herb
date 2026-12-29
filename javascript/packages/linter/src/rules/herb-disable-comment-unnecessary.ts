@@ -8,12 +8,14 @@ import type { HerbDisableComment } from "../herb-disable-comment-utils.js"
 class HerbDisableCommentUnnecessaryVisitor extends HerbDisableCommentParsedVisitor {
   private ignoredOffensesByLine: Map<number, Set<string>>
   private validRuleNames: Set<string>
+  private incompleteRuleNames: ReadonlySet<string>
 
   constructor(ruleName: string, ignoredOffensesByLine: Map<number, Set<string>>, validRuleNames: string[], context?: Partial<LintContext>) {
     super(ruleName, context)
 
     this.ignoredOffensesByLine = ignoredOffensesByLine
     this.validRuleNames = new Set([...validRuleNames, "all"])
+    this.incompleteRuleNames = context?.incompleteRuleNames ?? new Set()
   }
 
   protected checkParsedHerbDisable(node: HerbDirectiveNode, _content: string, herbDisable: HerbDisableComment): void {
@@ -23,6 +25,7 @@ class HerbDisableCommentUnnecessaryVisitor extends HerbDisableCommentParsedVisit
     if (herbDisable.ruleNames.includes("all")) {
       if (herbDisable.ruleNames.length > 1) return
       if (usedRuleNames.size > 0) return
+      if (this.incompleteRuleNames.size > 0) return
 
       this.addOffense(
         `No offenses to disable on this line. Remove the \`herb:disable all\` comment.`,
@@ -33,7 +36,7 @@ class HerbDisableCommentUnnecessaryVisitor extends HerbDisableCommentParsedVisit
     }
 
     const unnecessaryRules = herbDisable.ruleNameDetails.filter(
-      detail => this.validRuleNames.has(detail.name) && !usedRuleNames.has(detail.name)
+      detail => this.validRuleNames.has(detail.name) && !usedRuleNames.has(detail.name) && !this.incompleteRuleNames.has(detail.name)
     )
 
     if (unnecessaryRules.length === 0) return

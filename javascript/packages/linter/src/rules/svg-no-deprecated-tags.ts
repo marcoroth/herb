@@ -70,6 +70,7 @@ class SVGNoDeprecatedTagsVisitor extends ElementStackVisitor {
 
 export class SVGNoDeprecatedTagsRule extends ParserRule {
   static ruleName = "svg-no-deprecated-tags"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("0.11.0")
   static defaultEnabledIn = this.version("0.11.0")
 

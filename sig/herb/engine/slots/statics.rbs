@@ -47,6 +47,9 @@ module Herb
         # : (untyped) -> void
         def write_all: (untyped) -> void
 
+        # : (untyped) -> void
+        def write_close_tag: (untyped) -> void
+
         # : (untyped, untyped, untyped) -> void
         def write_wrapped: (untyped, untyped, untyped) -> void
 

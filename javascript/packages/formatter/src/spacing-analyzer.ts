@@ -1,7 +1,7 @@
 import { Node, HTMLTextNode, HTMLElementNode, HTMLDoctypeNode, ERBContentNode, WhitespaceNode, XMLDeclarationNode } from "@herb-tools/core"
 import { isNode, getTagName, isERBNode, isERBOutputNode, isERBCommentNode,
   isInlineRubyCommentNode, isCommentNode, isERBControlFlowNode } from "@herb-tools/core"
-import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode, countBlankLines, isERBTagNode } from "./format-helpers.js"
+import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode, isAsciiWhitespaceOnly, countBlankLines, isERBTagNode } from "./format-helpers.js"
 
 import { isInlineElement, SPACEABLE_CONTAINERS } from "./format-helpers.js"
 
@@ -49,7 +49,7 @@ export class SpacingAnalyzer {
       return true
     }
 
-    const hasMixedContent = siblings.some(child => isNode(child, HTMLTextNode) && child.content.trim() !== "")
+    const hasMixedContent = siblings.some(child => isNode(child, HTMLTextNode) && !isAsciiWhitespaceOnly(child.content))
 
     if (hasMixedContent) return false
 

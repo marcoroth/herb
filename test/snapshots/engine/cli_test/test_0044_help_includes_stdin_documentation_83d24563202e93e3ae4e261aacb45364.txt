@@ -12,6 +12,7 @@ Commands:
   bundle exec herb parse [file]               Parse a file.
   bundle exec herb compile [file]             Compile ERB template to Ruby code.
   bundle exec herb render [file]              Compile and render ERB template to final output.
+  bundle exec herb slots [path]               Show the branch markup `herb:slots client` sends to every visitor.
   bundle exec herb analyze [path]             Analyze a project by passing a directory to the root of the project.
   bundle exec herb report [file]              Generate a Markdown bug report for a file.
   bundle exec herb config [path]              Show configuration and file patterns for a project.
@@ -49,6 +50,7 @@ Options:
       --timeout SECONDS            Per-file timeout for parse + compile (for analyze command) (default: 1)
       --log-file                   Enable log file generation
       --no-timing                  Disable timing output
+      --host HOST                  Address the dev server listens on (for dev command) (default: HERB_DEV_HOST or 127.0.0.1)
       --port PORT                  Port for the dev server (for dev command)
       --local                      Use localhost for playground command instead of herb-tools.dev
       --escape                     Enable HTML escaping by default (for compile command)
@@ -67,7 +69,7 @@ Options:
       --optimize                   Enable compile-time optimizations for helpers and static output (for compile/render commands) (default: false)
       --scoped-styles              Scope each `<style scoped>` block to its file with Lightning CSS (for compile/render commands) (default: false)
       --inline-css [STYLESHEET]    Write every stylesheet the template renders into `style` attributes, reading one from a file first if given (for compile/render commands) (default: false)
-      --slots [MODE]               Emit slot markers for reactive rendering, server (default) or client (for compile/render commands)
+      --slots [MODE]               Emit slot markers for reactive rendering, server (default) or client (for compile/render/slots commands)
       --tool TOOL                  Show config for specific tool: linter, formatter (for config command)
       --arena-stats                Print arena memory statistics (for lex/parse/analyze commands)
       --leak-check                 Check for memory leaks in lex/parse/extract operations (for analyze command)

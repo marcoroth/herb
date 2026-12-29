@@ -1,6 +1,8 @@
 import { describe, test, expect } from "vitest"
 import { execSync, spawnSync } from "child_process"
-import { readFileSync, writeFileSync, rmSync, openSync, closeSync } from "fs"
+import { readFileSync, writeFileSync, rmSync, openSync, closeSync, mkdirSync, mkdtempSync } from "fs"
+import { tmpdir } from "os"
+import { join, resolve } from "path"
 
 function run(...args: string[]): { output: string, exitCode: number } {
   try {
@@ -100,6 +102,30 @@ describe("herb-minify", () => {
       rmSync(reportPath, { force: true })
     }
   }, 30_000)
+
+  test.each([
+    ["the configured patterns", ["--glob", "--write"]],
+    ["a glob", ["*.erb", "--glob", "--write"]],
+  ])("matches exclude patterns against the project from a subdirectory, given %s", (_description, args) => {
+    const project = mkdtempSync(join(tmpdir(), "herb-minify-exclude-"))
+    const mail = join(project, "mail")
+    const source = "<div>\n  <p>   text   </p>\n</div>\n"
+
+    try {
+      mkdirSync(mail)
+      writeFileSync(join(project, ".herb.yml"), 'linter:\n  exclude:\n    - "mail/notice.html.erb"\n')
+      writeFileSync(join(mail, "notice.html.erb"), source)
+      writeFileSync(join(mail, "other.html.erb"), source)
+
+      const result = spawnSync("node", [resolve("bin/herb-minify"), ...args], { cwd: mail, encoding: "utf-8" })
+
+      expect(result.status).toBe(0)
+      expect(readFileSync(join(mail, "notice.html.erb"), "utf-8")).toBe(source)
+      expect(readFileSync(join(mail, "other.html.erb"), "utf-8")).toBe("<div><p>text</p></div>")
+    } finally {
+      rmSync(project, { recursive: true, force: true })
+    }
+  })
 
   test("shows the help message without arguments", () => {
     const { output, exitCode } = run()

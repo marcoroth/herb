@@ -1,0 +1,5 @@
+---
+source: "Engine::ERBCommentsTest#test_0030_evaluation: trailing comment in a block tag before a same-line end tag"
+input: "{source: \"<% [1, 2].each do |item| # comment %><%= item %><% end %>\", locals: {}, options: {}}"
+---
+12

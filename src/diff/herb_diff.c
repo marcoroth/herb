@@ -38,17 +38,16 @@ static void emit_operation(
   const uint32_t old_index,
   const uint32_t new_index
 ) {
-  herb_diff_operation_T* operation =
-    (herb_diff_operation_T*) hb_allocator_alloc(result->allocator, sizeof(herb_diff_operation_T));
+  herb_diff_operation_T operation = {
+    .type = type,
+    .path = path,
+    .old_node = old_node,
+    .new_node = new_node,
+    .old_index = old_index,
+    .new_index = new_index,
+  };
 
-  operation->type = type;
-  operation->path = path;
-  operation->old_node = old_node;
-  operation->new_node = new_node;
-  operation->old_index = old_index;
-  operation->new_index = new_index;
-
-  hb_array_append(result->operations, operation);
+  hb_array_append(&result->operations, &operation);
 }
 
 herb_diff_result_T* herb_diff(
@@ -58,7 +57,7 @@ herb_diff_result_T* herb_diff(
   hb_allocator_T* allocator
 ) {
   herb_diff_result_T* result = (herb_diff_result_T*) hb_allocator_alloc(allocator, sizeof(herb_diff_result_T));
-  result->operations = hb_array_init(16, allocator);
+  hb_array_init(&result->operations, sizeof(herb_diff_operation_T), 16, allocator);
   result->allocator = allocator;
   result->trees_identical = false;
   result->options = (options != NULL) ? *options : HERB_DEFAULT_DIFF_OPTIONS;
@@ -89,21 +88,21 @@ herb_diff_result_T* herb_diff(
     result
   );
 
-  result->trees_identical = hb_array_size(result->operations) == 0;
+  result->trees_identical = hb_array_size(&result->operations) == 0;
 
   return result;
 }
 
 size_t herb_diff_operation_count(const herb_diff_result_T* result) {
-  if (result == NULL || result->operations == NULL) { return 0; }
+  if (result == NULL) { return 0; }
 
-  return hb_array_size(result->operations);
+  return hb_array_size(&result->operations);
 }
 
 const herb_diff_operation_T* herb_diff_operation_at(const herb_diff_result_T* result, const size_t index) {
-  if (result == NULL || result->operations == NULL) { return NULL; }
+  if (result == NULL || index >= hb_array_size(&result->operations)) { return NULL; }
 
-  return (const herb_diff_operation_T*) hb_array_get(result->operations, index);
+  return (const herb_diff_operation_T*) hb_array_get(&result->operations, index);
 }
 
 bool herb_diff_trees_identical(const herb_diff_result_T* result) {

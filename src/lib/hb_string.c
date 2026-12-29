@@ -4,7 +4,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 hb_string_T hb_string_from_c_string(const char* null_terminated_c_string) {
   if (null_terminated_c_string == NULL) { return HB_STRING_NULL; }
@@ -63,6 +62,25 @@ bool hb_string_is_blank(hb_string_T string) {
   return true;
 }
 
+bool hb_string_contains(hb_string_T string, hb_string_T needle) {
+  if (hb_string_is_empty(string) || hb_string_is_empty(needle)) { return false; }
+  if (needle.length > string.length) { return false; }
+
+  const char* cursor = string.data;
+  const char* last = string.data + (string.length - needle.length);
+
+  while (cursor <= last) {
+    const char* match = memchr(cursor, needle.data[0], (size_t) (last - cursor) + 1);
+
+    if (!match) { return false; }
+    if (memcmp(match, needle.data, needle.length) == 0) { return true; }
+
+    cursor = match + 1;
+  }
+
+  return false;
+}
+
 bool hb_string_equals_collapsing_whitespace(hb_string_T a, hb_string_T b) {
   uint32_t a_offset = 0;
   uint32_t b_offset = 0;
@@ -94,6 +112,8 @@ hb_string_T hb_string_copy(hb_string_T string, hb_allocator_T* allocator) {
   if (hb_string_is_empty(string)) { return HB_STRING_EMPTY; }
 
   char* copy = hb_allocator_strndup(allocator, string.data, string.length);
+
+  if (!copy) { return HB_STRING_NULL; }
 
   return (hb_string_T) { .data = copy, .length = string.length };
 }

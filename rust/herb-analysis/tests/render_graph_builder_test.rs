@@ -184,6 +184,16 @@ fn ignores_a_yield_that_names_a_content_area() {
 }
 
 #[test]
+fn a_layout_without_a_yield_contributes_no_call_sites() {
+  let project = Project::new("layout_without_yield");
+  project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
+  project.write("app/views/layouts/posts.html.erb", "<html><section></section></html>");
+  let entry = project.write("app/views/posts/index.html.erb", "<p>hello</p>");
+
+  assert!(project.graph(true).callers_of(&entry).is_empty());
+}
+
+#[test]
 fn records_the_layout_as_the_caller() {
   let project = Project::new("layout_caller");
   let layout = project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
@@ -229,4 +239,42 @@ fn records_a_template_it_could_not_read_as_skipped() {
 
   assert_eq!(graph.skipped_file_count(), 1);
   assert!(!graph.is_complete());
+}
+
+#[test]
+fn a_layout_of_another_format_does_not_block_the_fallback() {
+  let project = Project::new("layout_format");
+  let layout = project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
+  project.write("app/views/layouts/posts.turbo_stream.erb", "<turbo-stream></turbo-stream>");
+  let entry = project.write("app/views/posts/index.html.erb", "<p>hello</p>");
+
+  let graph = project.graph(true);
+  let call_site = graph.callers_of(&entry).first().expect("call site");
+
+  assert_eq!(call_site.caller, layout);
+}
+
+#[test]
+fn a_layout_matching_the_caller_format_wins_its_name() {
+  let project = Project::new("layout_format_match");
+  project.write("app/views/layouts/application.html.erb", "<html><body><%= yield %></body></html>");
+  let turbo = project.write("app/views/layouts/posts.turbo_stream.erb", "<turbo-stream><%= yield %></turbo-stream>");
+  let entry = project.write("app/views/posts/index.turbo_stream.erb", "<p>hello</p>");
+
+  let graph = project.graph(true);
+  let call_site = graph.callers_of(&entry).first().expect("call site");
+
+  assert_eq!(call_site.caller, turbo);
+}
+
+#[test]
+fn a_locale_only_layout_still_contributes_its_yields() {
+  let project = Project::new("layout_locale");
+  let layout = project.write("app/views/layouts/application.en.erb", "<html><body><%= yield %></body></html>");
+  let entry = project.write("app/views/posts/index.html.erb", "<p>hello</p>");
+
+  let graph = project.graph(true);
+  let call_site = graph.callers_of(&entry).first().expect("call site");
+
+  assert_eq!(call_site.caller, layout);
 }

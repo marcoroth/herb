@@ -30,7 +30,7 @@ static void consume_dot_notation_loop(parser_T* parser, token_T* tag_name, hb_ar
         &parser->options
       );
 
-      token_free(dot, parser->allocator);
+      token_release(dot, parser->lexer);
       break;
     }
 
@@ -40,8 +40,8 @@ static void consume_dot_notation_loop(parser_T* parser, token_T* tag_name, hb_ar
     tag_name->location.end = segment->location.end;
     tag_name->range.to = segment->range.to;
 
-    token_free(segment, parser->allocator);
-    token_free(dot, parser->allocator);
+    token_release(segment, parser->lexer);
+    token_release(dot, parser->lexer);
   }
 }
 
@@ -50,18 +50,18 @@ bool parser_lookahead_is_valid_dot_notation_open_tag(parser_T* parser) {
   token_T* name = lexer_next_token(&lexer_copy);
 
   if (name == NULL || name->type != TOKEN_IDENTIFIER) {
-    if (name) { token_free(name, parser->allocator); }
+    if (name) { token_release(name, parser->lexer); }
     return false;
   }
 
   bool first_is_upper = name->value.length > 0 && isupper((unsigned char) name->value.data[0]);
-  token_free(name, parser->allocator);
+  token_release(name, parser->lexer);
   token_T* next = lexer_next_token(&lexer_copy);
 
   if (next == NULL) { return true; }
 
   bool is_dot = token_is_dot(next);
-  token_free(next, parser->allocator);
+  token_release(next, parser->lexer);
 
   if (!is_dot) { return true; }
   if (!parser->options.dot_notation_tags) { return true; }
@@ -71,17 +71,17 @@ bool parser_lookahead_is_valid_dot_notation_open_tag(parser_T* parser) {
 
   while (next != NULL) {
     if (next->type != TOKEN_IDENTIFIER || next->value.length == 0) {
-      token_free(next, parser->allocator);
+      token_release(next, parser->lexer);
       return true;
     }
 
-    token_free(next, parser->allocator);
+    token_release(next, parser->lexer);
     next = lexer_next_token(&lexer_copy);
 
     if (next == NULL) { return true; }
 
     is_dot = token_is_dot(next);
-    token_free(next, parser->allocator);
+    token_release(next, parser->lexer);
 
     if (!is_dot) { return true; }
 

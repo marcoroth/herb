@@ -1,9 +1,10 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { ElementStackVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
+import { isStoredBlockCall, openedBlockCall } from "../utils/prism-rule-utils.js"
 import { PrismVisitor, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ParserOptions, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, ERBBlockNode, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
 
 const RAW_TEXT_ELEMENTS = new Set([
   "title",
@@ -46,7 +47,24 @@ class UnsafeRawCallCollector extends PrismVisitor {
 }
 
 class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
+  private isInsideJavaScriptTag = false
+
+  visitERBBlockNode(node: ERBBlockNode): void {
+    const wasInsideJavaScriptTag = this.isInsideJavaScriptTag
+
+    if (isJavaScriptTagBlock(node)) {
+      this.isInsideJavaScriptTag = true
+    } else if (this.isInsideJavaScriptTag && isStoredBlockCall(openedBlockCall(node), isERBOutputNode(node))) {
+      this.isInsideJavaScriptTag = false
+    }
+
+    super.visitERBBlockNode(node)
+
+    this.isInsideJavaScriptTag = wasInsideJavaScriptTag
+  }
+
   visitERBContentNode(node: ERBContentNode): void {
+    if (this.isInsideJavaScriptTag) return
     if (this.isInsideElementAcrossCallers(...RAW_TEXT_ELEMENTS) === "always") return
     if (!isERBOutputNode(node)) return
 
@@ -100,6 +118,7 @@ class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
 
 export class ERBNoUnsafeRawRule extends ParserRule {
   static ruleName = "erb-no-unsafe-raw"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("0.9.0")
   static defaultEnabledIn = this.version("0.9.0")
 

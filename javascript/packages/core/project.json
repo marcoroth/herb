@@ -16,7 +16,15 @@
       "executor": "nx:run-script",
       "options": {
         "script": "test"
-      }
+      },
+      "dependsOn": ["^build", "@herb-tools/node-wasm:build"]
+    },
+    "typecheck": {
+      "executor": "nx:run-script",
+      "options": {
+        "script": "typecheck"
+      },
+      "dependsOn": ["^build", "build", "@herb-tools/node-wasm:build"]
     },
     "clean": {
       "executor": "nx:run-script",

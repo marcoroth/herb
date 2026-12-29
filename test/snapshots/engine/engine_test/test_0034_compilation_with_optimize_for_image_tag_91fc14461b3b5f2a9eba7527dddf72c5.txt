@@ -2,5 +2,5 @@
 source: "Engine::EngineTest#test_0034_compilation with optimize for image_tag"
 input: "{source: \"<%= image_tag \\\"photo.jpg\\\", alt: \\\"Photo\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
 ---
-_buf = ::String.new; _buf << '<img alt="Photo" src="'.freeze; _buf << ::Herb::Engine.attr((image_path("photo.jpg"))); _buf << '" />'.freeze;
+_buf = ::String.new; _buf << '<img alt="Photo"'.freeze; unless (__herb_attribute = (image_path("photo.jpg"))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
 _buf.to_s

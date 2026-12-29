@@ -77,6 +77,38 @@ options: {prism_nodes: true, prism_nodes_deep: true}
         │       ├── content: " elsif b? " (location: (1:14)-(1:24))
         │       ├── tag_closing: "%>" (location: (1:24)-(1:26))
         │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ IfNode (location: (1:15)-(1:44))
+        │       │       ├── if_keyword_loc: (1:15)-(1:20)
+        │       │       ├── predicate:
+        │       │       │   └── @ CallNode (location: (1:21)-(1:23))
+        │       │       │       ├── receiver: ∅
+        │       │       │       ├── call_operator_loc: ∅
+        │       │       │       ├── name: :b?
+        │       │       │       ├── message_loc: (1:21)-(1:23)
+        │       │       │       ├── opening_loc: ∅
+        │       │       │       ├── arguments: ∅
+        │       │       │       ├── closing_loc: ∅
+        │       │       │       ├── equal_loc: ∅
+        │       │       │       ├── block: ∅
+        │       │       │       ├── call_operator: ∅
+        │       │       │       ├── message: "b?"
+        │       │       │       ├── opening: ∅
+        │       │       │       ├── closing: ∅
+        │       │       │       └── equal: ∅
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── subsequent:
+        │       │       │   └── @ ElseNode (location: (1:30)-(1:44))
+        │       │       │       ├── else_keyword_loc: (1:30)-(1:34)
+        │       │       │       ├── statements: ∅
+        │       │       │       ├── end_keyword_loc: (1:41)-(1:44)
+        │       │       │       ├── else_keyword: "else"
+        │       │       │       └── end_keyword: "end"
+        │       │       ├── end_keyword_loc: (1:41)-(1:44)
+        │       │       ├── if_keyword: "elsif"
+        │       │       ├── then_keyword: ∅
+        │       │       └── end_keyword: "end"
         │       ├── statements: (1 item)
         │       │   └── @ HTMLTextNode (location: (1:26)-(1:27))
         │       │       └── content: "B"

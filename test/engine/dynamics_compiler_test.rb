@@ -47,8 +47,8 @@ module Engine
     PARTIAL_VERSION = Herb::Engine::Slots::DynamicsCompiler.new("<b><%= @inner %></b>").slot_visitor.version
     CARD_PAYLOAD = { template: "app/views/card.html.erb", version: PARTIAL_VERSION, occurrence: 0, slots: { 0 => "inner" } }.freeze
 
-    def payload(source, **assigns)
-      compiled = Herb::Engine::Slots::DynamicsCompiler.new(source, filename: "app/views/test.html.erb").src
+    def payload(source, slot_visitor: nil, **assigns)
+      compiled = Herb::Engine::Slots::DynamicsCompiler.new(source, **{ filename: "app/views/test.html.erb", slot_visitor: slot_visitor }.compact).src
 
       View.new(**assigns).instance_eval(compiled)
     end
@@ -65,8 +65,8 @@ module Engine
       view.instance_eval(compiled)
     end
 
-    def dynamics(source, **assigns)
-      payload(source, **assigns)[:slots]
+    def dynamics(source, slot_visitor: nil, **assigns)
+      payload(source, slot_visitor: slot_visitor, **assigns)[:slots]
     end
 
     class RenderingView < View
@@ -486,6 +486,28 @@ module Engine
         assert_equal 1, values[:slots][0][:branch]
       end
 
+      test "each occurrence of a template steers with the values sent for it" do
+        compiled = Herb::Engine::Slots::DynamicsCompiler.new(STEERABLE, filename: "app/views/test.html.erb").src
+        view = SteeredView.new
+        view.__herb_state_overrides = { "app/views/test.html.erb" => { "editing" => false, "@occurrences" => { "1" => { "editing" => true } } } }
+
+        payloads = Array.new(3) { view.instance_eval(compiled) }
+
+        steered = payloads.map { |values| [values[:occurrence], values[:slots][0][:branch]] }
+
+        assert_equal [[0, 1], [1, 0], [2, 1]], steered
+      end
+
+      test "each occurrence of a rendered page steers with the values sent for it" do
+        engine = Herb::Engine.new(STEERABLE, visitors: [Herb::Engine::Slots::Visitor.new(mode: :server, fatal: false)], filename: "app/views/test.html.erb")
+        view = SteeredView.new
+        view.__herb_state_overrides = { "app/views/test.html.erb" => { "editing" => false, "@occurrences" => { "1" => { "editing" => true } } } }
+
+        rendered = Array.new(3) { view.instance_eval(engine.src)[%r{<[bi]>\w+</[bi]>}] }
+
+        assert_equal ["<i>off</i>", "<b>on</b>", "<i>off</i>"], rendered
+      end
+
       test "a derived state re-derives from its overridden base" do
         template = %(<%# herb:state (count: 0, loud: count > 2) %><% if loud %>a<% else %>b<% end %>)
         values = steered(template, { "app/views/test.html.erb" => { "count" => 5 } })
@@ -506,6 +528,13 @@ module Engine
         ERB
       end
 
+      def keyed_rows(mode)
+        <<~ERB
+          <%# herb:slots #{mode} %>
+          <ul><% @people.each do |person| %><%# herb:key person[:id] %><li><%= person[:name] %></li><% end %></ul>
+        ERB
+      end
+
       test "a server-mode payload brings the taken branch's markup along" do
         entry = dynamics(parity("server"), on: false).fetch(0)
 
@@ -522,6 +551,58 @@ module Engine
 
       test "a client-mode payload sends no statics, since the page parks them" do
         entry = dynamics(parity("client"), on: false).fetch(0)
+
+        refute entry.key?(:statics)
+      end
+
+      test "a payload takes server mode from the slot visitor when the template has no directive" do
+        undirected = parity("server").lines.drop(1).join
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :server, mark: false)
+
+        entry = dynamics(undirected, slot_visitor: visitor, on: true, watts: 60).fetch(0)
+
+        assert_equal dynamics(parity("server"), on: true, watts: 60).fetch(0).fetch(:statics), entry.fetch(:statics)
+      end
+
+      test "a payload takes server mode for a keyed collection from the slot visitor when the template has no directive" do
+        rows = %(<ul><% @people.each do |person| %><%# herb:key person[:id] %><li><%= person[:name] %></li><% end %></ul>)
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :server, mark: false)
+
+        entry = dynamics(rows, slot_visitor: visitor, people: [{ id: 1, name: "Marco" }]).fetch(0)
+
+        assert_equal dynamics("<%# herb:slots server %>\n#{rows}", people: [{ id: 1, name: "Marco" }]).fetch(0).fetch(:statics), entry.fetch(:statics)
+      end
+
+      test "a server-mode payload brings the row markup along with the rows of a keyed collection" do
+        entry = dynamics(keyed_rows("server"), people: [{ id: 1, name: "Marco" }]).fetch(0)
+
+        assert_equal ["1"], entry.fetch(:order)
+        assert_snapshot_matches(entry.fetch(:statics), "dynamics_compiler_test-server-item-statics")
+      end
+
+      test "a server-mode payload sends no row markup for a collection without rows" do
+        assert_equal({ items: {}, order: [] }, dynamics(keyed_rows("server"), people: []).fetch(0))
+      end
+
+      test "a server-mode payload sends no row markup for a nested collection without rows" do
+        source = <<~ERB
+          <%# herb:slots server %>
+          <% @teams.each do |team| %>
+            <%# herb:key team[:id] %>
+            <ul><% team[:people].each do |person| %><%# herb:key person[:id] %><li><%= person[:name] %></li><% end %></ul>
+          <% end %>
+        ERB
+
+        teams = [{ id: 1, people: [{ id: 2, name: "Marco" }] }, { id: 3, people: [] }]
+        items = dynamics(source, teams: teams).fetch(0).fetch(:items)
+
+        assert_equal([[:items, :order, :statics], [:items, :order]], items.values.map { |item| item.fetch(1).keys })
+      end
+
+      test "a payload takes client mode from the slot visitor over a server directive" do
+        visitor = Herb::Engine::Slots::Visitor.new(mode: :client, mark: false)
+
+        entry = dynamics(parity("server"), slot_visitor: visitor, on: false).fetch(0)
 
         refute entry.key?(:statics)
       end

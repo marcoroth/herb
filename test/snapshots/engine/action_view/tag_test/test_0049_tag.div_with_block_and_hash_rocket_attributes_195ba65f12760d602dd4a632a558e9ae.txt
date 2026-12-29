@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0049_tag.div with block and hash rocket attributes"
+input: "{source: \"<%= tag.div \\\"data-turbo-frame\\\" => \\\"modal\\\", :title => title do %>Content<% end %>\", locals: {title: \"Saved\"}, options: {action_view_helpers: true}}"
+---
+<div data-turbo-frame="modal" title="Saved">Content</div>

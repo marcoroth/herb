@@ -4,7 +4,9 @@
  * A template compiled in client mode ships the branches a conditional did not take and the shape
  * of a row a collection has none of, keyed by the slot they belong to. The store holds one set per
  * template, replaced whenever a newer version of that template arrives, and hands back a copy
- * filled with whatever values it is given.
+ * filled with whatever values it is given. The render mode it reports comes only from what the
+ * template itself shipped, so a branch the client captured or a payload sent along never makes a
+ * server-rendered template look client-rendered.
  */
 
 import { HERB_ATTRIBUTES } from "../grammar/attributes"
@@ -19,16 +21,18 @@ import type { FragmentMap, PartsResolver, RenderMode, SlotValues, StaticsIdentit
 interface Parked {
   version: string
   fragments: FragmentMap
+  provisional: Set<string>
+  sent: Set<string>
 }
 
 export class Statics {
   private held = new Map<string, Parked>()
 
-  park(identity: StaticsIdentity, key: string, fragment: DocumentFragment): boolean {
+  park(identity: StaticsIdentity, key: string, fragment: DocumentFragment, provisional = false): boolean {
     const { file, version } = identity
     const held = this.held.get(file)
 
-    let parked: Parked = { version, fragments: new Map() }
+    let parked: Parked = { version, fragments: new Map(), provisional: new Set(), sent: new Set() }
 
     if (held && held.version === version) {
       parked = held
@@ -36,11 +40,17 @@ export class Statics {
 
     this.held.set(file, parked)
 
-    if (parked.fragments.has(key)) {
+    if (parked.fragments.has(key) && (provisional || !parked.provisional.has(key))) {
       return false
     }
 
     parked.fragments.set(key, fragment)
+
+    if (provisional) {
+      parked.provisional.add(key)
+    } else {
+      parked.provisional.delete(key)
+    }
 
     return true
   }
@@ -49,7 +59,7 @@ export class Statics {
     const { file, version } = identity
     const held = this.held.get(file)
 
-    let parked: Parked = { version, fragments: new Map() }
+    let parked: Parked = { version, fragments: new Map(), provisional: new Set(), sent: new Set() }
 
     if (held && held.version === version) {
       parked = held
@@ -57,6 +67,7 @@ export class Statics {
 
     this.held.set(file, parked)
     parked.fragments.set(key, fragment)
+    parked.provisional.delete(key)
   }
 
   adopt(root: Node): void {
@@ -67,12 +78,19 @@ export class Statics {
         continue
       }
 
-      for (const [key, fragment] of parkedBranches(element)) {
-        this.park(identity, key, fragment)
+      for (const { key, fragment, provisional } of parkedBranches(element)) {
+        this.park(identity, key, fragment, provisional)
+        this.held.get(identity.file)?.sent.add(key)
       }
 
       element.remove()
     }
+  }
+
+  evaluated(identity: StaticsIdentity, key: string): boolean {
+    const held = this.held.get(identity.file)
+
+    return held !== undefined && held.version === identity.version && held.fragments.has(key) && !held.provisional.has(key)
   }
 
   parked(file: string, key: string): DocumentFragment | null {
@@ -96,11 +114,19 @@ export class Statics {
   }
 
   mode(file: string, slot?: number): RenderMode {
+    const sent = [...(this.held.get(file)?.sent ?? [])]
+
     if (slot === undefined) {
-      return this.keys(file).length > 0 ? "client" : "server"
+      return sent.length > 0 ? "client" : "server"
     }
 
-    return this.branches(file, slot).length > 0 ? "client" : "server"
+    const parked = sent.some((key) => {
+      const parsed = parseStaticsKey(key)
+
+      return parsed?.kind === "branch" && parsed.index === slot
+    })
+
+    return parked ? "client" : "server"
   }
 
   materialize(file: string, key: string, dynamics: SlotValues = {}, parts?: PartsResolver): DocumentFragment | null {
@@ -117,8 +143,8 @@ export class Statics {
     return copy
   }
 
-  blanked(fragment: DocumentFragment): DocumentFragment {
-    blankSlots(fragment)
+  blanked(fragment: DocumentFragment, identity?: StaticsIdentity, parts?: (identity: StaticsIdentity) => PartsResolver): DocumentFragment {
+    blankSlots(fragment, false, identity, parts)
 
     return fragment
   }

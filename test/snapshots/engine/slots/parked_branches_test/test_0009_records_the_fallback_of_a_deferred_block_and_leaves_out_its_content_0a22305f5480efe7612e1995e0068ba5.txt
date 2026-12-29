@@ -1,0 +1,24 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0009_records the fallback of a deferred block and leaves out its content"
+input: |2-
+<%# herb:slots client %>
+<Async>
+  <p id="stats"><%= @stats %></p>
+  <Fallback><p class="pulse">Loading</p></Fallback>
+</Async>
+---
+[
+  {
+    "slot": 0,
+    "type": "fallback",
+    "branch": 1,
+    "line": 4,
+    "tag": "<Fallback>",
+    "head_line": 2,
+    "head": "<Async>",
+    "markup": "<p class=\"pulse\">Loading</p>",
+    "picked_on_server": false,
+    "static": true,
+    "display": "<p class=\"pulse\">Loading</p>"
+  }
+]

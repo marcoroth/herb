@@ -1,0 +1,37 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0013_records the content and fallback of a fragment"
+input: |2-
+<%# herb:slots client %>
+<Fragment>
+  <p id="stats"><%= @stats %></p>
+  <Fallback><p class="pulse">Loading</p></Fallback>
+</Fragment>
+---
+[
+  {
+    "slot": 0,
+    "type": "fragment",
+    "branch": 0,
+    "line": 2,
+    "tag": "<Fragment>",
+    "head_line": 2,
+    "head": "<Fragment>",
+    "markup": "\n  <p id=\"stats\" data-herb-slot=\"1:child\"></p>\n  \n",
+    "picked_on_server": false,
+    "static": true,
+    "display": "<p id=\"stats\"></p>"
+  },
+  {
+    "slot": 0,
+    "type": "fallback",
+    "branch": 1,
+    "line": 4,
+    "tag": "<Fallback>",
+    "head_line": 2,
+    "head": "<Fragment>",
+    "markup": "<p class=\"pulse\">Loading</p>",
+    "picked_on_server": false,
+    "static": true,
+    "display": "<p class=\"pulse\">Loading</p>"
+  }
+]

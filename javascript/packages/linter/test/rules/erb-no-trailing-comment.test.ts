@@ -10,6 +10,8 @@ const { expectNoOffenses, expectError, expectWarning, assertOffenses } = createL
 
 const MESSAGE = "A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line."
 const FRAGILE_MESSAGE = "Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate `<%# %>` tag, or put the closing `%>` on its own line."
+const BREAKING_DEBUG_DISABLE_MESSAGE = "A `# herb:debug disable` comment inside an ERB tag is deprecated, and it also comments out the code that the template engine appends after the tag. Move it into its own `<%# herb:debug disable %>` tag right after this one."
+const DEBUG_DISABLE_MESSAGE = "A `# herb:debug disable` comment inside an ERB tag is deprecated. Move it into its own `<%# herb:debug disable %>` tag right after this one."
 
 describe("erb-no-trailing-comment", () => {
   test("passes for tags without comments", () => {
@@ -74,7 +76,7 @@ describe("erb-no-trailing-comment", () => {
   test("fails for a trailing comment in a control flow tag", () => {
     expectError(MESSAGE, { line: 1, column: 18 })
 
-    assertOffenses(`<% if some_method # comment %><% end %>`, { allowInvalidSyntax: true })
+    assertOffenses(`<% if some_method # comment %><% end %>`)
   })
 
   test("warns for a trailing comment in an end tag on its own line", () => {
@@ -253,6 +255,57 @@ describe("erb-no-trailing-comment", () => {
     expectError(MESSAGE)
 
     assertOffenses(`<%= foo # comment %>`, { templateEngine: "erubi" })
+  })
+
+  test("warns that a herb:debug disable comment inside a tag is deprecated when the template engine is herb", () => {
+    expectWarning(DEBUG_DISABLE_MESSAGE)
+
+    assertOffenses(dedent`
+      <%= content_for :head do # herb:debug disable %>
+        <%= title %>
+      <% end %>
+    `, { templateEngine: "herb" })
+  })
+
+  test("warns that a herb:debug disable comment with extra whitespace is deprecated", () => {
+    expectWarning(DEBUG_DISABLE_MESSAGE)
+
+    assertOffenses(`<%= foo #   herb:debug   disable %>`, { templateEngine: "herb" })
+  })
+
+  test("warns that a herb:debug disable comment on a trimmed line is deprecated", () => {
+    expectWarning(DEBUG_DISABLE_MESSAGE)
+
+    assertOffenses(dedent`
+      <% content_for :head do # herb:debug disable %>
+        <%= title %>
+      <% end %>
+    `, { templateEngine: "erubi" })
+  })
+
+  test("fails for a herb:debug disable comment that breaks rendering", () => {
+    expectError(BREAKING_DEBUG_DISABLE_MESSAGE)
+
+    assertOffenses(`<%= foo # herb:debug disable %>`, { templateEngine: "erubi" })
+  })
+
+  test("uses the generic message for a comment that only mentions herb:debug disable", () => {
+    expectWarning(FRAGILE_MESSAGE)
+
+    assertOffenses(`<%= foo # herb:debug disable later %>`, { templateEngine: "herb" })
+  })
+
+  test("passes for a herb:debug disable comment in its own tag", () => {
+    expectNoOffenses(`<%= foo %><%# herb:debug disable %>`)
+  })
+
+  test("tags a herb:debug disable comment as deprecated", async () => {
+    await Herb.load()
+
+    const linter = new Linter(Herb, [ERBNoTrailingCommentRule])
+    const { offenses } = linter.lint(`<%= foo # herb:debug disable %>\n<%= bar # comment %>`, { fileName: "test.html.erb" })
+
+    expect(offenses.map(offense => offense.tags)).toEqual([["deprecated"], undefined])
   })
 
   test("reads the template engine from the config", async () => {

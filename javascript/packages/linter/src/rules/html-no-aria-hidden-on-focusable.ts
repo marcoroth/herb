@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, isKeyboardFocusableElement } from "../utils/rule-utils.js"
-import { getAttributeValue, findAttributeByName, getAttributes } from "@herb-tools/core"
+import { BaseRuleVisitor, isKeyboardFocusableElement, attributeNameLocation } from "../utils/rule-utils.js"
+import { getAttributeValue, getAttribute } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
@@ -12,27 +12,17 @@ class NoAriaHiddenOnFocusableVisitor extends BaseRuleVisitor {
   }
 
   private checkAriaHiddenOnFocusable(node: HTMLOpenTagNode): void {
-    if (!this.hasAriaHiddenTrue(node)) return
+    const attribute = getAttribute(node, "aria-hidden")
+
+    if (!attribute || getAttributeValue(attribute) !== "true") return
 
     if (isKeyboardFocusableElement(node)) {
       this.addOffense(
         `Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users.`,
-        node.tag_name!.location,
+        attributeNameLocation(attribute),
       )
     }
   }
-
-  private hasAriaHiddenTrue(node: HTMLOpenTagNode): boolean {
-    const attributes = getAttributes(node)
-    const ariaHiddenAttr = findAttributeByName(attributes, "aria-hidden")
-
-    if (!ariaHiddenAttr) return false
-
-    const value = getAttributeValue(ariaHiddenAttr)
-
-    return value === "true"
-  }
-
 }
 
 export class HTMLNoAriaHiddenOnFocusableRule extends ParserRule {

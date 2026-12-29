@@ -10,6 +10,7 @@ require "stringio"
 
 require_relative "colors"
 require_relative "configuration"
+require_relative "parallel_map"
 
 module Herb
   class Project
@@ -228,9 +229,7 @@ module Herb
           end
         end
 
-        ensure_parallel!
-
-        file_results = Parallel.map(files, in_processes: Parallel.processor_count, finish: finish_hook) do |file_path|
+        file_results = Herb::ParallelMap.map(files, finish: finish_hook) do |file_path|
           process_file(file_path)
         end
 
@@ -925,12 +924,6 @@ module Herb
       return 0.0 if total.zero?
 
       ((part.to_f / total) * 100).round(1)
-    end
-
-    def ensure_parallel!
-      return if defined?(Parallel)
-
-      Herb.ensure_installed("parallel")
     end
 
     def separator

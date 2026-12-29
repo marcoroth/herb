@@ -10,7 +10,7 @@ Elements like `<title>`, `<meta>`, `<base>`, `<link>`, and `<style>` are permitt
 
 > [!NOTE] Exceptions
 > - `<title>` elements are allowed inside `<svg>` elements for accessibility purposes.
-> - `<meta>` elements with the `itemprop` attribute are allowed in the `<body>` for [microdata](https://html.spec.whatwg.org/multipage/microdata.html#the-itemprop-attribute) markup (e.g., Schema.org structured data).
+> - `<meta>` and `<link>` elements with the `itemprop` attribute are allowed in the `<body>` for [microdata](https://html.spec.whatwg.org/multipage/microdata.html#the-itemprop-attribute) markup (e.g., Schema.org structured data).
 > - `<style scoped>` blocks are allowed in the `<body>`. They style the file they were written in, so the body is where they belong.
 
 ## Rationale
@@ -74,6 +74,14 @@ Placing these elements outside `<head>` leads to invalid HTML and undefined beha
     <span itemprop="name">The Hobbit</span>
     <meta itemprop="author" content="J.R.R. Tolkien">
     <meta itemprop="isbn" content="978-0618260300">
+  </div>
+</body>
+```
+
+```erb
+<body>
+  <div itemscope itemtype="https://schema.org/Offer">
+    <link itemprop="availability" href="https://schema.org/InStock">
   </div>
 </body>
 ```

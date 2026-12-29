@@ -20,6 +20,8 @@ This rule detects and warns about ERB tags containing:
 
 These expressions are evaluated but unused, they don't produce output (not `<%= ... %>`), and they don't perform side effects (no assignments, method calls, or control flow). They're likely accidental leftovers, debugging artifacts, or misunderstandings of ERB syntax.
 
+The last expression of a block is its return value, so a literal there isn't reported when the method can use that value. This only applies when nothing is rendered between the literal and the end of the block, because the block returns the output buffer otherwise. Blocks of methods that ignore the return value, such as `each` or `times`, are still checked.
+
 ## Examples
 
 ### ✅ Good
@@ -32,6 +34,15 @@ These expressions are evaluated but unused, they don't produce output (not `<%= 
 
 ```erb
 <%= "Hello, #{user.name}" %>
+```
+
+```erb
+<% data = Rails.cache.fetch("stats") do %>
+  <% count = User.count %>
+  <% { count: count } %>
+<% end %>
+
+<%= data[:count] %>
 ```
 
 ### 🚫 Bad
@@ -70,6 +81,12 @@ These expressions are evaluated but unused, they don't produce output (not `<%= 
 
 ```erb
 <% :symbol %>
+```
+
+```erb
+<% @users.each do |user| %>
+  <% { name: user.name } %>
+<% end %>
 ```
 
 ## References

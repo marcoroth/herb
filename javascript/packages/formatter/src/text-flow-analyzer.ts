@@ -1,11 +1,12 @@
 import { isNode, getTagName, isERBCommentNode,
-  isInlineRubyCommentNode, isPureWhitespaceNode } from "@herb-tools/core"
+  isInlineRubyCommentNode } from "@herb-tools/core"
 import { Node, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 import type { ContentUnitWithNode } from "./format-helpers.js"
 
 import {
   hasWhitespaceBetween,
+  isAsciiWhitespaceNode,
   isInlineElement,
   isLineBreakingElement,
   isOwnLineERBTag,
@@ -51,10 +52,10 @@ export class TextFlowAnalyzer {
 
       if (isNode(child, WhitespaceNode)) continue
 
-      if (isPureWhitespaceNode(child) && !(isNode(child, HTMLTextNode) && child.content === ' ')) {
+      if (isAsciiWhitespaceNode(child) && !(isNode(child, HTMLTextNode) && child.content === ' ')) {
         if (lastProcessedIndex >= 0) {
           const hasNonWhitespaceAfter = children.slice(i + 1).some(node =>
-            !isNode(node, WhitespaceNode) && !isPureWhitespaceNode(node)
+            !isNode(node, WhitespaceNode) && !isAsciiWhitespaceNode(node)
           )
 
           if (hasNonWhitespaceAfter) {
@@ -182,7 +183,7 @@ export class TextFlowAnalyzer {
 
       const fused =
         tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, inlineContent, 'inline', child) ||
-        tryFuseAdjacentAtomicHelper(result, inlineContent)
+        tryFuseAdjacentAtomicHelper(result, inlineContent, child)
 
       if (!fused) {
         result.push({
@@ -204,7 +205,7 @@ export class TextFlowAnalyzer {
         return true
       }
 
-      if (tryFuseAdjacentAtomicHelper(result, inlineContent)) {
+      if (tryFuseAdjacentAtomicHelper(result, inlineContent, child)) {
         return true
       }
     }
@@ -246,7 +247,7 @@ export class TextFlowAnalyzer {
           return true
         }
 
-        if (tryFuseAdjacentAtomicHelper(result, inlineContent)) {
+        if (tryFuseAdjacentAtomicHelper(result, inlineContent, child)) {
           return true
         }
       }
@@ -271,7 +272,7 @@ export class TextFlowAnalyzer {
           return true
         }
 
-        if (tryFuseAdjacentAtomicHelper(result, erbContent)) {
+        if (tryFuseAdjacentAtomicHelper(result, erbContent, child)) {
           return true
         }
       }
@@ -298,9 +299,9 @@ export class TextFlowAnalyzer {
       for (let j = index + 1; j < children.length; j++) {
         const nextChild = children[j]
         if (isNode(nextChild, WhitespaceNode)) continue
-        if (isPureWhitespaceNode(nextChild)) continue
+        if (isAsciiWhitespaceNode(nextChild)) continue
 
-        const hasNewlineBefore = isNode(nextChild, HTMLTextNode) && /\n/.test(nextChild.content.split(/\S/)[0] || '')
+        const hasNewlineBefore = isNode(nextChild, HTMLTextNode) && /\n/.test(nextChild.content.split(/[^ \t\n\r]/)[0] || '')
         if (nextChild.location.start.line > child.location.end.line || hasNewlineBefore) {
           result.push({
             unit: { content: '', type: 'text', isAtomic: false, breaksFlow: true },

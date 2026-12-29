@@ -5,7 +5,9 @@ position_T position_from_source_with_offset(const char* source, size_t offset) {
   position_T position = { .line = 1, .column = 0 };
 
   for (size_t i = 0; i < offset; i++) {
-    if (is_newline(source[i])) {
+    if (source[i] == '\r' && source[i + 1] == '\n') {
+      position.column++;
+    } else if (is_newline(source[i])) {
       position.line++;
       position.column = 0;
     } else {

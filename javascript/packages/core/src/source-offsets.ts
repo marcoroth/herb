@@ -37,6 +37,7 @@ export class SourceOffsets {
 
   private encoded: Uint8Array | null = null
   private readonly lineStarts: number[]
+  private readonly surrogatePairStarts: number[] = []
   private readonly byteToIndex: Uint32Array | null
   private readonly indexToByte: Uint32Array | null
 
@@ -50,11 +51,14 @@ export class SourceOffsets {
     for (let index = 0; index < length; index++) {
       const code = source.charCodeAt(index)
 
-      if (code === 10) this.lineStarts.push(index + 1)
+      if (code === 10 || (code === 13 && source.charCodeAt(index + 1) !== 10)) this.lineStarts.push(index + 1)
 
       byteLength += SourceOffsets.byteWidth(source, index, code)
 
-      if (SourceOffsets.isSurrogatePair(source, index, code)) index++
+      if (SourceOffsets.isSurrogatePair(source, index, code)) {
+        this.surrogatePairStarts.push(index)
+        index++
+      }
     }
 
     this.byteLength = byteLength
@@ -174,6 +178,50 @@ export class SourceOffsets {
     if (position.column > lineEnd - lineStart) return null
 
     return lineStart + position.column
+  }
+
+  /**
+   * Converts a Position from a Herb node location into a UTF-16 string index.
+   * Lines are 1-based, columns are 0-based characters (code points), so a
+   * supplementary character such as an emoji counts once in the column but
+   * spans two UTF-16 code units in the string.
+   *
+   * @param position - The Position to resolve, e.g. `node.location.start`
+   * @returns A UTF-16 string index, or `null` when the position falls outside of the source
+   */
+  stringIndexFromCharacterPosition(position: Position): number | null {
+    if (position.line < 1 || position.column < 0) return null
+    if (position.line > this.lineStarts.length) return null
+
+    const lineStart = this.lineStarts[position.line - 1]
+    const lineEnd = position.line < this.lineStarts.length ? this.lineStarts[position.line] - 1 : this.source.length
+
+    const pairs = this.surrogatePairStarts
+    const target = lineStart + position.column
+    const first = this.firstSurrogatePair(0, pair => pairs[pair] >= lineStart)
+    const preceding = this.firstSurrogatePair(first, pair => pairs[pair] - (pair - first) >= target) - first
+    const index = target + preceding
+
+    if (index > lineEnd) return null
+
+    return index
+  }
+
+  private firstSurrogatePair(from: number, isAtOrAfter: (pair: number) => boolean): number {
+    let low = from
+    let high = this.surrogatePairStarts.length
+
+    while (low < high) {
+      const middle = (low + high) >> 1
+
+      if (isAtOrAfter(middle)) {
+        high = middle
+      } else {
+        low = middle + 1
+      }
+    }
+
+    return low
   }
 
   /**

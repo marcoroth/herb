@@ -3,12 +3,12 @@ import { convertIndentation } from "@herb-tools/printer"
 import { BYTE_ORDER_MARK } from "@herb-tools/core"
 
 import { isScaffoldTemplate } from "./scaffold-template-detector.js"
-import { resolveFormatOptions } from "./options.js"
-import { hasFormatterIgnoreDirective } from "./format-ignore.js"
+import { currentDirectory, resolveFormatOptions } from "./options.js"
+import { hasFormatterIgnoreDirective, IGNORE_CONTENT_DIRECTIVE, readPreservedBodies, restorePreservedBodyLines } from "./format-ignore.js"
 
 import type { Config } from "@herb-tools/config"
 import type { RewriteContext } from "@herb-tools/rewriter"
-import type { HerbBackend, ParseResult, ParseOptions } from "@herb-tools/core"
+import type { HerbBackend, HTMLElementNode, Node, ParseResult, ParseOptions } from "@herb-tools/core"
 import type { FormatOptions } from "./options.js"
 
 export type FormatSkipReason = "parse-errors" | "scaffold" | "ignore-directive"
@@ -49,6 +49,8 @@ export class Formatter {
       maxLineLength: options.maxLineLength ?? formatterConfig.maxLineLength,
       preRewriters: options.preRewriters,
       postRewriters: options.postRewriters,
+      baseDir: options.baseDir ?? config?.projectPath,
+      rewriterBaseDirs: options.rewriterBaseDirs,
     }
 
     return new Formatter(herb, mergedOptions, config?.parserOptions ?? {})
@@ -89,7 +91,7 @@ export class Formatter {
     }
 
     if (isScaffoldTemplate(result)) return { output: source, skipped: "scaffold", errorCount: 0 }
-    if (hasFormatterIgnoreDirective(result.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
+    if (this.shouldSkipForIgnoreDirective(input, result.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
 
     return this.print(input, result, options, filePath)
   }
@@ -110,7 +112,7 @@ export class Formatter {
 
     if (lax.recursiveErrors().length > 0) return null
     if (isScaffoldTemplate(lax)) return { output: source, skipped: "scaffold", errorCount: 0 }
-    if (hasFormatterIgnoreDirective(lax.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
+    if (this.shouldSkipForIgnoreDirective(input, lax.value)) return { output: source, skipped: "ignore-directive", errorCount: 0 }
 
     const candidate = this.print(input, lax, options, filePath)
     const verified = this.herb.parse(candidate.output, { ...this.parseOptions, strict: true })
@@ -120,37 +122,46 @@ export class Formatter {
     return candidate
   }
 
+  private shouldSkipForIgnoreDirective(input: string, node: Node): boolean {
+    if (hasFormatterIgnoreDirective(node)) return true
+    if (!this.parseOptions.erb_openers?.length) return false
+
+    return hasFormatterIgnoreDirective(this.herb.parse(input).value)
+  }
+
   private print(input: string, result: ParseResult, options: FormatOptions, filePath?: string): FormatResult {
     const resolvedOptions = resolveFormatOptions({ ...this.options, ...options })
 
     let node = result.value
+    let preservedBodies: Map<HTMLElementNode, string> | undefined
 
     if (resolvedOptions.preRewriters.length > 0) {
-      const context: RewriteContext = {
-        filePath,
-        baseDir: process.cwd() // TODO: format() shouldn't depend on node internals
-      }
+      preservedBodies = readPreservedBodies(node, input)
 
       for (const rewriter of resolvedOptions.preRewriters) {
         try {
-          node = rewriter.rewrite(node, context)
+          node = rewriter.rewrite(node, this.rewriteContext(rewriter.name, resolvedOptions, filePath))
         } catch (error) {
           console.error(`Pre-format rewriter "${rewriter.name}" failed:`, error)
         }
       }
+
+      const rewriteErrors = node.recursiveErrors()
+
+      if (rewriteErrors.length > 0) {
+        return { output: input, skipped: "parse-errors", errorCount: rewriteErrors.length }
+      }
     }
 
-    let formatted = new FormatPrinter(input, resolvedOptions, this.herb).print(node)
+    const printer = new FormatPrinter(input, resolvedOptions, this.herb, preservedBodies)
+    let formatted = printer.print(node)
+
+    if (printer.returnedSource) return { output: input, skipped: null, errorCount: 0 }
 
     if (resolvedOptions.postRewriters.length > 0) {
-      const context: RewriteContext = {
-        filePath,
-        baseDir: process.cwd() // TODO: format() shouldn't depend on node internals
-      }
-
       for (const rewriter of resolvedOptions.postRewriters) {
         try {
-          formatted = rewriter.rewrite(formatted, context)
+          formatted = rewriter.rewrite(formatted, this.rewriteContext(rewriter.name, resolvedOptions, filePath))
         } catch (error) {
           console.error(`Post-format rewriter "${rewriter.name}" failed:`, error)
         }
@@ -158,10 +169,21 @@ export class Formatter {
     }
 
     if (resolvedOptions.indentStyle === "tab") {
-      formatted = convertIndentation(formatted, resolvedOptions.indentWidth, "tab")
+      const withTabs = convertIndentation(formatted, resolvedOptions.indentWidth, "tab")
+
+      formatted = withTabs !== formatted && formatted.includes(IGNORE_CONTENT_DIRECTIVE)
+        ? restorePreservedBodyLines(this.parse(formatted).value, formatted, withTabs)
+        : withTabs
     }
 
     return { output: formatted, skipped: null, errorCount: 0 }
+  }
+
+  private rewriteContext(name: string, options: Required<FormatOptions>, filePath?: string): RewriteContext {
+    return {
+      filePath,
+      baseDir: Object.hasOwn(options.rewriterBaseDirs, name) ? options.rewriterBaseDirs[name] : options.baseDir || currentDirectory()
+    }
   }
 
   private parse(source: string): ParseResult {

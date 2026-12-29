@@ -19,4 +19,14 @@ describe("rule documentation completeness", () => {
   test.each(ruleNames)("%s is linked from the README", (ruleName) => {
     expect(readmeContent, `Missing README entry for ${ruleName}`).toContain(`(./${ruleName}.md)`)
   })
+
+  const optInRuleNames = rules.filter((ruleClass) => new ruleClass().defaultConfig?.enabled === false).map((r) => r.ruleName)
+
+  test.each(optInRuleNames)("%s documents how to enable it", (ruleName) => {
+    const docContent = fs.readFileSync(path.join(docsDir, `${ruleName}.md`), "utf-8")
+
+    expect(docContent).toContain("**Default:** Disabled (opt-in)")
+    expect(docContent).toContain(`npx @herb-tools/linter --enable ${ruleName}\n`)
+    expect(docContent).toContain(`bundle exec herb lint --enable ${ruleName}\n`)
+  })
 })

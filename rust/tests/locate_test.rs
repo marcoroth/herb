@@ -42,7 +42,10 @@ fn test_ancestors_all_contain_the_position() {
   let position = Position::new(1, 12);
   let found = locate(&result.value, position).unwrap();
 
-  assert!(found.ancestors.iter().all(|node| node.location().contains(position)));
+  assert!(found
+    .ancestors
+    .iter()
+    .all(|node| node.location().is_some_and(|location| location.contains(position))));
 }
 
 #[test]
@@ -66,7 +69,7 @@ fn test_the_character_an_inner_node_starts_at_belongs_to_the_inner_node() {
   let found = locate(&result.value, Position::new(1, 5)).unwrap();
 
   assert_eq!(found.node.node_type(), "AST_HTML_OPEN_TAG_NODE");
-  assert_eq!(found.node.location().start, Position::new(1, 5));
+  assert_eq!(found.node.location().unwrap().start, Position::new(1, 5));
 }
 
 #[test]
@@ -74,7 +77,7 @@ fn test_the_character_before_it_belongs_to_the_node_that_ends_there() {
   let result = parse(SOURCE).unwrap();
   let found = locate(&result.value, Position::new(1, 4)).unwrap();
 
-  assert_eq!(found.node.location().start, Position::new(1, 0));
+  assert_eq!(found.node.location().unwrap().start, Position::new(1, 0));
 }
 
 #[test]
@@ -84,7 +87,7 @@ fn test_innermost_answers_with_the_node_itself_when_it_matches() {
 
   let innermost = found.innermost(|node| node.node_type() == "AST_HTML_OPEN_TAG_NODE").unwrap();
 
-  assert_eq!(innermost.location().start, Position::new(1, 5));
+  assert_eq!(innermost.location().unwrap().start, Position::new(1, 5));
 }
 
 #[test]
@@ -94,7 +97,7 @@ fn test_innermost_walks_up_to_the_nearest_ancestor_that_matches() {
 
   let innermost = found.innermost(|node| node.node_type() == "AST_HTML_ELEMENT_NODE").unwrap();
 
-  assert_eq!(innermost.location().start, Position::new(1, 5));
+  assert_eq!(innermost.location().unwrap().start, Position::new(1, 5));
 }
 
 #[test]
@@ -193,7 +196,7 @@ fn test_ancestors_that_do_not_cover_the_position_are_left_for_the_caller_to_filt
   let covering: Vec<&str> = found
     .ancestors
     .iter()
-    .filter(|node| node.location().contains(position))
+    .filter(|node| node.location().is_some_and(|location| location.contains(position)))
     .map(|node| node.node_type())
     .collect();
 

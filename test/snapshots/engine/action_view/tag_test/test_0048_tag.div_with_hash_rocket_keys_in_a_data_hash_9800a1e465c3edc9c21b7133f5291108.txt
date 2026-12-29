@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0048_tag.div with hash rocket keys in a data hash"
+input: "{source: \"<%= tag.div \\\"Content\\\", data: { \\\"turbo-frame\\\" => \\\"modal\\\", :controller => controller_name } %>\", locals: {controller_name: \"dialog\"}, options: {action_view_helpers: true}}"
+---
+<div data-turbo-frame="modal" data-controller="dialog">Content</div>

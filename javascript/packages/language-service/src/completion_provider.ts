@@ -9,7 +9,7 @@ import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_
 import { HERB_ATTRIBUTES } from "@herb-tools/client/directives"
 
 import type { DocumentNode } from "@herb-tools/core"
-import { partialNameForFile, strictLocalsDeclaration, templateNameForFile } from "@herb-tools/analysis"
+import { partialNameForRoots, strictLocalsDeclaration, templateNameForRoots } from "@herb-tools/analysis"
 import { isERBContentNode, isERBOutputNode, isHTMLOpenTagNode, isHTMLTextNode, isValidLocalName, getHelperEntries } from "@herb-tools/core"
 
 import type { ProjectConfig } from "./types.js"
@@ -678,7 +678,7 @@ export class CompletionProvider {
     if (!partials) return null
 
     const file = this.relativePathFor(document.uri)
-    const directory = file === null ? null : this.directoryOf(file, partials.viewRoot)
+    const directory = file === null ? null : this.directoryOf(file, partials.viewRoots)
     const lowercasePrefix = prefix.toLowerCase()
 
     const nameRange = Range.create(document.positionAt(document.offsetAt(position) - prefix.length), position)
@@ -981,8 +981,9 @@ export class CompletionProvider {
     return (fromSegments.length - shared) + (toSegments.length - shared)
   }
 
-  private directoryOf(file: string, viewRoot: string): string | null {
-    const name = partialNameForFile(file, viewRoot) ?? templateNameForFile(file, viewRoot)
+  private directoryOf(file: string, viewRoots: string[]): string | null {
+    const roots = viewRoots.length > 0 ? viewRoots : ["."]
+    const name = partialNameForRoots(file, roots) ?? templateNameForRoots(file, roots)
 
     if (name === null) return null
 

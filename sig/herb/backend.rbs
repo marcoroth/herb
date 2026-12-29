@@ -41,6 +41,12 @@ module Herb
       # : () -> String
       def version: () -> String
 
+      # : () -> String
+      def prism_version: () -> String
+
+      # : () -> Integer
+      def prism_ast_version: () -> Integer
+
       private
 
       # : (Symbol?) -> bot

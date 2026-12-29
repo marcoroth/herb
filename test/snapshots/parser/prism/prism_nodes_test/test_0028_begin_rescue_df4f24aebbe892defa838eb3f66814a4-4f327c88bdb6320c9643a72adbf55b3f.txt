@@ -59,6 +59,18 @@ options: {prism_nodes: true}
         │       ├── tag_opening: "<%" (location: (1:32)-(1:34))
         │       ├── content: " rescue " (location: (1:34)-(1:42))
         │       ├── tag_closing: "%>" (location: (1:42)-(1:44))
+        │       ├── prism_node:
+        │       │   └── @ RescueNode (location: (1:35)-(1:41))
+        │       │       ├── keyword_loc: (1:35)-(1:41)
+        │       │       ├── exceptions: []
+        │       │       ├── operator_loc: ∅
+        │       │       ├── reference: ∅
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── subsequent: ∅
+        │       │       ├── keyword: "rescue"
+        │       │       ├── operator: ∅
+        │       │       └── then_keyword: ∅
         │       ├── statements: (1 item)
         │       │   └── @ ERBContentNode (location: (1:44)-(1:58))
         │       │       ├── tag_opening: "<%=" (location: (1:44)-(1:47))

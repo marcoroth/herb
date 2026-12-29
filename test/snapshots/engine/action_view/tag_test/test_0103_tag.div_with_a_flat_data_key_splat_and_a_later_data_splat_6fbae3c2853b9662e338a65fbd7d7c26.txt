@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0103_tag.div with a flat data key splat and a later data splat"
+input: "{source: \"<%= tag.div(**first, **second) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {first: {\"data-controller\": \"a\"}, second: {data: {action: \"x\"}}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(first || {})}; _herb_attributes_2 = {**(second || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [[_herb_attributes_2, nil]], keys: nil)))).to_s; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_2, nil, [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

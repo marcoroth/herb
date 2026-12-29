@@ -34,6 +34,7 @@ module Herb
             if_node = deferred_conditional(state, primary, fallback)
 
             @visitor.record_deferred(if_node, mode: mode, state: state, timing: timing)
+            @visitor.record_component(if_node, @element, fallback)
 
             [@visitor.record_assignment(@visitor.erb_code_node(@visitor.states.internal_assignment(state))), if_node]
           end

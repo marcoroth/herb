@@ -64,6 +64,7 @@ function mergeLocals(fromCallSites: StrictLocal[], fromBody: string[]): StrictLo
 export class ERBStrictLocalsRequiredRule extends ParserRule<StrictLocalsRequiredAutofixContext> {
   static unsafeAutocorrectable = true
   static ruleName = "erb-strict-locals-required"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("0.8.8")
 
   get parserOptions() {

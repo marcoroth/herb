@@ -47,9 +47,9 @@ impl PartialDeclaration {
       declaration.has_declaration = true;
 
       if declaration.location.is_none() {
-        declaration.location = Some(DeclarationLocation {
-          line: node.location.start.line as usize,
-          column: node.location.start.column as usize,
+        declaration.location = node.location.map(|location| DeclarationLocation {
+          line: location.start.line as usize,
+          column: location.start.column as usize,
         });
       }
 

@@ -2,5 +2,5 @@
 source: "Engine::ActionView::StylesheetLinkTagTest#test_0010_stylesheet_link_tag with skip_pipeline"
 input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", skip_pipeline: true %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
 ---
-_buf = ::String.new; _buf << '<link rel="stylesheet" href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("application", skip_pipeline: true))); _buf << '" />'.freeze;
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("application", skip_pipeline: true))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
 _buf.to_s

@@ -239,6 +239,67 @@ describe("Unicode character handling", () => {
     expect(result).toBe('<p>word1\u00A0word2\u3000word3</p>')
   })
 
+  test("Non-breaking space at the edges of an element body should be preserved", () => {
+    const source = '<p>\u00A0a\u00A0</p>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<p>\u00A0a\u00A0</p>')
+  })
+
+  test("Non-breaking space before text content should be preserved", () => {
+    const source = '<div>\u00A0text</div>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<div>\u00A0text</div>')
+  })
+
+  test("Full-width space at the edges of an element body should be preserved", () => {
+    const source = '<p>\u3000a\u3000</p>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<p>\u3000a\u3000</p>')
+  })
+
+  test("Non-breaking space at the edges of a wrapped body should be preserved", () => {
+    const source = '<div>\n  \u00A0One sentence that is quite long and keeps on going for a while.\u00A0\n</div>'
+    const result = formatter.format(source)
+
+    expect(result).toBe('<div>\n  \u00A0One sentence that is quite long and keeps on going for a while.\u00A0\n</div>')
+  })
+
+  test.each([
+    ["a block element", '<div>\u00A0</div>', '<div>\u00A0</div>'],
+    ["an inline element", '<span>\u00A0</span>', '<span>\u00A0</span>'],
+    ["a button", '<button>\u00A0</button>', '<button>\u00A0</button>'],
+    ["a nested inline element", '<div><span>\u00A0</span></div>', '<div><span>\u00A0</span></div>'],
+    ["a nested block element", '<div><p>\u00A0</p></div>', '<div>\n  <p>\u00A0</p>\n</div>'],
+    ["a wrapped body", '<div>\n  \u00A0\n</div>', '<div>\n  \u00A0\n</div>'],
+    ["a wrapped inline body", '<span>\n  \u00A0\n</span>', '<span>\n  \u00A0\n</span>'],
+    ["an element that is too long for one line", `<div class="${"a".repeat(80)}">\u00A0</div>`, `<div class="${"a".repeat(80)}">\n  \u00A0\n</div>`],
+    ["the gap between inline elements", '<div><b>x</b>\u00A0<b>y</b></div>', '<div><b>x</b>\u00A0<b>y</b></div>'],
+    ["the gap between block elements", '<div><p>x</p>\u00A0<p>y</p></div>', '<div>\n  <p>x</p>\n  \u00A0\n  <p>y</p>\n</div>'],
+    ["the gap between ERB output tags", '<%= a %>\u00A0<%= b %>', '<%= a %>\u00A0<%= b %>'],
+    ["an ERB block", '<% if a %>\n  \u00A0\n<% end %>', '<% if a %>\n  \u00A0\n<% end %>'],
+    ["a full-width space body", '<span>\u3000</span>', '<span>\u3000</span>'],
+    ["the text after empty inline elements", '<span></span><span></span>\u00A0', '<span></span><span></span>\n\u00A0'],
+    ["a block element after empty inline elements", '<div><span></span><span></span>\u00A0</div>', '<div><span></span><span></span>\u00A0</div>'],
+  ])("Text holding only a non-ASCII space should be preserved in %s", (_name, source, expected) => {
+    const result = formatter.format(source)
+
+    expect(result).toBe(expected)
+    expect(formatter.format(result)).toBe(expected)
+  })
+
+  test.each([
+    ["before text", '<span></span><span></span> x', '<span></span><span></span>\nx'],
+    ["between glued inline elements", '<b>x</b><span></span><b>y</b>!', '<b>x</b><span></span><b>y</b>!'],
+  ])("Empty inline elements should be preserved %s", (_name, source, expected) => {
+    const result = formatter.format(source)
+
+    expect(result).toBe(expected)
+    expect(formatter.format(result)).toBe(expected)
+  })
+
   test("NBSP preserved while regular spaces get normalized", () => {
     const source = '<p>word1   word2\u00A0word3   word4</p>'
     const result = formatter.format(source)

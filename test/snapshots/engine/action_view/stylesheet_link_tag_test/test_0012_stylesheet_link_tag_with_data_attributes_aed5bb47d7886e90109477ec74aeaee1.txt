@@ -2,5 +2,5 @@
 source: "Engine::ActionView::StylesheetLinkTagTest#test_0012_stylesheet_link_tag with data attributes"
 input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", data: { turbo_track: \\\"reload\\\" } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
 ---
-_buf = ::String.new; _buf << '<link rel="stylesheet" href="'.freeze; _buf << ::Herb::Engine.attr((stylesheet_path("application"))); _buf << '" data-turbo-track="reload" />'.freeze;
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("application"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' data-turbo-track="reload" />'.freeze;
 _buf.to_s

@@ -41,6 +41,18 @@ pub fn deep_merge(target: &Value, source: &Value) -> Value {
   Value::Mapping(output)
 }
 
+/// Resolves merge keys from the inside out. `Value::apply_merge` only resolves one
+/// level, so a merged mapping that merges another one would keep its `<<` key.
+pub fn resolve_merge_keys(value: &mut Value) -> Result<(), serde_yaml::Error> {
+  match value {
+    Value::Mapping(mapping) => mapping.iter_mut().try_for_each(|(_, nested)| resolve_merge_keys(nested))?,
+    Value::Sequence(sequence) => sequence.iter_mut().try_for_each(resolve_merge_keys)?,
+    _ => {}
+  }
+
+  value.apply_merge()
+}
+
 pub const ANCHOR_DEFINITION_PREFIX: &str = "x-";
 
 pub fn strip_anchor_definitions(value: &mut Value) {

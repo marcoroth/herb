@@ -83,14 +83,27 @@ module Herb
       attr_reader :source_with_block #: String?
       attr_reader :wrapper #: String
       attr_reader :skip_wrapping_for #: Array[String]
+      attr_reader :splat_override #: Symbol?
 
-      #: (String, String, String?, String, Array[String]) -> void
-      def initialize(name, source, source_with_block, wrapper, skip_wrapping_for)
+      #: (String, String, String?, String, Array[String], ?Symbol?) -> void
+      def initialize(name, source, source_with_block, wrapper, skip_wrapping_for, splat_override = nil)
         @name = name
         @source = source
         @source_with_block = source_with_block
         @wrapper = wrapper
         @skip_wrapping_for = skip_wrapping_for
+        @splat_override = splat_override
+      end
+    end
+
+    class HelperSplat
+      attr_reader :key_type #: Symbol?
+      attr_reader :options_transform #: String?
+
+      #: (Symbol?, String?) -> void
+      def initialize(key_type, options_transform)
+        @key_type = key_type
+        @options_transform = options_transform
       end
     end
 
@@ -138,17 +151,18 @@ module Herb
       attr_reader :documentation_url #: String
       attr_reader :implicit_attribute #: HelperImplicitAttribute?
       attr_reader :content #: HelperContent?
+      attr_reader :splat #: HelperSplat?
       attr_reader :arguments #: Array[HelperArgument]
       attr_reader :options #: Array[HelperOption]
       attr_reader :block_arguments #: Array[HelperBlockArgument]
       attr_reader :special_behaviors #: Array[Symbol]
       attr_reader :aliases #: Array[String]
 
-      #: (name: String, type: Symbol, source: String, gem: String, output: Symbol, visibility: String, receiver: String, tag_name: String?, is_void: bool, supports_block: bool, preferred_for_tag: bool, supported: bool, detect_style: Symbol, description: String, signature: String, documentation_url: String, implicit_attribute: HelperImplicitAttribute?, content: HelperContent?, arguments: Array[HelperArgument], options: Array[HelperOption], block_arguments: Array[HelperBlockArgument], special_behaviors: Array[Symbol], aliases: Array[String]) -> void
+      #: (name: String, type: Symbol, source: String, gem: String, output: Symbol, visibility: String, receiver: String, tag_name: String?, is_void: bool, supports_block: bool, preferred_for_tag: bool, supported: bool, detect_style: Symbol, description: String, signature: String, documentation_url: String, implicit_attribute: HelperImplicitAttribute?, content: HelperContent?, splat: HelperSplat?, arguments: Array[HelperArgument], options: Array[HelperOption], block_arguments: Array[HelperBlockArgument], special_behaviors: Array[Symbol], aliases: Array[String]) -> void
       def initialize( # rubocop:disable Metrics/ParameterLists
         name:, type:, source:, gem:, output:, visibility:, receiver:, tag_name:, is_void:, supports_block:,
         preferred_for_tag:, supported:, detect_style:, description:, signature:, documentation_url:,
-        implicit_attribute:, content:, arguments:, options:, block_arguments:, special_behaviors:, aliases:
+        implicit_attribute:, content:, splat:, arguments:, options:, block_arguments:, special_behaviors:, aliases:
       )
         @name = name
         @type = type
@@ -168,6 +182,7 @@ module Herb
         @documentation_url = documentation_url
         @implicit_attribute = implicit_attribute
         @content = content
+        @splat = splat
         @arguments = arguments
         @options = options
         @block_arguments = block_arguments
@@ -228,7 +243,7 @@ module Herb
           "<%= helper.implicit_attribute.source %>",
           <%= helper.implicit_attribute.source_with_block ? "\"#{helper.implicit_attribute.source_with_block}\"" : "nil" %>,
           "<%= helper.implicit_attribute.wrapper %>",
-          [<%= helper.implicit_attribute.skip_wrapping_for.map { |s| "\"#{s}\"" }.join(", ") %>]
+          [<%= helper.implicit_attribute.skip_wrapping_for.map { |s| "\"#{s}\"" }.join(", ") %>]<%= helper.implicit_attribute.splat_override ? ",\n          :#{helper.implicit_attribute.splat_override}" : "" %>
         ),
       <%- else -%>
         implicit_attribute: nil,
@@ -243,6 +258,14 @@ module Herb
         ),
       <%- else -%>
         content: nil,
+      <%- end -%>
+      <%- if helper.splat -%>
+        splat: HelperSplat.new(
+          <%= helper.splat.key_type ? ":#{helper.splat.key_type}" : "nil" %>,
+          <%= helper.splat.options_transform ? helper.splat.options_transform.inspect : "nil" %>
+        ),
+      <%- else -%>
+        splat: nil,
       <%- end -%>
         arguments: [
         <%- helper.arguments.each do |arg| -%>

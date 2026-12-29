@@ -70,6 +70,22 @@ options: {prism_nodes: true}
         │   │   ├── content: " when "admin" " (location: (1:17)-(1:31))
         │   │   ├── tag_closing: "%>" (location: (1:31)-(1:33))
         │   │   ├── then_keyword: ∅
+        │   │   ├── prism_node:
+        │   │   │   └── @ WhenNode (location: (1:18)-(1:30))
+        │   │   │       ├── when_keyword_loc: (1:18)-(1:22)
+        │   │   │       ├── conditions: (1 item)
+        │   │   │       │   └── @ StringNode (location: (1:23)-(1:30))
+        │   │   │       │       ├── opening_loc: (1:23)-(1:24)
+        │   │   │       │       ├── content_loc: (1:24)-(1:29)
+        │   │   │       │       ├── closing_loc: (1:29)-(1:30)
+        │   │   │       │       ├── unescaped: "admin"
+        │   │   │       │       ├── opening: "\""
+        │   │   │       │       ├── content: "admin"
+        │   │   │       │       └── closing: "\""
+        │   │   │       ├── then_keyword_loc: ∅
+        │   │   │       ├── statements: ∅
+        │   │   │       ├── when_keyword: "when"
+        │   │   │       └── then_keyword: ∅
         │   │   └── statements: (1 item)
         │   │       └── @ ERBContentNode (location: (1:33)-(1:47))
         │   │           ├── tag_opening: "<%=" (location: (1:33)-(1:36))
@@ -93,6 +109,22 @@ options: {prism_nodes: true}
         │       ├── content: " when "user" " (location: (1:49)-(1:62))
         │       ├── tag_closing: "%>" (location: (1:62)-(1:64))
         │       ├── then_keyword: ∅
+        │       ├── prism_node:
+        │       │   └── @ WhenNode (location: (1:50)-(1:61))
+        │       │       ├── when_keyword_loc: (1:50)-(1:54)
+        │       │       ├── conditions: (1 item)
+        │       │       │   └── @ StringNode (location: (1:55)-(1:61))
+        │       │       │       ├── opening_loc: (1:55)-(1:56)
+        │       │       │       ├── content_loc: (1:56)-(1:60)
+        │       │       │       ├── closing_loc: (1:60)-(1:61)
+        │       │       │       ├── unescaped: "user"
+        │       │       │       ├── opening: "\""
+        │       │       │       ├── content: "user"
+        │       │       │       └── closing: "\""
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── when_keyword: "when"
+        │       │       └── then_keyword: ∅
         │       └── statements: (1 item)
         │           └── @ ERBContentNode (location: (1:64)-(1:77))
         │               ├── tag_opening: "<%=" (location: (1:64)-(1:67))

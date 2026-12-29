@@ -1,0 +1,7 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0008_records nothing for conditionals in attributes"
+input: |2-
+<%# herb:slots client %>
+<div class="<%= "active" if current_user %>"></div>
+---
+[]

@@ -5,7 +5,9 @@
 #include <stdio.h>
 
 TEST(html_util_html_closing_tag_string)
-  hb_allocator_T alloc = hb_allocator_with_malloc();
+  hb_allocator_T alloc;
+  hb_allocator_init(&alloc, HB_ALLOCATOR_ARENA);
+
   ck_assert(hb_string_equals(html_closing_tag_string((hb_string_T) { .data = NULL, .length = 0 }, &alloc), hb_string("</>")));
   ck_assert(hb_string_equals(html_closing_tag_string(hb_string(""), &alloc), hb_string("</>")));
   ck_assert(hb_string_equals(html_closing_tag_string(hb_string(" "), &alloc), hb_string("</ >")));
@@ -15,15 +17,21 @@ TEST(html_util_html_closing_tag_string)
     html_closing_tag_string(hb_string("somelongerstring"), &alloc),
     hb_string("</somelongerstring>")
   ));
+
+  hb_allocator_destroy(&alloc);
 END
 
 TEST(html_util_html_self_closing_tag_string)
-  hb_allocator_T alloc = hb_allocator_with_malloc();
+  hb_allocator_T alloc;
+  hb_allocator_init(&alloc, HB_ALLOCATOR_ARENA);
+
   ck_assert(hb_string_equals(html_self_closing_tag_string((hb_string_T) { .data = NULL, .length = 0 }, &alloc), hb_string("< />")));
   ck_assert(hb_string_equals(html_self_closing_tag_string(hb_string(""), &alloc), hb_string("< />")));
   ck_assert(hb_string_equals(html_self_closing_tag_string(hb_string(" "), &alloc), hb_string("<  />")));
   ck_assert(hb_string_equals(html_self_closing_tag_string(hb_string("br"), &alloc), hb_string("<br />")));
   ck_assert(hb_string_equals(html_self_closing_tag_string(hb_string("somelongerstring"), &alloc), hb_string("<somelongerstring />")));
+
+  hb_allocator_destroy(&alloc);
 END
 
 TEST(html_util_is_whitespace_preserving_element)

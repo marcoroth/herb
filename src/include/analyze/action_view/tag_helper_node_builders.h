@@ -32,6 +32,15 @@ token_T* create_synthetic_token(
   position_T end
 );
 
+token_T* create_synthetic_token_with_range(
+  hb_allocator_T* allocator,
+  const char* value,
+  token_type_T type,
+  position_T start,
+  position_T end,
+  range_T range
+);
+
 AST_HTML_ATTRIBUTE_NAME_NODE_T* create_attribute_name_node(
   const char* name_string,
   position_T start_position,
@@ -59,8 +68,7 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_interpolated_value(
   const char* name_string,
   pm_interpolated_string_node_t* interpolated_node,
   const uint8_t* source,
-  position_T start_position,
-  position_T end_position,
+  attribute_positions_T* positions,
   hb_allocator_T* allocator
 );
 

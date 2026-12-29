@@ -1,0 +1,11 @@
+---
+source: "Engine::DebugModeTest#test_0083_debug disable comment right after a block opening"
+input: "{source: \"<%= content_for :head do %><%# herb:debug disable %>\\n  <%= @name %>\\n  <% if @title %><%= @title %><% end %>\\n<% end %>\\n<%= @outside %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>]}}"
+---
+_buf = ::String.new; _buf << (content_for :head do; _buf << '
+  '.freeze; _buf << (@name).to_s; _buf << '
+  '.freeze;   if @title ; _buf << (@title).to_s; end; _buf << '
+'.freeze; end )
+ _buf << '<span data-herb-debug-outline-type="erb-output view" data-herb-debug-erb="&lt;%= @outside %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="5" data-herb-debug-column="1" style="display: contents;">'.freeze; _buf << (@outside).to_s; _buf << '</span>
+'.freeze;
+_buf.to_s

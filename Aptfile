@@ -1,7 +1,7 @@
 check
-clang-21
-clang-format-21
-clang-tidy-21
+clang-23
+clang-format-23
+clang-tidy-23
 emscripten
 doxygen
 xvfb

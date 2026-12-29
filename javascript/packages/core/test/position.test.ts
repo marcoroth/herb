@@ -74,6 +74,21 @@ describe("offsetFromPosition", () => {
     expect(offsetFromPosition(source, Position.zero)).toBeNull()
     expect(offsetFromPosition(source, Position.from(1, -1))).toBeNull()
   })
+
+  test("counts a lone carriage return as a line break and CRLF as one", () => {
+    const mixed = "a\rb\r\nc\r\r\nd"
+
+    expect(positionFromOffset(mixed, 2).toHash()).toEqual({ line: 2, column: 0 })
+    expect(positionFromOffset(mixed, 4).toHash()).toEqual({ line: 2, column: 2 })
+    expect(positionFromOffset(mixed, 5).toHash()).toEqual({ line: 3, column: 0 })
+    expect(positionFromOffset(mixed, 9).toHash()).toEqual({ line: 5, column: 0 })
+    expect(offsetFromPosition(mixed, Position.from(4, 1))).toBe(8)
+    expect(offsetFromPosition(mixed, Position.from(1, 2))).toBeNull()
+
+    for (let offset = 0; offset <= mixed.length; offset++) {
+      expect(offsetFromPosition(mixed, positionFromOffset(mixed, offset))).toBe(offset)
+    }
+  })
 })
 
 describe("sliceBetweenPositions", () => {

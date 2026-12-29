@@ -1,9 +1,9 @@
 import { BaseRuleVisitor, isNilAttributeValue } from "../utils/rule-utils.js"
-import { getAttribute } from "@herb-tools/core"
+import { getAttribute, getAttributeName, getAttributes } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLOpenTagNode, ERBOpenTagNode, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { HTMLAttributeNode, HTMLOpenTagNode, ERBOpenTagNode, ParseResult, ParserOptions } from "@herb-tools/core"
 
 class TurboPermanentRequireIdVisitor extends BaseRuleVisitor {
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
@@ -17,7 +17,9 @@ class TurboPermanentRequireIdVisitor extends BaseRuleVisitor {
   }
 
   private checkTurboPermanent(node: HTMLOpenTagNode | ERBOpenTagNode): void {
-    const turboPermanentAttribute = getAttribute(node, "data-turbo-permanent")
+    const turboPermanentAttribute = getAttributes(node).find(attribute =>
+      getAttributeName(attribute) === "data-turbo-permanent" && !this.isOmittedByActionView(attribute)
+    )
 
     if (!turboPermanentAttribute) {
       return
@@ -31,6 +33,10 @@ class TurboPermanentRequireIdVisitor extends BaseRuleVisitor {
         turboPermanentAttribute.location,
       )
     }
+  }
+
+  private isOmittedByActionView(attribute: HTMLAttributeNode): boolean {
+    return isNilAttributeValue(attribute) && !attribute.value?.open_quote
   }
 }
 

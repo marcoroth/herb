@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 pub const PARTIAL_PREFIX: &str = "_";
 pub const VARIANT_SEPARATOR: &str = "+";
+pub const FORMATS: [&str; 7] = ["html", "text", "js", "css", "xml", "json", "turbo_stream"];
 pub const VIEW_ROOT: &str = "app/views";
 pub const LAYOUTS_DIRECTORY: &str = "layouts";
 pub const APPLICATION_LAYOUT: &str = "application";
@@ -57,6 +58,69 @@ fn normalize(path: &str) -> String {
   }
 }
 
+pub fn format_of(file: &str) -> Option<String> {
+  let normalized = normalize(file);
+  let base = basename(&normalized);
+  let dot = base.find('.')?;
+  let extension = &base[dot..];
+
+  let stripped = extension.strip_suffix(".erb").or_else(|| extension.strip_suffix(".herb"))?;
+  let segments = stripped.strip_prefix('.')?;
+  let format = segments.rsplit('.').next().unwrap_or(segments);
+  let format = format.split('+').next().unwrap_or(format);
+
+  FORMATS.contains(&format).then(|| format.to_string())
+}
+
+pub fn has_locale(file: &str) -> bool {
+  let normalized = normalize(file);
+  let base = basename(&normalized);
+
+  let Some(dot) = base.find('.') else {
+    return false;
+  };
+
+  let extension = &base[dot..];
+
+  let Some(stripped) = extension.strip_suffix(".erb").or_else(|| extension.strip_suffix(".herb")) else {
+    return false;
+  };
+
+  let Some(segments) = stripped.strip_prefix('.') else {
+    return false;
+  };
+
+  let mut segments: Vec<&str> = segments.split('.').collect();
+  let last = segments.last().map(|segment| segment.split('+').next().unwrap_or(segment));
+
+  if last.is_some_and(|last| FORMATS.contains(&last)) {
+    segments.pop();
+  }
+
+  !segments.is_empty()
+}
+
+pub fn variant_of(file: &str) -> Option<String> {
+  let normalized = normalize(file);
+  let base = basename(&normalized);
+  let dot = base.find('.')?;
+  let extension = &base[dot..];
+
+  let stripped = extension.strip_suffix(".erb").or_else(|| extension.strip_suffix(".herb"))?;
+  let (_, variant) = stripped.rsplit_once('+')?;
+
+  (!variant.is_empty()).then(|| variant.to_string())
+}
+
+pub fn without_template_extension(partial_name: &str) -> &str {
+  EXTENSIONS
+    .iter()
+    .filter(|extension| partial_name.ends_with(*extension))
+    .max_by_key(|extension| extension.len())
+    .and_then(|extension| partial_name.strip_suffix(extension))
+    .unwrap_or(partial_name)
+}
+
 pub fn template_path(file: &str) -> bool {
   let normalized = normalize(file);
   let name = basename(&normalized);
@@ -69,6 +133,13 @@ pub fn partial_path(file: &str) -> bool {
   let name = basename(&normalized);
 
   name.starts_with(PARTIAL_PREFIX) && EXTENSIONS.iter().any(|extension| name.ends_with(extension))
+}
+
+pub fn relative_to_view_roots(path: &str, view_roots: &[String]) -> Option<(usize, String)> {
+  view_roots
+    .iter()
+    .enumerate()
+    .find_map(|(index, root)| relative_to_view_root(path, root).map(|relative| (index, relative)))
 }
 
 fn relative_to_view_root(path: &str, view_root: &str) -> Option<String> {
@@ -93,6 +164,18 @@ fn without_extension(name: &str) -> &str {
     Some(index) => &name[..index],
     None => name,
   }
+}
+
+pub fn partial_name_for_roots(file: &str, view_roots: &[String]) -> Option<String> {
+  view_roots.iter().find_map(|root| partial_name_for(file, root))
+}
+
+pub fn template_name_for_roots(file: &str, view_roots: &[String]) -> Option<String> {
+  view_roots.iter().find_map(|root| template_name_for(file, root))
+}
+
+pub fn root_index_for(file: &str, view_roots: &[String]) -> usize {
+  relative_to_view_roots(file, view_roots).map(|(index, _)| index).unwrap_or(view_roots.len())
 }
 
 pub fn partial_name_for(file: &str, view_root: &str) -> Option<String> {
@@ -147,6 +230,14 @@ pub fn template_name_for(file: &str, view_root: &str) -> Option<String> {
   } else {
     Some(format!("{}/{}", directory, without))
   }
+}
+
+pub fn layout_candidates_for_roots(template_file: &str, view_roots: &[String]) -> Vec<String> {
+  view_roots
+    .iter()
+    .map(|root| layout_candidates_for(template_file, root))
+    .find(|candidates| !candidates.is_empty())
+    .unwrap_or_default()
 }
 
 pub fn layout_candidates_for(template_file: &str, view_root: &str) -> Vec<String> {
@@ -217,22 +308,46 @@ pub fn template_variant(file: &str) -> Option<String> {
   }
 }
 
-pub fn preferred_for<'a>(files: &'a [String], source_file: Option<&str>) -> Option<&'a String> {
-  let Some(variant) = source_file.and_then(template_variant) else {
-    return files.first();
+pub fn without_variant(file: &str) -> String {
+  let base = basename(&normalize(file)).to_string();
+
+  match template_variant(file) {
+    Some(variant) => base.replacen(&format!("{}{}", VARIANT_SEPARATOR, variant), "", 1),
+    None => base,
+  }
+}
+
+pub fn format_compatible(file: &str, source_file: Option<&str>) -> bool {
+  let Some(caller_format) = source_file.and_then(format_of) else {
+    return true;
   };
 
-  let marker = format!("{VARIANT_SEPARATOR}{variant}");
+  match format_of(file) {
+    None => true,
+    Some(candidate) => candidate == caller_format,
+  }
+}
 
-  files
-    .iter()
-    .filter(|file| template_variant(file).as_deref() == Some(variant.as_str()))
-    .min_by_key(|file| {
-      let normalized = normalize(file);
+pub fn candidate_rank(file: &str, source_file: Option<&str>, view_roots: &[String]) -> (usize, usize, usize, usize) {
+  let caller_format = source_file.and_then(format_of);
+  let caller_variant = source_file.and_then(template_variant);
 
-      (template_rank(&basename(&normalized).replacen(&marker, "", 1)), file.as_str())
-    })
-    .or_else(|| files.first())
+  let format = match &caller_format {
+    Some(caller_format) => match format_of(file) {
+      Some(candidate) if &candidate == caller_format => 0,
+      None => 1,
+      Some(_) => 2,
+    },
+    None => template_rank(&without_variant(file)),
+  };
+
+  let variant = match (&caller_variant, template_variant(file)) {
+    (Some(caller), Some(candidate)) if caller == &candidate => 0,
+    (_, None) => 1,
+    (_, Some(_)) => 2,
+  };
+
+  (root_index_for(file, view_roots), format, variant, usize::from(has_locale(file)))
 }
 
 pub fn by_precedence(files: &mut [String]) {

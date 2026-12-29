@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, attributeValueLocation, tagNameLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import { slotsDirectiveMode } from "../utils/state-directives-utils.js"
 import { forEachAttribute, getAttributeName, getStaticAttributeValueContent, getTagName, hasDynamicOutput, getAttributeValueNodes, isHTMLElementNode, isBuiltInComponent, isComponentTagName, componentAttribute, COMPONENT_DEFINITIONS, DEFERRED_COMPONENTS } from "@herb-tools/core"
@@ -65,7 +65,7 @@ class SlotsValidComponentsVisitor extends BaseRuleVisitor {
     if (!isBuiltInComponent(name)) {
       this.addOffense(
         `\`<${name}>\` is not a component Herb knows.`,
-        node.location,
+        tagNameLocation(node),
       )
 
       return
@@ -83,14 +83,14 @@ class SlotsValidComponentsVisitor extends BaseRuleVisitor {
     if (name === "Fragment" && this.parentComponent() === "Fallback") {
       this.addOffense(
         "A `<Fragment>` sits inside a `<Fallback>`, which renders once and stays static, so nothing inside it can stay live.",
-        node.location,
+        tagNameLocation(node),
       )
     }
 
     if (DEFERRED_COMPONENTS.has(name) && this.iterationDepth > 0) {
       this.addOffense(
         `A \`<${name}>\` sits inside a collection, and a deferred block cannot stand per item yet.`,
-        node.location,
+        tagNameLocation(node),
       )
     }
   }
@@ -101,14 +101,16 @@ class SlotsValidComponentsVisitor extends BaseRuleVisitor {
     if (inside === null || inside === "Fallback") {
       this.addOffense(
         "`<Fallback>` sits outside a `<Fragment>`, so there is nothing for it to stand in for.",
-        node.location,
+        tagNameLocation(node),
       )
     }
 
-    if (node.open_tag && this.attributesOf(node).length > 0) {
+    const [attribute] = this.attributesOf(node)
+
+    if (attribute) {
       this.addOffense(
         "`<Fallback>` takes no attributes yet.",
-        node.location,
+        attributeNameLocation(attribute),
       )
     }
   }
@@ -117,10 +119,12 @@ class SlotsValidComponentsVisitor extends BaseRuleVisitor {
     const allowed = COMPONENT_DEFINITIONS[name].attributes.map((attribute) => attribute.name)
     const attributes = this.attributesOf(node)
 
-    if (attributes.some((attribute) => !allowed.includes(getAttributeName(attribute) ?? ""))) {
+    const unsupported = attributes.find((attribute) => !allowed.includes(getAttributeName(attribute) ?? ""))
+
+    if (unsupported) {
       this.addOffense(
         `\`<${name}>\` only takes ${allowed.map((attribute) => `\`${attribute}\``).join(" and ")}.`,
-        node.location,
+        attributeNameLocation(unsupported),
       )
     }
 
@@ -135,33 +139,33 @@ class SlotsValidComponentsVisitor extends BaseRuleVisitor {
       if (componentAttribute(name, attributeName)?.type === "milliseconds" && !WHOLE_NUMBER.test(value.trim())) {
         this.addOffense(
           `\`${attributeName}\` on a \`<${name}>\` takes a whole number of milliseconds.`,
-          attribute.location,
+          attributeValueLocation(attribute),
         )
       }
 
       if (name === "Fragment" && attributeName === "on" && value.split(/[,\s]+/).filter((state) => state !== "").length === 0) {
         this.addOffense(
           "`on` names the states that mask this `<Fragment>`, and it names none.",
-          attribute.location,
+          attributeValueLocation(attribute),
         )
       }
     }
   }
 
   private checkFallbacks(node: HTMLElementNode, name: string): void {
-    const fallbacks = node.body.filter((child) => componentName(child) === "Fallback")
+    const fallbacks = node.body.filter(isHTMLElementNode).filter((child) => componentName(child) === "Fallback")
 
     if (fallbacks.length > 1) {
       this.addOffense(
         `A \`<${name}>\` holds ${fallbacks.length} \`<Fallback>\` elements, and it can only stand one in.`,
-        node.location,
+        tagNameLocation(fallbacks[1]),
       )
     }
 
     if (name === "Fragment" && fallbacks.length === 0) {
       this.addOffense(
         "`<Fragment>` holds no `<Fallback>`, so it wraps nothing and compiles away.",
-        node.location,
+        tagNameLocation(node),
         undefined,
         "warning",
       )

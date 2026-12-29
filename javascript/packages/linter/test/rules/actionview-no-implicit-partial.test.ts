@@ -1,5 +1,8 @@
 import dedent from "dedent"
-import { describe, test } from "vitest"
+import { describe, test, expect } from "vitest"
+import { Herb } from "@herb-tools/node-wasm"
+import { Config } from "@herb-tools/config"
+import { Linter } from "../../src/linter.js"
 
 import { ActionViewNoImplicitPartialRule } from "../../src/rules/actionview-no-implicit-partial.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
@@ -125,5 +128,335 @@ describe("actionview-no-implicit-partial", () => {
 
   test("does not flag a ternary between literal partial names", () => {
     expectNoOffenses(`<%= render card_view? ? "card_view" : "table_view" %>`)
+  })
+
+  test("does not flag a component collection", () => {
+    expectNoOffenses(`<%= render view_config.document_component.with_collection(@presenters, counter_offset: 0) %>`)
+  })
+
+  test("does not flag a render that passes a block", () => {
+    expectNoOffenses(`<%= render card do %>content<% end %>`)
+  })
+
+  test("does not flag a render that passes a brace block", () => {
+    expectNoOffenses(`<%= render(card) { "content" } %>`)
+  })
+
+  test("does not flag a render that forwards a block", () => {
+    expectNoOffenses(`<%= render(card, &block) %>`)
+  })
+
+  test("does not flag a render inside a component template", () => {
+    expectNoOffenses(`<%= render card %>`, { fileName: "app/components/card_list_component.html.erb" })
+  })
+
+  test("does not flag a component template relative to a nested configuration root", () => {
+    const config = Config.fromObject({ framework: "actionview" }, { projectPath: "/project/app/components" })
+    const linter = new Linter(Herb, [ActionViewNoImplicitPartialRule], config)
+
+    expect(linter.lint(`<%= render card %>`, { fileName: "card.html.erb" }).offenses).toHaveLength(0)
+  })
+
+  test("does not flag a render inside a nested component template on Windows", () => {
+    expectNoOffenses(`<%= render @row %>`, { fileName: "C:\\app\\app\\components\\table\\table_component.html.erb" })
+  })
+
+  test("does not flag a local assigned from a component constructor", () => {
+    expectNoOffenses(dedent`
+      <% card = CardComponent.new %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a local assigned from a namespaced component constructor", () => {
+    expectNoOffenses(dedent`
+      <% navbar = Shared::Navbar::Component.new(user: current_user) %>
+      <%= render(navbar) %>
+    `)
+  })
+
+  test("does not flag a component local rendered after other code", () => {
+    expectNoOffenses(dedent`
+      <% card = CardComponent.new(post: @post) %>
+      <div id="<%= card.dom_id %>">
+        <% if card.render? %>
+          <%= render card %>
+        <% end %>
+      </div>
+    `)
+  })
+
+  test("does not flag a component local assigned inside a loop", () => {
+    expectNoOffenses(dedent`
+      <% @posts.each do |post| %>
+        <% card = CardComponent.new(post: post) %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a local assigned from a record constructor", () => {
+    expectInfo(message("post"))
+
+    assertOffenses(dedent`
+      <% post = Post.new %>
+      <%= render post %>
+    `)
+  })
+
+  test("flags a component local that is also assigned a record", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <% card = @product %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local that is assigned a record in a conditional", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <% if show_product? %>
+        <% card = @product %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local whose name is also a block argument", () => {
+    expectInfo(message("card"))
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <%= render card %>
+      <% @cards.each do |card| %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a local only assigned through multiple assignment", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card, other = CardComponent.new, nil %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a component local assigned after another statement in the same tag", () => {
+    expectNoOffenses(dedent`
+      <%
+        title = "Cards"
+        card = CardComponent.new(title: title)
+      %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local reassigned in the same tag", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new; card = @product %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local assigned with a modifier condition", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new if show_component? %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local assigned in only one branch", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% if show_component? %>
+        <% card = CardComponent.new %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a component local rendered in the branch that assigns it", () => {
+    expectNoOffenses(dedent`
+      <% if show_component? %>
+        <% card = CardComponent.new %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("does not flag a component local assigned in every branch", () => {
+    expectNoOffenses(dedent`
+      <% if compact? %>
+        <% card = CompactCardComponent.new %>
+      <% elsif wide? %>
+        <% card = WideCardComponent.new %>
+      <% else %>
+        <% card = CardComponent.new %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a component local assigned in a condition", () => {
+    expectNoOffenses(dedent`
+      <% if (card = CardComponent.new).render? %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a component local assigned in a block and rendered after it", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% @posts.each do |post| %>
+        <% card = CardComponent.new(post: post) %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a method called on a component local", () => {
+    expectInfo(message("card.post"))
+
+    assertOffenses(dedent`
+      <% card = CardComponent.new %>
+      <%= render card.post %>
+    `)
+  })
+
+  test("flags a component local assigned in a safe navigation argument", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% helper&.accept(card = CardComponent.new) %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a component local assigned in a call argument", () => {
+    expectNoOffenses(dedent`
+      <% helper.accept(card = CardComponent.new) %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local assigned in a `when` condition", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% case %>
+      <% when ready?, (card = CardComponent.new) %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("does not flag a component local assigned in every `case` branch", () => {
+    expectNoOffenses(dedent`
+      <% case size %>
+      <% when :small %>
+        <% card = CompactCardComponent.new %>
+      <% else %>
+        <% card = CardComponent.new %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local rendered in a `rescue` clause", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% begin %>
+        <% card = CardComponent.new %>
+      <% rescue %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a component local rendered in an `ensure` clause", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% begin %>
+        <% card = CardComponent.new %>
+      <% ensure %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("does not flag a component local assigned in a loop condition", () => {
+    expectNoOffenses(dedent`
+      <% while (card = CardComponent.new).render? %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a component local assigned in a loop condition that can break first", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% while (stop? ? break : (card = CardComponent.new)).render? %>
+      <% end %>
+      <%= render card %>
+    `)
+  })
+
+  test("does not flag a component local rendered in a loop whose condition can break", () => {
+    expectNoOffenses(dedent`
+      <% while (stop? ? break : (card = CardComponent.new)).render? %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("does not flag a component local when the other branch skips the iteration", () => {
+    expectNoOffenses(dedent`
+      <% @posts.each do |post| %>
+        <% if post.visible? %>
+          <% card = CardComponent.new(post: post) %>
+        <% else %>
+          <% next %>
+        <% end %>
+        <%= render card %>
+      <% end %>
+    `)
+  })
+
+  test("flags a component local assigned on the right of a logical operator", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(dedent`
+      <% show_component? && (card = CardComponent.new) %>
+      <%= render card %>
+    `)
+  })
+
+  test("flags a render in a view folder named components", () => {
+    expectInfo(message("card"))
+
+    assertOffenses(`<%= render card %>`, { fileName: "app/views/components/_list.html.erb" })
+  })
+
+  test("flags a render in a view template", () => {
+    expectInfo(message("@products"))
+
+    assertOffenses(`<%= render @products %>`, { fileName: "app/views/products/index.html.erb" })
   })
 })

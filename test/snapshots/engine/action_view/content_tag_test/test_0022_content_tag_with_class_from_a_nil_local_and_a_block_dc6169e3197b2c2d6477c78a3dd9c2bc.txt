@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0022_content_tag with class from a nil local and a block"
+input: "{source: \"<%= content_tag :div, class: css_class do %>1 item<% end %>\", locals: {css_class: nil}, options: {action_view_helpers: true}}"
+---
+<div>1 item</div>

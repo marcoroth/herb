@@ -3,7 +3,6 @@
 import dedent from "dedent"
 
 import { readFileSync, writeFileSync } from "fs"
-import { glob } from "tinyglobby"
 
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
@@ -173,10 +172,9 @@ export class CLI {
 
     const startPath = options.input || process.cwd()
     const config = await Config.loadForCLI(options.configFile || startPath, version)
-    const filesConfig = config.getFilesConfigForTool("linter")
 
     const files = options.input
-      ? await glob(options.input, { ignore: filesConfig.exclude || [] })
+      ? await config.globFilesForTool("linter", options.input, process.cwd(), { includeOverrides: false })
       : await config.findFilesForTool("linter", startPath)
 
     if (files.length === 0) {

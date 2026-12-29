@@ -42,5 +42,9 @@ module Extractor
         actual
       )
     end
+
+    test "nil source" do
+      assert_equal "", Herb.extract_html(nil)
+    end
   end
 end

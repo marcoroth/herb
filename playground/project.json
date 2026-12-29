@@ -24,6 +24,7 @@
         "@herb-tools/highlighter:build",
         "@herb-tools/language-service:build",
         "@herb-tools/linter:build",
+        "@herb-tools/minifier:build",
         "@herb-tools/printer:build",
         "@herb-tools/rewriter:build"
       ]

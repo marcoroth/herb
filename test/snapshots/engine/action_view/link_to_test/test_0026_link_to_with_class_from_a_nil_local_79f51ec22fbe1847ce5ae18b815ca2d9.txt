@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0026_link_to with class from a nil local"
+input: "{source: \"<%= link_to \\\"Cart\\\", \\\"/cart\\\", class: css_class %>\", locals: {css_class: nil}, options: {action_view_helpers: true}}"
+---
+<a href="/cart">Cart</a>

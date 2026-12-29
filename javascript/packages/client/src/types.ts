@@ -1,3 +1,5 @@
+export type Occurrence = number | string
+
 export type SlotType =
   | "child"
   | "conditional"
@@ -29,7 +31,7 @@ export type RenderMode = "server" | "client"
 export type ApplyMode = "replace" | "merge"
 
 export type SlotValue = string | string[]
-export type SlotValues = Record<number, SlotValue>
+export type SlotValues = Record<number, SlotValue | null>
 export type ItemValues = Record<number | string, SlotValue>
 export type Seeds = Record<string, unknown>
 
@@ -43,12 +45,18 @@ export type PartsResolver = (index: number) => AttributeParts | null
 
 export type Marker = Comment | Element
 export type RevertToken = number
-export type Inverse = () => void
 export type Restore = (live: Slot) => void
+
+export interface Inverse {
+  address: SlotAddress
+  within: SlotAddress[]
+  keys: ShownKey[]
+  restore: Restore
+}
 
 export type PayloadItems = Record<string, PayloadSlots>
 export type SeededSlots = PayloadSlots & { seeds?: Seeds }
-export type PayloadValue = string | string[] | boolean | Payload | Branched | Collected | KeyedValue
+export type PayloadValue = string | string[] | boolean | null | Payload | Branched | Collected | KeyedValue
 export type AppliedValue = Exclude<PayloadValue, Payload>
 export type DeferredReason = "no-region" | "stale-version" | "no-slot" | "branch" | "keyed" | "block" | "items" | "partial-attribute" | "partial-content"
 
@@ -106,6 +114,7 @@ export interface Slot {
   claimed: boolean
   shown: Map<number, SlotValues> | null
   captured: Map<number, DocumentFragment> | null
+  provisional: boolean
 }
 
 export interface Item extends Bounds {
@@ -123,7 +132,7 @@ export interface RegionRange {
 export interface Region {
   file: string
   version: string
-  occurrence: number
+  occurrence: Occurrence
   ranges: RegionRange[]
   slots: SlotMap
   parent: Region | null
@@ -171,6 +180,11 @@ export interface SlotAddress {
   index: number
 }
 
+export interface ShownKey {
+  address: SlotAddress
+  key: string
+}
+
 export interface ItemStep {
   collection: number
   key: string
@@ -199,7 +213,7 @@ export interface ParseState {
 
 export interface SlotEventDetail {
   file: string
-  occurrence: number
+  occurrence: Occurrence
   index: number
   operation: SlotOperation
   key: string | null
@@ -218,7 +232,7 @@ export interface Built {
 export interface Payload {
   template: string
   version: string
-  occurrence: number
+  occurrence: Occurrence
   seeds?: Seeds
   slots: PayloadSlots
 }
@@ -246,7 +260,7 @@ export interface KeyedValue {
 
 export interface Deferred {
   file: string
-  occurrence: number
+  occurrence: Occurrence
   index: number | null
   reason: DeferredReason
   keys?: string[]

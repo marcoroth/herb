@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0070_tag.div with dasherized string key from a false local"
+input: "{source: \"<%= tag.div \\\"Saved\\\", \\\"data-turbo-permanent\\\": permanent %>\", locals: {permanent: false}, options: {action_view_helpers: true}}"
+---
+<div data-turbo-permanent="false">Saved</div>

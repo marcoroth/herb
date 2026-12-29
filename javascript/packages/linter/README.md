@@ -275,16 +275,15 @@ Combine it with `--fix` to only autocorrect a specific rule:
 npx @herb-tools/linter --fix --only html-tag-name-lowercase
 ```
 
-The `--only` option runs exactly the given rules and ignores the rule configuration in `.herb.yml`. This means rules are run even if they are:
+The `--only` option runs exactly the given rules, whatever their `enabled` state in `.herb.yml`. This means rules are run even if they are:
 
 - disabled via `enabled: false`
 - not enabled by default
 - skipped because they were introduced after the `version` in your `.herb.yml`
-- excluded for the linted files via rule-level `only`, `include` or `exclude` patterns
 
 This is useful for rolling out a single rule across a codebase, or for checking what a rule would report before enabling it in `.herb.yml`.
 
-Everything else still applies: which files get linted is unchanged, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
+Everything else still applies: which files get linted is unchanged, rule-level `only`, `include` and `exclude` patterns still decide which of those files a rule runs on, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
 
 Passing an unknown rule name exits with an error, so typos won't silently lint nothing.
 
@@ -300,13 +299,44 @@ npx @herb-tools/linter --all-rules
 - disabled via `enabled: false`
 - not enabled by default
 - skipped because they were introduced after the `version` in your `.herb.yml`
-- excluded for the linted files via rule-level `only`, `include` or `exclude` patterns
 
 This is useful for seeing everything Herb could report about a codebase, without changing `.herb.yml` first.
 
-Just like with `--only`, everything else still applies: which files get linted is unchanged, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
+Just like with `--only`, everything else still applies: which files get linted is unchanged, rule-level path patterns are respected, severity overrides from `.herb.yml` are respected, and offenses suppressed with `<%# herb:disable %>` comments stay suppressed (use `--ignore-disable-comments` to report them anyway).
 
 Since the two flags pull in opposite directions, `--all-rules` and `--only` can't be combined.
+
+**Skipping Cross-File Analysis**
+
+By default, Herb builds a partial index and a render graph for the project, even when you lint a single template. Use `--no-cross-file` to skip that work and lint each selected file independently.
+
+```bash
+npx @herb-tools/linter --no-cross-file app/views/posts/_card.html.erb
+```
+
+For example, `html-no-nested-links` still reports a link inside another link in the same template. It skips the case where the outer link is in a template that renders the partial. A caller can also provide context that would prevent a diagnostic, so results may differ from a full run. Without a render graph, `html-tag-name-lowercase` leaves SVG names like `linearGradient` alone, because the enclosing `<svg>` may be in a caller.
+
+Since rules that read the partial index or render graph may be missing offenses, Herb skips the checks for unnecessary `herb:disable` comments and out-of-date counts for those rules. Each of their file-scoped counts still suppresses up to that many offenses, even if fewer are visible. Comments for the other rules are checked as usual.
+
+You can't combine `--no-cross-file` with `--update-disable-counts`, `--upgrade` or `--disable-failing`, since each of them writes a decision based on the offenses it finds.
+
+Without the flag, Herb still only builds the indexes when an enabled rule needs them, so `--only html-no-duplicate-ids` skips that work on its own.
+
+When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
+
+**Enabling Rules**
+
+Some rules are disabled by default. Use `--enable` to turn them on in your `.herb.yml`:
+
+```bash
+# Enable a single rule
+npx @herb-tools/linter --enable html-no-title-attribute
+
+# Enable multiple rules
+npx @herb-tools/linter --enable html-no-title-attribute,html-no-style-elements
+```
+
+This writes `enabled: true` for each rule and keeps the rest of the file as it is, including comments. If your project doesn't have a `.herb.yml` yet, Herb creates one, like `--init` does. The command only updates the configuration and doesn't lint any files. If a rule name isn't recognized, Herb lists the rules that are currently disabled in your project.
 
 **Autofix:**
 
@@ -382,7 +412,7 @@ npx @herb-tools/linter --format=simple --github
 
 **Example: `--github` (GitHub annotations + detailed format)**
 ```
-::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.11.2::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
+::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
 
 [error] Missing required `alt` attribute on `<img>` tag [html-img-require-alt]
 
@@ -397,7 +427,7 @@ template.html.erb:3:3
 
 **Example: `--format=simple --github` (GitHub annotations + simple format)**
 ```
-::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.11.2::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
+::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
 
 template.html.erb:
   3:3 ✗ Missing required `alt` attribute on `<img>` tag [html-img-require-alt]
@@ -573,8 +603,28 @@ To disable all linting rules for a specific line, use `all`:
 ```
 
 ::: warning Important
-Inline disable comments only affect the line they appear on. Each line that needs linting disabled must have its own disable comment.
+Inline disable comments only affect the line they appear on, except in tags that span several lines. Otherwise, each line that needs linting disabled must have its own disable comment.
 :::
+
+#### Disabling Rules in Multi-Line Tags
+
+You can't place a comment on a line inside a multi-line ERB tag. For an offense inside an ERB tag or an HTML open tag that spans several lines, you can also put the comment on the first or last line of that tag:
+
+```erb
+<%= text_field_tag :query, nil,
+  class: "search",
+  autofocus: true
+%> <%# herb:disable a11y-no-autofocus-attribute %>
+
+<div <%# herb:disable html-no-title-attribute %>
+  class="card"
+  title="Details"
+>
+  Content
+</div>
+```
+
+The comment then covers every offense of the listed rules inside that tag. It doesn't cover the content of the element.
 
 ### Disabling Linting for Entire Files <Badge type="info" text="v0.8.2+" />
 
@@ -864,8 +914,14 @@ You can override the `defaultConfig` getter to customize these defaults, as show
 - `defaultConfig` - Optional, returns the default configuration for the rule
 - `isEnabled()` - Optional, dynamically determines if the rule should run
 - `autofix()` - Optional, implements automatic fixing for the rule
+- `static needsPartialIndex` - Optional, set to `true` when the rule reads `context.partials`
+- `static needsPartialCallerIndex` - Optional, set to `true` when the rule reads `context.partialCallers`
+
+The CLI only builds the partial index and render graph when an enabled rule declares that it needs them, or when an enabled custom rule declares neither flag. A rule that reads either one without declaring it raises an error as soon as it uses the index.
 
 Custom rules are loaded automatically by default. Use `--no-custom-rules` to disable them.
+
+They are loaded from `.herb/rules/` in the project root. When you pass `--config-file`, the `.herb/rules/` folder next to that config file is loaded as well, so a config that lives in a subdirectory, such as a stricter setup for part of an app, can add its own custom rules on top of the project's. If both folders define a rule with the same name, the one next to the config file is used.
 
 When custom rules are loaded, the linter will display them:
 

@@ -31,7 +31,16 @@ static inline const uint8_t* herb_prism_location_end_pointer(const uint8_t* base
   return base + location.start + location.length;
 }
 
+#define HERB_PRISM_STACK_BUDGET ((size_t) 128 * 1024)
+
 void herb_prism_options_set_ruby_version(pm_options_t* options, const parser_options_T* parser_options);
+
+pm_parser_t* herb_prism_parser_new_with_options(
+  pm_arena_t* arena,
+  const uint8_t* source,
+  size_t length,
+  pm_options_t* options
+);
 
 pm_parser_t* herb_prism_parser_new(
   pm_arena_t* arena,
@@ -39,6 +48,8 @@ pm_parser_t* herb_prism_parser_new(
   size_t length,
   const parser_options_T* parser_options
 );
+
+bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start);
 
 hb_string_T pm_error_level_to_string(pm_error_level_t level);
 

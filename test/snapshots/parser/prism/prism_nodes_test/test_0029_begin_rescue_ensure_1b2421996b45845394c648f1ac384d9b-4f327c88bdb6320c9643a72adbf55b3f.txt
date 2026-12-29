@@ -68,6 +68,21 @@ options: {prism_nodes: true}
         │       ├── tag_opening: "<%" (location: (1:23)-(1:25))
         │       ├── content: " rescue => e " (location: (1:25)-(1:38))
         │       ├── tag_closing: "%>" (location: (1:38)-(1:40))
+        │       ├── prism_node:
+        │       │   └── @ RescueNode (location: (1:26)-(1:37))
+        │       │       ├── keyword_loc: (1:26)-(1:32)
+        │       │       ├── exceptions: []
+        │       │       ├── operator_loc: (1:33)-(1:35)
+        │       │       ├── reference:
+        │       │       │   └── @ LocalVariableTargetNode (location: (1:36)-(1:37))
+        │       │       │       ├── name: :e
+        │       │       │       └── depth: 0
+        │       │       ├── then_keyword_loc: ∅
+        │       │       ├── statements: ∅
+        │       │       ├── subsequent: ∅
+        │       │       ├── keyword: "rescue"
+        │       │       ├── operator: "=>"
+        │       │       └── then_keyword: ∅
         │       ├── statements: (1 item)
         │       │   └── @ ERBContentNode (location: (1:40)-(1:56))
         │       │       ├── tag_opening: "<%=" (location: (1:40)-(1:43))

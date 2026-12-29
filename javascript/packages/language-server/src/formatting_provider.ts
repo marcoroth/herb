@@ -1,6 +1,6 @@
 import { Connection, DocumentFormattingParams, DocumentRangeFormattingParams, TextEdit, Range, Position, TextDocumentSaveReason } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { Formatter, defaultFormatOptions } from "@herb-tools/formatter"
+import { Formatter, IGNORE_CONTENT_DIRECTIVE, defaultFormatOptions, findPreservedElements } from "@herb-tools/formatter"
 import { ASTRewriter, StringRewriter } from "@herb-tools/rewriter"
 import { CustomRewriterLoader, builtinRewriters, isASTRewriterClass, isStringRewriterClass } from "@herb-tools/rewriter/loader"
 import { Documents } from "./documents"
@@ -8,7 +8,8 @@ import { Project } from "./project"
 import { UserSettings } from "./user_settings"
 import { Capabilities } from "./capabilities"
 import { Config } from "@herb-tools/config"
-import { isConfigDocument } from "./utils"
+import { pathFromUri } from "@herb-tools/language-service"
+import { customDefinitionDirectories, isConfigDocument } from "./utils"
 
 const OPEN_CONFIG_ACTION = 'Open .herb.yml'
 
@@ -21,7 +22,10 @@ export class FormattingProvider {
   private config?: Config
   private preRewriters: ASTRewriter[] = []
   private postRewriters: StringRewriter[] = []
+  private rewriterBaseDir?: string
+  private rewriterBaseDirs: Record<string, string> = {}
   private failedRewriters: Map<string, string> = new Map()
+  private rewriterLoadGeneration = 0
 
   constructor(connection: Connection, documents: Documents, project: Project, userSettings: UserSettings, capabilities: Capabilities) {
     this.connection = connection
@@ -49,6 +53,8 @@ export class FormattingProvider {
   }
 
   private async loadConfiguredRewriters() {
+    const generation = ++this.rewriterLoadGeneration
+
     this.connection.console.log(`[Rewriter] Loading rewriters from config: ${JSON.stringify(this.config?.formatter?.rewriter || 'none')}`)
 
     this.failedRewriters.clear()
@@ -57,6 +63,7 @@ export class FormattingProvider {
       this.connection.console.log(`[Rewriter] No rewriter config found, clearing rewriters`)
       this.preRewriters = []
       this.postRewriters = []
+      this.rewriterBaseDirs = {}
 
       return
     }
@@ -74,8 +81,9 @@ export class FormattingProvider {
 
       allRewriterClasses.push(...builtinRewriters)
 
-      const loader = new CustomRewriterLoader({ baseDir })
-      const { rewriters: customRewriters, duplicateWarnings } = await loader.loadRewritersWithInfo()
+      const loader = new CustomRewriterLoader({ baseDir: customDefinitionDirectories(this.project.root, this.config) })
+      const { rewriters: customRewriters, rewriterInfo, duplicateWarnings } = await loader.loadRewritersWithInfo()
+      const rewriterBaseDirs = new Map(rewriterInfo.map(info => [info.name, info.baseDir]))
 
       allRewriterClasses.push(...customRewriters)
       warnings.push(...duplicateWarnings)
@@ -92,6 +100,7 @@ export class FormattingProvider {
 
       const preRewriters: ASTRewriter[] = []
       const postRewriters: StringRewriter[] = []
+      const failedRewriters = new Map<string, string>()
 
       for (const name of preNames) {
         const RewriterClass = rewriterMap.get(name)
@@ -110,13 +119,13 @@ export class FormattingProvider {
 
         const instance = new RewriterClass()
         try {
-          await instance.initialize({ baseDir })
+          await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
 
           preRewriters.push(instance)
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error)
           warnings.push(`Failed to initialize pre-format rewriter "${name}": ${errorMessage}`)
-          this.failedRewriters.set(name, errorMessage)
+          failedRewriters.set(name, errorMessage)
         }
       }
 
@@ -137,18 +146,27 @@ export class FormattingProvider {
 
         const instance = new RewriterClass()
         try {
-          await instance.initialize({ baseDir })
+          await instance.initialize({ baseDir: rewriterBaseDirs.get(name) ?? baseDir })
 
           postRewriters.push(instance)
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error)
           warnings.push(`Failed to initialize post-format rewriter "${name}": ${errorMessage}`)
-          this.failedRewriters.set(name, errorMessage)
+          failedRewriters.set(name, errorMessage)
         }
+      }
+
+      if (generation !== this.rewriterLoadGeneration) {
+        this.connection.console.log(`[Rewriter] Discarding rewriters from a superseded load`)
+
+        return
       }
 
       this.preRewriters = preRewriters
       this.postRewriters = postRewriters
+      this.failedRewriters = failedRewriters
+      this.rewriterBaseDir = baseDir
+      this.rewriterBaseDirs = Object.fromEntries(rewriterBaseDirs)
 
       this.connection.console.log(`[Rewriter] Loaded ${preRewriters.length} pre-rewriters: ${preRewriters.map(r => r.name).join(', ')}`)
       this.connection.console.log(`[Rewriter] Loaded ${postRewriters.length} post-rewriters: ${postRewriters.map(r => r.name).join(', ')}`)
@@ -176,9 +194,12 @@ export class FormattingProvider {
         }
       }
     } catch (error) {
+      if (generation !== this.rewriterLoadGeneration) return
+
       this.connection.console.error(`Failed to load rewriters: ${error}`)
       this.preRewriters = []
       this.postRewriters = []
+      this.rewriterBaseDirs = {}
     }
   }
 
@@ -191,7 +212,7 @@ export class FormattingProvider {
       return []
     }
 
-    const filePath = document.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(document.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       this.connection.console.log(`[Formatting] Skipping: file not in formatter config`)
@@ -206,10 +227,11 @@ export class FormattingProvider {
     if (isConfigDocument(filePath)) return false
     if (!this.config) return true
 
+    const relativePath = filePath.replace(this.project.root + '/', '')
+    if (!this.config.isTemplateFormatIncludedForTool(relativePath, 'formatter')) return false
+
     const hasConfigFile = Config.exists(this.config.projectPath)
     if (!hasConfigFile) return true
-
-    const relativePath = filePath.replace('file://', '').replace(this.project.root + '/', '')
 
     return this.config.isFormatterEnabledForPath(relativePath)
   }
@@ -223,6 +245,7 @@ export class FormattingProvider {
 
     return {
       ...this.config,
+      parserOptions: this.config.parserOptions,
       formatter: {
         ...projectFormatter,
         indentWidth: settings?.formatter?.indentWidth ?? projectFormatter.indentWidth,
@@ -265,7 +288,9 @@ export class FormattingProvider {
 
       const formatter = Formatter.from(this.project.herbBackend, config, {
         preRewriters: this.preRewriters,
-        postRewriters: this.postRewriters
+        postRewriters: this.postRewriters,
+        baseDir: this.rewriterBaseDir,
+        rewriterBaseDirs: this.rewriterBaseDirs
       })
 
       let newText = formatter.format(text)
@@ -302,7 +327,7 @@ export class FormattingProvider {
       return []
     }
 
-    const filePath = params.textDocument.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(params.textDocument.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       return []
@@ -323,7 +348,9 @@ export class FormattingProvider {
       const config = await this.getConfigWithSettings(params.textDocument.uri)
       const formatter = Formatter.from(this.project.herbBackend, config, {
         preRewriters: this.preRewriters,
-        postRewriters: this.postRewriters
+        postRewriters: this.postRewriters,
+        baseDir: this.rewriterBaseDir,
+        rewriterBaseDirs: this.rewriterBaseDirs
       })
 
       const rangeText = document.getText(params.range)
@@ -352,6 +379,12 @@ export class FormattingProvider {
 
       if (minIndentLevel === Infinity) {
         minIndentLevel = 0
+      }
+
+      if (this.changesPreservedElement(document, params.range, minIndentLevel > 0)) {
+        this.connection.console.log(`[Formatting] Skipping range: it would change an element with a herb:formatter ignore:content directive`)
+
+        return []
       }
 
       let textToFormat = rangeText
@@ -395,12 +428,32 @@ export class FormattingProvider {
     }
   }
 
+  /**
+   * A selection is formatted on its own and indented again afterwards, so a preserved element only
+   * stays unchanged when the selection holds all of it and no line is indented again.
+   */
+  private changesPreservedElement(document: TextDocument, range: Range, reindents: boolean): boolean {
+    const text = document.getText()
+
+    if (!text.includes(IGNORE_CONTENT_DIRECTIVE)) return false
+
+    const rangeStart = document.offsetAt(range.start)
+    const rangeEnd = document.offsetAt(range.end)
+
+    return findPreservedElements(this.project.herbBackend.parse(text, this.config?.parserOptions ?? {}).value, text).some(({ start, bodyStart, bodyEnd, end }) => {
+      if (rangeEnd <= bodyStart || rangeStart >= bodyEnd) return false
+      if (rangeStart > start || rangeEnd < end) return true
+
+      return reindents && text.slice(bodyStart, bodyEnd).includes("\n")
+    })
+  }
+
   async formatRange(params: DocumentRangeFormattingParams): Promise<TextEdit[]> {
     if (isConfigDocument(params.textDocument.uri)) {
       return []
     }
 
-    const filePath = params.textDocument.uri.replace(/^file:\/\//, '')
+    const filePath = pathFromUri(params.textDocument.uri)
 
     if (!this.shouldFormatFile(filePath)) {
       return []

@@ -22,7 +22,7 @@ static herb_hash_T hash_child_array(herb_hash_T hash, const hb_array_T* children
   hash = herb_hash_uint64(hash, (uint64_t) count);
 
   for (size_t index = 0; index < count; index++) {
-    const AST_NODE_T* child = (const AST_NODE_T*) hb_array_get(children, index);
+    const AST_NODE_T* child = (const AST_NODE_T*) hb_array_pointer_get(children, index);
     herb_hash_T child_hash = herb_hash_tree(child, hash_map);
     hash = herb_hash_combine(hash, child_hash);
   }
@@ -79,7 +79,7 @@ static herb_hash_T identity_hash_attributes(const hb_array_T* attributes, const 
   herb_hash_T combined = HERB_HASH_INIT;
 
   for (size_t index = 0; index < count; index++) {
-    const AST_NODE_T* attribute = (const AST_NODE_T*) hb_array_get(attributes, index);
+    const AST_NODE_T* attribute = (const AST_NODE_T*) hb_array_pointer_get(attributes, index);
     herb_hash_T attribute_hash = herb_hash_map_get(hash_map, attribute);
     combined ^= attribute_hash;
   }

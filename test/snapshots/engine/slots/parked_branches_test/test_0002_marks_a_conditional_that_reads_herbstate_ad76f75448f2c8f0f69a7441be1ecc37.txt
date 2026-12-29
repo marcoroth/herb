@@ -1,0 +1,41 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0002_marks a conditional that reads herb:state"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (open: false) %>
+<% if open %>
+  <p>Replies</p>
+<% else %>
+  <button>Show replies</button>
+<% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 3,
+    "tag": "<% if open %>",
+    "head_line": 3,
+    "head": "<% if open %>",
+    "picked_by": "state",
+    "markup": "\n  <p>Replies</p>\n",
+    "picked_on_server": false,
+    "static": true,
+    "display": "<p>Replies</p>"
+  },
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 1,
+    "line": 5,
+    "tag": "<% else %>",
+    "head_line": 3,
+    "head": "<% if open %>",
+    "picked_by": "state",
+    "markup": "\n  <button>Show replies</button>\n",
+    "picked_on_server": false,
+    "static": true,
+    "display": "<button>Show replies</button>"
+  }
+]

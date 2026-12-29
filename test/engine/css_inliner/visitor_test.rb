@@ -32,6 +32,10 @@ module Engine
       { filename: filename, project_path: PROJECT_PATH, escape: false, visitors: visitors }
     end
 
+    before do
+      skip "`css_inline` is not installed" unless Gem.loaded_specs.key?("css_inline")
+    end
+
     after do
       Herb::Engine::CSSInliner.inliner = nil
     end

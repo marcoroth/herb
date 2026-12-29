@@ -1,6 +1,10 @@
 #include "parser_options_helpers.h"
+#include "extension_helpers.h"
+
+#include "../../src/include/util/utf8.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 bool herb_extract_parser_options(JNIEnv* env, jobject options, parser_options_T* parser_options) {
@@ -26,29 +30,31 @@ bool herb_extract_parser_options(JNIEnv* env, jobject options, parser_options_T*
       jstring value = (jstring) (*env)->CallObjectMethod(env, options, method);
 
       if (value != NULL) {
-        const char* string = (*env)->GetStringUTFChars(env, value, NULL);
-        size_t length = strlen(string);
+        size_t length = 0;
+        char* string = CreateUTF8FromJavaString(env, value, &length);
+        if (string == NULL) { return false; }
 
 <%- if field.validator -%>
         if (!<%= field.validator %>(string, length)) {
           char message[96];
-          snprintf(message, sizeof(message), "<%= field.snake_case %> \"%.32s\" is not supported", string);
-          (*env)->ReleaseStringUTFChars(env, value, string);
-          (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"), message);
+          hb_string_T quoted = utf8_truncate(hb_string_from_data(string, length), 32);
+          snprintf(message, sizeof(message), "<%= field.snake_case %> \"%.*s\" is not supported", (int) quoted.length, quoted.data);
+          free(string);
+          ThrowIllegalArgument(env, message);
 
           return false;
         }
 <%- else -%>
         if (length >= HERB_PARSER_OPTIONS_STRING_CAPACITY) {
-          (*env)->ReleaseStringUTFChars(env, value, string);
-          (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"), "<%= field.snake_case %> is too long");
+          free(string);
+          ThrowIllegalArgument(env, "<%= field.snake_case %> is too long");
 
           return false;
         }
 <%- end -%>
 
         memcpy(parser_options-><%= field.c_name %>, string, length + 1);
-        (*env)->ReleaseStringUTFChars(env, value, string);
+        free(string);
       }
     }
   }

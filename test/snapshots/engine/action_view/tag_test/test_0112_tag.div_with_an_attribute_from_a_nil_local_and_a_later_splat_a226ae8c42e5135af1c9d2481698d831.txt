@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0112_tag.div with an attribute from a nil local and a later splat"
+input: "{source: \"<%= tag.div(class: css_class, **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {id: \"b\"}, css_class: nil}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; unless ::Herb::Engine.attribute_overridden?("class", [[_herb_attributes_1, nil]], grouped: false, keys: nil, truthy: false); unless (__herb_attribute = (css_class)).nil?; _buf << ' class="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

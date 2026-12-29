@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "prism"
-
 require_relative "ruby_locals_index/local"
 require_relative "ruby_locals_index/state_locals"
 require_relative "ruby_locals_index/named_reference"
@@ -62,7 +60,6 @@ module Herb
         @locals.find { |local| local.name == name }
       end
 
-      # Every name the template binds, regardless of where.
       #: () -> Set[String]
       def names
         @locals.to_set(&:name)

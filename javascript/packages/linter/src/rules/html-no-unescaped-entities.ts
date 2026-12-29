@@ -11,7 +11,7 @@ interface UnescapedEntitiesAutofixContext extends BaseAutofixContext {
   entity: string
 }
 
-const AMPERSAND_PATTERN = /&(?:#[0-9]+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*)?;?/g
+const AMPERSAND_PATTERN = /&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*)?;?/g
 
 interface UnescapedOccurrence {
   character: string

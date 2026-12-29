@@ -1,0 +1,5 @@
+---
+source: "Engine::Slots::StatesTest#test_0142_a conditional boolean attribute with a heredoc in its condition keeps the conditional"
+input: "states_test-heredoc-condition-off"
+---
+<!--herb-region:app/views/test.html.erb:69e05b41:0--><button  data-herb-slot="0:element">Go</button><!--/herb-region:app/views/test.html.erb-->

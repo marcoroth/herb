@@ -81,9 +81,10 @@ export class Project {
     )
   }
 
-  async initialize() {
+  async initialize(onConfigLoaded: () => void = () => {}) {
     await this.herbBackend.load()
     await this.loadConfig()
+    onConfigLoaded()
     await this.formattingProvider.initialize(this.config)
     await this.index.indexAll()
   }

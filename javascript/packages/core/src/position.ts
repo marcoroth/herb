@@ -82,7 +82,7 @@ export function positionFromOffset(source: string, offset: number): Position {
     const char = source[i]
     currentOffset++
 
-    if (char === "\n") {
+    if (char === "\n" || (char === "\r" && source[i + 1] !== "\n")) {
       line++
       column = 0
     } else {
@@ -91,6 +91,17 @@ export function positionFromOffset(source: string, offset: number): Position {
   }
 
   return new Position(line, column)
+}
+
+function lineBreakIndex(source: string, from: number): number {
+  for (let index = from; index < source.length; index++) {
+    const code = source.charCodeAt(index)
+
+    if (code === 10) return index
+    if (code === 13 && source.charCodeAt(index + 1) !== 10) return index
+  }
+
+  return -1
 }
 
 /**
@@ -108,15 +119,15 @@ export function offsetFromPosition(source: string, position: Position): number |
   let offset = 0
 
   while (line < position.line) {
-    const newline = source.indexOf("\n", offset)
+    const lineBreak = lineBreakIndex(source, offset)
 
-    if (newline === -1) return null
+    if (lineBreak === -1) return null
 
-    offset = newline + 1
+    offset = lineBreak + 1
     line++
   }
 
-  const lineEnd = source.indexOf("\n", offset)
+  const lineEnd = lineBreakIndex(source, offset)
   const lineLength = (lineEnd === -1 ? source.length : lineEnd) - offset
 
   if (position.column > lineLength) return null

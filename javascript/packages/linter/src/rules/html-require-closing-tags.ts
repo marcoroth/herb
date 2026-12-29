@@ -11,7 +11,7 @@ class RequireClosingTagsVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       `Missing explicit closing tag for \`<${tagName}>\`. Use \`</${tagName}>\` instead of relying on implicit tag closing.`,
-      node.location
+      node.tag_name!.location,
     )
   }
 }

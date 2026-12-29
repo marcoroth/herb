@@ -1,0 +1,11 @@
+# Generated from lib/herb/dev/trusted_hosts.rb with RBS::Inline
+
+module Herb
+  module Dev
+    module TrustedHosts
+      HOSTS: Array[String]
+
+      DOMAIN_SUFFIXES: Array[String]
+    end
+  end
+end

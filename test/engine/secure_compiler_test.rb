@@ -268,5 +268,69 @@ module Engine
       assert_equal 3, error.line
       assert error.column.is_a?(Integer)
     end
+
+    test "script context escaping in template literal" do
+      template = "<script>const name = `<%= @malicious %>`;</script>"
+      malicious_input = "${alert(1)}`;alert(2);//"
+      result = evaluate_template(template, malicious: malicious_input)
+
+      expected = '<script>const name = `\\x24{alert(1)}\\x60;alert(2);//`;</script>'
+      assert_equal expected, result
+    end
+
+    test "script context escaping for block expressions" do
+      template = "<script>const name = `<%= @wrap.call do %><% end %>`;</script>"
+      wrap = ->(&block) { block.call || "${alert(1)}`;alert(2);//" }
+      result = evaluate_template(template, wrap: wrap)
+
+      expected = '<script>const name = `\\x24{alert(1)}\\x60;alert(2);//`;</script>'
+      assert_equal expected, result
+    end
+
+    test "script context escaping for block expressions with escape: false" do
+      template = '<script>const name = "<%= @wrap.call do %><% end %>";</script>'
+      wrap = ->(&block) { block.call || '";alert(1);//' }
+      result = evaluate_template(template, { wrap: wrap }, escape: false)
+
+      expected = '<script>const name = "\\x22;alert(1);//";</script>'
+      assert_equal expected, result
+    end
+
+    test "attribute context escaping for block expressions" do
+      template = '<div title="<%= @wrap.call do %><% end %>"></div>'
+      wrap = ->(&block) { block.call || "\" onmouseover=\"alert(1)" }
+      result = evaluate_template(template, wrap: wrap)
+
+      expected = '<div title="&quot; onmouseover=&quot;alert(1)"></div>'
+      assert_equal expected, result
+    end
+
+    test "unquoted attribute value with erb output is quoted" do
+      template = "<div class=<%= @malicious %>>Content</div>"
+      result = evaluate_template(template, malicious: "a onmouseover=alert(1)")
+
+      assert_equal '<div class="a onmouseover=alert(1)">Content</div>', result
+    end
+
+    test "unquoted attribute value with erb output and a quote is quoted and escaped" do
+      template = "<div class=btn-<%= @malicious %>>Content</div>"
+      result = evaluate_template(template, malicious: 'a" onmouseover="alert(1)')
+
+      assert_equal '<div class="btn-a&quot; onmouseover=&quot;alert(1)">Content</div>', result
+    end
+
+    test "unquoted attribute value with erb output in a conditional is quoted" do
+      template = "<div class=<% if @show %><%= @malicious %><% end %>>Content</div>"
+      result = evaluate_template(template, show: true, malicious: "a onmouseover=alert(1)")
+
+      assert_equal '<div class="a onmouseover=alert(1)">Content</div>', result
+    end
+
+    test "unquoted attribute value without erb output stays unquoted" do
+      template = "<div class=<% if @show %>active<% end %> id=static>Content</div>"
+      result = evaluate_template(template, show: true)
+
+      assert_equal "<div class=active id=static>Content</div>", result
+    end
   end
 end

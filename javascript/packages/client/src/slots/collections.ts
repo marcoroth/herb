@@ -14,7 +14,7 @@ const NUMERIC_NAME = /^\d+$/
 
 export interface CollectionsDelegate {
   building<T>(cause: BuildCause, work: () => T): T
-  scan(roots: Node | Node[], context?: ScanContext): ScanResult
+  scanWritten(nodes: Node[], context?: ScanContext): ScanResult
   recordBuilt(slot: Slot, item: Item): void
   announceItemAdded(slot: Slot, key: string, item: Item | null): void
   announceItemRemoved(slot: Slot, key: string, item: Item | null): void
@@ -138,18 +138,26 @@ export class Collections {
       return null
     }
 
-    return this.rowFragment(item)
+    return this.rowFragment(slot, item)
   }
 
-  private rowFragment(item: Item): DocumentFragment {
+  private rowFragment(slot: Slot, item: Item): DocumentFragment {
     const fragment = document.createRange().createContextualFragment("")
 
     fragment.append(outerRange(item).cloneContents())
 
-    blankSlots(fragment)
+    blankSlots(fragment, false, slot.region, (identity) => (index) => this.manifests.partsOf(identity.file, identity.version, index))
     blankSeeds(fragment)
 
     return fragment
+  }
+
+  keepRow(slot: Slot): void {
+    const [item] = this.itemsInDocumentOrder(slot)
+
+    if (item) {
+      this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(slot, item))
+    }
   }
 
   private keepItem(slot: Slot, item: Item): void {
@@ -157,7 +165,7 @@ export class Collections {
       return
     }
 
-    this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(item))
+    this.statics.park(slot.region, itemStaticsKey(slot.index), this.rowFragment(slot, item))
   }
 
   private buildItem(slot: Slot, key: string, template: DocumentFragment, anchor?: Node | null, values: SlotValues = {}, text = false): void {
@@ -176,7 +184,7 @@ export class Collections {
       prepare: (copy) => this.prepareItem(copy, slot, key),
     })
 
-    this.delegate.scan(added, { region: slot.region, slot, item: slot.item })
+    this.delegate.scanWritten(added, { region: slot.region, slot, item: slot.item })
 
     this.journal.record(slot, () => (live) => {
       const made = live.items.get(key)
@@ -272,18 +280,21 @@ export class Collections {
 
         target.parentNode?.insertBefore(copy, target)
 
-        this.delegate.scan(added, { region: live.region, slot: live, item: live.item })
+        this.delegate.scanWritten(added, { region: live.region, slot: live, item: live.item })
 
         this.delegate.announceItemAdded(live, item.key, live.items.get(item.key) ?? null)
       }
     })
 
     this.keepItem(slot, item)
-    this.delegate.announceItemRemoved(slot, item.key, item)
 
-    outerRange(item).deleteContents()
+    try {
+      this.delegate.announceItemRemoved(slot, item.key, item)
+    } finally {
+      outerRange(item).deleteContents()
 
-    slot.items.delete(item.key)
+      slot.items.delete(item.key)
+    }
   }
 
   private order(slot: Slot, keys: string[]): void {
@@ -308,14 +319,16 @@ export class Collections {
       }
     })
 
-    this.delegate.announceItemsMoving(slot, items)
+    try {
+      this.delegate.announceItemsMoving(slot, items)
+    } finally {
+      for (const item of items) {
+        end.parentNode?.insertBefore(outerRange(item).extractContents(), end)
+      }
 
-    for (const item of items) {
-      end.parentNode?.insertBefore(outerRange(item).extractContents(), end)
+      this.pruneItems(slot)
+      this.delegate.announceItemsMoved(slot, items)
     }
-
-    this.pruneItems(slot)
-    this.delegate.announceItemsMoved(slot, items)
   }
 
   addItem(slot: Slot, key: string, options: AddItemOptions = {}): Item | null {

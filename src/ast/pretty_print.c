@@ -133,7 +133,7 @@ void pretty_print_array(
 
   if (indent < 20) {
     for (size_t i = 0; i < hb_array_size(array); i++) {
-      AST_NODE_T* child = hb_array_get(array, i);
+      AST_NODE_T* child = hb_array_pointer_get(array, i);
       pretty_print_indent(buffer, indent);
       pretty_print_indent(buffer, relative_indent + 1);
 
@@ -239,7 +239,7 @@ void pretty_print_string_property(
 ) {
   hb_string_T value = hb_string("∅");
   hb_string_T escaped = HB_STRING_NULL;
-  hb_string_T quoted;
+  hb_string_T quoted = HB_STRING_NULL;
 
   if (!hb_string_is_empty(string)) {
     escaped = escape_newlines(buffer->allocator, string);

@@ -4,5 +4,5 @@ input: "{source: \"<%= capture do %>\\nbar\\n<% end %>\", options: {}}"
 ---
 _buf = ::String.new; _buf << (capture do; _buf << '
 bar
-'.freeze; end )
+'.freeze; end );
 _buf.to_s

@@ -131,6 +131,14 @@ describe("html-no-unescaped-entities", () => {
     it("allows numeric references in text content", () => {
       expectNoOffenses('<div>&#60;hello&#62;</div>')
     })
+
+    it("allows hex references in text content", () => {
+      expectNoOffenses('<div>&#x3C;hello&#x3E;</div>')
+    })
+
+    it("allows hex references with an uppercase X in text content", () => {
+      expectNoOffenses('<div>&#X3C;hello&#X3E;</div>')
+    })
   })
 
   describe("text content - unescaped &", () => {

@@ -5,6 +5,8 @@ module Herb
     class DebugVisitor < Herb::Visitor
       include Herb::Visitor::ContextAware
 
+      include Herb::Visitor::Diagnostics
+
       # : () -> bool
       def self.reads_erb_source?: () -> bool
 
@@ -82,11 +84,32 @@ module Herb
 
       def in_excluded_context?: () -> untyped
 
+      # : (untyped, untyped) { () -> untyped } -> untyped
+      def within_block: (untyped, untyped) { () -> untyped } -> untyped
+
+      def warn_about_deprecated_opt_out: (untyped opening) -> untyped
+
+      def followed_by_opt_out?: (untyped siblings, untyped index) -> untyped
+
+      def starts_with_opt_out?: (untyped body) -> untyped
+
+      def erb_comment?: (untyped node) -> untyped
+
+      def whitespace?: (untyped node, untyped pattern) -> untyped
+
+      def opt_out?: (untyped node) -> untyped
+
       # TODO: Rewrite using Prism Nodes once available
       def complex_rails_helper?: (untyped code) -> untyped
 
       # TODO: Rewrite using Prism Nodes once available
       def javascript_tag?: (untyped code) -> untyped
+
+      # : (String) -> bool
+      def head_content_output?: (String) -> bool
+
+      # : (Prism::Node?) -> bool
+      def tag_builder?: (Prism::Node?) -> bool
 
       def include_debug_disable_comment?: (untyped code) -> untyped
     end

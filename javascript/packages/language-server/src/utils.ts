@@ -10,6 +10,16 @@ export function isConfigDocument(uriOrPath: string): boolean {
 }
 
 /**
+ * The directories custom rules and rewriters are loaded from, matching the
+ * CLIs. Definitions always come from the workspace root, and the directory
+ * holding the config file is searched too when it differs. Its definitions
+ * win over root definitions of the same name.
+ */
+export function customDefinitionDirectories(root: string, config?: Config): string[] {
+  return [...new Set(config?.projectPath ? [root, config.projectPath] : [root])]
+}
+
+/**
  * Compares whole path segments, so `/app/foo` does not claim `/app/foo-bar`.
  */
 export function isPathInside(filePath: string, root: string): boolean {

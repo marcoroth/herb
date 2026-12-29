@@ -1,0 +1,6 @@
+---
+source: "Engine::EscapeTest::unquoted attribute#test_0001_default"
+input: "{source: \"<div class=btn-<%= value %> id=static></div>\", options: {}}"
+---
+_buf = ::String.new; _buf << '<div class="btn-'.freeze; _buf << ::Herb::Engine.attr((value)); _buf << '" id=static></div>'.freeze;
+_buf.to_s

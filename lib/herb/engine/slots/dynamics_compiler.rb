@@ -131,7 +131,7 @@ module Herb
         SCOPE_BUFFER = "__herb_scope" #: String
         ITEMS_BUFFER = "__herb_items" #: String
         KEY_BUFFER = "__herb_key" #: String
-        OCCURRENCE_BUFFER = "__herb_occurrence" #: String
+        OCCURRENCE_BUFFER = Visitor::VALUES_OCCURRENCE #: String
         RENDERED_BUFFER = "__herb_rendered" #: String
 
         BRANCHING_NODES = [
@@ -170,6 +170,16 @@ module Herb
             super
           ensure
             @current_attribute = previous
+          end
+
+          #: (untyped) -> void
+          def omit_attribute(node)
+            index = claim(node)
+
+            return unless index
+
+            add_code("else")
+            @tokens << [:scope, "", nil, [:absent, index]]
           end
 
           #: (untyped) -> void
@@ -565,6 +575,11 @@ module Herb
           @withheld = {} #: Hash[Integer, bool]
           @input = input
           @filename = properties[:filename]
+          @server_mode = if properties[:slot_visitor]
+                           properties[:slot_visitor].mode == :server
+                         else
+                           input.is_a?(String) && Visitor.directive_mode(input) == :server
+                         end
           @slot_visitor = properties[:slot_visitor] || Visitor.new(mode: :server, mark: false)
           @slot_visitor.state_overrides!
           visitors = [*properties[:visitors], @slot_visitor]
@@ -594,8 +609,8 @@ module Herb
         end
 
         #: (Symbol, *untyped) -> void
-        def add_scope(kind, *)
-          send(:"scope_#{kind}", *)
+        def add_scope(kind, *args)
+          send(:"scope_#{kind}", *args)
         end
 
         #: (String, Symbol?, Integer?, bool, ?nested: bool) -> void
@@ -680,7 +695,9 @@ module Herb
 
         #: (String) -> void
         def add_postamble(_postamble)
-          super("{ template: #{@slot_visitor.identifier.inspect}, " \
+          leave = @slot_visitor.region_key ? "#{@slot_visitor.region_leave_code}\n" : ""
+
+          super("#{leave}{ template: #{@slot_visitor.identifier.inspect}, " \
                 "version: #{@slot_visitor.version.inspect}, " \
                 "occurrence: #{OCCURRENCE_BUFFER}#{region_seeds}, " \
                 "slots: #{BUFFER} }\n")
@@ -699,12 +716,18 @@ module Herb
 
         #: () -> void
         def capture_occurrence
+          @src << "; #{@slot_visitor.region_enter_code}" if @slot_visitor.region_key
           @src << "; #{OCCURRENCE_BUFFER} = #{@slot_visitor.occurrence_expression};"
         end
 
         #: () -> String
         def current_scope
           @scopes.empty? ? BUFFER : "#{SCOPE_BUFFER}#{@scopes.last}"
+        end
+
+        #: (Integer) -> void
+        def scope_absent(index)
+          @src << "; " << assignment(index, "nil") << ";"
         end
 
         #: (Integer) -> void
@@ -735,7 +758,7 @@ module Herb
 
         #: () -> bool
         def server_mode?
-          @input.is_a?(String) && Visitor.directive_mode(@input) == :server
+          @server_mode
         end
 
         #: (Integer, Integer) -> bool
@@ -810,10 +833,17 @@ module Herb
 
         #: (Integer) -> void
         def scope_close_collection(index)
-          statics = item_statics(index)
-          parked = statics ? ", statics: #{statics.inspect}" : ""
+          @src << "; #{current_scope}[#{index}] = { items: #{ITEMS_BUFFER}#{index}, order: #{ITEMS_BUFFER}#{index}.keys#{parked_item_statics(index)} };"
+        end
 
-          @src << "; #{current_scope}[#{index}] = { items: #{ITEMS_BUFFER}#{index}, order: #{ITEMS_BUFFER}#{index}.keys#{parked} };"
+        #: (Integer) -> String
+        def parked_item_statics(index)
+          statics = item_statics(index)
+
+          return "" unless statics
+          return ", statics: #{statics.inspect}" unless server_mode?
+
+          ", **(#{ITEMS_BUFFER}#{index}.empty? ? {} : { statics: #{statics.inspect} })"
         end
 
         #: (Integer, String) -> void

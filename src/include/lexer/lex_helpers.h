@@ -14,7 +14,7 @@ static inline void herb_lex_to_buffer(const char* source, hb_buffer_T* output, h
   hb_array_T* tokens = herb_lex(source, allocator);
 
   for (size_t i = 0; i < hb_array_size(tokens); i++) {
-    token_T* token = hb_array_get(tokens, i);
+    token_T* token = hb_array_pointer_get(tokens, i);
 
     hb_string_T type = token_to_string(allocator, token);
     hb_buffer_append_string(output, type);

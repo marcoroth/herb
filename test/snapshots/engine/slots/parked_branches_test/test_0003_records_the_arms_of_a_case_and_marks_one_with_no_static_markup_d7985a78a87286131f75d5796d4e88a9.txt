@@ -1,0 +1,41 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0003_records the arms of a case and marks one with no static markup"
+input: |2-
+<%# herb:slots client %>
+<% case comment.status %>
+<% when "flagged" %>
+  <em>Flagged by moderators</em>
+<% when "hidden" %>
+  <%= comment.reason %>
+<% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 3,
+    "tag": "<% when \"flagged\" %>",
+    "head_line": 2,
+    "head": "<% case comment.status %>",
+    "picked_by": "server",
+    "markup": "\n  <em>Flagged by moderators</em>\n",
+    "picked_on_server": true,
+    "static": true,
+    "display": "<em>Flagged by moderators</em>"
+  },
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 1,
+    "line": 5,
+    "tag": "<% when \"hidden\" %>",
+    "head_line": 2,
+    "head": "<% case comment.status %>",
+    "picked_by": "server",
+    "markup": "\n  <!--herb-slot:1--><!--/herb-slot:1-->\n",
+    "picked_on_server": true,
+    "static": false,
+    "display": "…"
+  }
+]

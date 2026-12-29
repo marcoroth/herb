@@ -533,5 +533,9 @@ module Parser
         <% end %>
       ERB
     end
+
+    test "else and end split across CRLF line endings in the same ERB tag" do
+      assert_parsed_snapshot("<% if a %>x<% else\r\n  y\r\n end %>")
+    end
   end
 end

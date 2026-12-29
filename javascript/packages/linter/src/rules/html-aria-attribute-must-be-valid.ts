@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { ARIA_ATTRIBUTES, AttributeVisitorMixin, StaticAttributeStaticValueParams, StaticAttributeDynamicValueParams } from "../utils/rule-utils.js"
+import { ARIA_ATTRIBUTES, AttributeVisitorMixin, StaticAttributeStaticValueParams, StaticAttributeDynamicValueParams, attributeNameLocation } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, HTMLAttributeNode, ParserOptions } from "@herb-tools/core"
@@ -19,7 +19,7 @@ class AriaAttributeMustBeValid extends AttributeVisitorMixin {
 
     this.addOffense(
       `The attribute \`${attributeName}\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification.`,
-      attributeNode.location,
+      attributeNameLocation(attributeNode),
     )
   }
 }

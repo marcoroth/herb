@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest"
 import { writeFile, mkdir, rm, readFile } from "fs/promises"
-import { join } from "path"
+import { join, resolve } from "path"
 
 import { execBinary, expectExitCode } from "./cli-helpers"
 
@@ -25,6 +25,160 @@ describe("CLI reporting for files the formatter declines to format", () => {
   })
 
   afterEach(cleanup)
+
+  it.each(["format", "check", "force"])("preserves and reports non-HTML files selected by broad patterns (%s)", async (mode) => {
+    const args = mode === "format" ? [] : [`--${mode}`]
+    const configPath = join(DIRECTORY, ".herb.yml")
+    const textPath = join(DIRECTORY, "message.text.erb")
+    const rubyPath = join(DIRECTORY, "example.rb.erb")
+    const text = 'Hello <%= "reader" %>,\n\nFirst paragraph.\n\nSecond paragraph.\n'
+    const ruby = 'class <%= "Example" %>\n  def call\n    puts "hello"\n  end\nend\n'
+
+    await writeFile(configPath, `formatter:\n  enabled: ${!args.includes("--force")}\nfiles:\n  include:\n    - "**/*.erb"\n`)
+    await writeFile(textPath, text)
+    await writeFile(rubyPath, ruby)
+
+    const result = await execBinary(["--config-file", configPath, ...args, DIRECTORY])
+
+    expectExitCode(result, 0)
+    expect(await readFile(textPath, "utf-8")).toBe(text)
+    expect(await readFile(rubyPath, "utf-8")).toBe(ruby)
+    expect(result.stdout).toContain("2 skipped")
+    expect(result.stdout).toContain("non-HTML templates")
+    expect(result.stdout).toContain("message.text.erb")
+    expect(result.stdout).toContain("example.rb.erb")
+  })
+
+  it("formats a non-HTML file when an include pattern names its format", async () => {
+    const configPath = join(DIRECTORY, ".herb.yml")
+    const markdownPath = join(DIRECTORY, "notes.md.erb")
+    const textPath = join(DIRECTORY, "message.text.erb")
+    const text = "First paragraph.\n\n\n\nSecond paragraph.\n"
+
+    await writeFile(configPath, 'formatter:\n  enabled: true\n  include:\n    - "**/*.erb"\n    - "**/*.md.erb"\n')
+    await writeFile(markdownPath, "<div><p>   Not formatted   </p></div>\n")
+    await writeFile(textPath, text)
+
+    const result = await execBinary(["--config-file", configPath, DIRECTORY])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("notes.md.erb")
+    expect(result.stdout).toContain("1 formatted")
+    expect(result.stdout).toContain("1 non-HTML templates")
+    expect(await readFile(textPath, "utf-8")).toBe(text)
+  })
+
+  it.each([
+    ["a file path", "message.text.erb"],
+    ["a glob that names the format", "*.text.erb"],
+  ])("formats a non-HTML file with --force and %s", async (_description, pattern) => {
+    const textPath = join(DIRECTORY, "message.text.erb")
+
+    await writeFile(textPath, "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--force", join(DIRECTORY, pattern)])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("1 formatted")
+    expect(await readFile(textPath, "utf-8")).toBe("<div>\n  <p>Not formatted</p>\n</div>\n")
+  })
+
+  it("formats plain .erb files with the include pattern from the README", async () => {
+    const plainPath = join(DIRECTORY, "template.erb")
+    const textPath = join(DIRECTORY, "message.text.erb")
+
+    await writeFile(join(DIRECTORY, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "**/+([^.]).erb"\n')
+    await writeFile(plainPath, "<div><p>   Not formatted   </p></div>\n")
+    await writeFile(textPath, "First\n\n\n\nSecond\n")
+
+    const result = await execBinary(["."], undefined, { cwd: DIRECTORY })
+
+    expectExitCode(result, 0)
+    expect(await readFile(plainPath, "utf-8")).toBe("<div>\n  <p>Not formatted</p>\n</div>\n")
+    expect(await readFile(textPath, "utf-8")).toBe("First\n\n\n\nSecond\n")
+  })
+
+  it("formats HTML files in dot directories with --force and a broad glob", async () => {
+    const htmlPath = join(DIRECTORY, ".hidden", "page.html.erb")
+
+    await mkdir(join(DIRECTORY, ".hidden"))
+    await writeFile(htmlPath, "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--force", join(DIRECTORY, ".hidden", "*.erb")])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("1 formatted")
+  })
+
+  it("matches absolute --force globs when run from a subdirectory", async () => {
+    const subdirectory = join(DIRECTORY, "mailers")
+    const textPath = join(subdirectory, "message.text.erb")
+
+    await mkdir(subdirectory)
+    await writeFile(join(DIRECTORY, ".herb.yml"), "formatter:\n  enabled: true\n")
+    await writeFile(textPath, "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--force", join(resolve(subdirectory), "*.text.erb")], undefined, { cwd: subdirectory })
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("1 formatted")
+  })
+
+  it.each(["a*/mailers/*.text.erb", "app/mailers/*.text.erb", "./app/mailers/*.text.erb"])("matches --force %s when the project is below the working directory", async (pattern) => {
+    const mailers = join(DIRECTORY, "app", "mailers")
+
+    await mkdir(mailers, { recursive: true })
+    await writeFile(join(DIRECTORY, "app", ".herb.yml"), "formatter:\n  enabled: true\n")
+    await writeFile(join(mailers, "message.text.erb"), "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--config-file", "app/.herb.yml", "--force", pattern], undefined, { cwd: DIRECTORY })
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("1 formatted")
+  })
+
+  it("formats files outside the project when an include pattern names their format", async () => {
+    const project = join(DIRECTORY, "app")
+    const shared = join(DIRECTORY, "shared")
+
+    await mkdir(project)
+    await mkdir(shared)
+    await writeFile(join(project, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "../shared/*.text.erb"\n    - "../shared/*.erb"\n')
+    await writeFile(join(shared, "message.text.erb"), "<div><p>   Not formatted   </p></div>\n")
+    await writeFile(join(shared, "script.js.erb"), "let a = 1\n")
+
+    const result = await execBinary(["--check"], undefined, { cwd: project })
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toContain("1 unformatted")
+    expect(result.stdout).toContain("1 skipped")
+  })
+
+  it("matches --force patterns when the working directory contains glob characters", async () => {
+    const directory = join(DIRECTORY, "[app] (copy)")
+
+    await mkdir(directory)
+    await writeFile(join(directory, "message.text.erb"), "<div><p>   Not formatted   </p></div>\n")
+    await writeFile(join(directory, "[id].text.erb"), "<div><p>   Not formatted   </p></div>\n")
+
+    const result = await execBinary(["--force", "*.text.erb"], undefined, { cwd: directory })
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("2 formatted")
+  })
+
+  it("only suggests a plain --force when it would format the file", async () => {
+    const textPath = join(DIRECTORY, "message.text.erb")
+
+    await writeFile(textPath, "First\n")
+
+    const named = await execBinary([textPath])
+    const broad = await execBinary([join(DIRECTORY, "*.erb")])
+
+    expect(named.stderr).toContain("Use --force to format it anyway.")
+    expect(broad.stderr).not.toContain("Use --force to format it anyway.")
+    expect(broad.stderr).toContain("Use --force with the file path or a pattern that names the format")
+  })
 
   it("reports a file that could not be parsed instead of counting it as clean", async () => {
     await writeFile(unparseable, UNPARSEABLE_SOURCE)
@@ -71,6 +225,23 @@ describe("CLI reporting for files the formatter declines to format", () => {
     expectExitCode(result, 0)
     expect(result.stdout).not.toContain("All files are properly formatted")
     expect(result.stdout).toContain("1 skipped")
+  })
+
+  it.each([
+    ["format", []],
+    ["check", ["--check"]],
+  ])("does not claim all files are formatted when non-HTML files were skipped (%s)", async (_mode, args) => {
+    const configPath = join(DIRECTORY, ".herb.yml")
+
+    await writeFile(configPath, 'formatter:\n  enabled: true\n  include:\n    - "**/*.erb"\n')
+    await writeFile(join(DIRECTORY, "first.text.erb"), "First\n")
+    await writeFile(join(DIRECTORY, "second.text.erb"), "Second\n")
+
+    const result = await execBinary(["--config-file", configPath, ...args, DIRECTORY])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("2 skipped")
+    expect(result.stdout).not.toContain("All files are")
   })
 
   it("does not fail --check just because a file could not be parsed", async () => {

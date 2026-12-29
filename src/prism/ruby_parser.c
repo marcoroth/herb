@@ -1,4 +1,5 @@
 #include "../include/prism/ruby_parser.h"
+#include "../include/prism/prism_helpers.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -26,7 +27,7 @@ void herb_parse_ruby_to_stdout(char* source) {
   size_t length = strlen(source);
 
   pm_arena_t* arena = pm_arena_new();
-  pm_parser_t* parser = pm_parser_new(arena, (const uint8_t*) source, length, NULL);
+  pm_parser_t* parser = herb_prism_parser_new_with_options(arena, (const uint8_t*) source, length, NULL);
 
   pm_buffer_t* buffer = pm_buffer_new();
 
@@ -57,7 +58,7 @@ static const char* const RUBY_FRAGMENT_SUFFIXES[] = { "", "\nend", "", "\nend", 
 
 static bool ruby_source_parses(const char* source, size_t length) {
   pm_arena_t* arena = pm_arena_new();
-  pm_parser_t* parser = pm_parser_new(arena, (const uint8_t*) source, length, NULL);
+  pm_parser_t* parser = herb_prism_parser_new_with_options(arena, (const uint8_t*) source, length, NULL);
 
   pm_parse(parser);
   bool parses = (pm_parser_errors_size(parser) == 0);

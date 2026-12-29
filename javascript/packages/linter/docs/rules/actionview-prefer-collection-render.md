@@ -22,21 +22,13 @@ Collection rendering names the local after the partial, so when the loop passes 
 <% end %>
 ```
 
-Rendering an object directly reports the shorthand collection form instead:
-
-```erb
-<% @users.each do |user| %>
-  <%= render user %>
-<% end %>
-```
-
 ## Rationale
 
 When a partial is rendered inside a loop, Action View looks the template up and sets up a fresh local scope on every iteration. Collection rendering does that work once and then reuses it for every element, so it is meaningfully faster for anything but the shortest collections.
 
 Collection rendering also passes each element as a local named after the partial, and provides a `<partial>_counter` local, which removes the need to thread the loop variable through by hand. When the loop passes the element under a name that isn't the partial name, the suggestion adds `as:` so the partial keeps receiving the local it expects.
 
-Because the rewrite emits the partial and nothing else, this rule only fires when the loop body is exactly one output `render` and the only local passed is the block argument. Loops that wrap the partial in markup, pass extra locals, or use a block argument the partial doesn't receive are left alone, since collection rendering cannot express them.
+Because the rewrite emits the partial and nothing else, this rule only fires when the loop body is exactly one output `render` and the block argument is the only local passed or the `object:` of a named partial. Loops that wrap the partial in markup, pass extra locals, or use a block argument the partial doesn't receive are left alone, since collection rendering cannot express them.
 
 ## Examples
 
@@ -74,6 +66,14 @@ Loops that do more than render a single partial are not flagged, because collect
 <% end %>
 ```
 
+Rendering the element itself is not flagged either. `render(object)` calls `render_in` on a component instance, while `render(collection)` needs `to_partial_path` on every element, and the template does not show which one the loop holds:
+
+```erb
+<% @users.each do |user| %>
+  <%= render user %>
+<% end %>
+```
+
 ### 🚫 Bad
 
 ```erb
@@ -90,7 +90,7 @@ Loops that do more than render a single partial are not flagged, because collect
 
 ```erb
 <% @users.each do |user| %>
-  <%= render user %>
+  <%= render partial: "user", object: user %>
 <% end %>
 ```
 

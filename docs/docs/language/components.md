@@ -37,6 +37,8 @@ Wraps content the server renders from a state, and shows its `<Fallback>` while 
 
 The first response renders the content. When `city` changes, `Geo.locate(city)` has to run on the server again. The client shows the fallback in its place until the new content arrives.
 
+The first response also carries the fallback with the output of its ERB, so the client can show it without asking the server. When the `<Fragment>` sits in a conditional that did not render, the fallback carries only its static markup and its ERB does not run. If the same template renders again in that response and the `<Fragment>` renders this time, that occurrence sends the fallback with its ERB output, and the client uses it in place of the static one.
+
 | Attribute | Takes              | Does                                                         |
 |-----------|--------------------|--------------------------------------------------------------|
 | `delay`   | milliseconds       | How long to wait before the fallback appears, so a fast answer never shows it |

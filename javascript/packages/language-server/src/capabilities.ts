@@ -41,6 +41,10 @@ export class Capabilities {
     return this.client.workspace?.didChangeWatchedFiles?.dynamicRegistration === true
   }
 
+  get supportsRelativePatterns(): boolean {
+    return this.client.workspace?.didChangeWatchedFiles?.relativePatternSupport === true
+  }
+
   get supportsInlayHintRefresh(): boolean {
     return this.client.workspace?.inlayHint?.refreshSupport === true
   }

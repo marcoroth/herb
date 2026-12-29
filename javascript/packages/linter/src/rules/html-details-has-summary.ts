@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, tagNameLocation } from "../utils/rule-utils.js"
 import { getTagLocalName, isHTMLElementNode } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
@@ -21,7 +21,7 @@ class DetailsHasSummaryVisitor extends BaseRuleVisitor {
     if (!this.hasDirectSummaryChild(node)) {
       this.addOffense(
         "`<details>` element must have a direct `<summary>` child element.",
-        node.location,
+        tagNameLocation(node),
       )
     }
   }

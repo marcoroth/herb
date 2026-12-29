@@ -1,0 +1,18 @@
+---
+source: "Engine::CLITest#test_0055_slots lists the readable templates when one cannot be read"
+input: "test_0055_slots lists the readable templates when one cannot be read"
+---
+<project>/app/views/comments/_broken.html.erb
+
+No such file or directory @ rb_sysopen - <project>/app/views/comments/_broken.html.erb
+
+<project>/app/views/comments/_comment.html.erb
+
+  Line 2  picked on the server, every visitor receives every branch
+
+    <% if editable %>
+      <a href="/edit">Edit</a>
+
+  1 conditional picked on the server, 0 picked by `herb:state`.
+
+1 template in client mode, 1 conditional picked on the server.

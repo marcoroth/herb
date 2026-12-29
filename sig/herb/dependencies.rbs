@@ -1,0 +1,14 @@
+# Generated from lib/herb/dependencies.rb with RBS::Inline
+
+module Herb
+  module Dependencies
+    # : (*String gems) -> void
+    def self.ensure_installed: (*String gems) -> void
+
+    # : () -> bool
+    def self.bundled?: () -> bool
+
+    # : (Array[String]) -> void
+    def self.refuse_bundle_replacement: (Array[String]) -> void
+  end
+end
