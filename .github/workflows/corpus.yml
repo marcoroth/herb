@@ -682,12 +682,16 @@ jobs:
             --head "$HEAD_SHA" \
             --out linter-comment.md
 
+      - name: Mark the comparison as complete
+        run: touch linter-comparison-complete
+
       - name: Upload the comment
-        if: hashFiles('linter-comment.md') != ''
         uses: actions/upload-artifact@v7
         with:
           name: corpus-comment-linter
-          path: linter-comment.md
+          path: |-
+            linter-comment.md
+            linter-comparison-complete
           retention-days: 1
 
       - name: Job summary
@@ -941,8 +945,9 @@ jobs:
       - name: Comment the outcome changes
         if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/comment.md') != ''
         run: |-
-          existing=$(gh api "repos/$GH_REPO/issues/$NUMBER/comments" \
-            --jq 'map(select(.body | contains("<!-- corpus-report -->"))) | .[0].id // empty')
+          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-report -->"))) | .id')
+          existing=${comments%%$'\n'*}
 
           if [ -n "$existing" ]; then
             gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comments/comment.md >/dev/null
@@ -957,8 +962,9 @@ jobs:
       - name: Comment the performance change
         if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/performance-comparison-complete') != ''
         run: |-
-          existing=$(gh api "repos/$GH_REPO/issues/$NUMBER/comments" \
-            --jq 'map(select(.body | contains("<!-- corpus-performance-report -->"))) | .[0].id // empty')
+          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-performance-report -->"))) | .id')
+          existing=${comments%%$'\n'*}
 
           if [ ! -f comments/performance-comment.md ]; then
             if [ -n "$existing" ]; then
@@ -976,7 +982,7 @@ jobs:
           fi
 
       - name: Comment the linter offenses
-        if: (!cancelled()) && steps.download.outcome == 'success' && needs.linter.result == 'success'
+        if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/linter-comparison-complete') != ''
         run: |-
           comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id')
