@@ -99,7 +99,7 @@ module Herb
       #
       #: () -> Array[Change]
       def upgrade_version
-        source = @store.read
+        source = read
         change = version_change(load_config(source)["version"])
 
         write(write_change(source, change))
@@ -109,7 +109,7 @@ module Herb
 
       #: (?overwrite: bool) -> Array[Change]
       def apply(overwrite: true)
-        source = @store.read
+        source = read
         current = load_config(source)
         applicable = changes_for(current).select { |change| overwrite || change.missing? }
 
@@ -124,9 +124,16 @@ module Herb
 
       private
 
+      #: () -> String
+      def read
+        @store.read
+      rescue ParseError => e
+        raise_unloadable(e)
+      end
+
       #: () -> Hash[String, untyped]
       def config
-        load_config(@store.read)
+        load_config(read)
       end
 
       #: (Hash[String, untyped]) -> Array[Change]
@@ -157,7 +164,12 @@ module Herb
       def load_config(yaml)
         Configuration.parse(yaml)
       rescue ParseError => e
-        raise Error, "Invalid YAML in #{path}: #{e.message}"
+        raise_unloadable(e)
+      end
+
+      #: (ParseError) -> bot
+      def raise_unloadable(error)
+        raise Error, "Could not load #{path}: #{error.message}"
       end
 
       #: (Hash[String, untyped]) -> Change?

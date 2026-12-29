@@ -15,7 +15,7 @@ module Herb
 
       #: () -> String
       def read
-        File.exist?(@path) ? File.read(@path, mode: "r:bom|utf-8") : ""
+        File.exist?(@path) ? Configuration.read(@path) : ""
       end
 
       #: (String) -> void

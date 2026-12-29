@@ -801,6 +801,30 @@ class ConfigurationTest < Minitest::Spec
     assert_equal true, config.engine_option("strict", true)
   end
 
+  test "a config file that is a named pipe or a directory is not read" do
+    path = File.join(@temp_dir, ".herb.yml")
+
+    [-> { File.mkfifo(path) }, -> { FileUtils.rm(path) && FileUtils.mkdir(path) }].each do |create|
+      create.call
+
+      config = nil
+      error = nil
+
+      _output, warning = capture_io do
+        loading = Thread.new do
+          config = Herb::Configuration.load(@temp_dir)
+          error = assert_raises(Herb::Configuration::ParseError) { Herb::Configuration.load!(@temp_dir) }
+        end
+
+        loading.join(2) || loading.kill
+      end
+
+      assert_equal "Warning: Could not load #{path}: expected a regular file\n", warning
+      assert_equal "expected a regular file", error&.message
+      assert_equal "ruby", config&.framework
+    end
+  end
+
   test "parser_options is empty without a parser section" do
     config = Herb::Configuration.load(@temp_dir)
 

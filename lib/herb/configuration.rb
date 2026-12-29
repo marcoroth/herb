@@ -265,6 +265,15 @@ module Herb
         @default ||= new
       end
 
+      # Raises a `ParseError` for anything but a regular file. Reading a named pipe would block.
+      #
+      #: (String) -> String
+      def read(path)
+        raise ParseError, "expected a regular file" unless File.file?(path)
+
+        File.read(path, mode: "r:bom|utf-8")
+      end
+
       #: (String, ?filename: String?) -> Hash[String, untyped]
       def parse(source, filename: nil)
         config = YAML.safe_load(source, permitted_classes: [Symbol], aliases: true, filename: filename)
@@ -344,14 +353,14 @@ module Herb
       return {} unless @config_path&.exist?
 
       begin
-        source = File.read(@config_path, mode: "r:bom|utf-8")
+        source = self.class.read(@config_path.to_s)
         @source = source
 
         self.class.parse(source, filename: @config_path.to_s)
       rescue ParseError => e
         raise if @strict
 
-        warn "Warning: Invalid YAML in #{@config_path}: #{e.message}"
+        warn "Warning: Could not load #{@config_path}: #{e.message}"
 
         {}
       end

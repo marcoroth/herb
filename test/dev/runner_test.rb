@@ -432,6 +432,29 @@ module Dev
       end
     end
 
+    test "a .herb.yml replaced by a named pipe keeps the previous configuration" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        config_path = File.join(root, ".herb.yml")
+        File.write(config_path, "framework: ruby\n")
+
+        runner = Herb::Dev::Runner.new(path: root)
+        config = Herb::Configuration.load(root)
+        pipeline = Herb::Dev::Pipeline.new(server: FakeWebSocket.new, configuration: config, compiler: -> {})
+        watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| runner.send(:reload_config, event, watcher, pipeline) }
+
+        File.delete(config_path)
+        File.mkfifo(config_path)
+
+        output, = capture_io do
+          handling = Thread.new { watcher.send(:handle, Struct.new(:kind, :path).new("created", config_path)) }
+          handling.join(2) || handling.kill
+        end
+
+        assert_equal "    TIME ✗ config  .herb.yml (not reloaded: expected a regular file)\n", output.gsub(/\d\d:\d\d:\d\d\.\d+/, "TIME")
+      end
+    end
+
     test "a repeated event for unchanged content emits nothing from the watcher" do
       directory = Dir.mktmpdir("herb_dev_runner_test")
       path = File.join(directory, "index.html.erb")

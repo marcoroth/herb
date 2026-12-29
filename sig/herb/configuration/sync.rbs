@@ -78,6 +78,9 @@ module Herb
 
       private
 
+      # : () -> String
+      def read: () -> String
+
       # : () -> Hash[String, untyped]
       def config: () -> Hash[String, untyped]
 
@@ -95,6 +98,9 @@ module Herb
 
       # : (String) -> Hash[String, untyped]
       def load_config: (String) -> Hash[String, untyped]
+
+      # : (ParseError) -> bot
+      def raise_unloadable: (ParseError) -> bot
 
       # : (Hash[String, untyped]) -> Change?
       def framework_change: (Hash[String, untyped]) -> Change?

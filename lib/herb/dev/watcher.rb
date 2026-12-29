@@ -215,8 +215,8 @@ module Herb
 
       #: () -> String?
       def read_config
-        File.read(@config_path, mode: "r:bom|utf-8") if File.file?(@config_path)
-      rescue SystemCallError
+        Herb::Configuration.read(@config_path)
+      rescue Herb::Configuration::ParseError, SystemCallError
         nil
       end
 

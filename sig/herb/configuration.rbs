@@ -125,6 +125,11 @@ module Herb
 
     def self.default: () -> untyped
 
+    # Raises a `ParseError` for anything but a regular file. Reading a named pipe would block.
+    #
+    # : (String) -> String
+    def self.read: (String) -> String
+
     # : (String, ?filename: String?) -> Hash[String, untyped]
     def self.parse: (String, ?filename: String?) -> Hash[String, untyped]
 

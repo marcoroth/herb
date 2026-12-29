@@ -202,6 +202,23 @@ module Configuration
       assert_equal "framework: ruby\nparser:\n  ruby_version: \"#{CURRENT}\"\n", File.read(target)
     end
 
+    test "refuses a config file that is a named pipe" do
+      File.mkfifo(config_path)
+      messages = []
+
+      capture_io do
+        syncing = Thread.new do
+          [:changes, :apply, :upgrade_version].each do |name|
+            messages << assert_raises(Herb::Configuration::Sync::Error) { sync.public_send(name) }.message
+          end
+        end
+
+        syncing.join(2) || syncing.kill
+      end
+
+      assert_equal ["Could not load #{config_path}: expected a regular file"] * 3, messages
+    end
+
     test "says which gem is missing" do
       message = "Herb needs the `yerba` gem. Add `gem \"yerba\"` to the Gemfile."
 
