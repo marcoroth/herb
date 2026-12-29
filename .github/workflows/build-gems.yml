@@ -121,8 +121,7 @@ jobs:
     if: github.event_name == 'release' && github.repository_owner == 'marcoroth'
     needs: build
     timeout-minutes: 30
-    # TODO: Go back to ubuntu-latest
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       id-token: write
