@@ -1,6 +1,5 @@
 #include "include/parser/parser.h"
 #include "include/analyze/action_view/tag_helper_handler.h"
-#include "include/ast/ast_node.h"
 #include "include/ast/ast_nodes.h"
 #include "include/errors.h"
 #include "include/lexer/lexer.h"
@@ -9,7 +8,6 @@
 #include "include/lexer/token_matchers.h"
 #include "include/lib/hb_array.h"
 #include "include/lib/hb_string.h"
-#include "include/lib/string.h"
 #include "include/parser/dot_notation.h"
 #include "include/parser/parser_helpers.h"
 #include "include/util/html_util.h"
@@ -19,7 +17,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 #define MAX_CONSECUTIVE_ERRORS 10
 static void parser_parse_in_data_state(parser_T* parser, hb_array_T* children, hb_array_T** errors);

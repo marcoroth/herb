@@ -15,7 +15,6 @@
 #include "../../include/location/position.h"
 #include "../../include/parser/parser_helpers.h"
 #include "../../include/util/html_util.h"
-#include "../../include/util/utf8.h"
 #include "../../include/util/util.h"
 #include "../../include/visitor.h"
 

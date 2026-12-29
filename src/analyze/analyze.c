@@ -1,5 +1,4 @@
 #include "../include/analyze/analyze.h"
-#include "../include/analyze/action_view/tag_helper_handler.h"
 #include "../include/analyze/action_view/tag_helpers.h"
 #include "../include/analyze/analyzed_ruby.h"
 #include "../include/analyze/builders.h"

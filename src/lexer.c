@@ -2,7 +2,6 @@
 #include "include/lexer/lexer_peek_helpers.h"
 #include "include/lexer/token.h"
 #include "include/lib/hb_string.h"
-#include "include/macros.h"
 #include "include/prism/ruby_parser.h"
 #include "include/util/utf8.h"
 #include "include/util/util.h"

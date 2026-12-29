@@ -21,7 +21,7 @@ bool parser_check_matching_tag(const parser_T* parser, hb_string_T tag_name) {
   if (hb_array_size(parser->open_tags_stack) == 0) { return false; }
 
   token_T* top_token = hb_array_pointer_last(parser->open_tags_stack);
-  if (top_token == NULL || hb_string_is_empty(top_token->value)) { return false; };
+  if (top_token == NULL || hb_string_is_empty(top_token->value)) { return false; }
 
   return hb_string_equals_case_insensitive(top_token->value, tag_name);
 }

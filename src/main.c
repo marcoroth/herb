@@ -15,7 +15,6 @@
 #include "include/lib/hb_arena_debug.h"
 #include "include/lib/hb_buffer.h"
 #include "include/lib/string.h"
-#include "include/macros.h"
 #include "include/prism/ruby_parser.h"
 #include "include/util/io.h"
 
