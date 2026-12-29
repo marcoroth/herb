@@ -25,6 +25,7 @@ include = [
   "vendor/prism/LICENSE.md",
   "build.rs",
   "Cargo.toml",
+  "LICENSE.txt",
   "README.md"
 ]
 
