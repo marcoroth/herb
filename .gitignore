@@ -9,6 +9,7 @@ docs/docs/linter/rules/
 # Herb output
 /herb
 /run_herb_tests
+/build/run_herb_tests_sanitize
 /bench_allocs
 
 # Herb Ruby extension

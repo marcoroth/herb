@@ -29,7 +29,7 @@ jobs:
 
       - name: Install APT dependencies
         timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends libclang-rt-23-dev llvm-23
 
       - name: Install valgrind
         timeout-minutes: 5
@@ -107,6 +107,11 @@ jobs:
 
       - name: Run C tests
         run: ./run_herb_tests
+
+      - name: Run C tests with sanitizers
+        env:
+          ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-23/bin/llvm-symbolizer
+        run: make -j4 test_sanitize
 
       - name: Run allocation benchmark
         run: make bench_allocs
