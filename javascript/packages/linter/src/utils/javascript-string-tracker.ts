@@ -18,7 +18,7 @@ export class JavaScriptStringTracker {
 
   /** Records a value rendered by ERB, so a following `/` is read as division. */
   pushValue(): void {
-    if (this.state === "code") this.code += "value"
+    if (this.state === "code") this.appendCode("value")
   }
 
   push(source: string): void {
@@ -51,7 +51,7 @@ export class JavaScriptStringTracker {
             if (depth >= 0 && character === "{") this.braceDepths[depth]++
             if (depth >= 0 && character === "}") this.braceDepths[depth]--
 
-            this.code += character
+            this.appendCode(character)
           }
 
           break
@@ -74,7 +74,7 @@ export class JavaScriptStringTracker {
           } else if (character === "$" && next === "{") {
             this.braceDepths.push(0)
             this.state = "code"
-            this.code += "{"
+            this.appendCode("{")
             index++
           }
 
@@ -112,6 +112,13 @@ export class JavaScriptStringTracker {
 
   private closeLiteral(): void {
     this.state = "code"
-    this.code += "value"
+    this.appendCode("value")
+  }
+
+  /** Keeps only the end of the code, which is all `REGEX_PRECEDERS` looks at. */
+  private appendCode(source: string): void {
+    if (/^\s$/.test(source) && /\s$/.test(this.code)) return
+
+    this.code = (this.code + source).slice(-16)
   }
 }
