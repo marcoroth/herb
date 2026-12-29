@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "json"
+require "open3"
 
 class DependenciesTest < Minitest::Spec
   test "ensure_installed requires available gems without loading bundler/inline" do
@@ -34,5 +36,43 @@ class DependenciesTest < Minitest::Spec
     ensure
       Bundler.instance_variable_set(:@definition, definition)
     end
+  end
+
+  test "ensure_installed keeps the installed Prism version when it installs a missing gem" do
+    assert_equal [["herb-test-gem", nil], ["prism", "1.9.0"]], inline_gems_for("herb-test-gem", prism_version: "1.9.0")
+  end
+
+  test "ensure_installed leaves Prism out when it is a default gem or not installed" do
+    assert_equal [["herb-test-gem", nil]], inline_gems_for("herb-test-gem", prism_version: nil)
+  end
+
+  def inline_gems_for(name, prism_version:)
+    script = <<~RUBY
+      require "json"
+
+      $LOADED_FEATURES << File.join(RbConfig::CONFIG["rubylibdir"], "bundler/inline.rb")
+
+      require #{File.expand_path("../lib/herb/dependencies", __dir__).inspect}
+
+      Herb::Dependencies.define_singleton_method(:installed_prism_version) { #{prism_version.inspect} }
+
+      recorder = Class.new do
+        def gems = @gems ||= []
+        def source(_url) = nil
+        def gem(name, version = nil) = gems << [name, version]
+      end.new
+
+      define_method(:gemfile) { |*_arguments, **_options, &block| recorder.instance_eval(&block) }
+
+      Herb::Dependencies.ensure_installed(#{name.inspect})
+
+      print recorder.gems.to_json
+    RUBY
+
+    output, status = Bundler.with_unbundled_env { Open3.capture2(RbConfig.ruby, "-W0", "-e", script) }
+
+    assert_predicate status, :success?
+
+    JSON.parse(output)
   end
 end

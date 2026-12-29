@@ -9,6 +9,12 @@ module Herb
     def self.bundled?: () -> bool
 
     # : (Array[String]) -> void
+    def self.install_inline: (Array[String]) -> void
+
+    # : () -> String?
+    def self.installed_prism_version: () -> String?
+
+    # : (Array[String]) -> void
     def self.refuse_bundle_replacement: (Array[String]) -> void
   end
 end

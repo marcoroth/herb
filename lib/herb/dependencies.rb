@@ -17,8 +17,19 @@ module Herb
 
       @inline_gemfile = true
 
+      install_inline(missing)
+    end
+
+    #: () -> bool
+    def self.bundled?
+      !!(defined?(Bundler) && Bundler.instance_variable_get(:@definition))
+    end
+
+    #: (Array[String]) -> void
+    def self.install_inline(missing)
       require "bundler/inline"
 
+      prism_version = installed_prism_version
       verbose = $VERBOSE
       $VERBOSE = nil
 
@@ -26,15 +37,20 @@ module Herb
         gemfile(true, quiet: true) do # steep:ignore
           source "https://rubygems.org" # steep:ignore
           missing.each { |name| gem name }
+          gem "prism", prism_version if prism_version
         end
       ensure
         $VERBOSE = verbose
       end
     end
 
-    #: () -> bool
-    def self.bundled?
-      !!(defined?(Bundler) && Bundler.instance_variable_get(:@definition))
+    #: () -> String?
+    def self.installed_prism_version
+      specification = Gem::Specification.find_by_name("prism")
+
+      specification.version.to_s unless specification.default_gem? # steep:ignore
+    rescue LoadError
+      nil
     end
 
     #: (Array[String]) -> void
@@ -45,6 +61,6 @@ module Herb
       raise LoadError, "Herb needs the #{names} #{missing.one? ? "gem" : "gems"}. Add #{additions} to the Gemfile."
     end
 
-    private_class_method :refuse_bundle_replacement
+    private_class_method :install_inline, :installed_prism_version, :refuse_bundle_replacement
   end
 end
