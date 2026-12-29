@@ -19,22 +19,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends libclang-rt-23-dev llvm-23
+        timeout-minutes: 10
+        uses: ./.github/actions/install-apt-packages
+        with:
+          packages: check clang-23 clang-format-23 clang-tidy-23 libclang-rt-23-dev llvm-23
 
       - name: Install valgrind
         timeout-minutes: 5
         run: |-
-          sudo apt install -y libc6-dbg
+          sudo apt-get install -y libc6-dbg || (sudo apt-get update && sudo apt-get install -y libc6-dbg)
           sudo snap install --classic valgrind
 
       - name: Set up Ruby

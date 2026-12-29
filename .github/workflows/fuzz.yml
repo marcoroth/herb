@@ -45,17 +45,11 @@ jobs:
       - name: Clone corpus
         run: git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: sudo apt-get install -y --no-install-recommends clang-23 libclang-rt-23-dev llvm-23
+        timeout-minutes: 10
+        uses: ./.github/actions/install-apt-packages
+        with:
+          packages: clang-23 libclang-rt-23-dev llvm-23
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1

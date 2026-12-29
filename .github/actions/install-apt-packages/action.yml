@@ -1,0 +1,44 @@
+name: Install APT packages
+description: Installs APT packages, including LLVM, from the Actions cache and only contacts the APT servers when the cache is missing
+
+inputs:
+  packages:
+    description: Space-separated packages to install, defaults to the Aptfile without emscripten
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve packages
+      id: resolve
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |-
+        packages="${PACKAGES:-$(grep -v emscripten Aptfile | xargs)}"
+
+        echo "packages=$packages" >> "$GITHUB_OUTPUT"
+        echo "digest=$(echo "$packages" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+    - name: Restore packages
+      id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: /tmp/apt-packages
+        key: apt-${{ steps.resolve.outputs.image }}-${{ runner.arch }}-${{ steps.resolve.outputs.digest }}-${{ hashFiles('.github/actions/install-apt-packages/*') }}
+
+    - name: Install packages
+      id: install
+      shell: bash
+      env:
+        PACKAGES: ${{ steps.resolve.outputs.packages }}
+        PACKAGES_DIR: /tmp/apt-packages
+      run: $GITHUB_ACTION_PATH/install.sh
+
+    - name: Save packages
+      if: steps.restore.outputs.cache-hit != 'true' && steps.install.outputs.downloaded == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: /tmp/apt-packages
+        key: ${{ steps.restore.outputs.cache-primary-key }}
