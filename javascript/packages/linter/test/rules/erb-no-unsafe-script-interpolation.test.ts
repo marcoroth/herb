@@ -8,7 +8,9 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoUnsafeScriptInterpolationRule)
 
 const MESSAGE = "Unsafe ERB output in `<script>` tag. Use `.to_json` to safely serialize values into JavaScript."
-const ESCAPE_JS_MESSAGE = "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position."
+const ESCAPE_JS_MESSAGE = "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position outside of quotes."
+
+const INSIDE_STRING_MESSAGE = "Avoid `.to_json` inside a JavaScript string or template literal. It returns a complete JavaScript value and is only safe outside of quotes."
 
 describe("ERBNoUnsafeScriptInterpolationRule", () => {
   describe("unsafe", () => {
@@ -522,6 +524,45 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
           const name = <%= @name %>;
         <% end if show? %>
       `)
+    })
+  })
+
+  describe("serialized output inside strings", () => {
+    test.each([
+      "`<%== @name.to_json %>`",
+      "'<%== @name.to_json %>'",
+      "\"<%== @name.to_json %>\"",
+      "`${greet(\"<%= @name.to_json %>\")}`",
+      "`${ {a: 1}.a } <%= @name.to_json %>`",
+      "'\\' <%= @name.to_json %>'",
+      "/'/.source + '<%= raw json_escape(@name.to_json) %>'",
+    ])("is not allowed in %s", (expression) => {
+      expectError(INSIDE_STRING_MESSAGE)
+
+      assertOffenses(`<script>\n  const a = ${expression};\n</script>`)
+    })
+
+    test("is not allowed inside a string in javascript_tag", () => {
+      expectError(INSIDE_STRING_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          const name = "<%= @name.to_json %>";
+        <% end %>
+      `)
+    })
+
+    test.each([
+      "`${<%= @name.to_json %>}`",
+      "['a', <%= @name.to_json %>]",
+      "\"it's\" + <%= @name.to_json %>",
+      "/[\"']/.test(<%= @name.to_json %>)",
+      "<%= @a.to_json %> / 2 + '/' + <%= @b.to_json %>",
+      "1 /* don't */ + <%= @name.to_json %>",
+      "1 // don't\n  + <%= @name.to_json %>",
+      "<% if a %>'x'<% else %>'y'<% end %> + <%= @name.to_json %>",
+    ])("is allowed outside of strings in %s", (expression) => {
+      expectNoOffenses(`<script>\n  const a = ${expression};\n</script>`)
     })
   })
 })

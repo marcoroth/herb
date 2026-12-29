@@ -1,5 +1,6 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor, isJavaScriptTagBlock, javaScriptTagBlockContent } from "../utils/rule-utils.js"
+import { JavaScriptStringTracker } from "../utils/javascript-string-tracker.js"
 import { PrismVisitor } from "@herb-tools/core"
 
 import {
@@ -9,6 +10,8 @@ import {
   isERBNode,
   isERBOutputNode,
   isHTMLOpenTagNode,
+  isHTMLTextNode,
+  isLiteralNode,
   isPrismNodeType,
 } from "@herb-tools/core"
 
@@ -25,16 +28,32 @@ const ESCAPE_JAVASCRIPT_METHOD_NAMES = new Set([
   "escape_javascript",
 ])
 
-class EscapeJavascriptCallDetector extends PrismVisitor {
-  public hasEscapeJavascriptCall = false
+const TO_JSON_METHOD_NAMES = new Set([
+  "to_json",
+])
+
+class MethodCallDetector extends PrismVisitor {
+  public hasCall = false
+
+  constructor(private readonly methodNames: Set<string>) {
+    super()
+  }
 
   visitCallNode(node: PrismNode): void {
-    if (ESCAPE_JAVASCRIPT_METHOD_NAMES.has(node.name)) {
-      this.hasEscapeJavascriptCall = true
+    if (this.methodNames.has(node.name)) {
+      this.hasCall = true
     }
 
     this.visitChildNodes(node)
   }
+}
+
+function hasMethodCall(node: PrismNode | null | undefined, methodNames: Set<string>): boolean {
+  const detector = new MethodCallDetector(methodNames)
+
+  if (node) detector.visit(node)
+
+  return detector.hasCall
 }
 
 function isSerializedOutput(node: PrismNode | null | undefined): boolean {
@@ -113,32 +132,42 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
     this.checkNodesForUnsafeOutput(node.body)
   }
 
-  private checkNodesForUnsafeOutput(nodes: Node[]): void {
+  private checkNodesForUnsafeOutput(nodes: Node[], javaScript = new JavaScriptStringTracker()): void {
     for (const child of nodes) {
-      if (isERBNode(child) && isERBOutputNode(child)) {
-        this.checkOutputNode(child as ERBContentNode)
+      if (isLiteralNode(child) || isHTMLTextNode(child)) {
+        javaScript.push(child.content)
       }
 
-      this.checkNodesForUnsafeOutput(child.compactChildNodes())
+      if (isERBNode(child) && isERBOutputNode(child)) {
+        this.checkOutputNode(child as ERBContentNode, javaScript.insideString)
+        javaScript.pushValue()
+      }
+
+      this.checkNodesForUnsafeOutput(child.compactChildNodes(), javaScript)
     }
   }
 
-  private checkOutputNode(node: ERBContentNode): void {
+  private checkOutputNode(node: ERBContentNode, insideString: boolean): void {
     if (this.checkedNodes.has(node)) return
 
     this.checkedNodes.add(node)
 
     const prismNode = node.prismNode
 
-    if (isSerializedOutput(prismNode)) return
+    if (isSerializedOutput(prismNode)) {
+      if (insideString && hasMethodCall(prismNode, TO_JSON_METHOD_NAMES)) {
+        this.addOffense(
+          "Avoid `.to_json` inside a JavaScript string or template literal. It returns a complete JavaScript value and is only safe outside of quotes.",
+          node.location,
+        )
+      }
 
-    const detector = new EscapeJavascriptCallDetector()
+      return
+    }
 
-    if (prismNode) detector.visit(prismNode)
-
-    if (detector.hasEscapeJavascriptCall) {
+    if (hasMethodCall(prismNode, ESCAPE_JAVASCRIPT_METHOD_NAMES)) {
       this.addOffense(
-        "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position.",
+        "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position outside of quotes.",
         node.location,
       )
 
