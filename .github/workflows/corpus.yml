@@ -49,6 +49,9 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Install the `parallel` gem
+        run: gem install parallel --no-document
+
       - name: Install the last released gem
         id: release
         if: github.event_name != 'pull_request'
