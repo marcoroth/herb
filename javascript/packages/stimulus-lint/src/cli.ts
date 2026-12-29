@@ -28,7 +28,7 @@ class StimulusFileProcessor extends FileProcessor {
 
     const baseResults = await this.parentProcessor.processFiles(files, formatOption, context)
 
-    const isDisabled = (ruleName: string) => !context?.allRules && context?.config?.linter?.rules?.[ruleName]?.enabled === false
+    const isDisabled = (ruleName: string) => !context?.allRules && context?.config?.isRuleDisabled(ruleName)
     const stimulusRules = defaultRules.filter(({ ruleName }) => context?.only ? context.only.includes(ruleName) : !isDisabled(ruleName))
     const stimulusLinter = new StimulusLinter(Herb, stimulusRules, this.stimulusProject)
 

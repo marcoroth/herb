@@ -41,4 +41,23 @@ describe("--disable", { timeout: 30_000 }, () => {
     expect(run("index.html.erb", "--simple", "--only", rule).stdout).toContain(rule)
     expect(run("index.html.erb", "--simple", "--all-rules").stdout).toContain(rule)
   })
+
+  test("honors all.enabled for Stimulus rules and allows overrides", () => {
+    const rule = "stimulus-data-controller-valid"
+    const configPath = join(directory, ".herb.yml")
+    const config = "linter:\n  rules:\n    all:\n      enabled: false\n"
+
+    writeFileSync(configPath, config)
+
+    const { stdout, status } = run("index.html.erb", "--simple")
+
+    expect(stdout).not.toContain(rule)
+    expect(status).toBe(0)
+    expect(run("index.html.erb", "--simple", "--only", rule).stdout).toContain(rule)
+    expect(run("index.html.erb", "--simple", "--all-rules").stdout).toContain(rule)
+
+    writeFileSync(configPath, `${config}    ${rule}:\n      enabled: true\n`)
+
+    expect(run("index.html.erb", "--simple").stdout).toContain(rule)
+  })
 })
