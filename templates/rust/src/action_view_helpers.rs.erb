@@ -105,7 +105,7 @@ static <%= helper.constant_name %>_IMPLICIT_ATTR: HelperImplicitAttribute = Help
   source: "<%= helper.implicit_attribute.source %>",
   source_with_block: <%= helper.implicit_attribute.source_with_block ? "Some(\"#{helper.implicit_attribute.source_with_block}\")" : "None" %>,
   wrapper: "<%= helper.implicit_attribute.wrapper %>",
-  skip_wrapping_for: &[<%= helper.implicit_attribute.skip_wrapping_for.map { |s| "\"#{s}\"" }.join(", ") %>],
+  skip_wrapping_for: &[<%= helper.implicit_attribute.skip_wrapping_for.map { |tag_name| "\"#{tag_name}\"" }.join(", ") %>],
 };
 
 <%- end -%>
@@ -143,22 +143,22 @@ static REGISTRY: [HelperEntry; <%= helpers.size %>] = [
     implicit_attribute: <%= helper.implicit_attribute? ? "Some(&#{helper.constant_name}_IMPLICIT_ATTR)" : "None" %>,
     content: <%= helper.content? ? "Some(&#{helper.constant_name}_CONTENT)" : "None" %>,
     arguments: &[
-    <%- helper.arguments.each do |arg| -%>
-      HelperArgument { name: "<%= arg.name %>", position: <%= arg.position %>, argument_type: "<%= arg.type_display %>", optional: <%= arg.optional %>, default: <%= arg.default ? "Some(\"#{arg.escaped_default}\")" : "None" %>, splat: <%= arg.splat %>, description: "<%= arg.escaped_description %>" },
+    <%- helper.arguments.each do |argument| -%>
+      HelperArgument { name: "<%= argument.name %>", position: <%= argument.position %>, argument_type: "<%= argument.type_display %>", optional: <%= argument.optional %>, default: <%= argument.default ? "Some(\"#{argument.escaped_default}\")" : "None" %>, splat: <%= argument.splat %>, description: "<%= argument.escaped_description %>" },
     <%- end -%>
     ],
     options: &[
-    <%- helper.options.each do |opt| -%>
-      HelperOption { name: "<%= opt.name %>", option_type: "<%= opt.type_display %>", maps_to: <%= opt.maps_to ? "Some(\"#{opt.maps_to}\")" : "None" %>, description: "<%= opt.escaped_description %>" },
+    <%- helper.options.each do |option| -%>
+      HelperOption { name: "<%= option.name %>", option_type: "<%= option.type_display %>", maps_to: <%= option.maps_to ? "Some(\"#{option.maps_to}\")" : "None" %>, description: "<%= option.escaped_description %>" },
     <%- end -%>
     ],
     block_arguments: &[
-    <%- helper.block_arguments.each do |arg| -%>
-      HelperBlockArgument { name: "<%= arg.name %>", position: <%= arg.position %>, argument_type: "<%= arg.type_display %>", optional: <%= arg.optional %>, description: "<%= arg.escaped_description %>" },
+    <%- helper.block_arguments.each do |argument| -%>
+      HelperBlockArgument { name: "<%= argument.name %>", position: <%= argument.position %>, argument_type: "<%= argument.type_display %>", optional: <%= argument.optional %>, description: "<%= argument.escaped_description %>" },
     <%- end -%>
     ],
     special_behaviors: &[<%= helper.special_behaviors.map { |b| "\"#{b}\"" }.join(", ") %>],
-    aliases: &[<%= helper.aliases.map { |a| "\"#{a}\"" }.join(", ") %>],
+    aliases: &[<%= helper.aliases.map { |alias_name| "\"#{alias_name}\"" }.join(", ") %>],
   },
 <%- end -%>
 ];

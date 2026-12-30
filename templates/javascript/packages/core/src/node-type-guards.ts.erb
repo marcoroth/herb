@@ -38,7 +38,7 @@ export function isHTMLNode(node: Node | null | undefined): node is HTMLNode {
   if (!node) return false
 
 <%- html_nodes = nodes.select(&:html?) -%>
-  return <%= html_nodes.map { |n| "is#{n.name}(node)" }.join(" ||\n         ") %>
+  return <%= html_nodes.map { |node| "is#{node.name}(node)" }.join(" ||\n         ") %>
 }
 
 /**
@@ -48,7 +48,7 @@ export function isERBNode(node: Node | null | undefined): node is ERBNode {
   if (!node) return false
 
 <%- erb_nodes = nodes.select(&:erb_tag?) -%>
-  return <%= erb_nodes.map { |n| "is#{n.name}(node)" }.join(" ||\n         ") %>
+  return <%= erb_nodes.map { |node| "is#{node.name}(node)" }.join(" ||\n         ") %>
 }
 
 /**

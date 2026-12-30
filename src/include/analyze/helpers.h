@@ -41,7 +41,7 @@ bool control_role_split_offset(
   uint32_t* offset
 );
 
-bool has_error_message(analyzed_ruby_T* anlayzed, const char* message);
+bool has_error_message(analyzed_ruby_T* analyzed, const char* message);
 
 bool is_do_block(const uint8_t* source, pm_location_t opening_location);
 bool is_brace_block(const uint8_t* source, pm_location_t opening_location);

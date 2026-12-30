@@ -76,20 +76,20 @@ static void print_box_bottom(void) {
 
 HERB_PRINTF_FUNCTION(1, 2) static void print_box_line(const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   printf("║%s%*s║\n", line, BOX_WIDTH - length, "");
 }
 
 HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_centered(const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   int total_padding = BOX_WIDTH - length;
   int left_padding = total_padding / 2;
@@ -100,10 +100,10 @@ HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_centered(const char* forma
 
 HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_with_bullet(const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   printf("║%s%*s║\n", line, BOX_WIDTH - (length - UTF8_BULLET_OVERHEAD), "");
 }
@@ -111,10 +111,10 @@ HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_with_bullet(const char* fo
 HERB_PRINTF_FUNCTION(2, 3)
 static void print_box_line_with_bullet_and_color(const char* color, const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   int visual_length = length - UTF8_BULLET_OVERHEAD - (int) strlen(color) - (int) strlen(ANSI_COLOR_RESET);
   printf("║%s%*s║\n", line, BOX_WIDTH - visual_length, "");

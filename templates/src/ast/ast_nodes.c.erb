@@ -155,7 +155,7 @@ void ast_node_rebase_tokens(AST_NODE_T* node, const char* from, const char* to, 
   switch (node->type) {
     <%- nodes.each do |node| -%>
     case <%= node.type %>: {
-      <%- if node.fields.none? { |f| [Herb::Template::TokenField, Herb::Template::NodeField, Herb::Template::ArrayField].include?(f.class) } -%>
+      <%- if node.fields.none? { |field| [Herb::Template::TokenField, Herb::Template::NodeField, Herb::Template::ArrayField].include?(field.class) } -%>
       break;
       <%- else -%>
       <%= node.struct_type %>* typed = (<%= node.struct_type %>*) node;
