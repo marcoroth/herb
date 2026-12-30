@@ -1,0 +1,5 @@
+---
+source: "Engine::SecureCompilerTest#test_0041_erb output in a loop in attribute position blocked"
+input: "<div <% @items.each do |item| %><%= item %> <% end %>>Content</div>"
+---
+1:32 - ERB output tags (<%= %>) are not allowed in attribute position. - Suggestion: Use control flow (<% %>) with static attributes instead.

@@ -363,5 +363,69 @@ module Engine
       result = compile_template(template)
       assert result.is_a?(String)
     end
+
+    test "erb output in a conditional in attribute position blocked" do
+      template = "<div <% if @show %><%= @malicious %><% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in a conditional followed by an attribute blocked" do
+      template = '<div <% if @show %><%= @malicious %><% end %>class="a">Content</div>'
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in an else branch in attribute position blocked" do
+      template = "<div <% if @show %>hidden<% else %><%= @malicious %><% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in a nested conditional in attribute position blocked" do
+      template = "<div <% if @show %><% unless @hide %><%= @malicious %><% end %><% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in a loop in attribute position blocked" do
+      template = "<div <% @items.each do |item| %><%= item %> <% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "tag.attributes in a conditional in attribute position allowed" do
+      template = '<div <% if @show %><%= tag.attributes(id: "a") %><% end %>>Content</div>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
+
+    test "erb output in an attribute value in a conditional allowed" do
+      template = '<div <% if @show %>class="<%= @name %>"<% end %>>Content</div>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
   end
 end
