@@ -50,15 +50,18 @@ module Herb
         @exclude_patterns = config.file_exclude_patterns
         @config_path = File.join(root, Herb::Configuration::CONFIG_FILENAMES.first) #: String
         @config_source = loaded_source(config) #: String?
+        @indexed_path = nil #: String?
         @thread = nil #: Thread?
         @stopped = false
       end
 
       #: (?String) -> Integer
       def index(path = @root)
-        track_all(@config.find_files(path))
+        @indexed_path = File.expand_path(path)
 
-        @assets.index(path)
+        track_all(@config.find_files(@indexed_path))
+
+        @assets.index(@indexed_path)
 
         @file_states.size
       end
@@ -93,9 +96,7 @@ module Herb
       def run
         Herb::Dependencies.ensure_installed("cruise")
 
-        handle_config
-
-        Cruise.watch(*@watch_paths, only: KINDS) do |raw|
+        Cruise.watch(*@watch_paths, only: KINDS, on_ready: -> { catch_up }) do |raw|
           break if @stopped
 
           handle(raw)
@@ -118,6 +119,18 @@ module Herb
       end
 
       private
+
+      # Reports what changed between indexing and watching, which no filesystem event covers.
+      #
+      #: () -> void
+      def catch_up
+        handle_config
+
+        return unless @indexed_path
+
+        (@file_states.keys | @config.find_files(@indexed_path)).each { |path| handle_template(path, relative_for(path)) }
+        Assets.paths(@indexed_path).each { |path| handle_asset(path, relative_for(path)) }
+      end
 
       #: (Array[String]?) -> Array[String]
       def resolve_watch_paths(paths)

@@ -192,13 +192,16 @@ module Herb
         Herb::Dependencies.ensure_installed("cruise")
       rescue LoadError, StandardError
         abort <<~MESSAGE
-          The 'cruise' gem is required for the Herb Dev Server.
+          The 'cruise' gem (#{Herb::Dependencies.requirement("cruise")}) is required for the Herb Dev Server.
 
           Install it:
             gem install cruise
 
           or add to your Gemfile:
             bundle add cruise
+
+          or update it:
+            bundle update cruise
         MESSAGE
       end
 

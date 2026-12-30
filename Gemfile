@@ -9,7 +9,7 @@ gem "prism", github: "ruby/prism", tag: "v2.3.0"
 gem "actionview", "~> 8.1", require: "action_view"
 gem "benchmark"
 gem "charm"
-gem "cruise", "~> 0.4"
+gem "cruise", "~> 0.5", ">= 0.5.1"
 # TODO: Always install `css_inline` once it supports Ruby 4.1.
 install_if -> { RUBY_VERSION < "4.1" } do
   gem "css_inline", "~> 0.21"

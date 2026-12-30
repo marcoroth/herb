@@ -11,6 +11,7 @@ require_relative "../../lib/herb/dev/watcher"
 module Dev
   class WatcherTest < Minitest::Spec
     RawEvent = Struct.new(:kind, :path)
+    READY = ->(*, on_ready:, **) { on_ready.call }
 
     def with_watcher
       Dir.mktmpdir do |root|
@@ -91,7 +92,7 @@ module Dev
 
         watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| events << event }
 
-        Cruise.stub(:watch, ->(*, **) {}) { 2.times { watcher.run } }
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
 
         changes = events.map { |event| [event.kind, event.previous, event.current] }
 
@@ -105,7 +106,7 @@ module Dev
 
         watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
 
-        Cruise.stub(:watch, ->(*, **) {}) { watcher.run }
+        Cruise.stub(:watch, READY) { watcher.run }
 
         assert_equal [], summary(events)
       end
@@ -119,7 +120,7 @@ module Dev
 
         watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(directory), root: directory) { |event| events << event }
 
-        Cruise.stub(:watch, ->(*, **) {}) { watcher.run }
+        Cruise.stub(:watch, READY) { watcher.run }
 
         assert_equal [], summary(events)
       end
@@ -139,6 +140,66 @@ module Dev
         changes = events.map { |event| [event.kind, event.previous, event.current] }
 
         assert_equal [[:config, nil, "framework: ruby\n"], [:config, "framework: actionview\n", "framework: ruby\n"]], changes
+      end
+    end
+
+    test "templates changed after they were indexed are reported when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "changed.html.erb", "old")
+        write(root, "same.html.erb", "same")
+        removed = write(root, "removed.html.erb", "removed")
+        watcher.index
+
+        write(root, "changed.html.erb", "new")
+        write(root, "added.html.erb", "added")
+        File.delete(removed)
+
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
+
+        changes = events.map { |event| [event.kind, event.relative_path, event.previous, event.current] }.sort
+
+        assert_equal [
+          [:added, "added.html.erb", nil, "added"],
+          [:changed, "changed.html.erb", "old", "new"],
+          [:removed, "removed.html.erb", "removed", nil]
+        ], changes
+      end
+    end
+
+    test "only the directory that was indexed is checked when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/index.html.erb", "app")
+        write(root, "lib/index.html.erb", "lib")
+        watcher.index(File.join(root, "app"))
+
+        Cruise.stub(:watch, READY) { watcher.run }
+
+        assert_equal [], summary(events)
+      end
+    end
+
+    test "an asset rebuilt after it was indexed is reported when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/assets/builds/tailwind.css", ".a{}")
+        write(root, "app/assets/builds/application.js", "console.log(1)")
+        watcher.index
+
+        write(root, "app/assets/builds/tailwind.css", ".b{}")
+
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
+
+        assert_equal [[:stylesheet, "app/assets/builds/tailwind.css"]], summary(events)
+      end
+    end
+
+    test "an asset indexed through a relative path stays quiet until its content moves" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "app/assets/builds/tailwind.css", ".a{}")
+
+        Dir.chdir(root) { watcher.index(".") }
+        watcher.send(:handle, RawEvent.new("modified", path))
+
+        assert_equal [], summary(events)
       end
     end
 

@@ -69,6 +69,11 @@ module Herb
 
       private
 
+      # Reports what changed between indexing and watching, which no filesystem event covers.
+      #
+      # : () -> void
+      def catch_up: () -> void
+
       # : (Array[String]?) -> Array[String]
       def resolve_watch_paths: (Array[String]?) -> Array[String]
 

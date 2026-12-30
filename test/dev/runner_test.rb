@@ -619,13 +619,16 @@ module Dev
 
     test "aborts with install instructions when the cruise gem cannot be loaded in a bundle" do
       expected = <<~MESSAGE
-        The 'cruise' gem is required for the Herb Dev Server.
+        The 'cruise' gem (>= 0.5.1) is required for the Herb Dev Server.
 
         Install it:
           gem install cruise
 
         or add to your Gemfile:
           bundle add cruise
+
+        or update it:
+          bundle update cruise
       MESSAGE
 
       assert_output("", expected) do
