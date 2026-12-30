@@ -27,7 +27,7 @@ static void parser_handle_whitespace(parser_T* parser, token_T* whitespace_token
 static void parser_consume_whitespace(parser_T* parser, hb_array_T* children);
 static void parser_skip_erb_content(lexer_T* lexer);
 static bool parser_lookahead_erb_is_attribute(lexer_T* lexer);
-static bool parser_lookahead_erb_is_control_flow(parser_T* parser);
+static bool parser_lookahead_erb_is_control_flow(const lexer_T* lexer);
 static void parser_handle_erb_in_open_tag(parser_T* parser, hb_array_T* children);
 static void parser_handle_whitespace_in_open_tag(parser_T* parser, hb_array_T* children);
 
@@ -478,7 +478,7 @@ static AST_HTML_ATTRIBUTE_NAME_NODE_T* parser_parse_html_attribute_name(parser_T
       bool is_output_tag = (tag.length >= 3 && tag.data[2] == '=');
 
       if (!is_output_tag) {
-        bool is_control_flow = parser_lookahead_erb_is_control_flow(parser);
+        bool is_control_flow = parser_lookahead_erb_is_control_flow(parser->lexer);
 
         if (hb_string_is_empty(parser_text_value(&text)) && hb_array_size(children) == 0) { break; }
         if (is_control_flow) { break; }
@@ -975,10 +975,15 @@ static bool parser_lookahead_erb_is_attribute(lexer_T* lexer) {
     }
 
     if (after->type == TOKEN_IDENTIFIER || after->type == TOKEN_CHARACTER || after->type == TOKEN_DASH
+        || after->type == TOKEN_UNDERSCORE || after->type == TOKEN_COLON || after->type == TOKEN_AT
         || after->type == TOKEN_ERB_START) {
 
       if (after->type == TOKEN_ERB_START) {
+        bool is_output_tag = hb_string_starts_with(after->value, hb_string("<%="));
         token_release(after, lexer);
+
+        if (!is_output_tag && parser_lookahead_erb_is_control_flow(lexer)) { return has_name_suffix; }
+
         parser_skip_erb_content(lexer);
       } else {
         has_name_suffix = true;
@@ -988,7 +993,7 @@ static bool parser_lookahead_erb_is_attribute(lexer_T* lexer) {
     }
 
     token_release(after, lexer);
-    return false;
+    return has_name_suffix;
 
   } while (true);
 }
@@ -1020,12 +1025,12 @@ static AST_HTML_TEXT_NODE_T* parser_advance_as_text(parser_T* parser) {
 }
 
 // TODO: ideally we could avoid basing this off of strings, and use the step in analyze.c
-static bool parser_lookahead_erb_is_control_flow(parser_T* parser) {
-  lexer_T lexer_copy = *parser->lexer;
+static bool parser_lookahead_erb_is_control_flow(const lexer_T* lexer) {
+  lexer_T lexer_copy = *lexer;
   token_T* content = lexer_next_token(&lexer_copy);
 
   if (content == NULL || content->type != TOKEN_ERB_CONTENT) {
-    if (content) { token_release(content, parser->lexer); }
+    if (content) { token_release(content, &lexer_copy); }
 
     return false;
   }
@@ -1037,7 +1042,7 @@ static bool parser_lookahead_erb_is_control_flow(parser_T* parser) {
                       || starts_with_keyword(trimmed, "when") || starts_with_keyword(trimmed, "rescue")
                       || starts_with_keyword(trimmed, "ensure");
 
-  token_release(content, parser->lexer);
+  token_release(content, &lexer_copy);
 
   return is_control_flow;
 }

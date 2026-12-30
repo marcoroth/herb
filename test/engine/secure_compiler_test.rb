@@ -349,5 +349,19 @@ module Engine
 
       assert_snapshot_matches(error.message, template)
     end
+
+    test "tag.attributes in a conditional followed by an attribute without whitespace allowed" do
+      template = '<button <% if @cta %><%= tag.attributes(id: "cta") %><% end %>disabled >Click</button>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
+
+    test "tag.attributes in a conditional with an attribute in the else branch allowed" do
+      template = '<button <% if @cta %><%= tag.attributes(id: "cta") %><% else %>disabled <% end %>>Click</button>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
   end
 end
