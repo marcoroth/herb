@@ -5,6 +5,7 @@ import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, Complet
 
 import { getBlockArgumentCompletions } from "./language-service"
 import { nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
+import { locateHTMLAttribute } from "./html_attribute_locator"
 import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_links"
 import { HERB_ATTRIBUTES } from "@herb-tools/client/directives"
 
@@ -220,6 +221,10 @@ export class CompletionProvider {
 
     if (herb) return herb
 
+    const attributeValues = this.getHTMLAttributeValueCompletions(document, position, parseResult.value as DocumentNode)
+
+    if (attributeValues) return attributeValues
+
     const collector = new NodeAtPositionCollector(position)
     collector.visit(parseResult.value)
 
@@ -280,6 +285,35 @@ export class CompletionProvider {
     }
 
     return null
+  }
+
+  private getHTMLAttributeValueCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+    const located = locateHTMLAttribute(root, position)
+
+    if (!located?.valueRange || !isPositionInRange(position, located.valueRange)) return null
+
+    const { attribute, tagName, valueRange } = located
+    const values = [...attribute.values, ...attribute.suggestions].filter(value => value !== "")
+
+    if (values.length === 0) return null
+
+    const before = document.getText(Range.create(valueRange.start, position)).match(/\S*$/)![0]
+    const after = document.getText(Range.create(position, valueRange.end)).match(/^\S*/)![0]
+
+    const token = Range.create(
+      Position.create(position.line, position.character - before.length),
+      Position.create(position.line, position.character + after.length),
+    )
+
+    const items = values.map((value, index) => ({
+      label: value,
+      kind: CompletionItemKind.Value,
+      detail: `<${tagName} ${attribute.name}>`,
+      sortText: String(index).padStart(3, "0"),
+      textEdit: TextEdit.replace(token, value),
+    }))
+
+    return { isIncomplete: false, items }
   }
 
   private getHerbHashKeyCompletions(prefix: string, position: Position): CompletionList | null {

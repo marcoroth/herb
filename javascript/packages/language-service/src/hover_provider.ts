@@ -7,6 +7,7 @@ import { ActionViewTagHelperToHTMLRewriter, cloneNode } from "@herb-tools/rewrit
 import { isERBOpenTagNode, isHTMLElementNode, isERBCommentNode, isERBContentNode, getNamedCharacterReference, getTagLocalName, hasAttribute, getAttribute, isPositionEqual, HELPER_BY_SOURCE, HELPER_REGISTRY, CHARACTER_REFERENCE_PATTERN } from "@herb-tools/core"
 import { ParserService } from "./parser_service"
 import { lspPosition, isPositionInRange, rangeSize, hasSourceLocation, nodeToRange } from "./range_utils"
+import { locateHTMLAttribute, locateHTMLElement } from "./html_attribute_locator"
 import { RubyLocalsIndex } from "./ruby_locals_index"
 import { collectStateDirectives } from "./herb_attribute_links"
 import { StateReadClassifier } from "./state_read_places"
@@ -516,6 +517,43 @@ export class HoverProvider {
     return null
   }
 
+  private getHTMLElementHover(textDocument: TextDocument, position: Position): Hover | null {
+    const parsed = this.parserService.parseContent(textDocument.getText(), { track_whitespace: true }, textDocument.uri)
+    const located = locateHTMLElement(parsed.value, position)
+
+    if (!located) return null
+
+    const { element, nameRange } = located
+    const lines = [`**\`<${element.name}>\`** element`, "", element.description]
+
+    if (element.isDeprecated) lines.push("", "**Obsolete.** Avoid it in new markup.")
+    if (element.docs) lines.push("", `[MDN Reference](${element.docs})`)
+
+    return { contents: { kind: MarkupKind.Markdown, value: lines.join("\n") }, range: nameRange }
+  }
+
+  private getHTMLAttributeHover(textDocument: TextDocument, position: Position): Hover | null {
+    const parsed = this.parserService.parseContent(textDocument.getText(), { track_whitespace: true }, textDocument.uri)
+    const located = locateHTMLAttribute(parsed.value, position)
+
+    if (!located || !isPositionInRange(position, located.nameRange)) return null
+
+    const { attribute, tagName, nameRange } = located
+    const lines = [`**${attribute.name}** · \`<${tagName}>\` attribute`, "", attribute.description]
+
+    if (attribute.isDeprecated) lines.push("", "**Obsolete.** Avoid it in new markup.")
+    if (attribute.isExperimental) lines.push("", "**Experimental.** Browser support is limited and it may still change.")
+    if (attribute.type === "boolean") lines.push("", "On whenever the attribute is present, whatever its value.")
+    if (attribute.valueDescription) lines.push("", `Accepts ${attribute.valueDescription}.`)
+    if (attribute.type === "number") lines.push("", "Accepts a number.")
+    if (attribute.type === "enum") lines.push("", `Accepts ${code(attribute.values.filter(value => value !== ""))}.`)
+    if (attribute.suggestions.length > 0) lines.push("", `Common values are ${code(attribute.suggestions.filter(value => value !== ""))}.`)
+
+    if (attribute.docs) lines.push("", `[MDN Reference](${attribute.docs})`)
+
+    return { contents: { kind: MarkupKind.Markdown, value: lines.join("\n") }, range: nameRange }
+  }
+
   getHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
     const state = this.getStateHover(textDocument, position)
     if (state) return state
@@ -525,6 +563,12 @@ export class HoverProvider {
 
     const scopedStyle = this.getScopedStyleHover(textDocument, position)
     if (scopedStyle) return scopedStyle
+
+    const attribute = this.getHTMLAttributeHover(textDocument, position)
+    if (attribute) return attribute
+
+    const element = this.getHTMLElementHover(textDocument, position)
+    if (element) return element
 
     if (options?.framework !== "actionview") {
       return this.getEntityHover(textDocument, position)

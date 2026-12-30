@@ -102,13 +102,13 @@ Whole-document and selection formatting through the [Herb Formatter](https://her
 
 #### Hover
 
-Hover over Action View tag helpers to see their signature, documentation, and the HTML they produce, or over an HTML character reference to see its character and codepoints.
+Hover over Action View tag helpers to see their signature, documentation, and the HTML they produce, over an HTML element or attribute to see what it does, with a link to MDN, or over an HTML character reference to see its character and codepoints.
 
 Hovering a `render` call shows the partial it resolves to, along with a preview of its contents. When the name is built at runtime, from a variable, an interpolation, or `to_partial_path`, the hover says so and shows what to write instead so that Herb can follow it.
 
 #### Completions
 
-HTML tags, HTML character references, Action View helpers, and `tag.` / `content_tag` element names.
+HTML tags, HTML attribute values, HTML character references, Action View helpers, and `tag.` / `content_tag` element names.
 
 #### Navigation
 
