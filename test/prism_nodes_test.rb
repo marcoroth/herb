@@ -182,6 +182,45 @@ class PrismNodesTest < Minitest::Spec
     end
   end
 
+  def document_result(template, reparse:)
+    Herb::PrismNodes.stub(:serialization_compatible?, !reparse) do
+      Herb.parse(template, prism_program: true).value.deserialized_prism_result
+    end
+  end
+
+  test "deserialized_prism_result returns the program with its comments" do
+    template = "<% foo # trailing %><%= bar %>\n<% # only %>"
+    expected = { comments: [["# trailing ", 1, 7], ["# only ", 2, 3]], statements: [["foo", 1], ["bar", 1]] }
+
+    assert_equal expected, summarize(document_result(template, reparse: false))
+    assert_equal expected, summarize(document_result(template, reparse: true))
+  end
+
+  test "deserialized_prism_result returns the Ruby syntax errors" do
+    template = "\n<%= foo) %>"
+
+    [false, true].each do |reparse|
+      errors = document_result(template, reparse: reparse).errors
+
+      refute_empty errors
+      assert_equal [[2, 7]], errors.map { |error| [error.location.start_line, error.location.start_column] }.uniq
+    end
+  end
+
+  test "deserialized_prism_result is nil without prism_program" do
+    assert_nil Herb.parse("<%= foo %>").value.deserialized_prism_result
+    assert_nil Herb.parse("<%= foo %>", prism_nodes: true).value.deserialized_prism_result
+  end
+
+  test "deserialized_prism_result returns an empty program for an empty template" do
+    [false, true].each do |reparse|
+      result = document_result("", reparse: reparse)
+
+      assert_empty result.errors
+      assert_equal({ comments: [], statements: [] }, summarize(result))
+    end
+  end
+
   test "raises a version mismatch error when the node has no reference" do
     blob = String.new(prism_nodes("<%= foo %>").last.prism_node)
 
