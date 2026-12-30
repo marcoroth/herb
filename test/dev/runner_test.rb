@@ -171,7 +171,7 @@ module Dev
     end
 
     test "indexing writes no cursor escapes when stdout is not a terminal" do
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
 
       File.write(File.join(directory, "index.html.erb"), "<div>Hello</div>\n")
 
@@ -197,7 +197,7 @@ module Dev
     end
 
     def index_on_terminal(process_name)
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
 
       File.write(File.join(directory, "index.html.erb"), "<div>Hello</div>\n")
 
@@ -291,7 +291,7 @@ module Dev
     end
 
     test "indexing counts the templates that do not parse" do
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
 
       File.write(File.join(directory, "good.html.erb"), "<div>Hello</div>\n")
       File.write(File.join(directory, "broken.html.erb"), BROKEN)
@@ -456,7 +456,7 @@ module Dev
     end
 
     test "a repeated event for unchanged content emits nothing from the watcher" do
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
       path = File.join(directory, "index.html.erb")
 
       File.write(path, BROKEN)

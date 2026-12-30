@@ -52,8 +52,8 @@ module Herb
       # it already knew keeps the last content it saw, so an edit that lands at the same time
       # is still reported.
       #
-      # : (Herb::Configuration, ?String) -> Integer
-      def reconfigure: (Herb::Configuration, ?String) -> Integer
+      # : (Herb::Configuration) -> Integer
+      def reconfigure: (Herb::Configuration) -> Integer
 
       # : () -> Hash[String, String]
       def sources: () -> Hash[String, String]
@@ -73,6 +73,11 @@ module Herb
       #
       # : () -> void
       def catch_up: () -> void
+
+      # The file patterns are relative to the project root, also when only a subdirectory is indexed.
+      #
+      # : (Herb::Configuration) -> Array[String]
+      def indexed_templates: (Herb::Configuration) -> Array[String]
 
       # : (Array[String]?) -> Array[String]
       def resolve_watch_paths: (Array[String]?) -> Array[String]

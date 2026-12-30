@@ -57,11 +57,11 @@ module Herb
 
       #: (?String) -> Integer
       def index(path = @root)
-        @indexed_path = File.expand_path(path)
+        @indexed_path = File.realpath(path)
 
-        track_all(@config.find_files(@indexed_path))
+        track_all(indexed_templates(@config))
 
-        @assets.index(@indexed_path)
+        @assets.index(@root)
 
         @file_states.size
       end
@@ -70,10 +70,10 @@ module Herb
       # it already knew keeps the last content it saw, so an edit that lands at the same time
       # is still reported.
       #
-      #: (Herb::Configuration, ?String) -> Integer
-      def reconfigure(config, path = @root)
+      #: (Herb::Configuration) -> Integer
+      def reconfigure(config)
         known = @file_states
-        file_paths = config.find_files(path)
+        file_paths = indexed_templates(config)
 
         @config = config
         @include_patterns = config.file_include_patterns
@@ -128,8 +128,15 @@ module Herb
 
         return unless @indexed_path
 
-        (@file_states.keys | @config.find_files(@indexed_path)).each { |path| handle_template(path, relative_for(path)) }
-        Assets.paths(@indexed_path).each { |path| handle_asset(path, relative_for(path)) }
+        (@file_states.keys | indexed_templates(@config)).each { |path| handle_template(path, relative_for(path)) }
+        Assets.paths(@root).each { |path| handle_asset(path, relative_for(path)) }
+      end
+
+      # The file patterns are relative to the project root, also when only a subdirectory is indexed.
+      #
+      #: (Herb::Configuration) -> Array[String]
+      def indexed_templates(config)
+        config.find_files(@root).select { |path| path.start_with?("#{@indexed_path || @root}/") }
       end
 
       #: (Array[String]?) -> Array[String]

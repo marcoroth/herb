@@ -13,10 +13,11 @@ module Dev
     RawEvent = Struct.new(:kind, :path)
     READY = ->(*, on_ready:, **) { on_ready.call }
 
-    def with_watcher
+    def with_watcher(config: nil)
       Dir.mktmpdir do |root|
         root = File.realpath(root)
         events = []
+        write(root, ".herb.yml", config) if config
         config = Herb::Configuration.load(root)
         watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| events << event }
 
@@ -175,6 +176,65 @@ module Dev
         Cruise.stub(:watch, READY) { watcher.run }
 
         assert_equal [], summary(events)
+      end
+    end
+
+    test "a template the project excludes stays quiet when only a subdirectory is indexed" do
+      with_watcher(config: <<~YAML) do |root, watcher, events|
+        files:
+          exclude:
+            - "app/private/**/*"
+      YAML
+        write(root, "app/index.html.erb", "index")
+        write(root, "app/private/secret.html.erb", "old")
+
+        assert_equal 1, watcher.index(File.join(root, "app"))
+
+        write(root, "app/private/secret.html.erb", "new")
+
+        Cruise.stub(:watch, READY) { watcher.run }
+
+        assert_equal [], summary(events)
+        assert_equal 1, watcher.reconfigure(Herb::Configuration.load(root))
+      end
+    end
+
+    test "a pattern below the indexed subdirectory is resolved from the project root" do
+      with_watcher(config: <<~YAML) do |root, watcher, _events|
+        files:
+          include:
+            - "app/custom/**/*.tpl"
+      YAML
+        write(root, "app/custom/card.tpl", "card")
+
+        assert_equal 1, watcher.index(File.join(root, "app"))
+        assert_equal({ "app/custom/card.tpl" => "card" }, watcher.sources)
+      end
+    end
+
+    test "a directory indexed through a symlink uses the paths that are watched" do
+      with_watcher do |root, watcher, _events|
+        write(root, "index.html.erb", "index")
+
+        Dir.mktmpdir do |directory|
+          link = File.join(directory, "link")
+          File.symlink(root, link)
+
+          assert_equal 1, watcher.index(link)
+          assert_equal({ "index.html.erb" => "index" }, watcher.sources)
+        end
+      end
+    end
+
+    test "an asset rebuilt while only a subdirectory is indexed is reported when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/assets/builds/tailwind.css", ".a{}")
+        watcher.index(File.join(root, "app"))
+        write(root, "app/assets/builds/tailwind.css", ".b{}")
+
+        Cruise.stub(:watch, READY) { watcher.run }
+
+        assert_equal [[:stylesheet, "app/assets/builds/tailwind.css"]], summary(events)
       end
     end
 

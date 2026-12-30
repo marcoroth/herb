@@ -343,7 +343,7 @@ module Herb
       def reload_config(event, watcher, pipeline)
         timestamp = fg(Time.now.strftime("%H:%M:%S.%L"), 241)
         config = load_changed_config
-        count = watcher.reconfigure(config, @path)
+        count = watcher.reconfigure(config)
 
         pipeline.reconfigure(config, watcher.sources)
         @broken_files = Set.new(pipeline.broken_files)
